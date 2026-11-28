@@ -345,6 +345,8 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /archPortal\('WG2 west lane arched gateway'/);
   assert.match(map, /archPortal\('WG2 east lane arched gateway'/);
   assert.match(map, /soloCollisionBoxes=colliders/);
+  assert.match(map, /WG2 distant perimeter masonry.*stone,true/);
+  assert.match(map, /WG2 far perimeter masonry.*stone,true/);
   assert.match(map, /puddleSites/);
   assert.match(map, /WG2 fine blue-hour rain/);
 });
