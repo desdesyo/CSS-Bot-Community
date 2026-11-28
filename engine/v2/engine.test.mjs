@@ -1154,7 +1154,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  assert.ok(engine.includes("wg2-map.mjs?v=20261129-wg2-cleanbuild1"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=286'));
  assert.ok(map.includes("skyGradient.addColorStop(.91,'#f08b4d')"));
- assert.ok(map.includes('WG2 distant residential skyline'));
+ assert.ok(map.includes('north residential skyline'));
  assert.ok(map.includes('WG2 dusk sky dome'));
 });
 
