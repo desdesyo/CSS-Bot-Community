@@ -358,7 +358,9 @@ test('latest WG2 photo report requirements are implemented in the active map sou
  assert.match(map,/WG2 six-sided lantern glass globe/);
  assert.match(map,/carved arched window drip moulding/);
  assert.match(map,/carved stone door arch/);
- assert.match(map,/dormer pitched roof/);
+ assert.match(map,/flat asphalt roof deck/);
+  assert.match(map,/Detroit detached garage masonry shell/);
+  assert.match(map,/Detroit rear service alley pavement/);
  assert.match(map,/WG2 layered rain-wet leaf cluster/);
  assert.match(map,/boundaryColliderCount:4/);
  assert.match(map,/drawCityLayer\(432/);
