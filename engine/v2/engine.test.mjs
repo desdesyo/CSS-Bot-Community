@@ -364,12 +364,15 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /WG2 fine blue-hour rain/);
 });
 
-test('real rigged soldier models are mandatory; primitive placeholder soldiers are forbidden', async () => {
+test('missing soldier GLBs never block startup and each missing model gets a local fallback', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
-  assert.match(bots, /MODEL_FILES\.length/);
-  assert.match(bots, /Не удалось загрузить обязательные 3D-модели бойцов/);
-  assert.match(bots, /отсутствует настоящая 3D-модель/);
-  assert.doesNotMatch(bots, /fallback-torso|fallback-head|using procedural soldiers/);
+  assert.match(bots, /const MODEL_FILES = \[/);
+  assert.match(bots, /const models = modelResults\.filter\(result => result\.status === "fulfilled"\)/);
+  assert.match(bots, /Partial model packs are valid/);
+  assert.match(bots, /if \(!source\)/);
+  assert.match(bots, /fallback-torso|fallback-head/);
+  assert.doesNotMatch(bots, /Не удалось загрузить обязательные 3D-модели бойцов/);
+  assert.doesNotMatch(bots, /models\.length !== MODEL_FILES\.length/);
 });
 
 
@@ -725,7 +728,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
+  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
   assert.ok(engine.includes('./wg2-map.mjs?v=20261129-report-baseline2'));
 });
 
@@ -779,13 +782,13 @@ test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two
 
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
+  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
 });
 
 
@@ -808,8 +811,8 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
-  assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
+  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
 
@@ -838,7 +841,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
+  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1146,7 +1149,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261129-report-baseline2')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261129-glb-fallback3')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
