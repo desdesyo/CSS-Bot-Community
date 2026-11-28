@@ -74,13 +74,30 @@ export class SoloAssistantVisionBridge {
   async capture(label='overview') {
     await this.scene.whenReadyAsync();
     await nextFrame();
-    this.scene.render();
-    await nextFrame();
-    const blob=await new Promise((resolve,reject)=>{
-      this.engine.getRenderingCanvas().toBlob(value=>value?resolve(value):reject(new Error('Canvas PNG capture failed')),'image/png');
-    });
-    return {label,blob,width:this.engine.getRenderWidth(),height:this.engine.getRenderHeight(),
-      dataUrl:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);})};
+    const width=Math.max(1,Math.min(1600,this.engine.getRenderWidth()));
+    const height=Math.max(1,Math.min(1200,this.engine.getRenderHeight()));
+    const tools=this.BABYLON.Tools;
+    let dataUrl;
+    if (typeof tools?.CreateScreenshotUsingRenderTarget === 'function') {
+      dataUrl=await new Promise((resolve,reject)=>{
+        try {
+          tools.CreateScreenshotUsingRenderTarget(this.engine,this.camera,{width,height},resolve,
+            'image/png',1,true,null,false,false,false,reject);
+        } catch(error) { reject(error); }
+      });
+    } else {
+      this.scene.render();
+      await nextFrame();
+      dataUrl=await new Promise((resolve,reject)=>{
+        this.engine.getRenderingCanvas().toBlob(blob=>{
+          if(!blob){reject(new Error('Canvas PNG capture failed'));return;}
+          const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);
+        },'image/png');
+      });
+    }
+    const response=await fetch(dataUrl);
+    const blob=await response.blob();
+    return {label,blob,width,height,dataUrl};
   }
 
   async captureAudit() {
