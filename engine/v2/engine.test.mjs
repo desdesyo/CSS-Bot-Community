@@ -9,6 +9,30 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, fi
 
 
 
+test('WG2 Detroit residential district uses blue-hour weather and removes medieval portals', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /Detroit brick duplex/);
+  assert.match(map, /Detroit rear service alley pavement/);
+  assert.match(map, /Detroit detached garage masonry shell/);
+  assert.match(map, /Detroit weathered picket fence/);
+  assert.match(map, /Detroit sagging overhead power line/);
+  assert.match(map, /#090f1b/);
+  assert.match(map, /#586273/);
+  assert.match(map, /archPortals:0/);
+  assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
+  assert.doesNotMatch(map, /sun disc/);
+});
+
+test('WG2 map retains playable road and sidewalk geometry while adding Detroit rear alleys', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /WG2 main wet asphalt avenue/);
+  assert.match(map, /WG2 granite sidewalk/);
+  assert.match(map, /Detroit rear service alley pavement/);
+  assert.match(map, /Detroit garage flat roof/);
+  assert.match(map, /scene\.metadata\.soloCollisionBoxes=colliders/);
+  assert.match(map, /findPathAStar|collisionCount/);
+});
+
 test('issue report keeps a bounded always-on diagnostic ring without requiring recording', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /const issueEventRing=\[\],issueRuntimeErrors=\[\],issuePerformanceRing=\[\]/);
