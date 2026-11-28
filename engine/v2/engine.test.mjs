@@ -358,7 +358,7 @@ test('latest WG2 photo report requirements are implemented in the active map sou
  assert.match(map,/WG2 layered rain-wet leaf cluster/);
  assert.match(map,/boundaryColliderCount:4/);
  assert.match(map,/drawCityLayer\(432/);
- assert.match(docs,/2026-11-29 report/);
+ assert.match(docs,/latest GitHub report \(2026-11-29\)/);
  assert.match(docs,/Never rely on the sky dome itself to stop movement/);
  assert.match(docs,/Procedural geometry is an acceptable interim fallback/);
 });
