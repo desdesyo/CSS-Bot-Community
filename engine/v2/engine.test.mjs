@@ -16,11 +16,11 @@ test('WG2 Detroit residential district uses blue-hour weather and removes mediev
   assert.match(map, /Detroit detached garage masonry shell/);
   assert.match(map, /Detroit weathered picket fence/);
   assert.match(map, /Detroit sagging overhead power line/);
-  assert.match(map, /#090f1b/);
-  assert.match(map, /#586273/);
+  assert.match(map, /#101a31/);
+  assert.match(map, /#875363/);
   assert.match(map, /archPortals:0/);
   assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
-  assert.match(map, /overcast blue-hour after rainfall/);
+  assert.match(map, /const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7/);
 });
 
 test('WG2 map retains playable road and sidewalk geometry while adding Detroit rear alleys', async () => {
@@ -1182,11 +1182,11 @@ test('WG 2.0 uses rainy Detroit blue-hour lighting and preserves lower-corner to
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
- assert.ok(engine.includes('soft overcast blue-hour key'));
- assert.ok(engine.includes('cool overcast twilight fill'));
- assert.ok(engine.includes('duskCurves.globalHue=218'));
+ assert.ok(engine.includes('low orange Detroit sunset'));
+ assert.ok(engine.includes('warm Detroit sunset sky fill'));
+ assert.ok(engine.includes('distant city sky bounce — warm dusk'));
  assert.ok(engine.includes("wg2-map.mjs?v=20261129-report-baseline2"));
- assert.ok(map.includes("skyGradient.addColorStop(.91,'#a17f7c')"));
+ assert.ok(map.includes("skyGradient.addColorStop(.91,'#f08b4d')"));
  assert.ok(map.includes('north brick duplexes'));
  assert.ok(map.includes('Detroit rear service alley pavement'));
  assert.ok(map.includes('Detroit detached garage masonry shell'));
