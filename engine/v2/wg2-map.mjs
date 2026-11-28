@@ -195,7 +195,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
       addBox('WG2 curb dark expansion joint '+side,side*7.72,.13,z+1.18,.225,.245,.035,iron,false);
     }
     for(const z of [-16.35,16.35]){
-      for(let x=side*11.5;x<=side*32.5;x+=2.4)addBox('WG2 cross-street cut curb '+side,side*22,.13,z,2.25,.24,.22,trim,false);
+      for(let k=0;k<10;k++)addBox('WG2 cross-street cut curb '+side,side*(11.5+k*2.4),.13,z,2.25,.24,.22,trim,false);
     }
   }
   // Faded lane markings and hand-laid drainage channels are flush with the asphalt.
@@ -433,8 +433,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
       }
       part(label+' headlamp glass',side*.62,.84,-1.98,.34,.17,.045,lampGlow);
       part(label+' tail lamp glass',side*.62,.84,1.98,.32,.2,.045,warmGlass);
-      part(label+' front wheel arch trim',side*.88,.42,-1.34,.045,.7,.88,iron);
-      part(label+' rear wheel arch trim',side*.88,.42,1.34,.045,.7,.88,iron);
+      for(const wheelZ of [-1.34,1.34]){
+        const arch=[];
+        for(let i=0;i<=12;i++){const a=Math.PI*i/12;arch.push([side*.98,.39+.405*Math.sin(a),wheelZ+.405*Math.cos(a)]);}
+        tube(label+' formed metal wheel arch',arch,.038,iron);
+      }
     }
     part(label+' sculpted front bumper',0,.42,-2.08,1.82,.16,.16,chrome);
     part(label+' rear bumper',0,.42,2.08,1.82,.16,.16,chrome);
