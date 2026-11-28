@@ -152,10 +152,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   addGround('WG2 southern cross street',0,20,86,7.2,asphalt,.024);
   for(const side of [-1,1]){
     addGround('WG2 granite sidewalk '+side,side*10.35,0,5.2,88,cobble,.042);
-    addGround('WG2 west-east sidewalk connector '+side,side*22,0,23,4.8,cobble,.045);
+    for(const edge of [-1,1])addGround('WG2 cross-street granite sidewalk '+side+' '+edge,side*22,edge*4.78,23,2.0,cobble,.045);
     addBox('WG2 continuous granite curb '+side,side*7.72,.13,0,.22,.24,87,trim,false);
-    addBox('WG2 cross-street curb north '+side,side*22,.13,-20,23,.24,.22,trim,false);
-    addBox('WG2 cross-street curb south '+side,side*22,.13,20,23,.24,.22,trim,false);
+    addBox('WG2 cross-street curb north '+side,side*22,.13,-16.35,23,.24,.22,trim,false);
+    addBox('WG2 cross-street curb south '+side,side*22,.13,16.35,23,.24,.22,trim,false);
   }
   // Faded lane markings and hand-laid drainage channels are flush with the asphalt.
   for(const z of [-38,-30,-22,-14,-6,6,14,22,30,38]){
