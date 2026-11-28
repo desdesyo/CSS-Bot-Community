@@ -418,14 +418,6 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     reflectionSurfaces.push(p);
   }
   let mirror=null;
-  if(B.MirrorTexture){
-    mirror=new B.MirrorTexture('WG2 wet district planar reflections',new B.Vector2(mobile?256:512,mobile?256:512),scene,true);
-    mirror.mirrorPlane=new B.Plane(0,1,0,-.035);mirror.level=mobile?.34:.56;
-    mirror.blurKernel=mobile?8:12;mirror.refreshRate=mobile?48:3;
-    mirror.renderList=scene.meshes.slice(start).filter(m=>m!==skyDome&&!m.name.includes('puddle')&&!m.name.includes('rain')&&m.getTotalVertices?.()>0);
-    asphalt.reflectionTexture=mirror;cobble.reflectionTexture=mirror;puddleMat.reflectionTexture=mirror;
-    asphalt.microSurface=mobile?.58:.72;cobble.microSurface=.64;puddleMat.microSurface=.94;
-  }
 
   // Light rain and sparse expanding impacts; no heavy particle storm on mobile.
   const rainTex=new B.DynamicTexture('WG2 rain streak sprite',{width:16,height:64},scene,false);
@@ -473,6 +465,15 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     else merged.push(...parts);
   }
   for(const mesh of merged){mesh.computeWorldMatrix(true);if(!mobile)shadowGen?.addShadowCaster(mesh);}
+  // Build the reflection list only after static batching, so it never retains disposed source meshes.
+  if(B.MirrorTexture){
+    mirror=new B.MirrorTexture('WG2 wet district planar reflections',new B.Vector2(mobile?256:512,mobile?256:512),scene,true);
+    mirror.mirrorPlane=new B.Plane(0,1,0,-.035);mirror.level=mobile?.34:.56;
+    mirror.blurKernel=mobile?8:12;mirror.refreshRate=mobile?48:3;
+    mirror.renderList=scene.meshes.slice(start).filter(m=>m!==skyDome&&!m.name.includes('puddle')&&!m.name.includes('rain')&&m.getTotalVertices?.()>0);
+    asphalt.reflectionTexture=mirror;cobble.reflectionTexture=mirror;puddleMat.reflectionTexture=mirror;
+    asphalt.microSurface=mobile?.58:.72;cobble.microSurface=.64;puddleMat.microSurface=.94;
+  }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
   scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror};
