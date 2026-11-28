@@ -130,7 +130,11 @@ The earlier report recorded approximately 33–54 FPS and P95 frame time around 
 8. Deploy from the verified main commit. Confirm the build and deploy jobs both succeeded and verify the deployed commit before sharing a test link.
 9. Report exact commit, test/deploy status, playable and map-edit URLs, implemented items and any remaining approximation/asset gaps.
 
-## 9. Reporting standard
+## 9. Screenshot review record (2026-11-29)
+
+The complete visual review of all 28 decoded files in `logs/`, including both new map-report batches (13 screenshots from upload `07edc86` and 10 from upload `08f79d9`), is recorded in [WG2_SCREENSHOT_REVIEW_2026-11-29.md](WG2_SCREENSHOT_REVIEW_2026-11-29.md). The latest 10-frame batch still visibly fails several requested visual requirements: the perimeter wall, box-like buildings, flat doors/windows, primitive trees and weak sunset remain. Cars and the rifle are partial improvements. Boundary containment and map-edit bot shutdown remain unverified by still images. Do not mark those requirements complete until the acceptance checks in the review are performed.
+
+## 10. Reporting standard
 
 Every map review must distinguish:
 
@@ -142,6 +146,6 @@ Every map review must distinguish:
 
 Never mark a task complete based only on a source-code string check or a successful deployment.
 
-## 10. Non-negotiable interaction rule
+## 11. Non-negotiable interaction rule
 
 Do not ask the user to repeat a report, screenshot, branch, path or project decision that can be recovered from the repository or existing conversation context. Continue from the last confirmed state, make only grounded changes, and distinguish clearly between implemented, tested, deployed and still pending work.
