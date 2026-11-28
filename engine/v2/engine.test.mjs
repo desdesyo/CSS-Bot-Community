@@ -345,6 +345,24 @@ test('explicit WG 2.0 map-edit mode skips bot assets, actors, movement and AI wh
   assert.match(engine, /const BOT_VISUALS_ENABLED=false/);
 });
 
+test('latest WG2 photo report requirements are implemented in the active map source', async () => {
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ const docs=await readFile(new URL('../../docs/WG2_BASELINE_AND_AGENT_RULES.md',import.meta.url),'utf8');
+ assert.match(map,/WG2 real water ripple albedo/);
+ assert.match(map,/WG2 water micro-ripple normal/);
+ assert.match(map,/edge=1\+\.105\*Math\.sin/);
+ assert.match(map,/WG2 six-sided lantern glass globe/);
+ assert.match(map,/WG2 carved arched window drip moulding/);
+ assert.match(map,/WG2 carved stone door arch/);
+ assert.match(map,/WG2 dormer pitched roof/);
+ assert.match(map,/WG2 layered rain-wet leaf cluster/);
+ assert.match(map,/boundaryColliderCount:4/);
+ assert.match(map,/drawCityLayer\(432/);
+ assert.match(docs,/2026-11-29 report/);
+ assert.match(docs,/Never rely on the sky dome itself to stop movement/);
+ assert.match(docs,/Procedural geometry is an acceptable interim fallback/);
+});
+
 test('WG 2.0 module parses and exports its independent builder', async () => {
   const module = await import('./wg2-map.mjs');
   assert.equal(typeof module.buildWG2Map, 'function');
@@ -358,8 +376,11 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /archPortal\('WG2 west lane arched gateway'/);
   assert.match(map, /archPortal\('WG2 east lane arched gateway'/);
   assert.match(map, /soloCollisionBoxes=colliders/);
-  assert.match(map, /WG2 distant perimeter masonry.*stone,true/);
-  assert.match(map, /WG2 far perimeter masonry.*stone,true/);
+  assert.match(map, /Invisible city boundary west/);
+  assert.match(map, /Invisible city boundary north/);
+  assert.match(map, /addBoundaryCollider/);
+  assert.doesNotMatch(map, /WG2 distant perimeter masonry/);
+  assert.doesNotMatch(map, /WG2 far perimeter masonry/);
   assert.match(map, /puddleSites/);
   assert.match(map, /WG2 fine blue-hour rain/);
 });
@@ -731,8 +752,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=20261129-report-baseline2'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-reportfix1'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=20261129-photo-report1'));
 });
 
 
@@ -791,7 +812,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-reportfix1'));
 });
 
 
@@ -814,7 +835,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-reportfix1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -844,7 +865,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261129-glb-fallback3'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-reportfix1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1152,15 +1173,15 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261129-glb-fallback3')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261129-wg2-reportfix1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=20261129-report-baseline2"));
- assert.ok(map.includes('const sunCenterX=512,sunCenterY=286'));
+ assert.ok(engine.includes("wg2-map.mjs?v=20261129-photo-report1"));
+ assert.ok(map.includes('const sunCenterX=512,sunCenterY=246,sunGlowRadius=96'));
  assert.ok(map.includes("skyGradient.addColorStop(.91,'#f08b4d')"));
- assert.ok(map.includes('north residential skyline'));
+ assert.ok(map.includes('drawCityLayer(476,3107'));
  assert.ok(map.includes('WG2 dusk sky dome'));
 });
 
