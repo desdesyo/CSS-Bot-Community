@@ -321,7 +321,7 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
-  assert.match(engine, /MAP_EDIT_MODE=true/);
+  assert.match(engine, /MAP_EDIT_MODE=false/);
   assert.match(map, /WG2 continuous granite curb/);
   assert.match(map, /pitched roof plane/);
   assert.match(map, /radial voussoir/);
@@ -1040,9 +1040,9 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/gamepad-input-active/);
 });
 
-test('map-authoring build keeps bots and bot AI fully disabled', async () => {
+test('WG 2.0 keeps 6v6 bot AI active while soldier render meshes stay hidden', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/const MAP_EDIT_MODE=true/);
+ assert.match(engine,/const MAP_EDIT_MODE=false/);
  assert.match(engine,/const BOT_VISUALS_ENABLED=false/);
  assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
  assert.match(engine,/if\(MAP_EDIT_MODE\)\{state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
@@ -1050,7 +1050,6 @@ test('map-authoring build keeps bots and bot AI fully disabled', async () => {
  assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
  assert.match(engine,/build:'2026-11-29-map-mode-realmodel1'/);
 });
-
 test('bot visual suppression preserves invisible pickable hitboxes and hides render meshes', () => {
  const body={isVisible:true,visibility:0,isPickable:true};
  const head={isVisible:true,visibility:0,isPickable:true};
