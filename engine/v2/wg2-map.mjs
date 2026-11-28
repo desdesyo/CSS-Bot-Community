@@ -386,9 +386,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     if(wallMount){
       tube('WG2 forged wall-lantern swan neck',[[x,baseY,z],[x+side*.18,baseY+.16,z],[x+side*.3,baseY+.38,z],[x+side*.3,baseY+.52,z]],.045,iron);
       addBox('WG2 wall lantern bronze housing',x+side*.3,baseY+.72,z,.42,.52,.42,bronze,false);
-      addBox('WG2 wall lantern front glass',x+side*.53,baseY+.72,z,.035,.36,.26,lampGlow,false);
-      addBox('WG2 wall lantern side glass',x+side*.3,baseY+.72,z+.22,.25,.36,.035,lampGlow,false);
+      const wallGlass=B.MeshBuilder.CreateCylinder('WG2 wall lantern hexagonal glass',{diameterTop:.27,diameterBottom:.34,height:.36,tessellation:6},scene);
+      wallGlass.position.set(x+side*.3,baseY+.72,z);wallGlass.material=lampGlow;wallGlass.isPickable=false;staticMeshes.push(wallGlass);
       addBox('WG2 wall lantern cap',x+side*.3,baseY+1.0,z,.56,.12,.56,iron,false);
+      addBox('WG2 wall lantern lower rim',x+side*.3,baseY+.48,z,.46,.07,.46,bronze,false);
+      if(!mobile){const light=new B.PointLight('WG2 wall lantern warm light',new B.Vector3(x+side*.42,baseY+.72,z),scene);light.diffuse=new C(1,.56,.31);light.intensity=.22;light.range=7;}
       return;
     }
     cylinder('WG2 cast iron lamp foot',x,.34,z,.42,.58,iron);
@@ -396,14 +398,19 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     cylinder('WG2 lamp base collar',x,.78,z,.28,.16,bronze);
     cylinder('WG2 lamp shaft collar',x,4.95,z,.29,.14,bronze);
     tube('WG2 curved lantern swan neck',[[x,4.92,z],[x,5.22,z],[x+.18,5.48,z],[x+.42,5.48,z]],.055,iron);
-    addBox('WG2 lantern luminous glass',x+.42,5.34,z,.44,.4,.44,lampGlow,false);
-    for(const dx of [-.2,.2])for(const dz of [-.2,.2])addBox('WG2 lantern glass frame',x+.42+dx,5.34,z+dz,.035,.44,.035,iron,false);
+    const globe=B.MeshBuilder.CreateCylinder('WG2 six-sided lantern glass globe',{diameterTop:.31,diameterBottom:.4,height:.42,tessellation:6},scene);
+    globe.position.set(x+.42,5.34,z);globe.material=lampGlow;globe.isPickable=false;staticMeshes.push(globe);
+    for(let frame=0;frame<6;frame++){
+      const a=frame*Math.PI/3,px=x+.42+Math.cos(a)*.205,pz=z+Math.sin(a)*.205;
+      tube('WG2 lantern forged vertical frame',[[px,5.12,pz],[px,5.56,pz]],.018,iron);
+    }
     const cap=B.MeshBuilder.CreateCylinder('WG2 cast iron lamp cap',{diameterTop:.08,diameterBottom:.72,height:.22,tessellation:8},scene);
     cap.position.set(x+.42,5.66,z);cap.material=iron;cap.isPickable=false;staticMeshes.push(cap);
+    cylinder('WG2 lantern lower collar',x+.42,5.1,z,.48,.08,bronze,6);
     cylinder('WG2 lantern finial',x+.42,5.82,z,.12,.18,bronze,8);
     if(!mobile && (Math.abs(x)<12 || Math.abs(z)<18)){
-      const light=new B.PointLight('WG2 warm sodium lantern',new B.Vector3(x+.42,5.25,z),scene);
-      light.diffuse=new C(1,.62,.36);light.intensity=.52;light.range=11;
+      const light=new B.PointLight('WG2 warm sodium lantern',new B.Vector3(x+.42,5.32,z),scene);
+      light.diffuse=new C(1,.62,.36);light.intensity=.38;light.range=12;
     }
   };
   for(const z of [-36,-25,-12,12,25,36])for(const side of [-1,1])lantern(side*6.95,z);
