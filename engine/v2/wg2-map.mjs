@@ -60,14 +60,14 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const makeTexture = (name, kind, size=mobile?512:1024) => {
     const tex = new B.DynamicTexture(name,{width:size,height:size},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
     const ctx = tex.getContext();
-    let seed = kind==='brick'?7411:kind==='stone'?19331:kind==='road'?42119:90127;
+    let seed = kind==='brick'?7411:kind==='stone'?19331:kind==='road'?42119:kind==='siding'?55291:90127;
     const rnd = () => ((seed=(seed*1664525+1013904223)>>>0)/4294967296);
     const image = ctx.createImageData(size,size);
     for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
       const i=(y*size+x)*4;
       const n=(rnd()-.5)*(kind==='road'?34:kind==='plaster'?25:18);
-      let base=kind==='brick'?[91,75,70]:kind==='stone'?[105,117,124]:kind==='road'?[63,73,81]:kind==='plaster'?[119,132,143]:[112,123,132];
-      const seam = kind==='brick' ? ((y%(size/24)<3)||((x+(Math.floor(y/(size/24))%2)*(size/20)/2)%(size/20)<3)) : kind==='stone' ? ((y%(size/9)<3)||(x%(size/6)<3)) : false;
+      let base=kind==='brick'?[91,75,70]:kind==='stone'?[105,117,124]:kind==='road'?[63,73,81]:kind==='plaster'?[119,132,143]:kind==='siding'?[105,119,128]:[112,123,132];
+      const seam = kind==='brick' ? ((y%(size/24)<3)||((x+(Math.floor(y/(size/24))%2)*(size/20)/2)%(size/20)<3)) : kind==='stone' ? ((y%(size/9)<3)||(x%(size/6)<3)) : kind==='siding' ? (y%(size/18)<3 || (x%(size/32)<1 && y%(size/18)<5)) : false;
       const damp = kind==='plaster' ? (Math.sin(x*.037+Math.sin(y*.014)*2)+Math.sin(x*.009+y*.021))*.5 : 0;
       image.data[i]=Math.max(0,Math.min(255,base[0]+n+damp*8-(seam?38:0)));
       image.data[i+1]=Math.max(0,Math.min(255,base[1]+n+damp*10-(seam?39:0)));
@@ -76,7 +76,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     ctx.putImageData(image,0,0);
     // Broad rain runoff streaks and mineral deposits, visible at street scale.
-    if(kind==='plaster') for(let k=0;k<46;k++){
+    if(kind==='siding') for(let row=0;row<18;row++){ctx.strokeStyle='rgba(205,216,219,.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,row*size/18+4);ctx.lineTo(size,row*size/18+4);ctx.stroke();}\n    if(kind==='plaster') for(let k=0;k<46;k++){
       const x=rnd()*size,w=2+rnd()*7,h=size*(.18+rnd()*.62);
       ctx.fillStyle='rgba(10,20,29,'+(.08+rnd()*.12)+')';ctx.fillRect(x,rnd()*size,w,h);
     }
@@ -93,7 +93,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     tex.gammaSpace=true;
     return tex;
   };
-  for(const [m,k] of [[plaster,'plaster'],[stone,'stone'],[brick,'brick']]) m.albedoTexture=makeTexture('WG2 '+k+' pixel albedo',k);
+  for(const [m,k] of [[plaster,'plaster'],[stone,'stone'],[brick,'brick']]) m.albedoTexture=makeTexture('WG2 '+k+' pixel albedo',k);\n  clapboard.albedoTexture=makeTexture('WG2 Detroit horizontal clapboard siding albedo','siding');
   asphalt.albedoTexture=makeTexture('WG2 asphalt aggregate pixels','road');
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
   for(const m of [asphalt,cobble,puddleMat]) {
