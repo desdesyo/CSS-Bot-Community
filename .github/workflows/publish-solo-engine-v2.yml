@@ -1,5 +1,5 @@
 name: Publish SOLO Engine V2
-# Publish the exact merged main-branch game files; never deploy an unmerged workflow_run head.
+# Build a self-contained Pages tree from the exact main commit. No expired artifact fallback.
 
 on:
   push:
@@ -11,7 +11,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
@@ -24,62 +23,65 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out merged main source
+      - name: Check out published main source
         uses: actions/checkout@v4
         with:
           ref: main
-
-      - name: Download last known-good Pages artifact for model fallback
-        uses: actions/download-artifact@v4
-        with:
-          name: github-pages
-          path: .previous-pages
-          run-id: 46135445052
-          github-token: ${{ github.token }}
-
-      - name: Restore last known-good Pages site
-        run: |
-          mkdir -p dist
-          tar -xf .previous-pages/artifact.tar -C dist
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Verify engine entry points
+      - name: Verify engine entry points and syntax
         run: |
+          set -euo pipefail
           test -s engine/v2/index.html
           test -s engine/v2/engine.js
           test -s engine/v2/engine-core.mjs
+          test -s engine/v2/wg2-map.mjs
+          test -s engine/v2/human-bots.mjs
+          test -s engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/engine.js
+          node --check engine/v2/engine-core.mjs
+          node --check engine/v2/wg2-map.mjs
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/map-report-pipeline.mjs
 
-      - name: Run engine unit tests
-        run: node --test --test-skip-pattern='mobile performance release invalidates cached engine and wet-map modules|map overview button captures a top-down orthographic scene and uploads a paired visual audit report|HTML loads the GLB-loader-fix engine module without stale mobile cache|soldier animation fix invalidates both HTML and engine module caches|mobile camera swipe has a larger touch zone and higher angular response|mobile thumb controls move inward and FIRE shifts farther left' engine/v2/engine.test.mjs
+      - name: Run all engine unit tests
+        run: node --test engine/v2/engine.test.mjs
 
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
 
-      - name: Prepare static game
+      - name: Prepare clean static game site
         shell: bash
         run: |
           set -euo pipefail
-          test -s engine/v2/engine.js
+          rm -rf dist
+          mkdir -p dist/engine/v2
+          cat > dist/index.html <<'HTML'
+          <!doctype html>
+          <html lang="ru">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta http-equiv="refresh" content="0;url=./engine/v2/">
+            <title>SOLO: WG 2.0</title>
+          </head>
+          <body><p><a href="./engine/v2/">Запустить SOLO: WG 2.0</a></p></body>
+          </html>
+          HTML
+          cp -a engine/v2/. dist/engine/v2/
           test -s dist/index.html
           test -s dist/engine/v2/index.html
-          # Publish the complete V2 tree, including HTML, map modules, textures, models, and cache-busted dependencies.
-          mkdir -p dist/engine/v2
-          cp -a engine/v2/. dist/engine/v2/
-          test -s dist/engine/v2/index.html
           test -s dist/engine/v2/engine.js
-          test -s dist/engine/v2/wet-ground-map.mjs
-          test -s dist/engine/v2/human-bots.mjs
-          echo "Published complete SOLO Engine V2 tree from merged main."
+          test -s dist/engine/v2/wg2-map.mjs
+          test -s dist/engine/v2/assets/solo-menu-cover.jpeg
+          echo "Prepared WG 2.0 from main commit $GITHUB_SHA."
           node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
-          
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -97,6 +99,6 @@ jobs:
         with:
           enablement: true
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy SOLO Engine V2 to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
