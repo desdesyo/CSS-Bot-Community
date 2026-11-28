@@ -71,11 +71,11 @@ export class SoloAssistantVisionBridge {
     };
   }
 
-  async capture(label='overview') {
+  async capture(label='overview', requestedSize=null) {
     await this.scene.whenReadyAsync();
     await nextFrame();
-    const width=Math.max(1,Math.min(1600,this.engine.getRenderWidth()));
-    const height=Math.max(1,Math.min(1200,this.engine.getRenderHeight()));
+    const width=Math.max(1,Math.min(1600,requestedSize?.width||this.engine.getRenderWidth()));
+    const height=Math.max(1,Math.min(1200,requestedSize?.height||this.engine.getRenderHeight()));
     const tools=this.BABYLON.Tools;
     let dataUrl;
     if (typeof tools?.CreateScreenshotUsingRenderTarget === 'function') {
@@ -112,6 +112,7 @@ export class SoloAssistantVisionBridge {
       {label:'06-west',alpha:Math.PI,beta:1.22,radius:62}
     ];
     const images=[];
+    let zoneSheet=null,zoneMetadata=[];
     try {
       c.detachControl();
       for (const view of views) {
@@ -120,14 +121,50 @@ export class SoloAssistantVisionBridge {
         const shot=await this.capture(view.label);
         images.push(shot);
       }
+
+      // Thirty low-resolution top-down cells are assembled into one contact sheet.
+      // This keeps upload size bounded while giving the assistant a detailed map atlas.
+      const bounds=this.objects.map(mesh=>{
+        mesh.computeWorldMatrix(true);
+        const box=mesh.getBoundingInfo?.()?.boundingBox;
+        if(!box)return null;
+        const min=box.minimumWorld,max=box.maximumWorld;
+        const width=max.x-min.x,depth=max.z-min.z;
+        if(![min.x,min.z,max.x,max.z].every(Number.isFinite)||width>180||depth>180)return null;
+        return {minX:min.x,minZ:min.z,maxX:max.x,maxZ:max.z};
+      }).filter(Boolean);
+      const extent=bounds.length?{
+        minX:Math.min(...bounds.map(b=>b.minX)),minZ:Math.min(...bounds.map(b=>b.minZ)),
+        maxX:Math.max(...bounds.map(b=>b.maxX)),maxZ:Math.max(...bounds.map(b=>b.maxZ))
+      }:{minX:-60,minZ:-60,maxX:60,maxZ:60};
+      const columns=6,rows=5,tileWidth=320,tileHeight=240;
+      const cellWidth=(extent.maxX-extent.minX)/columns||20;
+      const cellDepth=(extent.maxZ-extent.minZ)/rows||20;
+      const sheet=document.createElement('canvas');sheet.width=columns*tileWidth;sheet.height=rows*tileHeight;
+      const ctx=sheet.getContext('2d');
+      for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
+        const x=extent.minX+(column+.5)*cellWidth,z=extent.minZ+(row+.5)*cellDepth;
+        c.alpha=-Math.PI/2;c.beta=.035;c.radius=Math.max(12,Math.max(cellWidth/1.25,cellDepth)*1.55);c.target.set(x,0,z);
+        const label=String(row*columns+column+1).padStart(2,'0');
+        const shot=await this.capture('zone-'+label,{width:tileWidth,height:tileHeight});
+        const bitmap=await createImageBitmap(shot.blob);
+        ctx.drawImage(bitmap,column*tileWidth,row*tileHeight,tileWidth,tileHeight);
+        bitmap.close?.();
+        ctx.fillStyle='rgba(4,12,17,.78)';ctx.fillRect(column*tileWidth,row*tileHeight,tileWidth,22);
+        ctx.fillStyle='#e7d2a7';ctx.font='bold 13px ui-monospace,monospace';ctx.fillText('ZONE '+label,column*tileWidth+8,row*tileHeight+15);
+        zoneMetadata.push({zone:Number(label),row:row+1,column:column+1,center:{x:Number(x.toFixed(2)),z:Number(z.toFixed(2))},cameraRadius:Number(c.radius.toFixed(2))});
+      }
+      const zoneBlob=await new Promise((resolve,reject)=>sheet.toBlob(blob=>blob?resolve(blob):reject(new Error('30-zone contact sheet export failed')),'image/png'));
+      zoneSheet={label:'07-30-zone-contact-sheet',blob:zoneBlob,width:sheet.width,height:sheet.height};
+      images.push(zoneSheet);
     } finally {
       c.alpha=saved.alpha;c.beta=saved.beta;c.radius=saved.radius;c.target.copyFrom(saved.target);
       c.attachControl(this.engine.getRenderingCanvas(),true);
       this.scene.render();
     }
     const manifest=this.getSceneManifest();
-    const report={...manifest,audit:{views:images.map(({label,width,height})=>({label,width,height})),
-      note:'PNG images are captures of the real SOLO Engine render canvas; object/material values are measured from the live scene.'}};
+    const report={...manifest,audit:{views:images.map(({label,width,height})=>({label,width,height})),zoneGrid:{columns:6,rows:5,total:zoneMetadata.length,extent,cellWidth:Number(cellWidth.toFixed(2)),cellDepth:Number(cellDepth.toFixed(2)),zones:zoneMetadata},
+      note:'PNG images are captures of the real SOLO Engine render target; the 30-zone contact sheet contains individual top-down map tiles. Object/material values are measured from the live scene.'}};
     this.lastAudit={report,images};
     return this.lastAudit;
   }
