@@ -76,7 +76,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     ctx.putImageData(image,0,0);
     // Broad rain runoff streaks and mineral deposits, visible at street scale.
-    if(kind==='siding') for(let row=0;row<18;row++){ctx.strokeStyle='rgba(205,216,219,.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,row*size/18+4);ctx.lineTo(size,row*size/18+4);ctx.stroke();}\n    if(kind==='plaster') for(let k=0;k<46;k++){
+    if(kind==='siding') for(let row=0;row<18;row++){ctx.strokeStyle='rgba(205,216,219,.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,row*size/18+4);ctx.lineTo(size,row*size/18+4);ctx.stroke();}
+    if(kind==='plaster') for(let k=0;k<46;k++){
       const x=rnd()*size,w=2+rnd()*7,h=size*(.18+rnd()*.62);
       ctx.fillStyle='rgba(10,20,29,'+(.08+rnd()*.12)+')';ctx.fillRect(x,rnd()*size,w,h);
     }
