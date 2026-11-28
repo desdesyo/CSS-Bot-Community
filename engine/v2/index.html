@@ -206,13 +206,17 @@ try{
   'https://cdn.babylonjs.com/babylon.js',
   'https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js'
  ],'Babylon.js');
- show('Загрузка обязательного glTF-загрузчика для настоящих 3D-бойцов…','LOADING REQUIRED GLTF SUPPORT');
- await loadFirst([
-  'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js',
-  'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
- ],'Обязательный Babylon glTF loader');
+ show('Подключение дополнительных 3D-моделей бойцов…','OPTIONAL GLTF SUPPORT');
+ try {
+  await loadFirst([
+   'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js',
+   'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
+  ],'Дополнительный Babylon glTF loader');
+ } catch (loaderError) {
+  console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
+ }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20261129-glb-fallback2');
+ await import('./engine.js?v=20261129-glb-fallback3');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
