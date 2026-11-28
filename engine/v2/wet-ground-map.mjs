@@ -1540,18 +1540,18 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');
   horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
   skyCtx.fillStyle=horizonHaze;skyCtx.fillRect(0,205,1024,215);
-  // A large luminous orange sun sits just above the horizon, with a soft halo rather than a flat white dot.
-  const sunGlow=skyCtx.createRadialGradient(760,286,5,760,286,205);
-  sunGlow.addColorStop(0,'rgba(255,239,190,.96)');
-  sunGlow.addColorStop(.12,'rgba(255,190,112,.84)');
-  sunGlow.addColorStop(.34,'rgba(255,126,61,.40)');
-  sunGlow.addColorStop(.68,'rgba(245,104,64,.14)');
+  // Small, centered solar disc: no giant off-axis halo or circular band at the map edge.
+  // The center of the equirectangular texture faces the default +Z street view.
+  const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7;
+  const sunGlow=skyCtx.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
+  sunGlow.addColorStop(0,'rgba(255,226,174,.58)');
+  sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
+  sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');
   sunGlow.addColorStop(1,'rgba(235,112,76,0)');
-  skyCtx.fillStyle=sunGlow;skyCtx.fillRect(545,71,430,430);
-  const sunDisc=skyCtx.createRadialGradient(752,276,2,760,286,38);
-  sunDisc.addColorStop(0,'#fff1c6');sunDisc.addColorStop(.28,'#ffd28b');sunDisc.addColorStop(.72,'#ff9a45');sunDisc.addColorStop(1,'#f36a32');
-  skyCtx.fillStyle=sunDisc;skyCtx.beginPath();skyCtx.arc(760,286,35,0,Math.PI*2);skyCtx.fill();
-  skyCtx.strokeStyle='rgba(255,210,151,.42)';skyCtx.lineWidth=2;skyCtx.beginPath();skyCtx.arc(760,286,39,0,Math.PI*2);skyCtx.stroke();
+  skyCtx.fillStyle=sunGlow;skyCtx.fillRect(sunCenterX-sunGlowRadius,sunCenterY-sunGlowRadius,sunGlowRadius*2,sunGlowRadius*2);
+  const sunDisc=skyCtx.createRadialGradient(sunCenterX-2,sunCenterY-2,1,sunCenterX,sunCenterY,sunDiscRadius);
+  sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
+  skyCtx.fillStyle=sunDisc;skyCtx.beginPath();skyCtx.arc(sunCenterX,sunCenterY,sunDiscRadius,0,Math.PI*2);skyCtx.fill();
   // Only a few faint high-altitude stars remain as the blue hour begins.
   for(let i=0;i<42;i++){
     const x=skyRand()*1024,y=skyRand()*92,r=.3+skyRand()*.7;
