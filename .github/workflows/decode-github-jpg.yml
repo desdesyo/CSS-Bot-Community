@@ -1,6 +1,12 @@
 name: Decode GitHub JPG report images
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/github-image-decoder.mjs'
+      - 'tools/github-image-decoder.test.mjs'
+      - '.github/workflows/decode-github-jpg.yml'
   workflow_dispatch:
     inputs:
       ref:
@@ -26,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -36,14 +42,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_REF_NAME: ${{ inputs.ref }}
-          IMAGE_PREFIX: ${{ inputs.image_prefix }}
-          OUTPUT_DIR: ${{ inputs.output_dir }}
+          GITHUB_REF_NAME: ${{ inputs.ref || github.ref_name }}
+          IMAGE_PREFIX: ${{ inputs.image_prefix || 'logs/' }}
+          OUTPUT_DIR: ${{ inputs.output_dir || 'decoded-jpg' }}
         run: node tools/github-image-decoder.mjs
       - name: Upload decoded screenshots
         uses: actions/upload-artifact@v4
         with:
           name: cssbc-decoded-jpg-${{ github.run_number }}
-          path: ${{ inputs.output_dir }}/
+          path: ${{ inputs.output_dir || 'decoded-jpg' }}/
           if-no-files-found: error
           retention-days: 14
