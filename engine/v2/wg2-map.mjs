@@ -101,7 +101,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     const q=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
     q.position.set(x,y,z);q.rotation.y=rotY;q.material=material;
     q.isPickable=false;q.checkCollisions=false;q.receiveShadows=true;
-    if(!collide) staticMeshes.push(q);
+    staticMeshes.push(q);
     if(collide) colliders.push({name,minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
     return q;
   };
@@ -193,7 +193,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
         if(top>ot+.08)addBox(label+' opening lintel',faceX,(top+ot)/2,o.z,t,top-ot,o.w,material,true);
         const fx=faceX+side*.18;
         if(o.door){
-          addBox(label+' recessed timber door',fx,o.cy,o.z,.075,o.h-.08,o.w-.12,wood,false);
+          addBox(label+' recessed timber door',fx,o.cy,o.z,.075,o.h-.08,o.w-.12,wood,true);
           addBox(label+' warm transom',fx+side*.05,o.cy+.79,o.z,.035,.28,o.w*.68,warmGlass,false);
           addBox(label+' door jamb',fx+side*.10,o.cy,o.z-o.w/2,.18,o.h+.12,.14,trim,false);
           addBox(label+' door jamb',fx+side*.10,o.cy,o.z+o.w/2,.18,o.h+.12,.14,trim,false);
@@ -201,7 +201,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
           cylinder(label+' brass door pull',fx+side*.16,o.cy-.1,o.z+o.w*.29,.07,.07,bronze,10);
         }else{
           addBox(label+' recessed window shadow',fx,o.cy,o.z,.10,o.h+.18,o.w+.18,iron,false);
-          addBox(label+' deep rain glass',fx+side*.055,o.cy,o.z,.035,o.h-.12,o.w-.12,glass,false);
+          addBox(label+' deep rain glass',fx+side*.055,o.cy,o.z,.035,o.h-.12,o.w-.12,glass,true);
           addBox(label+' window vertical muntin',fx+side*.10,o.cy,o.z,.045,o.h-.12,.045,iron,false);
           addBox(label+' window horizontal muntin',fx+side*.10,o.cy+.12,o.z,.045,.045,o.w-.12,iron,false);
           addBox(label+' limestone window sill',faceX+side*.28,o.cy-o.h/2-.09,o.z,.42,.15,o.w+.32,trim,false);
@@ -267,7 +267,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     addBox(label+' front wall header',x,h-1.05,faceZ,6.4,2.1,t,material,true);
     addBox(label+' rear wall',x,h/2,backZ,len,h,t,material,true);
     for(const end of [-1,1])addBox(label+' side wall',x+end*6.4,h/2,z,.26,h,10.7,material,true);
-    addBox(label+' deep shop glass',x,1.72,faceZ+side*.07,5.8,2.55,.045,glass,false);
+    addBox(label+' deep shop glass',x,1.72,faceZ+side*.07,5.8,2.55,.045,glass,true);
     for(const xx of [-2.8,0,2.8])addBox(label+' shop mullion',x+xx,1.72,faceZ+side*.13,.08,2.6,.08,iron,false);
     addBox(label+' shop display warm light',x,1.7,faceZ+side*.12,4.9,1.5,.025,warmGlass,false);
     addBox(label+' carved stone lintel',x,3.15,faceZ+side*.22,7.0,.28,.48,trim,false);
@@ -275,10 +275,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     addBox(label+' roof parapet',x,h+.15,z,len,.35,11.4,trim,false);
     for(const xx of [-4.7,4.7])addBox(label+' corner pilaster',x+xx,3.2,faceZ+side*.18,.36,6.4,.36,trim,false);
   };
-  crossShop('WG2 north market hall',-32,-14,-1,brick);
-  crossShop('WG2 north arcade hall',32,-14,-1,stone);
-  crossShop('WG2 south market hall',-32,14,1,stone);
-  crossShop('WG2 south workshop hall',32,14,1,brick);
+  crossShop('WG2 north market hall',-32,-10.7,-1,brick);
+  crossShop('WG2 north arcade hall',32,-10.7,-1,stone);
+  crossShop('WG2 south market hall',-32,10.7,1,stone);
+  crossShop('WG2 south workshop hall',32,10.7,1,brick);
 
   // Cut-stone arch portals: voussoirs and a continuous intrados, with a clear passage below.
   const archPortal=(label,cx,z,width=6.2,spring=3.0,rise=2.65)=>{
@@ -368,6 +368,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     part(label+' rear bumper',0,.39,2.14,1.85,.13,.15,chrome);
     const bounds={name:label+' collision hull',minX:x-1.12,maxX:x+1.12,minY:0,maxY:1.9,minZ:z-2.3,maxZ:z+2.3};
     colliders.push(bounds);
+    if(!mobile&&shadowGen)for(const mesh of root.getChildMeshes())shadowGen.addShadowCaster(mesh);
   };
   car('WG2 parked dark teal saloon',-6.0,-27,-.04,'#29414a');
   car('WG2 parked graphite estate',6.0,24,Math.PI+.03,'#3a3d42');
