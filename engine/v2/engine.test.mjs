@@ -323,7 +323,11 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
   assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
   assert.match(map, /WG2 segmented granite curb/);
-  assert.match(map, /pitched roof plane/);
+  assert.match(map, /flat asphalt roof deck/);
+  assert.match(map, /low parapet front/);
+  assert.match(map, /Detroit detached garage masonry shell/);
+  assert.match(map, /Detroit rear service alley pavement/);
+  assert.match(map, /Detroit weathered picket fence/);
   assert.match(map, /radial voussoir/);
   assert.match(map, /WG2 wet district planar reflections/);
   assert.match(map, /WG2 dusk sky dome/);
@@ -373,8 +377,9 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /opening lintel/);
   assert.match(map, /recessed timber door/);
   assert.match(map, /deep rain glass/);
-  assert.match(map, /archPortal\('WG2 west lane arched gateway'/);
-  assert.match(map, /archPortal\('WG2 east lane arched gateway'/);
+  assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
+  assert.doesNotMatch(map, /archPortal\('WG2 east lane arched gateway'/);
+  assert.match(map, /archPortals:0/);
   assert.match(map, /soloCollisionBoxes=colliders/);
   assert.match(map, /Invisible city boundary west/);
   assert.match(map, /Invisible city boundary north/);
