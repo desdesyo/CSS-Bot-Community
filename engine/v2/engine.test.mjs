@@ -439,6 +439,15 @@ test('soldier GLB textures use trilinear filtering and anisotropic sampling with
   assert.match(bots, /width:size\.width\|\|0,height:size\.height\|\|0/);
 });
 
+test('first-person carbine loads a pinned CC0 detailed GLB with a procedural fallback', async () => {
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(weapon,/https:\/\/tevy\.dev\/models\/assault-rifle\/v1\//);
+ assert.match(weapon,/lod1\.glb/);
+ assert.match(weapon,/SceneLoader\.ImportMeshAsync/);
+ assert.match(weapon,/realisticRifleLoaded/);
+ assert.match(weapon,/procedural fallback remains active/);
+});
+
 test('first-person weapons have detailed PBR microtextures rather than flat untextured materials', async () => {
   const weapon = await readFile(new URL('./weapon-viewmodel.mjs', import.meta.url), 'utf8');
   assert.match(weapon, /makeSurface\('woven combat fabric','fabric'\)/);
@@ -447,6 +456,13 @@ test('first-person weapons have detailed PBR microtextures rather than flat unte
   assert.match(weapon, /material\.albedoTexture=surface\.albedo/);
   assert.match(weapon, /material\.bumpTexture=surface\.normal/);
   assert.match(weapon, /anisotropicFilteringLevel=Math\.min\(mobile\?8:16/);
+});
+
+test('sun disc stays small and centered in the street-facing sky', async () => {
+ const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7/);
+ assert.match(map,/arc\(sunCenterX,sunCenterY,sunDiscRadius/);
+ assert.doesNotMatch(map,/arc\(760,286,35/);
 });
 
 test('Wet Ground has visibly distinct asymmetric routes and reflection settings tuned for wet surfaces', async () => {
@@ -1003,17 +1019,15 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/gamepad-input-active/);
 });
 
-test('production game keeps the full bot simulation while soldier meshes stay hidden', async () => {
+test('map-authoring build keeps bots and bot AI fully disabled', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/const MAP_EDIT_MODE=false/);
+ assert.match(engine,/const MAP_EDIT_MODE=true/);
  assert.match(engine,/const BOT_VISUALS_ENABLED=false/);
  assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
+ assert.match(engine,/if\(MAP_EDIT_MODE\)\{state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
  assert.match(engine,/if\(!MAP_EDIT_MODE\)state\.roundTime-=dt/);
  assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
- assert.match(engine,/configureBotVisuals\(root\.getChildMeshes\(false\),\[human\.body,human\.head\],BOT_VISUALS_ENABLED\)/);
- assert.match(engine,/weaponRoot\?\.setEnabled\(false\)/);
- assert.match(engine,/weaponRoot\?\.setEnabled\(true\)/);
- assert.match(engine,/build:'2026-11-28-hidden-bot-gameplay2'/);
+ assert.match(engine,/build:'2026-11-29-map-mode-realmodel1'/);
 });
 
 test('bot visual suppression preserves invisible pickable hitboxes and hides render meshes', () => {
