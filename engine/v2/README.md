@@ -33,12 +33,12 @@ A standalone 3D authoring viewer/editor is available at [`map-workbench.html`](.
 
 The workbench now exposes a read-only assistant inspection layer backed by the same live SOLO Engine V2 scene:
 - `assistant-vision-bridge.mjs` reads live mesh transforms, world matrices, world-space bounds, vertex/triangle counts, material parameters, texture slots, lights and renderer dimensions.
-- **AI AUDIT / 6 VIEWS** captures six real render-target PNGs (overview, top, north, east, south and west) and exports a JSON scene manifest alongside them.
+- **AI AUDIT / 6 VIEWS** captures six real render-target views (overview, top, north, east, south and west), plus a 6×5 contact sheet of 30 top-down map zones, and exports a JSON scene manifest.
 - **SCENE EXPORT** exports the current scene manifest without changing gameplay or map data.
 - Browser automation can inspect the live bridge at `window.__SOLO_AI_VISION__`; `captureAudit()` returns the PNG blobs/data URLs and scene manifest, while `getSceneManifest()` returns structured scene data.
 - The bridge is observational: it does not mutate geometry, materials, bots, navigation or gameplay. Object editing remains in the existing workbench.
 
-The PNGs and JSON are first downloaded locally. The audit then asks for explicit confirmation before uploading the six PNGs and JSON report to `logs/30/` on `feature/solo-engine-v2`. It reuses the existing browser-local `solo_github_log_token` used by SOLO diagnostics, or asks for a fine-grained token with Contents read/write permission. After upload, the assistant can retrieve the exact report and image files from GitHub. No image is transmitted without confirmation.
+The PNGs and JSON are first downloaded locally. The audit then asks for explicit confirmation before uploading the seven PNGs (six views plus the 30-zone atlas) and JSON report to `logs/30/` on `feature/solo-engine-v2`. It reuses the existing browser-local `solo_github_log_token` used by SOLO diagnostics, or asks for a fine-grained token with Contents read/write permission. After upload, the assistant can retrieve the exact report and image files from GitHub. No image is transmitted without confirmation.
 
 ## Run
 Open `/engine/v2/` on the published Pages site or serve the repository root over HTTP. The engine loads Babylon.js from its official CDN; an internet connection is required.
