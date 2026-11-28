@@ -316,18 +316,32 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.doesNotMatch(engine, /fieldDeveloper\.developerRole='field-developer'/);
 });
 
-test('Wet Ground is the active rain-quarter map with persistent route atlas identity', async () => {
+test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(engine, /buildWetGroundMap\(B,scene,mobile,shadowGen\)/);
-  assert.match(engine, /wet-ground-street-panorama-v2/);
-  assert.match(map, /canal deep water/);
-  assert.match(map, /arched stone bridge deck/);
-  assert.match(map, /photographic irregular wet cobblestone albedo/);
-  assert.match(map, /warm street lantern/);
-  assert.match(map, /alley low stone divider/);
-  assert.match(html, /WET GROUND/);
+  assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
+  assert.match(engine, /MAP_EDIT_MODE=true/);
+  assert.match(map, /WG2 continuous granite curb/);
+  assert.match(map, /WG2 pitched roof plane/);
+  assert.match(map, /WG2 radial voussoir/);
+  assert.match(map, /WG2 wet district planar reflections/);
+  assert.match(map, /WG2 dusk sky dome/);
+  assert.match(map, /WG2 wet granite setts/);
+  assert.match(map, /WG2 rain-polished asphalt/);
+  assert.match(html, /WG 2\.0/);
+});
+
+test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /opening lintel/);
+  assert.match(map, /recessed timber door/);
+  assert.match(map, /deep rain glass/);
+  assert.match(map, /archPortal\('WG2 west lane arched gateway'/);
+  assert.match(map, /archPortal\('WG2 east lane arched gateway'/);
+  assert.match(map, /soloCollisionBoxes=colliders/);
+  assert.match(map, /puddleSites/);
+  assert.match(map, /WG2 fine blue-hour rain/);
 });
 
 test('real rigged soldier models are mandatory; primitive placeholder soldiers are forbidden', async () => {
