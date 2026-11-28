@@ -462,6 +462,25 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let slat=0;slat<5;slat++)part(label+' grille horizontal slat',0,.69+slat*.045,-2.045,.72,.018,.02,chrome);
     part(label+' lower air intake',0,.48,-2.1,1.05,.09,.035,iron);
     part(label+' rear exhaust',.48,.31,2.13,.12,.08,.22,chrome);
+    part(label+' sculpted bonnet',0,.79,-1.55,1.28,.12,.78,paint,-.035);
+    part(label+' boot lid',0,.91,1.55,1.26,.10,.66,paint,.025);
+    part(label+' front number plate',0,.63,-2.13,.42,.14,.018,trim);
+    part(label+' rear number plate',0,.63,2.13,.42,.14,.018,trim);
+    part(label+' lower front valance',0,.31,-2.03,1.46,.12,.12,iron);
+    part(label+' rear diffuser',0,.29,2.03,1.18,.1,.12,iron);
+    for(const side of [-1,1]){
+      part(label+' front door shut line',side*.91,.83,-.2,.012,.48,1.0,iron);
+      part(label+' rear door shut line',side*.91,.83,.76,.012,.46,.68,iron);
+      part(label+' side indicator',side*.985,.91,-1.02,.025,.09,.14,lampGlow);
+      part(label+' front mud flap',side*.88,.32,-1.48,.035,.32,.22,rubber);
+      part(label+' rear mud flap',side*.88,.32,1.48,.035,.32,.22,rubber);
+    }
+    for(let wiper=0;wiper<2;wiper++){
+      const z=-.94+wiper*.28;
+      part(label+' windscreen wiper arm',-.35+wiper*.48,1.12,z,.018,.025,.72,iron,.18);
+      part(label+' windscreen wiper blade',-.35+wiper*.48,1.15,z,.025,.018,.72,rubber,.18);
+    }
+    for(let slat=0;slat<3;slat++)part(label+' rear defroster line',0,1.42,1.095,.012,.012,.95,iron);
     const bounds={name:label+' collision hull',minX:x-1.12,maxX:x+1.12,minY:0,maxY:1.9,minZ:z-2.3,maxZ:z+2.3};
     colliders.push(bounds);
     if(!mobile&&shadowGen)for(const mesh of root.getChildMeshes())shadowGen.addShadowCaster(mesh);
