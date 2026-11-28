@@ -453,10 +453,13 @@ test('Wet Ground uses physical PBR materials and real planar wet-surface reflect
   assert.match(engine, /distant city sky bounce/);
 });
 
-test('night scene has required glTF support and never silently skips real soldier models', async () => {
+test('night scene treats the external glTF loader as optional and announces the local soldier fallback', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(html, /LOADING REQUIRED GLTF SUPPORT/);
-  assert.doesNotMatch(html, /procedural soldiers will be used|OPTIONAL MODEL SUPPORT/);
+  const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
+  assert.match(html, /OPTIONAL GLTF SUPPORT/);
+  assert.match(html, /glTF loader unavailable; built-in soldier models will be used/);
+  assert.match(bots, /Babylon glTF loader unavailable; using built-in soldier models/);
+  assert.match(bots, /if \(!source\)/);
 });
 
 
