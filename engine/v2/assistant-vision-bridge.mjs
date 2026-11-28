@@ -144,12 +144,69 @@ export class SoloAssistantVisionBridge {
     return manifest;
   }
 
+  async requestGitHubToken() {
+    let token='';
+    try { token=localStorage.getItem('solo_github_log_token')||''; } catch {}
+    if (!token) {
+      token=window.prompt('Для передачи снимков ассистенту нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write. Токен сохранится только в этом браузере.');
+      if (!token) return null;
+      token=token.trim();
+      if (!token) return null;
+      try { localStorage.setItem('solo_github_log_token',token); }
+      catch { throw new Error('Не удалось сохранить GitHub token в этом браузере.'); }
+    }
+    return token;
+  }
+
+  async blobToBase64(blob) {
+    const dataUrl=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);
+    });
+    return String(dataUrl).split(',')[1]||'';
+  }
+
+  async uploadAuditToGitHub(audit) {
+    const token=await this.requestGitHubToken();
+    if (!token) { this.onStatus('Аудит сохранён локально; отправка в GitHub отменена.'); return null; }
+    const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+    const uploaded=[];
+    const upload=async(path,blob,message)=>{
+      const content=await this.blobToBase64(blob);
+      const response=await fetch('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+path.split('/').map(encodeURIComponent).join('/'),{
+        method:'PUT',
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({message,content,branch:'feature/solo-engine-v2'})
+      });
+      const result=await response.json();
+      if(!response.ok) {
+        if(response.status===401||response.status===403) { try{localStorage.removeItem('solo_github_log_token')}catch{} }
+        throw new Error('GitHub upload failed ('+response.status+'): '+(result.message||'unknown error'));
+      }
+      uploaded.push({path,url:'https://github.com/desdesyo/CSS-Bot-Community/blob/feature/solo-engine-v2/'+path,sha:result.content?.sha||null});
+    };
+    for (const shot of audit.images) {
+      const path='logs/30/'+stamp+'-assistant-vision-'+shot.label+'.png';
+      this.onStatus('Передаю снимок в GitHub: '+shot.label);
+      await upload(path,shot.blob,'Add SOLO assistant visual audit image '+shot.label);
+    }
+    audit.report.uploadedFiles=uploaded;
+    const reportPath='logs/30/'+stamp+'-assistant-vision-report.json';
+    await upload(reportPath,new Blob([JSON.stringify(audit.report,null,2)],{type:'application/json'}),'Add SOLO assistant visual audit manifest');
+    this.onStatus('Передано в GitHub: 6 PNG + JSON. Файлы доступны ассистенту в logs/30.');
+    return [...uploaded,{path:reportPath,url:'https://github.com/desdesyo/CSS-Bot-Community/blob/feature/solo-engine-v2/'+reportPath}];
+  }
+
   async downloadAudit() {
     this.onStatus('Снимаю 6 реальных ракурсов сцены…');
     const audit=await this.captureAudit();
     for (const shot of audit.images) this.downloadBlob(shot.blob,'solo-map-'+shot.label+'.png');
     this.downloadBlob(new Blob([JSON.stringify(audit.report,null,2)],{type:'application/json'}),'solo-map-visual-audit.json');
-    this.onStatus('Аудит готов: 6 PNG + JSON геометрии и материалов.');
+    this.onStatus('Снимки готовы. Подтверди отправку в GitHub, чтобы ассистент мог их прочитать.');
+    if (window.confirm('Отправить 6 снимков карты и JSON-геометрию в logs/30 репозитория CSS-Bot-Community? Это позволит ассистенту получить реальные изображения и данные сцены.')) {
+      await this.uploadAuditToGitHub(audit);
+    } else {
+      this.onStatus('Аудит сохранён локально; отправка в GitHub не выполнена.');
+    }
     return audit;
   }
 
