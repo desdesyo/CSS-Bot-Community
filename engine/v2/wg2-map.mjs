@@ -255,6 +255,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
           for(const hingeY of [o.cy-.62,o.cy+.58])addBox(label+' visible door hinge',fx+side*.15,hingeY,o.z-o.w*.42,.035,.16,.11,bronze,false);
           addBox(label+' stone threshold',faceX+side*.36,.13,o.z,.72,.16,o.w+.3,trim,false);
           cylinder(label+' brass door pull',fx+side*.16,o.cy-.1,o.z+o.w*.29,.07,.07,bronze,10);
+          const knob=B.MeshBuilder.CreateSphere(label+' polished brass door knob',{diameter:.095,segments:12},scene);
+          knob.position.set(fx+side*.19,o.cy-.1,o.z+o.w*.29);knob.material=bronze;knob.isPickable=false;staticMeshes.push(knob);
+          const doorArch=[];
+          for(let archStep=0;archStep<=12;archStep++){const a=Math.PI-archStep*Math.PI/12;doorArch.push([faceX+side*.22,o.cy+o.h/2+.04+Math.sin(a)*.18,o.z+Math.cos(a)*(o.w*.52)]);}
+          tube(label+' carved stone door arch',doorArch,.055,trim);
         }else{
           addBox(label+' recessed window shadow',fx,o.cy,o.z,.10,o.h+.18,o.w+.18,iron,false);
           addBox(label+' deep rain glass',fx+side*.055,o.cy,o.z,.035,o.h-.12,o.w-.12,glass,true);
@@ -262,6 +267,13 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
           addBox(label+' window horizontal muntin',fx+side*.10,o.cy+.12,o.z,.045,.045,o.w-.12,iron,false);
           addBox(label+' limestone window sill',faceX+side*.28,o.cy-o.h/2-.09,o.z,.42,.15,o.w+.32,trim,false);
           addBox(label+' limestone window head',faceX+side*.22,o.cy+o.h/2+.08,o.z,.28,.13,o.w+.22,trim,false);
+          const archPath=[];
+          for(let archStep=0;archStep<=12;archStep++){
+            const a=Math.PI-archStep*Math.PI/12;
+            archPath.push([faceX+side*.25,o.cy+o.h/2+.06+Math.sin(a)*.22,o.z+Math.cos(a)*(o.w*.52)]);
+          }
+          tube(label+' carved arched window drip moulding',archPath,.035,trim);
+          addBox(label+' inner glazing bead',faceX+side*.13,o.cy,o.z,.035,o.h-.22,.035,bronze,false);
           if((level+variant)%2===0)for(const shutterSide of [-1,1]){
             addBox(label+' weathered timber shutter',faceX+side*.29,o.cy,o.z+shutterSide*(o.w/2+.16),.12,o.h*.94,.24,wood,false);
             for(let slat=0;slat<5;slat++)addBox(label+' shutter horizontal slat',faceX+side*.36,o.cy-o.h*.36+slat*.2,o.z+shutterSide*(o.w/2+.16),.035,.035,.22,trim,false);
@@ -299,9 +311,17 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     addBox(label+' roof ridge cap',side*18.15,height+.57,centerZ,.24,.18,length+.72,iron,false);
     for(const z of [centerZ-length*.28,centerZ+length*.28]){
-      addBox(label+' chimney stack',side*18.1,height+.95,z,.72,1.2,.72,brick,false);
-      addBox(label+' chimney cap',side*18.1,height+1.58,z,.92,.12,.92,trim,false);
-      addBox(label+' chimney flue',side*18.1,height+1.9,z,.22,.58,.22,iron,false);
+      cylinder(label+' round brick chimney stack',side*18.1,height+.95,z,.68,1.2,brick,12);
+      cylinder(label+' limestone chimney crown',side*18.1,height+1.58,z,.9,.14,trim,12);
+      cylinder(label+' dark chimney flue',side*18.1,height+1.9,z,.22,.58,iron,10);
+    }
+    // Roof dormers break the repeated box skyline and give the tenements a lived-in roof profile.
+    for(const z of [centerZ-length*.27,centerZ+length*.27]){
+      addBox(label+' dormer timber cheek',side*18.15,height+.93,z,1.32,1.28,1.05,plaster,false);
+      addBox(label+' dormer recessed window',side*18.15+side*.68,height+.96,z,.035,.68,.72,glass,false);
+      addBox(label+' dormer window sill',side*18.15+side*.76,height+.58,z,.16,.12,.9,trim,false);
+      const dormerRoof=addBox(label+' dormer pitched roof',side*18.15,height+1.62,z,1.75,.16,1.25,roof,false);
+      dormerRoof.rotation.z=-side*.18;
     }
     // Rainwater downpipes, brackets and small facade service hardware.
     for(const z of [centerZ-length*.43,centerZ+length*.43]){
