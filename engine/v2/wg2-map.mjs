@@ -299,45 +299,33 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let y=2.82;y<height-.2;y+=2.82)addBox(label+' continuous stone floor stringcourse',faceX+side*.2,y,centerZ,.36,.13,length+.18,trim,false);
     addBox(label+' heavy cornice',faceX+side*.22,height-.15,centerZ,.52,.25,length+.6,trim,false);
     addBox(label+' rain gutter',side*18.0,height+.08,centerZ,.14,.16,length+.5,iron,false);
-    // Two roof pitches, individually layered slate strips and chimney stacks.
-    for(const roofSide of [-1,1]){
-      const plane=addBox(label+' pitched roof plane',side*18.15+roofSide*2.65,height+.35,centerZ,5.55,.2,length+.55,roof,false);
-      plane.rotation.z=-roofSide*.22;
-      for(let row=0;row<Math.ceil(length/1.5);row++){
-        const z=centerZ-length*.46+row*1.5;
-        const tile=addBox(label+' overlapping slate roof course',side*18.15+roofSide*2.65,height+.49,z,5.42,.045,1.38,roof,false);
-        tile.rotation.z=-roofSide*.22;
-      }
-    }
-    addBox(label+' roof ridge cap',side*18.15,height+.57,centerZ,.24,.18,length+.72,iron,false);
-    for(const z of [centerZ-length*.28,centerZ+length*.28]){
-      cylinder(label+' round brick chimney stack',side*18.1,height+.95,z,.68,1.2,brick,12);
-      cylinder(label+' limestone chimney crown',side*18.1,height+1.58,z,.9,.14,trim,12);
-      cylinder(label+' dark chimney flue',side*18.1,height+1.9,z,.22,.58,iron,10);
-    }
-    // Roof dormers break the repeated box skyline and give the tenements a lived-in roof profile.
-    for(const z of [centerZ-length*.27,centerZ+length*.27]){
-      addBox(label+' dormer timber cheek',side*18.15,height+.93,z,1.32,1.28,1.05,plaster,false);
-      addBox(label+' dormer recessed window',side*18.15+side*.68,height+.96,z,.035,.68,.72,glass,false);
-      addBox(label+' dormer window sill',side*18.15+side*.76,height+.58,z,.16,.12,.9,trim,false);
-      const dormerRoof=addBox(label+' dormer pitched roof',side*18.15,height+1.62,z,1.75,.16,1.25,roof,false);
-      dormerRoof.rotation.z=-side*.18;
+    // Flat/low-slope Detroit roofline with parapets, vents and roof access.
+    addBox(label+' flat asphalt roof deck',side*18.15,height+.28,centerZ,10.9,.28,length+.55,roof,false);
+    addBox(label+' low parapet front',faceX+side*5.25,height+.58,centerZ,.24,.62,length+.55,trim,false);
+    addBox(label+' low parapet rear',backX-side*.25,height+.58,centerZ,.24,.62,length+.55,trim,false);
+    for(const z of [centerZ-length*.3,centerZ+length*.3]){
+      addBox(label+' low brick vent stack',side*18.1,height+.72,z,.5,.62,.5,brick,false);
+      addBox(label+' vent cap',side*18.1,height+1.05,z,.68,.1,.68,iron,false);
     }
     // Rainwater downpipes, brackets and small facade service hardware.
     for(const z of [centerZ-length*.43,centerZ+length*.43]){
       addBox(label+' cast iron downpipe',faceX+side*.33,height*.48,z,.13,height*.9,.13,iron,false);
       for(let y=.8;y<height-1;y+=1.7)addBox(label+' downpipe bracket',faceX+side*.42,y,z,.22,.07,.18,bronze,false);
     }
-    // Shop fascia and projecting striped awning at street level.
-    addBox(label+' shop sign backing',faceX+side*.25,3.05,centerZ-length*.25,.16,.62,3.3,iron,false);
-    addBox(label+' shop sign illuminated face',faceX+side*.345,3.05,centerZ-length*.25,.035,.42,3.05,variant%2?cyanGlass:warmGlass,false);
-    addBox(label+' shop awning',faceX+side*.78,2.58,centerZ-length*.25,1.12,.14,3.65,variant%2?brick:wood,false);
-    for(let stripe=-3;stripe<=3;stripe++)addBox(label+' awning seam',faceX+side*.78,2.665,centerZ-length*.25+stripe*.48,.018,.018,.035,trim,false,false);
+    // Residential stoops, timber porches and balustrades replace repeated shopfronts.
+    addBox(label+' shallow concrete stoop',faceX+side*.52,.16,centerZ-length*.25,.9,.22,1.9,concrete,false);
+    addBox(label+' porch canopy',faceX+side*.72,2.55,centerZ-length*.25,1.55,.16,2.25,roof,false);
+    for(const pz of [-.88,.88]){
+      addBox(label+' porch square post',faceX+side*1.25,1.28,centerZ-length*.25+pz,.13,2.5,.13,trim,false);
+      addBox(label+' porch post base',faceX+side*1.25,.22,centerZ-length*.25+pz,.25,.34,.25,stone,false);
+    }
+    addBox(label+' porch rail top',faceX+side*1.25,.9,centerZ-length*.25,.12,.1,1.85,trim,false);
+    for(let rail=0;rail<7;rail++)addBox(label+' porch baluster',faceX+side*1.25,.66,centerZ-length*.25-.78+rail*.26,.055,.48,.055,iron,false);
   };
   const zBlocks=[-33,-16,16,33];
   for(const side of [-1,1])for(let i=0;i<zBlocks.length;i++){
-    const height= i%2===0 ? 8.35 : 7.35;
-    facade((side<0?'West':'East')+' WG2 tenement '+(i+1),side,zBlocks[i],12.2,height,[plaster,brick,stone,plaster][(i+(side>0?1:0))%4],i);
+    const height=[6.8,7.6,6.4,8.0][i];
+    facade((side<0?'West':'East')+' Detroit brick duplex '+(i+1),side,zBlocks[i],12.2,height,[brick,clapboard,brick,plaster][(i+(side>0?1:0))%4],i);
   }
   // Perpendicular market buildings frame the cross-street; each is built from thin walls and openings.
   const crossShop=(label,x,z,side,material)=>{
@@ -381,8 +369,47 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     addBox(label+' keystone',cx,spring+rise+.08,z,.92,.52,.9,trim,false);
   };
-  archPortal('WG2 west lane arched gateway',-29,0,6.4,3.0,2.55);
-  archPortal('WG2 east lane arched gateway',29,0,6.4,3.0,2.55);
+  // No medieval portals: cross streets remain open at ordinary Detroit intersections.
+
+  // West Village residential district additions: rear service alleys, detached garages,
+  // small front yards, picket fences, utility poles and limited corner retail.
+  for(const side of [-1,1]){
+    addGround('Detroit rear service alley pavement '+side,side*31.2,0,4.6,82,asphalt,.026);
+    for(let z=-39;z<=39;z+=4.1){
+      addBox('Detroit alley concrete patch '+side,.0+side*31.2,.045,z,3.9,.025,2.8,concrete,false,false);
+      addBox('Detroit alley drain channel '+side,side*28.85,.065,z,.16,.04,1.7,iron,false,false);
+    }
+    for(const z of [-34,-17,17,34]){
+      const gx=side*36.0;
+      addBox('Detroit detached garage masonry shell '+side+' '+z,gx,1.55,z,5.4,3.1,5.2,brick,true);
+      addBox('Detroit garage flat roof '+side+' '+z,gx,3.16,z,5.7,.22,roof,false);
+      addBox('Detroit sectional garage door '+side+' '+z,gx-side*2.73,1.25,z,.08,2.25,2.9,wood,false);
+      for(let k=0;k<5;k++)addBox('Detroit garage door horizontal seam',gx-side*2.79,.42+k*.38,z,.035,.035,2.82,iron,false);
+      addBox('Detroit garage lintel',gx-side*2.82,2.48,z,.18,.18,3.2,trim,false);
+      addBox('Detroit garage wall lamp',gx-side*2.86,2.1,z-1.9,.08,.28,.2,lampGlow,false);
+    }
+    for(const z of [-29,-12,12,29]){
+      for(let k=0;k<9;k++){
+        const zz=z-3.2+k*.8;
+        addBox('Detroit weathered picket fence',side*25.9,.72,zz,.09,1.35,.055,wood,false);
+      }
+      for(const y of [.3,1.05])addBox('Detroit fence rail',side*25.9,y,z,.12,.11,7.1,wood,false);
+      addBox('Detroit yard gate',side*25.9,.78,z,.12,1.25,1.1,porchPaint,false);
+    }
+    for(const z of [-38,-8,22,40]){
+      cylinder('Detroit creosote utility pole',side*43,5.1,z,.34,10.2,wood,10);
+      addBox('Detroit utility pole crossarm',side*43,9.15,z,.2,.18,1.7,wood,false);
+      for(const dz of [-.62,0,.62])cylinder('Detroit porcelain insulator',side*43,9.38,z+dz,.17,.28,trim,8);
+    }
+    for(let z=-38;z<40;z+=30)tube('Detroit sagging overhead power line',[[side*43,9.38,z],[side*43,8.65,z+15],[side*43,9.38,z+30]],.018,iron);
+  }
+  for(const [x,z,material] of [[-32,-10.7,brick],[32,-10.7,stone],[-32,10.7,stone],[32,10.7,brick]]){
+    addBox('Detroit corner store steel awning',x,3.0,z,7.2,.13,1.25,iron,false);
+    for(let k=-3;k<=3;k++)addBox('Detroit corner store awning support',x+k*.95,2.38,z,.055,1.15,.055,iron,false);
+    addBox('Detroit corner store neon sign backing',x,4.15,z,4.2,.58,.13,iron,false);
+    addBox('Detroit corner store muted sign glow',x,4.15,z+.01,3.9,.34,.025,cyanGlass,false);
+  }
+
 
   // Iron balconies, utility cables, rain awnings, service ladders and shop furniture.
   for(const side of [-1,1])for(const z of [-33,-16,16,33]){
@@ -665,7 +692,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
-  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:2,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
+  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
