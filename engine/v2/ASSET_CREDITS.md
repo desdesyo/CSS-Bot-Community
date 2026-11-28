@@ -13,3 +13,9 @@ License: MIT. The source pages state that each GLB includes its license metadata
 Character models are rigged humanoid GLB assets with 80-bone Biped skeletons, PBR materials and embedded textures. The six selected soldiers are approximately 1.78–1.85 m tall and range from about 12,957 to 15,517 triangles each.
 
 The models and animation clips remain third-party assets. The game code does not claim authorship of them.
+
+## First-person carbine
+
+- Assault Rifle (LOD1 GLB, 12,614 triangles), pinned v1 asset: [tevy.dev/models/assault-rifle](https://tevy.dev/models/assault-rifle).
+- Direct runtime asset: `https://tevy.dev/models/assault-rifle/v1/lod1.glb`.
+- License: CC0 1.0 Universal. Imported through Babylon.js glTF loader. A procedural local fallback remains available if the external model cannot be fetched.

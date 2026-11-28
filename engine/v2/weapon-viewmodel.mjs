@@ -361,6 +361,52 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const tip=B.MeshBuilder.CreateCylinder('knife-point',{height:.12,diameterTop:0,diameterBottom:.055,tessellation:4},scene);
   tip.parent=blade;tip.position.set(.015,-.075,-.43);tip.rotation.x=Math.PI/2;tip.material=m.metal;tip.isPickable=false;tip.renderingGroupId=1;
 
+  // Replace the block-built rifle with a real CC0 game-ready GLB when the asset CDN is reachable.
+  // Keep the local detailed procedural rifle as a safe fallback for offline/blocked-CDN sessions.
+  const realRifle=node('CC0 realistic assault-rifle GLB');
+  realRifle.setEnabled(false);
+  let realisticRifleLoaded=false;
+  const realisticRifleReady=(async()=>{
+    let modelRoot=null;
+    try{
+      if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader is unavailable');
+      const asset=await B.SceneLoader.ImportMeshAsync(null,'https://tevy.dev/models/assault-rifle/v1/','lod1.glb',scene);
+      modelRoot=new B.TransformNode('tevy CC0 assault rifle LOD1 model',scene);
+      const importedObjects=[...new Set([...(asset.transformNodes||[]),...(asset.meshes||[])])];
+      for(const item of importedObjects.filter(object=>!object.parent))item.parent=modelRoot;
+      const parts=(asset.meshes||[]).filter(mesh=>mesh.getTotalVertices?.()>0);
+      if(!parts.length)throw new Error('Imported rifle GLB contains no renderable meshes');
+      let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+      for(const mesh of parts){
+        mesh.computeWorldMatrix(true);
+        const bounds=mesh.getBoundingInfo().boundingBox;
+        minX=Math.min(minX,bounds.minimumWorld.x);minY=Math.min(minY,bounds.minimumWorld.y);minZ=Math.min(minZ,bounds.minimumWorld.z);
+        maxX=Math.max(maxX,bounds.maximumWorld.x);maxY=Math.max(maxY,bounds.maximumWorld.y);maxZ=Math.max(maxZ,bounds.maximumWorld.z);
+        mesh.isPickable=false;mesh.alwaysSelectAsActiveMesh=true;mesh.renderingGroupId=1;
+      }
+      const sizeX=maxX-minX,sizeY=maxY-minY,sizeZ=maxZ-minZ,longest=Math.max(sizeX,sizeY,sizeZ);
+      if(!Number.isFinite(longest)||longest<.1)throw new Error('Imported rifle GLB has invalid dimensions');
+      let cx=(minX+maxX)/2,cy=(minY+maxY)/2,cz=(minZ+maxZ)/2;
+      if(sizeX>=sizeY&&sizeX>=sizeZ){modelRoot.rotation.y=Math.PI/2;const old=cx;cx=cz;cz=-old;}
+      else if(sizeY>=sizeX&&sizeY>=sizeZ){modelRoot.rotation.x=Math.PI/2;const old=cy;cy=cz;cz=-old;}
+      const modelScale=.92/longest;
+      modelRoot.scaling.setAll(modelScale);
+      modelRoot.position.set(-cx*modelScale,-cy*modelScale,-cz*modelScale);
+      modelRoot.parent=realRifle;
+      muzzleFlash.parent=realRifle;muzzleFlash.position.set(0,0,.47);
+      rifle.setEnabled(false);
+      realisticRifleLoaded=true;
+      realRifle.setEnabled(selected==='rifle');
+      console.info('Loaded detailed CC0 assault rifle GLB (LOD1, 12,614 triangles).');
+      return 'loaded';
+    }catch(error){
+      modelRoot?.dispose(false,true);
+      realRifle.setEnabled(false);
+      console.warn('Realistic rifle GLB unavailable; procedural fallback remains active.',error);
+      return 'fallback';
+    }
+  })();
+
   const initial = { x:.19, y:-.29, z:.76 };
   let recoil = 0, fireT = 0, reloadT = 0, reloadDuration = 1.45, reloadWeapon = null, shotFlash = 0, time = 0, meleeT = 0, switchT = 0;
   let walking = 0, selected = 'rifle', meleeHitPending = false, meleeHitReady = false, sprintT=0, inspectT=0, lastStep=0;
@@ -506,7 +552,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     selected = slot;
     switchT=1;
     meleeT=0;meleeHitPending=false;meleeHitReady=false;
-    rifle.setEnabled(slot === 'rifle');
+    rifle.setEnabled(slot === 'rifle' && !realisticRifleLoaded);
+    realRifle.setEnabled(slot === 'rifle' && realisticRifleLoaded);
     pistol.setEnabled(slot === 'pistol');
     knife.setEnabled(slot === 'knife');
     if (slot !== 'rifle') muzzleFlash.isVisible = false;
@@ -519,5 +566,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms };
+  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, realisticRifleReady };
 }
