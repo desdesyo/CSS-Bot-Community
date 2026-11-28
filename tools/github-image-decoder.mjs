@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Decode binary JPEG blobs stored in GitHub into real .jpg files.
- * Uses Git Trees + Git Blobs API; never asks the GitHub connector to UTF-8 decode binary.
+ * Uses Git Trees + Git Blobs API; binary bytes are Base64-decoded locally.
  */
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -20,7 +20,7 @@ export function decodeGitHubBlobContent(blob) {
   if (!blob || blob.encoding !== 'base64' || typeof blob.content !== 'string') {
     throw new Error('GitHub Blob API did not return base64 content');
   }
-  const compact = blob.content.replace(/\\s+/g, '');
+  const compact = blob.content.replace(/\s+/g, '');
   if (!compact || compact.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(compact)) {
     throw new Error('Invalid Base64 payload from GitHub Blob API');
   }
@@ -51,14 +51,14 @@ export async function decodeGitHubJpegs({
   repository, ref = 'main', prefix = 'logs/', outputDir = 'decoded-jpg',
   token = process.env.GITHUB_TOKEN, fetchImpl = fetch
 }) {
-  if (!repository || !/^[^/]+\\/[^/]+$/.test(repository)) {
+  if (!repository || repository.split('/').length !== 2 || repository.split('/').some(part => !part)) {
     throw new Error('repository must be owner/name');
   }
   const treeUrl = `${API}/repos/${repository}/git/trees/${encodeURIComponent(ref)}?recursive=1`;
   const tree = await githubJson(treeUrl, token, fetchImpl);
   if (tree.truncated) throw new Error('Git tree is truncated; refusing to silently skip images');
   const candidates = (tree.tree || []).filter(entry =>
-    entry.type === 'blob' && entry.path.startsWith(prefix) && /\\.jpe?g$/i.test(entry.path)
+    entry.type === 'blob' && entry.path.startsWith(prefix) && /\.jpe?g$/i.test(entry.path)
   );
   if (candidates.length === 0) throw new Error(`No JPG/JPEG files found under ${prefix}`);
 
@@ -80,7 +80,7 @@ export async function decodeGitHubJpegs({
     totalBytes: manifest.reduce((sum, item) => sum + item.bytes, 0),
     images: manifest
   };
-  await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(report, null, 2) + '\\n');
+  await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(report, null, 2) + '\n');
   return report;
 }
 
