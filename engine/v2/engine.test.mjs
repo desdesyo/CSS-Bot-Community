@@ -725,8 +725,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=20261129-wg2-cleanbuild1'));
+  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=20261129-report-baseline2'));
 });
 
 
@@ -785,7 +785,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
+  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
 });
 
 
@@ -808,7 +808,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
+  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
 });
 
@@ -838,7 +838,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
+  assert.ok(html.includes('./engine.js?v=20261129-report-baseline2'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -846,7 +846,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=20261129-wg2-cleanbuild1/);
+  assert.match(html, /engine\.js\?v=20261129-report-baseline2/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -1117,7 +1117,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=20261129-wg2-cleanbuild1/);
+ assert.match(html,/engine\.js\?v=20261129-report-baseline2/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1127,7 +1127,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=20261129-wg2-cleanbuild1/);
+ assert.match(html,/engine\.js\?v=20261129-report-baseline2/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1138,7 +1138,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=20261129-wg2-cleanbuild1/);
+ assert.match(html,/engine\.js\?v=20261129-report-baseline2/);
 });
 
 
@@ -1146,12 +1146,12 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261129-wg2-cleanbuild1')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261129-report-baseline2')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=20261129-wg2-cleanbuild1"));
+ assert.ok(engine.includes("wg2-map.mjs?v=20261129-report-baseline2"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=286'));
  assert.ok(map.includes("skyGradient.addColorStop(.91,'#f08b4d')"));
  assert.ok(map.includes('north residential skyline'));
