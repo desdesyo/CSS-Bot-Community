@@ -1,0 +1,54 @@
+name: WG2 hotfix deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify engine modules
+        run: |
+          set -euo pipefail
+          node --check engine/v2/engine.js
+          node --check engine/v2/engine-core.mjs
+          node --check engine/v2/human-bots.mjs
+          node --check engine/v2/wg2-map.mjs
+          node --test engine/v2/engine.test.mjs
+      - name: Prepare Pages site
+        run: |
+          set -euo pipefail
+          touch .nojekyll
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
