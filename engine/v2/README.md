@@ -29,6 +29,17 @@ The default-branch workflow publishes the exact V2 revision only after `SOLO Eng
 
 A standalone 3D authoring viewer/editor is available at [`map-workbench.html`](./map-workbench.html). It loads the same `buildWetGroundMap` function as the game in an unbatched authoring mode, with orbit/top-down views, wireframe mode, category isolation, object picking, position/rotation/scale gizmos, precise XYZ fields, undo/reset and JSON transform import/export. It does not start gameplay, spawn bots or modify the game HUD. Exported transforms are a separate JSON patch and are not yet automatically baked into the game map source.
 
+## Assistant visual bridge
+
+The workbench now exposes a read-only assistant inspection layer backed by the same live SOLO Engine V2 scene:
+- `assistant-vision-bridge.mjs` reads live mesh transforms, world matrices, world-space bounds, vertex/triangle counts, material parameters, texture slots, lights and renderer dimensions.
+- **AI AUDIT / 6 VIEWS** captures six real render-target PNGs (overview, top, north, east, south and west) and exports a JSON scene manifest alongside them.
+- **SCENE EXPORT** exports the current scene manifest without changing gameplay or map data.
+- Browser automation can inspect the live bridge at `window.__SOLO_AI_VISION__`; `captureAudit()` returns the PNG blobs/data URLs and scene manifest, while `getSceneManifest()` returns structured scene data.
+- The bridge is observational: it does not mutate geometry, materials, bots, navigation or gameplay. Object editing remains in the existing workbench.
+
+The PNGs and JSON are browser downloads. They are not silently transmitted to a remote assistant or committed to GitHub; attach the generated audit images/report to a conversation or connect an explicitly authorized upload endpoint to make the visual evidence available outside the browser session.
+
 ## Run
 Open `/engine/v2/` on the published Pages site or serve the repository root over HTTP. The engine loads Babylon.js from its official CDN; an internet connection is required.
 
