@@ -41,7 +41,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-28-hidden-bot-gameplay2'/);
+  assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -308,7 +308,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-28-hidden-bot-gameplay2'/);
+  assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -690,8 +690,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261128-gameplay-texturefix2'));
-  assert.ok(engine.includes('./wet-ground-map.mjs?v=20261128-texturefix2'));
+  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel1'));
+  assert.ok(engine.includes('./wet-ground-map.mjs?v=20261129-sunfix1'));
 });
 
 
@@ -719,7 +719,7 @@ test('map overview button captures a top-down orthographic scene and uploads a p
   assert.doesNotMatch(engine, /scene\.activeCamera=localCamera/);
   assert.match(engine, /create\(engine,overviewCamera/);
   assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
-  assert.match(engine, /2026-11-28-hidden-bot-gameplay2/);
+  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
   assert.match(engine, /function renderWithoutSkyAtmosphere\(render\)/);
   assert.match(engine, /mesh\.infiniteDistance\|\|\/sky\|atmosphere\/i/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
@@ -750,7 +750,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261128-gameplay-texturefix2'));
+  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel1'));
 });
 
 
@@ -773,7 +773,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261128-gameplay-texturefix2'));
+  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
 });
 
@@ -803,7 +803,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261128-gameplay-texturefix2'));
+  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -811,7 +811,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=20261128-gameplay-texturefix2/);
+  assert.match(html, /engine\.js\?v=20261129-map-mode-realmodel1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -989,7 +989,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-28-hidden-bot-gameplay2/);
+  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1084,7 +1084,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=20261128-gameplay-texturefix2/);
+ assert.match(html,/engine\.js\?v=20261129-map-mode-realmodel1/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1094,7 +1094,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=20261128-gameplay-texturefix2/);
+ assert.match(html,/engine\.js\?v=20261129-map-mode-realmodel1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1105,7 +1105,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=20261128-gameplay-texturefix2/);
+ assert.match(html,/engine\.js\?v=20261129-map-mode-realmodel1/);
 });
 
 
@@ -1113,12 +1113,12 @@ test('cinematic sunset sky, warm camera grade and lower-corner touch controls ar
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261128-gameplay-texturefix2')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261129-map-mode-realmodel1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wet-ground-map.mjs?v=20261128-texturefix2"));
+ assert.ok(engine.includes("wet-ground-map.mjs?v=20261129-sunfix1"));
  assert.ok(map.includes('sunDisc'));
  assert.ok(map.includes('#f08b4d'));
  assert.ok(map.includes('orange sunset sky atmosphere'));
