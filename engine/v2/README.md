@@ -38,7 +38,7 @@ The workbench now exposes a read-only assistant inspection layer backed by the s
 - Browser automation can inspect the live bridge at `window.__SOLO_AI_VISION__`; `captureAudit()` returns the PNG blobs/data URLs and scene manifest, while `getSceneManifest()` returns structured scene data.
 - The bridge is observational: it does not mutate geometry, materials, bots, navigation or gameplay. Object editing remains in the existing workbench.
 
-The PNGs and JSON are browser downloads. They are not silently transmitted to a remote assistant or committed to GitHub; attach the generated audit images/report to a conversation or connect an explicitly authorized upload endpoint to make the visual evidence available outside the browser session.
+The PNGs and JSON are first downloaded locally. The audit then asks for explicit confirmation before uploading the six PNGs and JSON report to `logs/30/` on `feature/solo-engine-v2`. It reuses the existing browser-local `solo_github_log_token` used by SOLO diagnostics, or asks for a fine-grained token with Contents read/write permission. After upload, the assistant can retrieve the exact report and image files from GitHub. No image is transmitted without confirmation.
 
 ## Run
 Open `/engine/v2/` on the published Pages site or serve the repository root over HTTP. The engine loads Babylon.js from its official CDN; an internet connection is required.
