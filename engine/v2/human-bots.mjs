@@ -71,10 +71,11 @@ export async function loadHumanBotAssets(B, scene) {
   const failedModels = modelResults
     .map((result, index) => result.status === "rejected" ? MODEL_FILES[index] + ": " + result.reason?.message : null)
     .filter(Boolean);
-  if (failedModels.length) {
-    throw new Error("Не удалось загрузить обязательные 3D-модели бойцов:\n" + failedModels.join("\n"));
-  }
-  const models = modelResults.map(result => result.value);
+  // Soldier GLBs are optional runtime enhancements. A missing asset must never
+  // prevent the map/menu from starting; createHumanBot supplies a local fallback.
+  const models = modelResults.filter(result => result.status === "fulfilled").map(result => result.value);
+  if (failedModels.length) console.warn("[SOLO] Soldier GLBs unavailable; using local fallback for missing models:", failedModels);
+  if (!models.length) console.warn("[SOLO] No soldier GLBs found; all bots will use the built-in low-poly soldier.");
 
   const animations = {};
   const clipEntries = Object.entries(CLIPS);
@@ -98,7 +99,29 @@ export function computeGroundingOffset(modelMinY, groundY = 0.035) { return Numb
 export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMobile = false) {
   const source = assets.models?.length ? assets.models[(id - 1) % assets.models.length] : null;
   if (!source) {
-    throw new Error("Для бойца " + id + " отсутствует настоящая 3D-модель. Примитивная подмена запрещена.");
+    // Self-contained fallback: no network dependency, no external GLB, no boot failure.
+    const uniform = new B.StandardMaterial("fallback-uniform-" + id, scene);
+    uniform.diffuseColor = team === "enemy" ? new B.Color3(.30,.34,.29) : new B.Color3(.22,.31,.42);
+    uniform.specularColor = new B.Color3(.12,.12,.12);
+    const dark = new B.StandardMaterial("fallback-gear-" + id, scene);
+    dark.diffuseColor = new B.Color3(.075,.085,.08);
+    const skin = new B.StandardMaterial("fallback-skin-" + id, scene);
+    skin.diffuseColor = new B.Color3(.48,.36,.29);
+    const part=(name,mesh,material,x,y,z)=>{mesh.name=name+"-"+id;mesh.parent=root;mesh.position.set(x,y,z);mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=!isMobile;return mesh;};
+    part("fallback-torso",B.MeshBuilder.CreateCapsule("fallback-torso",{height:1.0,radius:.29,tessellation:6},scene),uniform,0,1.03,0);
+    part("fallback-vest",B.MeshBuilder.CreateBox("fallback-vest",{width:.53,height:.55,depth:.22},scene),dark,0,1.05,-.015);
+    part("fallback-head",B.MeshBuilder.CreateSphere("fallback-head",{diameter:.31,segments:8},scene),skin,0,1.72,0);
+    part("fallback-helmet",B.MeshBuilder.CreateSphere("fallback-helmet",{diameter:.37,segments:8},scene),dark,0,1.84,0);
+    for(const side of [-1,1]){
+      part("fallback-arm",B.MeshBuilder.CreateCapsule("fallback-arm",{height:.72,radius:.105,tessellation:6},scene),uniform,side*.36,1.08,0).rotation.z=side*.16;
+      part("fallback-leg",B.MeshBuilder.CreateCapsule("fallback-leg",{height:.78,radius:.13,tessellation:6},scene),dark,side*.15,.43,0);
+      part("fallback-boot",B.MeshBuilder.CreateBox("fallback-boot",{width:.22,height:.12,depth:.34},scene),dark,side*.15,.08,.07);
+    }
+    const body=B.MeshBuilder.CreateCapsule("body-"+id,{height:1.45,radius:.31,tessellation:8},scene);
+    body.parent=root;body.position.y=.91;body.visibility=0;body.isVisible=true;body.isPickable=true;
+    const head=B.MeshBuilder.CreateSphere("head-"+id,{diameter:.36,segments:8},scene);
+    head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
+    return {body,head,rig:{root,skeleton:null,animationGroups:{},current:"",rightHand:null,leftHand:null},floorOffset:.035};
   }
   const instance = source.instantiateModelsToScene(
     name => "soldier-" + id + "-" + name,
