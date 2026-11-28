@@ -20,7 +20,7 @@ test('WG2 Detroit residential district uses blue-hour weather and removes mediev
   assert.match(map, /#586273/);
   assert.match(map, /archPortals:0/);
   assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
-  assert.doesNotMatch(map, /sun disc/);
+  assert.match(map, /overcast blue-hour after rainfall/);
 });
 
 test('WG2 map retains playable road and sidewalk geometry while adding Detroit rear alleys', async () => {
@@ -347,8 +347,9 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
   assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
   assert.match(map, /WG2 segmented granite curb/);
-  assert.match(map, /pitched roof plane/);
-  assert.match(map, /radial voussoir/);
+  assert.match(map, /flat asphalt roof deck/);
+  assert.match(map, /low parapet front/);
+  assert.match(map, /Detroit detached garage masonry shell/);
   assert.match(map, /WG2 wet district planar reflections/);
   assert.match(map, /WG2 dusk sky dome/);
   assert.match(map, /WG2 wet granite setts/);
@@ -379,8 +380,9 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /opening lintel/);
   assert.match(map, /recessed timber door/);
   assert.match(map, /deep rain glass/);
-  assert.match(map, /archPortal\('WG2 west lane arched gateway'/);
-  assert.match(map, /archPortal\('WG2 east lane arched gateway'/);
+  assert.match(map, /archPortals:0/);
+  assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
+  assert.doesNotMatch(map, /archPortal\('WG2 east lane arched gateway'/);
   assert.match(map, /soloCollisionBoxes=colliders/);
   assert.match(map, /WG2 distant perimeter masonry.*stone,true/);
   assert.match(map, /WG2 far perimeter masonry.*stone,true/);
@@ -1172,7 +1174,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
 });
 
 
-test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner touch controls', async () => {
+test('WG 2.0 uses rainy Detroit blue-hour lighting and preserves lower-corner touch controls', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
@@ -1180,11 +1182,14 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
- assert.ok(engine.includes('low orange setting sun'));
+ assert.ok(engine.includes('soft overcast blue-hour key'));
+ assert.ok(engine.includes('cool overcast twilight fill'));
+ assert.ok(engine.includes('duskCurves.globalHue=218'));
  assert.ok(engine.includes("wg2-map.mjs?v=20261129-report-baseline2"));
- assert.ok(map.includes('const sunCenterX=512,sunCenterY=286'));
- assert.ok(map.includes("skyGradient.addColorStop(.91,'#f08b4d')"));
- assert.ok(map.includes('north residential skyline'));
+ assert.ok(map.includes("skyGradient.addColorStop(.91,'#a17f7c')"));
+ assert.ok(map.includes('north brick duplexes'));
+ assert.ok(map.includes('Detroit rear service alley pavement'));
+ assert.ok(map.includes('Detroit detached garage masonry shell'));
  assert.ok(map.includes('WG2 dusk sky dome'));
 });
 
