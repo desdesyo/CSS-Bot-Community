@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - 'feature/wg-2-zero-rebuild-20261129'
+      - 'wg2/working-build-2026-11-29'
     paths:
       - 'engine/v2/**'
       - '.github/workflows/wg2-map-validation.yml'
