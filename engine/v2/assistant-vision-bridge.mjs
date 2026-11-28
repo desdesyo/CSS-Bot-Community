@@ -112,7 +112,7 @@ export class SoloAssistantVisionBridge {
       {label:'06-west',alpha:Math.PI,beta:1.22,radius:62}
     ];
     const images=[];
-    let zoneSheet=null,zoneMetadata=[];
+    let zoneSheet=null,zoneMetadata=[],zoneExtent=null,zoneCellWidth=0,zoneCellDepth=0;
     try {
       c.detachControl();
       for (const view of views) {
@@ -133,18 +133,18 @@ export class SoloAssistantVisionBridge {
         if(![min.x,min.z,max.x,max.z].every(Number.isFinite)||width>180||depth>180)return null;
         return {minX:min.x,minZ:min.z,maxX:max.x,maxZ:max.z};
       }).filter(Boolean);
-      const extent=bounds.length?{
+      zoneExtent=bounds.length?{
         minX:Math.min(...bounds.map(b=>b.minX)),minZ:Math.min(...bounds.map(b=>b.minZ)),
         maxX:Math.max(...bounds.map(b=>b.maxX)),maxZ:Math.max(...bounds.map(b=>b.maxZ))
       }:{minX:-60,minZ:-60,maxX:60,maxZ:60};
       const columns=6,rows=5,tileWidth=320,tileHeight=240;
-      const cellWidth=(extent.maxX-extent.minX)/columns||20;
-      const cellDepth=(extent.maxZ-extent.minZ)/rows||20;
+      zoneCellWidth=(zoneExtent.maxX-zoneExtent.minX)/columns||20;
+      zoneCellDepth=(zoneExtent.maxZ-zoneExtent.minZ)/rows||20;
       const sheet=document.createElement('canvas');sheet.width=columns*tileWidth;sheet.height=rows*tileHeight;
       const ctx=sheet.getContext('2d');
       for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
-        const x=extent.minX+(column+.5)*cellWidth,z=extent.minZ+(row+.5)*cellDepth;
-        c.alpha=-Math.PI/2;c.beta=.035;c.radius=Math.max(12,Math.max(cellWidth/1.25,cellDepth)*1.55);c.target.set(x,0,z);
+        const x=zoneExtent.minX+(column+.5)*zoneCellWidth,z=zoneExtent.minZ+(row+.5)*zoneCellDepth;
+        c.alpha=-Math.PI/2;c.beta=.035;c.radius=Math.max(12,Math.max(zoneCellWidth/1.25,zoneCellDepth)*1.55);c.target.set(x,0,z);
         const label=String(row*columns+column+1).padStart(2,'0');
         const shot=await this.capture('zone-'+label,{width:tileWidth,height:tileHeight});
         const bitmap=await createImageBitmap(shot.blob);
@@ -163,7 +163,7 @@ export class SoloAssistantVisionBridge {
       this.scene.render();
     }
     const manifest=this.getSceneManifest();
-    const report={...manifest,audit:{views:images.map(({label,width,height})=>({label,width,height})),zoneGrid:{columns:6,rows:5,total:zoneMetadata.length,extent,cellWidth:Number(cellWidth.toFixed(2)),cellDepth:Number(cellDepth.toFixed(2)),zones:zoneMetadata},
+    const report={...manifest,audit:{views:images.map(({label,width,height})=>({label,width,height})),zoneGrid:{columns:6,rows:5,total:zoneMetadata.length,extent:zoneExtent,cellWidth:Number(zoneCellWidth.toFixed(2)),cellDepth:Number(zoneCellDepth.toFixed(2)),zones:zoneMetadata},
       note:'PNG images are captures of the real SOLO Engine render target; the 30-zone contact sheet contains individual top-down map tiles. Object/material values are measured from the live scene.'}};
     this.lastAudit={report,images};
     return this.lastAudit;
