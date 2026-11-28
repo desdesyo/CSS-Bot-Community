@@ -22,7 +22,8 @@ export function extractAnimationGroup(container) {
 
 export async function loadHumanBotAssets(B, scene) {
   if (!B.SceneLoader || !B.SceneLoader.LoadAssetContainerAsync) {
-    throw new Error("Критическая ошибка: Babylon glTF loader недоступен. Реальные 3D-модели бойцов не могут быть загружены.");
+    console.warn("[SOLO] Babylon glTF loader unavailable; using built-in soldier models.");
+    return { models: [], animations: {} };
   }
   // Resolve against this module, not document.location: GitHub Pages may serve the
   // game through redirects or nested routes while the GLB pack stays beside this module.
