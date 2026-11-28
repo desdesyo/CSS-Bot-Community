@@ -322,7 +322,7 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
   assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
-  assert.match(map, /WG2 continuous granite curb/);
+  assert.match(map, /WG2 segmented granite curb/);
   assert.match(map, /pitched roof plane/);
   assert.match(map, /radial voussoir/);
   assert.match(map, /WG2 wet district planar reflections/);
@@ -1053,9 +1053,9 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/gamepad-input-active/);
 });
 
-test('WG 2.0 keeps 6v6 bot AI active while soldier render meshes stay hidden', async () => {
+test('WG 2.0 keeps gameplay bots simulated but render meshes hidden', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/const MAP_EDIT_MODE=false/);
+ assert.match(engine,/MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
  assert.match(engine,/const BOT_VISUALS_ENABLED=false/);
  assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
  assert.match(engine,/if\(MAP_EDIT_MODE\)\{state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
@@ -1142,7 +1142,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
 });
 
 
-test('WG 2.0 keeps the blue-hour sky, small centered sun and lower-corner touch controls', async () => {
+test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner touch controls', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
@@ -1152,8 +1152,9 @@ test('WG 2.0 keeps the blue-hour sky, small centered sun and lower-corner touch 
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
  assert.ok(engine.includes("wg2-map.mjs?v=20261129-wg2-cleanbuild1"));
- assert.ok(map.includes('const sunX=512,sunY=355'));
- assert.ok(map.includes('sky.arc(sunX,sunY,8,0,Math.PI*2)'));
+ assert.ok(map.includes('const sunCenterX=512,sunCenterY=286'));
+ assert.ok(map.includes("skyGradient.addColorStop(.91,'#f08b4d')"));
+ assert.ok(map.includes('WG2 distant residential skyline'));
  assert.ok(map.includes('WG2 dusk sky dome'));
 });
 
