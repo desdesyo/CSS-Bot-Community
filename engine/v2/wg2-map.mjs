@@ -153,34 +153,40 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
   sky.fillStyle=sunDisc;sky.beginPath();sky.arc(sunCenterX,sunCenterY,sunDiscRadius,0,Math.PI*2);sky.fill();
   for(let i=0;i<42;i++){const x=skyRandom()*1024,y=skyRandom()*92,r=.3+skyRandom()*.7;sky.fillStyle='rgba(218,226,241,'+(.08+skyRandom()*.18)+')';sky.beginPath();sky.arc(x,y,r,0,Math.PI*2);sky.fill();}
+  // Continuous illustrated city panorama: varied rooflines, dormers, towers and occupied windows.
+  const drawCityLayer=(baseY,seed,shade,alpha,heightMin,heightMax)=>{
+    let state=seed;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
+    sky.save();sky.globalAlpha=alpha;
+    for(let x=-28;x<1056;){
+      const w=16+rand()*38,h=heightMin+rand()*(heightMax-heightMin),top=baseY-h,style=Math.floor(rand()*5);
+      sky.fillStyle=shade;sky.beginPath();sky.moveTo(x,baseY);
+      if(style===0){sky.lineTo(x,top+h*.12);sky.lineTo(x+w*.28,top+h*.12);sky.lineTo(x+w*.28,top);sky.lineTo(x+w*.72,top);sky.lineTo(x+w*.72,top+h*.12);sky.lineTo(x+w,top+h*.12);}
+      else if(style===1){sky.lineTo(x,top+h*.2);sky.lineTo(x+w*.5,top);sky.lineTo(x+w,top+h*.2);}
+      else if(style===2){sky.lineTo(x,top+h*.18);sky.lineTo(x+w*.18,top+h*.18);sky.lineTo(x+w*.18,top);sky.lineTo(x+w*.82,top);sky.lineTo(x+w*.82,top+h*.18);sky.lineTo(x+w,top+h*.18);}
+      else {sky.lineTo(x,top+h*.1);sky.lineTo(x+w*.18,top+h*.1);sky.lineTo(x+w*.18,top);sky.lineTo(x+w*.82,top);sky.lineTo(x+w*.82,top+h*.1);sky.lineTo(x+w,top+h*.1);}
+      sky.lineTo(x+w,baseY);sky.closePath();sky.fill();
+      const cols=Math.max(2,Math.floor(w/8)),rows=Math.max(2,Math.floor(h/12));
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)if(rand()>.37){
+        sky.fillStyle=rand()>.78?'rgba(255,181,112,.72)':'rgba(167,190,203,.25)';
+        sky.fillRect(x+3+col*(w-6)/cols,top+8+row*(h-12)/rows,1.5+rand()*2,2+rand()*3);
+      }
+      if(rand()>.72){sky.strokeStyle=shade;sky.lineWidth=1.4;sky.beginPath();sky.moveTo(x+w*.5,top);sky.lineTo(x+w*.5,top-5-rand()*14);sky.stroke();}
+      x+=w-2;
+    }
+    sky.restore();
+  };
+  drawCityLayer(432,9182,'#34404d',.42,36,92);
+  drawCityLayer(476,3107,'#1b2937',.84,54,174);
+  const cityHaze=sky.createLinearGradient(0,330,0,490);
+  cityHaze.addColorStop(0,'rgba(255,151,103,0)');cityHaze.addColorStop(.52,'rgba(196,116,91,.12)');cityHaze.addColorStop(1,'rgba(14,25,36,.56)');
+  sky.fillStyle=cityHaze;sky.fillRect(0,330,1024,182);
   skyTex.update(false);skyTex.coordinatesMode=B.Texture.SPHERICAL_MODE;skyTex.wrapU=skyTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   const skyMat=new B.StandardMaterial('WG2 continuous orange sunset sky material',scene);
   skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveTexture=skyTex;skyMat.diffuseColor=new C(0,0,0);skyMat.specularColor=new C(0,0,0);
   const skyDome=B.MeshBuilder.CreateSphere('WG2 dusk sky dome',{diameter:180,segments:mobile?20:32},scene);
   skyDome.material=skyMat;skyDome.infiniteDistance=true;skyDome.isPickable=false;skyDome.checkCollisions=false;skyDome.applyFog=false;skyDome.renderingGroupId=0;
   skyDome.computeWorldMatrix(true);skyDome.freezeWorldMatrix();
-  // Layered distant apartment silhouettes continue the skyline beyond the perimeter walls.
-  const farMasonry=makeMat('WG2 distant rain-dark city masonry','#303c48',.94);
-  const farRoof=makeMat('WG2 distant slate roof silhouettes','#1c2936',.92);
-  const farGlass=makeMat('WG2 distant unlit apartment windows','#182b3a',.42,.12);
-  const farLit=makeMat('WG2 distant occupied windows','#b8794d',.48);
-  farLit.emissiveColor=new C(.22,.075,.025);
-  const distantBlock=(name,x,z,w,d,h)=>{
-    addBox(name+' skyline mass',x,h/2,z,w,h,d,farMasonry,false);
-    addBox(name+' skyline roofline',x,h+.12,z,w+.5,.24,d+.5,farRoof,false);
-    for(let level=1;level<=Math.floor(h/2.8);level++)for(let n=0;n<Math.max(2,Math.floor(d/3.2));n++){
-      const zz=z-d*.42+n*(d*.84/Math.max(1,Math.floor(d/3.2)-1)),y=level*2.55;
-      addBox(name+' distant window recess',x+w/2+.03,y,zz,.035,1.05,1.15,farRoof,false);
-      const lit=(n+level+Math.round(x))%4===0;
-      addBox(name+(lit?' warm window':' dark window'),x+w/2+.055,y,zz,.025,lit?.72:.82,lit?.76:.86,lit?farLit:farGlass,false);
-    }
-  };
-  [
-    ['north apartment skyline',-39,-60,18,9,17],['north office skyline',-13,-63,13,10,24],
-    ['north residential skyline',13,-61,19,11,15],['north tower silhouette',40,-65,12,12,29],
-    ['south apartment skyline',-42,60,15,10,20],['south warehouse skyline',-17,63,20,12,13],
-    ['south residential skyline',12,61,16,11,19],['south tower silhouette',40,65,14,10,25]
-  ].forEach(args=>distantBlock(...args));
+  // The skyline is a continuous image in the spherical panorama, not detached block meshes.
 
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
   addGround('WG2 continuous rain-dark foundation',0,0,112,94,concrete,-.12);
