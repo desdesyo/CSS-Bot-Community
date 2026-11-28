@@ -43,14 +43,17 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const asphalt = makeMat('WG2 rain-polished asphalt','#202a33',.2,.12,{coat:.72,coatRoughness:.075});
   const cobble = makeMat('WG2 wet granite setts','#59636b',.24,.08,{coat:.64,coatRoughness:.09});
   const concrete = makeMat('WG2 rain-dark concrete','#343f49',.8);
-  const puddleMat = makeMat('WG2 standing rain water','#172b3c',.055,.28,{coat:.92,coatRoughness:.025});
+  const puddleMat = makeMat('WG2 standing rain water','#172b3c',.045,.015,{coat:.9,coatRoughness:.035});
   const lampGlow = makeMat('WG2 warm lantern diffuser','#ffd19a',.2);
-  lampGlow.emissiveColor = new C(1,.48,.16);
+  lampGlow.emissiveColor = new C(1,.58,.3);
+  lampGlow.emissiveIntensity = 1.65;
   const roadPaint = makeMat('WG2 faded road paint','#a7a397',.62);
   const wood = makeMat('WG2 weathered stained timber','#423a34',.78);
   const rubber = makeMat('WG2 tire rubber','#0c1218',.94);
   const chrome = makeMat('WG2 oxidised automotive chrome','#75838b',.28,.82);
   const vegetation = makeMat('WG2 wet evergreen leaves','#263b39',.92);
+  const vegetationLight = makeMat('WG2 rain-lit leaf tips','#405447',.88);
+  const vegetationDeep = makeMat('WG2 deep canopy shadow','#172b2a',.96);
   const bark = makeMat('WG2 rain-dark tree bark','#292b2b',.94);
 
   // Pixel-authored material maps: controlled deterministic grain, mortar and runoff.
@@ -105,6 +108,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     if(collide) colliders.push({name,minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
     return q;
   };
+  const addBoundaryCollider=(name,minX,maxX,minY,maxY,minZ,maxZ)=>colliders.push({name,minX,maxX,minY,maxY,minZ,maxZ});
   const addGround=(name,x,z,w,d,material,y=.025)=>{
     const q=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);
     q.position.set(x,y,z);q.material=material;q.receiveShadows=true;q.isPickable=false;q.checkCollisions=false;
@@ -140,7 +144,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const horizonHaze=sky.createLinearGradient(0,205,0,420);
   horizonHaze.addColorStop(0,'rgba(255,154,104,0)');horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
   sky.fillStyle=horizonHaze;sky.fillRect(0,205,1024,215);
-  const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7;
+  const sunCenterX=512,sunCenterY=246,sunGlowRadius=96,sunDiscRadius=9;
   const sunGlow=sky.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
   sunGlow.addColorStop(0,'rgba(255,226,174,.58)');sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
   sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');sunGlow.addColorStop(1,'rgba(235,112,76,0)');
