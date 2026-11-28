@@ -31,8 +31,7 @@ function meshInfo(mesh, index) {
   const bounds = mesh.getBoundingInfo?.()?.boundingBox;
   const min = bounds?.minimumWorld, max = bounds?.maximumWorld;
   const geometry = mesh.geometry;
-  const positions = mesh.getVerticesData?.('position');
-  const indices = mesh.getIndices?.();
+    const indices = mesh.getIndices?.();
   return {
     index, id:mesh.uniqueId, name:mesh.name, className:mesh.getClassName?.(),
     enabled:mesh.isEnabled(), visible:mesh.isVisible, isPickable:mesh.isPickable,
@@ -229,7 +228,7 @@ export class SoloAssistantVisionBridge {
     audit.report.uploadedFiles=uploaded;
     const reportPath='logs/30/'+stamp+'-assistant-vision-report.json';
     await upload(reportPath,new Blob([JSON.stringify(audit.report,null,2)],{type:'application/json'}),'Add SOLO assistant visual audit manifest');
-    this.onStatus('Передано в GitHub: 6 PNG + JSON. Файлы доступны ассистенту в logs/30.');
+    this.onStatus('Передано в GitHub: 7 PNG (6 ракурсов + атлас 30 зон) + JSON. Файлы доступны ассистенту в logs/30.');
     return [...uploaded,{path:reportPath,url:'https://github.com/desdesyo/CSS-Bot-Community/blob/feature/solo-engine-v2/'+reportPath}];
   }
 
