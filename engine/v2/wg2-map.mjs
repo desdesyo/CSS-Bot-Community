@@ -128,8 +128,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   // The sky is a spherical 2:1 panorama, not a cube or a flat backdrop.
   const skyTex=new B.DynamicTexture('WG2 continuous orange sunset atmosphere',{width:1024,height:512},scene,false);
   const sky=skyTex.getContext(),skyGradient=sky.createLinearGradient(0,0,0,512);
-  skyGradient.addColorStop(0,'#090f1b');skyGradient.addColorStop(.25,'#17283c');skyGradient.addColorStop(.46,'#34475d');
-  skyGradient.addColorStop(.62,'#586273');skyGradient.addColorStop(.78,'#777487');skyGradient.addColorStop(.91,'#a17f7c');skyGradient.addColorStop(1,'#c39a8c');
+  skyGradient.addColorStop(0,'#101a31');skyGradient.addColorStop(.25,'#26364f');skyGradient.addColorStop(.46,'#4d4b63');
+  skyGradient.addColorStop(.62,'#875363');skyGradient.addColorStop(.78,'#c96c4b');skyGradient.addColorStop(.91,'#f08b4d');skyGradient.addColorStop(1,'#e9a875');
   sky.fillStyle=skyGradient;sky.fillRect(0,0,1024,512);
   let cloudSeed=9137;const skyRandom=()=>((cloudSeed=(cloudSeed*1664525+1013904223)>>>0)/4294967296);
   for(let i=0;i<42;i++){
@@ -140,10 +140,16 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     sky.fillStyle=cloud;sky.save();sky.translate(x,y);sky.scale(1,h/Math.max(1,w));sky.beginPath();sky.arc(0,0,w,0,Math.PI*2);sky.fill();sky.restore();
   }
   const horizonHaze=sky.createLinearGradient(0,205,0,420);
-  horizonHaze.addColorStop(0,'rgba(118,150,181,0)');horizonHaze.addColorStop(.58,'rgba(108,137,171,.09)');horizonHaze.addColorStop(1,'rgba(164,153,164,.13)');
+  horizonHaze.addColorStop(0,'rgba(255,154,104,0)');horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
   sky.fillStyle=horizonHaze;sky.fillRect(0,205,1024,215);
-  const sunCenterX=512,sunCenterY=286,sunGlowRadius=0,sunDiscRadius=0;
-  // No visible sun disc: overcast blue-hour after rainfall.
+  const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7;
+  const sunGlow=sky.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
+  sunGlow.addColorStop(0,'rgba(255,226,174,.58)');sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
+  sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');sunGlow.addColorStop(1,'rgba(235,112,76,0)');
+  sky.fillStyle=sunGlow;sky.fillRect(sunCenterX-sunGlowRadius,sunCenterY-sunGlowRadius,sunGlowRadius*2,sunGlowRadius*2);
+  const sunDisc=sky.createRadialGradient(sunCenterX-2,sunCenterY-2,1,sunCenterX,sunCenterY,sunDiscRadius);
+  sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
+  sky.fillStyle=sunDisc;sky.beginPath();sky.arc(sunCenterX,sunCenterY,sunDiscRadius,0,Math.PI*2);sky.fill();
   for(let i=0;i<42;i++){const x=skyRandom()*1024,y=skyRandom()*92,r=.3+skyRandom()*.7;sky.fillStyle='rgba(218,226,241,'+(.08+skyRandom()*.18)+')';sky.beginPath();sky.arc(x,y,r,0,Math.PI*2);sky.fill();}
   skyTex.update(false);skyTex.coordinatesMode=B.Texture.SPHERICAL_MODE;skyTex.wrapU=skyTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   const skyMat=new B.StandardMaterial('WG2 continuous orange sunset sky material',scene);
