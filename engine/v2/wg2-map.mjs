@@ -39,7 +39,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   warmGlass.emissiveColor = new C(.46,.17,.045);
   const cyanGlass = makeMat('WG2 restrained cyan shop glow','#4cbdc9',.26,.18);
   cyanGlass.emissiveColor = new C(.025,.26,.31);
-  const roof = makeMat('WG2 layered slate roof','#263441',.82);
+  const roof = makeMat('WG2 dark asphalt-shingle and flat roof','#202b36',.88);
   const asphalt = makeMat('WG2 rain-polished asphalt','#202a33',.2,.12,{coat:.72,coatRoughness:.075});
   const cobble = makeMat('WG2 wet granite setts','#59636b',.24,.08,{coat:.64,coatRoughness:.09});
   const concrete = makeMat('WG2 rain-dark concrete','#343f49',.8);
@@ -48,6 +48,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   lampGlow.emissiveColor = new C(1,.48,.16);
   const roadPaint = makeMat('WG2 faded road paint','#a7a397',.62);
   const wood = makeMat('WG2 weathered stained timber','#423a34',.78);
+  const clapboard = makeMat('WG2 Detroit painted clapboard siding','#66717a',.86);
+  const porchPaint = makeMat('WG2 faded porch enamel','#39434c',.72);
   const rubber = makeMat('WG2 tire rubber','#0c1218',.94);
   const chrome = makeMat('WG2 oxidised automotive chrome','#75838b',.28,.82);
   const vegetation = makeMat('WG2 wet evergreen leaves','#263b39',.92);
@@ -126,8 +128,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   // The sky is a spherical 2:1 panorama, not a cube or a flat backdrop.
   const skyTex=new B.DynamicTexture('WG2 continuous orange sunset atmosphere',{width:1024,height:512},scene,false);
   const sky=skyTex.getContext(),skyGradient=sky.createLinearGradient(0,0,0,512);
-  skyGradient.addColorStop(0,'#101a31');skyGradient.addColorStop(.25,'#26364f');skyGradient.addColorStop(.46,'#4d4b63');
-  skyGradient.addColorStop(.62,'#875363');skyGradient.addColorStop(.78,'#c96c4b');skyGradient.addColorStop(.91,'#f08b4d');skyGradient.addColorStop(1,'#e9a875');
+  skyGradient.addColorStop(0,'#090f1b');skyGradient.addColorStop(.25,'#17283c');skyGradient.addColorStop(.46,'#34475d');
+  skyGradient.addColorStop(.62,'#586273');skyGradient.addColorStop(.78,'#777487');skyGradient.addColorStop(.91,'#a17f7c');skyGradient.addColorStop(1,'#c39a8c');
   sky.fillStyle=skyGradient;sky.fillRect(0,0,1024,512);
   let cloudSeed=9137;const skyRandom=()=>((cloudSeed=(cloudSeed*1664525+1013904223)>>>0)/4294967296);
   for(let i=0;i<42;i++){
@@ -138,16 +140,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     sky.fillStyle=cloud;sky.save();sky.translate(x,y);sky.scale(1,h/Math.max(1,w));sky.beginPath();sky.arc(0,0,w,0,Math.PI*2);sky.fill();sky.restore();
   }
   const horizonHaze=sky.createLinearGradient(0,205,0,420);
-  horizonHaze.addColorStop(0,'rgba(255,154,104,0)');horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
+  horizonHaze.addColorStop(0,'rgba(118,150,181,0)');horizonHaze.addColorStop(.58,'rgba(108,137,171,.09)');horizonHaze.addColorStop(1,'rgba(164,153,164,.13)');
   sky.fillStyle=horizonHaze;sky.fillRect(0,205,1024,215);
-  const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7;
-  const sunGlow=sky.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
-  sunGlow.addColorStop(0,'rgba(255,226,174,.58)');sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
-  sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');sunGlow.addColorStop(1,'rgba(235,112,76,0)');
-  sky.fillStyle=sunGlow;sky.fillRect(sunCenterX-sunGlowRadius,sunCenterY-sunGlowRadius,sunGlowRadius*2,sunGlowRadius*2);
-  const sunDisc=sky.createRadialGradient(sunCenterX-2,sunCenterY-2,1,sunCenterX,sunCenterY,sunDiscRadius);
-  sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
-  sky.fillStyle=sunDisc;sky.beginPath();sky.arc(sunCenterX,sunCenterY,sunDiscRadius,0,Math.PI*2);sky.fill();
+  const sunCenterX=512,sunCenterY=286,sunGlowRadius=0,sunDiscRadius=0;
+  // No visible sun disc: overcast blue-hour after rainfall.
   for(let i=0;i<42;i++){const x=skyRandom()*1024,y=skyRandom()*92,r=.3+skyRandom()*.7;sky.fillStyle='rgba(218,226,241,'+(.08+skyRandom()*.18)+')';sky.beginPath();sky.arc(x,y,r,0,Math.PI*2);sky.fill();}
   skyTex.update(false);skyTex.coordinatesMode=B.Texture.SPHERICAL_MODE;skyTex.wrapU=skyTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   const skyMat=new B.StandardMaterial('WG2 continuous orange sunset sky material',scene);
@@ -172,10 +168,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
   };
   [
-    ['north apartment skyline',-39,-60,18,9,17],['north office skyline',-13,-63,13,10,24],
-    ['north residential skyline',13,-61,19,11,15],['north tower silhouette',40,-65,12,12,29],
-    ['south apartment skyline',-42,60,15,10,20],['south warehouse skyline',-17,63,20,12,13],
-    ['south residential skyline',12,61,16,11,19],['south tower silhouette',40,65,14,10,25]
+    ['north brick duplexes',-39,-60,15,9,8],['north low apartment',-13,-63,13,10,12],
+    ['north bungalow row',13,-61,17,10,7],['north workshop roofline',40,-65,12,12,9],
+    ['south duplexes',-42,60,15,10,8],['south corner store',-17,63,16,10,6],
+    ['south brick apartments',12,61,16,11,11],['south bungalow row',40,65,14,10,7]
   ].forEach(args=>distantBlock(...args));
 
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
@@ -298,16 +294,20 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
       addBox(label+' cast iron downpipe',faceX+side*.33,height*.48,z,.13,height*.9,.13,iron,false);
       for(let y=.8;y<height-1;y+=1.7)addBox(label+' downpipe bracket',faceX+side*.42,y,z,.22,.07,.18,bronze,false);
     }
-    // Shop fascia and projecting striped awning at street level.
-    addBox(label+' shop sign backing',faceX+side*.25,3.05,centerZ-length*.25,.16,.62,3.3,iron,false);
-    addBox(label+' shop sign illuminated face',faceX+side*.345,3.05,centerZ-length*.25,.035,.42,3.05,variant%2?cyanGlass:warmGlass,false);
-    addBox(label+' shop awning',faceX+side*.78,2.58,centerZ-length*.25,1.12,.14,3.65,variant%2?brick:wood,false);
-    for(let stripe=-3;stripe<=3;stripe++)addBox(label+' awning seam',faceX+side*.78,2.665,centerZ-length*.25+stripe*.48,.018,.018,.035,trim,false,false);
+    // Modest residential stoops replace repeated faux shopfronts.
+    addBox(label+' shallow concrete stoop',faceX+side*.52,.16,centerZ-length*.25,.9,.22,1.9,concrete,false);
+    addBox(label+' porch canopy',faceX+side*.72,2.55,centerZ-length*.25,1.55,.16,2.25,roof,false);
+    for(const pz of [-.88,.88]){
+      addBox(label+' porch square post',faceX+side*1.25,1.28,centerZ-length*.25+pz,.13,2.5,.13,trim,false);
+      addBox(label+' porch post base',faceX+side*1.25,.22,centerZ-length*.25+pz,.25,.34,.25,stone,false);
+    }
+    addBox(label+' porch rail top',faceX+side*1.25,.9,centerZ-length*.25,.12,.1,1.85,trim,false);
+    for(let rail=0;rail<7;rail++)addBox(label+' porch baluster',faceX+side*1.25,.66,centerZ-length*.25-.78+rail*.26,.055,.48,.055,iron,false);
   };
   const zBlocks=[-33,-16,16,33];
   for(const side of [-1,1])for(let i=0;i<zBlocks.length;i++){
-    const height= i%2===0 ? 8.35 : 7.35;
-    facade((side<0?'West':'East')+' WG2 tenement '+(i+1),side,zBlocks[i],12.2,height,[plaster,brick,stone,plaster][(i+(side>0?1:0))%4],i);
+    const height=[6.8,7.6,6.4,8.0][i];
+    facade((side<0?'West':'East')+' Detroit brick duplex '+(i+1),side,zBlocks[i],12.2,height,[brick,clapboard,brick,plaster][(i+(side>0?1:0))%4],i);
   }
   // Perpendicular market buildings frame the cross-street; each is built from thin walls and openings.
   const crossShop=(label,x,z,side,material)=>{
@@ -351,10 +351,49 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     addBox(label+' keystone',cx,spring+rise+.08,z,.92,.52,.9,trim,false);
   };
-  archPortal('WG2 west lane arched gateway',-29,0,6.4,3.0,2.55);
-  archPortal('WG2 east lane arched gateway',29,0,6.4,3.0,2.55);
+  // No medieval portals: cross streets remain open at ordinary Detroit intersections.
 
-  // Iron balconies, utility cables, rain awnings, service ladders and shop furniture.
+
+  // West Village residential district additions: rear service alleys, detached garages,
+  // small front yards, picket fences, utility poles and limited corner retail.
+  for(const side of [-1,1]){
+    addGround('Detroit rear service alley pavement '+side,side*31.2,0,4.6,82,asphalt,.026);
+    for(let z=-39;z<=39;z+=4.1){
+      addBox('Detroit alley concrete patch '+side,.0+side*31.2,.045,z,3.9,.025,2.8,concrete,false,false);
+      addBox('Detroit alley drain channel '+side,side*28.85,.065,z,.16,.04,1.7,iron,false,false);
+    }
+    for(const z of [-34,-17,17,34]){
+      const gx=side*36.0;
+      addBox('Detroit detached garage masonry shell '+side+' '+z,gx,1.55,z,5.4,3.1,5.2,brick,true);
+      addBox('Detroit garage flat roof '+side+' '+z,gx,3.16,z,5.7,.22,roof,false);
+      addBox('Detroit sectional garage door '+side+' '+z,gx-side*2.73,1.25,z,.08,2.25,2.9,wood,false);
+      for(let k=0;k<5;k++)addBox('Detroit garage door horizontal seam',gx-side*2.79,.42+k*.38,z,.035,.035,2.82,iron,false);
+      addBox('Detroit garage lintel',gx-side*2.82,2.48,z,.18,.18,3.2,trim,false);
+      addBox('Detroit garage wall lamp',gx-side*2.86,2.1,z-1.9,.08,.28,.2,lampGlow,false);
+    }
+    for(const z of [-29,-12,12,29]){
+      for(let k=0;k<9;k++){
+        const zz=z-3.2+k*.8;
+        addBox('Detroit weathered picket fence',side*25.9,.72,zz,.09,1.35,.055,wood,false);
+      }
+      for(const y of [.3,1.05])addBox('Detroit fence rail',side*25.9,y,z,.12,.11,7.1,wood,false);
+      addBox('Detroit yard gate',side*25.9,.78,z,.12,1.25,1.1,porchPaint,false);
+    }
+    for(const z of [-38,-8,22,40]){
+      cylinder('Detroit creosote utility pole',side*43,5.1,z,.34,10.2,wood,10);
+      addBox('Detroit utility pole crossarm',side*43,9.15,z,.2,.18,1.7,wood,false);
+      for(const dz of [-.62,0,.62])cylinder('Detroit porcelain insulator',side*43,9.38,z+dz,.17,.28,trim,8);
+    }
+    for(let z=-38;z<40;z+=30)tube('Detroit sagging overhead power line',[[side*43,9.38,z],[side*43,8.65,z+15],[side*43,9.38,z+30]],.018,iron);
+  }
+  for(const [x,z,material] of [[-32,-10.7,brick],[32,-10.7,stone],[-32,10.7,stone],[32,10.7,brick]]){
+    addBox('Detroit corner store steel awning',x,3.0,z,7.2,.13,1.25,iron,false);
+    for(let k=-3;k<=3;k++)addBox('Detroit corner store awning support',x+k*.95,2.38,z,.055,1.15,.055,iron,false);
+    addBox('Detroit corner store neon sign backing',x,4.15,z,4.2,.58,.13,iron,false);
+    addBox('Detroit corner store muted sign glow',x,4.15,z+.01,3.9,.34,.025,cyanGlass,false);
+  }
+
+  // Sparse fire escapes, service ladders and overhead street wiring.
   for(const side of [-1,1])for(const z of [-33,-16,16,33]){
     const face=side*12.95;
     tube('WG2 overhead bundled street cable',[[face,7.1,z-5],[side*18,6.7,z],[side*23.2,7.1,z+5]],.025,iron);
@@ -575,7 +614,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
-  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:2,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
+  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
