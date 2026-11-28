@@ -20,13 +20,13 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     clothDark: material('VM fabric shadow', '#303a32', .98),
     glove: material('VM black tactical glove', '#202522', .91),
     gloveRaised: material('VM glove reinforcement', '#414a43', .78),
-    polymer: material('VM rifle polymer', '#202724', .48, .12),
-    polymerEdge: material('VM polymer edges', '#343d39', .52, .1),
-    metal: material('VM parkerized steel', '#626a66', .3, .78),
-    metalDark: material('VM blued steel', '#292f2d', .34, .72),
-    rubber: material('VM rubber', '#111614', .94),
-    glass: material('VM optic glass', '#315451', .12, .5),
-    brass: material('VM brass', '#98733d', .35, .68),
+    polymer: material('VM rifle polymer matte black', '#171c1a', .78, .025),
+    polymerEdge: material('VM polymer edges graphite', '#303735', .72, .035),
+    metal: material('VM parkerized steel', '#4b5350', .43, .68),
+    metalDark: material('VM blued steel', '#202725', .48, .62),
+    rubber: material('VM rubber', '#111614', .96, .0),
+    glass: material('VM optic glass', '#263d3b', .18, .22),
+    brass: material('VM brass', '#80633b', .46, .58),
     red: material('VM optic emitter', '#d64b38', .3, .25),
     flash: material('VM muzzle flash', '#ffb64d', .25, .05)
   };
@@ -255,7 +255,10 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     box('top rail tooth '+i,handguard,[0,.101,z],[.083,.012,.018],m.metal);
   }
   const barrel = node('barrel-assembly', rifle);
-  cylinder('5.56 barrel',barrel,[0,.018,-.43],[0,.018,-.76],.018,.018,m.metal,18);
+  cylinder('5.56 barrel',barrel,[0,.018,-.43],[0,.018,-.76],.018,.018,m.metal,24);
+  cylinder('M4 gas tube',barrel,[0,.092,-.43],[0,.092,-.69],.009,.009,m.metalDark,12);
+  cylinder('front gas block',barrel,[0,.018,-.49],[0,.018,-.535],.034,.034,m.metalDark,16);
+  cylinder('barrel shoulder ring',barrel,[0,.018,-.70],[0,.018,-.715],.025,.025,m.metal,20);
   for(let i=0;i<3;i++)cylinder('gas block ring '+i,barrel,[0,.018,-.47-i*.018],[0,.018,-.48-i*.018],.027,.027,m.metalDark,16);
   cylinder('A2 flash hider',barrel,[0,.018,-.75],[0,.018,-.825],.027,.021,m.metalDark,16);
   for(let i=0;i<4;i++)box('flash hider vent '+i,barrel,[0,.018+(i%2-.5)*.022,-.79],[.047,.008,.014],m.rubber);
