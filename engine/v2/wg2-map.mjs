@@ -396,12 +396,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
 
   // Perimeter street edges and a distant low skyline frame the playable quarter.
   for(const side of [-1,1]){
-    addBox('WG2 distant perimeter masonry',side*54,3.2,0,.7,6.4,94,stone,false);
+    addBox('WG2 distant perimeter masonry',side*54,3.2,0,.7,6.4,94,stone,true);
     for(const z of [-42,-21,0,21,42]){
       addBox('WG2 perimeter buttress',side*53.55,3.8,z,.95,7.6,.95,trim,false);
     }
   }
-  for(const z of [-47,47])addBox('WG2 far perimeter masonry',0,3.2,z,108,6.4,.7,stone,false);
+  for(const z of [-47,47])addBox('WG2 far perimeter masonry',0,3.2,z,108,6.4,.7,stone,true);
 
   // Sparse wet trees and roof silhouettes break the skyline without cluttering lanes.
   for(const [x,z,s] of [[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88]]){
