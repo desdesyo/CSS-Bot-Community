@@ -52,3 +52,14 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for engine integration requirem
 ## SOLO Engine migration contract
 
 The mobile-first SOLO Engine compatibility and migration requirements are documented in [docs/SOLO_ENGINE_COMPATIBILITY.md](docs/SOLO_ENGINE_COMPATIBILITY.md). This defines the Source asset import pipeline, Android browser and gamepad targets, engine boundaries, CSSBC module portability requirements and acceptance criteria. It is a target contract; the engine and importer are not yet implemented.
+
+
+## GitHub screenshot decoder
+
+Binary JPG files in GitHub are stored as Git blobs. The GitHub connector's text fetch path cannot decode arbitrary binary bytes as UTF-8, so use the dedicated Base64 decoder instead:
+
+- Implementation: [`tools/github-image-decoder.mjs`](tools/github-image-decoder.mjs)
+- Tests: [`tools/github-image-decoder.test.mjs`](tools/github-image-decoder.test.mjs)
+- Workflow: [Decode GitHub JPG report images](.github/workflows/decode-github-jpg.yml)
+
+The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs API (JSON/Base64), decodes bytes with Node.js, validates JPEG SOI/EOI markers, and writes the images plus `manifest.json`. It fails on truncated trees or invalid images instead of silently skipping them. The workflow runs the unit tests, decodes `logs/*.jpg`, and uploads a 14-day Actions artifact. It can also be started manually with a different ref or folder prefix.
