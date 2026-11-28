@@ -544,8 +544,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   addBoundaryCollider('Invisible city boundary north',-55,55,boundaryMinY,boundaryMaxY,-46.25-wallT/2,-46.25+wallT/2);
   addBoundaryCollider('Invisible city boundary south',-55,55,boundaryMinY,boundaryMaxY,46.25-wallT/2,46.25+wallT/2);
 
-  // Wet street trees use tapered trunks, branching limbs and irregular foliage masses.
-  for(const [x,z,s] of [[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88]]){
+  // Wet street trees use tapered trunks, forked limbs and layered leaf clusters.
+  const treeSites=[[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88],[-35,-42,.78],[35,-42,.84],[-35,42,.82],[35,42,.76]];
+  for(const [x,z,s] of treeSites){
     const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:3.8*s,diameterTop:.13*s,diameterBottom:.38*s,tessellation:12},scene);
     trunk.position.set(x,1.9*s,z);trunk.material=bark;trunk.isPickable=false;staticMeshes.push(trunk);
     const branches=[
@@ -556,19 +557,32 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     ];
     for(const path of branches)tube('WG2 natural forked tree limb',path,.065*s,bark);
     const foliage=[
-      [0,3.65,0,1.08,1.0,.94],[-.66,3.18,.18,.82,.92,.78],[.68,3.28,-.18,.86,.96,.82],
-      [-.22,4.05,.56,.72,.84,.7],[.38,4.0,-.58,.76,.82,.72],[-.9,3.75,-.42,.62,.7,.66],
-      [.92,3.72,.38,.64,.74,.68],[0,4.42,.02,.6,.7,.62]
+      [0,3.58,0,1.0,.88,.92],[-.66,3.18,.18,.76,.82,.72],[.68,3.28,-.18,.8,.86,.76],
+      [-.22,4.05,.56,.68,.76,.66],[.38,4.0,-.58,.7,.74,.68],[-.9,3.75,-.42,.56,.62,.6],
+      [.92,3.72,.38,.58,.66,.62],[0,4.42,.02,.56,.62,.58],
+      [-.48,3.62,-.48,.48,.56,.48],[.48,3.55,.48,.5,.58,.5],
+      [-.32,4.48,-.28,.42,.5,.44],[.42,4.34,.3,.44,.5,.46],
+      [-1.02,3.32,.12,.38,.48,.42],[1.04,3.42,-.12,.4,.5,.44],
+      [-.12,3.05,.62,.42,.48,.4],[.14,3.16,-.68,.4,.46,.42]
     ];
-    for(const [dx,dy,dz,sx,sy,sz] of foliage){
-      const crown=B.MeshBuilder.CreateSphere('WG2 irregular wet evergreen foliage',{diameter:2,segments:mobile?7:12},scene);
-      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.set(sx*s,sy*s,sz*s);crown.material=vegetation;crown.isPickable=false;staticMeshes.push(crown);
+    for(let leaf=0;leaf<foliage.length;leaf++){
+      const [dx,dy,dz,sx,sy,sz]=foliage[leaf];
+      const crown=B.MeshBuilder.CreateSphere('WG2 layered rain-wet leaf cluster',{diameter:2,segments:mobile?9:14},scene);
+      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.set(sx*s,sy*s,sz*s);
+      crown.material=leaf%5===0?vegetationLight:leaf%4===0?vegetationDeep:vegetation;crown.isPickable=false;staticMeshes.push(crown);
     }
   }
 
   // Reflective road and puddles share a single inexpensive planar pass.
-  for(const [x,z,w,d] of puddleSites){
-    const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:32},scene);
+  for(let puddleIndex=0;puddleIndex<puddleSites.length;puddleIndex++){
+    const [x,z,w,d]=puddleSites[puddleIndex];
+    const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:56},scene);
+    const positions=p.getVerticesData(B.VertexBuffer.PositionKind);
+    if(positions)for(let i=0;i<positions.length;i+=3){
+      const px=positions[i],py=positions[i+1],radius=Math.hypot(px,py);
+      if(radius>.001){const a=Math.atan2(py,px),edge=1+.105*Math.sin(a*3+puddleIndex*.7)+.055*Math.sin(a*7-puddleIndex*.4)+.025*Math.cos(a*11);positions[i]*=edge;positions[i+1]*=edge;}
+    }
+    if(positions)p.updateVerticesData(B.VertexBuffer.PositionKind,positions);
     p.scaling.set(w,d,1);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=puddleMat;p.isPickable=false;
     reflectionSurfaces.push(p);
   }
@@ -631,7 +645,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:2,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
