@@ -273,21 +273,13 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let y=2.82;y<height-.2;y+=2.82)addBox(label+' continuous stone floor stringcourse',faceX+side*.2,y,centerZ,.36,.13,length+.18,trim,false);
     addBox(label+' heavy cornice',faceX+side*.22,height-.15,centerZ,.52,.25,length+.6,trim,false);
     addBox(label+' rain gutter',side*18.0,height+.08,centerZ,.14,.16,length+.5,iron,false);
-    // Two roof pitches, individually layered slate strips and chimney stacks.
-    for(const roofSide of [-1,1]){
-      const plane=addBox(label+' pitched roof plane',side*18.15+roofSide*2.65,height+.35,centerZ,5.55,.2,length+.55,roof,false);
-      plane.rotation.z=-roofSide*.22;
-      for(let row=0;row<Math.ceil(length/1.5);row++){
-        const z=centerZ-length*.46+row*1.5;
-        const tile=addBox(label+' overlapping slate roof course',side*18.15+roofSide*2.65,height+.49,z,5.42,.045,1.38,roof,false);
-        tile.rotation.z=-roofSide*.22;
-      }
-    }
-    addBox(label+' roof ridge cap',side*18.15,height+.57,centerZ,.24,.18,length+.72,iron,false);
-    for(const z of [centerZ-length*.28,centerZ+length*.28]){
-      addBox(label+' chimney stack',side*18.1,height+.95,z,.72,1.2,.72,brick,false);
-      addBox(label+' chimney cap',side*18.1,height+1.58,z,.92,.12,.92,trim,false);
-      addBox(label+' chimney flue',side*18.1,height+1.9,z,.22,.58,.22,iron,false);
+    // Flat/low-slope Detroit roofline with a simple parapet, vent stacks and roof access.
+    addBox(label+' flat asphalt roof deck',side*18.15,height+.28,centerZ,10.9,.28,length+.55,roof,false);
+    addBox(label+' low parapet front',faceX+side*5.25,height+.58,centerZ,.24,.62,length+.55,trim,false);
+    addBox(label+' low parapet rear',backX-side*.25,height+.58,centerZ,.24,.62,length+.55,trim,false);
+    for(const z of [centerZ-length*.3,centerZ+length*.3]){
+      addBox(label+' low brick vent stack',side*18.1,height+.72,z,.5,.62,.5,brick,false);
+      addBox(label+' vent cap',side*18.1,height+1.05,z,.68,.1,.68,iron,false);
     }
     // Rainwater downpipes, brackets and small facade service hardware.
     for(const z of [centerZ-length*.43,centerZ+length*.43]){
