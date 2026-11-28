@@ -1413,9 +1413,9 @@ async function boot() {
     camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=180;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
     // The map owns the textured skybox. A second giant solid sphere caused the
     // false black-ceiling look and competed with the horizon gradient.
-    const hemi=new B.HemisphericLight('cool overcast twilight fill',new B.Vector3(0,1,0),scene);hemi.intensity=.72;hemi.diffuse=new B.Color3(.43,.54,.70);hemi.groundColor=new B.Color3(.10,.13,.19);
-    const sun=new B.DirectionalLight('soft overcast blue-hour key',new B.Vector3(0,-.24,-.65),scene);sun.position=new B.Vector3(0,18,32);sun.diffuse=new B.Color3(.48,.59,.78);sun.intensity=.72;
-    const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
+    const hemi=new B.HemisphericLight('warm Detroit sunset sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=.78;hemi.diffuse=new B.Color3(.72,.53,.43);hemi.groundColor=new B.Color3(.14,.12,.15);
+    const sun=new B.DirectionalLight('low orange Detroit sunset',new B.Vector3(0,-.24,-.65),scene);sun.position=new B.Vector3(0,18,32);sun.diffuse=new B.Color3(1,.52,.29);sun.intensity=1.02;
+    const cityFill=new B.DirectionalLight('distant city sky bounce — warm dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.48,.29,.25);cityFill.intensity=.20;
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     $('loadState').textContent='Построение нового района WG 2.0…';
