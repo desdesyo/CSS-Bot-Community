@@ -1,0 +1,49 @@
+name: Decode GitHub JPG report images
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit containing the report
+        required: true
+        default: main
+      image_prefix:
+        description: Folder containing JPG screenshots
+        required: true
+        default: logs/
+      output_dir:
+        description: Decoded output folder
+        required: true
+        default: decoded-jpg
+
+permissions:
+  contents: read
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test decoder
+        run: node --test tools/github-image-decoder.test.mjs
+      - name: Decode GitHub binary JPEG blobs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ inputs.ref }}
+          IMAGE_PREFIX: ${{ inputs.image_prefix }}
+          OUTPUT_DIR: ${{ inputs.output_dir }}
+        run: node tools/github-image-decoder.mjs
+      - name: Upload decoded screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: cssbc-decoded-jpg-${{ github.run_number }}
+          path: ${{ inputs.output_dir }}/
+          if-no-files-found: error
+          retention-days: 14
