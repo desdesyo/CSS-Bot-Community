@@ -93,7 +93,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     tex.gammaSpace=true;
     return tex;
   };
-  for(const [m,k] of [[plaster,'plaster'],[stone,'stone'],[brick,'brick']]) m.albedoTexture=makeTexture('WG2 '+k+' pixel albedo',k);\n  clapboard.albedoTexture=makeTexture('WG2 Detroit horizontal clapboard siding albedo','siding');
+  for(const [m,k] of [[plaster,'plaster'],[stone,'stone'],[brick,'brick']]) m.albedoTexture=makeTexture('WG2 '+k+' pixel albedo',k);
+  clapboard.albedoTexture=makeTexture('WG2 Detroit horizontal clapboard siding albedo','siding');
   asphalt.albedoTexture=makeTexture('WG2 asphalt aggregate pixels','road');
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
   for(const m of [asphalt,cobble,puddleMat]) {
