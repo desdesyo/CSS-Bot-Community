@@ -328,6 +328,8 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(map, /Detroit detached garage masonry shell/);
   assert.match(map, /Detroit rear service alley pavement/);
   assert.match(map, /Detroit weathered picket fence/);
+  assert.match(map, /Detroit horizontal clapboard siding albedo/);
+  assert.match(map, /kind==='siding'/);
   assert.match(map, /radial voussoir/);
   assert.match(map, /WG2 wet district planar reflections/);
   assert.match(map, /WG2 dusk sky dome/);
