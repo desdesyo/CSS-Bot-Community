@@ -332,6 +332,11 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(html, /WG 2\.0/);
 });
 
+test('WG 2.0 module parses and exports its independent builder', async () => {
+  const module = await import('./wg2-map.mjs');
+  assert.equal(typeof module.buildWG2Map, 'function');
+});
+
 test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /opening lintel/);
