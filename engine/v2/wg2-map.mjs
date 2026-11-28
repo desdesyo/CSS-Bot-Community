@@ -39,21 +39,20 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   warmGlass.emissiveColor = new C(.46,.17,.045);
   const cyanGlass = makeMat('WG2 restrained cyan shop glow','#4cbdc9',.26,.18);
   cyanGlass.emissiveColor = new C(.025,.26,.31);
-  const roof = makeMat('WG2 layered slate roof','#263441',.82);
+  const roof = makeMat('WG2 dark asphalt-shingle and flat roof','#202b36',.88);
   const asphalt = makeMat('WG2 rain-polished asphalt','#202a33',.2,.12,{coat:.72,coatRoughness:.075});
   const cobble = makeMat('WG2 wet granite setts','#59636b',.24,.08,{coat:.64,coatRoughness:.09});
   const concrete = makeMat('WG2 rain-dark concrete','#343f49',.8);
-  const puddleMat = makeMat('WG2 standing rain water','#172b3c',.045,.015,{coat:.9,coatRoughness:.035});
+  const puddleMat = makeMat('WG2 standing rain water','#172b3c',.055,.28,{coat:.92,coatRoughness:.025});
   const lampGlow = makeMat('WG2 warm lantern diffuser','#ffd19a',.2);
-  lampGlow.emissiveColor = new C(1,.58,.3);
-  lampGlow.emissiveIntensity = 1.65;
+  lampGlow.emissiveColor = new C(1,.48,.16);
   const roadPaint = makeMat('WG2 faded road paint','#a7a397',.62);
   const wood = makeMat('WG2 weathered stained timber','#423a34',.78);
+  const clapboard = makeMat('WG2 Detroit painted clapboard siding','#66717a',.86);
+  const porchPaint = makeMat('WG2 faded porch enamel','#39434c',.72);
   const rubber = makeMat('WG2 tire rubber','#0c1218',.94);
   const chrome = makeMat('WG2 oxidised automotive chrome','#75838b',.28,.82);
   const vegetation = makeMat('WG2 wet evergreen leaves','#263b39',.92);
-  const vegetationLight = makeMat('WG2 rain-lit leaf tips','#405447',.88);
-  const vegetationDeep = makeMat('WG2 deep canopy shadow','#172b2a',.96);
   const bark = makeMat('WG2 rain-dark tree bark','#292b2b',.94);
 
   // Pixel-authored material maps: controlled deterministic grain, mortar and runoff.
@@ -108,7 +107,6 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     if(collide) colliders.push({name,minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
     return q;
   };
-  const addBoundaryCollider=(name,minX,maxX,minY,maxY,minZ,maxZ)=>colliders.push({name,minX,maxX,minY,maxY,minZ,maxZ});
   const addGround=(name,x,z,w,d,material,y=.025)=>{
     const q=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);
     q.position.set(x,y,z);q.material=material;q.receiveShadows=true;q.isPickable=false;q.checkCollisions=false;
@@ -144,7 +142,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const horizonHaze=sky.createLinearGradient(0,205,0,420);
   horizonHaze.addColorStop(0,'rgba(255,154,104,0)');horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
   sky.fillStyle=horizonHaze;sky.fillRect(0,205,1024,215);
-  const sunCenterX=512,sunCenterY=246,sunGlowRadius=96,sunDiscRadius=9;
+  const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7;
   const sunGlow=sky.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
   sunGlow.addColorStop(0,'rgba(255,226,174,.58)');sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
   sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');sunGlow.addColorStop(1,'rgba(235,112,76,0)');
@@ -153,40 +151,34 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
   sky.fillStyle=sunDisc;sky.beginPath();sky.arc(sunCenterX,sunCenterY,sunDiscRadius,0,Math.PI*2);sky.fill();
   for(let i=0;i<42;i++){const x=skyRandom()*1024,y=skyRandom()*92,r=.3+skyRandom()*.7;sky.fillStyle='rgba(218,226,241,'+(.08+skyRandom()*.18)+')';sky.beginPath();sky.arc(x,y,r,0,Math.PI*2);sky.fill();}
-  // Continuous illustrated city panorama: varied rooflines, dormers, towers and occupied windows.
-  const drawCityLayer=(baseY,seed,shade,alpha,heightMin,heightMax)=>{
-    let state=seed;const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
-    sky.save();sky.globalAlpha=alpha;
-    for(let x=-28;x<1056;){
-      const w=16+rand()*38,h=heightMin+rand()*(heightMax-heightMin),top=baseY-h,style=Math.floor(rand()*5);
-      sky.fillStyle=shade;sky.beginPath();sky.moveTo(x,baseY);
-      if(style===0){sky.lineTo(x,top+h*.12);sky.lineTo(x+w*.28,top+h*.12);sky.lineTo(x+w*.28,top);sky.lineTo(x+w*.72,top);sky.lineTo(x+w*.72,top+h*.12);sky.lineTo(x+w,top+h*.12);}
-      else if(style===1){sky.lineTo(x,top+h*.2);sky.lineTo(x+w*.5,top);sky.lineTo(x+w,top+h*.2);}
-      else if(style===2){sky.lineTo(x,top+h*.18);sky.lineTo(x+w*.18,top+h*.18);sky.lineTo(x+w*.18,top);sky.lineTo(x+w*.82,top);sky.lineTo(x+w*.82,top+h*.18);sky.lineTo(x+w,top+h*.18);}
-      else {sky.lineTo(x,top+h*.1);sky.lineTo(x+w*.18,top+h*.1);sky.lineTo(x+w*.18,top);sky.lineTo(x+w*.82,top);sky.lineTo(x+w*.82,top+h*.1);sky.lineTo(x+w,top+h*.1);}
-      sky.lineTo(x+w,baseY);sky.closePath();sky.fill();
-      const cols=Math.max(2,Math.floor(w/8)),rows=Math.max(2,Math.floor(h/12));
-      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)if(rand()>.37){
-        sky.fillStyle=rand()>.78?'rgba(255,181,112,.72)':'rgba(167,190,203,.25)';
-        sky.fillRect(x+3+col*(w-6)/cols,top+8+row*(h-12)/rows,1.5+rand()*2,2+rand()*3);
-      }
-      if(rand()>.72){sky.strokeStyle=shade;sky.lineWidth=1.4;sky.beginPath();sky.moveTo(x+w*.5,top);sky.lineTo(x+w*.5,top-5-rand()*14);sky.stroke();}
-      x+=w-2;
-    }
-    sky.restore();
-  };
-  drawCityLayer(432,9182,'#34404d',.42,36,92);
-  drawCityLayer(476,3107,'#1b2937',.84,54,174);
-  const cityHaze=sky.createLinearGradient(0,330,0,490);
-  cityHaze.addColorStop(0,'rgba(255,151,103,0)');cityHaze.addColorStop(.52,'rgba(196,116,91,.12)');cityHaze.addColorStop(1,'rgba(14,25,36,.56)');
-  sky.fillStyle=cityHaze;sky.fillRect(0,330,1024,182);
   skyTex.update(false);skyTex.coordinatesMode=B.Texture.SPHERICAL_MODE;skyTex.wrapU=skyTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   const skyMat=new B.StandardMaterial('WG2 continuous orange sunset sky material',scene);
   skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveTexture=skyTex;skyMat.diffuseColor=new C(0,0,0);skyMat.specularColor=new C(0,0,0);
   const skyDome=B.MeshBuilder.CreateSphere('WG2 dusk sky dome',{diameter:180,segments:mobile?20:32},scene);
   skyDome.material=skyMat;skyDome.infiniteDistance=true;skyDome.isPickable=false;skyDome.checkCollisions=false;skyDome.applyFog=false;skyDome.renderingGroupId=0;
   skyDome.computeWorldMatrix(true);skyDome.freezeWorldMatrix();
-  // The skyline is a continuous image in the spherical panorama, not detached block meshes.
+  // Layered distant apartment silhouettes continue the skyline beyond the perimeter walls.
+  const farMasonry=makeMat('WG2 distant rain-dark city masonry','#303c48',.94);
+  const farRoof=makeMat('WG2 distant slate roof silhouettes','#1c2936',.92);
+  const farGlass=makeMat('WG2 distant unlit apartment windows','#182b3a',.42,.12);
+  const farLit=makeMat('WG2 distant occupied windows','#b8794d',.48);
+  farLit.emissiveColor=new C(.22,.075,.025);
+  const distantBlock=(name,x,z,w,d,h)=>{
+    addBox(name+' skyline mass',x,h/2,z,w,h,d,farMasonry,false);
+    addBox(name+' skyline roofline',x,h+.12,z,w+.5,.24,d+.5,farRoof,false);
+    for(let level=1;level<=Math.floor(h/2.8);level++)for(let n=0;n<Math.max(2,Math.floor(d/3.2));n++){
+      const zz=z-d*.42+n*(d*.84/Math.max(1,Math.floor(d/3.2)-1)),y=level*2.55;
+      addBox(name+' distant window recess',x+w/2+.03,y,zz,.035,1.05,1.15,farRoof,false);
+      const lit=(n+level+Math.round(x))%4===0;
+      addBox(name+(lit?' warm window':' dark window'),x+w/2+.055,y,zz,.025,lit?.72:.82,lit?.76:.86,lit?farLit:farGlass,false);
+    }
+  };
+  [
+    ['north brick duplexes',-39,-60,15,9,8],['north low apartment',-13,-63,13,10,12],
+    ['north bungalow row',13,-61,17,10,7],['north workshop roofline',40,-65,12,12,9],
+    ['south duplexes',-42,60,15,10,8],['south corner store',-17,63,16,10,6],
+    ['south brick apartments',12,61,16,11,11],['south bungalow row',40,65,14,10,7]
+  ].forEach(args=>distantBlock(...args));
 
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
   addGround('WG2 continuous rain-dark foundation',0,0,112,94,concrete,-.12);
@@ -255,11 +247,6 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
           for(const hingeY of [o.cy-.62,o.cy+.58])addBox(label+' visible door hinge',fx+side*.15,hingeY,o.z-o.w*.42,.035,.16,.11,bronze,false);
           addBox(label+' stone threshold',faceX+side*.36,.13,o.z,.72,.16,o.w+.3,trim,false);
           cylinder(label+' brass door pull',fx+side*.16,o.cy-.1,o.z+o.w*.29,.07,.07,bronze,10);
-          const knob=B.MeshBuilder.CreateSphere(label+' polished brass door knob',{diameter:.095,segments:12},scene);
-          knob.position.set(fx+side*.19,o.cy-.1,o.z+o.w*.29);knob.material=bronze;knob.isPickable=false;staticMeshes.push(knob);
-          const doorArch=[];
-          for(let archStep=0;archStep<=12;archStep++){const a=Math.PI-archStep*Math.PI/12;doorArch.push([faceX+side*.22,o.cy+o.h/2+.04+Math.sin(a)*.18,o.z+Math.cos(a)*(o.w*.52)]);}
-          tube(label+' carved stone door arch',doorArch,.055,trim);
         }else{
           addBox(label+' recessed window shadow',fx,o.cy,o.z,.10,o.h+.18,o.w+.18,iron,false);
           addBox(label+' deep rain glass',fx+side*.055,o.cy,o.z,.035,o.h-.12,o.w-.12,glass,true);
@@ -267,13 +254,6 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
           addBox(label+' window horizontal muntin',fx+side*.10,o.cy+.12,o.z,.045,.045,o.w-.12,iron,false);
           addBox(label+' limestone window sill',faceX+side*.28,o.cy-o.h/2-.09,o.z,.42,.15,o.w+.32,trim,false);
           addBox(label+' limestone window head',faceX+side*.22,o.cy+o.h/2+.08,o.z,.28,.13,o.w+.22,trim,false);
-          const archPath=[];
-          for(let archStep=0;archStep<=12;archStep++){
-            const a=Math.PI-archStep*Math.PI/12;
-            archPath.push([faceX+side*.25,o.cy+o.h/2+.06+Math.sin(a)*.22,o.z+Math.cos(a)*(o.w*.52)]);
-          }
-          tube(label+' carved arched window drip moulding',archPath,.035,trim);
-          addBox(label+' inner glazing bead',faceX+side*.13,o.cy,o.z,.035,o.h-.22,.035,bronze,false);
           if((level+variant)%2===0)for(const shutterSide of [-1,1]){
             addBox(label+' weathered timber shutter',faceX+side*.29,o.cy,o.z+shutterSide*(o.w/2+.16),.12,o.h*.94,.24,wood,false);
             for(let slat=0;slat<5;slat++)addBox(label+' shutter horizontal slat',faceX+side*.36,o.cy-o.h*.36+slat*.2,o.z+shutterSide*(o.w/2+.16),.035,.035,.22,trim,false);
@@ -299,45 +279,33 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let y=2.82;y<height-.2;y+=2.82)addBox(label+' continuous stone floor stringcourse',faceX+side*.2,y,centerZ,.36,.13,length+.18,trim,false);
     addBox(label+' heavy cornice',faceX+side*.22,height-.15,centerZ,.52,.25,length+.6,trim,false);
     addBox(label+' rain gutter',side*18.0,height+.08,centerZ,.14,.16,length+.5,iron,false);
-    // Two roof pitches, individually layered slate strips and chimney stacks.
-    for(const roofSide of [-1,1]){
-      const plane=addBox(label+' pitched roof plane',side*18.15+roofSide*2.65,height+.35,centerZ,5.55,.2,length+.55,roof,false);
-      plane.rotation.z=-roofSide*.22;
-      for(let row=0;row<Math.ceil(length/1.5);row++){
-        const z=centerZ-length*.46+row*1.5;
-        const tile=addBox(label+' overlapping slate roof course',side*18.15+roofSide*2.65,height+.49,z,5.42,.045,1.38,roof,false);
-        tile.rotation.z=-roofSide*.22;
-      }
-    }
-    addBox(label+' roof ridge cap',side*18.15,height+.57,centerZ,.24,.18,length+.72,iron,false);
-    for(const z of [centerZ-length*.28,centerZ+length*.28]){
-      cylinder(label+' round brick chimney stack',side*18.1,height+.95,z,.68,1.2,brick,12);
-      cylinder(label+' limestone chimney crown',side*18.1,height+1.58,z,.9,.14,trim,12);
-      cylinder(label+' dark chimney flue',side*18.1,height+1.9,z,.22,.58,iron,10);
-    }
-    // Roof dormers break the repeated box skyline and give the tenements a lived-in roof profile.
-    for(const z of [centerZ-length*.27,centerZ+length*.27]){
-      addBox(label+' dormer timber cheek',side*18.15,height+.93,z,1.32,1.28,1.05,plaster,false);
-      addBox(label+' dormer recessed window',side*18.15+side*.68,height+.96,z,.035,.68,.72,glass,false);
-      addBox(label+' dormer window sill',side*18.15+side*.76,height+.58,z,.16,.12,.9,trim,false);
-      const dormerRoof=addBox(label+' dormer pitched roof',side*18.15,height+1.62,z,1.75,.16,1.25,roof,false);
-      dormerRoof.rotation.z=-side*.18;
+    // Flat/low-slope Detroit roofline with a simple parapet, vent stacks and roof access.
+    addBox(label+' flat asphalt roof deck',side*18.15,height+.28,centerZ,10.9,.28,length+.55,roof,false);
+    addBox(label+' low parapet front',faceX+side*5.25,height+.58,centerZ,.24,.62,length+.55,trim,false);
+    addBox(label+' low parapet rear',backX-side*.25,height+.58,centerZ,.24,.62,length+.55,trim,false);
+    for(const z of [centerZ-length*.3,centerZ+length*.3]){
+      addBox(label+' low brick vent stack',side*18.1,height+.72,z,.5,.62,.5,brick,false);
+      addBox(label+' vent cap',side*18.1,height+1.05,z,.68,.1,.68,iron,false);
     }
     // Rainwater downpipes, brackets and small facade service hardware.
     for(const z of [centerZ-length*.43,centerZ+length*.43]){
       addBox(label+' cast iron downpipe',faceX+side*.33,height*.48,z,.13,height*.9,.13,iron,false);
       for(let y=.8;y<height-1;y+=1.7)addBox(label+' downpipe bracket',faceX+side*.42,y,z,.22,.07,.18,bronze,false);
     }
-    // Shop fascia and projecting striped awning at street level.
-    addBox(label+' shop sign backing',faceX+side*.25,3.05,centerZ-length*.25,.16,.62,3.3,iron,false);
-    addBox(label+' shop sign illuminated face',faceX+side*.345,3.05,centerZ-length*.25,.035,.42,3.05,variant%2?cyanGlass:warmGlass,false);
-    addBox(label+' shop awning',faceX+side*.78,2.58,centerZ-length*.25,1.12,.14,3.65,variant%2?brick:wood,false);
-    for(let stripe=-3;stripe<=3;stripe++)addBox(label+' awning seam',faceX+side*.78,2.665,centerZ-length*.25+stripe*.48,.018,.018,.035,trim,false,false);
+    // Modest residential stoops replace repeated faux shopfronts.
+    addBox(label+' shallow concrete stoop',faceX+side*.52,.16,centerZ-length*.25,.9,.22,1.9,concrete,false);
+    addBox(label+' porch canopy',faceX+side*.72,2.55,centerZ-length*.25,1.55,.16,2.25,roof,false);
+    for(const pz of [-.88,.88]){
+      addBox(label+' porch square post',faceX+side*1.25,1.28,centerZ-length*.25+pz,.13,2.5,.13,trim,false);
+      addBox(label+' porch post base',faceX+side*1.25,.22,centerZ-length*.25+pz,.25,.34,.25,stone,false);
+    }
+    addBox(label+' porch rail top',faceX+side*1.25,.9,centerZ-length*.25,.12,.1,1.85,trim,false);
+    for(let rail=0;rail<7;rail++)addBox(label+' porch baluster',faceX+side*1.25,.66,centerZ-length*.25-.78+rail*.26,.055,.48,.055,iron,false);
   };
   const zBlocks=[-33,-16,16,33];
   for(const side of [-1,1])for(let i=0;i<zBlocks.length;i++){
-    const height= i%2===0 ? 8.35 : 7.35;
-    facade((side<0?'West':'East')+' WG2 tenement '+(i+1),side,zBlocks[i],12.2,height,[plaster,brick,stone,plaster][(i+(side>0?1:0))%4],i);
+    const height=[6.8,7.6,6.4,8.0][i];
+    facade((side<0?'West':'East')+' Detroit brick duplex '+(i+1),side,zBlocks[i],12.2,height,[brick,clapboard,brick,plaster][(i+(side>0?1:0))%4],i);
   }
   // Perpendicular market buildings frame the cross-street; each is built from thin walls and openings.
   const crossShop=(label,x,z,side,material)=>{
@@ -381,10 +349,49 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     addBox(label+' keystone',cx,spring+rise+.08,z,.92,.52,.9,trim,false);
   };
-  archPortal('WG2 west lane arched gateway',-29,0,6.4,3.0,2.55);
-  archPortal('WG2 east lane arched gateway',29,0,6.4,3.0,2.55);
+  // No medieval portals: cross streets remain open at ordinary Detroit intersections.
 
-  // Iron balconies, utility cables, rain awnings, service ladders and shop furniture.
+
+  // West Village residential district additions: rear service alleys, detached garages,
+  // small front yards, picket fences, utility poles and limited corner retail.
+  for(const side of [-1,1]){
+    addGround('Detroit rear service alley pavement '+side,side*31.2,0,4.6,82,asphalt,.026);
+    for(let z=-39;z<=39;z+=4.1){
+      addBox('Detroit alley concrete patch '+side,.0+side*31.2,.045,z,3.9,.025,2.8,concrete,false,false);
+      addBox('Detroit alley drain channel '+side,side*28.85,.065,z,.16,.04,1.7,iron,false,false);
+    }
+    for(const z of [-34,-17,17,34]){
+      const gx=side*36.0;
+      addBox('Detroit detached garage masonry shell '+side+' '+z,gx,1.55,z,5.4,3.1,5.2,brick,true);
+      addBox('Detroit garage flat roof '+side+' '+z,gx,3.16,z,5.7,.22,roof,false);
+      addBox('Detroit sectional garage door '+side+' '+z,gx-side*2.73,1.25,z,.08,2.25,2.9,wood,false);
+      for(let k=0;k<5;k++)addBox('Detroit garage door horizontal seam',gx-side*2.79,.42+k*.38,z,.035,.035,2.82,iron,false);
+      addBox('Detroit garage lintel',gx-side*2.82,2.48,z,.18,.18,3.2,trim,false);
+      addBox('Detroit garage wall lamp',gx-side*2.86,2.1,z-1.9,.08,.28,.2,lampGlow,false);
+    }
+    for(const z of [-29,-12,12,29]){
+      for(let k=0;k<9;k++){
+        const zz=z-3.2+k*.8;
+        addBox('Detroit weathered picket fence',side*25.9,.72,zz,.09,1.35,.055,wood,false);
+      }
+      for(const y of [.3,1.05])addBox('Detroit fence rail',side*25.9,y,z,.12,.11,7.1,wood,false);
+      addBox('Detroit yard gate',side*25.9,.78,z,.12,1.25,1.1,porchPaint,false);
+    }
+    for(const z of [-38,-8,22,40]){
+      cylinder('Detroit creosote utility pole',side*43,5.1,z,.34,10.2,wood,10);
+      addBox('Detroit utility pole crossarm',side*43,9.15,z,.2,.18,1.7,wood,false);
+      for(const dz of [-.62,0,.62])cylinder('Detroit porcelain insulator',side*43,9.38,z+dz,.17,.28,trim,8);
+    }
+    for(let z=-38;z<40;z+=30)tube('Detroit sagging overhead power line',[[side*43,9.38,z],[side*43,8.65,z+15],[side*43,9.38,z+30]],.018,iron);
+  }
+  for(const [x,z,material] of [[-32,-10.7,brick],[32,-10.7,stone],[-32,10.7,stone],[32,10.7,brick]]){
+    addBox('Detroit corner store steel awning',x,3.0,z,7.2,.13,1.25,iron,false);
+    for(let k=-3;k<=3;k++)addBox('Detroit corner store awning support',x+k*.95,2.38,z,.055,1.15,.055,iron,false);
+    addBox('Detroit corner store neon sign backing',x,4.15,z,4.2,.58,.13,iron,false);
+    addBox('Detroit corner store muted sign glow',x,4.15,z+.01,3.9,.34,.025,cyanGlass,false);
+  }
+
+  // Sparse fire escapes, service ladders and overhead street wiring.
   for(const side of [-1,1])for(const z of [-33,-16,16,33]){
     const face=side*12.95;
     tube('WG2 overhead bundled street cable',[[face,7.1,z-5],[side*18,6.7,z],[side*23.2,7.1,z+5]],.025,iron);
@@ -406,11 +413,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     if(wallMount){
       tube('WG2 forged wall-lantern swan neck',[[x,baseY,z],[x+side*.18,baseY+.16,z],[x+side*.3,baseY+.38,z],[x+side*.3,baseY+.52,z]],.045,iron);
       addBox('WG2 wall lantern bronze housing',x+side*.3,baseY+.72,z,.42,.52,.42,bronze,false);
-      const wallGlass=B.MeshBuilder.CreateCylinder('WG2 wall lantern hexagonal glass',{diameterTop:.27,diameterBottom:.34,height:.36,tessellation:6},scene);
-      wallGlass.position.set(x+side*.3,baseY+.72,z);wallGlass.material=lampGlow;wallGlass.isPickable=false;staticMeshes.push(wallGlass);
+      addBox('WG2 wall lantern front glass',x+side*.53,baseY+.72,z,.035,.36,.26,lampGlow,false);
+      addBox('WG2 wall lantern side glass',x+side*.3,baseY+.72,z+.22,.25,.36,.035,lampGlow,false);
       addBox('WG2 wall lantern cap',x+side*.3,baseY+1.0,z,.56,.12,.56,iron,false);
-      addBox('WG2 wall lantern lower rim',x+side*.3,baseY+.48,z,.46,.07,.46,bronze,false);
-      if(!mobile){const light=new B.PointLight('WG2 wall lantern warm light',new B.Vector3(x+side*.42,baseY+.72,z),scene);light.diffuse=new C(1,.56,.31);light.intensity=.22;light.range=7;}
       return;
     }
     cylinder('WG2 cast iron lamp foot',x,.34,z,.42,.58,iron);
@@ -418,19 +423,14 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     cylinder('WG2 lamp base collar',x,.78,z,.28,.16,bronze);
     cylinder('WG2 lamp shaft collar',x,4.95,z,.29,.14,bronze);
     tube('WG2 curved lantern swan neck',[[x,4.92,z],[x,5.22,z],[x+.18,5.48,z],[x+.42,5.48,z]],.055,iron);
-    const globe=B.MeshBuilder.CreateCylinder('WG2 six-sided lantern glass globe',{diameterTop:.31,diameterBottom:.4,height:.42,tessellation:6},scene);
-    globe.position.set(x+.42,5.34,z);globe.material=lampGlow;globe.isPickable=false;staticMeshes.push(globe);
-    for(let frame=0;frame<6;frame++){
-      const a=frame*Math.PI/3,px=x+.42+Math.cos(a)*.205,pz=z+Math.sin(a)*.205;
-      tube('WG2 lantern forged vertical frame',[[px,5.12,pz],[px,5.56,pz]],.018,iron);
-    }
+    addBox('WG2 lantern luminous glass',x+.42,5.34,z,.44,.4,.44,lampGlow,false);
+    for(const dx of [-.2,.2])for(const dz of [-.2,.2])addBox('WG2 lantern glass frame',x+.42+dx,5.34,z+dz,.035,.44,.035,iron,false);
     const cap=B.MeshBuilder.CreateCylinder('WG2 cast iron lamp cap',{diameterTop:.08,diameterBottom:.72,height:.22,tessellation:8},scene);
     cap.position.set(x+.42,5.66,z);cap.material=iron;cap.isPickable=false;staticMeshes.push(cap);
-    cylinder('WG2 lantern lower collar',x+.42,5.1,z,.48,.08,bronze,6);
     cylinder('WG2 lantern finial',x+.42,5.82,z,.12,.18,bronze,8);
     if(!mobile && (Math.abs(x)<12 || Math.abs(z)<18)){
-      const light=new B.PointLight('WG2 warm sodium lantern',new B.Vector3(x+.42,5.32,z),scene);
-      light.diffuse=new C(1,.62,.36);light.intensity=.38;light.range=12;
+      const light=new B.PointLight('WG2 warm sodium lantern',new B.Vector3(x+.42,5.25,z),scene);
+      light.diffuse=new C(1,.62,.36);light.intensity=.52;light.range=11;
     }
   };
   for(const z of [-36,-25,-12,12,25,36])for(const side of [-1,1])lantern(side*6.95,z);
@@ -482,25 +482,6 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let slat=0;slat<5;slat++)part(label+' grille horizontal slat',0,.69+slat*.045,-2.045,.72,.018,.02,chrome);
     part(label+' lower air intake',0,.48,-2.1,1.05,.09,.035,iron);
     part(label+' rear exhaust',.48,.31,2.13,.12,.08,.22,chrome);
-    part(label+' sculpted bonnet',0,.79,-1.55,1.28,.12,.78,paint,-.035);
-    part(label+' boot lid',0,.91,1.55,1.26,.10,.66,paint,.025);
-    part(label+' front number plate',0,.63,-2.13,.42,.14,.018,trim);
-    part(label+' rear number plate',0,.63,2.13,.42,.14,.018,trim);
-    part(label+' lower front valance',0,.31,-2.03,1.46,.12,.12,iron);
-    part(label+' rear diffuser',0,.29,2.03,1.18,.1,.12,iron);
-    for(const side of [-1,1]){
-      part(label+' front door shut line',side*.91,.83,-.2,.012,.48,1.0,iron);
-      part(label+' rear door shut line',side*.91,.83,.76,.012,.46,.68,iron);
-      part(label+' side indicator',side*.985,.91,-1.02,.025,.09,.14,lampGlow);
-      part(label+' front mud flap',side*.88,.32,-1.48,.035,.32,.22,rubber);
-      part(label+' rear mud flap',side*.88,.32,1.48,.035,.32,.22,rubber);
-    }
-    for(let wiper=0;wiper<2;wiper++){
-      const z=-.94+wiper*.28;
-      part(label+' windscreen wiper arm',-.35+wiper*.48,1.12,z,.018,.025,.72,iron,.18);
-      part(label+' windscreen wiper blade',-.35+wiper*.48,1.15,z,.025,.018,.72,rubber,.18);
-    }
-    for(let slat=0;slat<3;slat++)part(label+' rear defroster line',0,1.42,1.095,.012,.012,.95,iron);
     const bounds={name:label+' collision hull',minX:x-1.12,maxX:x+1.12,minY:0,maxY:1.9,minZ:z-2.3,maxZ:z+2.3};
     colliders.push(bounds);
     if(!mobile&&shadowGen)for(const mesh of root.getChildMeshes())shadowGen.addShadowCaster(mesh);
@@ -532,41 +513,20 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let k=0;k<5;k++)addBox('WG2 cabinet vent',x,.42+k*.18,z+.43,.48,.035,.02,trim,false);
   }
 
-  // Real standing water: dark blue albedo, directional rain streaks and a subtle normal map.
-  const waterTex=new B.DynamicTexture('WG2 real water ripple albedo',{width:512,height:512},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  const waterCtx=waterTex.getContext(),waterGrad=waterCtx.createLinearGradient(0,0,512,512);
-  waterGrad.addColorStop(0,'#172a38');waterGrad.addColorStop(.5,'#304653');waterGrad.addColorStop(1,'#142633');
-  waterCtx.fillStyle=waterGrad;waterCtx.fillRect(0,0,512,512);
-  let waterSeed=71731;const waterRand=()=>((waterSeed=(waterSeed*1664525+1013904223)>>>0)/4294967296);
-  for(let i=0;i<1100;i++){
-    const x=waterRand()*512,y=waterRand()*512,len=5+waterRand()*62;
-    waterCtx.strokeStyle='rgba(177,207,220,'+(.025+waterRand()*.11)+')';waterCtx.lineWidth=.35+waterRand()*1.2;
-    waterCtx.beginPath();waterCtx.moveTo(x,y);waterCtx.quadraticCurveTo(x+len*.45,y-1-waterRand()*3,x+len,y+waterRand()*2);waterCtx.stroke();
-  }
-  for(let i=0;i<1800;i++){const x=waterRand()*512,y=waterRand()*512;waterCtx.fillStyle='rgba(5,15,24,'+(.025+waterRand()*.08)+')';waterCtx.fillRect(x,y,1+waterRand()*2,1+waterRand()*2);}
-  waterTex.update(false);waterTex.wrapU=waterTex.wrapV=B.Texture.WRAP_ADDRESSMODE;waterTex.anisotropicFilteringLevel=mobile?2:8;
-  const waterNormal=new B.DynamicTexture('WG2 water micro-ripple normal',{width:256,height:256},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  const normalCtx=waterNormal.getContext(),normalData=normalCtx.createImageData(256,256);
-  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-    const i=(y*256+x)*4,nx=Math.sin(x*.085+Math.sin(y*.027)*1.8)*.10,ny=Math.cos(y*.071+Math.sin(x*.031)*1.5)*.085;
-    normalData.data[i]=Math.round(128+nx*127);normalData.data[i+1]=Math.round(128+ny*127);normalData.data[i+2]=252;normalData.data[i+3]=255;
-  }
-  normalCtx.putImageData(normalData,0,0);waterNormal.update(false);waterNormal.wrapU=waterNormal.wrapV=B.Texture.WRAP_ADDRESSMODE;waterNormal.gammaSpace=false;
-  puddleMat.albedoTexture=waterTex;puddleMat.bumpTexture=waterNormal;puddleMat.bumpTexture.level=mobile?.12:.2;
-  // Irregular puddles are shallow water meshes with a broken natural shoreline, not decals.
+  // Irregular puddles are actual shallow discs, not flat black decals.
   const puddleSites=[[-4.8,-36,3.1,1.0],[4.2,-29,2.2,.78],[-3.5,-17,3.4,1.05],[4.4,-8,2.4,.82],[-4.5,5,3.0,1.0],[4.5,15,2.6,.86],[-3.8,28,3.4,1.05],[4.2,37,2.2,.78],[-17,-4,2.5,.85],[18,7,2.8,.9]];
 
-  // The panorama remains visible beyond the map. Four overlapping invisible
-  // collision slabs seal the playable rectangle, including all four corners.
-  const boundaryMinY=-.5,boundaryMaxY=12,wallT=.9;
-  addBoundaryCollider('Invisible city boundary west',-54.25-wallT/2,-54.25+wallT/2,boundaryMinY,boundaryMaxY,-47.6,47.6);
-  addBoundaryCollider('Invisible city boundary east',54.25-wallT/2,54.25+wallT/2,boundaryMinY,boundaryMaxY,-47.6,47.6);
-  addBoundaryCollider('Invisible city boundary north',-55,55,boundaryMinY,boundaryMaxY,-46.25-wallT/2,-46.25+wallT/2);
-  addBoundaryCollider('Invisible city boundary south',-55,55,boundaryMinY,boundaryMaxY,46.25-wallT/2,46.25+wallT/2);
+  // Perimeter street edges and a distant low skyline frame the playable quarter.
+  for(const side of [-1,1]){
+    addBox('WG2 distant perimeter masonry',side*54,3.2,0,.7,6.4,94,stone,true);
+    for(const z of [-42,-21,0,21,42]){
+      addBox('WG2 perimeter buttress',side*53.55,3.8,z,.95,7.6,.95,trim,false);
+    }
+  }
+  for(const z of [-47,47])addBox('WG2 far perimeter masonry',0,3.2,z,108,6.4,.7,stone,true);
 
-  // Wet street trees use tapered trunks, forked limbs and layered leaf clusters.
-  const treeSites=[[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88],[-35,-42,.78],[35,-42,.84],[-35,42,.82],[35,42,.76]];
-  for(const [x,z,s] of treeSites){
+  // Wet street trees use tapered trunks, branching limbs and irregular foliage masses.
+  for(const [x,z,s] of [[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88]]){
     const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:3.8*s,diameterTop:.13*s,diameterBottom:.38*s,tessellation:12},scene);
     trunk.position.set(x,1.9*s,z);trunk.material=bark;trunk.isPickable=false;staticMeshes.push(trunk);
     const branches=[
@@ -577,32 +537,19 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     ];
     for(const path of branches)tube('WG2 natural forked tree limb',path,.065*s,bark);
     const foliage=[
-      [0,3.58,0,1.0,.88,.92],[-.66,3.18,.18,.76,.82,.72],[.68,3.28,-.18,.8,.86,.76],
-      [-.22,4.05,.56,.68,.76,.66],[.38,4.0,-.58,.7,.74,.68],[-.9,3.75,-.42,.56,.62,.6],
-      [.92,3.72,.38,.58,.66,.62],[0,4.42,.02,.56,.62,.58],
-      [-.48,3.62,-.48,.48,.56,.48],[.48,3.55,.48,.5,.58,.5],
-      [-.32,4.48,-.28,.42,.5,.44],[.42,4.34,.3,.44,.5,.46],
-      [-1.02,3.32,.12,.38,.48,.42],[1.04,3.42,-.12,.4,.5,.44],
-      [-.12,3.05,.62,.42,.48,.4],[.14,3.16,-.68,.4,.46,.42]
+      [0,3.65,0,1.08,1.0,.94],[-.66,3.18,.18,.82,.92,.78],[.68,3.28,-.18,.86,.96,.82],
+      [-.22,4.05,.56,.72,.84,.7],[.38,4.0,-.58,.76,.82,.72],[-.9,3.75,-.42,.62,.7,.66],
+      [.92,3.72,.38,.64,.74,.68],[0,4.42,.02,.6,.7,.62]
     ];
-    for(let leaf=0;leaf<foliage.length;leaf++){
-      const [dx,dy,dz,sx,sy,sz]=foliage[leaf];
-      const crown=B.MeshBuilder.CreateSphere('WG2 layered rain-wet leaf cluster',{diameter:2,segments:mobile?9:14},scene);
-      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.set(sx*s,sy*s,sz*s);
-      crown.material=leaf%5===0?vegetationLight:leaf%4===0?vegetationDeep:vegetation;crown.isPickable=false;staticMeshes.push(crown);
+    for(const [dx,dy,dz,sx,sy,sz] of foliage){
+      const crown=B.MeshBuilder.CreateSphere('WG2 irregular wet evergreen foliage',{diameter:2,segments:mobile?7:12},scene);
+      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.set(sx*s,sy*s,sz*s);crown.material=vegetation;crown.isPickable=false;staticMeshes.push(crown);
     }
   }
 
   // Reflective road and puddles share a single inexpensive planar pass.
-  for(let puddleIndex=0;puddleIndex<puddleSites.length;puddleIndex++){
-    const [x,z,w,d]=puddleSites[puddleIndex];
-    const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:56},scene);
-    const positions=p.getVerticesData(B.VertexBuffer.PositionKind);
-    if(positions)for(let i=0;i<positions.length;i+=3){
-      const px=positions[i],py=positions[i+1],radius=Math.hypot(px,py);
-      if(radius>.001){const a=Math.atan2(py,px),edge=1+.105*Math.sin(a*3+puddleIndex*.7)+.055*Math.sin(a*7-puddleIndex*.4)+.025*Math.cos(a*11);positions[i]*=edge;positions[i+1]*=edge;}
-    }
-    if(positions)p.updateVerticesData(B.VertexBuffer.PositionKind,positions);
+  for(const [x,z,w,d] of puddleSites){
+    const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:32},scene);
     p.scaling.set(w,d,1);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=puddleMat;p.isPickable=false;
     reflectionSurfaces.push(p);
   }
@@ -665,7 +612,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
-  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:2,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
+  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
