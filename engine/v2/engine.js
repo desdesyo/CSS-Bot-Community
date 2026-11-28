@@ -6,7 +6,7 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-realrifle2';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
-import { buildWetGroundMap } from './wet-ground-map.mjs?v=20261129-sunfix1';
+import { buildWG2Map } from './wg2-map.mjs?v=20261129-wg2-cleanbuild1';
 const MAP_EDIT_MODE=true; // Map-authoring build: do not load, spawn, render, or tick bot AI.
 const BOT_VISUALS_ENABLED=false; // Retained for the separate gameplay build; no bots exist in map-authoring mode.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -1419,8 +1419,8 @@ async function boot() {
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
-    $('loadState').textContent='Загрузка и проверка текстур карты…';
-    const mapBuildStats=await buildWetGroundMap(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__=mapBuildStats;
+    $('loadState').textContent='Построение нового района WG 2.0…';
+    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__=mapBuildStats;
     await environmentReady;
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but

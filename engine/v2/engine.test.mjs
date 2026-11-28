@@ -316,18 +316,39 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.doesNotMatch(engine, /fieldDeveloper\.developerRole='field-developer'/);
 });
 
-test('Wet Ground is the active rain-quarter map with persistent route atlas identity', async () => {
+test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(engine, /buildWetGroundMap\(B,scene,mobile,shadowGen\)/);
-  assert.match(engine, /wet-ground-street-panorama-v2/);
-  assert.match(map, /canal deep water/);
-  assert.match(map, /arched stone bridge deck/);
-  assert.match(map, /photographic irregular wet cobblestone albedo/);
-  assert.match(map, /warm street lantern/);
-  assert.match(map, /alley low stone divider/);
-  assert.match(html, /WET GROUND/);
+  assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
+  assert.match(engine, /MAP_EDIT_MODE=true/);
+  assert.match(map, /WG2 continuous granite curb/);
+  assert.match(map, /pitched roof plane/);
+  assert.match(map, /radial voussoir/);
+  assert.match(map, /WG2 wet district planar reflections/);
+  assert.match(map, /WG2 dusk sky dome/);
+  assert.match(map, /WG2 wet granite setts/);
+  assert.match(map, /WG2 rain-polished asphalt/);
+  assert.match(html, /WG 2\.0/);
+});
+
+test('WG 2.0 module parses and exports its independent builder', async () => {
+  const module = await import('./wg2-map.mjs');
+  assert.equal(typeof module.buildWG2Map, 'function');
+});
+
+test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /opening lintel/);
+  assert.match(map, /recessed timber door/);
+  assert.match(map, /deep rain glass/);
+  assert.match(map, /archPortal\('WG2 west lane arched gateway'/);
+  assert.match(map, /archPortal\('WG2 east lane arched gateway'/);
+  assert.match(map, /soloCollisionBoxes=colliders/);
+  assert.match(map, /WG2 distant perimeter masonry.*stone,true/);
+  assert.match(map, /WG2 far perimeter masonry.*stone,true/);
+  assert.match(map, /puddleSites/);
+  assert.match(map, /WG2 fine blue-hour rain/);
 });
 
 test('real rigged soldier models are mandatory; primitive placeholder soldiers are forbidden', async () => {
@@ -691,8 +712,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel2'));
-  assert.ok(engine.includes('./wet-ground-map.mjs?v=20261129-sunfix1'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=20261129-wg2-cleanbuild1'));
 });
 
 
@@ -751,7 +772,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel2'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
 });
 
 
@@ -774,7 +795,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel2'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
 });
 
@@ -804,7 +825,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261129-map-mode-realmodel2'));
+  assert.ok(html.includes('./engine.js?v=20261129-wg2-cleanbuild1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -812,7 +833,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=20261129-map-mode-realmodel2/);
+  assert.match(html, /engine\.js\?v=20261129-wg2-cleanbuild1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -945,16 +966,15 @@ test('mobile game requests landscape orientation after entering fullscreen and h
   assert.doesNotMatch(html, /@media\s*\([^)]*orientation:\s*portrait\)/);
 });
 
-test('scanned PBR textures finish before static materials freeze, avoiding runtime shader swaps', async () => {
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+test('WG 2.0 uses deterministic local pixel textures and builds before scene activation', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(map, /export async function buildWetGroundMap/);
-  assert.match(map, /pendingTextureLoads\.push\(task\)/);
-  assert.match(map, /await Promise\.all\(pendingTextureLoads\)/);
-  assert.ok(map.indexOf('await Promise.all(pendingTextureLoads)') < map.indexOf('for(const mesh of staticMeshes)'));
-  assert.doesNotMatch(map, /material\.unfreeze\?\.\(\)/);
-  assert.doesNotMatch(map, /material\.markAsDirty\?\.\(B\.Material\.TextureDirtyFlag\)/);
-  assert.match(engine, /await buildWetGroundMap\(B,scene,mobile,shadowGen\)/);
+  assert.match(map, /export async function buildWG2Map/);
+  assert.match(map, /createImageData\(size,size\)/);
+  assert.match(map, /putImageData\(image,0,0\)/);
+  assert.match(map, /pixel albedo/);
+  assert.doesNotMatch(map, /dl\.polyhaven\.org/);
+  assert.match(engine, /await buildWG2Map\(B,scene,mobile,shadowGen\)/);
 });
 
 test('late map batching includes static parented props and reports how many source meshes were absorbed', async () => {
@@ -983,7 +1003,7 @@ test('runtime diagnostics include complete texture inventory, duplicate URLs and
 test('engine boot is guarded so duplicate module imports cannot create a second scene', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /if\(!window\.__SOLO_BOOT_PROMISE__\)window\.__SOLO_BOOT_PROMISE__=boot\(\)/);
-  assert.match(engine, /await buildWetGroundMap/);
+  assert.match(engine, /await buildWG2Map/);
 });
 
 test('player-provided screenshots are the visual review path; no capture mode is required', async () => {
@@ -1085,7 +1105,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=20261129-map-mode-realmodel2/);
+ assert.match(html,/engine\.js\?v=20261129-wg2-cleanbuild1/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1095,7 +1115,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=20261129-map-mode-realmodel2/);
+ assert.match(html,/engine\.js\?v=20261129-wg2-cleanbuild1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1106,23 +1126,23 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=20261129-map-mode-realmodel2/);
+ assert.match(html,/engine\.js\?v=20261129-wg2-cleanbuild1/);
 });
 
 
-test('cinematic sunset sky, warm camera grade and lower-corner touch controls are active', async () => {
+test('WG 2.0 keeps the blue-hour sky, small centered sun and lower-corner touch controls', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261129-map-mode-realmodel2')"));
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ assert.ok(html.includes("await import('./engine.js?v=20261129-wg2-cleanbuild1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wet-ground-map.mjs?v=20261129-sunfix1"));
- assert.ok(map.includes('sunDisc'));
- assert.ok(map.includes('#f08b4d'));
- assert.ok(map.includes('orange sunset sky atmosphere'));
+ assert.ok(engine.includes("wg2-map.mjs?v=20261129-wg2-cleanbuild1"));
+ assert.ok(map.includes('const sunX=512,sunY=355'));
+ assert.ok(map.includes('sky.arc(sunX,sunY,8,0,Math.PI*2)'));
+ assert.ok(map.includes('WG2 dusk sky dome'));
 });
 
 // Keep the published sunset scene and touch-layout checks in the standard engine CI path.
