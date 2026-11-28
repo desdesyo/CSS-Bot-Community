@@ -512,17 +512,37 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     for(let k=0;k<5;k++)addBox('WG2 cabinet vent',x,.42+k*.18,z+.43,.48,.035,.02,trim,false);
   }
 
-  // Irregular puddles are actual shallow discs, not flat black decals.
+  // Real standing water: dark blue albedo, directional rain streaks and a subtle normal map.
+  const waterTex=new B.DynamicTexture('WG2 real water ripple albedo',{width:512,height:512},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  const waterCtx=waterTex.getContext(),waterGrad=waterCtx.createLinearGradient(0,0,512,512);
+  waterGrad.addColorStop(0,'#172a38');waterGrad.addColorStop(.5,'#304653');waterGrad.addColorStop(1,'#142633');
+  waterCtx.fillStyle=waterGrad;waterCtx.fillRect(0,0,512,512);
+  let waterSeed=71731;const waterRand=()=>((waterSeed=(waterSeed*1664525+1013904223)>>>0)/4294967296);
+  for(let i=0;i<1100;i++){
+    const x=waterRand()*512,y=waterRand()*512,len=5+waterRand()*62;
+    waterCtx.strokeStyle='rgba(177,207,220,'+(.025+waterRand()*.11)+')';waterCtx.lineWidth=.35+waterRand()*1.2;
+    waterCtx.beginPath();waterCtx.moveTo(x,y);waterCtx.quadraticCurveTo(x+len*.45,y-1-waterRand()*3,x+len,y+waterRand()*2);waterCtx.stroke();
+  }
+  for(let i=0;i<1800;i++){const x=waterRand()*512,y=waterRand()*512;waterCtx.fillStyle='rgba(5,15,24,'+(.025+waterRand()*.08)+')';waterCtx.fillRect(x,y,1+waterRand()*2,1+waterRand()*2);}
+  waterTex.update(false);waterTex.wrapU=waterTex.wrapV=B.Texture.WRAP_ADDRESSMODE;waterTex.anisotropicFilteringLevel=mobile?2:8;
+  const waterNormal=new B.DynamicTexture('WG2 water micro-ripple normal',{width:256,height:256},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  const normalCtx=waterNormal.getContext(),normalData=normalCtx.createImageData(256,256);
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    const i=(y*256+x)*4,nx=Math.sin(x*.085+Math.sin(y*.027)*1.8)*.10,ny=Math.cos(y*.071+Math.sin(x*.031)*1.5)*.085;
+    normalData.data[i]=Math.round(128+nx*127);normalData.data[i+1]=Math.round(128+ny*127);normalData.data[i+2]=252;normalData.data[i+3]=255;
+  }
+  normalCtx.putImageData(normalData,0,0);waterNormal.update(false);waterNormal.wrapU=waterNormal.wrapV=B.Texture.WRAP_ADDRESSMODE;waterNormal.gammaSpace=false;
+  puddleMat.albedoTexture=waterTex;puddleMat.bumpTexture=waterNormal;puddleMat.bumpTexture.level=mobile?.12:.2;
+  // Irregular puddles are shallow water meshes with a broken natural shoreline, not decals.
   const puddleSites=[[-4.8,-36,3.1,1.0],[4.2,-29,2.2,.78],[-3.5,-17,3.4,1.05],[4.4,-8,2.4,.82],[-4.5,5,3.0,1.0],[4.5,15,2.6,.86],[-3.8,28,3.4,1.05],[4.2,37,2.2,.78],[-17,-4,2.5,.85],[18,7,2.8,.9]];
 
-  // Perimeter street edges and a distant low skyline frame the playable quarter.
-  for(const side of [-1,1]){
-    addBox('WG2 distant perimeter masonry',side*54,3.2,0,.7,6.4,94,stone,true);
-    for(const z of [-42,-21,0,21,42]){
-      addBox('WG2 perimeter buttress',side*53.55,3.8,z,.95,7.6,.95,trim,false);
-    }
-  }
-  for(const z of [-47,47])addBox('WG2 far perimeter masonry',0,3.2,z,108,6.4,.7,stone,true);
+  // The panorama remains visible beyond the map. Four overlapping invisible
+  // collision slabs seal the playable rectangle, including all four corners.
+  const boundaryMinY=-.5,boundaryMaxY=12,wallT=.9;
+  addBoundaryCollider('Invisible city boundary west',-54.25-wallT/2,-54.25+wallT/2,boundaryMinY,boundaryMaxY,-47.6,47.6);
+  addBoundaryCollider('Invisible city boundary east',54.25-wallT/2,54.25+wallT/2,boundaryMinY,boundaryMaxY,-47.6,47.6);
+  addBoundaryCollider('Invisible city boundary north',-55,55,boundaryMinY,boundaryMaxY,-46.25-wallT/2,-46.25+wallT/2);
+  addBoundaryCollider('Invisible city boundary south',-55,55,boundaryMinY,boundaryMaxY,46.25-wallT/2,46.25+wallT/2);
 
   // Wet street trees use tapered trunks, branching limbs and irregular foliage masses.
   for(const [x,z,s] of [[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88]]){
