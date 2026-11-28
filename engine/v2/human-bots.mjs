@@ -88,9 +88,7 @@ export async function loadHumanBotAssets(B, scene) {
       else console.warn("Optional soldier animation container has no cloneable AnimationGroup:", name, container);
     } else console.warn("Optional soldier animation unavailable:", result.reason);
   }
-  if (models.length !== MODEL_FILES.length) {
-    throw new Error("Загружен неполный комплект 3D-моделей бойцов.");
-  }
+  // Partial model packs are valid: createHumanBot uses the built-in fallback per missing slot.
   return { models, animations };
 }
 
