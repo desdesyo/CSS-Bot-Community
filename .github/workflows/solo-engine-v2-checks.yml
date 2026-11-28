@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/solo-engine-v2
+      - feature/assistant-map-vision
     paths:
       - "engine/v2/**"
       - ".github/workflows/solo-engine-v2-checks.yml"
@@ -34,6 +35,7 @@ jobs:
           node --check engine/v2/engine.js
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
+          node --check engine/v2/assistant-vision-bridge.mjs
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
