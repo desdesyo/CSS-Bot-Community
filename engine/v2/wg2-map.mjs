@@ -101,7 +101,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     const q=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
     q.position.set(x,y,z);q.rotation.y=rotY;q.material=material;
     q.isPickable=false;q.checkCollisions=false;q.receiveShadows=true;
-    if(cast&&!mobile) staticMeshes.push(q);
+    if(!collide) staticMeshes.push(q);
     if(collide) colliders.push({name,minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
     return q;
   };
@@ -114,7 +114,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const cylinder=(name,x,y,z,diameter,height,material,tess=12)=>{
     const q=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:tess},scene);
     q.position.set(x,y,z);q.material=material;q.isPickable=false;q.receiveShadows=true;
-    if(!mobile)staticMeshes.push(q);
+    staticMeshes.push(q);
     return q;
   };
   const tube=(name,points,radius,material)=>{
@@ -407,14 +407,14 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     cylinder('WG2 rain-dark tree trunk',x,1.55*s,z,.32*s,3.1*s,bark,8);
     for(const [dx,dy,dz,r] of [[0,3.5,0,1.1],[-.55,3.15,.1,.82],[.55,3.28,-.1,.86]]){
       const crown=B.MeshBuilder.CreateSphere('WG2 wet evergreen canopy',{diameter:2*s,segments:mobile?5:8},scene);
-      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.y=r;crown.material=vegetation;crown.isPickable=false;if(!mobile)staticMeshes.push(crown);
+      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.y=r;crown.material=vegetation;crown.isPickable=false;staticMeshes.push(crown);
     }
   }
 
   // Reflective road and puddles share a single inexpensive planar pass.
   for(const [x,z,w,d] of puddleSites){
     const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:32},scene);
-    p.scaling.set(w,.012,d);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=puddleMat;p.isPickable=false;
+    p.scaling.set(w,d,1);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=puddleMat;p.isPickable=false;
     reflectionSurfaces.push(p);
   }
   let mirror=null;
@@ -444,7 +444,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   });
   scene.onBeforeRenderObservable.add(()=>{
     const dt=Math.min(.06,scene.getEngine().getDeltaTime()/1000);
-    for(const r of ripples){r.phase=(r.phase+dt*.32)%1;const s=.25+r.phase*1.4;r.ring.scaling.set(s,1,s);r.material.alpha=.12*(1-r.phase);}
+    for(const r of ripples){r.phase=(r.phase+dt*.32)%1;const s=.25+r.phase*1.4;r.ring.scaling.set(s,s,1);r.material.alpha=.12*(1-r.phase);}
   });
 
   // Batch static decorative meshes by material after their world transforms are baked.
@@ -470,7 +470,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     mirror=new B.MirrorTexture('WG2 wet district planar reflections',new B.Vector2(mobile?256:512,mobile?256:512),scene,true);
     mirror.mirrorPlane=new B.Plane(0,1,0,-.035);mirror.level=mobile?.34:.56;
     mirror.blurKernel=mobile?8:12;mirror.refreshRate=mobile?48:3;
-    mirror.renderList=scene.meshes.slice(start).filter(m=>m!==skyDome&&!m.name.includes('puddle')&&!m.name.includes('rain')&&m.getTotalVertices?.()>0);
+    mirror.renderList=scene.meshes.slice(start).filter(m=>m!==skyDome&&!m.name.includes('puddle')&&!m.name.includes('rain')&&!m.name.includes('foundation')&&!m.name.includes('asphalt')&&!m.name.includes('sidewalk')&&!m.name.includes('cross street')&&m.getTotalVertices?.()>0);
     asphalt.reflectionTexture=mirror;cobble.reflectionTexture=mirror;puddleMat.reflectionTexture=mirror;
     asphalt.microSurface=mobile?.58:.72;cobble.microSurface=.64;puddleMat.microSurface=.94;
   }
