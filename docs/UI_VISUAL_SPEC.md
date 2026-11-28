@@ -46,3 +46,8 @@ Server browser, connect and disconnect functions remain available as secondary a
 ## Implementation status
 
 This specification does not mean the menu, HUD, models, lighting or weapons are implemented. Actual runtime work requires a compatible CS:S game-code/SDK target and assets. UI work must be done in Source VGUI/HUD code and verified in-game; screenshots/mockups alone do not count as implementation.
+
+
+## WG 2.0 map baseline
+
+The authoritative map reference, latest 13-screenshot user report and mode/workflow rules are maintained in [`WG2_BASELINE_AND_AGENT_RULES.md`](./WG2_BASELINE_AND_AGENT_RULES.md). That document is binding for all WG 2.0 map generation and implementation.
