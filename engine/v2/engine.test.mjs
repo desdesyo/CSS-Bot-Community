@@ -321,7 +321,7 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
-  assert.match(engine, /MAP_EDIT_MODE=false/);
+  assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
   assert.match(map, /WG2 continuous granite curb/);
   assert.match(map, /pitched roof plane/);
   assert.match(map, /radial voussoir/);
@@ -330,6 +330,19 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(map, /WG2 wet granite setts/);
   assert.match(map, /WG2 rain-polished asphalt/);
   assert.match(html, /WG 2\.0/);
+});
+
+test('explicit WG 2.0 map-edit mode skips bot assets, actors, movement and AI while gameplay remains 6v6', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
+  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
+  assert.match(engine, /if\(MAP_EDIT_MODE\)\{[\s\S]*?state\.bots\.length=0[\s\S]*?aiDisabled:true/);
+  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{updateBotMotion\(dt\);state\.aiAccumulator\+=dt;\}/);
+  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
+  assert.match(engine, /botAssetsLoadSkipped:MAP_EDIT_MODE/);
+  assert.match(engine, /botAIEnabled:!MAP_EDIT_MODE/);
+  assert.match(engine, /БОТЫ И ИХ РЕСУРСЫ НЕ ЗАГРУЖАЮТСЯ/);
+  assert.match(engine, /const BOT_VISUALS_ENABLED=false/);
 });
 
 test('WG 2.0 module parses and exports its independent builder', async () => {
