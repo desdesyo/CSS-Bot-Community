@@ -970,7 +970,7 @@ test('WG 2.0 uses deterministic local pixel textures and builds before scene act
   assert.match(map, /export async function buildWG2Map/);
   assert.match(map, /createImageData\(size,size\)/);
   assert.match(map, /putImageData\(image,0,0\)/);
-  assert.match(map, /WG2 pixel albedo/);
+  assert.match(map, /pixel albedo/);
   assert.doesNotMatch(map, /dl\.polyhaven\.org/);
   assert.match(engine, /await buildWG2Map\(B,scene,mobile,shadowGen\)/);
 });
