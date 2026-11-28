@@ -692,7 +692,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:2,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
-  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:2,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
+  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
