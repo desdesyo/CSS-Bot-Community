@@ -10,7 +10,7 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-mobile-shader-lite-r18';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, getMapSnapshotZoneBounds, selectMapSnapshotCameraPosition, chooseMapSnapshotDirection, MAP_SNAPSHOT_DIRECTIONS, MAP_SNAPSHOT_DIRECTIONS_8, measureRayAabbDistance, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-camera-visual-acceptance-20261129-r4';
-import { buildWG2Map } from './wg2-map.mjs?v=wg2-mobile-clearcoat-off-20261129-r18';
+import { buildWG2Map } from './wg2-map.mjs?v=wg2-mobile-clearcoat-off-20261130-r20';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], performanceSamples:[], performanceTrimAt:0, lastP95:0, sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -1375,7 +1375,7 @@ function updateLogStatus(){
 }
 // Keep the photo, gameplay and issue-report IDs aligned for every runtime acceptance upload.
 function buildGameplayLogPayload(){
- return {app:'SOLO: Wet Ground',build:'2026-11-29-wg2-independent-audit-logger-r19',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt:new Date().toISOString(),durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,samples:issuePerformanceRing.slice(),audit:scene?collectPerformanceAudit():null,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
+ return {app:'SOLO: Wet Ground',build:'2026-11-30-wg2-mobile-gpu-diagnostics-r20',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt:new Date().toISOString(),durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,samples:issuePerformanceRing.slice(),audit:scene?collectPerformanceAudit():null,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
 }
 function downloadGameplayLog(){
  const payload=buildGameplayLogPayload(),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -1557,8 +1557,8 @@ function getMapReportOccluders(){
  }
  return mapReportOccluderCache;
 }
-let mapAuditYieldCount=0,mapAuditLastYieldAt=0,mapAuditMaxFrameGapMs=0,mapAuditFrameStalls=0;
-const yieldMapAuditTurn=()=>{const now=performance.now(),gap=mapAuditLastYieldAt?now-mapAuditLastYieldAt:0;mapAuditLastYieldAt=now;mapAuditYieldCount++;mapAuditMaxFrameGapMs=Math.max(mapAuditMaxFrameGapMs,gap);if(gap>100)mapAuditFrameStalls++;return new Promise(resolve=>setTimeout(resolve,0));};
+let mapAuditYieldCount=0,mapAuditMaxFrameGapMs=0,mapAuditFrameStalls=0,mapAuditFrameSampleCount=0;
+const yieldMapAuditTurn=()=>{mapAuditYieldCount++;return new Promise(resolve=>setTimeout(resolve,0));};
 async function isMapReportCameraPositionClear(x,z){
  const eyeY=1.72,occluders=getMapReportOccluders();
  for(let itemIndex=0;itemIndex<occluders.length;itemIndex++){
@@ -1640,8 +1640,8 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  if(typeof create!=='function')throw new Error('Babylon render-target screenshot API unavailable');
  const sheet=document.createElement('canvas');sheet.width=width;sheet.height=height;
  const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
- mapAuditYieldCount=0;mapAuditLastYieldAt=performance.now();mapAuditMaxFrameGapMs=0;mapAuditFrameStalls=0;
- const tiles=[],images=[],captureMetrics={startedAt:performance.now(),cameraPoseMs:0,screenshotMs:0,imageDecodeMs:0,yieldCount:0,frameStalls:0,maxFrameGapMs:0};
+ mapAuditYieldCount=0;mapAuditMaxFrameGapMs=0;mapAuditFrameStalls=0;mapAuditFrameSampleCount=0;
+ const tiles=[],images=[],captureMetrics={startedAt:performance.now(),cameraPoseMs:0,screenshotMs:0,imageDecodeMs:0,yieldCount:0,frameSamples:0,frameStalls:0,maxFrameGapMs:0};
  for(let i=0;i<points.length;i++){
   const point=points[i],slot=manualMode?manualSlots[i]:null,col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
   if(manualMode&&slot.skipped){
@@ -1697,9 +1697,9 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   images.push(image);
   tiles.push({index:i+1,world:image.world,camera:image.camera,tile:{x,y,width:tileWidth,height:tileHeight},capture:manualMode?'user-approved-exact-camera-pose':'independent-ground-level-render-target'});
   onProgress(i+1,points.length);
-  const frameYieldStarted=performance.now();await new Promise(resolve=>requestAnimationFrame(()=>resolve()));captureMetrics.yieldCount++;const frameGap=performance.now()-frameYieldStarted;captureMetrics.maxFrameGapMs=Math.max(captureMetrics.maxFrameGapMs,frameGap);if(frameGap>100)captureMetrics.frameStalls++;
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));captureMetrics.yieldCount++;
  }
- captureMetrics.totalWallMs=performance.now()-captureMetrics.startedAt;captureMetrics.yieldCount+=mapAuditYieldCount;captureMetrics.frameStalls=mapAuditFrameStalls;captureMetrics.maxFrameGapMs=Math.max(captureMetrics.maxFrameGapMs,mapAuditMaxFrameGapMs);delete captureMetrics.startedAt;
+ captureMetrics.totalWallMs=performance.now()-captureMetrics.startedAt;captureMetrics.yieldCount+=mapAuditYieldCount;captureMetrics.frameSamples=mapAuditFrameSampleCount;captureMetrics.frameStalls=mapAuditFrameStalls;captureMetrics.maxFrameGapMs=mapAuditMaxFrameGapMs;delete captureMetrics.startedAt;
  const data=sheet.toDataURL('image/jpeg',.88);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст');
  const skipped=tiles.filter(tile=>tile.skipped).length;
@@ -1776,6 +1776,7 @@ async function submitMapOverviewReport(trigger='map'){
   }
   const points=chooseMapSnapshotPoints();if(!manualMode)validateMapSnapshotPoints(points,getMapOverviewBounds());
   await paintMapOverviewStatus(btn,'СНИМКИ 0/30…',manualMode?'Этап 2/5: снимаю сохранённые вручную камеры. Пропущенные номера останутся пустыми.':'Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
+  const gameplayPerformanceBeforeCapture={...collectPerformanceAudit(),samplePhase:'pre-30-view-capture',captureExcluded:true};
   mapAuditCapturing=true;
   const mapReportStartedAt=performance.now();
   scene.render();
@@ -1795,14 +1796,14 @@ async function submitMapOverviewReport(trigger='map'){
   const captureDiagnostics={...contactSheet.captureMetrics,mapReportWallMs:+mapReportWallMs.toFixed(2),captureExcludedFromGameplayRecording:true};
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
-   app:'SOLO: Wet Ground',build:'2026-11-29-wg2-independent-audit-logger-r19',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
+   app:'SOLO: Wet Ground',build:'2026-11-30-wg2-mobile-gpu-diagnostics-r20',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:manualMode?'Independent 30-view audit; gameplay logs are collected separately. Review the exact user-positioned and user-aimed numbered camera slots. User-skipped slots remain visibly marked; no advisory zone or automatic pose validation is applied. The top-down overview is excluded.':'Independent 30-view audit; gameplay logs are collected separately. Review 30 human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
    pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:contactSheet.skippedSnapshots,uploadedSnapshots:0,stages:['github-preflight',manualMode?'manual-user-camera-layout':'grid-validation',manualMode?'exact-user-camera-poses':'zone-locked-camera-placement','30-numbered-camera-slots','scene-audit','linked-gameplay-performance-log','atomic-git-commit','automatic-jpeg-decode-workflow'],complete:false},
    capture:{metrics:captureDiagnostics,kind:manualMode?'user-positioned-numbered-camera-views':'ground-level-camera-views',format:'image/jpeg',heightAboveGround:manualMode?null:1.72,cameraCalibration:manualMode?{method:'exact-user-selected-position-and-direction',zoneLocked:false,automaticPositionValidation:false}:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,minViewConeClearanceMeters:10,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,manualCameraLayout:contactSheet.manualCameraLayout,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
    mapAreaAtlas:{kind:manualMode?'30-numbered-user-positioned-camera-slots':'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
-  modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:collectPerformanceAudit(),
+  modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:gameplayPerformanceBeforeCapture,
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,canvasCssWidth:canvas.clientWidth,canvasCssHeight:canvas.clientHeight,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,sceneIndexMode:WG2_SCENE_INDEX_MODE,requestedSceneIndexMode:REQUESTED_SCENE_INDEX_MODE,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
   // Bind each geometry audit row to the exact JPG produced by this same capture run.
@@ -2102,17 +2103,22 @@ async function boot() {
       if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;$('roundEnd').hidden=true;start();}}
       if(state.started&&now-state.minimapAt>=(mobile?240:160)){drawMinimap();state.minimapAt=now;}
       recordFieldPlayerPosition(now);captureGameplayLog(rawDt,now);
-      const frameTime=Math.min(5000,Math.max(0,rawDt*1000));
-      state.frameSamples.push(frameTime);state.performanceSamples.push({at:now,ms:frameTime});
-      if(now-state.performanceTrimAt>=1000){while(state.performanceSamples.length&&now-state.performanceSamples[0].at>30000)state.performanceSamples.shift();state.performanceTrimAt=now;}
-      if(now-state.sampleAt>=2000){
-        state.frameSamples.sort((a,b)=>a-b);const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;
-        state.lastP95=p95;
-        const next=adaptiveScale(p95,state.scale,mobile);
-        if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale()}
-        state.fps=Math.round(1000/(state.frameSamples.reduce((a,b)=>a+b,0)/Math.max(1,state.frameSamples.length)));
-        $('fps').textContent=state.fps+' FPS';$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms';
-        state.frameSamples.length=0;state.sampleAt=now;
+      if(mapAuditCapturing){
+        const captureFrameMs=Math.min(5000,Math.max(0,rawDt*1000));mapAuditFrameSampleCount++;
+        mapAuditMaxFrameGapMs=Math.max(mapAuditMaxFrameGapMs,captureFrameMs);if(captureFrameMs>100)mapAuditFrameStalls++;
+      }else{
+        const frameTime=Math.min(5000,Math.max(0,rawDt*1000));
+        state.frameSamples.push(frameTime);state.performanceSamples.push({at:now,ms:frameTime});
+        if(now-state.performanceTrimAt>=1000){while(state.performanceSamples.length&&now-state.performanceSamples[0].at>30000)state.performanceSamples.shift();state.performanceTrimAt=now;}
+        if(now-state.sampleAt>=2000){
+          state.frameSamples.sort((a,b)=>a-b);const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;
+          state.lastP95=p95;
+          const next=adaptiveScale(p95,state.scale,mobile);
+          if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale()}
+          state.fps=Math.round(1000/(state.frameSamples.reduce((a,b)=>a+b,0)/Math.max(1,state.frameSamples.length)));
+          $('fps').textContent=state.fps+' FPS';$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms';
+          state.frameSamples.length=0;state.sampleAt=now;
+        }
       }
       const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
       const health=window.__SOLO_ENGINE_HEALTH__;
