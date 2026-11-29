@@ -242,14 +242,35 @@
     {
       "id": "WG2-021",
       "title": "Mobile rendering must avoid supersampling and prove a 40 FPS recovery path",
-      "requirement": "On Redmi 12 and comparable Android devices, render at native CSS pixel ratio by default; do not enable 2x device-pixel supersampling or MSAA on the mobile profile. Use a bounded adaptive scale range of 0.72–1.0 with a 25 ms frame budget, preserve map geometry and materials, and record draw calls, active meshes, render-target time, scene render time, GPU timer availability, hardware scaling and actual render-target dimensions in every performance report. A 40 FPS result is accepted only after on-device movement and camera-rotation testing.",
+      "requirement": "On Android, render at a fixed 1.0 device-pixel-ratio multiplier (renderPixelRatio=1) with Babylon MSAA explicitly disabled (antialias=false) and adaptToDeviceRatio=false. Never supersample above the CSS viewport pixel dimensions. Keep the separately bounded adaptive render scale at 0.72–1.0 with a 25 ms frame budget, preserve map geometry and materials, and record draw calls, active meshes, render-target time, scene render time, GPU timer availability, hardware scaling and actual render-target dimensions in every performance report. A 40 FPS result is accepted only after on-device movement and camera-rotation testing.",
       "status": "partial",
       "releaseBlocking": true,
       "evidence": [
         "2026-11-29 map-ground-report: CSS viewport 393x701 produced a 786x1402 render target (2x width and height, 4x pixel count), with mobile MSAA enabled in the renderer source.",
         "2026-11-29 issue report: render time reached 90–106 ms while update time stayed around 0.1–0.5 ms, identifying rendering rather than gameplay simulation as the dominant bottleneck.",
         "A prior 0.48 scale test produced a visibly blurred 429x188 target and still reached only about 3 FPS; the new minimum is 0.72 and the default is 0.9.",
-        "Mobile profile now uses CSS-pixel rendering, disables MSAA, disables mobile clearcoat and viewmodel normal-map sampling, and records draw-call/render-target counters. Redmi 12 verification after publication remains pending."
+        "Mobile profile now uses CSS-pixel rendering, disables MSAA, disables mobile clearcoat and viewmodel normal-map sampling, and records draw-call/render-target counters. Redmi 12 verification after publication remains pending.",
+        "r19 explicitly constructs Babylon Engine with antialias:false and adaptToDeviceRatio:false and fixes renderPixelRatio to 1; mobile device DPR is no longer multiplied into the drawing buffer. On-device validation remains pending."
+      ]
+    },
+    {
+      "id": "WG2-022",
+      "title": "Keep 30-view visual auditing and gameplay log collection fully independent and non-blocking",
+      "requirement": "The 30-view tool must be a standalone visual-audit workflow that preserves all 30 user-approved camera slots and directions, uploads only the 30-view images/contact sheet/manifest, and never starts, stops, clears, or uploads a gameplay recording. The gameplay logger must be a separate control with its own start/stop, JSON download, and GitHub upload lifecycle. The 30-view camera search, AABB/triangle clearance checks, screenshot capture, and image decoding must yield to the browser event loop between bounded work batches so they do not monopolize the gameplay main thread. Record camera-pose CPU time, screenshot time, image-decode time, total capture wall time, yield count, and frame stalls in the 30-view manifest. Never count 30-view capture time as ordinary gameplay performance or claim 40 FPS without a separate on-device gameplay recording.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "Before r19, the HUD's LOGS + 30 button called submitMapOverviewReport('logs'), coupling the gameplay logger and 30-view capture into one report workflow.",
+        "Before r19, the 30-view workflow started a gameplay recording automatically, uploaded a linked gameplay log, and cleared the gameplay log buffers after upload.",
+        "The camera pose solver synchronously tested up to 80 candidate positions, eight ray directions and three view-cone directions per candidate against scene occluders; the 2026-11-29 map report recorded 2–7 FPS and stalls up to about 4.5 seconds while scene.render() was about 1 ms.",
+        "r19 separates the 30-view and gameplay-log controls, makes the pose/clearance checks asynchronous with bounded event-loop yields, and records capture-stage timing. Browser/device verification and a fresh 30-view report remain pending."
+      ],
+      "acceptance": [
+        "Pressing 30-view capture does not alter an active gameplay recording or its IndexedDB data.",
+        "Pressing LOGS starts/stops/uploads only gameplay diagnostics and never invokes map capture.",
+        "All 30 fixed manual camera poses remain unchanged.",
+        "The 30-view report contains cameraPoseMs, screenshotMs, imageDecodeMs, totalWallMs, yieldCount and frameStalls.",
+        "A standalone gameplay log captured outside the 30-view procedure is used for FPS acceptance."
       ]
     }
   ],
