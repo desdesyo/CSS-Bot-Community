@@ -1074,7 +1074,7 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   assert.match(arms, /forearm\.\+side/);
   assert.match(arms, /glove knuckle plate/);
   assert.match(arms, /baseRotations/);
-  assert.match(arms, /finger_index1/);
+  assert.match(arms, /finger_\s*\+\s*finger/);
   assert.match(viewmodel, /loadTacticalViewmodelArms/);
   assert.match(viewmodel, /riggedArms\?\.update/);
   assert.match(viewmodel, /arms\.setEnabled\(false\)/);
