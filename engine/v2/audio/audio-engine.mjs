@@ -18,6 +18,7 @@ export const DEFAULT_AUDIO_CONFIG = Object.freeze({
   maxDistance: 48,
   rolloff: 1.4,
   dedupeMs: 35,
+  maxCacheBytes: 24 * 1024 * 1024,
   defaultZone: 'outdoor'
 });
 
@@ -140,7 +141,7 @@ export class AudioEngine {
   async preload(id) {
     const asset = this.library.get(id);
     if (!asset) throw new Error('Unknown audio asset: ' + id);
-    if (this.buffers.has(id)) return this.buffers.get(id);
+    if (this.buffers.has(id)) {\n      const cached = this.buffers.get(id);\n      this.buffers.delete(id);\n      this.buffers.set(id, cached);\n      return cached;\n    }
     if (this.loading.has(id)) return this.loading.get(id);
     if (!this.context) throw new Error('Call unlock() from a user gesture before preloading audio.');
     if (typeof this.fetchImpl !== 'function') throw new Error('Fetch API is unavailable.');
@@ -333,7 +334,7 @@ export class AudioEngine {
     return true;
   }
 
-  #applyPan(slot, position) {
+  #makeCacheRoom(requiredBytes) {\n    const cacheBytes = () => [...this.buffers.values()].reduce((sum, buffer) => sum + buffer.length * buffer.numberOfChannels * 4, 0);\n    while (cacheBytes() + requiredBytes > this.config.maxCacheBytes) {\n      const candidate = [...this.buffers.keys()].find(id => !this.slots.some(slot => slot.voice?.id === id));\n      if (!candidate) throw new Error('Audio cache is full; all cached assets are currently in use.');\n      this.buffers.delete(candidate);\n    }\n  }\n\n  #applyPan(slot, position) {
     if (!slot.pan || !position) return;
     const dx = position.x - this.listener.position.x;
     const dz = position.z - this.listener.position.z;
