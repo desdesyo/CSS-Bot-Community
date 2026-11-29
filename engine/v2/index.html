@@ -189,6 +189,23 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
 <p id="modeHint" class="menuHint">ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ</p>
 <div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div><button id="mapEditLaunch" type="button">РЕДАКТОР КАРТЫ · БЕЗ БОТОВ</button>
+
+</section>
+<section id="pane-settings" class="menuPane">
+<div class="menuRow"><label for="lookSensitivity">Чувствительность обзора</label><input id="lookSensitivity" type="range" min="0.5" max="2.5" step="0.05" value="1"><output id="lookSensitivityValue">1.00×</output></div>
+<div class="menuRow"><label for="fieldOfView">Поле зрения</label><input id="fieldOfView" type="range" min="65" max="100" step="1" value="80"><output id="fieldOfViewValue">80°</output></div>
+<div class="menuRow"><label for="showMinimap">Показывать мини-карту</label><input id="showMinimap" type="checkbox" checked></div>
+<p class="menuHint">Настройки сохраняются в этом браузере. Качество PBR-материалов и текстур не понижается.</p>
+</section>
+<p class="menuHint">Модели окружения: Poly Haven (CC0) · модель винтовки: tevy.dev (CC0).</p>
+<section id="pane-logs" class="menuPane">
+<div id="logsStatus">Сборщик готов. Запись ещё не начата.</div>
+<p class="menuHint">Собираются FPS и frame time, лаги, положение игрока и ботов, стрельба, переключение оружия, сенсорный ввод, ошибки JS/WebGL и контекст сцены.</p>
+<div id="logActions"><button id="logsStart" type="button">НАЧАТЬ ЗАПИСЬ</button><button id="logsDownload" type="button">СКАЧАТЬ JSON</button><button id="logsUpload" type="button">ОТПРАВИТЬ В GITHUB</button></div>
+<p class="menuHint">Экспорт JSON работает без GitHub-токена. Для прямой отправки в репозиторий потребуется сохранённый Fine-grained token с Contents: Read and write.</p>
+</section>
+</div></div>
+
 <div id="mapEditorPanel" hidden aria-label="Редактор объектов карты">
 <strong>РЕДАКТОР WG 2.0 · БЕЗ БОТОВ</strong>
 <select id="mapEditorTool" aria-label="Тип объекта">
@@ -212,21 +229,6 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <button id="cameraExport" type="button">ЭКСПОРТ 30 КАМЕР</button>
 <div id="cameraPlacementStatus" role="status" aria-live="polite">Зелёные круги — только ориентиры. Можно ставить камеру где угодно или пропустить её.</div>
 </div>
-</section>
-<section id="pane-settings" class="menuPane">
-<div class="menuRow"><label for="lookSensitivity">Чувствительность обзора</label><input id="lookSensitivity" type="range" min="0.5" max="2.5" step="0.05" value="1"><output id="lookSensitivityValue">1.00×</output></div>
-<div class="menuRow"><label for="fieldOfView">Поле зрения</label><input id="fieldOfView" type="range" min="65" max="100" step="1" value="80"><output id="fieldOfViewValue">80°</output></div>
-<div class="menuRow"><label for="showMinimap">Показывать мини-карту</label><input id="showMinimap" type="checkbox" checked></div>
-<p class="menuHint">Настройки сохраняются в этом браузере. Качество PBR-материалов и текстур не понижается.</p>
-</section>
-<p class="menuHint">Модели окружения: Poly Haven (CC0) · модель винтовки: tevy.dev (CC0).</p>
-<section id="pane-logs" class="menuPane">
-<div id="logsStatus">Сборщик готов. Запись ещё не начата.</div>
-<p class="menuHint">Собираются FPS и frame time, лаги, положение игрока и ботов, стрельба, переключение оружия, сенсорный ввод, ошибки JS/WebGL и контекст сцены.</p>
-<div id="logActions"><button id="logsStart" type="button">НАЧАТЬ ЗАПИСЬ</button><button id="logsDownload" type="button">СКАЧАТЬ JSON</button><button id="logsUpload" type="button">ОТПРАВИТЬ В GITHUB</button></div>
-<p class="menuHint">Экспорт JSON работает без GitHub-токена. Для прямой отправки в репозиторий потребуется сохранённый Fine-grained token с Contents: Read and write.</p>
-</section>
-</div></div>
 
 <script>
 (()=>{const eye=document.getElementById('eyeToggle');if(eye){eye.addEventListener('click',()=>{const hidden=document.body.classList.toggle('hud-clean');eye.setAttribute('aria-pressed',String(hidden));eye.setAttribute('aria-label',hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки');eye.title=hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки';});}const health=document.getElementById('health'),fill=document.getElementById('hpFill'),value=document.getElementById('hpValue');if(health&&fill&&value){const sync=()=>{const match=health.textContent.match(/(\\d+)/);if(match){const hp=Math.max(0,Math.min(100,Number(match[1])));fill.style.width=hp+'%';value.textContent=String(hp);}else if(/DEAD/i.test(health.textContent)){fill.style.width='0%';value.textContent='0';}};new MutationObserver(sync).observe(health,{childList:true,characterData:true,subtree:true});sync();}})();
