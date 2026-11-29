@@ -37,6 +37,7 @@
 #loadState{display:flex;align-items:center;gap:12px;min-height:36px;color:#e7d0a6}
 #loadProgress{height:4px;width:100%;margin:10px 0 2px;overflow:hidden;border-radius:9px;background:#ffffff20;border:1px solid #ffffff18}
 #loadProgressFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#9b774a,#e6c68f);transition:width .22s ease}
+#overlay:not(.is-loading) #loadProgress{display:none}
 #overlay.is-loading{align-items:center;justify-content:flex-start}
 #overlay.is-loading #card{width:min(480px,calc(100vw - 32px));padding:28px;background:rgba(7,14,18,.82)}
 #overlay.is-loading #menuLead,#overlay.is-loading #menuNav,#overlay.is-loading #pane-settings,#overlay.is-loading #pane-logs,#overlay.is-loading #teamSelect,#overlay.is-loading .menuHint,#overlay.is-loading #menuButtons{display:none!important}
