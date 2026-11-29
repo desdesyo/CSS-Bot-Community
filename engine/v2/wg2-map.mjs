@@ -817,9 +817,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const treeSites=[[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88],[-35,-42,.78],[35,-42,.84],[-35,42,.82],[35,42,.76]];
   for(let treeIndex=0;treeIndex<treeSites.length;treeIndex++){
     const [x,z,s]=treeSites[treeIndex];
-    if(treeIndex<(mobile?1:3)){
-      const treeModelId=mobile?'shrub_02':'jacaranda_tree';
-      const tree=importedModels.place(treeModelId,{name:'WG2 imported Poly Haven street tree '+treeIndex,x,y:0,z,rotationY:(treeIndex%4)*Math.PI/2,targetHeight:(mobile?4.8:6.4)*s});
+    if(treeIndex<treeSites.length){
+      const tree=importedModels.place('shrub_02',{name:'WG2 imported Poly Haven leafy street vegetation '+treeIndex,x,y:0,z,rotationY:(treeIndex%4)*Math.PI/2,targetHeight:4.8*s});
       if(tree){importedTreeCount++;continue;}
     }
     const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:4.15*s,diameterTop:.11*s,diameterBottom:.42*s,tessellation:14},scene);
