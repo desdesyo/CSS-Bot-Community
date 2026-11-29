@@ -63,6 +63,9 @@ jobs:
       - name: Run imported model library tests
         run: node --test engine/v2/wg2-model-library.test.mjs
 
+      - name: Run release integrity checks
+        run: node --test engine/v2/release-integrity.test.mjs
+
       - name: Validate persistent WG2 requirements ledger
         run: node tools/validate-wg2-requirements.mjs
 
@@ -100,6 +103,16 @@ jobs:
 
           node --input-type=module -e 'import { writeFileSync } from "node:fs"; const version = { product: "SOLO: Wet Ground", engine: "SOLO Engine V2", channel: "stable", source_branch: process.env.GITHUB_REF_NAME, source_commit: process.env.GITHUB_SHA, workflow: "Publish SOLO Engine V2", run_id: process.env.GITHUB_RUN_ID, run_number: Number(process.env.GITHUB_RUN_NUMBER), built_at: new Date().toISOString(), game_path: "/engine/v2/" }; const json = JSON.stringify(version, null, 2) + "\n"; writeFileSync("dist/version.json", json); writeFileSync("dist/engine/v2/version.json", json); console.log("Published version manifest for " + version.source_commit);'
 
+      - name: Smoke-test the actual mobile game launch in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm init -y >/dev/null
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node --check engine/v2/launch-smoke.mjs
+          node engine/v2/launch-smoke.mjs
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -120,3 +133,16 @@ jobs:
       - name: Deploy SOLO Engine V2 to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify published game URL and exact source revision
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${PAGE_URL%/}"
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "$base/engine/v2/" -o /tmp/solo-wg2-published.html
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "$base/engine/v2/version.json" -o /tmp/solo-wg2-version.json
+          node --input-type=module -e 'import fs from "node:fs"; const v=JSON.parse(fs.readFileSync("/tmp/solo-wg2-version.json","utf8")); if(v.source_commit!==process.env.EXPECTED_SHA) throw new Error("Published SHA mismatch: "+v.source_commit+" != "+process.env.EXPECTED_SHA); if(!v.game_path) throw new Error("Published manifest has no game path"); console.log("Published game verified:",v.game_path,v.source_commit);'
+          grep -qi 'SOLO' /tmp/solo-wg2-published.html
