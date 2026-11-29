@@ -93,3 +93,17 @@ Use real streetscape references to classify: enclosure ratio, building-to-street
 ## Prototype status and limitations
 
 The opt-in `?map=city-v3` builder is a new playable blockout and architecture-system prototype, not a finished photorealistic city. It replaces the old geometry only in that route, preserves the existing build as fallback, uses an open skyline rather than a perimeter wall, and exposes the 30 approved cameras. Detailed facade polish, accessible interior spaces, photo-by-photo acceptance, collision traversal and Redmi 12 FPS still require iterative validation before it can become the default map.
+
+
+## Findings from the restored 30-view photo set
+
+The original contact sheet and representative full-resolution views (zones 12, 13, 14, 19, 24 and 30) were reviewed as a single spatial survey:
+
+- Keep the contrast between 2–4 storey dark brick / charcoal low-rise blocks and a taller distant skyline with scattered warm windows; this scale contrast is part of the existing visual identity.
+- Preserve the street-level cues that already work: warm lanterns, parked cars, curb and sidewalk edges, a few mature trees, wet patches and the brick corner / arch sequence.
+- Correct recurring weaknesses visible across the set: blank side elevations, repetitive unarticulated building masses, very large empty asphalt fields, abrupt curb segments, weak transitions between low-rise blocks and the skyline, and broad over-bright orange road glare.
+- Zone 14 confirms that a localized blue reflection in a puddle reads better than a uniform mirror-like road. Zone 12 shows how an overly broad warm highlight overwhelms the road composition.
+- Zone 19 is a key turning / threshold view: the arch should read as a deliberate passage with complete piers and a coherent crown, not as disconnected floating fragments.
+- Zone 13 and 24 show that parked vehicles and streetlights help establish scale; keep them sparse and grounded rather than filling every curb.
+
+The first city-v3 footprint draft overlapped seven of the fixed camera positions. Those buildings have been moved, and the builder now rejects any footprint within 1.5 m of an approved camera. Automated layout tests cover all 30 positions and prevent this regression.
