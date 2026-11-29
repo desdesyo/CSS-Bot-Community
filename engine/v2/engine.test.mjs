@@ -813,7 +813,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /sideClearanceMeters:\+pose\.sideClearanceMeters\.toFixed\(1\)/);
   assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /capture:'independent-ground-level-render-target'/);
-  assert.match(engine, /cameraOrientation:'open-street-raycast-cardinal-zone-locked'/);
+  assert.match(engine, /cameraOrientation:'world-aabb-and-triangle-raycast-8-direction-zone-locked'/);
   assert.match(engine, /create\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
   assert.match(engine, /expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0/);
   assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
