@@ -1347,3 +1347,13 @@ test('WG2 rain materials prioritize visible puddles over broad asphalt glare', a
   assert.match(map, /rounded timber bench seat slat/);
   assert.match(map, /rounded timber bench back slat/);
 });
+
+
+test('WG2 standing water stays visibly distinct and has animated micro-ripple normals', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /waterGrad\.addColorStop\(\.5,'#718b99'\)/);
+  assert.match(map, /Math\.sin\(x\*\.16\+Math\.sin\(y\*\.052\)\*1\.9\)\*\.17/);
+  assert.match(map, /puddleMat\.bumpTexture\.level=mobile\?\.42:\.58/);
+  assert.match(map, /waterFlow=\(waterFlow\+dt\*\.06\)%1/);
+  assert.match(map, /puddleRippleMode:'animated-normal-map'/);
+});
