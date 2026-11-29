@@ -1167,6 +1167,68 @@ function collectMapVisualAudit(){
  const resourceInventory=performance.getEntriesByType?.('resource')?.filter(r=>/\.(?:jpe?g|png|webp|hdr|glb)(?:\?|$)|babylon(?:\.loaders)?\.min\.js/i.test(r.name)).slice(-120).map(r=>({url:r.name.slice(0,240),durationMs:+r.duration.toFixed(1),transferBytes:r.transferSize||0,decodedBodyBytes:r.decodedBodySize||0}))||[];
  return {botMode:{mapAuthoring:MAP_EDIT_MODE,activeBotCount:state.bots.length,botModelsRetained:true,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:MAP_EDIT_MODE,botAIEnabled:!MAP_EDIT_MODE},mapStats:window.__SOLO_MAP_STATS__||null,textureAudit:{count:textureInventory.length,gpuTextureCount:new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean)).size,loaded:textureInventory.filter(t=>t.ready).length,notReady:textureInventory.filter(t=>!t.ready).map(t=>t.name),estimatedBytes:Array.from(new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean))).reduce((sum,t)=>{const size=t.getSize?.()||{};return sum+Math.round((size.width||0)*(size.height||0)*4*(t.generateMipMaps?1.34:1));},0),duplicateUrls:Array.from(duplicateTextureUrls.entries()).filter(([,count])=>count>1).map(([url,count])=>({url,count})),scannedPbrLoad:window.__SOLO_TEXTURE_AUDIT__||null,inventory:textureInventory},resourceAudit:{tracked:resourceInventory.length,requests:resourceInventory},surfaceAudit:window.__SOLO_MAP_STATS__?.surfaceAudit||null,scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,textureCount:scene.textures.length},materialUsage:Array.from(materials,([name,v])=>({name,count:v.count,properties:v.example})).sort((a,b)=>b.count-a.count),meshNameGroups:meshKinds,meshSamples,truncatedMeshes:Math.max(0,scene.meshes.length-meshSamples.length)};
 }
+
+/* Editable 30-point field atlas: horizontal ground rings + minimap markers. */
+const MAP_POINTS_KEY='solo_engine_v2_manual_map_points_v1';
+let mapPoints=[],mapPointMeshes=[],mapPointsEditing=false,mapPointSelected=0;
+function mapPointBounds(){return getMapOverviewBounds();}
+function makeDefaultMapPoints(){return chooseMapSnapshotPoints(mapPointBounds()).map(p=>({x:p.x,z:p.z,placed:false}));}
+function loadMapPoints(){
+ try{const saved=JSON.parse(localStorage.getItem(MAP_POINTS_KEY)||'null');if(Array.isArray(saved)&&saved.length===30&&saved.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)))return saved.map(p=>({x:p.x,z:p.z,placed:p.placed!==false}));}catch{}
+ return makeDefaultMapPoints();
+}
+function saveMapPoints(){try{localStorage.setItem(MAP_POINTS_KEY,JSON.stringify(mapPoints));$('mapPointsStatus').textContent='Сохранено в этом браузере · 30 точек';gameLogEvent('manual-map-points-saved',{count:mapPoints.length});}catch(e){$('mapPointsStatus').textContent='Не удалось сохранить: '+String(e.message||e);}}
+function syncMapPointSelector(){
+ const select=$('mapPointSelect');if(!select)return;
+ if(!select.options.length)for(let i=0;i<30;i++){const o=document.createElement('option');o.value=String(i);o.textContent='Точка '+String(i+1).padStart(2,'0');select.appendChild(o);}
+ select.value=String(mapPointSelected);
+ const p=mapPoints[mapPointSelected];$('mapPointsStatus').textContent='Выбрана '+(mapPointSelected+1)+'/30 · '+(p?.placed?'установлена':'сетка-ориентир')+' · тапни по земле или мини-карте';
+}
+function rebuildMapPointMeshes(){
+ for(const m of mapPointMeshes)m.dispose();mapPointMeshes=[];
+ if(!scene||!BABYLON)return;
+ const material=new BABYLON.StandardMaterial('map-point-green-material',scene);material.diffuseColor=new BABYLON.Color3(.08,.95,.32);material.emissiveColor=new BABYLON.Color3(.025,.42,.10);material.specularColor=new BABYLON.Color3(.1,.2,.12);material.disableLighting=true;
+ mapPoints.forEach((p,i)=>{
+  const ring=BABYLON.MeshBuilder.CreateTorus('manual-map-point-'+(i+1),{diameter:2.25,thickness:.13,tessellation:24},scene);
+  ring.position.set(p.x,.10,p.z);ring.rotation.x=0;ring.material=material;ring.isPickable=false;ring.renderingGroupId=1;ring.metadata={manualMapPoint:i+1};mapPointMeshes.push(ring);
+  const dot=BABYLON.MeshBuilder.CreateDisc('manual-map-point-center-'+(i+1),{radius:.17,tessellation:12},scene);dot.position.set(p.x,.115,p.z);dot.rotation.x=0;dot.material=material;dot.isPickable=false;dot.renderingGroupId=1;mapPointMeshes.push(dot);
+ });
+}
+function setManualMapPoint(index,x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return;
+ const b=mapPointBounds();mapPoints[index]={x:Math.max(b.minX,Math.min(b.maxX,x)),z:Math.max(b.minZ,Math.min(b.maxZ,z)),placed:true};
+ rebuildMapPointMeshes();syncMapPointSelector();drawMinimap();
+ gameLogEvent('manual-map-point-placed',{index:index+1,x:+mapPoints[index].x.toFixed(2),z:+mapPoints[index].z.toFixed(2)});
+}
+function toggleMapPointsEditor(force){
+ mapPointsEditing=force===undefined?!mapPointsEditing:!!force;
+ $('mapPointsPanel').hidden=!mapPointsEditing;$('mapPointsToggle').setAttribute('aria-pressed',String(mapPointsEditing));
+ $('mapPointsToggle').textContent=mapPointsEditing?'● РАССТАНОВКА ВКЛ':'● ТОЧКИ 30';
+ document.body.classList.toggle('map-points-editing',mapPointsEditing);
+ if(mapPointsEditing){syncMapPointSelector();$('mapPointsStatus').textContent='Точка '+(mapPointSelected+1)+': тапни по земле или по мини-карте.';}
+}
+function installMapPointsEditor(){
+ mapPoints=loadMapPoints();rebuildMapPointMeshes();syncMapPointSelector();
+ $('mapPointsToggle').addEventListener('click',()=>toggleMapPointsEditor());
+ $('mapPointSelect').addEventListener('change',e=>{mapPointSelected=Number(e.target.value)||0;syncMapPointSelector();});
+ $('mapPointPrev').addEventListener('click',()=>{mapPointSelected=(mapPointSelected+29)%30;syncMapPointSelector();});
+ $('mapPointNext').addEventListener('click',()=>{mapPointSelected=(mapPointSelected+1)%30;syncMapPointSelector();});
+ $('mapPointSave').addEventListener('click',saveMapPoints);
+ $('mapPointReset').addEventListener('click',()=>{mapPoints=makeDefaultMapPoints();rebuildMapPointMeshes();syncMapPointSelector();$('mapPointsStatus').textContent='Восстановлена исходная сетка 5×6.';});
+ $('mapPointClose').addEventListener('click',()=>toggleMapPointsEditor(false));
+ $('minimap').addEventListener('pointerdown',e=>{
+  if(!mapPointsEditing)return;e.preventDefault();e.stopPropagation();
+  const r=$('minimap').getBoundingClientRect(),scale=(r.width-16)/112;
+  const x=((e.clientX-r.left-8)/scale)-56,z=((e.clientY-r.top-8)/scale)-46;
+  setManualMapPoint(mapPointSelected,x,z);mapPointSelected=(mapPointSelected+1)%30;syncMapPointSelector();
+ });
+ canvas.addEventListener('pointerdown',e=>{
+  if(!mapPointsEditing||e.target!==canvas)return;
+  const pick=scene.pick(e.clientX,e.clientY,m=>m&&m.isPickable&&!/manual-map-point/.test(m.name));
+  if(pick?.hit&&pick.pickedPoint){e.preventDefault();e.stopImmediatePropagation();setManualMapPoint(mapPointSelected,pick.pickedPoint.x,pick.pickedPoint.z);mapPointSelected=(mapPointSelected+1)%30;syncMapPointSelector();}
+ },true);
+}
+
 function chooseMapSnapshotPoints(bounds=getMapOverviewBounds()){
  // A fixed 5x6 world-space grid makes the visual atlas independent of bot AI,
  // bot models, patrol routes, saved movement samples and player activity.
@@ -1411,7 +1473,7 @@ async function boot() {
       humanBotAssets=null;state.bots.length=0;
       gameLogEvent('map-edit-bot-suspension',{enabled:true,modelsRetained:true,assetsLoaded:false,aiDisabled:true});
     }
-    buildPlayerWeapon();initInput();drawMinimap();
+    buildPlayerWeapon();initInput();drawMinimap();installMapPointsEditor();
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',handleGameOrientationChange,{passive:true});
     screen.orientation?.addEventListener?.('change',handleGameOrientationChange);
