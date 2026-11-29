@@ -314,7 +314,19 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
     const nx = normal.x * .075, nz = normal.z * .075;
     const tangentX = axisX ? 0 : 1;
     const tangentZ = axisX ? 1 : 0;
-    const centerY = Math.max(1.45,Math.min(4.65,point.y));
+    const bounds = hit.pickedMesh.getBoundingInfo?.().boundingBox;
+    const span = bounds?.extendSizeWorld;
+    const tangentSpan = span ? (axisX ? span.z : span.x)*2 : 3.2;
+    const wallHeight = span ? span.y*2 : 2.82;
+    const reliefWidth = Math.min(2.18,tangentSpan*.72);
+    const reliefHeight = Math.min(2.12,wallHeight*.76);
+    if (reliefWidth < .82 || reliefHeight < 1.25) {
+      results.push({view:view.id,status:'wall-panel-too-small',mesh:hit.pickedMesh.name});
+      continue;
+    }
+    const minY = bounds?.minimumWorld?.y ?? 0;
+    const maxY = bounds?.maximumWorld?.y ?? 7;
+    const centerY = Math.max(minY+reliefHeight/2+.08,Math.min(maxY-reliefHeight/2-.08,point.y));
     const key = [Math.round(point.x*2)/2,Math.round(point.y*2)/2,Math.round(point.z*2)/2].join(':');
     if (placed.includes(key)) {
       results.push({view:view.id,status:'shared-surface-reviewed',mesh:hit.pickedMesh.name,anchor:{x:point.x,y:point.y,z:point.z}});
@@ -326,14 +338,16 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
       y,
       z:point.z+nz+tangentZ*along
     });
-    const p1=at(-1.02,centerY),p2=at(1.02,centerY),top=at(0,centerY+1.05),bottom=at(0,centerY-1.05);
+    const halfWidth=reliefWidth/2,halfHeight=reliefHeight/2;
+    const p1=at(-halfWidth+.07,centerY),p2=at(halfWidth-.07,centerY);
+    const top=at(0,centerY+halfHeight-.07),bottom=at(0,centerY-halfHeight+.07);
     const tag='WG2.1 view '+String(view.id).padStart(2,'0')+' local masonry relief';
-    // Open relief frame: it articulates blank wall planes without covering doors/windows.
-    addBox(tag+' left stone pier',p1.x,p1.y,p1.z,.14,2.12,.18,trim,false,true,yaw);
-    addBox(tag+' right stone pier',p2.x,p2.y,p2.z,.14,2.12,.18,trim,false,true,yaw);
-    addBox(tag+' projecting lintel',top.x,top.y,top.z,2.18,.14,.22,trim,false,true,yaw);
-    addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,2.18,.14,.24,trim,false,true,yaw);
-    results.push({view:view.id,status:'wall-relief-added',mesh:hit.pickedMesh.name,anchor:{x:point.x,y:point.y,z:point.z}});
+    // Fit the open relief to the hit wall bounds so narrow piers do not spill over openings.
+    addBox(tag+' left stone pier',p1.x,p1.y,p1.z,.12,reliefHeight,.16,trim,false,true,yaw);
+    addBox(tag+' right stone pier',p2.x,p2.y,p2.z,.12,reliefHeight,.16,trim,false,true,yaw);
+    addBox(tag+' projecting lintel',top.x,top.y,top.z,reliefWidth,.12,.18,trim,false,true,yaw);
+    addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,reliefWidth,.12,.20,trim,false,true,yaw);
+    results.push({view:view.id,status:'wall-relief-added',mesh:hit.pickedMesh.name,relief:{width:reliefWidth,height:reliefHeight},anchor:{x:point.x,y:point.y,z:point.z}});
   }
   for (let i=0;i<candidates.length;i++) candidates[i].isPickable=previousPickable[i];
   return {
