@@ -86,12 +86,10 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
       c[0] += panel * .045;
       c[1] += panel * .055;
       c[2] += panel * .065;
-      // Slightly darker reinforcement at shoulder and forearm twist regions.
-      const reinforcement = clothWeight > .7 && (vertex % 11 === 0) ? .94 : 1;
       const i = vertex * 4;
-      colors[i] = c[0] * reinforcement + neutral[0] * .015;
-      colors[i + 1] = c[1] * reinforcement + neutral[1] * .015;
-      colors[i + 2] = c[2] * reinforcement + neutral[2] * .015;
+      colors[i] = c[0] + neutral[0] * .015;
+      colors[i + 1] = c[1] + neutral[1] * .015;
+      colors[i + 2] = c[2] + neutral[2] * .015;
       colors[i + 3] = 1;
     }
     mesh.setVerticesData(B.VertexBuffer.ColorKind, colors, false, 4);
