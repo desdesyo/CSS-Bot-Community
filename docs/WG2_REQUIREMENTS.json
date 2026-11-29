@@ -205,13 +205,24 @@
       "id": "WG2-019",
       "title": "Treat the 30 manually placed ground-level views as fixed visual-audit references",
       "requirement": "The 30 numbered camera positions and directions are intentionally selected and user-approved. Preserve them exactly; do not classify their placement, spacing, direction, or coverage pattern as defects and do not auto-correct or reposition them. Use all 30 views to evaluate the actual rendered city: building and architectural 3D-model quality, facades, windows, doors, roofs, materials and textures, lighting and shadows, streets, sidewalks, vegetation, vehicles, street furniture, surrounding environment, district continuity and visual depth. Separate actual scene/content defects from camera framing or capture-pipeline issues. Review each view individually and then assess the district as a whole. The top-down overview remains excluded.",
-      "status": "partial",
+      "status": "visually_reviewed_with_actionable_findings",
       "releaseBlocking": true,
       "evidence": [
         "The user explicitly confirms that all 30 camera points are correctly positioned and were arranged to show the whole scene for assessment; camera placement is not a defect category.",
         "Report map-ground-report-mx1ss19q (2026-11-29T12:10:30.638Z) records 30 configured, 30 user-selected, 30 captured, 0 skipped and 30 uploaded views; every camera pose is marked manual and manualApproved.",
-        "The same report excludes top-down capture. A full content-focused visual assessment of all 30 individual images and the combined environment remains to be completed."
-      ]
+        "The same report excludes top-down capture. A full content-focused visual assessment of all 30 individual images and the combined environment remains to be completed.",
+        "Visual acceptance completed on 2026-11-29 by direct inspection of all 30 original 960x540 JPEGs and the 5x6 contact sheet from capture report map-ground-report-mx1ss19q.",
+        "Results and per-view observations are recorded in docs/WG2_30_VIEW_VISUAL_ACCEPTANCE_2026-11-29.md. The 30 camera poses remain accepted and unchanged.",
+        "Visual content is not yet accepted for release: repeated blank building elevations, low architectural detail on many facades, inconsistent street-level prop integration, flat/repetitive ground surfaces, and visible green semicircular/occasional line overlays require classification and correction or confirmation."
+      ],
+      "visualAcceptance": {
+        "reviewedImages": 30,
+        "totalImages": 30,
+        "sourceCommit": "1f40a1769d4d75cce114b0e86862a96ea7345837",
+        "cameraLayout": "accepted_unchanged",
+        "sceneVisuals": "not_accepted_pending_remediation",
+        "report": "docs/WG2_30_VIEW_VISUAL_ACCEPTANCE_2026-11-29.md"
+      }
     }
   ],
   "sourceReports": [
