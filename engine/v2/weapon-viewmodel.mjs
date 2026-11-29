@@ -16,29 +16,27 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     return m;
   };
   const m = {
-    cloth: material('VM olive combat fabric', '#454f43', .96),
-    clothDark: material('VM fabric shadow', '#303a32', .98),
-    glove: material('VM black tactical glove', '#202522', .91),
-    gloveRaised: material('VM glove reinforcement', '#414a43', .78),
-    polymer: material('VM rifle polymer', '#202724', .48, .12),
-    polymerEdge: material('VM polymer edges', '#343d39', .52, .1),
-    metal: material('VM parkerized steel', '#626a66', .3, .78),
-    metalDark: material('VM blued steel', '#292f2d', .34, .72),
-    rubber: material('VM rubber', '#111614', .94),
-    glass: material('VM optic glass', '#315451', .12, .5),
-    brass: material('VM brass', '#98733d', .35, .68),
-    red: material('VM optic emitter', '#d64b38', .3, .25),
+    cloth: material('VM cold graphite combat fabric', '#354047', .94),
+    clothDark: material('VM deep blue-grey fabric', '#222d34', .97),
+    glove: material('VM charcoal tactical glove', '#171e23', .91),
+    gloveRaised: material('VM glove reinforcement', '#354149', .78),
+    polymer: material('VM graphite rifle polymer', '#182127', .48, .12),
+    polymerEdge: material('VM cold steel polymer edges', '#2b373e', .52, .1),
+    metal: material('VM cold parkerized steel', '#59666d', .32, .76),
+    metalDark: material('VM blued graphite steel', '#1b252b', .36, .72),
+    rubber: material('VM black rubber', '#0e151a', .94),
+    glass: material('VM smoked teal optic glass', '#294a53', .14, .48),
+    brass: material('VM muted brass', '#806b4d', .38, .62),
+    red: material('VM optic emitter', '#d65a4d', .3, .25),
     flash: material('VM muzzle flash', '#ffb64d', .25, .05)
   };
 
-  // Real tiled micro-surfaces: the old viewmodel used flat solid colours only.
-  // These repeatable 1K albedo + tangent-space normal maps add cloth weave,
-  // polymer grain, fine steel brushing and rubber stipple without external assets.
+  // Compact tiled micro-surfaces: keep close-up material detail while limiting GPU memory on phones.
   const makeSurface=(name,pattern)=>{
-    const size=mobile?512:1024;
+    const size=mobile?256:512;
     const albedo=new B.DynamicTexture(name+' albedo',{width:size,height:size},scene,true);
     const ac=albedo.getContext();ac.fillStyle='#dedede';ac.fillRect(0,0,size,size);
-    for(let i=0;i<size*size/34;i++){
+    for(let i=0;i<size*size/(mobile?82:64);i++){
       const x=Math.random()*size,y=Math.random()*size,v=155+Math.floor(Math.random()*85);
       ac.fillStyle='rgba('+v+','+v+','+v+','+(.035+Math.random()*.12)+')';
       ac.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
@@ -55,7 +53,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     }
     albedo.update(false);albedo.wrapU=albedo.wrapV=B.Texture.WRAP_ADDRESSMODE;
     albedo.anisotropicFilteringLevel=Math.min(mobile?8:16,scene.getEngine().getCaps().maxAnisotropy||1);
-    const normalSize=mobile?256:512;
+    const normalSize=mobile?128:256;
     const normal=new B.DynamicTexture(name+' normal',{width:normalSize,height:normalSize},scene,true);
     const nc=normal.getContext();nc.fillStyle='rgb(128,128,255)';nc.fillRect(0,0,normalSize,normalSize);
     const step=pattern==='fabric'?5:pattern==='rubber'?9:pattern==='metal'?18:7;
@@ -93,6 +91,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     mat.clearCoat.intensity=mat.metallic>.35?.22:.12;
     mat.clearCoat.roughness=.34;
   }
+  // These materials never change at runtime; freezing avoids repeated shader/material dirty checks.
+  for(const mat of Object.values(m))mat.freeze();
 
   const node = (name, parent = root) => {
     const n = new B.TransformNode(name, scene);
@@ -110,7 +110,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     return mesh;
   };
   const sphere = (name, parent, pos, scale, mat, segments = 12) => {
-    const mesh = B.MeshBuilder.CreateSphere(name, { diameter:1, segments:Math.max(32,segments) }, scene);
+    const mesh = B.MeshBuilder.CreateSphere(name, { diameter:1, segments:mobile?Math.max(10,Math.round(segments*.55)):Math.max(20,segments) }, scene);
     mesh.parent = parent;
     mesh.position.set(...pos);
     mesh.scaling.set(...scale);
@@ -124,7 +124,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const av = new B.Vector3(...a), bv = new B.Vector3(...b);
     const d = bv.subtract(av);
     const mesh = B.MeshBuilder.CreateCylinder(name, {
-      height:d.length(), diameterTop:rA*2, diameterBottom:rB*2, tessellation:Math.max(28,sides)
+      height:d.length(), diameterTop:rA*2, diameterBottom:rB*2, tessellation:mobile?Math.max(12,Math.round(sides*.6)):Math.max(20,sides)
     }, scene);
     mesh.parent = parent;
     mesh.position.copyFrom(av.add(bv).scale(.5));
@@ -141,7 +141,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   };
   const capsule = (name, parent, a, b, radius, mat) => {
     const av = new B.Vector3(...a), bv = new B.Vector3(...b), d = bv.subtract(av);
-    const mesh = B.MeshBuilder.CreateCapsule(name, { height:d.length()+radius*2, radius, tessellation:32, subdivisions:4 }, scene);
+    const mesh = B.MeshBuilder.CreateCapsule(name, { height:d.length()+radius*2, radius, tessellation:mobile?16:24, subdivisions:mobile?2:3 }, scene);
     mesh.parent = parent;
     mesh.position.copyFrom(av.add(bv).scale(.5));
     const dir = d.normalize(), axis = B.Vector3.Cross(B.Axis.Y, dir);
