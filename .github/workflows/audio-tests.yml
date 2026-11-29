@@ -1,0 +1,21 @@
+name: SOLO V2 audio tests
+
+on:
+  pull_request:
+    paths:
+      - 'engine/v2/audio/**'
+      - 'engine/v2/engine.js'
+      - '.github/workflows/audio-tests.yml'
+  push:
+    branches:
+      - 'feature/audio-engine-isolated-20261130'
+
+jobs:
+  audio-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test engine/v2/audio/audio-engine.test.mjs
