@@ -48,7 +48,7 @@ The screenshots show a first-person rifle, but a still image cannot verify recoi
 - Decoder unit tests: **passed**.
 - Recovery workflow: **passed**; 33 JPGs recovered and archived.
 - WG2 source changes: **committed**.
-- Browser deployment: **SUCCESS** — Pages build, engine tests, map-report tests and deployment completed for the editor/cache-fix build. The app is published at [SOLO: WG 2.0](https://desdesyo.github.io/CSS-Bot-Community/engine/v2/).
+- Browser deployment: **SUCCESS** — Pages build, engine tests, map-report tests and deployment completed for the bot-free editor plus vehicle/bench refinement build (run 46214163320). The app is published at [SOLO: WG 2.0](https://desdesyo.github.io/CSS-Bot-Community/engine/v2/).
 - New visual appearance after cache refresh: **not yet verified on the user's device**.
 - Runtime zero-bot count, collision, map editing controls and weapon animations: **not proven by still images**; require a fresh browser diagnostic report and movement test.
 
