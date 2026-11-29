@@ -28,6 +28,19 @@ export function validateMapSnapshotPoints(points,bounds){
   for(let i=0;i<points.length;i++){const p=points[i];if(!Number.isFinite(p?.x)||!Number.isFinite(p?.z))throw new Error('Некорректные координаты зоны '+(i+1));if(p.x<bounds.minX||p.x>bounds.maxX||p.z<bounds.minZ||p.z>bounds.maxZ)throw new Error('Зона '+(i+1)+' находится за границами карты');const key=p.x.toFixed(4)+':'+p.z.toFixed(4);if(seen.has(key))throw new Error('Повтор координат зоны '+(i+1));seen.add(key);if(p.index!==i+1||p.source!=='map-grid')throw new Error('Нарушен порядок или источник зоны '+(i+1));}
   return true;
 }
+
+/** Select a safe camera position without ever escaping its assigned grid zone. */
+export function selectMapSnapshotCameraPosition(point,candidates,bounds,maxOffsetMeters=6){
+  if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z))throw new Error('Некорректная исходная точка камеры');
+  const safe=(candidates||[]).filter(candidate=>{
+    if(!Number.isFinite(candidate?.x)||!Number.isFinite(candidate?.z))return false;
+    if(candidate.x<=bounds.minX+1||candidate.x>=bounds.maxX-1||candidate.z<=bounds.minZ+1||candidate.z>=bounds.maxZ-1)return false;
+    return Math.hypot(candidate.x-point.x,candidate.z-point.z)<=maxOffsetMeters+1e-6;
+  }).map(candidate=>({...candidate,offsetMeters:Math.hypot(candidate.x-point.x,candidate.z-point.z)})).sort((a,b)=>a.offsetMeters-b.offsetMeters);
+  if(safe.length)return {...safe[0],positionClear:true};
+  return {x:point.x,z:point.z,offsetMeters:0,positionClear:false};
+}
+
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function uploadReportFile({fetchImpl=globalThis.fetch,apiUrl,headers,path,content,message,branch,retries=3,timeoutMs=20000,sleep=wait}){
   if(typeof fetchImpl!=='function')throw new Error('Fetch недоступен для отправки отчёта');
