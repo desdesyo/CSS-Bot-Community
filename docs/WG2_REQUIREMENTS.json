@@ -287,7 +287,8 @@
         "The 2026-11-29 17:05 UTC 30-view report records 73 textures, 47 GPU textures and an estimated 106,493,212 bytes of texture memory; GPU timer queries were unavailable.",
         "The same report records 124 materials, 93 active meshes, 1,099 total scene meshes and 78 draw calls.",
         "The mesh inventory contains eight imported transformer pole hardware meshes at 17,719 vertices and eight imported street-lamp primitive meshes at 17,260 vertices each. These repeated high-detail props are candidates for mobile LOD; their active per-frame triangle contribution has not yet been isolated.",
-        "The imported street-lamp and transformer-pole materials include 1024x1024 normal/base-color/metallic texture maps. The model loader currently uses the same lod1 asset for all mobile instances and distance-culls whole roots rather than switching to a simplified LOD."
+        "The imported street-lamp and transformer-pole materials include 1024x1024 normal/base-color/metallic texture maps. The model loader currently uses the same lod1 asset for all mobile instances and distance-culls whole roots rather than switching to a simplified LOD.",
+        "r20 extends collectPerformanceAudit() with active visible vertices, indices, triangles, the 16 highest-index active meshes, unique active material counts for clear-coat/normal/metallic/occlusion maps, and deduplicated GPU texture count/estimated bytes. These are now included in gameplay log payloads, issue reports and the pre-capture 30-view performance snapshot."
       ],
       "acceptance": [
         "A normal street-level gameplay log records active vertices, indices/triangles, draw calls, active PBR feature counts and texture memory.",
