@@ -1435,3 +1435,21 @@ test('WG2 mobile profile avoids planar reflection and batches static tubes', asy
   assert.match(engine, /const renderPixelRatio=mobile\?1/);
   assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
 });
+
+
+test('WG2 report snapshots use playable movement bounds instead of the oversized decorative city foundation', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const pipeline = await readFile(new URL('./map-report-pipeline.mjs', import.meta.url), 'utf8');
+  assert.match(engine, /source:'playable-movement-bounds'/);
+  assert.match(engine, /minX:-51,maxX:51,minZ:-40,maxZ:40/);
+  assert.doesNotMatch(engine, /Wet Ground district foundation/);
+  assert.match(pipeline, /bounds\.maxX<=bounds\.minX/);
+  assert.match(pipeline, /bounds\.minX\+1/);
+});
+
+test('WG2 loading screen contains real line breaks, not visible backslash-n text', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /\\\\n/);
+  assert.match(html, /<p id="loadState">[\s\S]*?<div id="loadMonitor"/);
+  assert.match(html, /#loadState\{font-size:12px;margin:8px 0\}\s*#loadMonitor/);
+});
