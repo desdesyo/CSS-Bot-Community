@@ -181,25 +181,6 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 <p class="menuHint">Экспорт JSON работает без GitHub-токена. Для прямой отправки в репозиторий потребуется сохранённый Fine-grained token с Contents: Read and write.</p>
 </section>
 </div></div>
-<script>
-/* Earliest one-shot fullscreen attempt: before Babylon.js and game assets begin loading. */
-(function(){
-  if(window.__SOLO_EARLY_FULLSCREEN_CLICKED__)return;
-  window.__SOLO_EARLY_FULLSCREEN_CLICKED__=true;
-  const button=document.getElementById('startFullscreen');
-  if(!button)return;
-  button.addEventListener('click',()=>{
-    const root=document.documentElement;
-    const request=root.requestFullscreen||root.webkitRequestFullscreen;
-    if(typeof request!=='function')return;
-    try{
-      const result=request.call(root,{navigationUI:'hide'});
-      if(result&&typeof result.catch==='function')result.catch(()=>{});
-    }catch(_){}
-  },{once:true});
-  button.click();
-})();
-</script>
 <script type="module">
 const status=document.getElementById('loadState');
 const quality=document.getElementById('quality');
@@ -228,7 +209,7 @@ try{
   'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
  ],'Обязательный Babylon glTF loader');
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20261128-capturefix3');
+ await import('./engine.js?v=20261129-mobile-adaptive1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
