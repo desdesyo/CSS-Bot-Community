@@ -16,11 +16,12 @@ on:
 
 permissions:
   contents: read
+  actions: write
   pages: write
   id-token: write
 
 concurrency:
-  group: solo-engine-pages-v4-${{ github.ref }}
+  group: solo-engine-pages-v5-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +39,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Cancel only older publication runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run list --workflow publish-solo-engine-v2.yml --branch main --json databaseId,status,headSha --limit 50 \
+            | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.status == "queued" or .status == "in_progress") and ((.databaseId | tostring) != $current)) | "\(.databaseId) \(.headSha)"' \
+            | while read -r run_id run_sha; do
+                if git merge-base --is-ancestor "$run_sha" "$GITHUB_SHA"; then
+                  echo "Cancelling older publication run $run_id"
+                  gh run cancel "$run_id" || true
+                fi
+              done
 
       - name: Verify engine entry points and syntax
         run: |
