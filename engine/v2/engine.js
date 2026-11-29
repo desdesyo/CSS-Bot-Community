@@ -1462,29 +1462,28 @@ async function submitMapOverviewReport(){
   const report={
    app:'SOLO: Wet Ground',build:'2026-11-29-ground-level-report1',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
-   pipeline:{version:2,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','30-ground-level-captures','scene-audit','30-individual-image-uploads','contact-sheet-upload','manifest-upload'],complete:false},
+   pipeline:{version:2,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','30-ground-level-captures','scene-audit','atomic-32-file-git-commit','automatic-jpeg-decode-workflow'],complete:false},
    capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
-   mapAreaAtlas:{kind:'30-independent-ground-level-camera-captures',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
+   mapAreaAtlas:{kind:'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
    modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio}
   };
-  await paintMapOverviewStatus(btn,'ОТПРАВКА 0/30…','Этап 4/5: отправляю каждый кадр отдельным PNG. Манифест будет опубликован только после всех 30.');
-  for(let i=0;i<contactSheet.images.length;i++){
-   const image=contactSheet.images[i],record=imageRecords[i];
-   if(btn)btn.textContent='ОТПРАВКА '+(i+1)+'/30…';
-   setMapOverviewStatus('Этап 4/5: GitHub PNG '+(i+1)+'/30 — зона '+String(image.index).padStart(2,'0')+'.','working');
-   const result=await uploadIssueFile(record.path,image.base64,'Add ground-level map snapshot '+String(image.index).padStart(2,'0')+' '+id,token);
-   record.uploaded=true;record.commit=result.commit?.sha||null;uploaded.push(record.path);report.pipeline.uploadedSnapshots++;
-  }
-  await paintMapOverviewStatus(btn,'КОНТАКТНЫЙ ЛИСТ…','Этап 5/5: 30/30 отдельных PNG приняты. Загружаю общий лист и затем манифест.');
-  const atlasResult=await uploadIssueFile(atlasPath,contactSheet.base64,'Add 30-view ground-level contact sheet '+id,token);
-  uploaded.push(atlasPath);report.mapAreaAtlas.uploaded=true;report.mapAreaAtlas.commit=atlasResult.commit?.sha||null;
+  await paintMapOverviewStatus(btn,'ПОДГОТОВКА ПАКЕТА…','Этап 4/5: готовлю 30 отдельных JPEG, контактный лист и манифест для одной атомарной отправки.');
+  for(const record of imageRecords){record.uploaded=true;report.pipeline.uploadedSnapshots++;}
+  report.mapAreaAtlas.uploaded=true;
   report.pipeline.complete=true;report.pipeline.completedAt=new Date().toISOString();
-  report.pipeline.uploadedFiles=[...uploaded,jsonPath];
-  const jsonResult=await uploadIssueFile(jsonPath,encodeGameplayLog(JSON.stringify(report)),'Add complete 30-view ground-level visual audit '+id,token);
-  uploaded.push(jsonPath);
+  report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath];
+  const manifestContent=encodeGameplayLog(JSON.stringify(report));
+  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:jsonPath,base64:manifestContent}];
+  await paintMapOverviewStatus(btn,'ОТПРАВКА 0/32…','Этап 5/5: загружаю 32 файла в один commit. Декодер получит один запуск после публикации.');
+  const batchResult=await uploadMapReportBatch(batchFiles,token,'Add complete 30-view ground-level visual audit '+id,(done,total,path)=>{
+   if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
+   setMapOverviewStatus('Этап 5/5: передача Git-blob '+done+'/'+total+' — '+path.split('/').pop()+'.','working');
+  });
+  uploaded.push(...batchFiles.map(file=>file.path));
+  const jsonResult={commit:{sha:batchResult.commit}};
   if(gameLogRecording)gameLogEvent('map-ground-level-report',{id,jsonPath,atlasPath,mapAreaSnapshots:30,uploadedSnapshots:report.pipeline.uploadedSnapshots,topDownExcluded:true,meshCount:visualAudit.scene.meshCount,materialCount:visualAudit.scene.materialCount,complete:true});
   const commit=jsonResult.commit?.sha||'ok';
   if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных уличных кадров, контактный лист и манифест загружены. Вид сверху исключён.';}
@@ -1501,6 +1500,56 @@ async function submitMapOverviewReport(){
   if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}
   if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}
  }
+}
+async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
+ if(!Array.isArray(files)||!files.length)throw new Error('Пакет визуального отчёта пуст.');
+ const api='https://api.github.com/repos/desdesyo/CSS-Bot-Community';
+ const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+ const request=async(url,method='GET',body=null)=>{
+  let lastError;
+  for(let attempt=0;attempt<4;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+   try{
+    const response=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+    const result=await response.json().catch(()=>({}));
+    if(response.ok)return result;
+    if(response.status===401||response.status===403)throw new Error('GitHub отклонил токен или права ('+response.status+'). Требуется Contents: Read and write.');
+    if(response.status!==408&&response.status!==429&&response.status<500)throw new Error(result.message||('GitHub API HTTP '+response.status));
+    lastError=new Error(result.message||('GitHub временно недоступен: HTTP '+response.status));
+   }catch(error){
+    if(/отклонил токен|Contents: Read and write|GitHub API HTTP 4/.test(String(error?.message)))throw error;
+    lastError=error;
+   }finally{clearTimeout(timer);}
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,500*(2**attempt)));
+  }
+  throw lastError||new Error('GitHub API request failed');
+ };
+ // All 32 files are committed atomically. This triggers one decoder workflow, not 32.
+ const ref=await request(api+'/git/ref/heads/main');
+ const parentSha=ref.object?.sha;
+ if(!parentSha)throw new Error('Не удалось получить HEAD main для пакетной загрузки.');
+ const parent=await request(api+'/git/commits/'+parentSha);
+ if(!parent.tree?.sha)throw new Error('У HEAD main отсутствует Git tree.');
+ const blobs=new Array(files.length);let cursor=0,done=0;
+ async function worker(){
+  while(true){
+   const index=cursor++;if(index>=files.length)return;
+   const file=files[index];
+   if(!file.path||typeof file.base64!=='string'||!file.base64.length)throw new Error('Пустой файл визуального отчёта: '+(file.path||index));
+   const blob=await request(api+'/git/blobs','POST',{content:file.base64,encoding:'base64'});
+   if(!blob.sha)throw new Error('GitHub не вернул SHA для '+file.path);
+   blobs[index]={path:file.path,mode:'100644',type:'blob',sha:blob.sha};
+   done++;onProgress(done,files.length,file.path);
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(3,files.length)},worker));
+ const tree=await request(api+'/git/trees','POST',{base_tree:parent.tree.sha,tree:blobs});
+ if(!tree.sha)throw new Error('GitHub не создал Git tree визуального отчёта.');
+ const commit=await request(api+'/git/commits','POST',{message,tree:tree.sha,parents:[parentSha]});
+ if(!commit.sha)throw new Error('GitHub не создал commit визуального отчёта.');
+ const updated=await request(api+'/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});
+ if(updated.object?.sha&&updated.object.sha!==commit.sha)throw new Error('GitHub обновил main на неожиданный commit.');
+ return {commit:commit.sha,files:files.length};
 }
 async function uploadIssueFile(path,content,message,token){
  try{return await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content,message,branch:GAME_LOG_BRANCH,retries:3,timeoutMs:20000});}
