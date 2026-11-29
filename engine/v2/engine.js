@@ -1557,8 +1557,16 @@ async function boot() {
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
-    $('loadState').textContent='Построение нового района WG 2.0…';
-    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__=mapBuildStats;
+    setLoadProgress('Построение района WG 2.0…',12,'Создание городской сцены и загрузка локальных 3D-моделей…');
+    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen,(progress)=>{
+      if(progress.phase==='manifest')setLoadProgress('Построение района WG 2.0…',14,'Проверка каталога моделей…');
+      else if(progress.phase==='model'){
+        const pct=16+Math.round((progress.index-1)/Math.max(1,progress.total)*54);
+        const label=progress.status==='loaded'?'Загружено':progress.status==='failed'?'Пропуск модели':'Загружается';
+        setLoadProgress('Построение района WG 2.0…',pct,label+' 3D-модель '+progress.index+'/'+progress.total+': '+progress.id);
+      }else if(progress.phase==='geometry')setLoadProgress('Построение геометрии района…',74,'Модели обработаны. Создание улиц, зданий, покрытий и освещения…');
+      else if(progress.phase==='complete')setLoadProgress('Завершение сборки района…',91,'Подготовка коллизий, навигации и игровых объектов…');
+    });window.__SOLO_MAP_STATS__=mapBuildStats;
     await environmentReady;
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but
