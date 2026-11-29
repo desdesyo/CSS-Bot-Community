@@ -128,7 +128,7 @@ function initMapEditor(){
   canvas.addEventListener('pointerdown',event=>{
     if(!mapEditorPlaceArmed||event.button!==0)return;
     event.preventDefault();event.stopImmediatePropagation();
-    const rect=canvas.getBoundingClientRect(),pick=scene.pick(event.clientX-rect.left,event.clientY-rect.top,mesh=>mesh===mapEditorPickPlane);
+    const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*engine.getRenderWidth()/Math.max(1,rect.width),py=(event.clientY-rect.top)*engine.getRenderHeight()/Math.max(1,rect.height),pick=scene.pick(px,py,mesh=>mesh===mapEditorPickPlane);
     mapEditorPlaceArmed=false;
     if(!pick?.hit||!pick.pickedPoint){setMapEditorStatus('Не удалось выбрать поверхность. Попробуй на открытом участке.','warning');return;}
     const point=pick.pickedPoint;
