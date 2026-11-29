@@ -6,7 +6,7 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
-import { buildWG2Map } from './wg2-map.mjs?v=wg2-visible-loading-20261129';
+import { buildWG2Map } from './wg2-map.mjs?v=wg2-1115-visual-fix-20261129';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -43,7 +43,7 @@ function mat(name, color, roughness=0.8, metallic=0) {
   if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
-const renderPixelRatio=Math.min(Math.max(1,window.devicePixelRatio||1),mobile?1.25:1.5);
+const renderPixelRatio=mobile?1:Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
 function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
@@ -1501,9 +1501,9 @@ async function boot() {
   try {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
     const B=window.BABYLON;
-    engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:true,powerPreference:'high-performance',audioEngine:false},true);
+    engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile,powerPreference:'high-performance',audioEngine:false},true);
     applyRenderScale();
-    scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0017:.0020;scene.fogColor=new B.Color3(.25,.18,.15);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=1.08;scene.imageProcessingConfiguration.contrast=1.16;

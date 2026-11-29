@@ -157,3 +157,36 @@ Never mark a task complete based only on a source-code string check or a success
 ## 11. Non-negotiable interaction rule
 
 Do not ask the user to repeat a report, screenshot, branch, path or project decision that can be recovered from the repository or existing conversation context. Continue from the last confirmed state, make only grounded changes, and distinguish clearly between implemented, tested, deployed and still pending work.
+
+
+## 12. Latest screenshot review — 2026-11-29, 11:15 (+07:00)
+
+Source upload: [commit d75baf3](https://github.com/desdesyo/CSS-Bot-Community/commit/d75baf3b3d23614aa25c636c7219621c11b8c1c6). The upload contains three JPGs at 11:14:28, 11:14:44 and 11:15:47; all three were decoded and inspected individually. The 11:15:47 frame is the only capture strictly later than 11:15.
+
+- 11:14:28: 5 FPS, P95 206 ms. The camera faces a layered facade where a large plain wall slab obscures the detailed frontage; a pink/magenta horizon seam remains. The imported utility pole and wires dominate the near field.
+- 11:14:44: 4 FPS, P95 250 ms. A large repeated brick/window panel appears detached above the street and visibly intersects the surrounding roofline. This is consistent with the unanchored imported facade overlays being placed at a fixed world transform over the blockout shell.
+- 11:15:47: 4 FPS, P95 250 ms. The district still reads as a small playable island: distant skyline pieces appear disconnected from a continuous ground plane; road/puddle contrast is too dark and the puddle reads as a flat oval. The orange/copper skyline is weak in this camera direction.
+
+These HUD readings are individual screenshot samples, not a controlled benchmark. They establish a severe observed performance regression, but not its single cause.
+
+### Changes implemented from this batch
+
+1. Removed the two unvalidated imported facade overlays and imported roller-shutter overlays. The detailed authored wall/opening system remains the sole frontage source until model bounds, orientation and attachment anchors are verified. Their GLBs are no longer preloaded as unused assets.
+2. Extended the continuous city ground apron from 112×94 to 250×250 world units, added four perimeter connector streets, and moved the imported skyline hero buildings to x/z ±90 so they no longer collide with the first procedural skyline row. Landmark towers now sit at ±112 on the same ground apron.
+3. Disabled the second planar reflection render pass on mobile. Desktop retains planar reflections; mobile keeps the animated water albedo/normal response.
+4. Batched static tube geometry on mobile as well as desktop and reduced mobile tube tessellation from 8 to 6.
+5. Reduced mobile rain particles from 100 to 36, disabled mobile MSAA, and capped mobile render pixel ratio at 1.0.
+6. Brightened the water albedo so puddles separate from asphalt without relying on the expensive mobile mirror pass.
+7. Changed the horizon fog from saturated mauve to a warmer neutral dusk haze and lowered mobile fog density to reduce the conspicuous pink band.
+
+### Acceptance criteria for the next Redmi 12 capture
+
+- No detached/repeated facade panels or roller-shutter slabs; no visible facade/roof intersections in a full street turn.
+- No pink/magenta horizontal seam around the district; city ground and skyline must meet continuously at all four sides.
+- At least four city-background directions show buildings grounded on the extended apron, not floating against the sky.
+- Puddles remain visibly blue-grey and lighter than wet asphalt, with moving fine ripples; no detached rings or black oval patches.
+- Compare identical camera position and view direction before/after. Capture FPS and P95 for 30 seconds after a 60-second warm-up; report median FPS and P95, not one instantaneous HUD sample.
+- Keep bot count zero and confirm no bot models or AI are loaded.
+- Visual quality must not be accepted solely from source tests: inspect a fresh 30-zone report and the four street-level views after deployment.
+
+Status: source changes and regression checks added on this branch; deployment and Redmi 12 visual/performance acceptance remain pending.
