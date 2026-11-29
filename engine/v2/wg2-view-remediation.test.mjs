@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WG2_APPROVED_VIEWS, WG2_GARAGE_Z_POSITIONS, applyWG2ViewRemediation } from './wg2-view-remediation.mjs';
+import { WG2_APPROVED_VIEWS, WG2_GARAGE_Z_POSITIONS, WG2_SOURCE_REPORT, applyWG2ViewRemediation } from './wg2-view-remediation.mjs';
 
 test('all 30 manually approved views remain represented without changing their poses',()=>{
   assert.equal(WG2_APPROVED_VIEWS.length,30);
+  assert.equal(WG2_SOURCE_REPORT,'logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q.json');
   assert.deepEqual(WG2_APPROVED_VIEWS.map(v=>v.id),Array.from({length:30},(_,i)=>i+1));
   for(const v of WG2_APPROVED_VIEWS){
+    assert.equal(v.imagePath,`logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-${String(v.id).padStart(2,'0')}.jpg`);
     for(const n of [v.x,v.z,v.dx,v.dz,v.yaw,v.pitch]) assert.equal(Number.isFinite(n),true);
     assert.ok(Math.hypot(v.dx,v.dz)>.99);
   }
@@ -38,6 +40,7 @@ test('each approved view ray adds a local wall-relief kit before batching',()=>{
   assert.equal(audit.expectedViews,30);
   assert.equal(audit.processedViews,30);
   assert.equal(audit.wallReliefs,30);
+  assert.equal(audit.results.every(r=>r.snapshot?.endsWith('.jpg')),true);
   assert.equal(audit.sharedSurfaceViews,0);
   assert.deepEqual(audit.unresolvedViews,[]);
   assert.equal(boxCount,120);
