@@ -1256,6 +1256,7 @@ let fieldAtlas={mapId:FIELD_MAP_ID,visitedCells:{},unreachableCells:[],activeRou
 let fieldWalkableCells=null,fieldExploreLastPlan=0;
 try{const atlas=JSON.parse(localStorage.getItem(GAME_FIELD_ATLAS_KEY)||'null');if(atlas?.mapId===FIELD_MAP_ID){fieldAtlas={...fieldAtlas,...atlas};fieldAtlas.visitedCells=fieldAtlas.visitedCells||{};fieldAtlas.unreachableCells=Array.isArray(fieldAtlas.unreachableCells)?fieldAtlas.unreachableCells:[];fieldAtlas.activeRoute=Array.isArray(fieldAtlas.activeRoute)?fieldAtlas.activeRoute.slice(-700):[];fieldAtlas.routes=Array.isArray(fieldAtlas.routes)?fieldAtlas.routes.slice(-30):[];fieldAtlas.coverSamples=Array.isArray(fieldAtlas.coverSamples)?fieldAtlas.coverSamples.slice(-350):[];fieldAtlas.lastPersistAt=0;}}catch(e){}
 const gameLogPageId=globalThis.crypto?.randomUUID?.()||('page-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+let mapAuditCapturing=false;
 let gameLogRecording=false,gameLogUploading=false,gameLogRecords=[],gameLogEvents=[],gameLogFrameMs=[],gameLogRenderMs=[],gameLogStartedAt=0,gameLogSession=null,gameLogLastSample=0,gameLogLastPersist=0;
 const issueEventRing=[],issueRuntimeErrors=[],issuePerformanceRing=[];
 let issuePerformanceLastSample=0;
@@ -1340,6 +1341,7 @@ function gameLogEvent(type,detail={}){
  appendBoundedLog(gameLogEvents,event,GAME_LOG_EVENT_LIMIT);
 }
 function captureGameplayLog(dt,now){
+ if(mapAuditCapturing)return; // Render-target capture time is never counted as gameplay FPS.
  const ms=Math.max(0,dt*1000),renderMs=Math.max(0,state.lastRenderMs||0);
  if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,scale:state.scale,playing:state.started,activeMeshes:scene?.getActiveMeshes?.().length??null,totalMeshes:scene?.meshes?.length??null,drawCalls:sceneInstrumentation?.drawCallsCounter?.current??null,sceneFrameMs:sceneInstrumentation?.frameTimeCounter?.current??null,sceneRenderMs:sceneInstrumentation?.renderTimeCounter?.current??null,activeMeshEvaluationMs:sceneInstrumentation?.activeMeshesEvaluationTimeCounter?.current??null,renderTargetsMs:sceneInstrumentation?.renderTargetsRenderTimeCounter?.current??null,particlesRenderMs:sceneInstrumentation?.particlesRenderTimeCounter?.current??null,gpuFrameTimeMs:((engineInstrumentation?.gpuFrameTimeCounter?.current||0)>0?engineInstrumentation.gpuFrameTimeCounter.current:null),renderPixelRatio,hardwareScaling:engine?.getHardwareScalingLevel?.()??null,renderWidth:engine?.getRenderWidth?.()??null,renderHeight:engine?.getRenderHeight?.()??null,dpr:window.devicePixelRatio||1,targetFrameMs:mobile?25:16.7,canvas:{width:canvas.width,height:canvas.height}},90);}
  if(!gameLogRecording)return;
@@ -1753,14 +1755,11 @@ async function verifyMapReportGitHubAccess(token){
  }finally{clearTimeout(timer);}
 }
 async function submitMapOverviewReport(trigger='map'){
- const btn=trigger==='logs'?$('logsQuick'):$('mapOverviewQuick'),otherBtn=trigger==='logs'?$('mapOverviewQuick'):$('logsQuick'),issueBtn=$('issueQuick');
+ const btn=$('mapOverviewQuick'),issueBtn=$('issueQuick');
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
- // A 30-view report starts its own clean recording exactly when camera capture begins.
- // Never mix a manually started standalone log into this acceptance session.
- if(gameLogRecording||gameLogRecords.length||gameLogEvents.length){setMapOverviewStatus('Есть незавершённая отдельная запись. Сначала отправь её в разделе «Логи», чтобы не потерять данные.','warning');return;}
+ // Map capture and gameplay recording have independent lifecycles.
  issueReportBusy=true;
  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
- if(otherBtn){otherBtn.disabled=true;otherBtn.setAttribute('aria-busy','true');}
  if(issueBtn){issueBtn.disabled=true;issueBtn.title='Отчёт 30 снимков формируется.';}
  let uploaded=[],token=savedGameplayToken();
  try{
@@ -1775,6 +1774,7 @@ async function submitMapOverviewReport(trigger='map'){
   }
   const points=chooseMapSnapshotPoints();if(!manualMode)validateMapSnapshotPoints(points,getMapOverviewBounds());
   await paintMapOverviewStatus(btn,'СНИМКИ 0/30…',manualMode?'Этап 2/5: снимаю сохранённые вручную камеры. Пропущенные номера останутся пустыми.':'Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
+  mapAuditCapturing=true;
   const mapReportStartedAt=performance.now();
   scene.render();
   const visible=scene.getActiveMeshes?.(),visibleList=visible?.data?.slice?.(0,visible.length)||[];
@@ -1842,9 +1842,9 @@ async function submitMapOverviewReport(trigger='map'){
   setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а). Манифест полноты не опубликован.':''),'error');
   alert('Отчёт не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.length+' файлов.\nНеполный отчёт не помечен как готовый.':''));
  }finally{
+  mapAuditCapturing=false;
   issueReportBusy=false;
   if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}
-  if(otherBtn){otherBtn.disabled=false;otherBtn.setAttribute('aria-busy','false');}
   if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}
  }
 }
