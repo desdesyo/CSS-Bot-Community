@@ -41,7 +41,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-wg2-native-resolution-r2'/);
+  assert.match(engine, /build:'2026-11-29-wg2-camera-city-perf-r1'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -308,7 +308,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-wg2-native-resolution-r2'/);
+  assert.match(engine, /build:'2026-11-29-wg2-camera-city-perf-r1'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -931,7 +931,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=wg2-native-resolution-20261129-r2/);
+  assert.match(html, /engine\.js\?v=wg2-camera-city-perf-20261129-r1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -1108,7 +1108,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-29-wg2-native-resolution-r2/);
+  assert.match(engine, /2026-11-29-wg2-camera-city-perf-r1/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1201,7 +1201,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=wg2-native-resolution-20261129-r2/);
+ assert.match(html,/engine\.js\?v=wg2-camera-city-perf-20261129-r1/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1211,7 +1211,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=wg2-native-resolution-20261129-r2/);
+ assert.match(html,/engine\.js\?v=wg2-camera-city-perf-20261129-r1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1222,7 +1222,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=wg2-native-resolution-20261129-r2/);
+ assert.match(html,/engine\.js\?v=wg2-camera-city-perf-20261129-r1/);
 });
 
 
@@ -1235,7 +1235,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=wg2-1115-visual-fix-20261129"));
+ assert.ok(engine.includes("wg2-map.mjs?v=wg2-camera-city-perf-20261129-r1"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
  assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
  assert.ok(map.includes('drawCityLayer(476,3107'));
@@ -1364,7 +1364,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-native-resolution-20261129-r2/);
+  assert.match(html, /wg2-camera-city-perf-20261129-r1/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
@@ -1495,7 +1495,7 @@ test('WG2 puddle shorelines have larger multi-frequency asymmetry, not smooth ov
 test('WG2 loading assets are cache-busted after fixing the visible literal slash-n artifact', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(html, /wg2-native-resolution-20261129-r2/);
+  assert.match(html, /wg2-camera-city-perf-20261129-r1/);
   assert.match(engine, /wg2-bounds-fallback-puddles-20261129/);
   assert.doesNotMatch(html, /\\\\n/);
 });
