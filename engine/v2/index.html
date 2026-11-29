@@ -136,7 +136,7 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
   #menuButtons,#logActions { display:flex!important; gap:6px!important; flex-wrap:nowrap!important; margin-top:7px!important; }
   #menuButtons button,#logActions button { flex:1 1 0!important; min-width:0!important; padding:8px 7px!important; font-size:9px!important; white-space:nowrap!important; }
 }
-@media (pointer:coarse) and (orientation:portrait) {
+@media (pointer:coarse) and (max-aspect-ratio:1/1) {
   #overlay { overflow:hidden!important; }
   #overlay:not(.is-loading) #card { max-height:calc(100dvh - 16px)!important; overflow:hidden!important; padding:12px!important; }
   #menuNav { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:5px!important; margin:7px 0!important; }
