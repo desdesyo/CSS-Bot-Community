@@ -90,10 +90,10 @@ test('issue report attaches only the active recording from this page and bounds 
   assert.ok(attachment.durationMs>=5000);
 });
 
-test('mobile adaptive render scale targets 40 FPS and reduces scale only under measured pressure', () => {
-  assert.equal(adaptiveScale(55, .9, true), .85);
-  assert.equal(adaptiveScale(12, .9, true), .92);
-  assert.equal(adaptiveScale(250, .86, true), .78);
+test('mobile adaptive render scale preserves full render scale for image clarity', () => {
+  assert.equal(adaptiveScale(55, .9, true), 1);
+  assert.equal(adaptiveScale(12, .9, true), 1);
+  assert.equal(adaptiveScale(250, .86, true), 1);
   assert.equal(adaptiveScale(12, 1, true), 1);
 });
 test('desktop profile has independent scale bounds', () => {
@@ -522,9 +522,9 @@ test('night scene treats the external glTF loader as optional and announces the 
 
 test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const renderPixelRatio=mobile\?1:Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
+  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),2\):Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
-  assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:!mobile/);
+  assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:true/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
 });
 
