@@ -4,7 +4,7 @@
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  * WG2.1 remediation r7: each of the 30 photo anchors is linked to its exact uploaded JPG; camera poses remain fixed.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r4';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r5';
 import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS, WG2_SOURCE_REPORT } from './wg2-view-remediation.mjs?v=wg2-photo-linked-facades-20261129-r10';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
