@@ -522,9 +522,9 @@ test('night scene treats the external glTF loader as optional and announces the 
 
 test('mobile rendering uses native CSS pixel ratio without MSAA or implicit DPR scaling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const renderPixelRatio=mobile\?1:Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
+  assert.match(engine, /const renderPixelRatio=1/);
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
-  assert.match(engine, /new B\.Engine\(canvas,!mobile,\{preserveDrawingBuffer:false,stencil:false,antialias:!mobile/);
+  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
 });
 
@@ -864,14 +864,18 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.ok(html.includes('#mapOverviewStatus{position:fixed;left:12px;top:214px'));
   assert.match(engine, /function setMapOverviewStatus\(/);
   assert.match(engine, /onProgress\(i\+1,points\.length\)/);
-  assert.match(engine, /function findMapReportCameraPosition\(/);
-  assert.match(engine, /function findMapReportCameraPose\(/);
+  assert.match(engine, /async function findMapReportCameraPosition\(/);
+  assert.match(engine, /async function findMapReportCameraPose\(/);
   assert.match(engine, /mesh\.intersects\(ray,false\)/);
   assert.match(engine, /sideClearanceMeters:manualMode\?null:\+pose\.sideClearanceMeters\.toFixed\(1\)/);
   assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /manualMode\?'user-approved-exact-camera-pose':'independent-ground-level-render-target'/);
   assert.match(engine, /manualMode\?'exact-saved-user-yaw-and-pitch':'world-aabb-and-triangle-raycast-8-direction-zone-locked'/);
   assert.match(engine, /create\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
+  assert.match(engine, /captureMetrics\.cameraPoseMs/);
+  assert.match(engine, /captureMetrics\.screenshotMs/);
+  assert.match(engine, /captureMetrics\.imageDecodeMs/);
+  assert.match(engine, /captureExcludedFromGameplayRecording:true/);
   assert.match(engine, /expectedSnapshots:30,capturedSnapshots:contactSheet\.images\.length,skippedSnapshots:contactSheet\.skippedSnapshots,uploadedSnapshots:0/);
   assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
   assert.match(engine, /uploadMapReportBatch\(batchFiles,token/);
@@ -889,6 +893,10 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.doesNotMatch(report,/overviewPath/);
   assert.doesNotMatch(engine, /captureMapOverviewScreenshot/);
   assert.match(engine, /map-ground-level-visual-audit/);
+  assert.match(engine, /logsQuick').addEventListener\('click',handleGameplayLogs\)/);
+  assert.doesNotMatch(report,/startGameplayLog\(\)/);
+  assert.doesNotMatch(report,/gameplayLogPath/);
+  assert.match(engine, /Independent 30-view audit; gameplay logs are collected separately/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
   assert.match(engine, /Top-down capture skipped in bug report to keep the live render loop responsive/);
   assert.match(engine, /function collectMapVisualAudit\(\)/);
