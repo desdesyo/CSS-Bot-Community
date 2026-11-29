@@ -8,7 +8,8 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/**"
-      - "docs/GAME_VERSION.md"\n      - "docs/WG2_REQUIREMENTS.json"
+      - "docs/GAME_VERSION.md"
+      - "docs/WG2_REQUIREMENTS.json"
       - "tools/validate-wg2-requirements.mjs"
       - "tools/fetch-wg2-models.py"
   workflow_dispatch:
