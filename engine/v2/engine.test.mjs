@@ -1555,7 +1555,9 @@ test('WG2 manual camera layout provides advisory zones, free placement and numbe
 
 test('WG2 manual camera reports use exact user poses and never apply advisory-zone rejection', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /function readManualCameraLayoutForCapture\(/);\n  assert.match(engine, /initMapEditor\(\);if\(!MAP_EDIT_MODE\)restoreManualCameraSlots\(\)/);\n  assert.match(engine, /if\(MAP_EDIT_MODE\)\{\\s*const zonePoints=/);
+  assert.match(engine, /function readManualCameraLayoutForCapture\(/);
+  assert.match(engine, /initMapEditor\(\);if\(!MAP_EDIT_MODE\)restoreManualCameraSlots\(\)/);
+  assert.match(engine, /if\(MAP_EDIT_MODE\)\{\s*const zonePoints=/);
   assert.match(engine, /if\(!manualMode\)validateMapSnapshotPoints\(points,getMapOverviewBounds\(\)\)/);
   assert.match(engine, /viewCamera\.rotation\.set\(pitch,yaw,0\)/);
   assert.match(engine, /user-approved-exact-camera-pose/);
