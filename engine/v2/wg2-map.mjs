@@ -132,8 +132,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     return q;
   };
   const tube=(name,points,radius,material)=>{
-    const q=B.MeshBuilder.CreateTube(name,{path:points.map(p=>new B.Vector3(...p)),radius,tessellation:8},scene);
-    q.material=material;q.isPickable=false;q.receiveShadows=true;if(!mobile)staticMeshes.push(q);return q;
+    const q=B.MeshBuilder.CreateTube(name,{path:points.map(p=>new B.Vector3(...p)),radius,tessellation:mobile?6:8},scene);
+    q.material=material;q.isPickable=false;q.receiveShadows=true;
+    // Tubes are static map decoration (wires, arches, trim and wheel details).
+    // Batch them on mobile too: leaving every tube as an independent draw call caused severe frame loss.
+    staticMeshes.push(q);return q;
   };
 
   // Port the approved continuous orange/copper sunset from the previous Wet Ground build.
@@ -309,7 +312,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const detroitCopper=makeMat('Detroit Guardian copper crown','#805443',.58,.24);
   const detroitGlass=makeMat('Detroit riverfront blue glass','#405a69',.24,.32,{coat:.24});
   const addDetroitLandmarkSet=(direction)=>{
-    const z=direction*108;
+    const z=direction*112;
     // Renaissance Center-inspired cylindrical tower cluster.
     for(const [x,h,d] of [[-12,42,7.2],[-6,51,7.4],[0,59,8],[6,51,7.4],[12,43,7.2]]){
       cylinder('Detroit Renaissance Center-inspired glass tower',x,h/2,z,d,h,detroitGlass,20);
@@ -339,12 +342,20 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const cityBackdropBuildingCount=cityBlocks.length;
   // Full CC0 city assets replace the distant cuboid skyline silhouettes at four hero positions.
   for(const side of [-1,1]){
-    if(importedModels.place('apartment_block',{name:'WG2 imported six-storey Detroit apartment block '+side,x:side*63.5,y:0,z:0,rotationY:side*Math.PI/2,targetHeight:16.5}))importedCityBuildingCount++;
-    if(importedModels.place('factory_hall',{name:'WG2 imported industrial factory hall '+side,x:0,y:0,z:side*61.5,rotationY:0,targetHeight:7.0}))importedCityBuildingCount++;
+    // Place imported skyline hero buildings beyond the procedural perimeter row.
+    // Their previous x/z positions overlapped the first ring of surrounding city blocks.
+    if(importedModels.place('apartment_block',{name:'WG2 imported six-storey Detroit apartment block '+side,x:side*90,y:0,z:0,rotationY:side*Math.PI/2,targetHeight:16.5}))importedCityBuildingCount++;
+    if(importedModels.place('factory_hall',{name:'WG2 imported industrial factory hall '+side,x:0,y:0,z:side*90,rotationY:0,targetHeight:9.5}))importedCityBuildingCount++;
   }
 
-  // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
-  addGround('WG2 continuous rain-dark foundation',0,0,112,94,concrete,-.12);
+  // Continuous city apron now reaches beneath the skyline models; the old 112x94
+  // foundation ended before the backdrop buildings and exposed a pink/fog-coloured void.
+  addGround('WG2 continuous rain-dark foundation',0,0,250,250,concrete,-.12);
+  // Four perimeter connector streets tie the playable quarter into the surrounding city grid.
+  for(const side of [-1,1]){
+    addGround('WG2 outer city east-west connector '+side,side*57.5,0,6.8,126,asphalt,.006);
+    addGround('WG2 outer city north-south connector '+side,0,side*57.5,126,6.8,asphalt,.006);
+  }
   addGround('WG2 main wet asphalt avenue',0,0,15.2,88,asphalt,.018);
   addGround('WG2 western cross street',-19,0,48,7.6,asphalt,.022);
   addGround('WG2 eastern cross street',19,0,48,7.6,asphalt,.022);
@@ -482,15 +493,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     const height=[6.8,7.6,6.4,8.0][i];
     facade((side<0?'West':'East')+' Detroit brick duplex '+(i+1),side,zBlocks[i],12.2,height,[brick,clapboard,brick,plaster][(i+(side>0?1:0))%4],i);
   }
-  // Imported CC0 facade hero assets form a continuous, real 3D street frontage over the blockout shell.
-  for(const side of [-1,1]){
-    const facadeId=side<0?'modular_urban_apartments_facade':'modular_factory_facade';
-    if(importedModels.place(facadeId,{name:'WG2 imported Poly Haven Detroit '+facadeId,x:side*13.34,y:0,z:0,rotationY:side*Math.PI/2,targetSpan:48.8}))importedFacadeCount++;
-  }
-  for(const side of [-1,1]){
-    const shutter=importedModels.place('rollershutter_window_03',{name:'WG2 imported industrial roller shutter '+side,x:side*13.52,y:.2,z:side*25,rotationY:side*Math.PI/2,targetHeight:2.6});
-    if(shutter)importedDoorCount++;
-  }
+  // Keep the authored facade/opening system as the single street-frontage source.
+  // Unverified imported facade overlays were visibly floating and intersecting the blockout shell;
+  // do not place them until their local bounds, orientation and attachment anchors are validated.
   // Perpendicular market buildings frame the cross-street; each is built from thin walls and openings.
   const crossShop=(label,x,z,side,material)=>{
     const faceZ=z+side*5.35,backZ=z-side*5.35,t=.26;
@@ -775,7 +780,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   // Real standing water: dark blue albedo, directional rain streaks and a subtle normal map.
   const waterTex=new B.DynamicTexture('WG2 real water ripple albedo',{width:512,height:512},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   const waterCtx=waterTex.getContext(),waterGrad=waterCtx.createLinearGradient(0,0,512,512);
-  waterGrad.addColorStop(0,'#405b6b');waterGrad.addColorStop(.5,'#718b99');waterGrad.addColorStop(1,'#3c5668');
+  waterGrad.addColorStop(0,'#536f80');waterGrad.addColorStop(.5,'#849eac');waterGrad.addColorStop(1,'#4b687a');
   waterCtx.fillStyle=waterGrad;waterCtx.fillRect(0,0,512,512);
   let waterSeed=71731;const waterRand=()=>((waterSeed=(waterSeed*1664525+1013904223)>>>0)/4294967296);
   for(let i=0;i<1100;i++){
@@ -866,7 +871,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     }
   }
 
-  // Reflective road and puddles share a single inexpensive planar pass.
+  // Reflective road and puddles share a planar pass on desktop. Mobile uses
+  // the animated normal/albedo water response only; a second scene render is too costly.
   for(let puddleIndex=0;puddleIndex<puddleSites.length;puddleIndex++){
     const [x,z,w,d]=puddleSites[puddleIndex];
     const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:56},scene);
@@ -887,7 +893,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const rg=rctx.createLinearGradient(0,0,16,64);rg.addColorStop(0,'rgba(180,207,226,0)');rg.addColorStop(.5,'rgba(190,215,230,.36)');rg.addColorStop(1,'rgba(220,235,242,0)');
   rctx.strokeStyle=rg;rctx.lineWidth=1.8;rctx.beginPath();rctx.moveTo(4,2);rctx.lineTo(12,62);rctx.stroke();rainTex.update(false);rainTex.hasAlpha=true;
   if(B.ParticleSystem){
-    const rain=new B.ParticleSystem('WG2 fine blue-hour rain',mobile?100:360,scene);
+    const rain=new B.ParticleSystem('WG2 fine blue-hour rain',mobile?36:360,scene);
     rain.particleTexture=rainTex;rain.emitter=new B.Vector3(0,10,0);
     rain.minEmitBox=new B.Vector3(-50,0,-43);rain.maxEmitBox=new B.Vector3(50,0,43);
     rain.direction1=new B.Vector3(-.6,-1,.18);rain.direction2=new B.Vector3(.3,-1,.55);
@@ -926,18 +932,18 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   }
   for(const mesh of merged){mesh.computeWorldMatrix(true);if(!mobile)shadowGen?.addShadowCaster(mesh);}
   // Build the reflection list only after static batching, so it never retains disposed source meshes.
-  if(B.MirrorTexture){
-    mirror=new B.MirrorTexture('WG2 wet district planar reflections',new B.Vector2(mobile?256:512,mobile?256:512),scene,true);
-    mirror.mirrorPlane=new B.Plane(0,1,0,-.035);mirror.level=mobile?.34:.56;
-    mirror.blurKernel=mobile?8:12;mirror.refreshRate=mobile?48:3;
+  if(B.MirrorTexture&&!mobile){
+    mirror=new B.MirrorTexture('WG2 wet district planar reflections',new B.Vector2(512,512),scene,true);
+    mirror.mirrorPlane=new B.Plane(0,1,0,-.035);mirror.level=.56;
+    mirror.blurKernel=12;mirror.refreshRate=3;
     mirror.renderList=scene.meshes.slice(start).filter(m=>m!==skyDome&&!m.name.includes('puddle')&&!m.name.includes('rain')&&!m.name.includes('foundation')&&!m.name.includes('asphalt')&&!m.name.includes('sidewalk')&&!m.name.includes('cross street')&&m.getTotalVertices?.()>0);
     asphalt.reflectionTexture=mirror;cobble.reflectionTexture=mirror;puddleMat.reflectionTexture=mirror;
-    asphalt.microSurface=mobile?.58:.72;cobble.microSurface=.64;puddleMat.microSurface=.94;
+    asphalt.microSurface=.72;cobble.microSurface=.64;puddleMat.microSurface=.94;
   }
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
