@@ -673,7 +673,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
+  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
   assert.ok(engine.includes('./wet-ground-map.mjs?v=20261128-worldfix2'));
 });
 
@@ -733,7 +733,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
+  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
 });
 
 
@@ -756,7 +756,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
+  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
 });
 
@@ -786,14 +786,14 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
+  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
 });
 
 test('mobile thumb controls move inward and FIRE shifts farther left', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(html, /#stick\{left:clamp\(30px,4vw,44px\)\}/);
   assert.match(html, /#fire\{right:clamp\(76px,11vw,112px\)\}/);
-  assert.match(html, /engine\.js\?v=20261128-capturefix3/);
+  assert.match(html, /engine\.js\?v=20261129-mobile-adaptive1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -863,7 +863,7 @@ test('map visual report creates 30 independent world-grid snapshots without bots
   assert.ok(!selector.includes('mapWalkSamples'));
   assert.ok(!selector.includes('waypoints'));
   assert.ok(engine.includes('mapAreaSnapshots:contactSheet.tiles.length'));
-  assert.ok(html.includes('engine.js?v=20261128-capturefix3'));
+  assert.ok(html.includes('engine.js?v=20261129-mobile-adaptive1'));
   assert.match(engine, /function captureMapAreaContactSheet\(overviewCapture,points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /kind:'30-independent-map-grid-crops-from-top-down-overview'/);
   assert.match(engine, /mapAreaSnapshots:contactSheet\.tiles\.length/);
@@ -1061,4 +1061,18 @@ test('mobile menu uses modern cool-toned buttons and a taller scrollable card', 
  assert.match(html,/#start\{background:linear-gradient\(180deg,#278b91,#17616d\)/);
  assert.match(html,/#card\{max-height:min\(82dvh,760px\)!important/);
  assert.match(html,/#overlay\{align-items:center!important/);
+});
+
+test('mobile performance diagnostics capture the adaptive render profile and actual scene load', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  for (const field of [
+    'renderPixelRatio,hardwareScaling',
+    'renderWidth:engine?.getRenderWidth?.()??null',
+    'renderHeight:engine?.getRenderHeight?.()??null',
+    'activeMeshes:scene?.getActiveMeshes?.().length??null',
+    'totalMeshes:scene?.meshes?.length??null',
+    'targetFrameMs:mobile?25:16.7',
+    'minScale:mobile?.48:.82',
+    'maxScale:mobile?.95:1.35'
+  ]) assert.ok(engine.includes(field), 'Missing performance diagnostic field: '+field);
 });
