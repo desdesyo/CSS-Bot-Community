@@ -173,11 +173,11 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const arms = node('viewmodel-arms-rig');
   let riggedArms = null;
   async function loadRiggedArms() {
-    const loaded = await loadTacticalViewmodelArms(B, scene, root, mobile);
+    const loaded = await loadTacticalViewmodelArms(B, scene, root, mobile, gripAnchors);
     riggedArms = loaded;
     // Switch only after the real skinned asset, skeleton and tactical overlays load successfully.
     arms.setEnabled(false);
-    return { triangleCount: loaded.triangleCount, boneCount: loaded.boneCount };
+    return { triangleCount: loaded.triangleCount, boneCount: loaded.boneCount, ikEnabled: loaded.ikEnabled };
   }
   const armPart=(name,parent,a,b,r,mat)=>capsule(name,parent,a,b,r,mat);
   const leftArm = node('left-arm-pivot', arms);
@@ -312,6 +312,21 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   box('magazine front rib',magPivot,[0,-.10,-.069],[.087,.20,.008],m.metal);
   box('magazine floorplate',magPivot,[0,-.232,0],[.115,.022,.14],m.polymer);
   for(let i=0;i<5;i++)box('magazine rib '+i,magPivot,[0,-.035-i*.033,.067],[.088,.009,.006],m.metal);
+  const gripAnchors = {
+    right: new B.TransformNode('M4 right hand grip anchor', scene),
+    left: new B.TransformNode('M4 left support grip anchor', scene),
+    rightPole: new B.TransformNode('M4 right elbow pole', scene),
+    leftPole: new B.TransformNode('M4 left elbow pole', scene)
+  };
+  gripAnchors.right.parent = rifle;
+  gripAnchors.right.position.set(0, -.18, .205);
+  gripAnchors.left.parent = rifle;
+  gripAnchors.left.position.set(0, .015, -.27);
+  gripAnchors.rightPole.parent = root;
+  gripAnchors.rightPole.position.set(.31, -.04, .36);
+  gripAnchors.leftPole.parent = root;
+  gripAnchors.leftPole.position.set(-.31, -.04, .36);
+  const leftGripHome = gripAnchors.left.position.clone();
   // Selector, pins, sling mounts, fasteners and tactile controls.
   box('fire selector',receiver,[.08,-.04,.08],[.018,.026,.055],m.metal);
   for(const x of [-.077,.077])for(const z of [-.105,.12]){
@@ -476,6 +491,20 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     bolt.position.x=-.02+fireT*.016;
 
     const magOut=smooth(clamp01(progress/.34)),magIn=smooth(clamp01((progress-.56)/.34));
+    if(reloadWeapon==='rifle'&&reloadActive){
+      const reachBlend=smooth(clamp01((progress-.10)/.24));
+      const returnBlend=smooth(clamp01((progress-.72)/.24));
+      const magWeight=reachBlend*(1-returnBlend);
+      const magTargetY=magPivot.position.y+.025;
+      const magTargetZ=magPivot.position.z;
+      gripAnchors.left.position.set(
+        0,
+        leftGripHome.y+(magTargetY-leftGripHome.y)*magWeight,
+        leftGripHome.z+(magTargetZ-leftGripHome.z)*magWeight
+      );
+    }else{
+      gripAnchors.left.position.copyFrom(leftGripHome);
+    }
     if(reloadWeapon==='rifle'){
       magPivot.position.y=-.12-magOut*.19+magIn*.19;
       magPivot.position.z=.005+magOut*.045-magIn*.045;
@@ -557,5 +586,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, loadRiggedArms };
+  return { root, rifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, gripAnchors, loadRiggedArms };
 }
