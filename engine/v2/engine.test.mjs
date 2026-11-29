@@ -789,7 +789,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(html, /id="mapOverviewQuick"/);
   assert.match(html, /id="mapOverviewStatus"/);
   assert.match(html, /ОТПРАВИТЬ 30 СНИМКОВ/);
-  assert.match(html, /top-down overview; no overhead capture is performed or uploaded/);
+  assert.match(engine, /user explicitly excluded the top-down overview; no overhead capture is performed or uploaded/);
   assert.ok(html.includes('#mapOverviewQuick{position:fixed;left:12px;top:172px'));
   assert.ok(html.includes('#mapOverviewStatus{position:fixed;left:12px;top:214px'));
   assert.match(engine, /function setMapOverviewStatus\(/);
@@ -797,7 +797,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /function findMapReportCameraPosition\(/);
   assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /capture:'independent-ground-level-render-target'/);
-  assert.match(engine, /create\(engine,viewCamera,\{width:640,height:360\},'image\/png'\)/);
+  assert.match(engine, /create\(engine,viewCamera,\{width:640,height:360\},'image\/jpeg'\)/);
   assert.match(engine, /expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0/);
   assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
   assert.match(engine, /uploadIssueFile\(record\.path,image\.base64/);
