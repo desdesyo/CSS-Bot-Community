@@ -4,15 +4,11 @@ on:
   push:
     branches:
       - main
+      - feature/solo-engine-v2
     paths:
       - ".github/workflows/deploy-solo-engine-v2-preview.yml"
-  workflow_run:
-    workflows:
-      - "SOLO Engine V2 source checks"
-    types:
-      - completed
-    branches:
-      - feature/solo-engine-v2
+      - "engine/v2/**"
+      - "docs/MASTER_TZ.md"
 
 permissions:
   contents: read
@@ -25,7 +21,6 @@ concurrency:
 
 jobs:
   build-and-deploy:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -34,7 +29,7 @@ jobs:
       - name: Check out the exact V2 source revision
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || 'feature/solo-engine-v2' }}
+          ref: ${{ github.ref }}
 
       - name: Verify V2 entry points and tests
         run: |
