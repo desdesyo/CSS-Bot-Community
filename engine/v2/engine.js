@@ -966,7 +966,7 @@ function initInput() {
     button.addEventListener('click',chooseWeapon);
   }
   $('fullScreen').addEventListener('click',toggleFullscreen);
-  $('logsQuick').addEventListener('click',submitMapOverviewReport);
+  $('logsQuick').addEventListener('click',()=>submitMapOverviewReport('logs'));
   $('issueQuick').addEventListener('click',submitIssueReport);
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
@@ -1692,14 +1692,15 @@ async function verifyMapReportGitHubAccess(token){
   return true;
  }finally{clearTimeout(timer);}
 }
-async function submitMapOverviewReport(){
- const btn=$('mapOverviewQuick'),issueBtn=$('issueQuick');
+async function submitMapOverviewReport(trigger='map'){
+ const btn=trigger==='logs'?$('logsQuick'):$('mapOverviewQuick'),otherBtn=trigger==='logs'?$('mapOverviewQuick'):$('logsQuick'),issueBtn=$('issueQuick');
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
  // A 30-view report starts its own clean recording exactly when camera capture begins.
  // Never mix a manually started standalone log into this acceptance session.
  if(gameLogRecording||gameLogRecords.length||gameLogEvents.length){setMapOverviewStatus('Есть незавершённая отдельная запись. Сначала отправь её в разделе «Логи», чтобы не потерять данные.','warning');return;}
  issueReportBusy=true;
  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
+ if(otherBtn){otherBtn.disabled=true;otherBtn.setAttribute('aria-busy','true');}
  if(issueBtn){issueBtn.disabled=true;issueBtn.title='Отчёт 30 снимков формируется.';}
  let uploaded=[],token=savedGameplayToken(),mapReportOwnsLog=false;
  try{
@@ -1773,19 +1774,20 @@ async function submitMapOverviewReport(){
   const jsonResult={commit:{sha:batchResult.commit}};
   gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,maxRenderMs:0};await clearPersistedGameLog();updateLogStatus();
   const commit=jsonResult.commit?.sha||'ok';
-  if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных уличных кадров, контактный лист и манифест загружены. Вид сверху исключён.';}
+  if(btn){btn.textContent='✓ 30/30 ГОТОВО';btn.title='30 ракурсов и игровой журнал отправлены одним GitHub-коммитом.';}
   setMapOverviewStatus('ГОТОВО: 30/30 снимков + игровой лог одной сессии загружены. Commit '+String(commit).slice(0,10)+'.','success');
   alert('Единый отчёт отправлен в GitHub.\n30/30 снимков с уровня улицы\nИгровые логи и производительность той же сессии\nКонтактный лист и JSON-манифест\n'+jsonPath+'\n'+atlasPath+'\n'+gameplayLogPath+'\nCommit: '+commit);
   await restoreFullscreenLandscapeAfterReport();
  }catch(error){
   if(mapReportOwnsLog&&gameLogRecording){gameLogEvent('recording-stop',{reason:'30-camera-capture-failed',error:String(error?.message||error)});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   console.error('Ground-level map report failed',error);
-  if(btn){btn.textContent='↻ ПОВТОРИТЬ 30 СНИМКОВ';btn.title='Ошибка: '+error.message;}
+  if(btn){btn.textContent=trigger==='logs'?'↻ ПОВТОРИТЬ ЛОГИ + 30':'↻ ПОВТОРИТЬ 30 СНИМКОВ';btn.title='Ошибка: '+error.message;}
   setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а). Манифест полноты не опубликован.':''),'error');
   alert('Отчёт не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.length+' файлов.\nНеполный отчёт не помечен как готовый.':''));
  }finally{
   issueReportBusy=false;
   if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}
+  if(otherBtn){otherBtn.disabled=false;otherBtn.setAttribute('aria-busy','false');}
   if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}
  }
 }
