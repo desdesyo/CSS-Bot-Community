@@ -526,7 +526,8 @@ test('soldier GLB textures use trilinear filtering and anisotropic sampling with
 
 test('first-person carbine loads a pinned CC0 detailed GLB with a procedural fallback', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
- assert.match(weapon,/https:\/\/tevy\.dev\/models\/assault-rifle\/v1\//);
+ assert.match(weapon,/assets\\/wg2-models\\/assault-rifle\\/lod1\\.glb/);
+ assert.doesNotMatch(weapon,/https:\\/\\/tevy\\.dev\\/models\\/assault-rifle\\/v1\\//);
  assert.match(weapon,/lod1\.glb/);
  assert.match(weapon,/SceneLoader\.ImportMeshAsync/);
  assert.match(weapon,/realisticRifleLoaded/);
