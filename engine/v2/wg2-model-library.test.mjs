@@ -34,3 +34,13 @@ test('WG2 asset fetcher pins Poly Haven CC0 assets and verifies download checksu
   assert.ok(script.includes("assault-rifle") && script.includes("lod1.glb"));
   for(const id of ['family_sedan','estate_car','european_beech','aspen','transformer_utility_pole','apartment_block','factory_hall','waste_bin']) assert.ok(script.includes(id),id);
 });
+
+test('WG2 surrounding Detroit city blocks have dimensional window reveals, projecting sills and fire escapes', async () => {
+  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+  assert.match(map,/WG2 distant city recessed window reveal/);
+  assert.match(map,/WG2 distant city projecting stone window sill/);
+  assert.match(map,/WG2 distant city fire escape landing/);
+  assert.match(map,/WG2 distant city fire escape ladder rung/);
+  assert.match(map,/cityWindowDepth:true/);
+  assert.match(map,/cityFireEscapeCount/);
+});
