@@ -29,7 +29,29 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
     onProgress({phase:'model',id,index:completed+1,total:wanted.length,status:'loading'});
     try {
       const rootUrl = new URL('./assets/wg2-models/' + id + '/', import.meta.url).href;
-      const imported = await B.SceneLoader.ImportMeshAsync(null, rootUrl, definition.file, scene);
+      const importPromise = B.SceneLoader.ImportMeshAsync(null, rootUrl, definition.file, scene);
+      let importTimedOut = false;
+      let importTimer = null;
+      // A stalled local asset must never hold the whole game behind the loading screen.
+      // If Babylon finishes after the timeout, dispose the late result instead of leaking it.
+      importPromise.then(lateResult => {
+        if (!importTimedOut) return;
+        for (const node of [...(lateResult.transformNodes || []), ...(lateResult.meshes || [])]) {
+          try { node.dispose(false, true); } catch (disposeError) {}
+        }
+        for (const skeleton of lateResult.skeletons || []) {
+          try { skeleton.dispose(); } catch (disposeError) {}
+        }
+      }).catch(() => {});
+      const imported = await Promise.race([
+        importPromise,
+        new Promise((_, reject) => {
+          importTimer = setTimeout(() => {
+            importTimedOut = true;
+            reject(new Error('WG2 model import timed out after 10000 ms: ' + id));
+          }, 10000);
+        })
+      ]).finally(() => { if (importTimer !== null) clearTimeout(importTimer); });
       const sourceRoot = new B.TransformNode('WG2 imported source ' + id, scene);
       const importedNodes = [...new Set([...(imported.transformNodes || []), ...(imported.meshes || [])])];
       for (const node of importedNodes) if (!node.parent) node.parent = sourceRoot;
