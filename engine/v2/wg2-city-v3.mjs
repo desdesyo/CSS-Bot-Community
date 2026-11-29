@@ -1,3 +1,15 @@
+import { WG2_APPROVED_VIEWS } from './wg2-photo-cameras.mjs?v=wg2-30-approved-views-20261130';
+
+export const WG2_CITY_V3_BUILDINGS = Object.freeze([
+  {name:'Eastern Market brick loft',x:-39,z:-23,w:15,d:13,h:13.2,wall:'brick',front:'east',style:'retail',floors:4},
+  {name:'West market hall',x:-39,z:8,w:15,d:13,h:9.2,wall:'brickDark',front:'east',style:'industrial',floors:3},
+  {name:'East service hall',x:39,z:-10,w:15,d:13,h:15.5,wall:'plaster',front:'west',style:'residential',floors:5},
+  {name:'West residential walkup',x:-25,z:-30,w:9,d:12,h:8.2,wall:'brickDark',front:'east',style:'residential',floors:2},
+  {name:'West workshop annex',x:-25,z:-10,w:9,d:12,h:7.2,wall:'concrete',front:'east',style:'industrial',floors:2},
+  {name:'East corner grocery',x:25,z:-10,w:9,d:12,h:7.8,wall:'plaster',front:'west',style:'retail',floors:2},
+  {name:'East apartment block',x:25,z:34,w:9,d:12,h:11.5,wall:'plaster',front:'west',style:'residential',floors:3}
+].map(item=>Object.freeze(item)));
+
 /**
  * WG 2.2 — new Detroit-inspired city blockout.
  * This builder is isolated behind ?map=city-v3 until 30-view and Redmi acceptance.
@@ -47,20 +59,24 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   // and smaller service lanes that connect the four urban blocks.
   ground('V3 continuous district ground',0,0,112,94,concrete,-.08);
   ground('V3 main avenue',0,0,14,94,asphalt,.015);
-  ground('V3 west connector',-22,0,8,94,asphalt,.018);
-  ground('V3 east connector',22,0,8,94,asphalt,.018);
-  ground('V3 north cross street',0,-22,112,9,asphalt,.021);
-  ground('V3 south cross street',0,22,112,9,asphalt,.021);
-  for(const x of [-30,-14,14,30]){
-    ground('V3 continuous sidewalk '+x,x,0,2.7,94,sidewalk,.045);
-    for(const z of [-46,-30,-14,2,18,34,46])box('V3 granite curb',x,.13,z,2.7,.22,1.0,curb);
+  ground('V3 west connector',-16,0,6,94,asphalt,.018);
+  ground('V3 east connector',16,0,6,94,asphalt,.018);
+  ground('V3 north cross street',0,-20,112,6,asphalt,.021);
+  ground('V3 south cross street',0,22,112,8,asphalt,.021);
+  for(const x of [-9,9]){
+    ground('V3 avenue sidewalk '+x,x,0,2.0,94,sidewalk,.045);
+    for(const z of [-46,-30,-14,2,18,34,46])box('V3 avenue granite curb',x,.13,z,2.0,.22,1.0,curb);
+  }
+  for(const x of [-20,20]){
+    ground('V3 block frontage sidewalk '+x,x,0,1.0,94,sidewalk,.05);
+    for(const z of [-46,-30,-14,2,18,34,46])box('V3 frontage granite curb',x,.13,z,1.0,.22,1.0,curb);
   }
   for(const z of [-28,-12,12,28]){
     for(const x of [-52,52])ground('V3 side pavement',x,z,8,2.4,sidewalk,.05);
   }
   // Raised crosswalks and drainage make the street section legible at player height.
-  for(const z of [-22,22])for(let i=-5;i<=5;i++)box('V3 crosswalk stripe',i*1.05,.045,z, .62,.025,5.8,white);
-  for(const z of [-39,-18,0,18,39])for(const x of [-7.0,7.0]){
+  for(const z of [-20,22])for(let i=-5;i<=5;i++)box('V3 crosswalk stripe',i*1.05,.045,z,.62,.025,4.8,white);
+  for(const z of [-39,-28,-10,0,18,39])for(const x of [-7.0,7.0]){
     box('V3 linear storm drain',x,.035,z,.16,.035,2.8,metal);
     for(let k=0;k<8;k++)box('V3 drain slot',x,.057,z-1.15+k*.33,.17,.012,.055,roof);
   }
@@ -68,7 +84,10 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   // A facade is assembled from a readable plinth, ground-floor frontage,
   // recessed-looking window bays, lintels, sills, cornice and roof equipment.
   const addBuilding=(cfg)=>{
-    const {name,x,z,w,d,h,wallMat=brick,front='south',style='residential',floors=3}=cfg;
+    const {name,x,z,w,d,h,wall= 'brick',front='south',style='residential',floors=3}=cfg;
+    const wallMat=({brick,brickDark,plaster,concrete})[wall]||brick;
+    const overlappingView=WG2_APPROVED_VIEWS.find(view=>Math.abs(view.x-x)<=w/2+1.5&&Math.abs(view.z-z)<=d/2+1.5);
+    if(overlappingView)throw new Error('WG2 city building overlaps approved camera '+overlappingView.id+': '+name);
     const y=h/2;
     box(name+' structural mass',x,y,z,w,h,d,wallMat,{collider:true});
     box(name+' plinth',x,.42,z,w+.12,.84,d+.12,brickDark);
@@ -122,15 +141,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     box(name+' downpipe',x+w/2-.28,h/2,z+d/2+.08,.11,h-.3,.11,metal);
   };
   // Four character districts; each block edge frames a street instead of forming a wall.
-  const buildings=[
-    {name:'Eastern Market brick loft',x:-39,z:-34,w:15,d:13,h:13.2,wallMat:brick,front:'east',style:'retail',floors:4},
-    {name:'Market corner warehouse',x:-39,z:-10,w:15,d:13,h:9.2,wallMat:brickDark,front:'east',style:'industrial',floors:3},
-    {name:'North residential walkup',x:39,z:-34,w:15,d:13,h:15.5,wallMat:plaster,front:'west',style:'residential',floors:5},
-    {name:'North service hall',x:39,z:-10,w:15,d:13,h:8.5,wallMat:concrete,front:'west',style:'industrial',floors:3},
-    {name:'South market hall',x:-39,z:34,w:15,d:13,h:10.5,wallMat:brick,front:'east',style:'retail',floors:3},
-    {name:'South apartment block',x:39,z:34,w:15,d:13,h:14.2,wallMat:plaster,front:'west',style:'residential',floors:4}
-  ];
-  buildings.forEach(addBuilding);
+  WG2_CITY_V3_BUILDINGS.forEach(addBuilding);
   onProgress(46);
   // Civic node and bombsite: open approaches, clear exits, cover placed as street furniture
   // and low service structures rather than opaque perimeter barricades.
