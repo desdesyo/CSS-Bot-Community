@@ -1477,6 +1477,22 @@ test('WG2 fullscreen control is available from the initial loading screen and UI
   assert.doesNotMatch(html, /<div id="menuButtons"><button id="startFullscreen"/);
 });
 
+test('WG2 gold fullscreen control is visible and functional before district construction finishes', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const buttonAt = html.indexOf('id="startFullscreen"');
+  const bootstrapAt = html.indexOf("import('./engine.js?v=");
+  assert.ok(buttonAt > 0 && buttonAt < bootstrapAt, 'fullscreen control must exist before engine import');
+  assert.match(html, /#menuUtility\{position:fixed;top:/);
+  assert.match(html, /#startFullscreen svg\{display:block/);
+  assert.match(html, /stroke="#?currentColor"/);
+  assert.match(html, /button\.addEventListener\('click',async\(\)=>\{try\{/);
+  assert.match(html, /fullscreenchange/);
+  assert.match(html, /#overlay\.is-loading #menuUtility\{display:flex!important/);
+  assert.doesNotMatch(engine, /\$\('startFullscreen'\)\.addEventListener/);
+  assert.match(engine, /\$\('fullScreen'\)\.addEventListener\('click',toggleFullscreen\)/);
+});
+
 test('WG2 loading screen contains real line breaks, not visible backslash-n text', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /\\n/);
