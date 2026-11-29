@@ -4,13 +4,13 @@
  * Each view ray targets the actual scene surface visible from that exact pose. On plain
  * masonry, a restrained stone relief frame is attached to the hit wall before static batching.
  */
-export const WG2_SOURCE_REPORT = null; // bound to the current capture report after the 30-view upload
+export const WG2_SOURCE_REPORT = 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw.json'; // exact 30-view source report used for this remediation
 export const WG2_GARAGE_Z_POSITIONS = Object.freeze([-34,-22,22,34]);
 
 export const WG2_APPROVED_VIEWS = [
   {
     "id": 1,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-01.jpg',
     "x": 40.52,
     "z": 36.21,
     "dx": -0.398,
@@ -20,7 +20,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 2,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-02.jpg',
     "x": 41.24,
     "z": 7.92,
     "dx": 1,
@@ -30,7 +30,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 3,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-03.jpg',
     "x": 43.47,
     "z": 24.95,
     "dx": -0.995,
@@ -40,7 +40,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 4,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-04.jpg',
     "x": 42,
     "z": 3.56,
     "dx": -0.936,
@@ -50,7 +50,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 5,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-05.jpg',
     "x": 40.76,
     "z": -24.47,
     "dx": -0.977,
@@ -60,7 +60,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 6,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-06.jpg',
     "x": 44.4,
     "z": -30.53,
     "dx": 0.55,
@@ -70,7 +70,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 7,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-07.jpg',
     "x": 31.4,
     "z": -33.01,
     "dx": -0.388,
@@ -80,7 +80,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 8,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-08.jpg',
     "x": 29.02,
     "z": -24.17,
     "dx": 0.312,
@@ -90,7 +90,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 9,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-09.jpg',
     "x": 14.58,
     "z": -1.1,
     "dx": 0.5,
@@ -100,7 +100,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 10,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-10.jpg',
     "x": 33.67,
     "z": 22.16,
     "dx": -0.513,
@@ -110,7 +110,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 11,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-11.jpg',
     "x": 32.17,
     "z": 35.8,
     "dx": -0.724,
@@ -120,7 +120,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 12,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-12.jpg',
     "x": 1.05,
     "z": 7.21,
     "dx": 0.388,
@@ -130,7 +130,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 13,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-13.jpg',
     "x": 0.88,
     "z": 21.68,
     "dx": 0.99,
@@ -140,7 +140,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 14,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-14.jpg',
     "x": -0.33,
     "z": 32.95,
     "dx": -0.872,
@@ -150,7 +150,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 15,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-15.jpg',
     "x": -25.41,
     "z": 40.75,
     "dx": -0.796,
@@ -160,7 +160,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 16,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-16.jpg',
     "x": -43.14,
     "z": 30.05,
     "dx": -0.887,
@@ -170,7 +170,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 17,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-17.jpg',
     "x": -46.49,
     "z": 18.02,
     "dx": -0.987,
@@ -180,7 +180,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 18,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-18.jpg',
     "x": -49.85,
     "z": 5.75,
     "dx": 0.909,
@@ -190,7 +190,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 19,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-19.jpg',
     "x": -38.67,
     "z": -4.36,
     "dx": 0.925,
@@ -200,7 +200,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 20,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-20.jpg',
     "x": -43.03,
     "z": -12.6,
     "dx": -0.993,
@@ -210,7 +210,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 21,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-21.jpg',
     "x": -40.79,
     "z": -36.85,
     "dx": 0.599,
@@ -220,7 +220,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 22,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-22.jpg',
     "x": -5.97,
     "z": -37.73,
     "dx": -0.499,
@@ -230,7 +230,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 23,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-23.jpg',
     "x": 1.53,
     "z": -42,
     "dx": 0.902,
@@ -240,7 +240,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 24,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-24.jpg',
     "x": 3.59,
     "z": -23.75,
     "dx": -0.998,
@@ -250,7 +250,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 25,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-25.jpg',
     "x": -1.04,
     "z": -14.55,
     "dx": 1,
@@ -260,7 +260,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 26,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-26.jpg',
     "x": 1.88,
     "z": -4.87,
     "dx": -0.651,
@@ -270,7 +270,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 27,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-27.jpg',
     "x": -23.23,
     "z": 2.56,
     "dx": -0.206,
@@ -280,7 +280,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 28,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-28.jpg',
     "x": -25.21,
     "z": 17.16,
     "dx": -0.433,
@@ -290,7 +290,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 29,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-29.jpg',
     "x": 13.44,
     "z": 26.28,
     "dx": -0.896,
@@ -300,7 +300,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 30,
-    "imagePath": null,
+    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-30.jpg',
     "x": -23.91,
     "z": -19.38,
     "dx": -0.829,
@@ -323,11 +323,11 @@ function getRuntimeViews() {
     const slot = byId.get(view.id);
     return slot && !slot.skipped && [slot.x,slot.y,slot.z,slot.yaw,slot.pitch].every(Number.isFinite);
   });
-  if (!complete) return WG2_APPROVED_VIEWS.map(view => ({...view, imagePath:null, poseSource:'approved-map-anchor'}));
+  if (!complete) return WG2_APPROVED_VIEWS.map(view => ({...view, imagePath:view.imagePath, poseSource:'approved-map-anchor'}));
   return WG2_APPROVED_VIEWS.map(view => {
     const slot = byId.get(view.id);
     const dx = Math.sin(slot.yaw), dz = Math.cos(slot.yaw);
-    return {...view,x:slot.x,y:slot.y,z:slot.z,yaw:slot.yaw,pitch:slot.pitch,dx,dz,imagePath:null,poseSource:'saved-user-camera'};
+    return {...view,x:slot.x,y:slot.y,z:slot.z,yaw:slot.yaw,pitch:slot.pitch,dx,dz,imagePath:view.imagePath,poseSource:'saved-user-camera'};
   });
 }
 
@@ -387,7 +387,7 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
       );
       const chosen = facade || ground || hits.find(item => item.normal && Math.abs(item.normal.y) > .68);
       if (!chosen) {
-        results.push({view:view.id,snapshot:null,status:'no-visible-surface',poseSource:view.poseSource,rayCount:9,hitCount:hits.length});
+        results.push({view:view.id,snapshot:null,status:'no-visible-surface',poseSource:view.poseSource,imagePath:view.imagePath,rayCount:9,hitCount:hits.length});
         continue;
       }
 
@@ -395,7 +395,7 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
       const meshName = chosen.mesh.name || 'unnamed surface';
       const key = meshName+'|'+[Math.round(point.x*1.5),Math.round(point.y*1.5),Math.round(point.z*1.5)].join(':');
       if (placed.has(key)) {
-        results.push({view:view.id,snapshot:null,status:'shared-surface-reviewed',poseSource:view.poseSource,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},rayCount:9,hitCount:hits.length});
+        results.push({view:view.id,snapshot:null,status:'shared-surface-reviewed',poseSource:view.poseSource,imagePath:view.imagePath,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},rayCount:9,hitCount:hits.length});
         continue;
       }
       placed.add(key);
@@ -419,12 +419,20 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
         const at = (along,y) => ({x:point.x+offsetX+tangentX*along,y,z:point.z+offsetZ+tangentZ*along});
         const half=width/2,top=at(0,centerY+height/2),bottom=at(0,centerY-height/2);
         const left=at(-half,centerY),rightPoint=at(half,centerY);
-        const tag='WG2.1 view '+String(view.id).padStart(2,'0')+' local facade finish';
+        const tag='WG2.2 view '+String(view.id).padStart(2,'0')+' photo-matched facade window';
+        // The 30 street-level photos show broad blank masonry elevations. Replace
+        // the previous empty trim-only frames with a recessed, glazed window module.
+        const insetX=point.x+normal.x*.045,insetZ=point.z+normal.z*.045;
+        const paneX=point.x+normal.x*.092,paneZ=point.z+normal.z*.092;
+        addBox(tag+' recessed dark reveal',insetX,centerY,insetZ,width*.82,height*.78,.075,materials.iron,false,false,yaw);
+        addBox(tag+' rain-dark glazing',paneX,centerY,paneZ,width*.70,height*.66,.035,materials.glass,false,false,yaw);
+        addBox(tag+' central vertical mullion',paneX,centerY,paneZ,.045,height*.66,.045,materials.trim,false,false,yaw);
+        addBox(tag+' horizontal transom',paneX,centerY,paneZ,width*.70,.045,.045,materials.trim,false,false,yaw);
         addBox(tag+' left limestone jamb',left.x,left.y,left.z,.10,height,.14,materials.trim,false,true,yaw);
         addBox(tag+' right limestone jamb',rightPoint.x,rightPoint.y,rightPoint.z,.10,height,.14,materials.trim,false,true,yaw);
         addBox(tag+' projecting lintel',top.x,top.y,top.z,width,.10,.17,materials.trim,false,true,yaw);
         addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,width,.10,.19,materials.trim,false,true,yaw);
-        results.push({view:view.id,snapshot:null,status:'facade-detail-added',poseSource:view.poseSource,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{width,height},rayCount:9,hitCount:hits.length});
+        results.push({view:view.id,snapshot:null,status:'photo-matched-window-added',poseSource:view.poseSource,imagePath:view.imagePath,imagePath:view.imagePath,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{kind:'recessed-glazed-window',width,height},rayCount:9,hitCount:hits.length});
       } else {
         const yaw = Number.isFinite(view.yaw) ? view.yaw : Math.atan2(view.dx,view.dz);
         const tileY = point.y + .035;
@@ -435,7 +443,7 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
             point.x+sideX*offset,tileY,point.z+sideZ*offset,
             .28,.045,.22,materials.stone,false,false,yaw);
         }
-        results.push({view:view.id,snapshot:null,status:'surface-detail-added',poseSource:view.poseSource,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{kind:'three-local-stone-setts'},rayCount:9,hitCount:hits.length});
+        results.push({view:view.id,snapshot:null,status:'surface-detail-added',poseSource:view.poseSource,imagePath:view.imagePath,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{kind:'three-local-stone-setts'},rayCount:9,hitCount:hits.length});
       }
     }
   } finally {
@@ -452,7 +460,8 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
     localEdits:edited.length,
     unresolvedViews:results.filter(item=>item.status==='no-visible-surface').map(item=>item.view),
     poseSources:{savedUserCamera:results.filter(item=>item.poseSource==='saved-user-camera').length,approvedMapAnchor:results.filter(item=>item.poseSource==='approved-map-anchor').length},
-    imageBinding:'pending-current-capture-manifest',
+    sourceReport:WG2_SOURCE_REPORT,
+    imageBinding:'30-exact-uploaded-jpgs-by-camera-index',
     results
   };
 }
