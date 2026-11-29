@@ -474,9 +474,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     const part=(n,px,py,pz,w,h,d,m,rx=0,ry=0,rz=0)=>{
       const q=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);q.parent=root;q.position.set(px,py,pz);q.rotation.set(rx,ry,rz);q.material=m;q.isPickable=false;q.receiveShadows=true;return q;
     };
-    const shell=B.MeshBuilder.CreateCapsule(label+' smooth rounded body shell',{height:4.1,radius:.91,tessellation:20,subdivisions:8},scene);
+    const shell=B.MeshBuilder.CreateCapsule(label+' smooth rounded body shell',{height:4.1,radius:.91,tessellation:32,subdivisions:10},scene);
     shell.parent=root;shell.rotation.x=Math.PI/2;shell.scaling.set(1.02,1,.48);shell.position.set(0,.68,0);shell.material=paint;shell.isPickable=false;shell.receiveShadows=true;
-    const cabin=B.MeshBuilder.CreateCapsule(label+' rounded roof cabin',{height:2.25,radius:.68,tessellation:18,subdivisions:6},scene);
+    const cabin=B.MeshBuilder.CreateCapsule(label+' rounded roof cabin',{height:2.25,radius:.68,tessellation:28,subdivisions:8},scene);
     cabin.parent=root;cabin.rotation.x=Math.PI/2;cabin.scaling.set(.98,1,.38);cabin.position.set(0,1.32,.08);cabin.material=paint;cabin.isPickable=false;cabin.receiveShadows=true;
     part(label+' front windscreen',0,1.36,-.92,1.42,.48,.035,glass,-.42);
     part(label+' rear windscreen',0,1.36,1.08,1.4,.45,.035,glass,.42);
@@ -492,11 +492,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
       part(label+' side mirror stem',side*.94,1.55,-.92,.12,.09,.16,iron);
       part(label+' side mirror',side*1.0,1.6,-.94,.17,.12,.24,chrome);
       for(const zz of [-1.34,1.34]){
-        const tire=B.MeshBuilder.CreateTorus(label+' rounded tire',{diameter:.74,thickness:.15,tessellation:24},scene);
+        const tire=B.MeshBuilder.CreateTorus(label+' rounded tire',{diameter:.74,thickness:.15,tessellation:32},scene);
         tire.parent=root;tire.rotation.z=Math.PI/2;tire.position.set(side*.88,.39,zz);tire.material=rubber;tire.isPickable=false;tire.receiveShadows=true;
-        const hub=B.MeshBuilder.CreateCylinder(label+' machined wheel hub',{diameter:.38,height:.12,tessellation:20},scene);
+        const hub=B.MeshBuilder.CreateCylinder(label+' machined wheel hub',{diameter:.38,height:.12,tessellation:28},scene);
         hub.parent=root;hub.rotation.z=Math.PI/2;hub.position.set(side*.99,.39,zz);hub.material=chrome;hub.isPickable=false;
-        const hubCap=B.MeshBuilder.CreateCylinder(label+' dark wheel centre cap',{diameter:.13,height:.13,tessellation:16},scene);
+        const hubCap=B.MeshBuilder.CreateCylinder(label+' dark wheel centre cap',{diameter:.13,height:.13,tessellation:20},scene);
         hubCap.parent=root;hubCap.rotation.z=Math.PI/2;hubCap.position.set(side*1.06,.39,zz);hubCap.material=iron;hubCap.isPickable=false;
       }
       part(label+' headlamp glass',side*.62,.84,-1.98,.34,.17,.045,lampGlow);
@@ -542,8 +542,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
 
   // Slatted park benches with separate timber boards and cast-iron side frames.
   for(const [x,z] of [[-9.1,-19],[9.1,18]]){
-    for(let slat=0;slat<5;slat++)addBox('WG2 individual bench seat slat',x,.53,z-.23+slat*.115,1.88,.085,.085,wood,false);
-    for(let slat=0;slat<3;slat++)addBox('WG2 individual bench back slat',x,.78+slat*.22,z+.27,1.88,.09,.09,wood,false);
+    const roundedTimber=(name,y,zz,radius)=>{const q=B.MeshBuilder.CreateCapsule(name,{height:1.88,radius,tessellation:10,subdivisions:3},scene);q.position.set(x,y,zz);q.rotation.z=Math.PI/2;q.material=wood;q.isPickable=false;q.receiveShadows=true;if(!mobile)staticMeshes.push(q);return q;};
+    for(let slat=0;slat<5;slat++)roundedTimber('WG2 rounded timber bench seat slat',.53,z-.23+slat*.115,.042);
+    for(let slat=0;slat<3;slat++)roundedTimber('WG2 rounded timber bench back slat',.78+slat*.22,z+.27,.045);
     for(const dx of [-.69,.69]){
       cylinder('WG2 cast bench leg',x+dx,.29,z,.12,.52,iron,10);
       addBox('WG2 curved bench side bracket',x+dx,.62,z+.18,.09,.62,.09,bronze,false);
