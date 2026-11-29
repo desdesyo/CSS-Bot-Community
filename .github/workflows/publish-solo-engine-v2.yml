@@ -1,5 +1,6 @@
 name: Publish SOLO Engine V2
 # Build a self-contained Pages tree from the exact main commit. No expired artifact fallback.
+# Re-publish the user-selected 2026-11-29 09:33 runtime baseline.
 
 on:
   push:
