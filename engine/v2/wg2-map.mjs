@@ -187,7 +187,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   skyTex.update(false);skyTex.coordinatesMode=B.Texture.SPHERICAL_MODE;skyTex.wrapU=skyTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   const skyMat=new B.StandardMaterial('WG2 continuous orange sunset sky material',scene);
   skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveTexture=skyTex;skyMat.diffuseColor=new C(0,0,0);skyMat.specularColor=new C(0,0,0);
-  const skyDome=B.MeshBuilder.CreateSphere('WG2 dusk sky dome',{diameter:180,segments:mobile?20:32},scene);
+  const skyDome=B.MeshBuilder.CreateSphere('WG2 dusk sky dome',{diameter:260,segments:mobile?20:32},scene);
   skyDome.material=skyMat;skyDome.infiniteDistance=true;skyDome.isPickable=false;skyDome.checkCollisions=false;skyDome.applyFog=false;skyDome.renderingGroupId=0;
   skyDome.computeWorldMatrix(true);skyDome.freezeWorldMatrix();
   // The skyline is a continuous image in the spherical panorama, not detached block meshes.
