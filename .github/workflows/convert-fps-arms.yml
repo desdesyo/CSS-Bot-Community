@@ -125,6 +125,7 @@ jobs:
           cp fps-arms-source.glb engine/v2/assets/fps-arms-rigged.glb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin feature/rigged-fps-arms-20261130
           git add engine/v2/assets/fps-arms-rigged.glb
           git commit -m "Add converted rigged FPS arms GLB"
           git push
