@@ -15,6 +15,13 @@ on:
       - "engine/v2/**"
       - "tools/fetch-wg2-models.py"
       - ".github/workflows/solo-engine-v2-checks.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "engine/v2/**"
+      - "tools/fetch-wg2-models.py"
+      - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
 
 permissions:
