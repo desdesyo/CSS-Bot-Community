@@ -4,6 +4,8 @@
  * Each view ray targets the actual scene surface visible from that exact pose. On plain
  * masonry, a restrained stone relief frame is attached to the hit wall before static batching.
  */
+export const WG2_GARAGE_Z_POSITIONS = Object.freeze([-34,-22,22,34]);
+
 export const WG2_APPROVED_VIEWS = [
   {
     "id": 1,
