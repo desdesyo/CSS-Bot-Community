@@ -22,6 +22,13 @@
 #menuButtons{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #menuButtons button{flex:1;min-width:125px}
 #logsStatus{padding:10px;border-radius:7px;background:#101d20;color:#c8d8d1;font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.approved-view-tools{margin:10px 0;padding:10px;border:1px solid #526b6e;border-radius:8px;background:#0b1719}
+.approved-view-tools>label{display:block;margin-bottom:7px;color:#d8c39e;font:700 10px ui-monospace,monospace;letter-spacing:.4px}
+.approved-view-tools>div{display:flex;gap:7px}
+.approved-view-tools select{flex:1;min-width:0;padding:8px;border:1px solid #637c80;border-radius:6px;background:#142428;color:#e8f1ed}
+.approved-view-tools button{min-height:36px;padding:7px 12px}
+#approvedViewStatus{margin:7px 0 0;color:#9eb4b4;font:10px/1.4 ui-monospace,monospace}
+
 #logActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #logActions button{flex:1;min-width:125px}
 #loadState{font-size:12px;margin:8px 0}
@@ -196,6 +203,11 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 </section>
 <section id="pane-logs" class="menuPane">
 <div id="logsStatus">Сборщик готов. Запись ещё не начата.</div>
+<div class="approved-view-tools">
+  <label for="approvedViewSelect">ПРОВЕРОЧНЫЕ КАМЕРЫ · 30 ЗАКРЕПЛЁННЫХ РАКУРСОВ</label>
+  <div><select id="approvedViewSelect" aria-label="Выбрать одну из 30 утверждённых камер"><option value="1">Камера 01</option><option value="2">Камера 02</option><option value="3">Камера 03</option><option value="4">Камера 04</option><option value="5">Камера 05</option><option value="6">Камера 06</option><option value="7">Камера 07</option><option value="8">Камера 08</option><option value="9">Камера 09</option><option value="10">Камера 10</option><option value="11">Камера 11</option><option value="12">Камера 12</option><option value="13">Камера 13</option><option value="14">Камера 14</option><option value="15">Камера 15</option><option value="16">Камера 16</option><option value="17">Камера 17</option><option value="18">Камера 18</option><option value="19">Камера 19</option><option value="20">Камера 20</option><option value="21">Камера 21</option><option value="22">Камера 22</option><option value="23">Камера 23</option><option value="24">Камера 24</option><option value="25">Камера 25</option><option value="26">Камера 26</option><option value="27">Камера 27</option><option value="28">Камера 28</option><option value="29">Камера 29</option><option value="30">Камера 30</option></select><button id="approvedViewGo" type="button">ПЕРЕЙТИ</button></div>
+  <p id="approvedViewStatus" aria-live="polite">Позиции и направления зафиксированы. Маркеры на мини-карте не используются.</p>
+</div>
 <p class="menuHint">Собираются FPS и frame time, лаги, положение игрока и ботов, стрельба, переключение оружия, сенсорный ввод, ошибки JS/WebGL и контекст сцены.</p>
 <div id="logActions"><button id="logsStart" type="button">НАЧАТЬ ЗАПИСЬ</button><button id="logsDownload" type="button">СКАЧАТЬ JSON</button><button id="logsUpload" type="button">ОТПРАВИТЬ В GITHUB</button></div>
 <p class="menuHint">Экспорт JSON работает без GitHub-токена. Для прямой отправки в репозиторий потребуется сохранённый Fine-grained token с Contents: Read and write.</p>
