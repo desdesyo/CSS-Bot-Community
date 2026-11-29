@@ -510,7 +510,7 @@ test('night scene treats the external glTF loader as optional and announces the 
 
 test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const renderPixelRatio=mobile\?1:Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
+  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.25\):Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
   assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:!mobile/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
@@ -1433,7 +1433,7 @@ test('WG2 mobile profile avoids planar reflection and batches static tubes', asy
   assert.match(map, /staticMeshes\.push\(q\);return q;/);
   assert.match(map, /mobile\?36:360/);
   assert.match(engine, /antialias:!mobile/);
-  assert.match(engine, /const renderPixelRatio=mobile\?1/);
+  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.25\)/);
   assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
 });
 
