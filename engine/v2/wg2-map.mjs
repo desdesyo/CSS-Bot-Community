@@ -338,7 +338,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   // Full CC0 city assets replace the distant cuboid skyline silhouettes at four hero positions.
   for(const side of [-1,1]){
     if(importedModels.place('apartment_block',{name:'WG2 imported six-storey Detroit apartment block '+side,x:side*63.5,y:0,z:0,rotationY:side*Math.PI/2,targetHeight:16.5}))importedCityBuildingCount++;
-    if(importedModels.place('factory_hall',{name:'WG2 imported industrial factory hall '+side,x:0,y:0,z:side*79,rotationY:0,targetHeight:10.5}))importedCityBuildingCount++;
+    if(importedModels.place('factory_hall',{name:'WG2 imported industrial factory hall '+side,x:0,y:0,z:side*61.5,rotationY:0,targetHeight:7.0}))importedCityBuildingCount++;
   }
 
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
