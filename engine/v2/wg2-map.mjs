@@ -5,7 +5,7 @@
  */
 import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-city-models-20261129';
 
-export async function buildWG2Map(B, scene, mobile, shadowGen) {
+export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
   const C = B.Color3;
   const colliders = [];
@@ -59,7 +59,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const vegetationLight = makeMat('WG2 rain-lit leaf tips','#405447',.88);
   const vegetationDeep = makeMat('WG2 deep canopy shadow','#172b2a',.96);
   const bark = makeMat('WG2 rain-dark tree bark','#292b2b',.94);
-  const importedModels = await loadWG2ModelLibrary(B,scene,mobile,shadowGen);
+  onProgress({phase:'manifest'});\n  const importedModels = await loadWG2ModelLibrary(B,scene,mobile,shadowGen,onProgress);\n  onProgress({phase:'geometry'});
   let importedTreeCount=0, importedLampCount=0, importedBenchCount=0, importedFacadeCount=0, importedCarCount=0, importedDoorCount=0, importedPoleCount=0, importedWasteBinCount=0, importedCityBuildingCount=0;
 
   // Pixel-authored material maps: controlled deterministic grain, mortar and runoff.
@@ -932,7 +932,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     asphalt.reflectionTexture=mirror;cobble.reflectionTexture=mirror;puddleMat.reflectionTexture=mirror;
     asphalt.microSurface=mobile?.58:.72;cobble.microSurface=.64;puddleMat.microSurface=.94;
   }
-  scene.metadata=scene.metadata||{};
+  onProgress({phase:'complete'});\n  scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
   scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
