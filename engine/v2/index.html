@@ -99,6 +99,12 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 #overlay.is-loading #loadProgressFill{width:36%;animation:soloProgress 1.7s ease-in-out infinite}
 @keyframes soloProgress{0%{transform:translateX(-115%)}100%{transform:translateX(290%)}}
 #loadProgressFill{transform-origin:left center}
+
+#mapPointsToggle{position:fixed;left:12px;top:260px;z-index:22;padding:9px 12px;background:#0c2119ed;border:1px solid #56d88b;color:#b9ffd0;pointer-events:auto;touch-action:manipulation;font-size:11px}
+#mapPointsPanel{position:fixed;left:12px;top:302px;z-index:23;width:min(260px,68vw);padding:10px;gap:6px;border:1px solid #56d88b;border-radius:8px;background:#071710f2;color:#dfffea;box-shadow:0 5px 22px #000b;font:11px/1.35 ui-monospace,monospace;pointer-events:auto}
+#mapPointsPanel[hidden]{display:none!important}#mapPointsPanel strong,#mapPointsStatus{grid-column:1/-1}#mapPointsPanel select,#mapPointsPanel button{min-width:0;padding:8px 6px;border:1px solid #478b65;border-radius:5px;background:#173526;color:#eafff0;font:700 10px system-ui;touch-action:manipulation}#mapPointsPanel{display:grid;grid-template-columns:1fr 1fr}#mapPointsPanel label{align-self:center}#mapPointsPanel select{width:100%}#mapPointsStatus{color:#b8eac9;min-height:30px;overflow-wrap:anywhere}
+@media(pointer:coarse){#mapPointsToggle{top:260px;left:8px;padding:8px;font-size:10px}#mapPointsPanel{top:300px;left:8px;width:min(230px,65vw);max-height:36vh;overflow:auto;padding:8px}}
+@media(min-width:700px){#mapPointsToggle{top:220px}#mapPointsPanel{top:262px}}
 </style>
 <style id="mobile-controls-touchfix2-reportfix2">@media (pointer:coarse){#stick{left:clamp(30px,4vw,44px)}#fire{right:clamp(76px,11vw,112px)}}</style>
 
@@ -173,6 +179,15 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
 <div id="hud"><div id="top"><div id="brand">SOLO: WET GROUND</div><div id="stats"><span id="round">ROUND 01</span><span id="timer">03:00</span><span id="kills">KILLS 0</span><span id="team">TEAM CT</span><span id="safeStatus" style="display:none">SAFE 10</span><span id="health">HP 100</span><span id="ammo">30 / 90</span><span id="fps">-- FPS</span></div></div><div id="cross"></div><canvas id="minimap" width="160" height="160" aria-label="Мини-карта"></canvas><div id="weaponName">M4 CARBINE</div><div id="weaponBar"><button type="button" data-weapon="rifle" class="selected">1 · M4</button><button type="button" data-weapon="pistol">2 · PISTOL</button><button type="button" data-weapon="knife">3 · KNIFE</button></div><div id="bottom">WASD — движение · Shift — бег · мышь — обзор · ЛКМ — огонь · R — перезарядка · F — полный экран · ESC — курсор</div><div id="quality">INITIALIZING RENDERER…</div></div>
+<button id="mapPointsToggle" type="button" aria-pressed="false">● ТОЧКИ 30</button>
+<section id="mapPointsPanel" hidden aria-label="Ручная расстановка 30 точек">
+ <strong>РАССТАНОВКА 30 ТОЧЕК</strong>
+ <div id="mapPointsStatus">Выбери номер и нажми на нужное место карты. Можно также нажать на мини-карту.</div>
+ <label for="mapPointSelect">Точка</label><select id="mapPointSelect"></select>
+ <button id="mapPointPrev" type="button">◀</button><button id="mapPointNext" type="button">СЛЕДУЮЩАЯ ▶</button>
+ <button id="mapPointReset" type="button">СЕТКА 5×6</button><button id="mapPointSave" class="primary" type="button">СОХРАНИТЬ</button>
+ <button id="mapPointClose" type="button">ЗАКРЫТЬ</button>
+</section>
 <button id="mapOverviewQuick" type="button" title="Сделать снимок всей карты сверху и отправить визуальный отчёт">▦ ОБЗОР КАРТЫ</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к сбору общего вида и 30 независимых зон карты</div><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WET GROUND</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
