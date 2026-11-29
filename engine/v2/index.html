@@ -168,6 +168,17 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 @media(max-width:520px){#modeChoices{grid-template-columns:1fr;gap:8px;margin:9px 0 11px}#modeChoices .modeChoice{min-height:62px;padding:10px 12px}#menuButtons{grid-template-columns:1fr 1fr;gap:8px}#menuButtons button{padding:10px 8px;font-size:10px;letter-spacing:.25px}}
 @media(min-width:521px) and (max-height:620px){#modeChoices .modeChoice{min-height:62px;padding:9px 12px}#modeChoices{margin:8px 0}}
 </style>
+<style>
+#cameraToolbarToggle{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:8px 14px!important;overflow:hidden;background:linear-gradient(110deg,#a84b17,#e87522 58%,#ff9a36)!important;border:1px solid #ffc078!important;color:#fff!important;border-radius:8px!important;font-size:12px!important;box-shadow:0 3px 14px #e8752244}
+#cameraToolbarToggle .camera-launch-arrow{font-size:19px;line-height:1;transform:rotate(0deg);color:#fff4d7}
+#cameraToolbarToggle[aria-expanded=true] .camera-launch-arrow{transform:rotate(90deg)}
+.camera-toolbar-controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;align-items:center}
+.camera-toolbar-controls[hidden]{display:none!important}
+.camera-toolbar-controls button{min-height:46px!important;font-size:20px!important;border-radius:8px!important}
+.camera-toolbar-controls .camera-step{background:linear-gradient(180deg,#263f46,#172d33)!important;border-color:#789b91!important;color:#e8f5ee!important}
+.camera-toolbar-controls .camera-number{background:linear-gradient(180deg,#236f55,#124a38)!important;border:2px solid #9af0bb!important;color:#fff!important;font-size:19px!important;letter-spacing:1px}
+@media(pointer:coarse){#cameraToolbarToggle{min-height:48px;font-size:13px!important}.camera-toolbar-controls button{min-height:54px!important}}
+</style>
 </head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
@@ -222,12 +233,17 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <div id="mapEditorStatus" role="status" aria-live="polite">Выбери объект и нажми «Поставить», затем коснись места на карте.</div>
 <hr style="grid-column:1/-1;width:100%;border:0;border-top:1px solid #55736a;margin:5px 0">
 <strong>РУЧНАЯ РАССТАНОВКА 30 КАМЕР</strong>
-<select id="cameraPlacementSelect" aria-label="Номер камеры"></select>
-<button id="cameraPlaceHere" class="primary" type="button">ЗАПОМНИТЬ МОЮ ТОЧКУ И РАКУРС</button>
-<button id="cameraGoTo" type="button">ПЕРЕЙТИ К ВЫБРАННОЙ</button>
-<button id="cameraSkip" type="button">ПРОПУСТИТЬ / УДАЛИТЬ</button>
-<button id="cameraExport" type="button">ЭКСПОРТ 30 КАМЕР</button>
-<div id="cameraPlacementStatus" role="status" aria-live="polite">Зелёные круги — только ориентиры. Можно ставить камеру где угодно или пропустить её.</div>
+<button id="cameraToolbarToggle" class="camera-toolbar-launch" type="button" aria-expanded="false" aria-controls="cameraToolbarControls"><span class="camera-launch-arrow" aria-hidden="true">➤</span><span aria-hidden="true">📷</span><span>КАМЕРЫ</span></button>
+<div id="cameraToolbarControls" class="camera-toolbar-controls" hidden>
+<button id="cameraStepLeft" class="camera-step" type="button" aria-label="Предыдущая камера">←</button>
+<button id="cameraPlaceHere" class="camera-number" type="button" aria-label="Сохранить или заменить положение выбранной камеры">01</button>
+<button id="cameraStepRight" class="camera-step" type="button" aria-label="Следующая камера">→</button>
+</div>
+<select id="cameraPlacementSelect" aria-label="Номер камеры" hidden></select>
+<button id="cameraGoTo" type="button" hidden>ПЕРЕЙТИ К ВЫБРАННОЙ</button>
+<button id="cameraSkip" type="button" hidden>ПРОПУСТИТЬ / УДАЛИТЬ</button>
+<button id="cameraExport" type="button" hidden>ЭКСПОРТ 30 КАМЕР</button>
+<div id="cameraPlacementStatus" role="status" aria-live="polite">Зелёные круги — только ориентиры. Нажми оранжевую кнопку камеры, чтобы открыть управление. Центральная кнопка сохраняет или заменяет текущую точку и направление.</div>
 </div>
 
 <script>
@@ -265,7 +281,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-manual-camera-layout-20261129-r3');
+ await import('./engine.js?v=wg2-manual-camera-layout-20261129-r4');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
