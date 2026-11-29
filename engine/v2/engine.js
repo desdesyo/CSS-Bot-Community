@@ -1017,10 +1017,12 @@ function drawMinimap(){
   ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
   // Advisory circles are suggestions only; actual camera points are independent.
-  const zonePoints=buildMapSnapshotGrid({minX:-51,maxX:51,minZ:-40,maxZ:40});
-  for(const point of zonePoints){
-    ctx.beginPath();ctx.strokeStyle='#78e889aa';ctx.lineWidth=1.2;
-    ctx.arc(px(point.x),py(point.z),4.2,0,Math.PI*2);ctx.stroke();
+  if(MAP_EDIT_MODE){
+    const zonePoints=buildMapSnapshotGrid({minX:-51,maxX:51,minZ:-40,maxZ:40});
+    for(const point of zonePoints){
+      ctx.beginPath();ctx.strokeStyle='#78e889aa';ctx.lineWidth=1.2;
+      ctx.arc(px(point.x),py(point.z),4.2,0,Math.PI*2);ctx.stroke();
+    }
   }
   for(let index=0;index<manualCameraSlots.length;index++){
     const slot=manualCameraSlots[index];if(!slot||slot.skipped)continue;
@@ -1923,7 +1925,7 @@ async function boot() {
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=BOT_SYSTEM_ENABLED?buildNavigationGrid(collisionBoxes,.38,1.5):null;
-    initMapEditor();
+    initMapEditor();if(!MAP_EDIT_MODE)restoreManualCameraSlots();
     playerSpawn=findSafePlayerSpawn([getPlayerSpawn(state.playerTeam)],collisionBoxes,.36,1.72,0)||getPlayerSpawn(state.playerTeam);
     camera.position.set(playerSpawn.x,1.72,playerSpawn.z);
     if(BOT_SYSTEM_ENABLED){
