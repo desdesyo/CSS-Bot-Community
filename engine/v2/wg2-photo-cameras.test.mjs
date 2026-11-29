@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WG2_APPROVED_VIEWS, getWG2ApprovedView, applyWG2ApprovedView } from './wg2-photo-cameras.mjs';
+import { WG2_APPROVED_VIEWS, WG2_APPROVED_PHOTO_REPORT, getWG2ApprovedView, applyWG2ApprovedView } from './wg2-photo-cameras.mjs';
 
 test('all 30 player-approved camera poses are present, ordered and finite',()=>{
   assert.equal(WG2_APPROVED_VIEWS.length,30);
+  assert.match(WG2_APPROVED_PHOTO_REPORT,/logs\/30\/.*\.json$/);
   WG2_APPROVED_VIEWS.forEach((view,index)=>{
     assert.equal(view.id,index+1);
     for(const key of ['x','y','z','dx','dz','yaw','pitch'])assert.ok(Number.isFinite(view[key]),'view '+view.id+' '+key);
     assert.ok(Math.abs(Math.hypot(view.dx,view.dz)-1)<.003,'view '+view.id+' direction normalized');
+    assert.equal(view.imagePath,'logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-'+String(view.id).padStart(2,'0')+'.jpg');
   });
 });
 test('camera lookup rejects unknown ids and preserves immutable references',()=>{

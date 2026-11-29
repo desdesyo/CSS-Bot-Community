@@ -4,6 +4,7 @@
  * This manifest is for camera navigation and visual QA only: it creates no meshes,
  * performs no raycasts, and never draws markers on the minimap.
  */
+export const WG2_APPROVED_PHOTO_REPORT = 'logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q.json';
 export const WG2_APPROVED_VIEWS = Object.freeze([
   [1,40.52,36.21,-0.398,0.918,-0.4088,-0.1292],
   [2,41.24,7.92,1,0.027,-4.7389,-0.306],
@@ -35,7 +36,7 @@ export const WG2_APPROVED_VIEWS = Object.freeze([
   [28,-25.21,17.16,-0.433,0.901,-13.0143,-0.0179],
   [29,13.44,26.28,-0.896,-0.444,-14.5975,-0.0266],
   [30,-23.91,-19.38,-0.829,-0.559,-14.7305,-0.1585]
-].map(([id,x,z,dx,dz,yaw,pitch])=>Object.freeze({id,x,y:1.72,z,dx,dz,yaw,pitch})));
+].map(([id,x,z,dx,dz,yaw,pitch])=>Object.freeze({id,x,y:1.72,z,dx,dz,yaw,pitch,imagePath:'logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-'+String(id).padStart(2,'0')+'.jpg'})));
 
 export function getWG2ApprovedView(id) {
   return WG2_APPROVED_VIEWS.find(view=>view.id===Number(id)) || null;
