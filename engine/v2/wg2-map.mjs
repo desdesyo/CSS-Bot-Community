@@ -192,6 +192,79 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   skyDome.computeWorldMatrix(true);skyDome.freezeWorldMatrix();
   // The skyline is a continuous image in the spherical panorama, not detached block meshes.
 
+  // Three-dimensional city continuation beyond the playable quarter.
+  // The distant blocks are real scene geometry (not a painted skyline): varied
+  // roof heights, parapets, rooftop plant, and inward-facing occupied windows.
+  // They sit outside the collision boundary and are merged with the normal
+  // static-material batches below, so they cannot obstruct routes or editor picks.
+  const cityFar=makeMat('WG2 distant city blue slate masonry','#344554',.94);
+  const cityMid=makeMat('WG2 distant city rain-dark brick','#3d4852',.91);
+  const cityRoof=makeMat('WG2 distant city rooftop tar','#202d39',.88);
+  const cityWindowWarm=makeMat('WG2 distant occupied amber windows','#d69b69',.38,.04);
+  cityWindowWarm.emissiveColor=new C(.28,.105,.035);
+  const cityWindowCool=makeMat('WG2 distant occupied cool windows','#8299a8',.42,.02);
+  cityWindowCool.emissiveColor=new C(.055,.095,.13);
+  const cityBlocks=[];
+  let citySeed=290117;
+  const cityRand=()=>((citySeed=(citySeed*1664525+1013904223)>>>0)/4294967296);
+  const citySides=[
+    {axis:'x',sign:-1,positions:[-43,-29,-14,1,17,32,46]},
+    {axis:'x',sign:1,positions:[-46,-31,-16,0,15,30,44]},
+    {axis:'z',sign:-1,positions:[-45,-30,-15,0,15,30,45]},
+    {axis:'z',sign:1,positions:[-44,-29,-14,1,16,31,46]}
+  ];
+  for(const side of citySides)for(let i=0;i<side.positions.length;i++){
+    const width=8.5+cityRand()*5.5,depth=7.5+cityRand()*4.5;
+    const height=15+cityRand()*20;
+    const along=side.positions[i]+(cityRand()-.5)*3;
+    const distance=69+cityRand()*8;
+    const x=side.axis==='x'?side.sign*distance:along;
+    const z=side.axis==='z'?side.sign*distance:along;
+    const frontX=side.axis==='x'?x-side.sign*(width/2+.045):x;
+    const frontZ=side.axis==='z'?z-side.sign*(depth/2+.045):z;
+    const wallMat=cityRand()>.48?cityFar:cityMid;
+    addBox('WG2 3D surrounding city district building',x,height/2,z,width,height,depth,wallMat,false,false);
+    addBox('WG2 distant city roof parapet',x,height+.32,z,width+.35,.64,depth+.35,cityRoof,false,false);
+    addBox('WG2 distant city rooftop access core',x+(cityRand()-.5)*width*.32,height+.95,z+(cityRand()-.5)*depth*.28,width*.24,1.25,depth*.24,cityMid,false,false);
+    // Three to eight occupied window rows, scaled to each tower height.
+    const rows=Math.max(3,Math.floor(height/3.4));
+    const cols=Math.max(2,Math.floor(width/2.7));
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      if(cityRand()<.29)continue;
+      const wx=(col-(cols-1)/2)*(width/(cols+.35));
+      const wy=1.9+row*(height-3.4)/Math.max(1,rows-1);
+      const ww=Math.min(.72,width/(cols+1)*.46),wh=.9+cityRand()*.22;
+      const lit=cityRand()>.52,winMat=lit?cityWindowWarm:cityWindowCool;
+      if(side.axis==='x'){
+        addBox('WG2 distant city lit window',frontX,wy,z+wx,.055,wh,ww,winMat,false,false);
+      }else{
+        addBox('WG2 distant city lit window',x+wx,wy,frontZ,ww,wh,.055,winMat,false,false);
+      }
+    }
+    // A few water tanks, flues and antenna masts break the repetitive roofline.
+    if(cityRand()>.48){
+      const rx=x+(cityRand()-.5)*width*.34,rz=z+(cityRand()-.5)*depth*.34;
+      cylinder('WG2 distant rooftop water tank',rx,height+1.25,rz,1.05,1.8,cityRoof,10);
+      addBox('WG2 distant rooftop vent stack',rx+.9,height+1.0,rz-.65,.42,1.65,.42,cityRoof,false,false);
+    }
+    cityBlocks.push({x,z,height});
+  }
+  // A second, lower industrial belt fills gaps between the residential blocks.
+  for(let i=0;i<12;i++){
+    const angle=(i/12)*Math.PI*2+.13;
+    const radius=62+cityRand()*5;
+    const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+    const width=10+cityRand()*7,depth=8+cityRand()*5,height=8+cityRand()*7;
+    addBox('WG2 distant industrial warehouse',x,height/2,z,width,height,depth,cityMid,false,false);
+    addBox('WG2 industrial sawtooth roof mass',x,height+.38,z,width+.4,.76,depth+.4,cityRoof,false,false);
+    for(let stack=0;stack<2;stack++){
+      const sx=x+(stack?1:-1)*width*.28,sz=z+(cityRand()-.5)*depth*.35;
+      cylinder('WG2 distant industrial exhaust flue',sx,height+2.2,sz,.72,3.8,cityRoof,10);
+    }
+    cityBlocks.push({x,z,height});
+  }
+  const cityBackdropBuildingCount=cityBlocks.length;
+
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
   addGround('WG2 continuous rain-dark foundation',0,0,112,94,concrete,-.12);
   addGround('WG2 main wet asphalt avenue',0,0,15.2,88,asphalt,.018);
@@ -697,7 +770,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
