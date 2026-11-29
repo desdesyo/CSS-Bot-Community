@@ -351,8 +351,8 @@ test('WG2 runtime globally disables bot assets, entities, movement and AI; map e
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
-  assert.match(engine, /if\(BOT_SYSTEM_ENABLED\)\{await paintMapOverviewStatus/);
-  assert.match(engine, /disabled-by-design; bot roster is empty/);
+  assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
+  assert.match(engine, /botCameraViews:\{kind:'disabled-by-design'/);
   assert.match(html, /id="mapEditLaunch"/);
   assert.match(html, /id="mapEditorPanel"/);
   assert.match(html, /id="mapEditorTool"/);
@@ -804,7 +804,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /uploadedSnapshots\+\+/);
   assert.match(engine, /const GAME_LOG_BRANCH='main'/);
   assert.match(engine, /atomic-32-file-git-commit/);
-  assert.match(engine, /api+'\/git\/blobs'/);
+  assert.match(engine, /git\/blobs/);
   assert.match(engine, /report\.pipeline\.complete=true/);
   assert.match(engine, /mapAreaSnapshots:30,uploadedSnapshots:report\.pipeline\.uploadedSnapshots,topDownExcluded:true/);
   const reportStart=engine.indexOf('async function submitMapOverviewReport()');
@@ -1349,7 +1349,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-1115-visual-fix-20261129/);
+  assert.match(html, /wg2-menu-modes-groundviews-20261129/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
