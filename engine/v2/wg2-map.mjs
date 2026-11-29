@@ -181,6 +181,41 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   };
   drawCityLayer(432,9182,'#34404d',.42,36,92);
   drawCityLayer(476,3107,'#1b2937',.84,54,174);
+
+  // Detroit identity layer: riverfront landmarks replace the anonymous skyline.
+  const drawDetroitLandmarks=()=>{
+    sky.save();const base=474;
+    // Renaissance Center-inspired cylindrical glass cluster.
+    for(const [cx,h,w] of [[450,68,17],[475,86,19],[500,104,22],[525,91,19],[550,72,17]]){
+      const top=base-h;sky.fillStyle='#263746';sky.beginPath();
+      sky.moveTo(cx-w/2,base);sky.lineTo(cx-w/2,top+7);
+      sky.quadraticCurveTo(cx-w/2,top,cx,top);sky.quadraticCurveTo(cx+w/2,top,cx+w/2,top+7);
+      sky.lineTo(cx+w/2,base);sky.closePath();sky.fill();
+      sky.strokeStyle='rgba(173,195,207,.22)';sky.lineWidth=1.3;
+      for(let y=top+12;y<base-4;y+=8){sky.beginPath();sky.moveTo(cx-w/2+2,y);sky.lineTo(cx+w/2-2,y);sky.stroke();}
+    }
+    // Penobscot-inspired Art Deco setbacks and mast.
+    sky.fillStyle='#1c2a38';sky.beginPath();
+    sky.moveTo(655,base);sky.lineTo(655,base-49);sky.lineTo(664,base-49);sky.lineTo(664,base-61);
+    sky.lineTo(673,base-61);sky.lineTo(673,base-76);sky.lineTo(684,base-76);sky.lineTo(684,base-91);
+    sky.lineTo(695,base-91);sky.lineTo(695,base-76);sky.lineTo(706,base-76);sky.lineTo(706,base-61);
+    sky.lineTo(715,base-61);sky.lineTo(715,base-49);sky.lineTo(724,base-49);sky.lineTo(724,base);sky.closePath();sky.fill();
+    sky.fillStyle='#c58a61';sky.fillRect(688,base-99,3,9);
+    // Guardian-inspired stepped crown with copper accent.
+    sky.fillStyle='#253342';sky.beginPath();
+    sky.moveTo(268,base);sky.lineTo(268,base-40);sky.lineTo(278,base-40);sky.lineTo(278,base-55);
+    sky.lineTo(289,base-55);sky.lineTo(289,base-69);sky.lineTo(300,base-69);sky.lineTo(300,base-81);
+    sky.lineTo(311,base-81);sky.lineTo(311,base-69);sky.lineTo(322,base-69);sky.lineTo(322,base-55);
+    sky.lineTo(333,base-55);sky.lineTo(333,base-40);sky.lineTo(343,base-40);sky.lineTo(343,base);sky.closePath();sky.fill();
+    sky.fillStyle='#b87555';sky.beginPath();sky.moveTo(289,base-69);sky.lineTo(300,base-81);sky.lineTo(311,base-69);sky.closePath();sky.fill();
+    // Low industrial riverfront warehouses anchor the skyline.
+    sky.fillStyle='#202d39';
+    for(const [x,w,h] of [[70,58,26],[142,72,34],[760,66,29],[842,78,38],[932,54,24]]){
+      sky.fillRect(x,base-h,w,h);sky.fillRect(x+8,base-h-5,Math.max(12,w-16),5);
+    }
+    sky.restore();
+  };
+  drawDetroitLandmarks();
   const cityHaze=sky.createLinearGradient(0,330,0,490);
   cityHaze.addColorStop(0,'rgba(255,151,103,0)');cityHaze.addColorStop(.52,'rgba(196,116,91,.12)');cityHaze.addColorStop(1,'rgba(14,25,36,.56)');
   sky.fillStyle=cityHaze;sky.fillRect(0,330,1024,182);
@@ -263,6 +298,38 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     cityBlocks.push({x,z,height});
   }
+  // Detroit riverfront landmarks in real 3D, repeated on both opposing
+  // sightlines so either deployment faces the same recognizable city identity.
+  const detroitCopper=makeMat('Detroit Guardian copper crown','#805443',.58,.24);
+  const detroitGlass=makeMat('Detroit riverfront blue glass','#405a69',.24,.32,{coat:.24});
+  const addDetroitLandmarkSet=(direction)=>{
+    const z=direction*108;
+    // Renaissance Center-inspired cylindrical tower cluster.
+    for(const [x,h,d] of [[-12,42,7.2],[-6,51,7.4],[0,59,8],[6,51,7.4],[12,43,7.2]]){
+      cylinder('Detroit Renaissance Center-inspired glass tower',x,h/2,z,d,h,detroitGlass,20);
+      cylinder('Detroit riverfront tower rooftop crown',x,h+.38,z,d*.88,.76,cityRoof,16);
+      for(let floor=4;floor<h-2;floor+=4.2){
+        addBox('Detroit tower horizontal illuminated floor band',x,floor,z-direction*(d/2+.035),d*.72,.055,.07,cityWindowCool,false,false);
+        addBox('Detroit tower warm office window strip',x,floor+1.35,z-direction*(d/2+.04),d*.54,.9,.065,cityWindowWarm,false,false);
+      }
+      cityBlocks.push({x,z,height:h});
+    }
+    const px=-25;
+    addBox('Detroit Penobscot-inspired Art Deco tower base',px,14,z,12,28,10,cityMid,false,false);
+    addBox('Detroit Penobscot-inspired upper setback',px,34,z,8.5,12,8.2,cityFar,false,false);
+    addBox('Detroit Penobscot-inspired crown',px,42,z,5.4,5.2,5.2,detroitCopper,false,false);
+    cylinder('Detroit Penobscot-inspired antenna',px,48.5,z,.22,8,detroitCopper,8);
+    cityBlocks.push({x:px,z,height:53});
+    const gx=26;
+    addBox('Detroit Guardian-inspired masonry tower',gx,16,z,12,32,10,cityMid,false,false);
+    addBox('Detroit Guardian-inspired stepped crown lower',gx,35,z,9,8,8.5,cityFar,false,false);
+    addBox('Detroit Guardian-inspired copper crown',gx,41,z,6.4,5,6.4,detroitCopper,false,false);
+    cylinder('Detroit Guardian-inspired roof finial',gx,46,z,.18,5,detroitCopper,8);
+    cityBlocks.push({x:gx,z,height:48});
+  };
+  addDetroitLandmarkSet(-1);
+  addDetroitLandmarkSet(1);
+
   const cityBackdropBuildingCount=cityBlocks.length;
 
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
@@ -540,6 +607,25 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   for(const z of [-36,-25,-12,12,25,36])for(const side of [-1,1])lantern(side*6.95,z);
   for(const side of [-1,1])for(const z of [-31,-16,16,31])lantern(side*12.55,z,true,side);
 
+  // Detroit sidewalk deployment forecourts: raised paving, covered entrance,
+  // brick planter screens and warm light provide visible context around every slot.
+  for(const [team,side,z] of [['CT',-1,37],['T',1,-37]]){
+    addGround('Detroit '+team+' covered deployment forecourt',side*10.35,z,4.45,7.1,cobble,.068);
+    addBox('Detroit '+team+' forecourt canopy roof',side*10.35,4.15,z,4.9,.18,7.45,roof,false);
+    addBox('Detroit '+team+' forecourt canopy fascia',side*10.35,3.92,z+side*3.58,4.9,.28,.18,iron,false);
+    for(const sx of [8.15,12.55])for(const sz of [z-3.05,z+3.05]){
+      addBox('Detroit '+team+' canopy support post',side*sx,2.05,sz,.16,4,.16,iron,false);
+      addBox('Detroit '+team+' canopy post stone foot',side*sx,.18,sz,.38,.32,.38,stone,false);
+    }
+    for(const sz of [z-3.1,z+3.1]){
+      addBox('Detroit '+team+' brick planter screen',side*8.15,.42,sz,.72,.84,1.25,brick,false);
+      addBox('Detroit '+team+' rain-wet planter cap',side*8.15,.88,sz,.84,.1,1.36,trim,false);
+    }
+    addBox('Detroit '+team+' entrance service sign',side*12.15,2.85,z,.08,.58,1.65,iron,false);
+    addBox('Detroit '+team+' warm entrance light',side*12.25,3.55,z,.18,.22,.38,lampGlow,false);
+    cylinder('Detroit '+team+' forecourt bollard',side*8.35,.46,z,.24,.92,iron,10);
+  }
+
   // Parked vehicles use rounded shells, sloped glazing, wheel arches and separate trim.
   const car=(label,x,z,rotation,color)=>{
     const root=new B.TransformNode(label,scene);root.position.set(x,0,z);root.rotation.y=rotation;
@@ -728,17 +814,15 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     rain.gravity=new B.Vector3(0,-.45,0);rain.color1=new C(.55,.67,.78);rain.color2=new C(.78,.84,.91);rain.colorDead=new C(.2,.3,.4,0);
     rain.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;rain.start();
   }
-  const rippleSites=[[-4,-29],[3,-8],[-3,15],[4,36]];
-  const ripples=rippleSites.map(([x,z],i)=>{
-    const material=new B.StandardMaterial('WG2 rain ripple material '+i,scene);
-    material.diffuseColor=new C(.45,.58,.68);material.emissiveColor=new C(.04,.07,.09);material.alpha=.13;material.disableLighting=true;
-    const ring=B.MeshBuilder.CreateTorus('WG2 rain impact ripple '+i,{diameter:.5,thickness:.012,tessellation:24},scene);
-    ring.position.set(x,.07,z);ring.rotation.x=Math.PI/2;ring.material=material;ring.isPickable=false;
-    return {ring,material,phase:i*.23};
-  });
+  // Animate the puddle normal map itself. The four free-standing torus
+  // rings looked like unexplained half-circles on the road, so those meshes
+  // are removed; rain motion remains confined to actual standing-water patches.
+  let waterFlow=0;
   scene.onBeforeRenderObservable.add(()=>{
     const dt=Math.min(.06,scene.getEngine().getDeltaTime()/1000);
-    for(const r of ripples){r.phase=(r.phase+dt*.32)%1;const s=.25+r.phase*1.4;r.ring.scaling.set(s,s,1);r.material.alpha=.12*(1-r.phase);}
+    waterFlow=(waterFlow+dt*.012)%1;
+    waterNormal.uOffset=waterFlow;
+    waterNormal.vOffset=waterFlow*.37;
   });
 
   // Batch static decorative meshes by material after their world transforms are baked.
@@ -770,7 +854,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
