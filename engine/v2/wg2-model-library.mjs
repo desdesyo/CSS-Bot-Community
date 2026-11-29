@@ -23,6 +23,7 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
   for (const id of wanted) {
     const definition = definitions.get(id);
     if (!definition?.file) continue;
+    onProgress({phase:'model',id,index:completed+1,total:wanted.length,status:'loading'});
     try {
       const rootUrl = new URL('./assets/wg2-models/' + id + '/', import.meta.url).href;
       const imported = await B.SceneLoader.ImportMeshAsync(null, rootUrl, definition.file, scene);
