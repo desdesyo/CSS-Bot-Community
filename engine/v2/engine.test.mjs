@@ -91,9 +91,9 @@ test('issue report attaches only the active recording from this page and bounds 
 });
 
 test('mobile adaptive render scale preserves full render scale for image clarity', () => {
-  assert.equal(adaptiveScale(55, .9, true), 1);
-  assert.equal(adaptiveScale(12, .9, true), 1);
-  assert.equal(adaptiveScale(250, .86, true), 1);
+  assert.equal(adaptiveScale(55, .9, true), .82);
+  assert.equal(adaptiveScale(12, .9, true), .92);
+  assert.equal(adaptiveScale(250, .86, true), .72);
   assert.equal(adaptiveScale(12, 1, true), 1);
 });
 test('desktop profile has independent scale bounds', () => {
@@ -520,11 +520,11 @@ test('night scene treats the external glTF loader as optional and announces the 
 });
 
 
-test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
+test('mobile rendering uses native CSS pixel ratio without MSAA or implicit DPR scaling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),2\):Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
+  assert.match(engine, /const renderPixelRatio=mobile\?1:Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
-  assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:true/);
+  assert.match(engine, /new B\.Engine\(canvas,!mobile,\{preserveDrawingBuffer:false,stencil:false,antialias:!mobile/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
 });
 
@@ -542,7 +542,8 @@ test('viewport synchronization is installed before asynchronous map construction
   const mapBuild = engine.indexOf('await buildWG2Map');
   assert.ok(install > 0 && mapBuild > install);
   assert.match(engine, /new ResizeObserver/);
-  assert.match(engine, /orientation-settled-420ms/);
+  assert.match(engine, /stableFrames>=2/);
+  assert.match(engine, /frames>=120/);
   assert.match(engine, /render-viewport-aspect-mismatch/);
 });
 
@@ -1505,8 +1506,8 @@ test('WG2 mobile profile avoids planar reflection and batches static tubes', asy
   assert.match(map, /if\(B\.MirrorTexture&&!mobile\)/);
   assert.match(map, /staticMeshes\.push\(q\);return q;/);
   assert.match(map, /mobile\?36:360/);
-  assert.match(engine, /antialias:true/);
-  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),2\):/);
+  assert.match(engine, /antialias:!mobile/);
+  assert.match(engine, /const renderPixelRatio=mobile\?1:/);
   assert.match(engine, /shadowGen=mobile\?null:new B\.ShadowGenerator\(2048,sun\)/);
   assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
 });
@@ -1660,4 +1661,13 @@ test('WG2 manual camera reports use exact user poses and never apply advisory-zo
   assert.match(engine, /user-skipped-slot/);
   assert.match(engine, /zoneValidation:'not-applied-user-selected-camera-positions-and-directions'/);
   assert.match(engine, /Сначала установи или пропусти номера камер/);
+});
+
+test('mobile performance reports include draw calls, render targets and the real render target size', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /drawCalls:sceneInstrumentation\?\.drawCallsCounter\?\.current\?\?null/);
+  assert.match(engine, /renderTargetsMs:sceneInstrumentation\?\.renderTargetsRenderTimeCounter\?\.current\?\?null/);
+  assert.match(engine, /renderWidth:engine\?\.getRenderWidth\?\.\(\)\?\?null/);
+  assert.match(engine, /targetFrameMs:mobile\?25:16\.7/);
+  assert.match(engine, /gpuTimerAvailable:gpuFrameTimeMs!==null/);
 });
