@@ -3,7 +3,7 @@
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-city-models-20261129';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-loading-progress-20261129';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
