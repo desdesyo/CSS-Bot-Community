@@ -182,12 +182,22 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 </section>
 </div></div>
 <script>
-/* Earliest one-shot fullscreen-button activation: page is parsed, game assets have not started loading yet. */
+/* Earliest one-shot fullscreen attempt: before Babylon.js and game assets begin loading. */
 (function(){
   if(window.__SOLO_EARLY_FULLSCREEN_CLICKED__)return;
   window.__SOLO_EARLY_FULLSCREEN_CLICKED__=true;
   const button=document.getElementById('startFullscreen');
-  if(button)button.click();
+  if(!button)return;
+  button.addEventListener('click',()=>{
+    const root=document.documentElement;
+    const request=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(typeof request!=='function')return;
+    try{
+      const result=request.call(root,{navigationUI:'hide'});
+      if(result&&typeof result.catch==='function')result.catch(()=>{});
+    }catch(_){}
+  },{once:true});
+  button.click();
 })();
 </script>
 <script type="module">
