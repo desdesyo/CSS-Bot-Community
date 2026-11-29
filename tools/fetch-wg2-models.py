@@ -18,9 +18,10 @@ ASSETS = [
     "modular_urban_apartments_facade",
     "modular_factory_facade",
     "jacaranda_tree",
+    "shrub_02",
     "rollershutter_window_03",
 ]
-MAX_FILE_BYTES = 80 * 1024 * 1024
+MAX_FILE_BYTES = 180 * 1024 * 1024
 
 def get_json(url: str):
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
