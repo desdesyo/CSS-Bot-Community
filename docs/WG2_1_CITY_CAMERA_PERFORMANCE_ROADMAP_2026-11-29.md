@@ -234,3 +234,31 @@
   4. Capture CPU update and render/GPU timings separately, with post-render active-mesh/draw-call counters and camera pose. The latest log confirms update/render counters need to be compared per sample, not inferred from FPS alone.
   5. Repeat the identical player route and camera turns at the same output dimensions; compare per-segment P50/P95/P99, worst sustained FPS and hitch counts, plus matching screenshots.
 - Acceptance: no visible resolution degradation; stable 40 FPS is still the required target across the complete map. Do not declare success from a single open area or a best-position reading.
+
+
+### 2026-11-29 — Research-backed Babylon.js/WebGL engineering standard (mandatory for next implementation)
+
+Research sources reviewed: Babylon.js official scene optimization and instrumentation docs, octree docs, instance docs, Scene Optimizer docs, MDN WebGL best practices, Babylon KTX2 texture guidance. The research is translated into project-specific requirements in `docs/WG2_BASELINE_AND_AGENT_RULES.md` §15.
+
+Confirmed main-source audit:
+- `engine.js` loads Babylon Engine and currently wraps `scene.render()` with CPU wall-clock timing, but does not yet collect the full Babylon EngineInstrumentation/SceneInstrumentation counters.
+- `engine-core.mjs` adaptive mobile scale minimum is 0.48 and the engine applies it with hardware scaling; this explains the low-resolution upscale. Keep this rejected behavior out of normal gameplay.
+- `wg2-map.mjs` static merge uses material + 18 m X/Z cell. Treat 18 m as an experiment, not a universal optimum; compare multiple sizes using actual draw calls, bounds and route metrics.
+- `wg2-model-library.mjs` distance-based model enabling is culling, not multi-level LOD. Implement actual high/medium/low or impostor tiers for far models.
+- Static world matrices are frozen after map batching; retain for immutable meshes only.
+- Mobile runtime map textures are generated through DynamicTexture; audit duplication, creation/upload hitches and GPU memory; evaluate KTX2/Basis compression for final assets.
+- Mobile disables the desktop planar-reflection pass; preserve this unless a targeted mobile experiment proves a bounded alternative.
+
+Next implementation sequence (do not skip measurement):
+1. Pin Babylon.js and loader to one tested exact version.
+2. Add optional, low-overhead EngineInstrumentation + SceneInstrumentation and structured per-camera profiling, with GPU timing capability detection and CPU/GPU distinction.
+3. Run the current build at native viewport dimensions; capture baseline for the full player route and all 30 camera anchors.
+4. Profile the worst 3–5 views; identify whether the limiting factor is draw submission/active-mesh evaluation, vertex cost, fragment/overdraw, texture bandwidth, shader compilation or memory/GC.
+5. Benchmark static batch cell sizes and bounds (include current 18 m as control); test octree selection for static geometry; compare draw calls and culling, not mesh count alone.
+6. Convert repeated static props to hardware/Thin Instances where compatible; author real LOD tiers for imported models rather than on/off distance culling.
+7. Audit PBR/material variants, clearcoat, texture duplication, DynamicTexture generation, alpha-tested foliage, glass, rain and wet surfaces; atlas and KTX2-compress where validated.
+8. Optimize CPU/gameplay mechanics separately: spatial queries, pooling, staggered noncritical AI/ambient work, fixed-step simulation and lifecycle cleanup.
+9. Repeat identical route/camera/action benchmark with unchanged resolution and quality; compare visual captures and all performance counters.
+10. Update map-authoring templates so every new building, prop, effect and mechanic has geometry, draw-call, pixel-overdraw, memory and CPU budgets before implementation.
+
+Do not jump directly to implementation of every technique: each one is a hypothesis to test. Keep or revert it based on the same-device route measurements. Record negative experiments to prevent repeated guesswork.
