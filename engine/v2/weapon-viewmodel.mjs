@@ -1,3 +1,4 @@
+import { loadTacticalViewmodelArms } from './viewmodel-arms.mjs';
 // First-person weapon viewmodel for SOLO Engine V2 (Babylon.js).
 // Procedural, self-contained asset: no external model downloads or texture requests.
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
@@ -170,6 +171,14 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   // Slim segmented first-person arms. Forearms, wrists and hands have independent
   // pivots; the previous single-piece capsules made the sleeves look oversized.
   const arms = node('viewmodel-arms-rig');
+  let riggedArms = null;
+  async function loadRiggedArms() {
+    const loaded = await loadTacticalViewmodelArms(B, scene, root, mobile);
+    riggedArms = loaded;
+    // Switch only after the real skinned asset, skeleton and tactical overlays load successfully.
+    arms.setEnabled(false);
+    return { triangleCount: loaded.triangleCount, boneCount: loaded.boneCount };
+  }
   const armPart=(name,parent,a,b,r,mat)=>capsule(name,parent,a,b,r,mat);
   const leftArm = node('left-arm-pivot', arms);
   const rightArm = node('right-arm-pivot', arms);
@@ -504,6 +513,16 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     }
     leftThumb.rotation.x=reloadActive?-.25*reloadWave:knifeActive?-.2*slash:0;
     rightThumb.rotation.x=knifeActive?-.18*slash:0;
+    riggedArms?.update({
+      reload: reloadActive ? reloadWave : 0,
+      knife: knifeActive ? slash : 0,
+      movement: moving,
+      sprint: sprintT,
+      recoil,
+      breathing,
+      gait,
+      sway: sideSway
+    });
 
     rifle.position.y=selected==='rifle'?lift*.05+weaponBob*.4:0;
     pistol.position.y=selected==='pistol'?lift*.05+weaponBob*.4:0;
@@ -536,5 +555,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms };
+  return { root, rifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, loadRiggedArms };
 }
