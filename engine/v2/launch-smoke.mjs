@@ -31,7 +31,7 @@ const server = createServer((req, res) => {
       res.writeHead(403).end('Forbidden');
       return;
     }
-    const target = file.endsWith(sep) ? resolve(file, 'index.html') : file;
+    const target = existsSync(file) && statSync(file).isDirectory() ? resolve(file, 'index.html') : file;
     if (!existsSync(target) || !statSync(target).isFile()) {
       res.writeHead(404).end('Not found');
       return;
