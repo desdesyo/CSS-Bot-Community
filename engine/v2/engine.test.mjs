@@ -1449,7 +1449,7 @@ test('WG2 report snapshots use playable movement bounds instead of the oversized
 
 test('WG2 loading screen contains real line breaks, not visible backslash-n text', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /\\\\n/);
+  assert.doesNotMatch(html, /\\n/);
   assert.match(html, /<p id="loadState">[\s\S]*?<div id="loadMonitor"/);
   assert.match(html, /#loadState\{font-size:12px;margin:8px 0\}\s*#loadMonitor/);
 });
