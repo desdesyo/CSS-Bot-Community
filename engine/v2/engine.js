@@ -1481,7 +1481,7 @@ async function submitMapOverviewReport(){
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
-   app:'SOLO: Wet Ground',build:'2026-11-29-wg2-camera-city-perf-r1',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
+   app:'SOLO: Wet Ground',build:'2026-11-29-wg2-camera-zone-lock-r2',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
    pipeline:{version:2,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','zone-locked-camera-placement','30-ground-level-captures','camera-placement-audit','scene-audit','atomic-32-file-git-commit','automatic-jpeg-decode-workflow'],complete:false},
    capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,cameraCalibration:{method:'solid-geometry-ray-clearance',testedAxes:4,targetHeight:1.57,maxOffsetMeters:6,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
