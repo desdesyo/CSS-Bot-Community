@@ -22,11 +22,22 @@ test('WG2 model library imports CC0 glTF models locally and records runtime avai
 });
 test('mobile GLB manifest loading excludes assets unused by the mobile scene', async () => {
   const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
-  assert.match(source,/\?\s*\['street_lamp_01', 'family_sedan', 'estate_car', 'european_beech', 'aspen', 'transformer_utility_pole', 'waste_bin'\]/);
+  assert.match(source,/\?\s*\['family_sedan', 'estate_car', 'european_beech', 'aspen', 'waste_bin'\]/);
+  assert.match(source,/Do not fetch, decode, or upload those assets on mobile/);
   assert.doesNotMatch(source,/\?\s*\[[^\]]*'modular_street_seating'/);
   assert.doesNotMatch(source,/\?\s*\[[^\]]*'apartment_block'/);
   assert.doesNotMatch(source,/\?\s*\[[^\]]*'factory_hall'/);
 });
+
+test('mobile scene replaces high-poly imported street lamps and transformer poles with merged procedural fallbacks', async () => {
+  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+  assert.match(map,/if\(!mobile\)\{[\s\S]*?WG2 imported Poly Haven street lamp/);
+  assert.match(map,/const importedPole=!mobile\?/);
+  assert.match(map,/mobileStreetLampMode:mobile\?'procedural-low-poly'/);
+  assert.match(map,/mobileUtilityPoleMode:mobile\?'procedural-low-poly'/);
+  assert.match(map,/staticBatchCellSize=36/);
+});
+
 test('WG2 map uses imported environment models for street furniture, trees, cars and lamps without unanchored facade overlays', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
   for(const id of ['street_lamp_01','modular_street_seating','family_sedan','estate_car','european_beech','aspen','transformer_utility_pole','apartment_block','factory_hall','waste_bin']) assert.ok(map.includes(id),id);
@@ -75,7 +86,7 @@ test('mobile imported city props use distance LOD without reducing native render
 test('mobile model LOD follows the active report camera when a 30-view capture is running',async()=>{
  const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
  assert.match(source,/scene\.metadata\?\.wg2CaptureCamera\|\|scene\.activeCamera/);assert.match(source,/mobileLodInstances/);
- const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');assert.match(map,/wg2-visual-acceptance-20261129-r6/);
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');assert.match(map,/wg2-mobile-lowpoly-props-20261130-r7/);
 });
 
 test('WG2 residential and commercial rear/side elevations are no longer blank slabs',async()=>{

@@ -51,7 +51,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-30-wg2-mobile-gpu-diagnostics-r20'/);
+  assert.match(engine, /build:'2026-11-30-wg2-mobile-gpu-diagnostics-r21'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -90,11 +90,17 @@ test('issue report attaches only the active recording from this page and bounds 
   assert.ok(attachment.durationMs>=5000);
 });
 
-test('mobile adaptive render scale targets 40 FPS while preserving readability', () => {
-  assert.ok(Math.abs(adaptiveScale(55, .9, true) - .82) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(12, .9, true) - .92) < 1e-9);
-  assert.equal(adaptiveScale(250, .86, true), .72);
+test('mobile render scale is fixed at native CSS-pixel 1x and never blurs through adaptive downscaling', () => {
+  assert.equal(adaptiveScale(55, .9, true), 1);
+  assert.equal(adaptiveScale(12, .72, true), 1);
+  assert.equal(adaptiveScale(250, 1, true), 1);
   assert.equal(adaptiveScale(12, 1, true), 1);
+});
+test('mobile engine starts and reports a fixed native CSS-pixel render target', async () => {
+  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(source,/const renderPixelRatio=1/);
+  assert.match(source,/scale:1,/);
+  assert.match(source,/resolutionPolicy:mobile\?'native-css-1x-fixed'/);
 });
 test('desktop profile has independent scale bounds', () => {
   assert.ok(Math.abs(adaptiveScale(40, 1, false) - .94) < 1e-9);
@@ -318,7 +324,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-30-wg2-mobile-gpu-diagnostics-r20'/);
+  assert.match(engine, /build:'2026-11-30-wg2-mobile-gpu-diagnostics-r21'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -1178,7 +1184,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-30-wg2-mobile-gpu-diagnostics-r20/);
+  assert.match(engine, /2026-11-30-wg2-mobile-gpu-diagnostics-r21/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {

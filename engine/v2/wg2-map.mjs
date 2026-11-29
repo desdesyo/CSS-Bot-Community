@@ -4,7 +4,7 @@
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  * WG2.1 remediation r7: each of the 30 photo anchors is linked to its exact uploaded JPG; camera poses remain fixed.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r6';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-mobile-lowpoly-props-20261130-r7';
 import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS, WG2_SOURCE_REPORT } from './wg2-view-remediation.mjs?v=wg2-photo-linked-facades-20261129-r10';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
@@ -713,7 +713,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     }
     for(const z of [-38,-8,22,40]){
       const poleX=side*43;
-      const importedPole=importedModels.place('transformer_utility_pole',{name:'WG2 imported wooden utility pole with transformer '+side+' '+z,x:poleX,y:0,z,rotationY:0,targetHeight:10.2});
+      // The desktop transformer GLB is ~43k indices per pole. Mobile uses the
+      // detailed procedural crossarm/transformer assembly below, merged into spatial batches.
+      const importedPole=!mobile?importedModels.place('transformer_utility_pole',{name:'WG2 imported wooden utility pole with transformer '+side+' '+z,x:poleX,y:0,z,rotationY:0,targetHeight:10.2}):null;
       if(importedPole){importedPoleCount++;continue;}
       cylinder('Detroit tapered creosote utility pole',poleX,5.1,z,.34,10.2,wood,14);
       cylinder('Detroit pole ground shoe',poleX,.28,z,.43,.56,iron,12);
@@ -769,10 +771,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       if(!mobile){const light=new B.PointLight('WG2 wall lantern warm light',new B.Vector3(x+side*.42,baseY+.72,z),scene);light.diffuse=new C(1,.56,.31);light.intensity=.22;light.range=7;}
       return;
     }
-    if(!mobile || Math.abs(Math.round(z))%2===0){
+    // Desktop keeps the detailed GLB. Mobile uses the authored low-poly lantern
+    // below; the GLB contains ~90k indices per instance and is not mobile-safe.
+    if(!mobile){
       const lampId=importedModels.has('street_lamp_02') && Math.abs(Math.round(z))%3===0 ? 'street_lamp_02' : 'street_lamp_01';
       const model=importedModels.place(lampId,{name:'WG2 imported Poly Haven street lamp '+z,x,y:0,z,rotationY:x<0?-Math.PI/2:Math.PI/2,targetHeight:5.9});
-      if(model){importedLampCount++;if(!mobile){const light=new B.PointLight('WG2 imported lamp warm pool',new B.Vector3(x,5.1,z),scene);light.diffuse=new C(1,.58,.34);light.intensity=.32;light.range=11;}return;}
+      if(model){importedLampCount++;const light=new B.PointLight('WG2 imported lamp warm pool',new B.Vector3(x,5.1,z),scene);light.diffuse=new C(1,.58,.34);light.intensity=.32;light.range=11;return;}
     }
     cylinder('WG2 cast iron lamp foot',x,.34,z,.42,.58,iron);
     cylinder('WG2 tapered lamp post',x,2.72,z,.17,4.75,iron,10);
@@ -1106,7 +1110,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,viewRemediation:viewRemediationAudit,viewSourceReport:WG2_SOURCE_REPORT,mobileFarCityWindowDensity:'one-third',mobileImportedHeroBuildings:0,mobileImportedHeroTrees:4,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,proceduralBenches:proceduralBenchCount,mobileBenchMode:mobile?'procedural':'imported',importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,viewRemediation:viewRemediationAudit,viewSourceReport:WG2_SOURCE_REPORT,mobileFarCityWindowDensity:'one-third',mobileHighPolyAssetsExcluded:mobile?['street_lamp_01','transformer_utility_pole']:[],mobileStreetLampMode:mobile?'procedural-low-poly':'imported-glb',mobileUtilityPoleMode:mobile?'procedural-low-poly':'imported-glb',mobileImportedHeroBuildings:0,mobileImportedHeroTrees:4,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,proceduralBenches:proceduralBenchCount,mobileBenchMode:mobile?'procedural':'imported',importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.1',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
