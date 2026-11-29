@@ -34,7 +34,7 @@ test('all relative module imports referenced by the engine resolve to repository
   assert.ok(imports.length > 0, 'engine must expose local module dependencies');
   for (const [, , specifier] of imports) {
     const localPath = specifier.split('?')[0];
-    await assert.doesNotReject(() => access(new URL(localPath, import.meta.url)), `missing local module: ${localPath}`);
+    await access(new URL(localPath, import.meta.url));
   }
 });
 
