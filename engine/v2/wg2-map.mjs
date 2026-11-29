@@ -1004,7 +1004,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       [-.28,4.18,.62,.92,.9,.84],[.46,4.12,-.62,.98,.9,.82],[-1.0,3.82,-.42,.8,.82,.72],
       [.98,3.78,.42,.82,.86,.76],[0,4.62,.02,.82,.78,.78]
     ];
-    const count=mobile?6:crowns.length;
+    const count=mobile?4:crowns.length;
     for(let cluster=0;cluster<count;cluster++){
       const [dx,dy,dz,w,h,depth]=crowns[cluster];
       const cx=x+dx*s,cy=dy*s,cz=z+dz*s;
@@ -1014,7 +1014,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
         plane.rotation.set((leafRand()-.5)*.35,card*Math.PI/3+leafRand()*.22,(leafRand()-.5)*.3);
         plane.scaling.set(w*s*(.88+leafRand()*.22),h*s*(.88+leafRand()*.2),1);
         plane.material=leafMaterials[(cluster+treeIndex+card)%leafMaterials.length];
-        plane.isPickable=false;plane.receiveShadows=true;staticMeshes.push(plane);
+        plane.isPickable=false;plane.receiveShadows=!mobile;staticMeshes.push(plane);
       }
     }
   }
@@ -1023,7 +1023,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   // the animated normal/albedo water response only; a second scene render is too costly.
   for(let puddleIndex=0;puddleIndex<puddleSites.length;puddleIndex++){
     const [x,z,w,d]=puddleSites[puddleIndex];
-    const p=B.MeshBuilder.CreateDisc('WG2 natural broken-shoreline reflective puddle',{radius:1,tessellation:96},scene);
+    const p=B.MeshBuilder.CreateDisc('WG2 natural broken-shoreline reflective puddle',{radius:1,tessellation:mobile?64:96},scene);
     const positions=p.getVerticesData(B.VertexBuffer.PositionKind);
     if(positions)for(let i=0;i<positions.length;i+=3){
       const px=positions[i],py=positions[i+1],radius=Math.hypot(px,py);
@@ -1068,7 +1068,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
 
   // Spatially chunk static geometry: global material batches spanned the whole district
   // and defeated frustum culling, forcing mobile GPUs to draw distant blocks every frame.
-  const staticBatchCellSize=36,grouped=new Map();
+  // Smaller spatial batches keep distant street blocks out of the active render set.
+  // The previous 36 m cells left up to 626 meshes active at the west/north edge.
+  const staticBatchCellSize=18,grouped=new Map();
   for(const mesh of staticMeshes){
     if(!mesh||mesh.isDisposed?.()||mesh.parent)continue;
     mesh.computeWorldMatrix(true);
