@@ -1360,12 +1360,12 @@ test('WG2 standing water stays visibly distinct and has animated micro-ripple no
   assert.match(map, /puddleRippleMode:'animated-normal-map'/);
 });
 
-test('WG2 Detroit foliage uses textured cutout leaf cards instead of spherical canopy primitives', async () => {
+test('WG2 Detroit trees use imported CC0 Beech and Aspen GLB models', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
-  assert.match(map,/WG2 individual rain-wet leaf atlas/);
-  assert.match(map,/WG2 Detroit cutout foliage leaf card/);
-  assert.match(map,/treeFoliageMode:'cutout-crossed-leaf-cards'/);
-  assert.doesNotMatch(map,/WG2 layered rain-wet leaf cluster/);
+  assert.match(map,/european_beech/);
+  assert.match(map,/aspen/);
+  assert.match(map,/treeFoliageMode:'tevy-european-beech-aspen-glb'/);
+  assert.match(map,/importedTrees:importedTreeCount/);
 });
 test('WG2 Detroit utility poles have transformer hardware, crossarms and insulators', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
