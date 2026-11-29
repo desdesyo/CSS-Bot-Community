@@ -17,7 +17,7 @@ test('issue report keeps a bounded always-on diagnostic ring without requiring r
   assert.match(engine, /recentEvents:issueEventRing\.slice\(-100\)/);
   assert.match(engine, /runtimeErrors:issueRuntimeErrors\.slice\(-20\)/);
   assert.match(engine, /recentPerformance/);
-  assert.match(engine, /installInputDiagnostics\(\);document\.querySelectorAll/);
+  assert.match(engine, /installInputDiagnostics\(\);const editButton=\$\('mapEditLaunch'\);[\s\S]*?document\.querySelectorAll/);
 });
 
 test('issue report prioritizes nearby collision geometry and captures AI/gamepad diagnostics', async () => {
