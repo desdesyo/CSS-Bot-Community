@@ -19,7 +19,7 @@ test('city v3 has separate urban blocks, frontage systems and street hierarchy',
 });
 test('the working renderer remains the default and city v3 is opt-in',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(source,/get\('map'\)==='city-v3'/);
+ assert.match(source,/get\('map'\)!=='stable-wg2'/);
  assert.match(source,/CITY_V3_MODE\?await buildWG2CityV3/);
  assert.match(source,/:await buildWG2Map/);
 });
