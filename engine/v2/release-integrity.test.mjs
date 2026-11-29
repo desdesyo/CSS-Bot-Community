@@ -30,7 +30,7 @@ test('runtime-critical local modules have cache versions without pinning a parti
 
 test('all relative module imports referenced by the engine resolve to repository files', async () => {
   const engine = await read('./engine.js');
-  const imports = [...engine.matchAll(/(?:from\\s*|import\\s*\\()(['"])(\\.\\/[^'"]+)\\1/g)];
+  const imports = [...engine.matchAll(/(?:from\s*|import\s*\()(['"])(\.\/[^'"]+)\1/g)];
   assert.ok(imports.length > 0, 'engine must expose local module dependencies');
   for (const [, , specifier] of imports) {
     const localPath = specifier.split('?')[0];
