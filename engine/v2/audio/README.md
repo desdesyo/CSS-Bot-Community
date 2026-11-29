@@ -1,6 +1,6 @@
 # SOLO Engine V2 — Audio Engine
 
-The audio subsystem is intentionally isolated from the renderer and simulation loop. It is **opt-in and disabled by default** until real sound assets and game-event adapters are supplied.
+The audio subsystem is isolated from the renderer and simulation loop. It is enabled only after the player presses START, when the browser permits Web Audio playback. The rifle and pistol blast layers are bundled locally under `audio/assets/weapons/`.
 
 ## Runtime contract
 
@@ -63,7 +63,7 @@ console.table(audio.getDiagnostics());
 
 ## Important integration boundary
 
-This commit does not import or instantiate the module from `engine.js`, and does not change the current rollback game build. The current repository snapshot contains no actual sound assets, so wiring events now would produce silent calls and add runtime code without a user-visible result. Integration is a separate, measurable step after licensed sound files are added and the stable build is ready for an isolated audio test.
+The feature branch imports the module from `engine.js`, unlocks it from the START gesture, preloads the rifle and pistol sounds asynchronously, and triggers one-shot playback from the existing `fire()` event. The stable rollback branch is unchanged; this work remains isolated in the feature PR. Weapon files are CC0 blast layers; reload mechanics, tails, footsteps, impacts and environment audio are not yet integrated.
 
 ## Tests
 
