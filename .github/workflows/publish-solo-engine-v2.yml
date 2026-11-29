@@ -26,6 +26,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out published main source
         uses: actions/checkout@v4
@@ -103,13 +104,20 @@ jobs:
 
           node --input-type=module -e 'import { writeFileSync } from "node:fs"; const base = { product: "SOLO: Wet Ground", engine: "SOLO Engine V2", channel: "stable", source_branch: process.env.GITHUB_REF_NAME, source_commit: process.env.GITHUB_SHA, workflow: "Publish SOLO Engine V2", run_id: process.env.GITHUB_RUN_ID, run_number: Number(process.env.GITHUB_RUN_NUMBER), built_at: new Date().toISOString() }; writeFileSync("dist/version.json", JSON.stringify({ ...base, game_path: "./engine/v2/" }, null, 2) + "\n"); writeFileSync("dist/engine/v2/version.json", JSON.stringify({ ...base, game_path: "./" }, null, 2) + "\n"); console.log("Published version manifest for " + base.source_commit);'
 
-      - name: Smoke-test the actual mobile game launch in Chromium
+      - name: Install Chromium for mobile launch verification
         shell: bash
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           npm init -y >/dev/null
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+
+      - name: Smoke-test the actual mobile game launch
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
           node --check engine/v2/launch-smoke.mjs
           node engine/v2/launch-smoke.mjs
 
