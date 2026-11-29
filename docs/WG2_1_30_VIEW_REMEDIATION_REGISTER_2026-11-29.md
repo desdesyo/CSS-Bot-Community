@@ -89,6 +89,7 @@ Mobile-specific LOD changes in this branch preserve the distant city silhouettes
 ### Specific bug fixes
 
 - **Overlapping buildings / park-side block:** detached garages at x=±36, z=±17 intersected the cross-shop side-wall footprints at z=±10.7. The overlap was approximately 5.1 m wide in X and 1.65 m deep in Z. Garage anchors are moved to z=[-34,-22,22,34], leaving at least 3.35 m clearance from the nearest cross-shop footprint. A regression test checks the footprints.
+- **Park bench (view 13):** imported modular seating asset is bypassed on mobile; a local slatted bench with separate seat/back boards, legs, side brackets, armrests and foot plates is used and merged into static geometry.
 - **Glossy pavement:** the wet granite sidewalk material had roughness 0.24 and mobile clearcoat intensity 0.34. Roughness is raised to 0.36 and mobile clearcoat lowered to 0.12; puddles retain the strongest reflective response.
 - **Stale diagnostics identity:** the gameplay log hard-coded `2026-11-28-mapoverview11`. New build identity is `2026-11-29-wg2-30-view-remediation-r2`, so subsequent reports can be tied to the actual deployed source.
 
@@ -105,3 +106,5 @@ Commit `8b35f0f9c0ebbe972790562ac66dec7d24d09705` completed four GitHub checks s
 - WG2 map validation — success
 
 Passing CI confirms source syntax/tests only. It does not prove actual 30-view ray-hit coverage, visual acceptance, or mobile FPS. Those remain open until a fresh deployed 30-photo report and gameplay performance log are captured.
+
+- Park-bench correction added after the view-13 register review: mobile now uses the procedural slatted bench, with the static boards batched; audit exposes `proceduralBenches` and `mobileBenchMode`.
