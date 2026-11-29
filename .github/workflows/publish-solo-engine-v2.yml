@@ -16,12 +16,11 @@ on:
 
 permissions:
   contents: read
-  actions: write
   pages: write
   id-token: write
 
 concurrency:
-  group: solo-engine-pages-v3-${{ github.ref }}
+  group: solo-engine-pages-v4-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,23 +38,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Cancel stale SOLO Engine publication runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh run list --workflow publish-solo-engine-v2.yml --branch main --json databaseId,status,headSha --limit 50 \
-            | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.status == "queued" or .status == "in_progress") and ((.databaseId | tostring) != $current)) | "\(.databaseId) \(.headSha)"' \
-            | while read -r run_id run_sha; do
-                if git merge-base --is-ancestor "$run_sha" "$GITHUB_SHA"; then
-                  echo "Cancelling older publication run $run_id ($run_sha)"
-                  gh run cancel "$run_id" || true
-                else
-                  echo "Keeping non-ancestor publication run $run_id ($run_sha)"
-                fi
-              done
 
       - name: Verify engine entry points and syntax
         run: |
@@ -181,120 +163,3 @@ jobs:
                   echo "Keeping non-ancestor publication run $run_id ($run_sha)"
                 fi
               done
-
-      - name: Verify engine entry points and syntax
-        run: |
-          set -euo pipefail
-          test -s engine/v2/index.html
-          test -s engine/v2/engine.js
-          test -s engine/v2/engine-core.mjs
-          test -s engine/v2/wg2-map.mjs
-          test -s engine/v2/human-bots.mjs
-          test -s engine/v2/weapon-viewmodel.mjs
-          node --check engine/v2/engine.js
-          node --check engine/v2/engine-core.mjs
-          node --check engine/v2/wg2-map.mjs
-          node --check engine/v2/human-bots.mjs
-          node --check engine/v2/weapon-viewmodel.mjs
-          node --check engine/v2/wg2-model-library.mjs
-          node --check engine/v2/map-report-pipeline.mjs
-
-      - name: Run all engine unit tests
-        run: node --test engine/v2/engine.test.mjs
-
-      - name: Run map-report pipeline tests
-        run: node --test engine/v2/map-report-pipeline.test.mjs
-
-      - name: Run imported model library tests
-        run: node --test engine/v2/wg2-model-library.test.mjs
-
-      - name: Run release integrity checks
-        run: node --test engine/v2/release-integrity.test.mjs
-
-      - name: Validate persistent WG2 requirements ledger
-        run: node tools/validate-wg2-requirements.mjs
-
-      - name: Fetch and verify the bundled CC0 WG2 model library
-        run: python3 tools/fetch-wg2-models.py
-
-      - name: Prepare clean static game site
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf dist
-          mkdir -p dist/engine/v2
-          cat > dist/index.html <<'HTML'
-          <!doctype html>
-          <html lang="ru">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <meta http-equiv="refresh" content="0;url=./engine/v2/">
-            <title>SOLO: WG 2.0</title>
-          </head>
-          <body><p><a href="./engine/v2/">Запустить SOLO: WG 2.0</a></p></body>
-          </html>
-          HTML
-          cp -a engine/v2/. dist/engine/v2/
-          test -s dist/index.html
-          test -s dist/engine/v2/index.html
-          test -s dist/engine/v2/engine.js
-          test -s dist/engine/v2/wg2-map.mjs
-          test -s dist/engine/v2/assets/solo-menu-cover.jpeg
-          test -s dist/engine/v2/assets/wg2-models/manifest.json
-          test -s dist/engine/v2/assets/wg2-models/assault-rifle/lod1.glb
-          echo "Prepared WG 2.0 from main commit $GITHUB_SHA."
-          node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
-
-          node --input-type=module -e 'import { writeFileSync } from "node:fs"; const base = { product: "SOLO: Wet Ground", engine: "SOLO Engine V2", channel: "stable", source_branch: process.env.GITHUB_REF_NAME, source_commit: process.env.GITHUB_SHA, workflow: "Publish SOLO Engine V2", run_id: process.env.GITHUB_RUN_ID, run_number: Number(process.env.GITHUB_RUN_NUMBER), built_at: new Date().toISOString() }; writeFileSync("dist/version.json", JSON.stringify({ ...base, game_path: "./engine/v2/" }, null, 2) + "\n"); writeFileSync("dist/engine/v2/version.json", JSON.stringify({ ...base, game_path: "./" }, null, 2) + "\n"); console.log("Published version manifest for " + base.source_commit);'
-
-      - name: Install Chromium for mobile launch verification
-        shell: bash
-        timeout-minutes: 8
-        run: |
-          set -euo pipefail
-          npm init -y >/dev/null
-          npm install --no-save --no-package-lock playwright
-          npx playwright install --with-deps chromium
-
-      - name: Smoke-test the actual mobile game launch
-        shell: bash
-        timeout-minutes: 6
-        run: |
-          set -euo pipefail
-          node --check engine/v2/launch-smoke.mjs
-          node engine/v2/launch-smoke.mjs
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Enable and configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Deploy SOLO Engine V2 to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-      - name: Verify published game URL and exact source revision
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          EXPECTED_SHA: ${{ github.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          base="${PAGE_URL%/}"
-          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "$base/engine/v2/" -o /tmp/solo-wg2-published.html
-          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "$base/engine/v2/version.json" -o /tmp/solo-wg2-version.json
-          node --input-type=module -e 'import fs from "node:fs"; const v=JSON.parse(fs.readFileSync("/tmp/solo-wg2-version.json","utf8")); if(v.source_commit!==process.env.EXPECTED_SHA) throw new Error("Published SHA mismatch: "+v.source_commit+" != "+process.env.EXPECTED_SHA); if(!v.game_path) throw new Error("Published manifest has no game path"); console.log("Published game verified:",v.game_path,v.source_commit);'
-          grep -qi 'SOLO' /tmp/solo-wg2-published.html
