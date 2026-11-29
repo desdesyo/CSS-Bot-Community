@@ -17,7 +17,7 @@ test('issue report keeps a bounded always-on diagnostic ring without requiring r
   assert.match(engine, /recentEvents:issueEventRing\.slice\(-100\)/);
   assert.match(engine, /runtimeErrors:issueRuntimeErrors\.slice\(-20\)/);
   assert.match(engine, /recentPerformance/);
-  assert.match(engine, /installInputDiagnostics\(\);const editButton=\$\('mapEditLaunch'\);[\s\S]*?document\.querySelectorAll/);
+  assert.match(engine, /installInputDiagnostics\(\);const playMode=\$\('modePlay'\),inspectMode=\$\('modeInspect'\);[\s\S]*?document\.querySelectorAll/);
 });
 
 test('issue report prioritizes nearby collision geometry and captures AI/gamepad diagnostics', async () => {
@@ -777,48 +777,62 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-1115-visual-fix-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-menu-modes-groundviews-20261129'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-1115-visual-fix-20261129'));
 });
 
 
 
-test('map overview button captures a top-down orthographic scene and uploads a paired visual audit report', async () => {
+test('30-view map report captures separate ground-level images and excludes the top-down overview', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /id="mapOverviewQuick"/);
   assert.match(html, /id="mapOverviewStatus"/);
+  assert.match(html, /ОТПРАВИТЬ 30 СНИМКОВ/);
+  assert.match(html, /top-down overview; no overhead capture is performed or uploaded/);
   assert.ok(html.includes('#mapOverviewQuick{position:fixed;left:12px;top:172px'));
   assert.ok(html.includes('#mapOverviewStatus{position:fixed;left:12px;top:214px'));
-  assert.ok(engine.includes('body|head'));
   assert.match(engine, /function setMapOverviewStatus\(/);
-  assert.match(engine, /requestAnimationFrame\(\(\)=>resolve\(\)\)/);
   assert.match(engine, /onProgress\(i\+1,points\.length\)/);
-  assert.match(engine, /2026-11-28-mapoverview11/);
-  assert.match(engine, /mapOverviewQuick.*submitMapOverviewReport/);
+  assert.match(engine, /function findMapReportCameraPosition\(/);
+  assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\}\)/);
+  assert.match(engine, /capture:'independent-ground-level-render-target'/);
+  assert.match(engine, /create\(engine,viewCamera,\{width:640,height:360\},'image\/png'\)/);
+  assert.match(engine, /expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0/);
+  assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
+  assert.match(engine, /uploadIssueFile\(record\.path,image\.base64/);
+  assert.match(engine, /uploadedSnapshots\+\+/);
+  assert.match(engine, /report\.pipeline\.complete=true/);
+  assert.match(engine, /mapAreaSnapshots:30,uploadedSnapshots:report\.pipeline\.uploadedSnapshots,topDownExcluded:true/);
+  const reportStart=engine.indexOf('async function submitMapOverviewReport()');
+  const reportEnd=engine.indexOf('async function uploadIssueFile(',reportStart);
+  const report=engine.slice(reportStart,reportEnd);
+  assert.ok(reportStart>=0&&reportEnd>reportStart);
+  assert.doesNotMatch(report,/captureMapOverviewScreenshot\(/);
+  assert.doesNotMatch(report,/overviewPath/);
   assert.match(engine, /function captureMapOverviewScreenshot\(\)/);
-  assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\},overviewBase64\)/);
-  assert.match(engine, /ctx\.drawImage\(source,col\*tileWidth,row\*tileHeight,tileWidth,tileHeight,x,y,tileWidth,tileHeight\)/);
-  assert.match(engine, /capture:'crop-from-single-top-down-render'/);
-  assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
   assert.match(engine, /Wet Ground district foundation/);
-  assert.doesNotMatch(engine, /scene\.activeCamera=overviewCamera/);
-  assert.doesNotMatch(engine, /scene\.activeCamera=localCamera/);
-  assert.match(engine, /create\(engine,overviewCamera/);
-  assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
-  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
-  assert.match(engine, /function renderWithoutSkyAtmosphere\(render\)/);
-  assert.match(engine, /mesh\.infiniteDistance\|\|\/sky\|atmosphere\/i/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
   assert.match(engine, /Top-down capture skipped in bug report to keep the live render loop responsive/);
-  assert.match(engine, /top-down-orthographic-render-target/);
   assert.match(engine, /function collectMapVisualAudit\(\)/);
   assert.match(engine, /materialUsage/);
-  assert.match(engine, /type:'map-overview-visual-audit'/);
+  assert.match(engine, /type:'map-ground-level-visual-audit'/);
   assert.ok(engine.includes('modelAudit:window.__SOLO_WG2_AUDIT__||null'));
   assert.match(engine, /jsonPath='logs\/30\//);
-  assert.match(engine, /overviewPath='logs\/30\//);
   assert.match(engine, /atlasPath='logs\/30\//);
+});
+
+test('main menu presents two explicit vertically ordered game-mode choices', async () => {
+  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(html,/id="modeChoices"/);
+  assert.match(html,/id="modePlay"/);
+  assert.match(html,/id="modeInspect"/);
+  assert.match(html,/#modeChoices\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(html,/@media\(max-width:520px\)\{#modeChoices\{grid-template-columns:1fr/);
+  assert.match(engine,/playMode\.setAttribute\('aria-pressed',String\(!MAP_EDIT_MODE\)\)/);
+  assert.match(engine,/inspectMode\.setAttribute\('aria-pressed',String\(MAP_EDIT_MODE\)\)/);
+  assert.match(engine,/function switchMenuMode\(editMode\)/);
 });
 
 test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two-at-a-time loading', async () => {
@@ -1169,7 +1183,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=wg2-1115-visual-fix-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-menu-modes-groundviews-20261129/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
