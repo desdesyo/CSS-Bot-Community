@@ -192,6 +192,61 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     rightFingers.push(capsule('right glove finger '+i,rightWrist,[x,.004,-.04],[x-.006,-.018,-.095],.012,m.glove));
   }
   const rightThumb=capsule('right thumb',rightWrist,[.055,.018,-.005],[.085,-.005,-.06],.017,m.glove);
+  // Production rigged FPS arms asset. The procedural hands remain as a guaranteed
+  // offline fallback until the local CC0 GLB and its skeleton finish loading.
+  const riggedArmsRoot=node('CC0 rigged FPS arms');
+  riggedArmsRoot.setEnabled(false);
+  let riggedArmsLoaded=false;
+  let riggedArmAnimationGroups=[];
+  const riggedArmsReady=(async()=>{
+    try{
+      if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader unavailable');
+      const asset=await B.SceneLoader.ImportMeshAsync(null,'./assets/','fps-arms-rigged.glb',scene);
+      const imported=[...new Set([...(asset.transformNodes||[]),...(asset.meshes||[])])];
+      for(const item of imported.filter(object=>!object.parent))item.parent=riggedArmsRoot;
+      const parts=(asset.meshes||[]).filter(mesh=>mesh.getTotalVertices?.()>0);
+      const skeletons=asset.skeletons||[];
+      if(!parts.length||!skeletons.length)throw new Error('Rigged arms GLB must contain skinned meshes and a skeleton');
+      for(const mesh of parts){
+        mesh.isPickable=false;
+        mesh.alwaysSelectAsActiveMesh=true;
+        mesh.renderingGroupId=1;
+        mesh.receiveShadows=false;
+      }
+      let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+      for(const mesh of parts){
+        mesh.computeWorldMatrix(true);
+        const bounds=mesh.getBoundingInfo().boundingBox;
+        minX=Math.min(minX,bounds.minimumWorld.x);minY=Math.min(minY,bounds.minimumWorld.y);minZ=Math.min(minZ,bounds.minimumWorld.z);
+        maxX=Math.max(maxX,bounds.maximumWorld.x);maxY=Math.max(maxY,bounds.maximumWorld.y);maxZ=Math.max(maxZ,bounds.maximumWorld.z);
+      }
+      const sizeX=maxX-minX,sizeY=maxY-minY,sizeZ=maxZ-minZ;
+      const longest=Math.max(sizeX,sizeY,sizeZ);
+      if(!Number.isFinite(longest)||longest<.1)throw new Error('Rigged arms GLB has invalid dimensions');
+      const cx=(minX+maxX)/2,cy=(minY+maxY)/2,cz=(minZ+maxZ)/2;
+      const modelScale=.72/Math.max(sizeX,.001);
+      riggedArmsRoot.scaling.setAll(modelScale);
+      riggedArmsRoot.position.set(-cx*modelScale,-cy*modelScale-.205,-cz*modelScale+.12);
+      riggedArmAnimationGroups=asset.animationGroups||[];
+      for(const group of riggedArmAnimationGroups)group.stop();
+      // The source archive contains a 55-frame rig test action plus a static T-pose.
+      // Prefer the animated action as the base pose; firearm recoil/bob remain layered
+      // on the common camera parent so they stay synchronized with the weapon.
+      const basePose=riggedArmAnimationGroups.find(group=>!/t.?pose/i.test(group.name)&&group.to>group.from);
+      if(basePose)basePose.start(true,1,basePose.from,basePose.to);
+      riggedArmsLoaded=true;
+      arms.setEnabled(false);
+      riggedArmsRoot.setEnabled(true);
+      console.info('Loaded CC0 rigged FPS arms:',{meshes:parts.length,skeletons:skeletons.length,animations:riggedArmAnimationGroups.map(group=>group.name),size:[sizeX,sizeY,sizeZ]});
+      return 'loaded';
+    }catch(error){
+      riggedArmsRoot.setEnabled(false);
+      arms.setEnabled(true);
+      console.warn('Rigged FPS arms unavailable; procedural fallback remains active.',error);
+      return 'fallback';
+    }
+  })();
+
   // Carbine assembly. The weapon is split into receiver, bolt, magazine and handguard
   // so its moving parts can be animated independently during reload and firing.
   const rifle = node('M4A1-realistic-viewmodel');
@@ -569,5 +624,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, realisticRifleReady };
+  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady };
 }

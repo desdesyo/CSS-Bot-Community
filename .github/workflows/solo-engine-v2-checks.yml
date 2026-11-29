@@ -59,4 +59,7 @@ jobs:
       - name: Run city rebuild source tests
         run: node --test engine/v2/wg2-city-v3.test.mjs
 
+      - name: Validate rigged FPS arms asset
+        run: node --test engine/v2/weapon-viewmodel.test.mjs
+
 # The main-branch publisher deploys only after these checks pass.
