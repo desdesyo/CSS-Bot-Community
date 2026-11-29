@@ -461,7 +461,7 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
     unresolvedViews:results.filter(item=>item.status==='no-visible-surface').map(item=>item.view),
     poseSources:{savedUserCamera:results.filter(item=>item.poseSource==='saved-user-camera').length,approvedMapAnchor:results.filter(item=>item.poseSource==='approved-map-anchor').length},
     sourceReport:WG2_SOURCE_REPORT,
-    imageBinding:'30-exact-uploaded-jpgs-by-camera-index',
+    imageBinding:'pending-current-capture-manifest',
     results
   };
 }
