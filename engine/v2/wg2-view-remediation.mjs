@@ -284,7 +284,6 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
   const results = [];
   const placed = [];
   const trim = materials.trim;
-  const iron = materials.iron;
   for (const view of WG2_APPROVED_VIEWS) {
     const origin = new B.Vector3(view.x, 1.72, view.z);
     const direction = new B.Vector3(view.dx, 0, view.dz).normalize();
