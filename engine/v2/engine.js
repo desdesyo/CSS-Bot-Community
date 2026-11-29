@@ -23,12 +23,124 @@ const renderPixelRatio=Math.min(Math.max(1,window.devicePixelRatio||1),mobile?1.
 function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
+const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
+const mapEditorObjects=[];
+let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0;
+const mapEditorMaterials=new Map();
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
   const m = BABYLON.MeshBuilder.CreateBox(name,{width:sx,height:sy,depth:sz},scene);
   m.position.set(x,y,z); m.material=material; m.receiveShadows=!mobile; m.checkCollisions=!!collide; m.isPickable=!!collide;
   if(cast && !mobile) shadowGen.addShadowCaster(m);
   return m;
 }
+
+function mapEditorMaterial(key,color,roughness=.78,metallic=0,emissive=null){
+  if(mapEditorMaterials.has(key))return mapEditorMaterials.get(key);
+  const material=new BABYLON.PBRMaterial('WG2 editor '+key,scene);
+  material.albedoColor=BABYLON.Color3.FromHexString(color);material.roughness=roughness;material.metallic=metallic;
+  material.environmentIntensity=mobile?.65:.9;material.directIntensity=1;
+  if(emissive){material.emissiveColor=BABYLON.Color3.FromHexString(emissive);material.emissiveIntensity=1.25;}
+  mapEditorMaterials.set(key,material);return material;
+}
+function mapEditorBox(root,name,x,y,z,w,h,d,material){
+  const mesh=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
+  mesh.parent=root;mesh.position.set(x,y,z);mesh.material=material;mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=true;
+  if(!mobile&&shadowGen)shadowGen.addShadowCaster(mesh);
+  return mesh;
+}
+function createMapEditorObject(record){
+  const {id,type,x,z,rotation=0}=record;
+  if(!['wall','door','lamp','bench','puddle'].includes(type)||![x,z,rotation].every(Number.isFinite))return null;
+  const root=new BABYLON.TransformNode('WG2 editor object '+id,scene);root.position.set(x,0,z);root.rotation.y=rotation;
+  const brick=mapEditorMaterial('brick','#59646b',.84),wood=mapEditorMaterial('timber','#4b4035',.82),iron=mapEditorMaterial('iron','#303b42',.48,.72),glass=mapEditorMaterial('glass','#253d49',.18,.24),lamp=mapEditorMaterial('lamp','#ffcb83',.24,.05,'#ff9c45'),water=mapEditorMaterial('water','#38576a',.055,.02);
+  let collider=null;
+  if(type==='wall'){
+    mapEditorBox(root,'editor wall panel',0,1.4,0,2.8,2.8,.28,brick);
+    mapEditorBox(root,'editor wall coping',0,2.83,0,2.95,.12,.38,iron);
+    collider={name:'editor wall '+id,editorId:id,minX:x-1.4,maxX:x+1.4,minY:0,maxY:2.8,minZ:z-.14,maxZ:z+.14};
+  }else if(type==='door'){
+    mapEditorBox(root,'editor door left jamb',-.68,1.2,0,.16,2.4,.32,brick);
+    mapEditorBox(root,'editor door right jamb',.68,1.2,0,.16,2.4,.32,brick);
+    mapEditorBox(root,'editor door lintel',0,2.34,0,1.52,.18,.34,iron);
+    mapEditorBox(root,'editor recessed door leaf',0,1.08,.035,1.16,2.12,.13,wood);
+    mapEditorBox(root,'editor door inset',0,1.18,.112,.78,1.32,.018,brick);
+    const knob=BABYLON.MeshBuilder.CreateSphere('editor door handle',{diameter:.09,segments:10},scene);knob.parent=root;knob.position.set(.45,1.05,.13);knob.material=iron;knob.isPickable=false;
+    collider={name:'editor door '+id,editorId:id,minX:x-.58,maxX:x+.58,minY:0,maxY:2.2,minZ:z-.09,maxZ:z+.09};
+  }else if(type==='lamp'){
+    const pole=BABYLON.MeshBuilder.CreateCylinder('editor lamp pole',{height:3.4,diameter:.12,tessellation:10},scene);pole.parent=root;pole.position.y=1.7;pole.material=iron;pole.isPickable=false;
+    const base=BABYLON.MeshBuilder.CreateCylinder('editor lamp base',{height:.18,diameter:.38,tessellation:12},scene);base.parent=root;base.position.y=.09;base.material=iron;base.isPickable=false;
+    mapEditorBox(root,'editor lamp arm',.38,3.25,0,.78,.08,.09,iron);
+    const bulb=BABYLON.MeshBuilder.CreateSphere('editor warm lamp diffuser',{diameter:.32,segments:12},scene);bulb.parent=root;bulb.position.set(.72,3.1,0);bulb.material=lamp;bulb.isPickable=false;
+    const shade=BABYLON.MeshBuilder.CreateCylinder('editor lamp shade',{height:.14,diameter:.48,tessellation:12},scene);shade.parent=root;shade.position.set(.72,3.28,0);shade.material=iron;shade.isPickable=false;
+  }else if(type==='bench'){
+    for(let i=0;i<5;i++)mapEditorBox(root,'editor bench seat slat',0,.54,-.24+i*.12,1.8,.075,.075,wood);
+    for(let i=0;i<3;i++)mapEditorBox(root,'editor bench back slat',0,.79+i*.2,.28,1.8,.075,.075,wood);
+    for(const side of [-.68,.68]){
+      mapEditorBox(root,'editor bench leg',side,.28,0,.1,.56,.1,iron);
+      mapEditorBox(root,'editor bench back support',side,.77,.24,.075,.9,.075,iron);
+      mapEditorBox(root,'editor bench arm',side,.91,.02,.12,.08,.48,iron);
+    }
+  }else if(type==='puddle'){
+    const disc=BABYLON.MeshBuilder.CreateDisc('editor irregular water patch',{radius:1,tessellation:40},scene);disc.parent=root;disc.position.y=.045;disc.rotation.x=Math.PI/2;disc.scaling.set(1.8,1.05,1);disc.material=water;disc.isPickable=false;
+  }
+  const object={id,type,x,z,rotation,root,collider};
+  if(collider){collisionBoxes.push(collider);collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);}
+  return object;
+}
+function persistMapEditorObjects(){
+  try{localStorage.setItem(MAP_EDITOR_STORAGE_KEY,JSON.stringify(mapEditorObjects.map(({id,type,x,z,rotation})=>({id,type,x,z,rotation}))));setMapEditorStatus('Сохранено локально: '+mapEditorObjects.length+' объектов.','success');}
+  catch(error){setMapEditorStatus('Не удалось сохранить: '+String(error?.message||error),'error');}
+}
+function setMapEditorStatus(message,state='info'){
+  const el=$('mapEditorStatus');if(el){el.textContent=message;el.dataset.state=state;}
+}
+function restoreMapEditorObjects(){
+  let stored=[];try{stored=JSON.parse(localStorage.getItem(MAP_EDITOR_STORAGE_KEY)||'[]');}catch{}
+  if(!Array.isArray(stored))return;
+  for(const item of stored.slice(0,100)){
+    if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.z)||Math.abs(item.x)>52||Math.abs(item.z)>44)continue;
+    const record={id:String(item.id||'restored-'+(++mapEditorSequence)),type:item.type,x:item.x,z:item.z,rotation:Number.isFinite(item.rotation)?item.rotation:0};
+    const object=createMapEditorObject(record);if(object)mapEditorObjects.push(object);
+  }
+  setMapEditorStatus('Загружено из локального проекта: '+mapEditorObjects.length+' объектов.');
+}
+function undoMapEditorObject(){
+  const object=mapEditorObjects.pop();if(!object){setMapEditorStatus('Отменять нечего.','warning');return;}
+  object.root.dispose();
+  if(object.collider){collisionBoxes=collisionBoxes.filter(box=>box.editorId!==object.id);collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);}
+  persistMapEditorObjects();setMapEditorStatus('Удалён последний объект: '+object.type+'.','success');
+}
+function exportMapEditorObjects(){
+  const payload={format:1,map:'WG 2.0',createdAt:new Date().toISOString(),objects:mapEditorObjects.map(({id,type,x,z,rotation})=>({id,type,x,z,rotation}))};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download='wg2-map-editor-objects.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+  setMapEditorStatus('Экспортировано '+payload.objects.length+' объектов в JSON.','success');
+}
+function initMapEditor(){
+  if(!MAP_EDIT_MODE)return;
+  mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
+  mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
+  restoreMapEditorObjects();
+  $('mapEditorPlace').addEventListener('click',()=>{mapEditorPlaceArmed=true;setMapEditorStatus('Коснись свободного места на земле, чтобы поставить выбранный объект.','working');});
+  $('mapEditorUndo').addEventListener('click',undoMapEditorObject);
+  $('mapEditorSave').addEventListener('click',persistMapEditorObjects);
+  $('mapEditorExport').addEventListener('click',exportMapEditorObjects);
+  canvas.addEventListener('pointerdown',event=>{
+    if(!mapEditorPlaceArmed||event.button!==0)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const rect=canvas.getBoundingClientRect(),pick=scene.pick(event.clientX-rect.left,event.clientY-rect.top,mesh=>mesh===mapEditorPickPlane);
+    mapEditorPlaceArmed=false;
+    if(!pick?.hit||!pick.pickedPoint){setMapEditorStatus('Не удалось выбрать поверхность. Попробуй на открытом участке.','warning');return;}
+    const point=pick.pickedPoint;
+    if(!hasBotLineOfSight(camera.position,point)){setMapEditorStatus('Объект нельзя поставить сквозь здание. Выбери видимый участок.','warning');return;}
+    const x=Math.max(-51,Math.min(51,Math.round(point.x*4)/4)),z=Math.max(-43,Math.min(43,Math.round(point.z*4)/4));
+    const type=$('mapEditorTool').value,id='edit-'+Date.now().toString(36)+'-'+(++mapEditorSequence);
+    const object=createMapEditorObject({id,type,x,z,rotation:0});
+    if(!object){setMapEditorStatus('Неизвестный тип объекта.','error');return;}
+    mapEditorObjects.push(object);persistMapEditorObjects();setMapEditorStatus('Поставлено: '+type+' · X '+x+' · Z '+z+'.','success');
+  },true);
+}
+
 function buildMap() {
   const asphalt=mat('district asphalt','#343c3b',.96),road=mat('road worn tar','#252d2d',.98),sidewalk=mat('aged sidewalk','#777b73',.92),brick=mat('weathered brick','#75665a',.92),plaster=mat('aged plaster','#aaa18d',.94),concrete=mat('site concrete','#777c78',.9),metal=mat('industrial steel','#343d3d',.52,.58),roof=mat('roof tar','#3c4240',.96),glass=mat('dark window glass','#263b40',.28,.25),yellow=mat('site safety yellow','#d2ad4d',.55,.18),white=mat('road paint','#c8c6b5',.75);
   const mapMeshStart=scene.meshes.length;
@@ -707,7 +819,7 @@ function initInput() {
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
-    state.started=false;state.paused=true;state.firing=false;
+    state.started=false;state.paused=true;state.firing=false;if(MAP_EDIT_MODE)$('mapEditorPanel').hidden=true;
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
@@ -904,7 +1016,7 @@ function start() {
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
-  state.paused=false;state.started=true;overlay.style.display='none';
+  state.paused=false;state.started=true;if(MAP_EDIT_MODE)$('mapEditorPanel').hidden=false;overlay.style.display='none';
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
@@ -1433,6 +1545,7 @@ async function boot() {
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5);
+    initMapEditor();
     playerSpawn=findSafePlayerSpawn([getPlayerSpawn(state.playerTeam)],collisionBoxes,.36,1.72,0)||getPlayerSpawn(state.playerTeam);
     camera.position.set(playerSpawn.x,1.72,playerSpawn.z);
     if(BOT_SYSTEM_ENABLED){
