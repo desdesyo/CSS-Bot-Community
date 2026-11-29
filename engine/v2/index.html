@@ -87,8 +87,12 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 
 
 /* Compact, consistent controls; keep touch targets comfortable. */
-#menuUtility{display:flex;justify-content:flex-start;margin:8px 0 12px}
-#startFullscreen{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 11px;font-size:10px;letter-spacing:.55px}
+#menuUtility{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);z-index:1000;display:flex;justify-content:flex-end;margin:0;pointer-events:auto}
+#startFullscreen{display:inline-flex;align-items:center;justify-content:center;width:46px;height:42px;min-height:42px;padding:8px;background:linear-gradient(180deg,#30271a,#171b1b);border:1px solid #cda45f;border-radius:7px;color:#f0d39a;box-shadow:0 0 0 1px #6f512d inset,0 3px 14px #000a;cursor:pointer;touch-action:manipulation}
+#startFullscreen svg{display:block;width:22px;height:22px}
+#startFullscreen:active{background:linear-gradient(180deg,#6f542f,#30271a);border-color:#f1d49b}
+#overlay.is-loading #menuUtility{display:flex!important;visibility:visible!important;opacity:1!important}
+@media(pointer:coarse){#startFullscreen{width:48px;height:44px;min-height:44px}}
 #menuButtons button,#menuNav button,#teamSelect button,#logActions button,#menuPane button{min-height:34px;padding:7px 11px;font-size:10px;letter-spacing:.45px}
 #menuButtons{gap:6px;margin-top:10px}
 #menuNav{gap:5px;margin:10px 0}
@@ -226,7 +230,20 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
 <h1>SOLO: WG 2.0</h1>
-<div id="menuUtility"><button id="startFullscreen" type="button" aria-label="Включить полноэкранный режим">⛶ ПОЛНЫЙ ЭКРАН</button></div>
+<div id="menuUtility"><button id="startFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg></button></div>
+<script>
+(()=>{const button=document.getElementById('startFullscreen');if(!button)return;
+const paint=()=>{const active=!!document.fullscreenElement;button.setAttribute('aria-label',active?'Выйти из полного экрана':'Включить полноэкранный режим');button.title=active?'Выйти из полного экрана':'Включить полноэкранный режим';button.dataset.active=String(active);};
+button.addEventListener('click',async()=>{try{
+ if(!document.fullscreenElement){const request=document.documentElement.requestFullscreen?.({navigationUI:'hide'});if(request)await request;}
+ else if(document.exitFullscreen)await document.exitFullscreen();
+ if(document.fullscreenElement&&screen.orientation?.lock){try{await screen.orientation.lock('landscape');}catch(error){}}
+ paint();window.dispatchEvent(new Event('resize'));
+}catch(error){button.title='Браузер не разрешил полный экран. Попробуй нажать ещё раз.';}});
+document.addEventListener('fullscreenchange',()=>{paint();window.dispatchEvent(new Event('resize'));});
+paint();
+})();
+</script>
 <p id="menuLead">Ночной квартал после дождя. Подпольная биолаборатория и серверная — объект операции. CT удерживают комплекс, T пытаются уничтожить серверную.</p>
 <div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
@@ -320,7 +337,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-compact-controls-fullscreen-20261129-r5');
+ await import('./engine.js?v=wg2-loading-fullscreen-gold-20261129-r6');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
