@@ -2,6 +2,7 @@
  * WG 2.0 — a clean-sheet rainy blue-hour city quarter.
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
+ * WG2.1 remediation r6: photo anchors are fixed; only local scene geometry/materials are changed.
  */
 import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r4';
 import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r6';
