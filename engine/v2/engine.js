@@ -1821,7 +1821,7 @@ async function submitMapOverviewReport(trigger='map'){
   for(const record of imageRecords){record.uploaded=true;report.pipeline.uploadedSnapshots++;}
   report.mapAreaAtlas.uploaded=true;
   report.pipeline.complete=true;report.pipeline.completedAt=new Date().toISOString();
-  report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath,gameplayLogPath];
+  report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath];
   const manifestContent=encodeGameplayLog(JSON.stringify(report));
   const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:jsonPath,base64:manifestContent}];
   await paintMapOverviewStatus(btn,'ОТПРАВКА 0/'+batchFiles.length+'…','Этап 5/5: загружаю '+batchFiles.length+' файлов в один commit. Декодер получит один запуск после публикации.');
