@@ -18,7 +18,9 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
   const wanted = mobile
     ? ['street_lamp_01', 'modular_street_seating', 'family_sedan', 'estate_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin']
      : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'family_sedan', 'estate_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin', 'rollershutter_window_03'];
-  let completed=0;\n  onProgress({phase:'manifest',total:wanted.length});\n  for (const id of wanted) {
+  let completed=0;
+  onProgress({phase:'manifest',total:wanted.length});
+  for (const id of wanted) {
     const definition = definitions.get(id);
     if (!definition?.file) continue;
     try {
@@ -42,9 +44,13 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
       if (!(bounds.width>0 && bounds.height>0 && bounds.depth>0)) throw new Error('Invalid model bounds');
       sourceRoot.setEnabled(false);
       loaded.set(id,{id,definition,sourceRoot,bounds,meshes:meshes.length});
-      completed++;\n      onProgress({phase:'model',id,index:completed,total:wanted.length,status:'loaded'});\n      console.info('[WG2] Imported model',id,'triangles',definition.polycount || 'unknown');
+      completed++;
+      onProgress({phase:'model',id,index:completed,total:wanted.length,status:'loaded'});
+      console.info('[WG2] Imported model',id,'triangles',definition.polycount || 'unknown');
     } catch (error) {
-      completed++;\n      onProgress({phase:'model',id,index:completed,total:wanted.length,status:'failed'});\n      console.warn('[WG2] Model import failed; only this asset uses its local fallback:',id,error);
+      completed++;
+      onProgress({phase:'model',id,index:completed,total:wanted.length,status:'failed'});
+      console.warn('[WG2] Model import failed; only this asset uses its local fallback:',id,error);
     }
   }
 
