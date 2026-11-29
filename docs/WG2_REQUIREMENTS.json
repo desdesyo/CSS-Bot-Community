@@ -169,6 +169,18 @@
       "evidence": [
         "12 screenshot HUD samples show 24–55 FPS and P95 28–65 ms; this is not a controlled benchmark but demonstrates unstable frame pacing and a 24 FPS low sample."
       ]
+    },
+    {
+      "id": "WG2-016",
+      "title": "Deterministic main-menu mode selection and ground-level visual report",
+      "requirement": "Present game and map-inspection modes as two clearly separated selectable choices in the main menu. The visual report must capture and upload 30 independent human-height street-level JPEG images plus a contact sheet and completion manifest; the top-down overview is explicitly excluded. Every image must be individually uploaded and decoded by the GitHub JPEG recovery workflow; a report is complete only when all 30 images, the contact sheet, and manifest are uploaded.",
+      "status": "implemented",
+      "releaseBlocking": true,
+      "evidence": [
+        "engine/v2/index.html provides a two-choice mode selector with an explicit selected state and a single-column mobile layout.",
+        "engine/v2/engine.js captures 30 separate ground-level render-target views, retries each capture, uploads every JPEG individually, and writes the manifest only after all 30 uploads succeed.",
+        "Top-down capture is not called by the visual-report submission path; runtime capture and upload acceptance still require a fresh in-game run."
+      ]
     }
   ],
   "sourceReports": [
