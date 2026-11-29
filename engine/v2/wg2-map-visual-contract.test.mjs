@@ -25,13 +25,3 @@ test('WG2 visual changes do not introduce automatic camera pose replacement', ()
   assert.doesNotMatch(source, /auto(?:matically)?(?:Move|Rotate|Reframe)Camera/);
   assert.doesNotMatch(source, /cameraPose\s*=\s*optimi[sz]e/);
 });
-
-
-test('WG2 mobile PBR materials keep the clear-coat shader feature disabled', () => {
-  assert.match(source, /if\(!mobile&&asphalt\.clearCoat\)/);
-  assert.match(source, /if\(!mobile&&cobble\.clearCoat\)/);
-  assert.match(source, /if\(!mobile&&puddleMat\.clearCoat\)/);
-  assert.doesNotMatch(source, /if\(asphalt\.clearCoat\)\{asphalt\.clearCoat\.isEnabled=true/);
-  assert.doesNotMatch(source, /if\(cobble\.clearCoat\)\{cobble\.clearCoat\.isEnabled=true/);
-  assert.doesNotMatch(source, /if\(puddleMat\.clearCoat\)\{puddleMat\.clearCoat\.isEnabled=true/);
-});

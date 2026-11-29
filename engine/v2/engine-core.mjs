@@ -1,15 +1,14 @@
 export function adaptiveScale(p95, current, isMobile = false) {
-  // Mobile output is fixed at native CSS-pixel resolution (renderPixelRatio 1x).
-  // Never trade image sharpness for an invisible sub-native render target.
-  if (isMobile) return 1;
-  const target = 16.7;
-  const min = 0.82;
-  const max = 1.35;
+  // Redmi 12 target: 40 FPS (25 ms/frame). Keep a readable floor while
+  // allowing the renderer to recover from GPU-bound scenes.
+  const target = isMobile ? 25 : 16.7;
+  const min = isMobile ? 0.72 : 0.82;
+  const max = isMobile ? 1.0 : 1.35;
   const scale = Math.max(min, Math.min(max, Number.isFinite(current) ? current : 1));
   if (!Number.isFinite(p95) || p95 <= 0) return scale;
-  if (p95 > target * 2.5) return Math.max(min, scale - 0.08);
-  if (p95 > target * 1.18) return Math.max(min, scale - 0.06);
-  if (p95 < target * 0.78) return Math.min(max, scale + 0.025);
+  if (p95 > target * 2.5) return Math.max(min, scale - (isMobile ? 0.16 : 0.08));
+  if (p95 > target * 1.18) return Math.max(min, scale - (isMobile ? 0.08 : 0.06));
+  if (p95 < target * 0.78) return Math.min(max, scale + (isMobile ? 0.02 : 0.025));
   return scale;
 }
 export function advancePatrolIndex(index, length) {

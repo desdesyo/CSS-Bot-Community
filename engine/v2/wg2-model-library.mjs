@@ -18,11 +18,8 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
 
   const definitions = new Map((manifest.assets || []).map(asset => [asset.id, asset]));
   const loaded = new Map(),mobileLodInstances=[];
-  // The mobile scene authors low-poly procedural lamps and utility poles below.
-  // Their desktop GLBs exceed 90k / 42k indices per instance and upload large PBR texture sets.
-  // Do not fetch, decode, or upload those assets on mobile.
   const wanted = mobile
-    ? ['family_sedan', 'estate_car', 'european_beech', 'aspen', 'waste_bin']
+    ? ['street_lamp_01', 'family_sedan', 'estate_car', 'european_beech', 'aspen', 'transformer_utility_pole', 'waste_bin']
      : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'family_sedan', 'estate_car', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin'];
   let completed=0,nextIndex=0;
   onProgress({phase:'manifest',total:wanted.length});

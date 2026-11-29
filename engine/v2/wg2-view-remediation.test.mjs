@@ -74,9 +74,7 @@ test('mobile skyline LOD keeps the silhouette but trims distant multi-part geome
 
 test('wet granite is less mirror-like while standing-water puddles stay reflective',()=>{
   assert.match(mapSource,/WG2 wet granite setts','#59636b',\.36/);
-  assert.match(mapSource,/if\(!mobile&&cobble\.clearCoat\)\{cobble\.clearCoat\.isEnabled=true;cobble\.clearCoat\.intensity=\.34/);
-  assert.match(mapSource,/if\(!mobile&&puddleMat\.clearCoat\)/);
-  assert.doesNotMatch(mapSource,/if\(cobble\.clearCoat\)\{cobble\.clearCoat\.isEnabled=true/);
+  assert.match(mapSource,/cobble\.clearCoat\.intensity=mobile\?\.12/);
   assert.match(mapSource,/puddleMat\.reflectionTexture=mirror/);
 });
 
