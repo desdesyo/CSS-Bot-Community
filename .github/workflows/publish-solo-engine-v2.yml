@@ -47,8 +47,15 @@ jobs:
         run: |
           set -euo pipefail
           gh run list --workflow publish-solo-engine-v2.yml --branch main --json databaseId,status,headSha --limit 50 \
-            | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.status == "queued" or .status == "in_progress") and ((.databaseId | tostring) != $current)) | [.databaseId, .headSha] | @tsv' \
-            | while IFS=
+            | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.status == "queued" or .status == "in_progress") and ((.databaseId | tostring) != $current)) | "\(.databaseId) \(.headSha)"' \
+            | while read -r run_id run_sha; do
+                if git merge-base --is-ancestor "$run_sha" "$GITHUB_SHA"; then
+                  echo "Cancelling older publication run $run_id ($run_sha)"
+                  gh run cancel "$run_id" || true
+                else
+                  echo "Keeping non-ancestor publication run $run_id ($run_sha)"
+                fi
+              done
 
       - name: Verify engine entry points and syntax
         run: |
