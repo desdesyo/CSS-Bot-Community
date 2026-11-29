@@ -253,7 +253,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   for(const mat of materialCache.values())mat.freeze?.();
   scene.metadata=scene.metadata||{};scene.metadata.soloCollisionBoxes=colliders;
   scene.metadata.wg2={version:'2.2-city-v3',theme:'detroit-blue-hour-after-rain',sourceMeshCount:scene.meshes.length-start,
-    staticMeshCount:merged.length,collisionCount:colliders.length,buildingCount:buildings.length,
+    staticMeshCount:merged.length,collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,
     cityBackdrop3D:true,cityBackdropBuildingCount:backdropCount,treeCount:treeSites.length,
     puddleCount:puddleSites.length,archPortals:2,approvedViewCount:30,reflectionEnabled:false,
     minimapMarkers:false,perimeterWalls:false};
@@ -261,6 +261,6 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   onProgress(100);
   return {name:'WG 2.2 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.2-city-v3',
     sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,
-    collisionCount:colliders.length,buildingCount:buildings.length,cityBackdropBuildingCount:backdropCount,
+    collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,cityBackdropBuildingCount:backdropCount,
     archPortals:2,reflectionEnabled:false,approvedViewCount:30};
 }
