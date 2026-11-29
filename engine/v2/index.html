@@ -119,6 +119,10 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
  #startFullscreen{min-height:32px;padding:5px 8px}
 }
 
+
+/* Apply compact sizing to every ordinary UI button, not only menu controls. */
+button:not(#fire){min-height:34px;padding:7px 11px;font-size:10px;letter-spacing:.5px}
+@media(pointer:coarse){button:not(#fire){min-height:38px;padding:8px 10px;font-size:10px}}
 </style>
 <style id="mobile-controls-touchfix3">@media (pointer:coarse){#stick{left:22px!important}#fire{right:18px!important}}</style>
 
