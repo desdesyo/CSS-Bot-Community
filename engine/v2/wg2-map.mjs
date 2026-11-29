@@ -3,7 +3,7 @@
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-loading-progress-20261129';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-1115-visual-fix-20261129';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
@@ -706,7 +706,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       part(label+' tail lamp glass',side*.62,.84,1.98,.32,.2,.045,warmGlass);
       for(const wheelZ of [-1.34,1.34]){
         const arch=[];
-        for(let i=0;i<=12;i++){const a=Math.PI*i/12;arch.push([side*.98,.39+.405*Math.sin(a),wheelZ+.405*Math.cos(a)]);}
+        for(let i=0;i<=12;i++){const a=Math.PI*i/12;arch.push([x+side*.98,.39+.405*Math.sin(a),z+wheelZ+.405*Math.cos(a)]);}
         tube(label+' formed metal wheel arch',arch,.038,iron);
       }
     }
