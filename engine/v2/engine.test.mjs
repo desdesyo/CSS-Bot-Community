@@ -51,7 +51,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-wg2-mobile-render-recovery-r18'/);
+  assert.match(engine, /build:'2026-11-29-wg2-independent-audit-logger-r19'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -318,7 +318,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-wg2-mobile-render-recovery-r18'/);
+  assert.match(engine, /build:'2026-11-29-wg2-independent-audit-logger-r19'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -1176,7 +1176,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-29-wg2-mobile-render-recovery-r18/);
+  assert.match(engine, /2026-11-29-wg2-independent-audit-logger-r19/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
