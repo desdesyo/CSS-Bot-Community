@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildMapSnapshotGrid,validateMapSnapshotPoints,getMapSnapshotZoneBounds,selectMapSnapshotCameraPosition,chooseMapSnapshotDirection,uploadReportFile} from './map-report-pipeline.mjs';
+import {buildMapSnapshotGrid,validateMapSnapshotPoints,getMapSnapshotZoneBounds,selectMapSnapshotCameraPosition,chooseMapSnapshotDirection,measureRayAabbDistance,uploadReportFile} from './map-report-pipeline.mjs';
 test('builds 30 unique map grid points without bots',()=>{const b={minX:-50,maxX:50,minZ:-40,maxZ:40},p=buildMapSnapshotGrid(b);assert.equal(p.length,30);assert.equal(new Set(p.map(x=>x.x+':'+x.z)).size,30);assert.equal(validateMapSnapshotPoints(p,b),true);});
 test('bot metadata is optional and never changes map grid coordinates',()=>{const b={minX:-50,maxX:50,minZ:-40,maxZ:40},a=buildMapSnapshotGrid(b),c=buildMapSnapshotGrid(b,[{x:0,z:0,botId:'b1',team:'CT',t:123}]);assert.deepEqual(c.map(({x,z,index})=>({x,z,index})),a.map(({x,z,index})=>({x,z,index})));assert.ok(c.some(p=>p.botId==='b1'));});
 test('rejects incomplete, duplicate, outside and non-finite points',()=>{const b={minX:-50,maxX:50,minZ:-40,maxZ:40},p=buildMapSnapshotGrid(b);assert.throws(()=>validateMapSnapshotPoints(p.slice(1),b),/ровно 30/);const d=p.map(x=>({...x}));d[1]={...d[0],index:2};assert.throws(()=>validateMapSnapshotPoints(d,b),/Повтор координат/);const o=p.map(x=>({...x}));o[0].x=999;assert.throws(()=>validateMapSnapshotPoints(o,b),/за границами/);const n=p.map(x=>({...x}));n[0].z=NaN;assert.throws(()=>validateMapSnapshotPoints(n,b),/Некорректные координаты/);});
@@ -45,4 +45,17 @@ test('street-facing camera direction requires forward and side clearance',()=>{
  assert.equal(pose.index,0);
  assert.equal(pose.forwardClearanceMeters,30);
  assert.equal(chooseMapSnapshotDirection([30,1,28,1],0,14,1.2),null);
+});
+
+test('eight-way camera direction scoring prefers a clear diagonal street view',()=>{
+ const pose=chooseMapSnapshotDirection([30,45,20,20,30,20,20,20],0,18,2.2);
+ assert.equal(pose.index,1);assert.ok(Math.abs(pose.direction.x-Math.SQRT1_2)<1e-9);assert.ok(Math.abs(pose.direction.z-Math.SQRT1_2)<1e-9);
+ assert.equal(chooseMapSnapshotDirection([30,5,30,5,30,5,30,5],0,18,2.2),null);
+});
+test('ray/AABB clearance catches walls ahead and ignores boxes behind or outside the ray',()=>{
+ const b={minX:5,maxX:7,minY:-1,maxY:3,minZ:-1,maxZ:1};
+ assert.equal(measureRayAabbDistance({x:0,y:1,z:0},{x:1,y:0,z:0},b,90),5);
+ assert.equal(measureRayAabbDistance({x:8,y:1,z:0},{x:1,y:0,z:0},b,90),null);
+ assert.equal(measureRayAabbDistance({x:0,y:1,z:3},{x:1,y:0,z:0},b,90),null);
+ assert.equal(measureRayAabbDistance({x:6,y:1,z:0},{x:1,y:0,z:0},b,90),0);
 });
