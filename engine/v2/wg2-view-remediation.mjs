@@ -2,7 +2,7 @@
  * WG2.1 — per-view local remediation.
  * The 30 positions/directions are user-approved inspection references and are immutable.
  * Each view ray targets the actual scene surface visible from that exact pose. On plain
- * masonry, a restrained stone relief frame is attached to the hit wall before static batching.
+ * masonry, a recessed glazed window module is attached to the exact photographed wall before batching.
  */
 export const WG2_SOURCE_REPORT = 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw.json'; // exact 30-view source report used for this remediation
 export const WG2_GARAGE_Z_POSITIONS = Object.freeze([-34,-22,22,34]);
@@ -432,7 +432,7 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
         addBox(tag+' right limestone jamb',rightPoint.x,rightPoint.y,rightPoint.z,.10,height,.14,materials.trim,false,true,yaw);
         addBox(tag+' projecting lintel',top.x,top.y,top.z,width,.10,.17,materials.trim,false,true,yaw);
         addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,width,.10,.19,materials.trim,false,true,yaw);
-        results.push({view:view.id,snapshot:null,status:'photo-matched-window-added',poseSource:view.poseSource,imagePath:view.imagePath,imagePath:view.imagePath,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{kind:'recessed-glazed-window',width,height},rayCount:9,hitCount:hits.length});
+        results.push({view:view.id,snapshot:null,status:'photo-matched-window-added',poseSource:view.poseSource,imagePath:view.imagePath,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{kind:'recessed-glazed-window',width,height},rayCount:9,hitCount:hits.length});
       } else {
         const yaw = Number.isFinite(view.yaw) ? view.yaw : Math.atan2(view.dx,view.dz);
         const tileY = point.y + .035;
@@ -450,11 +450,11 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
     for (let i=0;i<candidates.length;i++) candidates[i].isPickable=previousPickable[i];
   }
 
-  const edited = results.filter(item => item.status==='facade-detail-added'||item.status==='surface-detail-added');
+  const edited = results.filter(item => item.status==='facade-detail-added'||item.status==='photo-matched-window-added'||item.status==='surface-detail-added');
   return {
     expectedViews:30,
     processedViews:results.length,
-    facadeDetails:results.filter(item=>item.status==='facade-detail-added').length,
+    facadeDetails:results.filter(item=>item.status==='facade-detail-added'||item.status==='photo-matched-window-added').length,
     surfaceDetails:results.filter(item=>item.status==='surface-detail-added').length,
     sharedSurfaceViews:results.filter(item=>item.status==='shared-surface-reviewed').length,
     localEdits:edited.length,
