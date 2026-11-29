@@ -181,6 +181,15 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 <p class="menuHint">Экспорт JSON работает без GitHub-токена. Для прямой отправки в репозиторий потребуется сохранённый Fine-grained token с Contents: Read and write.</p>
 </section>
 </div></div>
+<script>
+/* Earliest one-shot fullscreen-button activation: page is parsed, game assets have not started loading yet. */
+(function(){
+  if(window.__SOLO_EARLY_FULLSCREEN_CLICKED__)return;
+  window.__SOLO_EARLY_FULLSCREEN_CLICKED__=true;
+  const button=document.getElementById('startFullscreen');
+  if(button)button.click();
+})();
+</script>
 <script type="module">
 const status=document.getElementById('loadState');
 const quality=document.getElementById('quality');
