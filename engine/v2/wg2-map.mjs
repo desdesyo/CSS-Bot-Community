@@ -4,6 +4,7 @@
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
 import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r4';
+import { applyWG2ViewRemediation } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r1';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
@@ -1053,6 +1054,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     waterNormal.vOffset=waterFlow*.37;
   });
 
+  // Apply all 30 immutable user-approved photo rays to the exact visible wall surfaces.
+  // This enriches the photographed places before spatial batching; camera poses are never changed.
+  const viewRemediationAudit=applyWG2ViewRemediation(B,scene,addBox,{trim,iron});
+
   // Spatially chunk static geometry: global material batches spanned the whole district
   // and defeated frustum culling, forcing mobile GPUs to draw distant blocks every frame.
   const staticBatchCellSize=36,grouped=new Map();
@@ -1088,7 +1093,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,viewRemediation:viewRemediationAudit,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.1',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
