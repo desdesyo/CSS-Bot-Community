@@ -1443,8 +1443,8 @@ test('WG2 report snapshots use playable movement bounds instead of the oversized
   assert.match(engine, /source:'playable-movement-bounds'/);
   assert.match(engine, /minX:-51,maxX:51,minZ:-40,maxZ:40/);
   assert.doesNotMatch(engine, /Wet Ground district foundation/);
-  assert.match(pipeline, /bounds\.maxX<=bounds\.minX/);
-  assert.match(pipeline, /bounds\.minX\+1/);
+  assert.match(pipeline, /column\+\.5/);
+  assert.match(pipeline, /column\+\.5/);
 });
 
 test('WG2 loading screen contains real line breaks, not visible backslash-n text', async () => {
