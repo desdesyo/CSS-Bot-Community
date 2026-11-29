@@ -238,7 +238,7 @@ test('spawn compounds keep both factions separated by a long approach', () => {
 test('renderer explicitly binds the FPS camera and initializes the minimap before the match', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF'));
-  assert.ok(engine.includes('buildPlayerWeapon();initInput();drawMinimap();'));
+  assert.ok(engine.includes('await buildPlayerWeapon();initInput();drawMinimap();'));
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)/);
 });
 
@@ -1070,8 +1070,8 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   const assetNotes = await readFile(new URL('./assets/viewmodel/README.md', import.meta.url), 'utf8');
   assert.match(arms, /SceneLoader\.ImportMeshAsync/);
   assert.match(arms, /wrad-arms\.glb/);
-  assert.match(arms, /SOLO combat sleeve/);
-  assert.match(arms, /SOLO combat sleeve/);
+  assert.match(arms, /SOLO combat upper sleeve/);
+  assert.match(arms, /SOLO combat forearm sleeve/);
   assert.match(arms, /glove knuckle plate/);
   assert.match(arms, /baseRotations/);
   assert.match(arms, /finger_\s*\+\s*finger/);
