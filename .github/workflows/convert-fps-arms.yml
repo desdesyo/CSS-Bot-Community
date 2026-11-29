@@ -46,6 +46,60 @@ jobs:
                   print('BONES',obj.name,[b.name for b in obj.data.bones])
           for action in bpy.data.actions:
               print('ACTION',action.name,'range',action.frame_range[:])
+          def tactical_material(name, dark, light, roughness):
+              material=bpy.data.materials.new(name)
+              material.diffuse_color=(*dark,1)
+              material.use_nodes=True
+              nodes=material.node_tree.nodes
+              links=material.node_tree.links
+              shader=nodes.get('Principled BSDF')
+              shader.inputs['Roughness'].default_value=roughness
+              noise=nodes.new('ShaderNodeTexNoise')
+              noise.inputs['Scale'].default_value=145
+              noise.inputs['Detail'].default_value=2.0
+              ramp=nodes.new('ShaderNodeValToRGB')
+              ramp.color_ramp.elements[0].position=.18
+              ramp.color_ramp.elements[0].color=(*dark,1)
+              ramp.color_ramp.elements[1].position=.82
+              ramp.color_ramp.elements[1].color=(*light,1)
+              bump=nodes.new('ShaderNodeBump')
+              bump.inputs['Strength'].default_value=.12
+              bump.inputs['Distance'].default_value=.018
+              links.new(noise.outputs['Fac'],ramp.inputs['Fac'])
+              links.new(ramp.outputs['Color'],shader.inputs['Base Color'])
+              links.new(noise.outputs['Fac'],bump.inputs['Height'])
+              links.new(bump.outputs['Normal'],shader.inputs['Normal'])
+              return material
+          fabric=tactical_material('SOLO olive combat sleeve fabric',(.035,.052,.032),(.12,.15,.095),.91)
+          glove=tactical_material('SOLO black tactical gloves',(.012,.018,.015),(.075,.09,.07),.94)
+          cuff=tactical_material('SOLO reinforced glove cuff',(.025,.035,.028),(.09,.11,.08),.82)
+          for obj in bpy.context.scene.objects:
+              if obj.type!='MESH':
+                  continue
+              print('VERTEX_GROUPS',obj.name,[g.name for g in obj.vertex_groups])
+              obj.data.materials.clear()
+              obj.data.materials.append(fabric)
+              obj.data.materials.append(glove)
+              obj.data.materials.append(cuff)
+              for poly in obj.data.polygons:
+                  sleeve_score=0.0
+                  glove_score=0.0
+                  for vertex_index in poly.vertices:
+                      vertex=obj.data.vertices[vertex_index]
+                      for assignment in vertex.groups:
+                          group_name=obj.vertex_groups[assignment.group].name.lower()
+                          weight=assignment.weight/len(poly.vertices)
+                          if any(token in group_name for token in ('clavicle','deltoid','upper_arm','forearm')):
+                              sleeve_score+=weight
+                          if any(token in group_name for token in ('hand','palm','finger','pinky','middle','ring','index','thumb')):
+                              glove_score+=weight
+                  if glove_score>sleeve_score:
+                      poly.material_index=1
+                  elif glove_score>.08 and sleeve_score>.12:
+                      poly.material_index=2
+                  else:
+                      poly.material_index=0
+          print('TACTICAL_MATERIALS_APPLIED')
           for scene in bpy.data.scenes:
               scene.render.fps=30
               scene.frame_start=min([int(a.frame_range[0]) for a in bpy.data.actions] or [1])
