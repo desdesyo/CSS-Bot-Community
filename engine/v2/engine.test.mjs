@@ -815,6 +815,7 @@ test('map overview button captures a top-down orthographic scene and uploads a p
   assert.match(engine, /function collectMapVisualAudit\(\)/);
   assert.match(engine, /materialUsage/);
   assert.match(engine, /type:'map-overview-visual-audit'/);
+  assert.ok(engine.includes('modelAudit:window.__SOLO_WG2_AUDIT__||null'));
   assert.match(engine, /jsonPath='logs\/30\//);
   assert.match(engine, /overviewPath='logs\/30\//);
   assert.match(engine, /atlasPath='logs\/30\//);
