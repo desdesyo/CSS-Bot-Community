@@ -1308,7 +1308,7 @@ function installInputDiagnostics(){
   gameLogEvent('input-event',{type,target:target.id||target.dataset.weapon||target.tagName,pointerType:e.pointerType||null,pointerId:Number.isFinite(e.pointerId)?e.pointerId:null,button:Number.isFinite(e.button)?e.button:null,detail:e.detail??null,x:Number.isFinite(e.clientX)?Math.round(e.clientX):null,y:Number.isFinite(e.clientY)?Math.round(e.clientY):null,isTrusted:e.isTrusted,defaultPrevented:e.defaultPrevented,buttons:e.buttons??null});
  },true);
 }
-function startGameplayLog(){installInputDiagnostics();gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,maxRenderMs:0};gameLogStartedAt=performance.now();gameLogSession={id:'v2-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),pageId:gameLogPageId,startedAtEpoch:Date.now()};gameLogLastSample=0;gameLogLastPersist=0;gameLogRecording=true;gameLogEvent('recording-start',{sessionId:gameLogSession.id,startedAt:new Date(gameLogSession.startedAtEpoch).toISOString(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},mobile});void persistGameLog();$('logsQuick').textContent='■ ЗАПИСЬ';$('logsQuick').title='Запись идёт';updateLogStatus();}
+function startGameplayLog(){installInputDiagnostics();gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];issuePerformanceRing.length=0;issuePerformanceLastSample=0;gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,maxRenderMs:0};gameLogStartedAt=performance.now();gameLogSession={id:'v2-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),pageId:gameLogPageId,startedAtEpoch:Date.now()};gameLogLastSample=0;gameLogLastPersist=0;gameLogRecording=true;gameLogEvent('recording-start',{sessionId:gameLogSession.id,startedAt:new Date(gameLogSession.startedAtEpoch).toISOString(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},mobile});void persistGameLog();$('logsQuick').textContent='■ ЗАПИСЬ';$('logsQuick').title='Запись идёт';updateLogStatus();}
 function encodeGameplayLog(value){const bytes=new TextEncoder().encode(value);let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
 
 function updateLogStatus(){
@@ -1316,6 +1316,7 @@ function updateLogStatus(){
  const estimatedBytes=gameLogRecords.length*520+gameLogEvents.length*180+(gameLogFrameMs.length+gameLogRenderMs.length)*8;
  el.textContent=(gameLogRecording?'● ЗАПИСЬ ИДЁТ':'○ ЗАПИСЬ ОСТАНОВЛЕНА')+' · '+gameLogRecords.length+' срезов · '+gameLogEvents.length+' событий · ~'+Math.round(estimatedBytes/1024)+' КБ · '+gameLogPerf.frames+' кадров';
  const start=$('logsStart');if(start)start.textContent=gameLogRecording?'ОСТАНОВИТЬ ЗАПИСЬ':'НАЧАТЬ ЗАПИСЬ';
+ const quick=$('logsQuick');if(quick){quick.textContent=gameLogRecording?'■ ЗАПИСЬ':'● ЛОГИ';quick.title=gameLogRecording?'Запись идёт':'Начать новую запись';}
 }
 // Keep the photo, gameplay and issue-report IDs aligned for every runtime acceptance upload.
 function buildGameplayLogPayload(){
@@ -1722,7 +1723,7 @@ async function submitMapOverviewReport(){
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 3/5: проверяю геометрию, материалы, текстуры и объекты…');
   const visualAudit=collectMapVisualAudit();
   gameLogEvent('map-report-capture-complete',{cameraCount:contactSheet.images.length,skipped:contactSheet.skippedSnapshots,sceneIndexMode:WG2_SCENE_INDEX_MODE});
-  if(gameLogRecording){finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
+  if(gameLogRecording){gameLogEvent('recording-stop',{reason:'unified-30-camera-report',records:gameLogRecords.length,events:gameLogEvents.length});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const gameplayLogPath='logs/logs/'+stamp+'-'+id+'-game-diagnostics.json';
