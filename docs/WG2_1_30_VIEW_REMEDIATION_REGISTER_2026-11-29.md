@@ -108,3 +108,5 @@ Commit `8b35f0f9c0ebbe972790562ac66dec7d24d09705` completed four GitHub checks s
 Passing CI confirms source syntax/tests only. It does not prove actual 30-view ray-hit coverage, visual acceptance, or mobile FPS. Those remain open until a fresh deployed 30-photo report and gameplay performance log are captured.
 
 - Park-bench correction added after the view-13 register review: mobile now uses the procedural slatted bench, with the static boards batched; audit exposes `proceduralBenches` and `mobileBenchMode`.
+
+- Runtime anchor manifest now links each of the 30 numbered views to its exact uploaded `zone-NN.jpg` path and exposes that path in each per-view audit result.
