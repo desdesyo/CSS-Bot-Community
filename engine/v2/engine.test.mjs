@@ -1079,8 +1079,10 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   assert.ok(arms.includes('gripAnchors?.leftMag'));
   assert.ok(arms.includes('reloadProgress'));
   assert.ok(arms.includes('magGrip'));
+  assert.ok(arms.includes('gripAnchors?.leftMag'));
   assert.ok(viewmodel.includes('M4 right hand grip anchor'));
   assert.ok(viewmodel.includes('M4 left support grip anchor'));
+  assert.ok(viewmodel.includes('M4 moving magazine grip anchor'));
   assert.ok(viewmodel.includes('M4 moving magazine grip anchor'));
   assert.ok(viewmodel.includes('magTargetY'));
   assert.ok(viewmodel.includes('reloadProgress'));
