@@ -1,7 +1,16 @@
 // Deterministic bot-independent map coverage and resilient GitHub report uploads.
-export function buildMapSnapshotGrid(bounds, samples = []) {
+const PLAYABLE_REPORT_BOUNDS=Object.freeze({minX:-51,maxX:51,minZ:-40,maxZ:40});
+export function resolveMapSnapshotBounds(bounds){
   const values=[bounds?.minX,bounds?.maxX,bounds?.minZ,bounds?.maxZ];
-  if(!values.every(Number.isFinite)||bounds.maxX<=bounds.minX||bounds.maxZ<=bounds.minZ)throw new Error('Некорректные границы карты для сетки снимков');
+  if(values.every(Number.isFinite)&&bounds.maxX-bounds.minX>=10&&bounds.maxZ-bounds.minZ>=10){
+    const minX=Math.max(PLAYABLE_REPORT_BOUNDS.minX,bounds.minX),maxX=Math.min(PLAYABLE_REPORT_BOUNDS.maxX,bounds.maxX);
+    const minZ=Math.max(PLAYABLE_REPORT_BOUNDS.minZ,bounds.minZ),maxZ=Math.min(PLAYABLE_REPORT_BOUNDS.maxZ,bounds.maxZ);
+    if(maxX-minX>=10&&maxZ-minZ>=10)return {minX,maxX,minZ,maxZ,source:'validated-playable-bounds'};
+  }
+  return {...PLAYABLE_REPORT_BOUNDS,source:'safe-playable-bounds-fallback'};
+}
+export function buildMapSnapshotGrid(bounds, samples = []) {
+  bounds=resolveMapSnapshotBounds(bounds);
   const columns=5,rows=6,points=[];
   for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
     const x=bounds.minX+(column+.5)*(bounds.maxX-bounds.minX)/columns;
@@ -13,6 +22,7 @@ export function buildMapSnapshotGrid(bounds, samples = []) {
   return points;
 }
 export function validateMapSnapshotPoints(points,bounds){
+  bounds=resolveMapSnapshotBounds(bounds);
   if(!Array.isArray(points)||points.length!==30)throw new Error('Сетка снимков должна содержать ровно 30 точек');
   const seen=new Set();
   for(let i=0;i<points.length;i++){const p=points[i];if(!Number.isFinite(p?.x)||!Number.isFinite(p?.z))throw new Error('Некорректные координаты зоны '+(i+1));if(p.x<bounds.minX||p.x>bounds.maxX||p.z<bounds.minZ||p.z>bounds.maxZ)throw new Error('Зона '+(i+1)+' находится за границами карты');const key=p.x.toFixed(4)+':'+p.z.toFixed(4);if(seen.has(key))throw new Error('Повтор координат зоны '+(i+1));seen.add(key);if(p.index!==i+1||p.source!=='map-grid')throw new Error('Нарушен порядок или источник зоны '+(i+1));}
