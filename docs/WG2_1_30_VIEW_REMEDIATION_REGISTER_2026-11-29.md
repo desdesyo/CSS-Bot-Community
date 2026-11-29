@@ -110,3 +110,5 @@ Passing CI confirms source syntax/tests only. It does not prove actual 30-view r
 - Park-bench correction added after the view-13 register review: mobile now uses the procedural slatted bench, with the static boards batched; audit exposes `proceduralBenches` and `mobileBenchMode`.
 
 - Runtime anchor manifest now links each of the 30 numbered views to its exact uploaded `zone-NN.jpg` path and exposes that path in each per-view audit result.
+
+- All generated report types (30-view photo report, gameplay diagnostics and player-marked bug reports) now stamp the same build ID: `2026-11-29-wg2-30-view-remediation-r8`.
