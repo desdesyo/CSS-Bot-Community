@@ -13,6 +13,8 @@ on:
       - fix/solo-report-controls
     paths:
       - "engine/v2/**"
+      - "docs/WG2_1_30_VIEW_REMEDIATION_REGISTER_2026-11-29.md"
+      - "docs/WG2_1_CITY_CAMERA_PERFORMANCE_ROADMAP_2026-11-29.md"
       - "tools/fetch-wg2-models.py"
       - ".github/workflows/solo-engine-v2-checks.yml"
   pull_request:
