@@ -16,11 +16,12 @@ on:
 
 permissions:
   contents: read
+  actions: write
   pages: write
   id-token: write
 
 concurrency:
-  group: solo-engine-pages
+  group: solo-engine-pages-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,6 +38,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Cancel stale SOLO Engine publication runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run list --workflow publish-solo-engine-v2.yml --branch main --json databaseId,status --limit 50 \
+            | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.status == "queued" or .status == "in_progress") and ((.databaseId | tostring) != $current)) | .databaseId' \
+            | while read -r run_id; do
+                echo "Cancelling stale publication run $run_id"
+                gh run cancel "$run_id" || true
+              done
 
       - name: Verify engine entry points and syntax
         run: |
