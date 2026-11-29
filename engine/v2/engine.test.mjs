@@ -801,7 +801,10 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0/);
   assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
   assert.match(engine, /uploadMapReportBatch\(batchFiles,token/);
-  assert.match(engine, /uploadedSnapshots\+\+/);\n  assert.match(engine, /const GAME_LOG_BRANCH='main'/);\n  assert.match(engine, /atomic-32-file-git-commit/);\n  assert.match(engine, /api+'\/git\/blobs'/);
+  assert.match(engine, /uploadedSnapshots\+\+/);
+  assert.match(engine, /const GAME_LOG_BRANCH='main'/);
+  assert.match(engine, /atomic-32-file-git-commit/);
+  assert.match(engine, /api+'\/git\/blobs'/);
   assert.match(engine, /report\.pipeline\.complete=true/);
   assert.match(engine, /mapAreaSnapshots:30,uploadedSnapshots:report\.pipeline\.uploadedSnapshots,topDownExcluded:true/);
   const reportStart=engine.indexOf('async function submitMapOverviewReport()');
