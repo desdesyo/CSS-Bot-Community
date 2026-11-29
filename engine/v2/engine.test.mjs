@@ -1327,7 +1327,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-city-backdrop-3d-20261129/);
+  assert.match(html, /engine\\.js\\?v=stable-mobile-render-viewport-20261130-1/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
