@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+test('WG2 model library imports CC0 glTF models locally and records runtime availability', async () => {
+  const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
+  assert.match(source,/assets\/wg2-models\/manifest\.json/);
+  assert.match(source,/SceneLoader\.ImportMeshAsync/);
+  assert.match(source,/sourceRoot\.clone/);
+  assert.match(source,/instanceCount/);
+  assert.match(source,/Poly Haven model/);
+});
+test('WG2 map uses imported environment models for facades, street furniture, trees and lamps', async () => {
+  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+  for(const id of ['street_lamp_01','modular_street_seating','covered_car','modular_urban_apartments_facade','shrub_02','shrub_02']) assert.ok(map.includes(id),id);
+  assert.match(map,/importedModelAssets/);
+  assert.match(map,/loadWG2ModelLibrary/);
+});
+test('WG2 asset fetcher pins Poly Haven CC0 assets and verifies download checksums', async () => {
+  const script=await readFile(new URL('../../tools/fetch-wg2-models.py',import.meta.url),'utf8');
+  assert.match(script,/api\.polyhaven\.com\/files/);
+  assert.match(script,/CC0 1\.0/);
+  assert.match(script,/MD5 mismatch/);
+  assert.match(script,/MAX_FILE_BYTES/);
+  assert.ok(script.includes("assault-rifle") && script.includes("lod1.glb"));
+});

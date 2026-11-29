@@ -19,3 +19,30 @@ The models and animation clips remain third-party assets. The game code does not
 - Assault Rifle (LOD1 GLB, 12,614 triangles), pinned v1 asset: [tevy.dev/models/assault-rifle](https://tevy.dev/models/assault-rifle).
 - Direct runtime asset: `https://tevy.dev/models/assault-rifle/v1/lod1.glb`.
 - License: CC0 1.0 Universal. Imported through Babylon.js glTF loader. A procedural local fallback remains available if the external model cannot be fetched.
+
+
+# WG 2.0 imported model credits
+
+The WG 2.0 environment now downloads pinned-resolution, locally bundled GLTF models during the GitHub Pages build. Runtime rendering does not request these models from a third-party CDN.
+
+## Poly Haven — CC0 1.0
+
+The build pipeline fetches the 1K GLTF variants and their declared dependencies through the official Poly Haven API:
+
+- Street Lamp 01 — Josh Dean: https://polyhaven.com/a/street_lamp_01
+- Street Lamp 02 — Josh Dean: https://polyhaven.com/a/street_lamp_02
+- Modular Street Seating — Stuart Attenborrow: https://polyhaven.com/a/modular_street_seating
+- Covered Car — MP: https://polyhaven.com/a/covered_car
+- Modular Urban Apartments Facade — James Ray Cock: https://polyhaven.com/a/modular_urban_apartments_facade
+- Modular Factory Facade — James Ray Cock: https://polyhaven.com/a/modular_factory_facade
+- Shrub 02 — Rico Cilliers: https://polyhaven.com/a/shrub_02
+- Rollershutter Window 03 — MP: https://polyhaven.com/a/rollershutter_window_03
+
+All listed Poly Haven models are CC0 1.0. Poly Haven requires clear source credit when its live API is used; this file and the in-game credits identify the source. Model assets are fetched at 1K where available to limit mobile download and memory costs. The build verifies API metadata, file MD5 checksums, dependency files and a total bundle size budget.
+
+## First-person carbine
+
+- Assault Rifle (LOD1 GLB, 12,614 triangles), pinned v1 asset: https://tevy.dev/models/assault-rifle
+- Direct file: https://tevy.dev/models/assault-rifle/v1/lod1.glb
+- License: CC0 1.0 Universal
+- The build pipeline will bundle this model locally; the first-person arm/hand rig remains a separate implementation task and is not claimed complete by this asset pass.

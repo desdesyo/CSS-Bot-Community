@@ -191,6 +191,7 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <div class="menuRow"><label for="showMinimap">Показывать мини-карту</label><input id="showMinimap" type="checkbox" checked></div>
 <p class="menuHint">Настройки сохраняются в этом браузере. Качество PBR-материалов и текстур не понижается.</p>
 </section>
+<p class="menuHint">Модели окружения: Poly Haven (CC0) · модель винтовки: tevy.dev (CC0).</p>
 <section id="pane-logs" class="menuPane">
 <div id="logsStatus">Сборщик готов. Запись ещё не начата.</div>
 <p class="menuHint">Собираются FPS и frame time, лаги, положение игрока и ботов, стрельба, переключение оружия, сенсорный ввод, ошибки JS/WebGL и контекст сцены.</p>
@@ -234,7 +235,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-global-detroit-assets-20261129');
+ await import('./engine.js?v=wg2-global-imported-models-20261129');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');

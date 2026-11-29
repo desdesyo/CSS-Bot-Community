@@ -3,6 +3,8 @@
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-models-20261129';
+
 export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const start = scene.meshes.length;
   const C = B.Color3;
@@ -57,6 +59,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const vegetationLight = makeMat('WG2 rain-lit leaf tips','#405447',.88);
   const vegetationDeep = makeMat('WG2 deep canopy shadow','#172b2a',.96);
   const bark = makeMat('WG2 rain-dark tree bark','#292b2b',.94);
+  const importedModels = await loadWG2ModelLibrary(B,scene,mobile,shadowGen);
+  let importedTreeCount=0, importedLampCount=0, importedBenchCount=0, importedFacadeCount=0, importedCarCount=0, importedDoorCount=0;
 
   // Pixel-authored material maps: controlled deterministic grain, mortar and runoff.
   const makeTexture = (name, kind, size=mobile?512:1024) => {
@@ -471,6 +475,15 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     const height=[6.8,7.6,6.4,8.0][i];
     facade((side<0?'West':'East')+' Detroit brick duplex '+(i+1),side,zBlocks[i],12.2,height,[brick,clapboard,brick,plaster][(i+(side>0?1:0))%4],i);
   }
+  // Imported CC0 facade hero assets form a continuous, real 3D street frontage over the blockout shell.
+  for(const side of [-1,1]){
+    const facadeId=side<0?'modular_urban_apartments_facade':'modular_factory_facade';
+    if(importedModels.place(facadeId,{name:'WG2 imported Poly Haven Detroit '+facadeId,x:side*13.34,y:0,z:0,rotationY:side*Math.PI/2,targetSpan:48.8}))importedFacadeCount++;
+  }
+  for(const side of [-1,1]){
+    const shutter=importedModels.place('rollershutter_window_03',{name:'WG2 imported industrial roller shutter '+side,x:side*13.52,y:.2,z:side*25,rotationY:side*Math.PI/2,targetHeight:2.6});
+    if(shutter)importedDoorCount++;
+  }
   // Perpendicular market buildings frame the cross-street; each is built from thin walls and openings.
   const crossShop=(label,x,z,side,material)=>{
     const faceZ=z+side*5.35,backZ=z-side*5.35,t=.26;
@@ -596,6 +609,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
       if(!mobile){const light=new B.PointLight('WG2 wall lantern warm light',new B.Vector3(x+side*.42,baseY+.72,z),scene);light.diffuse=new C(1,.56,.31);light.intensity=.22;light.range=7;}
       return;
     }
+    if(!mobile || Math.abs(Math.round(z))%2===0){
+      const lampId=importedModels.has('street_lamp_02') && Math.abs(Math.round(z))%3===0 ? 'street_lamp_02' : 'street_lamp_01';
+      const model=importedModels.place(lampId,{name:'WG2 imported Poly Haven street lamp '+z,x,y:0,z,rotationY:x<0?-Math.PI/2:Math.PI/2,targetHeight:5.9});
+      if(model){importedLampCount++;if(!mobile){const light=new B.PointLight('WG2 imported lamp warm pool',new B.Vector3(x,5.1,z),scene);light.diffuse=new C(1,.58,.34);light.intensity=.32;light.range=11;}return;}
+    }
     cylinder('WG2 cast iron lamp foot',x,.34,z,.42,.58,iron);
     cylinder('WG2 tapered lamp post',x,2.72,z,.17,4.75,iron,10);
     cylinder('WG2 lamp base collar',x,.78,z,.28,.16,bronze);
@@ -708,11 +726,15 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     if(!mobile&&shadowGen)for(const mesh of root.getChildMeshes())shadowGen.addShadowCaster(mesh);
   };
   // Park vehicles in recessed curb bays, not in the middle of the combat lane.
-  car('WG2 parked dark teal saloon',-10.35,-27,-.04,'#29414a');
+  const importedCar=importedModels.place('covered_car',{name:'WG2 imported Poly Haven covered parked car',x:-10.35,y:0,z:-27,rotationY:Math.PI/2,targetSpan:4.45});
+  if(importedCar)importedCarCount++;
+  else car('WG2 parked dark teal saloon',-10.35,-27,-.04,'#29414a');
   car('WG2 parked graphite estate',10.35,24,Math.PI+.03,'#3a3d42');
 
   // Slatted park benches with separate timber boards and cast-iron side frames.
   for(const [x,z] of [[-9.1,-19],[9.1,18]]){
+    const importedBench=importedModels.place('modular_street_seating',{name:'WG2 imported Poly Haven street bench '+z,x,y:0,z,rotationY:x<0?Math.PI/2:-Math.PI/2,targetSpan:1.95});
+    if(importedBench){importedBenchCount++;continue;}
     const roundedTimber=(name,y,zz,radius)=>{const q=B.MeshBuilder.CreateCapsule(name,{height:1.88,radius,tessellation:10,subdivisions:3},scene);q.position.set(x,y,zz);q.rotation.z=Math.PI/2;q.material=wood;q.isPickable=false;q.receiveShadows=true;if(!mobile)staticMeshes.push(q);return q;};
     for(let slat=0;slat<5;slat++)roundedTimber('WG2 rounded timber bench seat slat',.53,z-.23+slat*.115,.042);
     for(let slat=0;slat<3;slat++)roundedTimber('WG2 rounded timber bench back slat',.78+slat*.22,z+.27,.045);
@@ -795,6 +817,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const treeSites=[[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88],[-35,-42,.78],[35,-42,.84],[-35,42,.82],[35,42,.76]];
   for(let treeIndex=0;treeIndex<treeSites.length;treeIndex++){
     const [x,z,s]=treeSites[treeIndex];
+    if(treeIndex<treeSites.length){
+      const tree=importedModels.place('shrub_02',{name:'WG2 imported Poly Haven leafy street vegetation '+treeIndex,x,y:0,z,rotationY:(treeIndex%4)*Math.PI/2,targetHeight:4.8*s});
+      if(tree){importedTreeCount++;continue;}
+    }
     const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:4.15*s,diameterTop:.11*s,diameterBottom:.42*s,tessellation:14},scene);
     trunk.position.set(x,2.075*s,z);trunk.material=bark;trunk.isPickable=false;staticMeshes.push(trunk);
     const branches=[
@@ -895,7 +921,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'cutout-crossed-leaf-cards',utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps',puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'cutout-crossed-leaf-cards',utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }

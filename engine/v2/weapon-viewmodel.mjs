@@ -1,5 +1,5 @@
 // First-person weapon viewmodel for SOLO Engine V2 (Babylon.js).
-// Procedural, self-contained asset: no external model downloads or texture requests.
+// Rifle GLB is bundled locally at build time; the segmented arm rig remains independent.
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const root = new B.TransformNode('solo-fps-viewmodel', scene);
   root.parent = camera;
@@ -373,7 +373,10 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     let modelRoot=null;
     try{
       if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader is unavailable');
-      const asset=await B.SceneLoader.ImportMeshAsync(null,'https://tevy.dev/models/assault-rifle/v1/','lod1.glb',scene);
+      const rifleUrl=new URL('./assets/wg2-models/assault-rifle/lod1.glb',import.meta.url);
+      const rifleName=rifleUrl.pathname.split('/').pop();
+      const rifleRootUrl=rifleUrl.href.slice(0,rifleUrl.href.lastIndexOf('/')+1);
+      const asset=await B.SceneLoader.ImportMeshAsync(null,rifleRootUrl,rifleName,scene);
       modelRoot=new B.TransformNode('tevy CC0 assault rifle LOD1 model',scene);
       const importedObjects=[...new Set([...(asset.transformNodes||[]),...(asset.meshes||[])])];
       for(const item of importedObjects.filter(object=>!object.parent))item.parent=modelRoot;

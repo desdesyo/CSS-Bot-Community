@@ -1,0 +1,81 @@
+// Runtime loader for the real, locally bundled WG2 environment models.
+// Assets are fetched and verified during the Pages build; gameplay never depends on a third-party CDN.
+export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = null) {
+  const empty = { available: [], instanceCount: 0, place: () => null, has: () => false };
+  if (!B.SceneLoader?.ImportMeshAsync) return empty;
+  let manifest;
+  try {
+    const response = await fetch(new URL('./assets/wg2-models/manifest.json', import.meta.url), { cache: 'no-store' });
+    if (!response.ok) throw new Error('WG2 model manifest HTTP ' + response.status);
+    manifest = await response.json();
+  } catch (error) {
+    console.warn('[WG2] Bundled model manifest unavailable; procedural fallbacks remain active.', error);
+    return empty;
+  }
+
+  const definitions = new Map((manifest.assets || []).map(asset => [asset.id, asset]));
+  const loaded = new Map();
+  const wanted = mobile
+    ? ['street_lamp_01', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'shrub_02']
+    : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'shrub_02', 'rollershutter_window_03'];
+  for (const id of wanted) {
+    const definition = definitions.get(id);
+    if (!definition?.file) continue;
+    try {
+      const rootUrl = new URL('./assets/wg2-models/' + id + '/', import.meta.url).href;
+      const imported = await B.SceneLoader.ImportMeshAsync(null, rootUrl, definition.file, scene);
+      const sourceRoot = new B.TransformNode('WG2 imported source ' + id, scene);
+      const importedNodes = [...new Set([...(imported.transformNodes || []), ...(imported.meshes || [])])];
+      for (const node of importedNodes) if (!node.parent) node.parent = sourceRoot;
+      const meshes = (imported.meshes || []).filter(mesh => mesh.getTotalVertices?.() > 0);
+      if (!meshes.length) throw new Error('GLTF contains no renderable meshes');
+      let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+      for (const mesh of meshes) {
+        mesh.computeWorldMatrix(true);
+        const bounds=mesh.getBoundingInfo().boundingBox;
+        minX=Math.min(minX,bounds.minimumWorld.x);minY=Math.min(minY,bounds.minimumWorld.y);minZ=Math.min(minZ,bounds.minimumWorld.z);
+        maxX=Math.max(maxX,bounds.maximumWorld.x);maxY=Math.max(maxY,bounds.maximumWorld.y);maxZ=Math.max(maxZ,bounds.maximumWorld.z);
+        mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=true;
+        mesh.alwaysSelectAsActiveMesh=true;mesh.renderingGroupId=0;
+      }
+      const bounds={minX,minY,minZ,maxX,maxY,maxZ,width:maxX-minX,height:maxY-minY,depth:maxZ-minZ};
+      if (!(bounds.width>0 && bounds.height>0 && bounds.depth>0)) throw new Error('Invalid model bounds');
+      sourceRoot.setEnabled(false);
+      loaded.set(id,{id,definition,sourceRoot,bounds,meshes:meshes.length});
+      console.info('[WG2] Imported Poly Haven model',id,'triangles',definition.polycount || 'unknown');
+    } catch (error) {
+      console.warn('[WG2] Model import failed; only this asset uses its local fallback:',id,error);
+    }
+  }
+
+  let instanceCount=0;
+  const place=(id, options={})=>{
+    const source=loaded.get(id);
+    if(!source)return null;
+    const name=options.name || ('WG2 ' + id + ' instance');
+    const instance=source.sourceRoot.clone(name,null,false);
+    if(!instance)return null;
+    instance.setEnabled(true);
+    const b=source.bounds;
+    const horizontal=Math.max(b.width,b.depth);
+    let scale=Number.isFinite(options.targetHeight)&&options.targetHeight>0?options.targetHeight/b.height:
+      Number.isFinite(options.targetSpan)&&options.targetSpan>0?options.targetSpan/horizontal:
+      Number.isFinite(options.targetWidth)&&options.targetWidth>0?options.targetWidth/Math.max(b.width,b.depth):1;
+    if(!Number.isFinite(scale)||scale<=0)scale=1;
+    instance.scaling.setAll(scale);
+    instance.rotation.y=options.rotationY || 0;
+    instance.position.set(options.x||0,(options.y||0)-b.minY*scale,options.z||0);
+    for(const mesh of instance.getChildMeshes(false)){
+      mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=true;
+      if(!mobile&&shadowGen)shadowGen.addShadowCaster(mesh);
+    }
+    instanceCount++;
+    return instance;
+  };
+  return {
+    available:[...loaded.keys()],
+    instanceCount:()=>instanceCount,
+    has:id=>loaded.has(id),
+    place
+  };
+}

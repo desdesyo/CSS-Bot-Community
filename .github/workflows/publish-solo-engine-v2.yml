@@ -10,6 +10,7 @@ on:
       - "engine/v2/**"
       - "docs/WG2_REQUIREMENTS.json"
       - "tools/validate-wg2-requirements.mjs"
+      - "tools/fetch-wg2-models.py"
   workflow_dispatch:
 
 permissions:
@@ -49,6 +50,7 @@ jobs:
           node --check engine/v2/wg2-map.mjs
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
+          node --check engine/v2/wg2-model-library.mjs
           node --check engine/v2/map-report-pipeline.mjs
 
       - name: Run all engine unit tests
@@ -57,8 +59,14 @@ jobs:
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
 
+      - name: Run imported model library tests
+        run: node --test engine/v2/wg2-model-library.test.mjs
+
       - name: Validate persistent WG2 requirements ledger
         run: node tools/validate-wg2-requirements.mjs
+
+      - name: Fetch and verify the bundled CC0 WG2 model library
+        run: python3 tools/fetch-wg2-models.py
 
       - name: Prepare clean static game site
         shell: bash
@@ -84,6 +92,8 @@ jobs:
           test -s dist/engine/v2/engine.js
           test -s dist/engine/v2/wg2-map.mjs
           test -s dist/engine/v2/assets/solo-menu-cover.jpeg
+          test -s dist/engine/v2/assets/wg2-models/manifest.json
+          test -s dist/engine/v2/assets/wg2-models/assault-rifle/lod1.glb
           echo "Prepared WG 2.0 from main commit $GITHUB_SHA."
           node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
 
