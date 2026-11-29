@@ -22,6 +22,13 @@
 #menuButtons{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #menuButtons button{flex:1;min-width:125px}
 #logsStatus{padding:10px;border-radius:7px;background:#101d20;color:#c8d8d1;font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.approved-view-tools{margin:10px 0;padding:10px;border:1px solid #526b6e;border-radius:8px;background:#0b1719}
+.approved-view-tools>label{display:block;margin-bottom:7px;color:#d8c39e;font:700 10px ui-monospace,monospace;letter-spacing:.4px}
+.approved-view-tools>div{display:flex;gap:7px}
+.approved-view-tools select{flex:1;min-width:0;padding:8px;border:1px solid #637c80;border-radius:6px;background:#142428;color:#e8f1ed}
+.approved-view-tools button{min-height:36px;padding:7px 12px}
+#approvedViewStatus{margin:7px 0 0;color:#9eb4b4;font:10px/1.4 ui-monospace,monospace}
+
 #logActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #logActions button{flex:1;min-width:125px}
 #loadState{font-size:12px;margin:8px 0}
@@ -35,6 +42,9 @@
 #menuNav button{background:rgba(19,31,35,.88)}
 .menuPane{background:rgba(6,14,17,.68);border-color:rgba(177,195,187,.3)}
 #loadState{display:flex;align-items:center;gap:12px;min-height:36px;color:#e7d0a6}
+#loadProgress{height:4px;width:100%;margin:10px 0 2px;overflow:hidden;border-radius:9px;background:#ffffff20;border:1px solid #ffffff18}
+#loadProgressFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#9b774a,#e6c68f);transition:width .22s ease}
+#overlay:not(.is-loading) #loadProgress{display:none}
 #overlay.is-loading{align-items:center;justify-content:flex-start}
 #overlay.is-loading #card{width:min(480px,calc(100vw - 32px));padding:28px;background:rgba(7,14,18,.82)}
 #overlay.is-loading #menuLead,#overlay.is-loading #menuNav,#overlay.is-loading #pane-settings,#overlay.is-loading #pane-logs,#overlay.is-loading #teamSelect,#overlay.is-loading .menuHint,#overlay.is-loading #menuButtons{display:none!important}
@@ -71,6 +81,9 @@ button:focus-visible{outline:2px solid #8de1e2;outline-offset:2px}
 button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9;outline:1px solid rgba(131,215,217,.5);color:#f2ffff}
 #start{background:linear-gradient(180deg,#278b91,#17616d);border-color:#8de1e2;color:#f5ffff;box-shadow:0 5px 18px rgba(25,148,158,.24)}
 #start:hover{background:linear-gradient(180deg,#35a0a5,#1d7480)}
+#mapEditLaunch{display:block;width:100%;margin-top:8px;background:linear-gradient(180deg,#344b4e,#203538);border:1px solid #82aaa1;color:#d9f2e9;padding:10px 12px;border-radius:7px;font-weight:800;letter-spacing:.5px;touch-action:manipulation}
+#mapEditorPanel{position:fixed;right:10px;top:132px;z-index:21;width:min(280px,62vw);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:9px;border:1px solid #83a99f;border-radius:9px;background:#0b171eeF;color:#e4efea;box-shadow:0 5px 20px #000a;pointer-events:auto;font:10px/1.35 ui-monospace,monospace}#mapEditorPanel[hidden]{display:none!important}#mapEditorPanel strong,#mapEditorStatus,#mapEditorTool{grid-column:1/-1}#mapEditorPanel select,#mapEditorPanel button{min-width:0;padding:8px 6px;border:1px solid #718e89;border-radius:5px;background:#1c3035;color:#e2f0eb;font:700 10px system-ui;letter-spacing:.2px;touch-action:manipulation}#mapEditorPanel button.primary{background:#286d65;border-color:#8ad0b9}#mapEditorStatus{color:#b9d6ca;min-height:24px;overflow-wrap:anywhere}@media(pointer:coarse){#mapEditorPanel{top:132px;right:7px;width:min(240px,58vw);max-height:38vh;overflow:auto;padding:7px;gap:5px}#mapEditorPanel select,#mapEditorPanel button{padding:7px 4px;font-size:9px}}
+#overlay.is-loading #mapEditLaunch{display:none!important}#overlay[data-engine-state="ready"] #teamSelect[hidden],#overlay[data-engine-state="error"] #teamSelect[hidden]{display:none!important}body.map-edit-mode #weaponBar,body.map-edit-mode #weaponName,body.map-edit-mode #reload,body.map-edit-mode #fire,body.map-edit-mode #spectatorHud{display:none!important}
 #startFullscreen{background:linear-gradient(180deg,#263b43,#172a31);border-color:#698d95;color:#dcebed}
 #menuNav button{background:rgba(20,39,45,.94);border-color:rgba(139,184,190,.42)}
 #menuNav button.active{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9}
@@ -81,6 +94,11 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
  #overlay.is-loading{align-items:center!important}
 }
 
+
+/* Indeterminate loading progress for the V2 branch. */
+#overlay.is-loading #loadProgressFill{width:36%;animation:soloProgress 1.7s ease-in-out infinite}
+@keyframes soloProgress{0%{transform:translateX(-115%)}100%{transform:translateX(290%)}}
+#loadProgressFill{transform-origin:left center}
 </style>
 <style id="mobile-controls-touchfix2-reportfix2">@media (pointer:coarse){#stick{left:clamp(30px,4vw,44px)}#fire{right:clamp(76px,11vw,112px)}}</style>
 
@@ -163,7 +181,7 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 <p id="menuLead">Ночной квартал после дождя. Подпольная биолаборатория и серверная — объект операции. CT удерживают комплекс, T пытаются уничтожить серверную.</p>
 <div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
-<p id="loadState">Загрузка графического ядра…</p>
+<p id="loadState">Загрузка графического ядра…</p><div id="loadProgress" role="progressbar" aria-label="Загрузка игры" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loadProgressFill"></span></div>
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
 <p class="menuHint">6 × 6 · 1 игрок + 5 союзников против 6 бойцов</p>
 <div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div>
