@@ -12,13 +12,31 @@ on:
     paths:
       - 'engine/v2/**'
       - '.github/workflows/wg2-map-validation.yml'
+concurrency:
+  group: wg2-map-validation-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
   map-source-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run SOLO Engine V2 and WG 2.0 regression tests
-        run: node --test engine/v2/engine.test.mjs engine/v2/map-report-pipeline.test.mjs engine/v2/wg2-model-library.test.mjs
+      - name: Check JavaScript module syntax
+        run: |
+          set -euo pipefail
+          find engine/v2 -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
+      - name: Run gameplay and engine regression tests
+        run: node --test engine/v2/engine.test.mjs
+      - name: Run map-report pipeline tests
+        run: node --test engine/v2/map-report-pipeline.test.mjs
+      - name: Run imported model library tests
+        run: node --test engine/v2/wg2-model-library.test.mjs
+      - name: Run release integrity checks
+        run: node --test engine/v2/release-integrity.test.mjs
