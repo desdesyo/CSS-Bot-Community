@@ -1691,4 +1691,7 @@ test('30-view capture is excluded from gameplay FPS sampling and adaptive render
   assert.match(engine, /state\.frameSamples\.push\(frameTime\);state\.performanceSamples\.push/);
   assert.match(engine, /mapAuditFrameSampleCount\+\+/);
   assert.match(engine, /mapAuditCapturing=false;state\.frameSamples\.length=0;state\.performanceSamples\.length=0/);
+  assert.match(engine, /activeTriangles:Math\.floor\(activeIndices\/3\)/);
+  assert.match(engine, /activeMaterialFeatures/);
+  assert.match(engine, /gpuTextureCount:a\.gpuTextureCount/);
 });
