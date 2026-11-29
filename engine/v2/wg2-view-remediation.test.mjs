@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WG2_APPROVED_VIEWS, applyWG2ViewRemediation } from './wg2-view-remediation.mjs';
+import { WG2_APPROVED_VIEWS, WG2_GARAGE_Z_POSITIONS, applyWG2ViewRemediation } from './wg2-view-remediation.mjs';
 
 test('all 30 manually approved views remain represented without changing their poses',()=>{
   assert.equal(WG2_APPROVED_VIEWS.length,30);
@@ -37,4 +37,18 @@ test('each approved view ray adds a local wall-relief kit before batching',()=>{
   assert.equal(audit.sharedSurfaceViews,0);
   assert.deepEqual(audit.unresolvedViews,[]);
   assert.equal(boxCount,120);
+});
+
+test('garage footprints clear both cross-shop halls and each other',()=>{
+  const halfDepth=2.6, shopHalfDepth=5.35;
+  const shops=[-10.7,10.7];
+  for(const z of WG2_GARAGE_Z_POSITIONS){
+    for(const shopZ of shops){
+      const gap=Math.abs(z-shopZ)-halfDepth-shopHalfDepth;
+      assert.ok(gap>0.5,`garage at z=${z} overlaps cross-shop at z=${shopZ}`);
+    }
+  }
+  for(let i=0;i<WG2_GARAGE_Z_POSITIONS.length;i++)for(let j=i+1;j<WG2_GARAGE_Z_POSITIONS.length;j++){
+    assert.ok(Math.abs(WG2_GARAGE_Z_POSITIONS[i]-WG2_GARAGE_Z_POSITIONS[j])>5.2);
+  }
 });
