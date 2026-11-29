@@ -1557,7 +1557,8 @@ function getMapReportOccluders(){
  }
  return mapReportOccluderCache;
 }
-const yieldMapAuditTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
+let mapAuditYieldCount=0,mapAuditLastYieldAt=0,mapAuditMaxFrameGapMs=0,mapAuditFrameStalls=0;
+const yieldMapAuditTurn=()=>{const now=performance.now(),gap=mapAuditLastYieldAt?now-mapAuditLastYieldAt:0;mapAuditLastYieldAt=now;mapAuditYieldCount++;mapAuditMaxFrameGapMs=Math.max(mapAuditMaxFrameGapMs,gap);if(gap>100)mapAuditFrameStalls++;return new Promise(resolve=>setTimeout(resolve,0));};
 async function isMapReportCameraPositionClear(x,z){
  const eyeY=1.72,occluders=getMapReportOccluders();
  for(let itemIndex=0;itemIndex<occluders.length;itemIndex++){
@@ -1639,6 +1640,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  if(typeof create!=='function')throw new Error('Babylon render-target screenshot API unavailable');
  const sheet=document.createElement('canvas');sheet.width=width;sheet.height=height;
  const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
+ mapAuditYieldCount=0;mapAuditLastYieldAt=performance.now();mapAuditMaxFrameGapMs=0;mapAuditFrameStalls=0;
  const tiles=[],images=[],captureMetrics={startedAt:performance.now(),cameraPoseMs:0,screenshotMs:0,imageDecodeMs:0,yieldCount:0,frameStalls:0,maxFrameGapMs:0};
  for(let i=0;i<points.length;i++){
   const point=points[i],slot=manualMode?manualSlots[i]:null,col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
@@ -1697,7 +1699,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   onProgress(i+1,points.length);
   const frameYieldStarted=performance.now();await new Promise(resolve=>requestAnimationFrame(()=>resolve()));captureMetrics.yieldCount++;const frameGap=performance.now()-frameYieldStarted;captureMetrics.maxFrameGapMs=Math.max(captureMetrics.maxFrameGapMs,frameGap);if(frameGap>100)captureMetrics.frameStalls++;
  }
- captureMetrics.totalWallMs=performance.now()-captureMetrics.startedAt;delete captureMetrics.startedAt;
+ captureMetrics.totalWallMs=performance.now()-captureMetrics.startedAt;captureMetrics.yieldCount+=mapAuditYieldCount;captureMetrics.frameStalls=mapAuditFrameStalls;captureMetrics.maxFrameGapMs=Math.max(captureMetrics.maxFrameGapMs,mapAuditMaxFrameGapMs);delete captureMetrics.startedAt;
  const data=sheet.toDataURL('image/jpeg',.88);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст');
  const skipped=tiles.filter(tile=>tile.skipped).length;
