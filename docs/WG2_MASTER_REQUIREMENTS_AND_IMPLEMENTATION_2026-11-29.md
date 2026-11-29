@@ -54,13 +54,17 @@ The target mood is a quiet blue-hour district immediately after rain: deep blue/
 - Existing weapon-viewmodel module provides a first-person weapon/arms rig and firing/reload/switch animation paths; those still require a live animation capture to accept.
 - **New in this update:** added a 3D city continuation beyond the playable quarter: 28 distant residential/commercial tower blocks plus 12 industrial/warehouse masses, with varied heights, parapets, rooftop plant, exhaust stacks and subtle occupied windows. They are non-colliding background geometry and are merged with static material batches.
 - **New in this update:** exposed `cityBackdrop3D` and `cityBackdropBuildingCount` in the WG2 runtime audit metadata.
+- **New in this update:** added a regression test that checks the 3D residential/industrial backdrop geometry and runtime audit fields.
 - **New in this update:** enlarged the sky panorama dome to keep the new distant geometry correctly layered in front of the sky.
 - **New in this update:** refreshed both the HTML bootstrap and engine module cache keys so clients request the new map module instead of a stale cached copy.
 
 ## Current verification state
 
 - Source writes to `main`: **committed**.
-- 3D city backdrop: **implemented in source; visual acceptance pending**.
+- WG2 map validation: **passed** (run 46215856607).
+- SOLO Engine V2 source checks: **passed** (run 46215856655).
+- Pages build, engine unit tests, map-report pipeline tests and deployment: **passed** (run 46215856606).
+- 3D city backdrop: **implemented, regression-tested and deployed; visual acceptance on the user's device is still pending**.
 - Existing bot-off and editor systems: **present in source; fresh runtime diagnostic still required**.
 - Puddle/road balance, props, doors, car, bench: **source refinements present; fresh screenshots still required**.
 - Weapon animations: **source paths present; video/gameplay log required**.
