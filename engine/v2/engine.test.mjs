@@ -834,7 +834,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /git\/blobs/);
   assert.match(engine, /report\.pipeline\.complete=true/);
   assert.match(engine, /mapAreaAtlas:.*individualImages:imageRecords/);
-  const reportStart=engine.indexOf('async function submitMapOverviewReport()');
+  const reportStart=engine.indexOf('async function submitMapOverviewReport(');
   const reportEnd=engine.indexOf('async function uploadIssueFile(',reportStart);
   const report=engine.slice(reportStart,reportEnd);
   assert.ok(reportStart>=0&&reportEnd>reportStart);
