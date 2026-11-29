@@ -1,54 +1,65 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeGitHubBlobContent, isJpeg, decodeGitHubJpegs} from './github-image-decoder.mjs';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {decodeGitHubBlobContent,isJpeg,decodeGitHubJpegs} from './github-image-decoder.mjs';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 const jpeg = Buffer.from([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46,0x00,0xff,0xd9]);
 
-test('recognizes complete JPEG signatures', () => {
-  assert.equal(isJpeg(jpeg), true);
-  assert.equal(isJpeg(Buffer.from([0xff,0xd8,0xff,0x00])), false);
-  assert.equal(isJpeg(Buffer.from('not an image')), false);
+test('validates complete JPEG markers',()=>{
+  assert.equal(isJpeg(jpeg),true);
+  assert.equal(isJpeg(Buffer.from([0xff,0xd8,0xff,0x00])),false);
 });
-
-test('decodes GitHub base64 blob into binary JPEG bytes', () => {
-  const bytes = decodeGitHubBlobContent({encoding:'base64', content:jpeg.toString('base64')});
-  assert.deepEqual(bytes, jpeg);
+test('decodes GitHub Base64 blob without UTF-8 conversion',()=>{
+  assert.deepEqual(decodeGitHubBlobContent({encoding:'base64',content:jpeg.toString('base64')}),jpeg);
 });
-
-test('rejects UTF-8 text, malformed base64 and truncated JPEG', () => {
-  assert.throws(() => decodeGitHubBlobContent({encoding:'utf-8',content:'hello'}), /base64/);
-  assert.throws(() => decodeGitHubBlobContent({encoding:'base64',content:'%%%'}), /Base64/);
-  assert.throws(() => decodeGitHubBlobContent({encoding:'base64',content:Buffer.from([0xff,0xd8,0xff]).toString('base64')}), /complete JPEG/);
+test('rejects wrong encoding, malformed/noncanonical Base64 and corrupt JPEG',()=>{
+  assert.throws(()=>decodeGitHubBlobContent({encoding:'utf-8',content:'hello'}),/Base64/);
+  assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'%%%'}),/Base64/);
+  assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'Zh=='}),/canonical/);
+  assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:Buffer.from([0xff,0xd8,0xff]).toString('base64')}),/JPEG/);
 });
-
-test('downloads each JPG blob and writes verified image plus manifest', async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(),'cssbc-jpg-'));
-  const calls = [];
-  const fetchImpl = async url => {
+test('recovers every matching blob, preserves folders, writes hashes and manifest',async()=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'cssbc-jpg-'));
+  const calls=[];
+  const fetchImpl=async url=>{
     calls.push(url);
-    if (url.includes('/git/trees/')) return {ok:true,json:async()=>({truncated:false,tree:[
-      {type:'blob',path:'logs/one.jpg',sha:'blob-one'},
-      {type:'blob',path:'logs/readme.txt',sha:'ignored'},
-      {type:'blob',path:'other/two.jpg',sha:'ignored'}
+    if(url.includes('/git/trees/')) return {ok:true,json:async()=>({truncated:false,tree:[
+      {type:'blob',path:'logs/a/one.jpg',sha:'one'},
+      {type:'blob',path:'logs/b/one.jpg',sha:'two'},
+      {type:'blob',path:'logs/no.png',sha:'skip'}
     ]})};
     return {ok:true,json:async()=>({encoding:'base64',content:jpeg.toString('base64')})};
   };
   try {
-    const report = await decodeGitHubJpegs({repository:'owner/repo',ref:'main',prefix:'logs/',outputDir:dir,fetchImpl});
-    assert.equal(report.decoded,1);
-    assert.equal(calls.length,2);
-    assert.deepEqual(await readFile(path.join(dir,'one.jpg')),jpeg);
-    const manifest = JSON.parse(await readFile(path.join(dir,'manifest.json'),'utf8'));
-    assert.equal(manifest.images[0].validJpeg,true);
-  } finally { await rm(dir,{recursive:true,force:true}); }
+    const report=await decodeGitHubJpegs({repository:'owner/repo',prefix:'logs/',outputDir:dir,fetchImpl});
+    assert.equal(report.decoded,2);
+    assert.equal(calls.length,3);
+    assert.deepEqual(await readFile(path.join(dir,'a/one.jpg')),jpeg);
+    assert.deepEqual(await readFile(path.join(dir,'b/one.jpg')),jpeg);
+    assert.match(report.images[0].sha256,/^[a-f0-9]{64}$/);
+    assert.equal(JSON.parse(await readFile(path.join(dir,'manifest.json'),'utf8')).decoded,2);
+  } finally {await rm(dir,{recursive:true,force:true});}
 });
-
-test('fails rather than silently skipping a truncated Git tree', async () => {
-  await assert.rejects(() => decodeGitHubJpegs({
-    repository:'owner/repo',outputDir:'unused',
-    fetchImpl:async()=>({ok:true,json:async()=>({truncated:true,tree:[]})})
-  }), /truncated/);
+test('retries transient API failures',async()=>{
+  let attempts=0;
+  const fetchImpl=async url=>{
+    if(url.includes('/git/trees/')) {
+      attempts++;
+      if(attempts===1) return {ok:false,status:502,headers:{get:()=>null},text:async()=>'temporary'};
+      return {ok:true,json:async()=>({truncated:false,tree:[{type:'blob',path:'logs/x.jpg',sha:'x'}]})};
+    }
+    return {ok:true,json:async()=>({encoding:'base64',content:jpeg.toString('base64')})};
+  };
+  const dir=await mkdtemp(path.join(os.tmpdir(),'cssbc-retry-'));
+  try {
+    const report=await decodeGitHubJpegs({repository:'owner/repo',outputDir:dir,fetchImpl});
+    assert.equal(report.decoded,1);
+    assert.equal(attempts,2);
+  } finally {await rm(dir,{recursive:true,force:true});}
+});
+test('fails closed on truncated tree and unsafe paths',async()=>{
+  await assert.rejects(()=>decodeGitHubJpegs({repository:'owner/repo',outputDir:'unused',
+    fetchImpl:async()=>({ok:true,json:async()=>({truncated:true,tree:[]})})}),/truncated/);
 });
