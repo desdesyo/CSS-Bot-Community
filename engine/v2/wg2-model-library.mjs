@@ -1,5 +1,8 @@
 // Runtime loader for the real, locally bundled WG2 environment models.
 // Assets are fetched and verified during the Pages build; gameplay never depends on a third-party CDN.
+const MOBILE_MODEL_RENDER_DISTANCE=Object.freeze({street_lamp_01:62,modular_street_seating:42,family_sedan:72,estate_car:72,european_beech:68,aspen:68,transformer_utility_pole:82,apartment_block:150,factory_hall:150,waste_bin:38});
+export function getWG2ModelRenderDistance(id,mobile=true){return mobile?(MOBILE_MODEL_RENDER_DISTANCE[id]??90):Infinity;}
+export function shouldRenderWG2Model(id,distance,mobile=true){return !mobile||!Number.isFinite(distance)||distance<=getWG2ModelRenderDistance(id,mobile);}
 export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = null, onProgress = () => {}) {
   const empty = { available: [], instanceCount: 0, place: () => null, has: () => false };
   if (!B.SceneLoader?.ImportMeshAsync) return empty;
@@ -14,7 +17,7 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
   }
 
   const definitions = new Map((manifest.assets || []).map(asset => [asset.id, asset]));
-  const loaded = new Map();
+  const loaded = new Map(),mobileLodInstances=[];
   const wanted = mobile
     ? ['street_lamp_01', 'modular_street_seating', 'family_sedan', 'estate_car', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin']
      : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'family_sedan', 'estate_car', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin'];
@@ -80,8 +83,19 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
       if(!mobile&&shadowGen)shadowGen.addShadowCaster(mesh);
     }
     instanceCount++;
+    if(mobile){const maxDistance=getWG2ModelRenderDistance(id,true);mobileLodInstances.push({root:instance,maxDistanceSquared:maxDistance*maxDistance});}
     return instance;
   };
+  if(mobile&&mobileLodInstances.length&&scene.onBeforeRenderObservable){
+    scene.onBeforeRenderObservable.add(()=>{
+      const activeCamera=scene.metadata?.wg2CaptureCamera||scene.activeCamera,position=activeCamera?.globalPosition||activeCamera?.position;
+      if(!position)return;
+      for(const item of mobileLodInstances){
+        const dx=item.root.position.x-position.x,dz=item.root.position.z-position.z,visible=dx*dx+dz*dz<=item.maxDistanceSquared;
+        if(item.root.isEnabled()!==visible)item.root.setEnabled(visible);
+      }
+    });
+  }
   return {
     available:[...loaded.keys()],
     instanceCount:()=>instanceCount,
