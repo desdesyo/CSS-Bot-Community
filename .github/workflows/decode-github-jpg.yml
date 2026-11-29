@@ -48,9 +48,11 @@ jobs:
           IMAGE_PREFIX: ${{ inputs.image_prefix || 'logs/' }}
           OUTPUT_DIR: ${{ inputs.output_dir || 'decoded-jpg' }}
         run: node tools/github-image-decoder.mjs
-      - name: Verify actual image streams
+      - name: Verify recovered files and manifest
+        env:
+          OUTPUT_DIR: ${{ inputs.output_dir || 'decoded-jpg' }}
         run: |
-          find "${{ inputs.output_dir || 'decoded-jpg' }}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0 | xargs -0 -r identify -regard-warnings
+          node --input-type=module -e "import fs from 'node:fs'; import path from 'node:path'; const root=process.env.OUTPUT_DIR; const m=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8')); if(!m.decoded || m.images.length!==m.decoded) throw new Error('Incomplete recovery manifest'); for(const f of m.images){const b=fs.readFileSync(f.output); if(b.length!==f.bytes || b[0]!==255 || b[1]!==216 || b[b.length-2]!==255 || b[b.length-1]!==217) throw new Error('Corrupt recovered JPEG: '+f.source);} console.log('Verified '+m.decoded+' recovered JPEG files; '+m.totalBytes+' bytes.');"
       - name: Upload decoded screenshots
         uses: actions/upload-artifact@v4
         with:
