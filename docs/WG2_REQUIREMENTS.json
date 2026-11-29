@@ -250,7 +250,9 @@
         "2026-11-29 issue report: render time reached 90–106 ms while update time stayed around 0.1–0.5 ms, identifying rendering rather than gameplay simulation as the dominant bottleneck.",
         "A prior 0.48 scale test produced a visibly blurred 429x188 target and still reached only about 3 FPS; the new minimum is 0.72 and the default is 0.9.",
         "Mobile profile now uses CSS-pixel rendering, disables MSAA, disables mobile clearcoat and viewmodel normal-map sampling, and records draw-call/render-target counters. Redmi 12 verification after publication remains pending.",
-        "r19 explicitly constructs Babylon Engine with antialias:false and adaptToDeviceRatio:false and fixes renderPixelRatio to 1; mobile device DPR is no longer multiplied into the drawing buffer. On-device validation remains pending."
+        "r19 explicitly constructs Babylon Engine with antialias:false and adaptToDeviceRatio:false and fixes renderPixelRatio to 1; mobile device DPR is no longer multiplied into the drawing buffer. On-device validation remains pending.",
+        "The 2026-11-29 17:05 UTC r19 30-view report measured 73 textures (47 GPU textures; estimated 106.5 MB), 124 materials, 93 active meshes, 78 draw calls, 26.23 average FPS, 47.7 ms P95, 147.8 ms P99 and 6.77 FPS 1% low. GPU timer was unavailable; the report's FPS window overlapped 30-view capture and is not accepted as clean gameplay evidence.",
+        "Source audit found the mobile clear-coat guard was bypassed: asphalt, cobble and puddle materials re-enabled clearCoat unconditionally after makeMat had disabled it for mobile. r20 gates all three clear-coat blocks to desktop only."
       ]
     },
     {
@@ -263,7 +265,9 @@
         "Before r19, the HUD's LOGS + 30 button called submitMapOverviewReport('logs'), coupling the gameplay logger and 30-view capture into one report workflow.",
         "Before r19, the 30-view workflow started a gameplay recording automatically, uploaded a linked gameplay log, and cleared the gameplay log buffers after upload.",
         "The camera pose solver synchronously tested up to 80 candidate positions, eight ray directions and three view-cone directions per candidate against scene occluders; the 2026-11-29 map report recorded 2–7 FPS and stalls up to about 4.5 seconds while scene.render() was about 1 ms.",
-        "r19 separates the 30-view and gameplay-log controls, makes the pose/clearance checks asynchronous with bounded event-loop yields, and records capture-stage timing. Browser/device verification and a fresh 30-view report remain pending."
+        "r19 separates the 30-view and gameplay-log controls, makes the pose/clearance checks asynchronous with bounded event-loop yields, and records capture-stage timing. Browser/device verification and a fresh 30-view report remain pending.",
+        "The r19 report showed 256.55 s total capture, 226.61 s screenshot time and 451.3 ms max frame gap. Although capture was excluded from gameplay logger samples, the engine still added capture frame times to state.performanceSamples and state.frameSamples and continued adaptiveScale updates. r20 snapshots gameplay performance before capture, suspends gameplay FPS/adaptive-scale sampling during capture, and records actual capture-loop frame gaps separately.",
+        "r20 clears the stale gameplay frame/performance windows when the 30-view capture finishes or fails, preventing a delayed/empty sample window from changing the FPS HUD or adaptive scale."
       ],
       "acceptance": [
         "Pressing 30-view capture does not alter an active gameplay recording or its IndexedDB data.",
@@ -271,6 +275,33 @@
         "All 30 fixed manual camera poses remain unchanged.",
         "The 30-view report contains cameraPoseMs, screenshotMs, imageDecodeMs, totalWallMs, yieldCount and frameStalls.",
         "A standalone gameplay log captured outside the 30-view procedure is used for FPS acceptance."
+      ]
+    },
+    {
+      "id": "WG2-023",
+      "title": "Mobile visible-scene GPU budget and asset complexity",
+      "requirement": "Optimize the geometry, shader and texture workload actually visible from street level without deleting or flattening approved city architecture. Every gameplay diagnostic must report active-mesh vertex/index/triangle totals, draw calls, active material feature counts (clear-coat, normal maps, metallic/occlusion maps), GPU frame time when supported, texture count and estimated GPU memory. Identify high-cost repeated imported props and apply mobile LOD or equivalent lower-cost geometry at distance while preserving near-field silhouette and detail. Keep texture memory and texture dimensions within an explicit Redmi 12 budget. Compare ordinary gameplay from the same camera direction before and after each optimization; never use sky/ceiling views as the acceptance benchmark.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "The 2026-11-29 17:05 UTC 30-view report records 73 textures, 47 GPU textures and an estimated 106,493,212 bytes of texture memory; GPU timer queries were unavailable.",
+        "The same report records 124 materials, 93 active meshes, 1,099 total scene meshes and 78 draw calls.",
+        "The mesh inventory contains eight imported transformer pole hardware meshes at 17,719 vertices and eight imported street-lamp primitive meshes at 17,260 vertices each. These repeated high-detail props are candidates for mobile LOD; their active per-frame triangle contribution has not yet been isolated.",
+        "The imported street-lamp and transformer-pole materials include 1024x1024 normal/base-color/metallic texture maps. The model loader currently uses the same lod1 asset for all mobile instances and distance-culls whole roots rather than switching to a simplified LOD."
+      ],
+      "acceptance": [
+        "A normal street-level gameplay log records active vertices, indices/triangles, draw calls, active PBR feature counts and texture memory.",
+        "A/B measurements use the same street-facing camera direction and movement path, not the sky or outside-map view.",
+        "Repeated street lamps and transformer poles use a verified lower-cost mobile LOD beyond the near-field detail distance.",
+        "GPU timer values are reported as unavailable rather than inferred from CPU render time.",
+        "40 FPS is accepted only after sustained street-level play and camera rotation on the Redmi 12."
+      ],
+      "implementationOrder": [
+        "1. Correct mobile shader feature flags and keep MSAA off with renderPixelRatio 1x.",
+        "2. Separate ordinary gameplay FPS samples from map screenshot capture and record capture stalls independently.",
+        "3. Measure active visible geometry, material shader features, draw calls and GPU timing.",
+        "4. Optimize repeated high-poly props with mobile LOD and reduce only unnecessary texture channels/resolutions.",
+        "5. Re-measure the same street-level views and accept only verified device results."
       ]
     }
   ],
