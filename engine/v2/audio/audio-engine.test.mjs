@@ -118,3 +118,13 @@ test('disable stops active playback and prevents new voices', async () => {
   assert.equal(engine.play('step'), false);
   assert.equal(engine.getDiagnostics().counters.rejectedDisabled, 1);
 });
+
+test('listener movement fades voices that leave their audible radius', async () => {
+  const { engine, context } = makeEngine();
+  engine.register({ id: 'distant-shot', url: '/shot.ogg', category: 'weapon', maxDistance: 5 });
+  await engine.unlock();
+  await engine.preload('distant-shot');
+  assert.equal(engine.play('distant-shot', { position: { x: 1, y: 0, z: 0 } }), true);
+  engine.setListener({ x: 10, y: 0, z: 0 });
+  assert.equal(context.sources[0].stoppedAt, 10.02);
+});
