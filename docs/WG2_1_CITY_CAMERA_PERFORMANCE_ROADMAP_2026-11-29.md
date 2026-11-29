@@ -262,3 +262,10 @@ Next implementation sequence (do not skip measurement):
 10. Update map-authoring templates so every new building, prop, effect and mechanic has geometry, draw-call, pixel-overdraw, memory and CPU budgets before implementation.
 
 Do not jump directly to implementation of every technique: each one is a hypothesis to test. Keep or revert it based on the same-device route measurements. Record negative experiments to prevent repeated guesswork.
+
+
+## Implementation checkpoint — 2026-11-29
+
+Committed first code pass: restore mobile render scale floor to 1.0 (no 48% downscale), pin Babylon.js/glTF loader to 7.54.3, add SceneInstrumentation and EngineInstrumentation counters to performance reports, and expose a mobile-only static selection-octree A/B mode through `?sceneIndex=octree`. Default remains `baseline` pending evidence. The new report distinguishes CPU update time, CPU render wall time, scene active-mesh evaluation, render-target time and GPU frame time where supported.
+
+**Next device experiment:** run the existing route and all 30 views once in default mode and once with `?sceneIndex=octree`, with identical resolution and actions. Compare P50/P95/P99, CPU update/render, active-mesh evaluation, GPU time (if available), active meshes and the 30 images. Only then choose the default index mode and proceed to batch-cell-size / instance / true-LOD experiments. The implementation is not yet device-accepted and does not claim that the 40 FPS target has been reached.
