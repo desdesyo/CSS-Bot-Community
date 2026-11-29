@@ -810,7 +810,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /function findMapReportCameraPosition\(/);
   assert.match(engine, /function findMapReportCameraPose\(/);
   assert.match(engine, /mesh\.intersects\(ray,false\)/);
-  assert.match(engine, /sideClearanceMeters:\+pose\.sideClearanceMeters\.toFixed\(1\)/);
+  assert.match(engine, /sideClearanceMeters:manualMode\?null:\+pose\.sideClearanceMeters\.toFixed\(1\)/);
   assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /capture:'independent-ground-level-render-target'/);
   assert.match(engine, /cameraOrientation:'world-aabb-and-triangle-raycast-8-direction-zone-locked'/);
@@ -1509,7 +1509,7 @@ test('WG2.1 camera capture is cell-locked and fails closed when no valid street 
   assert.match(engine, /for\(const radius of \[2\.5,5,7\.5,10,11\.5\]\)/);
   assert.match(engine, /safe street-facing pose in zone|no-safe-street-facing-pose-in-zone/);
   assert.match(engine, /pose\.positionClear\|\|!pose\.accepted/);
-  assert.match(engine, /heightAboveGround:1\.72/);
+  assert.match(engine, /heightAboveGround:manualMode\?null:1\.72/);
   assert.match(pipeline, /SNAPSHOT_COLUMNS=5,SNAPSHOT_ROWS=6/);
   assert.match(pipeline, /candidate\.positionClear===false/);
   assert.match(pipeline, /minForwardMeters=14,minSideMeters=1\.2/);
