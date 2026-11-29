@@ -1514,7 +1514,7 @@ async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
     const result=await response.json().catch(()=>({}));
     if(response.ok)return result;
     if(response.status===401||response.status===403)throw new Error('GitHub отклонил токен или права ('+response.status+'). Требуется Contents: Read and write.');
-    if(response.status!==408&&response.status!==429&&response.status<500)throw new Error(result.message||('GitHub API HTTP '+response.status));
+    if(response.status!==408&&response.status!==429&&response.status<500)throw new Error('GitHub API HTTP '+response.status+': '+(result.message||'request rejected'));
     lastError=new Error(result.message||('GitHub временно недоступен: HTTP '+response.status));
    }catch(error){
     if(/отклонил токен|Contents: Read and write|GitHub API HTTP 4/.test(String(error?.message)))throw error;
@@ -1525,11 +1525,6 @@ async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
   throw lastError||new Error('GitHub API request failed');
  };
  // All 32 files are committed atomically. This triggers one decoder workflow, not 32.
- const ref=await request(api+'/git/ref/heads/main');
- const parentSha=ref.object?.sha;
- if(!parentSha)throw new Error('Не удалось получить HEAD main для пакетной загрузки.');
- const parent=await request(api+'/git/commits/'+parentSha);
- if(!parent.tree?.sha)throw new Error('У HEAD main отсутствует Git tree.');
  const blobs=new Array(files.length);let cursor=0,done=0;
  async function worker(){
   while(true){
@@ -1543,13 +1538,26 @@ async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
   }
  }
  await Promise.all(Array.from({length:Math.min(3,files.length)},worker));
- const tree=await request(api+'/git/trees','POST',{base_tree:parent.tree.sha,tree:blobs});
- if(!tree.sha)throw new Error('GitHub не создал Git tree визуального отчёта.');
- const commit=await request(api+'/git/commits','POST',{message,tree:tree.sha,parents:[parentSha]});
- if(!commit.sha)throw new Error('GitHub не создал commit визуального отчёта.');
- const updated=await request(api+'/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});
- if(updated.object?.sha&&updated.object.sha!==commit.sha)throw new Error('GitHub обновил main на неожиданный commit.');
- return {commit:commit.sha,files:files.length};
+ // Read the branch head after blob uploads so the commit is based on the newest main.
+ for(let commitAttempt=0;commitAttempt<3;commitAttempt++){
+  const ref=await request(api+'/git/ref/heads/main'),parentSha=ref.object?.sha;
+  if(!parentSha)throw new Error('Не удалось получить HEAD main для пакетной загрузки.');
+  const parent=await request(api+'/git/commits/'+parentSha);
+  if(!parent.tree?.sha)throw new Error('У HEAD main отсутствует Git tree.');
+  const tree=await request(api+'/git/trees','POST',{base_tree:parent.tree.sha,tree:blobs});
+  if(!tree.sha)throw new Error('GitHub не создал Git tree визуального отчёта.');
+  const commit=await request(api+'/git/commits','POST',{message,tree:tree.sha,parents:[parentSha]});
+  if(!commit.sha)throw new Error('GitHub не создал commit визуального отчёта.');
+  try{
+   const updated=await request(api+'/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});
+   if(updated.object?.sha&&updated.object.sha!==commit.sha)throw new Error('GitHub обновил main на неожиданный commit.');
+   return {commit:commit.sha,files:files.length};
+  }catch(error){
+   if(commitAttempt===2||!/HTTP 409|HTTP 422|fast forward|reference update/i.test(String(error?.message)))throw error;
+  }
+ }
+ throw new Error('Не удалось безопасно опубликовать пакет после трёх попыток.');
+
 }
 async function uploadIssueFile(path,content,message,token){
  try{return await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content,message,branch:GAME_LOG_BRANCH,retries:3,timeoutMs:20000});}
