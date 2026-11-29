@@ -1496,6 +1496,6 @@ test('WG2 loading assets are cache-busted after fixing the visible literal slash
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /wg2-camera-zone-lock-20261129-r2/);
-  assert.match(engine, /wg2-bounds-fallback-puddles-20261129/);
+  assert.match(engine, /wg2-camera-zone-lock-20261129-r2/);
   assert.doesNotMatch(html, /\\\\n/);
 });
