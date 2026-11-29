@@ -36,6 +36,7 @@ The build pipeline fetches the 1K GLTF variants and their declared dependencies 
 - Modular Urban Apartments Facade — James Ray Cock: https://polyhaven.com/a/modular_urban_apartments_facade
 - Modular Factory Facade — James Ray Cock: https://polyhaven.com/a/modular_factory_facade
 - Jacaranda Tree — Rico Cilliers / Rob Tuytel: https://polyhaven.com/a/jacaranda_tree
+- Shrub 02 — Rico Cilliers: https://polyhaven.com/a/shrub_02
 - Rollershutter Window 03 — MP: https://polyhaven.com/a/rollershutter_window_03
 
 All listed Poly Haven models are CC0 1.0. Poly Haven requires clear source credit when its live API is used; this file and the in-game credits identify the source. Model assets are fetched at 1K where available to limit mobile download and memory costs. The build verifies API metadata, file MD5 checksums, dependency files and a total bundle size budget.
