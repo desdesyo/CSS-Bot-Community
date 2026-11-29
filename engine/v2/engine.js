@@ -11,6 +11,29 @@ import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-mobile-
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, getMapSnapshotZoneBounds, selectMapSnapshotCameraPosition, chooseMapSnapshotDirection, MAP_SNAPSHOT_DIRECTIONS, MAP_SNAPSHOT_DIRECTIONS_8, measureRayAabbDistance, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-camera-visual-acceptance-20261129-r4';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-mobile-clearcoat-off-20261129-r18';
+import { createAudioEngine } from './audio/audio-engine.mjs?v=solo-audio-r1';
+const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4}}});
+audioEngine.registerMany([
+  {id:'rifle-shot',url:'./audio/assets/weapons/rifle_556.mp3',category:'weapon',volume:.82,priority:100,maxDistance:48,dedupeMs:55},
+  {id:'pistol-shot',url:'./audio/assets/weapons/pistol_9mm.mp3',category:'weapon',volume:.78,priority:100,maxDistance:42,dedupeMs:90},
+  {id:'ak-shot',url:'./audio/assets/weapons/rifle_762.mp3',category:'weapon',volume:.84,priority:100,maxDistance:48,dedupeMs:55},
+  {id:'smg-shot',url:'./audio/assets/weapons/smg_9mm.mp3',category:'weapon',volume:.80,priority:100,maxDistance:44,dedupeMs:55}
+]);
+let gameAudioReady=false,gameAudioLoading=false;
+async function initializeGameAudio(){
+  if(gameAudioReady||gameAudioLoading||MAP_EDIT_MODE)return;
+  gameAudioLoading=true;
+  try{
+    const unlocked=await audioEngine.unlock();
+    if(!unlocked)return;
+    const loaded=await audioEngine.preloadMany(['rifle-shot','pistol-shot']);
+    gameAudioReady=loaded.some(item=>item.ok);
+    window.__SOLO_AUDIO_DIAGNOSTICS__=audioEngine.getDiagnostics();
+    gameLogEvent('audio-initialized',{ready:gameAudioReady,assets:loaded.map(item=>({id:item.id,ok:item.ok,error:item.error}))});
+  }catch(error){
+    gameLogEvent('audio-initialize-error',{message:String(error?.message||error).slice(0,180)});
+  }finally{gameAudioLoading=false;}
+}
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], performanceSamples:[], performanceTrimAt:0, lastP95:0, sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -927,6 +950,7 @@ function fire() {
   }
   if(state.weaponAmmo[slot]<=0){if(state.weaponReserve[slot]>0)reload();return;}
   state.lastShot=now;state.weaponAmmo[slot]--;
+  if(gameAudioReady)audioEngine.play(slot==='rifle'?'rifle-shot':'pistol-shot');
   gameLogEvent('shot-fired',{source:state.fireInputSource||'loop',slot,ammo:state.weaponAmmo[slot],yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)});
   const ray=camera.getForwardRay(1);
   const muzzleNode=slot==='rifle'?weaponViewmodel?.muzzleFlash:weaponViewmodel?.pistolFlash;
@@ -1223,6 +1247,8 @@ function endRound(won,reason='ROUND COMPLETE'){
   startButton.disabled=true;
 }
 function start() {
+  // The Start button is a trusted gesture: unlock Web Audio here, never at boot.
+  if(!MAP_EDIT_MODE)void initializeGameAudio();
   // A real tap on START is the only reliable browser permission for fullscreen.
   // Request it synchronously inside this gesture; never try to force it on page load.
   if(mobile&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
