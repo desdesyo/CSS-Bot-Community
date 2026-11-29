@@ -200,6 +200,18 @@
         "Visual review of the 19 newest images confirms 7–9 FPS, white/untextured ground, simplistic props, over-bright wet-road glare, sparse vegetation, and repeated close-up/camera-clipping views.",
         "No claim of visual acceptance is made until the listed issues are corrected and a new in-game report is inspected."
       ]
+    },
+    {
+      "id": "WG2-019",
+      "title": "Treat the 30 manually placed ground-level views as fixed visual-audit references",
+      "requirement": "The 30 numbered camera positions and directions are intentionally selected and user-approved. Preserve them exactly; do not classify their placement, spacing, direction, or coverage pattern as defects and do not auto-correct or reposition them. Use all 30 views to evaluate the actual rendered city: building and architectural 3D-model quality, facades, windows, doors, roofs, materials and textures, lighting and shadows, streets, sidewalks, vegetation, vehicles, street furniture, surrounding environment, district continuity and visual depth. Separate actual scene/content defects from camera framing or capture-pipeline issues. Review each view individually and then assess the district as a whole. The top-down overview remains excluded.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "The user explicitly confirms that all 30 camera points are correctly positioned and were arranged to show the whole scene for assessment; camera placement is not a defect category.",
+        "Report map-ground-report-mx1ss19q (2026-11-29T12:10:30.638Z) records 30 configured, 30 user-selected, 30 captured, 0 skipped and 30 uploaded views; every camera pose is marked manual and manualApproved.",
+        "The same report excludes top-down capture. A full content-focused visual assessment of all 30 individual images and the combined environment remains to be completed."
+      ]
     }
   ],
   "sourceReports": [
