@@ -22,4 +22,5 @@ test('WG2 asset fetcher pins Poly Haven CC0 assets and verifies download checksu
   assert.match(script,/CC0 1\.0/);
   assert.match(script,/MD5 mismatch/);
   assert.match(script,/MAX_FILE_BYTES/);
+  assert.match(script,/assault-rifle\\" \/ \\"lod1\\.glb/);
 });
