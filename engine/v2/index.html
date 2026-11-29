@@ -35,6 +35,9 @@
 #menuNav button{background:rgba(19,31,35,.88)}
 .menuPane{background:rgba(6,14,17,.68);border-color:rgba(177,195,187,.3)}
 #loadState{display:flex;align-items:center;gap:12px;min-height:36px;color:#e7d0a6}
+#loadProgress{height:4px;width:100%;margin:10px 0 2px;overflow:hidden;border-radius:9px;background:#ffffff20;border:1px solid #ffffff18}
+#loadProgressFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#9b774a,#e6c68f);transition:width .22s ease}
+#overlay:not(.is-loading) #loadProgress{display:none}
 #overlay.is-loading{align-items:center;justify-content:flex-start}
 #overlay.is-loading #card{width:min(480px,calc(100vw - 32px));padding:28px;background:rgba(7,14,18,.82)}
 #overlay.is-loading #menuLead,#overlay.is-loading #menuNav,#overlay.is-loading #pane-settings,#overlay.is-loading #pane-logs,#overlay.is-loading #teamSelect,#overlay.is-loading .menuHint,#overlay.is-loading #menuButtons{display:none!important}
@@ -165,7 +168,7 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <p id="menuLead">Ночной квартал после дождя. Подпольная биолаборатория и серверная — объект операции. CT удерживают комплекс, T пытаются уничтожить серверную.</p>
 <div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
-<p id="loadState">Загрузка графического ядра…</p>
+<p id="loadState">Загрузка графического ядра…</p><div id="loadProgress" role="progressbar" aria-label="Загрузка игры" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loadProgressFill"></span></div>
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
 <p id="modeHint" class="menuHint">ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ</p>
 <div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div><button id="mapEditLaunch" type="button">РЕДАКТОР КАРТЫ · БЕЗ БОТОВ</button>
@@ -234,7 +237,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-city-backdrop-3d-20261129');
+ await import('./engine.js?v=stable-mobile-render-viewport-20261130-1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
