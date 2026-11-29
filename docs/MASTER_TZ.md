@@ -619,3 +619,5 @@
 - Контроллер обязан быстро снижать scale при p95 выше бюджета и медленно повышать его только после устойчивого запаса производительности (гистерезис).
 - Каждый лог производительности обязан включать frameMs, renderMs, updateMs, FPS, scale, pixel ratio, hardware scaling, render width/height, active mesh count, total mesh count, DPR и targetFrameMs. Отчёт должен позволять отличить GPU/render bottleneck от CPU/gameplay bottleneck.
 - 40 FPS считаются достигнутыми только после реального замера на Android в альбомной ориентации, в движении и при вращении камеры; CI не заменяет этот замер.
+
+- Дополнительно фиксировать Babylon SceneInstrumentation: draw calls, scene frame/render time, active-mesh evaluation time, render-target time и particle render time. Не выдавать CPU render duration за GPU execution time; GPU timer query разрешён только при подтверждённой поддержке расширения браузером.
