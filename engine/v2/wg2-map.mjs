@@ -541,9 +541,21 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
       addBox('Detroit yard gate',side*25.9,.78,z,.12,1.25,1.1,porchPaint,false);
     }
     for(const z of [-38,-8,22,40]){
-      cylinder('Detroit creosote utility pole',side*43,5.1,z,.34,10.2,wood,10);
-      addBox('Detroit utility pole crossarm',side*43,9.15,z,.2,.18,1.7,wood,false);
-      for(const dz of [-.62,0,.62])cylinder('Detroit porcelain insulator',side*43,9.38,z+dz,.17,.28,trim,8);
+      const poleX=side*43;
+      cylinder('Detroit tapered creosote utility pole',poleX,5.1,z,.34,10.2,wood,14);
+      cylinder('Detroit pole ground shoe',poleX,.28,z,.43,.56,iron,12);
+      addBox('Detroit primary utility crossarm',poleX,9.15,z,.2,.18,2.15,wood,false);
+      addBox('Detroit secondary utility crossarm',poleX,8.18,z,.16,.15,1.55,wood,false);
+      for(const armY of [9.15,8.18]){
+        for(const dz of [-.82,0,.82])cylinder('Detroit glazed porcelain insulator',poleX,armY+.2,z+dz,.14,.34,trim,10);
+        for(const dz of [-.92,.92])addBox('Detroit crossarm diagonal brace',poleX,armY-.18,z+dz*.55,.09,.48,.09,iron,false);
+      }
+      cylinder('Detroit pole transformer canister',poleX-side*.42,7.38,z,.58,1.18,iron,16).rotation.z=Math.PI/2;
+      cylinder('Detroit transformer end cap',poleX-side*.82,7.38,z,.62,.12,bronze,16).rotation.z=Math.PI/2;
+      for(const bandY of [6.82,7.9,9.48])addBox('Detroit galvanized pole strap',poleX,bandY,z,.39,.075,.39,iron,false);
+      for(const dz of [-.38,.38])addBox('Detroit transformer mounting bracket',poleX-side*.28,7.38,z+dz,.58,.09,.1,iron,false);
+      for(let peg=0;peg<5;peg++)addBox('Detroit pole climbing step',poleX+side*.22,1.1+peg*.48,z,.42,.055,.07,iron,false);
+      tube('Detroit transformer service drop',[[poleX-side*.72,7.8,z],[poleX-side*1.1,7.0,z+1.1],[poleX-side*1.4,6.65,z+1.8]],.022,iron);
     }
     for(let z=-38;z<40;z+=30)tube('Detroit sagging overhead power line',[[side*43,9.38,z],[side*43,8.65,z+15],[side*43,9.38,z+30]],.018,iron);
   }
@@ -755,32 +767,61 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   addBoundaryCollider('Invisible city boundary north',-55,55,boundaryMinY,boundaryMaxY,-46.25-wallT/2,-46.25+wallT/2);
   addBoundaryCollider('Invisible city boundary south',-55,55,boundaryMinY,boundaryMaxY,46.25-wallT/2,46.25+wallT/2);
 
-  // Wet street trees use tapered trunks, forked limbs and layered leaf clusters.
+  // Detroit street trees: tapered trunks and forked branches carry cut-out leaf cards.
+  // Crossed, irregular cards give a broken natural silhouette without the old sphere-cluster look.
+  const leafTexture=new B.DynamicTexture('WG2 individual rain-wet leaf atlas',{width:256,height:256},scene,false);
+  const leafCtx=leafTexture.getContext();leafCtx.clearRect(0,0,256,256);
+  let leafSeed=58127;const leafRand=()=>((leafSeed=(leafSeed*1664525+1013904223)>>>0)/4294967296);
+  for(let i=0;i<330;i++){
+    const x=leafRand()*256,y=leafRand()*256,len=3+leafRand()*9,w=1.2+leafRand()*3.1;
+    const hue=leafRand()>.52? 'rgba(82,111,78,.96)':'rgba(42,76,62,.96)';
+    leafCtx.save();leafCtx.translate(x,y);leafCtx.rotate((leafRand()-.5)*Math.PI);
+    leafCtx.fillStyle=hue;leafCtx.beginPath();leafCtx.ellipse(0,0,len/2,w/2,0,0,Math.PI*2);leafCtx.fill();
+    leafCtx.strokeStyle='rgba(177,188,132,.48)';leafCtx.lineWidth=.55;leafCtx.beginPath();leafCtx.moveTo(-len*.38,0);leafCtx.lineTo(len*.38,0);leafCtx.stroke();leafCtx.restore();
+  }
+  leafTexture.update(false);leafTexture.hasAlpha=true;leafTexture.wrapU=leafTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  const makeLeafMaterial=(name,tint)=>{
+    const material=new B.StandardMaterial(name,scene);material.diffuseTexture=leafTexture;
+    material.diffuseColor=C.FromHexString(tint);material.useAlphaFromDiffuseTexture=true;
+    material.transparencyMode=B.Material.MATERIAL_ALPHATEST;material.alphaCutOff=.36;
+    material.backFaceCulling=false;material.specularColor=new C(.07,.09,.07);material.specularPower=20;
+    return material;
+  };
+  const leafMaterials=[
+    makeLeafMaterial('WG2 Detroit wet foliage deep shadow','#71816c'),
+    makeLeafMaterial('WG2 Detroit wet foliage mid canopy','#a1aa83'),
+    makeLeafMaterial('WG2 Detroit wet foliage rain highlights','#c0bd91')
+  ];
   const treeSites=[[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88],[-35,-42,.78],[35,-42,.84],[-35,42,.82],[35,42,.76]];
-  for(const [x,z,s] of treeSites){
-    const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:3.8*s,diameterTop:.13*s,diameterBottom:.38*s,tessellation:12},scene);
-    trunk.position.set(x,1.9*s,z);trunk.material=bark;trunk.isPickable=false;staticMeshes.push(trunk);
+  for(let treeIndex=0;treeIndex<treeSites.length;treeIndex++){
+    const [x,z,s]=treeSites[treeIndex];
+    const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:4.15*s,diameterTop:.11*s,diameterBottom:.42*s,tessellation:14},scene);
+    trunk.position.set(x,2.075*s,z);trunk.material=bark;trunk.isPickable=false;staticMeshes.push(trunk);
     const branches=[
-      [[x,1.8*s,z],[x-.48*s,2.7*s,z+.12*s],[x-.82*s,3.45*s,z+.28*s]],
-      [[x,2.0*s,z],[x+.52*s,2.85*s,z-.18*s],[x+.84*s,3.55*s,z-.32*s]],
-      [[x,2.15*s,z],[x+.08*s,3.15*s,z+.62*s],[x-.1*s,3.8*s,z+.82*s]],
-      [[x,2.1*s,z],[x-.12*s,3.0*s,z-.62*s],[x+.1*s,3.75*s,z-.84*s]]
+      [[x,1.8*s,z],[x-.48*s,2.7*s,z+.12*s],[x-.92*s,3.55*s,z+.28*s]],
+      [[x,2.0*s,z],[x+.52*s,2.85*s,z-.18*s],[x+.98*s,3.72*s,z-.32*s]],
+      [[x,2.15*s,z],[x+.08*s,3.15*s,z+.62*s],[x-.1*s,4.0*s,z+.92*s]],
+      [[x,2.1*s,z],[x-.12*s,3.0*s,z-.62*s],[x+.1*s,3.9*s,z-.98*s]],
+      [[x,2.55*s,z],[x-.28*s,3.45*s,z+.15*s],[x-.38*s,4.2*s,z+.38*s]]
     ];
-    for(const path of branches)tube('WG2 natural forked tree limb',path,.065*s,bark);
-    const foliage=[
-      [0,3.58,0,1.0,.88,.92],[-.66,3.18,.18,.76,.82,.72],[.68,3.28,-.18,.8,.86,.76],
-      [-.22,4.05,.56,.68,.76,.66],[.38,4.0,-.58,.7,.74,.68],[-.9,3.75,-.42,.56,.62,.6],
-      [.92,3.72,.38,.58,.66,.62],[0,4.42,.02,.56,.62,.58],
-      [-.48,3.62,-.48,.48,.56,.48],[.48,3.55,.48,.5,.58,.5],
-      [-.32,4.48,-.28,.42,.5,.44],[.42,4.34,.3,.44,.5,.46],
-      [-1.02,3.32,.12,.38,.48,.42],[1.04,3.42,-.12,.4,.5,.44],
-      [-.12,3.05,.62,.42,.48,.4],[.14,3.16,-.68,.4,.46,.42]
+    for(const path of branches)tube('WG2 natural forked tree limb',path,.052*s,bark);
+    const crowns=[
+      [0,3.55,0,1.35,1.0,1.05],[-.72,3.28,.28,1.02,.92,.82],[.74,3.35,-.24,1.08,1.0,.88],
+      [-.28,4.18,.62,.92,.9,.84],[.46,4.12,-.62,.98,.9,.82],[-1.0,3.82,-.42,.8,.82,.72],
+      [.98,3.78,.42,.82,.86,.76],[0,4.62,.02,.82,.78,.78]
     ];
-    for(let leaf=0;leaf<foliage.length;leaf++){
-      const [dx,dy,dz,sx,sy,sz]=foliage[leaf];
-      const crown=B.MeshBuilder.CreateSphere('WG2 layered rain-wet leaf cluster',{diameter:2,segments:mobile?9:14},scene);
-      crown.position.set(x+dx*s,dy*s,z+dz*s);crown.scaling.set(sx*s,sy*s,sz*s);
-      crown.material=leaf%5===0?vegetationLight:leaf%4===0?vegetationDeep:vegetation;crown.isPickable=false;staticMeshes.push(crown);
+    const count=mobile?6:crowns.length;
+    for(let cluster=0;cluster<count;cluster++){
+      const [dx,dy,dz,w,h,depth]=crowns[cluster];
+      const cx=x+dx*s,cy=dy*s,cz=z+dz*s;
+      for(let card=0;card<3;card++){
+        const plane=B.MeshBuilder.CreatePlane('WG2 Detroit cutout foliage leaf card',{size:1,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+        plane.position.set(cx+(leafRand()-.5)*.22*s,cy+(leafRand()-.5)*.2*s,cz+(leafRand()-.5)*.22*s);
+        plane.rotation.set((leafRand()-.5)*.35,card*Math.PI/3+leafRand()*.22,(leafRand()-.5)*.3);
+        plane.scaling.set(w*s*(.88+leafRand()*.22),h*s*(.88+leafRand()*.2),1);
+        plane.material=leafMaterials[(cluster+treeIndex+card)%leafMaterials.length];
+        plane.isPickable=false;plane.receiveShadows=true;staticMeshes.push(plane);
+      }
     }
   }
 
@@ -854,7 +895,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,puddleCount:puddleSites.length};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'cutout-crossed-leaf-cards',utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps',puddleCount:puddleSites.length};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
