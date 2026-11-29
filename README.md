@@ -63,3 +63,8 @@ Binary JPG files in GitHub are stored as Git blobs. The GitHub connector's text 
 - Workflow: [Decode GitHub JPG report images](.github/workflows/decode-github-jpg.yml)
 
 The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs API (JSON/Base64), decodes bytes with Node.js, validates JPEG SOI/EOI markers, and writes the images plus `manifest.json`. It fails on truncated trees or invalid images instead of silently skipping them. The workflow runs the unit tests, decodes `logs/*.jpg`, and uploads a 14-day Actions artifact. It can also be started manually with a different ref or folder prefix.
+
+
+## WG 2.0 mandatory requirements and release audit
+
+The persistent user-requirements ledger is [docs/WG2_REQUIREMENTS.json](docs/WG2_REQUIREMENTS.json). It records each requirement, its current status, release-blocking flag, and evidence. Do not mark an item implemented or verified without concrete evidence. The validator is [tools/validate-wg2-requirements.mjs](tools/validate-wg2-requirements.mjs); the Pages publisher runs it before preparing a deployment. Incomplete visual requirements remain explicitly open and must not be described as delivered. Fresh in-game screenshots are required for visual acceptance. Bot AI remains disabled unless the user explicitly authorizes re-enabling it.
