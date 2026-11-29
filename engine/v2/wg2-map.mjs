@@ -802,8 +802,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   addBoundaryCollider('Invisible city boundary north',-55,55,boundaryMinY,boundaryMaxY,-46.25-wallT/2,-46.25+wallT/2);
   addBoundaryCollider('Invisible city boundary south',-55,55,boundaryMinY,boundaryMaxY,46.25-wallT/2,46.25+wallT/2);
 
-  // Detroit street trees: tapered trunks and forked branches carry cut-out leaf cards.
-  // Crossed, irregular cards give a broken natural silhouette without the old sphere-cluster look.
+  // Detroit street trees prefer imported European Beech and Aspen GLBs; crossed leaf cards remain only as a load-failure fallback.
   const leafTexture=new B.DynamicTexture('WG2 individual rain-wet leaf atlas',{width:256,height:256},scene,false);
   const leafCtx=leafTexture.getContext();leafCtx.clearRect(0,0,256,256);
   let leafSeed=58127;const leafRand=()=>((leafSeed=(leafSeed*1664525+1013904223)>>>0)/4294967296);
@@ -935,7 +934,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
