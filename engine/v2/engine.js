@@ -194,13 +194,20 @@ function buildBots() {
   // All allied bots remain ordinary combatants; no developer/observer bot role exists.
 }
 let weaponRoot, muzzleFlash, weaponViewmodel;
-function buildPlayerWeapon(){
+async function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
   rifleRoot=weaponViewmodel.rifle;
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
+  try {
+    const armsInfo=await weaponViewmodel.loadRiggedArms();
+    gameLogEvent('viewmodel-rigged-arms-loaded',{asset:'WRAD ARMS CC0',...armsInfo,mobile});
+  } catch(error) {
+    gameLogEvent('viewmodel-rigged-arms-fallback',{asset:'WRAD ARMS CC0',message:String(error?.message||error)});
+    console.warn('Rigged tactical viewmodel arms unavailable; keeping fallback arms.',error);
+  }
   selectWeapon('rifle');
 }
 function selectWeapon(slot,source='unknown'){
@@ -1475,7 +1482,7 @@ async function boot() {
       humanBotAssets=null;state.bots.length=0;
       gameLogEvent('map-edit-bot-suspension',{enabled:true,modelsRetained:true,assetsLoaded:false,aiDisabled:true});
     }
-    buildPlayerWeapon();initInput();drawMinimap();installMapPointsEditor();
+    await buildPlayerWeapon();initInput();drawMinimap();installMapPointsEditor();
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',handleGameOrientationChange,{passive:true});
     screen.orientation?.addEventListener?.('change',handleGameOrientationChange);
