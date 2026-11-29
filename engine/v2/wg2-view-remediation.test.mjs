@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { WG2_APPROVED_VIEWS, WG2_GARAGE_Z_POSITIONS, WG2_SOURCE_REPORT, applyWG2ViewRemediation } from './wg2-view-remediation.mjs';
+
+const mapSource = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
 
 test('all 30 manually approved views remain represented without changing their poses',()=>{
   assert.equal(WG2_APPROVED_VIEWS.length,30);
@@ -58,4 +61,32 @@ test('garage footprints clear both cross-shop halls and each other',()=>{
   for(let i=0;i<WG2_GARAGE_Z_POSITIONS.length;i++)for(let j=i+1;j<WG2_GARAGE_Z_POSITIONS.length;j++){
     assert.ok(Math.abs(WG2_GARAGE_Z_POSITIONS[i]-WG2_GARAGE_Z_POSITIONS[j])>5.2);
   }
+});
+
+test('view 13 park bench uses a fitted authored mobile bench and batches its static boards',()=>{
+  assert.match(mapSource,/const importedBench=!mobile\?importedModels\.place/);
+  assert.match(mapSource,/proceduralBenchCount\+\+/);
+  assert.match(mapSource,/WG2 rounded timber bench seat slat/);
+  assert.match(mapSource,/WG2 rounded timber bench back slat/);
+  assert.match(mapSource,/staticMeshes\.push\(q\)/);
+});
+
+test('mobile skyline LOD keeps the silhouette but trims distant multi-part geometry',()=>{
+  assert.match(mapSource,/if\(mobile&&\(\(row\+col\)%3!==0\)\)continue/);
+  assert.match(mapSource,/if\(\!mobile\)for\(const side of \[-1,1\]\)/);
+  assert.match(mapSource,/if\(\!mobile\|\|treeIndex<4\)/);
+  assert.match(mapSource,/mobileFarCityWindowDensity:'one-third'/);
+});
+
+test('wet granite is less mirror-like while standing-water puddles stay reflective',()=>{
+  assert.match(mapSource,/WG2 wet granite setts','#59636b',\.36/);
+  assert.match(mapSource,/cobble\.clearCoat\.intensity=mobile\?\.12/);
+  assert.match(mapSource,/puddleMat\.reflectionTexture=mirror/);
+});
+
+test('all 30 photo rays modify local geometry before spatial batching',()=>{
+  const applyAt=mapSource.indexOf('const viewRemediationAudit=applyWG2ViewRemediation');
+  const batchAt=mapSource.indexOf('const staticBatchCellSize=36');
+  assert.ok(applyAt>=0&&batchAt>applyAt);
+  assert.match(mapSource,/viewRemediation:viewRemediationAudit/);
 });
