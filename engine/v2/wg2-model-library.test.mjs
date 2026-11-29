@@ -17,6 +17,9 @@ test('WG2 map uses imported environment models for facades, street furniture, tr
   assert.match(map,/loadWG2ModelLibrary/);
   assert.match(map,/importedUtilityPoles/);
   assert.match(map,/importedCityBuildings/);
+  assert.match(map,/importedCars:importedCarCount/);
+  assert.match(map,/importedTrees:importedTreeCount/);
+  assert.match(map,/importedWasteBins:importedWasteBinCount/);
   assert.match(map,/tevy-european-beech-aspen-glb/);
 });
 test('WG2 asset fetcher pins Poly Haven CC0 assets and verifies download checksums', async () => {
