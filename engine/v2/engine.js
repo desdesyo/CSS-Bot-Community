@@ -2,6 +2,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 window.__SOLO_ENGINE_HEALTH__={state:'booting',startedAt:Date.now(),frames:0,lastFrameAt:0,error:null};
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const WG2_SCENE_INDEX_MODE=new URLSearchParams(location.search).get('sceneIndex')||'baseline';
+let sceneInstrumentation=null,engineInstrumentation=null;
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=wg2-mobile-40fps-adaptive-20261129-r3';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
@@ -1443,11 +1445,14 @@ function collectPerformanceAudit(){
  const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:null;
  const sum=sorted.reduce((total,value)=>total+value,0),first=samples[0]?.at,last=samples[samples.length-1]?.at;
  let activeMeshes=null;try{activeMeshes=scene.getActiveMeshes?.().length??null;}catch{}
+ const sceneCounter=name=>{try{const value=sceneInstrumentation?.[name+'Counter']?.current;return Number.isFinite(value)?+value.toFixed(3):null;}catch{return null;}};
+ let gpuFrameTimeMs=null;try{const value=engineInstrumentation?.gpuFrameTimeCounter?.current;gpuFrameTimeMs=Number.isFinite(value)?+value.toFixed(3):null;}catch{}
  return {sampleCount:sorted.length,sampleWindowMs:Number.isFinite(first)&&Number.isFinite(last)?Math.max(0,last-first):0,
   averageFps:sum>0?+(1000/(sum/Math.max(1,sorted.length))).toFixed(2):null,frameTimeP50Ms:percentile(.50),frameTimeP95Ms:percentile(.95),frameTimeP99Ms:percentile(.99),
   onePercentLowFps:percentile(.99)>0?+(1000/percentile(.99)).toFixed(2):null,currentHudFps:state.fps,lastTwoSecondP95Ms:state.lastP95||null,renderScale:state.scale,
   devicePixelRatio:window.devicePixelRatio||1,viewport:{width:window.innerWidth,height:window.innerHeight},renderTarget:{width:engine.getRenderWidth(),height:engine.getRenderHeight()},
-  canvas:{width:canvas.width,height:canvas.height},hardwareScaling:engine.getHardwareScalingLevel?.()??null,activeMeshes,totalMeshes:scene.meshes.length};
+  canvas:{width:canvas.width,height:canvas.height},hardwareScaling:engine.getHardwareScalingLevel?.()??null,activeMeshes,totalMeshes:scene.meshes.length,
+  instrumentation:{renderCpuWallMs:+(state.lastRenderMs||0).toFixed(3),updateCpuWallMs:+(state.lastUpdateMs||0).toFixed(3),sceneFrameMs:sceneCounter('frameTime'),sceneRenderMs:sceneCounter('renderTime'),activeMeshEvaluationMs:sceneCounter('activeMeshesEvaluationTime'),renderTargetsMs:sceneCounter('renderTargetsRenderTime'),gpuFrameTimeMs,gpuTimerAvailable:gpuFrameTimeMs!==null,sceneIndexMode:WG2_SCENE_INDEX_MODE}};
 }
 let mapWalkSamples=[],mapWalkSampleAt=0;
 function sampleBotWalkLocations(now){
@@ -1887,7 +1892,12 @@ async function boot() {
     const B=window.BABYLON;
     engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile,powerPreference:'high-performance',audioEngine:false},true);
     applyRenderScale();
-    scene=new B.Scene(engine);scene.skipPointerMovePicking=true;scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0017:.0020;scene.fogColor=new B.Color3(.25,.18,.15);
+    scene=new B.Scene(engine);
+    // Separate CPU scene phases from GPU execution. GPU time stays null when the
+    // browser/device lacks a disjoint timer query extension; CPU wall time is not a GPU proxy.
+    try{sceneInstrumentation=new B.SceneInstrumentation(scene);sceneInstrumentation.captureFrameTime=true;sceneInstrumentation.captureRenderTime=true;sceneInstrumentation.captureActiveMeshesEvaluationTime=true;sceneInstrumentation.captureRenderTargets=true;}catch(error){console.warn('[WG2] Scene instrumentation unavailable',error);}
+    try{engineInstrumentation=new B.EngineInstrumentation(engine);engineInstrumentation.captureGPUFrameTime=true;}catch(error){console.warn('[WG2] GPU timer instrumentation unavailable',error);}
+    scene.skipPointerMovePicking=true;scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0017:.0020;scene.fogColor=new B.Color3(.25,.18,.15);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=1.08;scene.imageProcessingConfiguration.contrast=1.16;
@@ -1952,6 +1962,14 @@ async function boot() {
       }else if(progress.phase==='geometry')setLoadProgress('Построение геометрии района…',74,'Модели обработаны. Создание улиц, зданий, покрытий и освещения…');
       else if(progress.phase==='complete')setLoadProgress('Завершение сборки района…',91,'Подготовка коллизий, навигации и игровых объектов…');
     });window.__SOLO_MAP_STATS__=mapBuildStats;
+    // A/B switch for the static scene selection octree. Compare baseline and
+    // ?sceneIndex=octree on the same route; keep baseline as the default until measured.
+    let sceneIndexEnabled=false;
+    if(mobile&&WG2_SCENE_INDEX_MODE==='octree'&&typeof scene.createOrUpdateSelectionOctree==='function'){
+      try{scene.createOrUpdateSelectionOctree(64,2);sceneIndexEnabled=!!scene.selectionOctree;}
+      catch(error){console.warn('[WG2] Static selection octree setup failed; baseline retained',error);}
+    }
+    window.__SOLO_SCENE_PROFILE__={mode:WG2_SCENE_INDEX_MODE,octreeEnabled:sceneIndexEnabled,rendererVersion:B.Engine.Version||null};
     await environmentReady;
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but
@@ -1985,7 +2003,7 @@ async function boot() {
     });
     if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';}stopLoadMonitor('ready'); $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · ADAPTIVE GPU RESOLUTION · TARGET 70 FPS':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);
-    Object.assign(window.__SOLO_ENGINE_HEALTH__,{state:'ready',readyAt:Date.now(),mobile,mapStats:mapBuildStats,canvasWidth:canvas.width,canvasHeight:canvas.height});
+    Object.assign(window.__SOLO_ENGINE_HEALTH__,{state:'ready',readyAt:Date.now(),mobile,mapStats:mapBuildStats,sceneProfile:window.__SOLO_SCENE_PROFILE__||null,canvasWidth:canvas.width,canvasHeight:canvas.height});
     let last=performance.now();
     engine.runRenderLoop(()=>{
       const now=performance.now();if(window.__SOLO_ENGINE_HEALTH__){window.__SOLO_ENGINE_HEALTH__.frames++;window.__SOLO_ENGINE_HEALTH__.lastFrameAt=now;}
