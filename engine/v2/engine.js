@@ -1695,14 +1695,13 @@ async function verifyMapReportGitHubAccess(token){
 async function submitMapOverviewReport(){
  const btn=$('mapOverviewQuick'),issueBtn=$('issueQuick');
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
- // One acceptance run owns both the 30-view capture and its gameplay/performance log.
- // Preserve an existing walk recording; only start a fresh session when no data exists.
- if(!gameLogRecording&&!gameLogRecords.length&&!gameLogEvents.length)startGameplayLog();
- gameLogEvent('map-report-capture-start',{sceneIndexMode:WG2_SCENE_INDEX_MODE,recordingSession:gameLogSession?.id||null});
+ // A 30-view report starts its own clean recording exactly when camera capture begins.
+ // Never mix a manually started standalone log into this acceptance session.
+ if(gameLogRecording||gameLogRecords.length||gameLogEvents.length){setMapOverviewStatus('Сначала отправь или очисти отдельную запись в разделе «Логи».','warning');return;}
  issueReportBusy=true;
  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
  if(issueBtn){issueBtn.disabled=true;issueBtn.title='Отчёт 30 снимков формируется.';}
- let uploaded=[],token=savedGameplayToken();
+ let uploaded=[],token=savedGameplayToken(),mapReportOwnsLog=false;
  try{
   if(!token){token=prompt('Для отправки визуального отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();if(!token)throw new Error('GitHub token пуст.');try{localStorage.setItem('solo_github_log_token',token)}catch{throw new Error('Не удалось сохранить GitHub token.');}}
   await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю права GitHub до начала съёмки…');
@@ -1715,15 +1714,17 @@ async function submitMapOverviewReport(){
   }
   const points=chooseMapSnapshotPoints();if(!manualMode)validateMapSnapshotPoints(points,getMapOverviewBounds());
   await paintMapOverviewStatus(btn,'СНИМКИ 0/30…',manualMode?'Этап 2/5: снимаю сохранённые вручную камеры. Пропущенные номера останутся пустыми.':'Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
+  startGameplayLog();mapReportOwnsLog=true;
+  gameLogEvent('map-report-capture-start',{sceneIndexMode:WG2_SCENE_INDEX_MODE,recordingSession:gameLogSession?.id||null,expectedCameras:30});
   const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{
    if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';
    setMapOverviewStatus('Этап 2/5: отдельные ракурсы с уровня улицы — '+done+'/'+total+'.','working');
   });
   if(contactSheet.tiles.length!==30||contactSheet.images.length+contactSheet.skippedSnapshots!==30)throw new Error('Съёмка неполная: учтено '+(contactSheet.images.length+contactSheet.skippedSnapshots)+'/30 камер.');
+  gameLogEvent('map-report-capture-complete',{cameraCount:contactSheet.images.length,skipped:contactSheet.skippedSnapshots,sceneIndexMode:WG2_SCENE_INDEX_MODE});
+  if(gameLogRecording){gameLogEvent('recording-stop',{reason:'30-camera-capture-complete',records:gameLogRecords.length,events:gameLogEvents.length});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 3/5: проверяю геометрию, материалы, текстуры и объекты…');
   const visualAudit=collectMapVisualAudit();
-  gameLogEvent('map-report-capture-complete',{cameraCount:contactSheet.images.length,skipped:contactSheet.skippedSnapshots,sceneIndexMode:WG2_SCENE_INDEX_MODE});
-  if(gameLogRecording){gameLogEvent('recording-stop',{reason:'unified-30-camera-report',records:gameLogRecords.length,events:gameLogEvents.length});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const gameplayLogPath='logs/logs/'+stamp+'-'+id+'-game-diagnostics.json';
@@ -1777,6 +1778,7 @@ async function submitMapOverviewReport(){
   alert('Единый отчёт отправлен в GitHub.\n30/30 снимков с уровня улицы\nИгровые логи и производительность той же сессии\nКонтактный лист и JSON-манифест\n'+jsonPath+'\n'+atlasPath+'\n'+gameplayLogPath+'\nCommit: '+commit);
   await restoreFullscreenLandscapeAfterReport();
  }catch(error){
+  if(mapReportOwnsLog&&gameLogRecording){gameLogEvent('recording-stop',{reason:'30-camera-capture-failed',error:String(error?.message||error)});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   console.error('Ground-level map report failed',error);
   if(btn){btn.textContent='↻ ПОВТОРИТЬ 30 СНИМКОВ';btn.title='Ошибка: '+error.message;}
   setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а). Манифест полноты не опубликован.':''),'error');
