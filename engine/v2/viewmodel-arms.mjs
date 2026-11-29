@@ -191,7 +191,12 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
     }
     if (rifleSelected) {
       rightIK?.update();
-      leftIK?.update();
+      if (leftIK) {
+        leftIK.targetMesh = reloadActive && gripAnchors?.leftMag && magGrip > .35
+          ? gripAnchors.leftMag
+          : gripAnchors?.left;
+        leftIK.update();
+      }
     }
   }
 
