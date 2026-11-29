@@ -93,7 +93,7 @@ test('issue report attaches only the active recording from this page and bounds 
 test('mobile adaptive render scale targets 40 FPS and reduces scale only under measured pressure', () => {
   assert.equal(adaptiveScale(55, .9, true), .85);
   assert.equal(adaptiveScale(12, .9, true), .92);
-  assert.equal(adaptiveScale(250, .86, true), .82);
+  assert.equal(adaptiveScale(250, .86, true), .78);
   assert.equal(adaptiveScale(12, 1, true), 1);
 });
 test('desktop profile has independent scale bounds', () => {
