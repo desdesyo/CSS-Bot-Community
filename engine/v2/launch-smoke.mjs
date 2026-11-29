@@ -63,15 +63,32 @@ try {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'
   });
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'unknown' }));
+
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForFunction(() => {
-    const health = window.__SOLO_ENGINE_HEALTH__;
-    return health?.state === 'ready' || health?.state === 'error';
-  }, undefined, { timeout: 180000 });
+  try {
+    await page.waitForFunction(() => {
+      const health = window.__SOLO_ENGINE_HEALTH__;
+      return health?.state === 'ready' || health?.state === 'error';
+    }, undefined, { timeout: 60000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      health: window.__SOLO_ENGINE_HEALTH__ || null,
+      loadState: document.getElementById('loadState')?.textContent || null,
+      loadDetail: document.getElementById('loadDetail')?.textContent || null,
+      scriptStatus: [...document.scripts].map(script => ({ src: script.src, type: script.type })),
+      canvas: (() => { const c = document.getElementById('renderCanvas'); return c ? { width: c.width, height: c.height, clientWidth: c.clientWidth, clientHeight: c.clientHeight } : null; })(),
+      babylon: !!window.BABYLON
+    }));
+    throw new Error('Engine boot did not reach ready/error state. Diagnostics: ' + JSON.stringify({ diagnostics, pageErrors, consoleErrors, failedRequests, timeout: error.message }));
+  }
   let health = await page.evaluate(() => window.__SOLO_ENGINE_HEALTH__);
   if (health?.state !== 'ready') {
-    throw new Error('Engine failed before enabling START: ' + (health?.error || JSON.stringify(health)));
+    throw new Error('Engine failed before enabling START: ' + (health?.error || JSON.stringify(health)) + '; console=' + JSON.stringify(consoleErrors) + '; failedRequests=' + JSON.stringify(failedRequests));
   }
   if (pageErrors.length) throw new Error('Browser runtime errors before START: ' + pageErrors.join('\n'));
   await page.waitForFunction(() => window.__SOLO_ENGINE_HEALTH__?.frames >= 5, undefined, { timeout: 15000 });
