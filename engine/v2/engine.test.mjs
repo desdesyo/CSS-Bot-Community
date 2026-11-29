@@ -779,7 +779,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-camera-visual-acceptance-20261129-r4'));
+  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-camera-visual-acceptance-20261129-r4'));
 });
 
@@ -872,7 +872,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-camera-visual-acceptance-20261129-r4'));
+  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r1'));
 });
 
 
@@ -895,7 +895,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-camera-visual-acceptance-20261129-r4'));
+  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -925,7 +925,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-camera-visual-acceptance-20261129-r4'));
+  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1232,7 +1232,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-camera-visual-acceptance-20261129-r4')"));
+ assert.ok(html.includes("await import('./engine.js?v=wg2-manual-camera-layout-20261129-r1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
@@ -1366,7 +1366,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-camera-visual-acceptance-20261129-r4/);
+  assert.match(html, /wg2-manual-camera-layout-20261129-r1/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
@@ -1497,7 +1497,7 @@ test('WG2 puddle shorelines have larger multi-frequency asymmetry, not smooth ov
 test('WG2 loading assets are cache-busted after fixing the visible literal slash-n artifact', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(html, /wg2-camera-visual-acceptance-20261129-r4/);
+  assert.match(html, /wg2-manual-camera-layout-20261129-r1/);
   assert.match(engine, /wg2-camera-visual-acceptance-20261129-r4/);
   assert.doesNotMatch(html, /\\\\n/);
 });
@@ -1531,4 +1531,23 @@ test('WG2.1 camera framing validates the full street-view cone and LOD-hidden pr
  assert.match(engine,/isMapReportCaptureOccluder/);
  assert.match(engine,/WG2 imported source /);
  assert.match(engine,/minViewConeClearanceMeters:10/);
+});
+
+
+test('WG2 manual camera layout provides advisory zones, free placement and numbered persistent minimap markers', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.match(engine, /MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1'/);
+  assert.match(engine, /function createAdvisoryCameraZones\(/);
+  assert.match(engine, /function saveCurrentManualCamera\(/);
+  assert.match(engine, /function skipManualCamera\(/);
+  assert.match(engine, /function goToManualCamera\(/);
+  assert.match(engine, /manualCameraSlots\.map\(\(slot,index\)=>slot\?\{id:index\+1,\.\.\.slot\}:null\)/);
+  assert.match(engine, /ctx\.fillText\(String\(index\+1\),sx,sy/);
+  assert.match(engine, /if\(!slot\|\|slot\.skipped\)continue/);
+  assert.match(html, /id="cameraPlaceHere"/);
+  assert.match(html, /id="cameraPlacementSelect"/);
+  assert.match(html, /id="cameraSkip"/);
+  assert.match(html, /id="cameraGoTo"/);
+  assert.match(html, /Зелёные круги — только ориентиры/);
 });
