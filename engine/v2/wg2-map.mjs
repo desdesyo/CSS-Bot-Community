@@ -726,7 +726,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   // Real standing water: dark blue albedo, directional rain streaks and a subtle normal map.
   const waterTex=new B.DynamicTexture('WG2 real water ripple albedo',{width:512,height:512},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   const waterCtx=waterTex.getContext(),waterGrad=waterCtx.createLinearGradient(0,0,512,512);
-  waterGrad.addColorStop(0,'#30495a');waterGrad.addColorStop(.5,'#526b7a');waterGrad.addColorStop(1,'#263f50');
+  waterGrad.addColorStop(0,'#405b6b');waterGrad.addColorStop(.5,'#718b99');waterGrad.addColorStop(1,'#3c5668');
   waterCtx.fillStyle=waterGrad;waterCtx.fillRect(0,0,512,512);
   let waterSeed=71731;const waterRand=()=>((waterSeed=(waterSeed*1664525+1013904223)>>>0)/4294967296);
   for(let i=0;i<1100;i++){
@@ -739,11 +739,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const waterNormal=new B.DynamicTexture('WG2 water micro-ripple normal',{width:256,height:256},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   const normalCtx=waterNormal.getContext(),normalData=normalCtx.createImageData(256,256);
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-    const i=(y*256+x)*4,nx=Math.sin(x*.085+Math.sin(y*.027)*1.8)*.10,ny=Math.cos(y*.071+Math.sin(x*.031)*1.5)*.085;
+    const i=(y*256+x)*4,nx=Math.sin(x*.16+Math.sin(y*.052)*1.9)*.17+Math.sin((x+y)*.047)*.045,ny=Math.cos(y*.145+Math.sin(x*.061)*1.6)*.15+Math.cos((x-y)*.039)*.04;
     normalData.data[i]=Math.round(128+nx*127);normalData.data[i+1]=Math.round(128+ny*127);normalData.data[i+2]=252;normalData.data[i+3]=255;
   }
   normalCtx.putImageData(normalData,0,0);waterNormal.update(false);waterNormal.wrapU=waterNormal.wrapV=B.Texture.WRAP_ADDRESSMODE;waterNormal.gammaSpace=false;
-  puddleMat.albedoTexture=waterTex;puddleMat.bumpTexture=waterNormal;puddleMat.bumpTexture.level=mobile?.2:.3;
+  puddleMat.albedoTexture=waterTex;puddleMat.bumpTexture=waterNormal;puddleMat.bumpTexture.level=mobile?.42:.58;
   // Irregular puddles are shallow water meshes with a broken natural shoreline, not decals.
   const puddleSites=[[-4.8,-36,3.1,1.0],[4.2,-29,2.2,.78],[-3.5,-17,3.4,1.05],[4.4,-8,2.4,.82],[-4.5,5,3.0,1.0],[4.5,15,2.6,.86],[-3.8,28,3.4,1.05],[4.2,37,2.2,.78],[-17,-4,2.5,.85],[18,7,2.8,.9]];
 
@@ -820,7 +820,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   let waterFlow=0;
   scene.onBeforeRenderObservable.add(()=>{
     const dt=Math.min(.06,scene.getEngine().getDeltaTime()/1000);
-    waterFlow=(waterFlow+dt*.012)%1;
+    waterFlow=(waterFlow+dt*.06)%1;
     waterNormal.uOffset=waterFlow;
     waterNormal.vOffset=waterFlow*.37;
   });
