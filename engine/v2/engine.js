@@ -47,7 +47,7 @@ function mat(name, color, roughness=0.8, metallic=0) {
   if(!mobile&&m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
-const renderPixelRatio=mobile?1:Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
+const renderPixelRatio=1;
 function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
 let viewportSyncInstalled=false,viewportSyncRaf=0,viewportResizeObserver=null,lastViewportMismatch='',orientationSettleToken=0;
@@ -1020,7 +1020,7 @@ function initInput() {
     button.addEventListener('click',chooseWeapon);
   }
   $('fullScreen').addEventListener('click',toggleFullscreen);
-  $('logsQuick').addEventListener('click',()=>submitMapOverviewReport('logs'));
+  $('logsQuick').addEventListener('click',handleGameplayLogs);
   $('issueQuick').addEventListener('click',submitIssueReport);
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
@@ -1555,10 +1555,12 @@ function getMapReportOccluders(){
  }
  return mapReportOccluderCache;
 }
-function isMapReportCameraPositionClear(x,z){
- const eyeY=1.72;
- for(const item of getMapReportOccluders()){
-  const mesh=item.mesh,box=item.bounds;
+const yieldMapAuditTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function isMapReportCameraPositionClear(x,z){
+ const eyeY=1.72,occluders=getMapReportOccluders();
+ for(let itemIndex=0;itemIndex<occluders.length;itemIndex++){
+  if(itemIndex>0&&itemIndex%12===0)await yieldMapAuditTurn();
+  const item=occluders[itemIndex],mesh=item.mesh,box=item.bounds;
   if(mesh.isDisposed?.()||!mesh.isVisible||mesh.visibility===0)continue;
   const min=box.minimumWorld,max=box.maximumWorld;
   if(x<min.x-.08||x>max.x+.08||z<min.z-.08||z>max.z+.08||eyeY<min.y-.08||eyeY>max.y+.08)continue;
@@ -1571,52 +1573,56 @@ function isMapReportCameraPositionClear(x,z){
  }
  return true;
 }
-function findMapReportCameraPosition(point,bounds,index){
+async function findMapReportCameraPosition(point,bounds,index){
  const zone=getMapSnapshotZoneBounds(point,bounds),margin=.72;
  const inside=(x,z)=>x>Math.max(bounds.minX+1,zone.minX+margin)&&x<Math.min(bounds.maxX-1,zone.maxX-margin)&&z>Math.max(bounds.minZ+1,zone.minZ+margin)&&z<Math.min(bounds.maxZ-1,zone.maxZ-margin);
  const candidates=[{x:point.x,z:point.z}];
  for(const radius of [2.5,5,7.5,10,11.5])for(let step=0;step<16;step++){const angle=step*Math.PI/8+index*.071;candidates.push({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});}
- const clear=candidates.filter(candidate=>inside(candidate.x,candidate.z)&&isMapReportCameraPositionClear(candidate.x,candidate.z));
+ const clear=[];
+ for(let i=0;i<candidates.length;i++){const candidate=candidates[i];if(inside(candidate.x,candidate.z)&&await isMapReportCameraPositionClear(candidate.x,candidate.z))clear.push(candidate);if(i%8===7)await yieldMapAuditTurn();}
  return selectMapSnapshotCameraPosition(point,clear,bounds,11.5);
 }
-function measureMapReportViewClearance(position,direction){
+async function measureMapReportViewClearance(position,direction){
  const origin={x:position.x,y:1.72,z:position.z},ray=new BABYLON.Ray(new BABYLON.Vector3(origin.x,origin.y,origin.z),new BABYLON.Vector3(direction.x,0,direction.z),90);
- let nearest=90;
- for(const item of getMapReportOccluders()){
-  const mesh=item.mesh,box=item.bounds;
+ let nearest=90;const occluders=getMapReportOccluders();
+ for(let itemIndex=0;itemIndex<occluders.length;itemIndex++){
+  if(itemIndex>0&&itemIndex%16===0)await yieldMapAuditTurn();
+  const item=occluders[itemIndex],mesh=item.mesh,box=item.bounds;
   if(mesh.isDisposed?.()||!mesh.isEnabled?.()||!mesh.isVisible||mesh.visibility===0)continue;
   const min=box.minimumWorld,max=box.maximumWorld;
   const broadDistance=measureRayAabbDistance(origin,{x:direction.x,y:0,z:direction.z},{minX:min.x,maxX:max.x,minY:min.y,maxY:max.y,minZ:min.z,maxZ:max.z},nearest);
   if(broadDistance===null||broadDistance>=nearest)continue;
-  // AABB is only a broad-phase filter; count an occluder only when its actual triangles are hit.
   try{mesh.computeWorldMatrix(true);const hit=mesh.intersects(ray,false);if(hit?.hit&&Number.isFinite(hit.distance)&&hit.distance>.25)nearest=Math.min(nearest,hit.distance);}catch{}
  }
  return nearest;
 }
-function measureMapReportViewConeClearance(position,direction){
+async function measureMapReportViewConeClearance(position,direction){
  let nearest=90;
  for(const angle of [-.35,0,.35]){
-  const c=Math.cos(angle),s=Math.sin(angle),rayDirection={x:direction.x*c+direction.z*s,z:direction.z*c-direction.x*s};
-  nearest=Math.min(nearest,measureMapReportViewClearance(position,rayDirection));
+  const co=Math.cos(angle),si=Math.sin(angle),rayDirection={x:direction.x*co+direction.z*si,z:direction.z*co-direction.x*si};
+  nearest=Math.min(nearest,await measureMapReportViewClearance(position,rayDirection));
  }
  return nearest;
 }
-function findMapReportCameraPose(point,bounds,index){
+async function findMapReportCameraPose(point,bounds,index){
  const directions=MAP_SNAPSHOT_DIRECTIONS_8,preferred=(index*3+Math.floor(index/5))%directions.length,zone=getMapSnapshotZoneBounds(point,bounds),margin=.72;
  const inside=(x,z)=>x>Math.max(bounds.minX+1,zone.minX+margin)&&x<Math.min(bounds.maxX-1,zone.maxX-margin)&&z>Math.max(bounds.minZ+1,zone.minZ+margin)&&z<Math.min(bounds.maxZ-1,zone.maxZ-margin);
- const inspect=position=>{
-  if(!inside(position.x,position.z)||!isMapReportCameraPositionClear(position.x,position.z))return null;
-  const clearances=directions.map(direction=>measureMapReportViewClearance(position,direction)),orientation=chooseMapSnapshotDirection(clearances,preferred,18,2.2);
-  if(!orientation)return null;
-  const viewConeClearanceMeters=measureMapReportViewConeClearance(position,orientation.direction);
-  if(viewConeClearanceMeters<10)return null;
+ const inspect=async position=>{
+  if(!inside(position.x,position.z)||!await isMapReportCameraPositionClear(position.x,position.z))return null;
+  const clearances=[];for(const direction of directions)clearances.push(await measureMapReportViewClearance(position,direction));
+  const orientation=chooseMapSnapshotDirection(clearances,preferred,18,2.2);if(!orientation)return null;
+  const viewConeClearanceMeters=await measureMapReportViewConeClearance(position,orientation.direction);if(viewConeClearanceMeters<10)return null;
   const offsetMeters=Math.hypot(position.x-point.x,position.z-point.z);
   return {position,direction:orientation.direction,clearanceMeters:orientation.forwardClearanceMeters,sideClearanceMeters:orientation.sideClearanceMeters,viewConeClearanceMeters,score:orientation.score-offsetMeters*.8,offsetMeters,positionClear:true,accepted:true};
  };
- const base=inspect({x:point.x,z:point.z});let best=base;
- for(const radius of [2.5,5,7.5,10,11.5])for(let step=0;step<16;step++){const angle=step*Math.PI/8+index*.071,pose=inspect({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});if(pose&&(!best||pose.score>best.score))best=pose;}
+ const base=await inspect({x:point.x,z:point.z});let best=base,candidateIndex=0;
+ for(const radius of [2.5,5,7.5,10,11.5])for(let step=0;step<16;step++){
+  const angle=step*Math.PI/8+index*.071,pose=await inspect({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});
+  if(pose&&(!best||pose.score>best.score))best=pose;
+  if(++candidateIndex%2===0)await yieldMapAuditTurn();
+ }
  if(best)return best;
- const fallback=findMapReportCameraPosition(point,bounds,index);
+ const fallback=await findMapReportCameraPosition(point,bounds,index);
  return {position:{x:fallback.x,z:fallback.z},direction:directions[preferred],clearanceMeters:0,sideClearanceMeters:0,score:-Infinity,offsetMeters:fallback.offsetMeters,positionClear:false,accepted:false,reason:fallback.reason||'no-safe-street-facing-pose-in-zone'};
 }
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
@@ -1631,7 +1637,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  if(typeof create!=='function')throw new Error('Babylon render-target screenshot API unavailable');
  const sheet=document.createElement('canvas');sheet.width=width;sheet.height=height;
  const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
- const tiles=[],images=[];
+ const tiles=[],images=[],captureMetrics={startedAt:performance.now(),cameraPoseMs:0,screenshotMs:0,imageDecodeMs:0,yieldCount:0,frameStalls:0,maxFrameGapMs:0};
  for(let i=0;i<points.length;i++){
   const point=points[i],slot=manualMode?manualSlots[i]:null,col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
   if(manualMode&&slot.skipped){
@@ -1650,7 +1656,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    dx=Math.sin(yaw);dz=Math.cos(yaw);
    pose={position,direction:{x:dx,z:dz},manualApproved:true,accepted:true,positionClear:null,clearanceMeters:null,sideClearanceMeters:null,viewConeClearanceMeters:null,offsetMeters:0};
   }else{
-   pose=findMapReportCameraPose(point,bounds,i);
+   const poseStarted=performance.now();pose=await findMapReportCameraPose(point,bounds,i);captureMetrics.cameraPoseMs+=performance.now()-poseStarted;
    if(!pose.positionClear||!pose.accepted||pose.clearanceMeters<18||pose.sideClearanceMeters<2.2||pose.viewConeClearanceMeters<10)throw new Error('Зона '+(i+1)+': безопасный уличный ракурс не найден внутри собственной ячейки; кадр не будет выдан как успешный.');
    position=pose.position;dx=pose.direction.x;dz=pose.direction.z;
   }
@@ -1667,18 +1673,18 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    for(let attempt=1;attempt<=3&&!base64;attempt++){
     let timer;
     try{
-     const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:960,height:540},'image/jpeg'));
+     const screenshotStarted=performance.now(),render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:960,height:540},'image/jpeg'));
      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Камера №'+(i+1)+' превысила лимит 9 секунд')),9000);});
      const url=await Promise.race([render,timeout]);
      if(!url?.startsWith('data:image/jpeg;base64,')||url.length<12000)throw new Error('Пустой JPEG для камеры №'+(i+1));
-     base64=url.split(',')[1];
+     base64=url.split(',')[1];captureMetrics.screenshotMs+=performance.now()-screenshotStarted;
     }catch(error){lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,300*attempt));}
     finally{clearTimeout(timer);}
    }
    if(!base64)throw new Error('Не удалось снять камеру №'+(i+1)+' после 3 попыток: '+String(lastError?.message||lastError));
   }finally{if(scene.metadata)scene.metadata.wg2CaptureCamera=null;try{viewCamera.dispose()}catch{}}
-  const source=new Image();
-  await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать JPEG камеры №'+(i+1)));source.src='data:image/jpeg;base64,'+base64;});
+  const decodeStarted=performance.now(),source=new Image();
+  await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать JPEG камеры №'+(i+1)));source.src='data:image/jpeg;base64,'+base64;});captureMetrics.imageDecodeMs+=performance.now()-decodeStarted;
   ctx.drawImage(source,x,y,tileWidth,tileHeight);
   ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(x+5,y+5,120,22);
   ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
@@ -1687,15 +1693,16 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   images.push(image);
   tiles.push({index:i+1,world:image.world,camera:image.camera,tile:{x,y,width:tileWidth,height:tileHeight},capture:manualMode?'user-approved-exact-camera-pose':'independent-ground-level-render-target'});
   onProgress(i+1,points.length);
-  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  const frameYieldStarted=performance.now();await new Promise(resolve=>requestAnimationFrame(()=>resolve()));captureMetrics.yieldCount++;const frameGap=performance.now()-frameYieldStarted;captureMetrics.maxFrameGapMs=Math.max(captureMetrics.maxFrameGapMs,frameGap);if(frameGap>100)captureMetrics.frameStalls++;
  }
+ captureMetrics.totalWallMs=performance.now()-captureMetrics.startedAt;delete captureMetrics.startedAt;
  const data=sheet.toDataURL('image/jpeg',.88);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст');
  const skipped=tiles.filter(tile=>tile.skipped).length;
  const cameraAudit=manualMode
   ?{total:30,configured:images.length,userSelected:images.length,skipped,manual:true,zoneValidation:'not-applied-user-selected-camera-positions-and-directions'}
   :{total:images.length,accepted:images.filter(image=>image.camera.positionClear&&image.camera.clearanceMeters>=18&&image.camera.sideClearanceMeters>=2.2&&image.camera.viewConeClearanceMeters>=10).length,positionClear:images.filter(image=>image.camera.positionClear).length,fallbackAtZoneOrigin:images.filter(image=>!image.camera.positionClear).length,invalidPoses:images.filter(image=>!image.camera.positionClear||image.camera.clearanceMeters<18||image.camera.sideClearanceMeters<2.2||image.camera.viewConeClearanceMeters<10).length,minForwardClearanceMeters:Math.min(...images.map(image=>image.camera.clearanceMeters)),minSideClearanceMeters:Math.min(...images.map(image=>image.camera.sideClearanceMeters)),minViewConeClearanceMeters:Math.min(...images.map(image=>image.camera.viewConeClearanceMeters)),maxOffsetMeters:Math.max(0,...images.map(image=>image.camera.offsetMeters)),manual:false};
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:manualMode,skippedSnapshots:skipped,method:manualMode?'30-numbered-user-positioned-camera-slots':'30-independent-ground-level-render-target-captures',cameraOrientation:manualMode?'exact-saved-user-yaw-and-pitch':'world-aabb-and-triangle-raycast-8-direction-zone-locked'};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,captureMetrics,manualCameraLayout:manualMode,skippedSnapshots:skipped,method:manualMode?'30-numbered-user-positioned-camera-slots':'30-independent-ground-level-render-target-captures',cameraOrientation:manualMode?'exact-saved-user-yaw-and-pitch':'world-aabb-and-triangle-raycast-8-direction-zone-locked'};
 }
 async function captureBotCameraViews(maxViews=3){
  const candidates=state.bots.filter(bot=>bot?.alive&&bot.root&&!bot.root.isDisposed?.()&&bot.root.position);
@@ -1755,7 +1762,7 @@ async function submitMapOverviewReport(trigger='map'){
  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
  if(otherBtn){otherBtn.disabled=true;otherBtn.setAttribute('aria-busy','true');}
  if(issueBtn){issueBtn.disabled=true;issueBtn.title='Отчёт 30 снимков формируется.';}
- let uploaded=[],token=savedGameplayToken(),mapReportOwnsLog=false;
+ let uploaded=[],token=savedGameplayToken();
  try{
   if(!token){token=prompt('Для отправки визуального отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();if(!token)throw new Error('GitHub token пуст.');try{localStorage.setItem('solo_github_log_token',token)}catch{throw new Error('Не удалось сохранить GitHub token.');}}
   await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю права GitHub до начала съёмки…');
@@ -1768,8 +1775,7 @@ async function submitMapOverviewReport(trigger='map'){
   }
   const points=chooseMapSnapshotPoints();if(!manualMode)validateMapSnapshotPoints(points,getMapOverviewBounds());
   await paintMapOverviewStatus(btn,'СНИМКИ 0/30…',manualMode?'Этап 2/5: снимаю сохранённые вручную камеры. Пропущенные номера останутся пустыми.':'Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
-  startGameplayLog();mapReportOwnsLog=true;
-  gameLogEvent('map-report-capture-start',{sceneIndexMode:WG2_SCENE_INDEX_MODE,recordingSession:gameLogSession?.id||null,expectedCameras:30});
+  const mapReportStartedAt=performance.now();
   scene.render();
   const visible=scene.getActiveMeshes?.(),visibleList=visible?.data?.slice?.(0,visible.length)||[];
   const visibleWorldMeshes=visibleList.filter(mesh=>mesh&&mesh!==state.playerHitbox&&mesh.isEnabled?.()&&mesh.isVisible&&mesh.getTotalVertices?.()>0).length;
@@ -1779,24 +1785,21 @@ async function submitMapOverviewReport(trigger='map'){
    setMapOverviewStatus('Этап 2/5: отдельные ракурсы с уровня улицы — '+done+'/'+total+'.','working');
   });
   if(contactSheet.tiles.length!==30||contactSheet.images.length+contactSheet.skippedSnapshots!==30)throw new Error('Съёмка неполная: учтено '+(contactSheet.images.length+contactSheet.skippedSnapshots)+'/30 камер.');
-  gameLogEvent('map-report-capture-complete',{cameraCount:contactSheet.images.length,skipped:contactSheet.skippedSnapshots,sceneIndexMode:WG2_SCENE_INDEX_MODE});
-  if(gameLogRecording){gameLogEvent('recording-stop',{reason:'30-camera-capture-complete',records:gameLogRecords.length,events:gameLogEvents.length});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
+  const mapReportWallMs=performance.now()-mapReportStartedAt;
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 3/5: проверяю геометрию, материалы, текстуры и объекты…');
   const visualAudit=collectMapVisualAudit();
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
-  const gameplayLogPath='logs/logs/'+stamp+'-'+id+'-game-diagnostics.json';
-  const gameplayLogPayload=buildGameplayLogPayload();
+  const captureDiagnostics={...contactSheet.captureMetrics,mapReportWallMs:+mapReportWallMs.toFixed(2),captureExcludedFromGameplayRecording:true};
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
    app:'SOLO: Wet Ground',build:'2026-11-29-wg2-mobile-render-recovery-r18',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
-   purpose:manualMode?'Review the exact user-positioned and user-aimed numbered camera slots. User-skipped slots remain visibly marked; no advisory zone or automatic pose validation is applied. The top-down overview is excluded.':'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
-   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:contactSheet.skippedSnapshots,uploadedSnapshots:0,stages:['github-preflight',manualMode?'manual-user-camera-layout':'grid-validation',manualMode?'exact-user-camera-poses':'zone-locked-camera-placement','30-numbered-camera-slots','scene-audit','linked-gameplay-performance-log','atomic-git-commit','automatic-jpeg-decode-workflow'],complete:false},
-   capture:{kind:manualMode?'user-positioned-numbered-camera-views':'ground-level-camera-views',format:'image/jpeg',heightAboveGround:manualMode?null:1.72,cameraCalibration:manualMode?{method:'exact-user-selected-position-and-direction',zoneLocked:false,automaticPositionValidation:false}:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,minViewConeClearanceMeters:10,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,manualCameraLayout:contactSheet.manualCameraLayout,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
+   purpose:manualMode?'Independent 30-view audit; gameplay logs are collected separately. Review the exact user-positioned and user-aimed numbered camera slots. User-skipped slots remain visibly marked; no advisory zone or automatic pose validation is applied. The top-down overview is excluded.':'Independent 30-view audit; gameplay logs are collected separately. Review 30 human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
+   pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:contactSheet.skippedSnapshots,uploadedSnapshots:0,stages:['github-preflight',manualMode?'manual-user-camera-layout':'grid-validation',manualMode?'exact-user-camera-poses':'zone-locked-camera-placement','30-numbered-camera-slots','scene-audit','linked-gameplay-performance-log','atomic-git-commit','automatic-jpeg-decode-workflow'],complete:false},
+   capture:{metrics:captureDiagnostics,kind:manualMode?'user-positioned-numbered-camera-views':'ground-level-camera-views',format:'image/jpeg',heightAboveGround:manualMode?null:1.72,cameraCalibration:manualMode?{method:'exact-user-selected-position-and-direction',zoneLocked:false,automaticPositionValidation:false}:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,minViewConeClearanceMeters:10,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,manualCameraLayout:contactSheet.manualCameraLayout,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
    mapAreaAtlas:{kind:manualMode?'30-numbered-user-positioned-camera-slots':'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
-   linkedGameplayLog:{path:gameplayLogPath,sessionId:gameplayLogPayload.session||null,format:gameplayLogPayload.format,recordCount:gameplayLogPayload.records.length,eventCount:gameplayLogPayload.events.length,recordingDurationMs:gameplayLogPayload.durationMs,performanceFrames:gameplayLogPayload.performance.frames,frameSamples:gameplayLogPayload.performance.frameMs.length,renderSamples:gameplayLogPayload.performance.renderMs.length,fieldRoutePoints:gameplayLogPayload.fieldAtlas?.activeRoute?.length||0,sceneIndexMode:WG2_SCENE_INDEX_MODE},
   modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:collectPerformanceAudit(),
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,canvasCssWidth:canvas.clientWidth,canvasCssHeight:canvas.clientHeight,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,sceneIndexMode:WG2_SCENE_INDEX_MODE,requestedSceneIndexMode:REQUESTED_SCENE_INDEX_MODE,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
@@ -1820,8 +1823,7 @@ async function submitMapOverviewReport(trigger='map'){
   report.pipeline.complete=true;report.pipeline.completedAt=new Date().toISOString();
   report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath,gameplayLogPath];
   const manifestContent=encodeGameplayLog(JSON.stringify(report));
-  const gameplayLogContent=encodeGameplayLog(JSON.stringify(gameplayLogPayload));
-  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:gameplayLogPath,base64:gameplayLogContent},{path:jsonPath,base64:manifestContent}];
+  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:jsonPath,base64:manifestContent}];
   await paintMapOverviewStatus(btn,'ОТПРАВКА 0/'+batchFiles.length+'…','Этап 5/5: загружаю '+batchFiles.length+' файлов в один commit. Декодер получит один запуск после публикации.');
   const batchResult=await uploadMapReportBatch(batchFiles,token,'Add complete 30-view ground-level visual audit '+id,(done,total,path)=>{
    if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
@@ -1829,16 +1831,14 @@ async function submitMapOverviewReport(trigger='map'){
   });
   uploaded.push(...batchFiles.map(file=>file.path));
   const jsonResult={commit:{sha:batchResult.commit}};
-  gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,maxRenderMs:0};await clearPersistedGameLog();updateLogStatus();
   const commit=jsonResult.commit?.sha||'ok';
-  if(btn){btn.textContent='✓ 30/30 ГОТОВО';btn.title='30 ракурсов и игровой журнал отправлены одним GitHub-коммитом.';}
-  setMapOverviewStatus('ГОТОВО: 30/30 снимков + игровой лог одной сессии загружены. Commit '+String(commit).slice(0,10)+'.','success');
-  alert('Единый отчёт отправлен в GitHub.\n30/30 снимков с уровня улицы\nИгровые логи и производительность той же сессии\nКонтактный лист и JSON-манифест\n'+jsonPath+'\n'+atlasPath+'\n'+gameplayLogPath+'\nCommit: '+commit);
+  if(btn){btn.textContent='✓ 30/30 ГОТОВО';btn.title='30 ракурсов, контактный лист и манифест отправлены независимо от игровых логов.';}
+  setMapOverviewStatus('ГОТОВО: 30/30 снимков. Игровые логи собираются отдельно. Commit '+String(commit).slice(0,10)+'.','success');
+  alert('Отдельный отчёт 30 ракурсов отправлен в GitHub.\n30/30 снимков с уровня улицы\nКонтактный лист и JSON-манифест\n'+jsonPath+'\n'+atlasPath+'\nCommit: '+commit);
   await restoreFullscreenLandscapeAfterReport();
  }catch(error){
-  if(mapReportOwnsLog&&gameLogRecording){gameLogEvent('recording-stop',{reason:'30-camera-capture-failed',error:String(error?.message||error)});finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   console.error('Ground-level map report failed',error);
-  if(btn){btn.textContent=trigger==='logs'?'↻ ПОВТОРИТЬ ЛОГИ + 30':'↻ ПОВТОРИТЬ 30 СНИМКОВ';btn.title='Ошибка: '+error.message;}
+  if(btn){btn.textContent='↻ ПОВТОРИТЬ 30 СНИМКОВ';btn.title='Ошибка: '+error.message;}
   setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а). Манифест полноты не опубликован.':''),'error');
   alert('Отчёт не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.length+' файлов.\nНеполный отчёт не помечен как готовый.':''));
  }finally{
@@ -1962,7 +1962,7 @@ async function boot() {
   try {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
     const B=window.BABYLON;
-    engine=new B.Engine(canvas,!mobile,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile,powerPreference:'high-performance',audioEngine:false},false);
+    engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     installEngineViewportSync();applyRenderScale();syncEngineViewport('engine-created');
     scene=new B.Scene(engine);
     // Separate CPU scene phases from GPU execution. GPU time stays null when the
