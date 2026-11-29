@@ -1048,7 +1048,7 @@ function start() {
 }
 
 const GAME_LOG_KEY='solo_engine_v2_gameplay_logs_v1';
-const GAME_LOG_BRANCH='feature/solo-engine-v2';
+const GAME_LOG_BRANCH='main';
 const GAME_LOG_LIMIT=1200;
 const GAME_LOG_EVENT_LIMIT=1200;
 const GAME_FIELD_ATLAS_KEY='solo_engine_v2_field_atlas_v1';
@@ -1262,33 +1262,6 @@ async function renderWithoutSkyAtmosphere(render){
  try{return await render();}
  finally{for(const item of previous)if(!item.mesh.isDisposed?.())item.mesh.isVisible=item.visible;}
 }
-async function captureMapOverviewScreenshot(){
- let overviewCamera=null;
- const bounds=getMapOverviewBounds();
- const centerX=(bounds.minX+bounds.maxX)/2,centerZ=(bounds.minZ+bounds.maxZ)/2;
- const spanX=bounds.maxX-bounds.minX,spanZ=bounds.maxZ-bounds.minZ;
- const width=1280,height=960,aspect=width/height;
- const viewHeight=Math.max(spanZ,spanX/aspect,24),viewWidth=viewHeight*aspect;
- const altitude=Math.max(75,bounds.maxY+Math.max(spanX,spanZ)*.6);
- try{
-  overviewCamera=new BABYLON.FreeCamera('map-overview-capture-camera',new BABYLON.Vector3(centerX,altitude,centerZ),scene);
-  overviewCamera.upVector=new BABYLON.Vector3(0,0,1);overviewCamera.setTarget(new BABYLON.Vector3(centerX,0,centerZ));
-  overviewCamera.mode=BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
-  overviewCamera.orthoLeft=-viewWidth/2;overviewCamera.orthoRight=viewWidth/2;overviewCamera.orthoTop=viewHeight/2;overviewCamera.orthoBottom=-viewHeight/2;
-  overviewCamera.minZ=.1;overviewCamera.maxZ=altitude+Math.max(100,bounds.maxY+100);overviewCamera.layerMask=0x0fffffff;overviewCamera.fovMode=camera.fovMode;
-  overviewCamera.computeWorldMatrix(true);
-  const create=BABYLON.Tools?.CreateScreenshotUsingRenderTargetAsync;
-  if(typeof create!=='function')throw new Error('Babylon render-target screenshot API unavailable');
-  const capturePromise=renderWithoutSkyAtmosphere(()=>create(engine,overviewCamera,{width,height},'image/png'));
-  let timeoutId;const timeoutPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Общий снимок превысил лимит 15 секунд; продолжаю сбор 30 зон.')),15000);});
-  let url;try{url=await Promise.race([capturePromise,timeoutPromise]);}finally{clearTimeout(timeoutId);}
-  if(url&&url.startsWith('data:image/png;base64,')&&url.length>10000)return {base64:url.split(',')[1],bounds:{...bounds,centerX,centerZ,viewWidth,viewHeight},width,height,error:null};
-  throw new Error('Overview render returned an empty image');
- }catch(error){
-  console.warn('Map overview screenshot skipped; continuing with 30-zone atlas',error);
-  return {base64:null,bounds:{...bounds,centerX,centerZ,viewWidth,viewHeight},width,height,error:String(error?.message||error)};
- }finally{try{overviewCamera?.dispose()}catch{}}
-}
 function collectMapVisualAudit(){
  const materials=new Map(),meshSamples=[],meshKinds={};
  const textureInfo=t=>t?{name:String(t.name||'').split('/').pop().slice(0,100),width:t.getSize?.().width||0,height:t.getSize?.().height||0,ready:!!t.isReady?.(),uScale:+(t.uScale??1).toFixed(3),vScale:+(t.vScale??1).toFixed(3)}:null;
@@ -1333,30 +1306,86 @@ function chooseMapSnapshotPoints(){
  const bounds=getMapOverviewBounds();
  return buildMapSnapshotGrid(bounds,mapWalkSamples);
 }
-async function captureMapAreaContactSheet(points,onProgress=()=>{},overviewBase64){
- const tileWidth=256,tileHeight=160,columns=5,rows=6;
- validateMapSnapshotPoints(points,getMapOverviewBounds());
- if(!overviewBase64)throw new Error('Нет общего снимка карты: невозможно безопасно сформировать 30 зон.');
- const source=new Image();
- const sourceReady=new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать общий снимок для 30 зон.'));});
- source.src='data:image/png;base64,'+overviewBase64;
- await sourceReady;
- if(source.naturalWidth<columns*tileWidth||source.naturalHeight<rows*tileHeight)throw new Error('Общий снимок слишком мал для 30 отдельных зон.');
- const sheet=document.createElement('canvas');sheet.width=tileWidth*columns;sheet.height=tileHeight*rows;
- const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
- const tiles=[];
- for(let i=0;i<points.length;i++){
-  const point=points[i],col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
-  // One GPU readback for the full map; each zone is then cropped on CPU.
-  // This avoids 30 sequential render-target readbacks that time out on mobile GPUs.
-  ctx.drawImage(source,col*tileWidth,row*tileHeight,tileWidth,tileHeight,x,y,tileWidth,tileHeight);
-  ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,104,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  MAP AREA',x+10,y+21);
-  tiles.push({index:i+1,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},source:point.source,nearbyBotObservation:point.botId!==null?{botId:point.botId,team:point.team,observedAt:Number.isFinite(point.t)&&point.t>1e12?new Date(point.t).toISOString():null}:null,tile:{x,y,width:tileWidth,height:tileHeight},capture:'crop-from-single-top-down-render'});
-  onProgress(i+1,points.length);
-  if(i%5===4)await new Promise(resolve=>requestAnimationFrame(resolve));
+function isMapReportCameraPositionClear(x,z){
+ const eyeY=1.72;
+ for(const mesh of scene.meshes){
+  const name=String(mesh?.name||'');
+  if(!mesh||mesh.isDisposed?.()||!mesh.isEnabled?.()||!mesh.isVisible||mesh.infiniteDistance||mesh.isDescendantOf?.(camera)||/ground|road|asphalt|sidewalk|pavement|floor|foundation|puddle|water|decal|rain|light|window|trim|detail|wire|sky|atmosphere|reflection|ripple/i.test(name))continue;
+  try{
+   mesh.computeWorldMatrix(true);
+   const b=mesh.getBoundingInfo().boundingBox,min=b.minimumWorld,max=b.maximumWorld;
+   if(x>min.x+.18&&x<max.x-.18&&z>min.z+.18&&z<max.z-.18&&eyeY>min.y+.12&&eyeY<max.y-.12)return false;
+  }catch{}
  }
- const data=sheet.toDataURL('image/png');if(!data.startsWith('data:image/png;base64,')||data.length<10000)throw new Error('Контактный лист снимков пуст');
- return {base64:data.split(',')[1],width:sheet.width,height:sheet.height,columns,rows,tileWidth,tileHeight,tiles,method:'single-render-cpu-crops'};
+ return true;
+}
+function findMapReportCameraPosition(point,bounds,index){
+ const inside=(x,z)=>x>bounds.minX+1&&x<bounds.maxX-1&&z>bounds.minZ+1&&z<bounds.maxZ-1;
+ const candidates=[{x:point.x,z:point.z}];
+ for(const radius of [2.5,5,7.5,10])for(let step=0;step<12;step++){
+  const angle=step*Math.PI/6+index*.17;
+  candidates.push({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});
+ }
+ for(const candidate of candidates)if(inside(candidate.x,candidate.z)&&isMapReportCameraPositionClear(candidate.x,candidate.z))return candidate;
+ // A camera still gets a deterministic position if the whole grid cell is densely occupied.
+ const center={x:(bounds.minX+bounds.maxX)/2,z:(bounds.minZ+bounds.maxZ)/2};
+ for(let step=0;step<16;step++){
+  const angle=(index+step)*Math.PI/8;
+  const candidate={x:center.x+Math.cos(angle)*7,z:center.z+Math.sin(angle)*7};
+  if(inside(candidate.x,candidate.z)&&isMapReportCameraPositionClear(candidate.x,candidate.z))return candidate;
+ }
+ return candidates.find(p=>inside(p.x,p.z))||center;
+}
+async function captureMapAreaContactSheet(points,onProgress=()=>{}){
+ const tileWidth=256,tileHeight=144,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
+ const bounds=getMapOverviewBounds();
+ validateMapSnapshotPoints(points,bounds);
+ const create=BABYLON.Tools?.CreateScreenshotUsingRenderTargetAsync;
+ if(typeof create!=='function')throw new Error('Babylon render-target screenshot API unavailable');
+ const sheet=document.createElement('canvas');sheet.width=width;sheet.height=height;
+ const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
+ const tiles=[],images=[];
+ for(let i=0;i<points.length;i++){
+  const point=points[i],position=findMapReportCameraPosition(point,bounds,i);
+  const centerX=(bounds.minX+bounds.maxX)/2,centerZ=(bounds.minZ+bounds.maxZ)/2;
+  let dx=centerX-position.x,dz=centerZ-position.z;
+  if(Math.hypot(dx,dz)<.5){const heading=(i%8)*Math.PI/4;dx=Math.sin(heading);dz=Math.cos(heading);}
+  const length=Math.hypot(dx,dz)||1;dx/=length;dz/=length;
+  const origin=new BABYLON.Vector3(position.x,1.72,position.z);
+  const viewCamera=new BABYLON.FreeCamera('map-zone-capture-'+String(i+1).padStart(2,'0'),origin,scene);
+  viewCamera.fov=.98;viewCamera.minZ=.08;viewCamera.maxZ=125;
+  viewCamera.setTarget(origin.add(new BABYLON.Vector3(dx*24,.08,dz*24)));
+  viewCamera.computeWorldMatrix(true);
+  let base64=null,lastError=null;
+  try{
+   for(let attempt=1;attempt<=3&&!base64;attempt++){
+    let timer;
+    try{
+     const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:640,height:360},'image/jpeg'));
+     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Зона '+(i+1)+' превысила лимит 9 секунд')),9000);});
+     const url=await Promise.race([render,timeout]);
+     if(!url?.startsWith('data:image/jpeg;base64,')||url.length<5000)throw new Error('Пустой PNG для зоны '+(i+1));
+     base64=url.split(',')[1];
+    }catch(error){lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,300*attempt));}
+    finally{clearTimeout(timer);}
+   }
+   if(!base64)throw new Error('Не удалось снять зону '+(i+1)+' после 3 попыток: '+String(lastError?.message||lastError));
+  }finally{try{viewCamera.dispose()}catch{}}
+  const col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
+  const source=new Image();
+  await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать PNG зоны '+(i+1)));source.src='data:image/jpeg;base64,'+base64;});
+  ctx.drawImage(source,x,y,tileWidth,tileHeight);
+  ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(x+5,y+5,120,22);
+  ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  GROUND VIEW',x+10,y+21);
+  const image={index:i+1,base64,width:640,height:360,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)}}};
+  images.push(image);
+  tiles.push({index:i+1,world:image.world,camera:image.camera,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-ground-level-render-target'});
+  onProgress(i+1,points.length);
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ }
+ const data=sheet.toDataURL('image/jpeg',.88);
+ if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 снимков пуст');
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,method:'30-independent-ground-level-render-target-captures'};
 }
 async function captureBotCameraViews(maxViews=3){
  const candidates=state.bots.filter(bot=>bot?.alive&&bot.root&&!bot.root.isDisposed?.()&&bot.root.position);
@@ -1411,44 +1440,124 @@ async function submitMapOverviewReport(){
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
  issueReportBusy=true;
  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
- if(issueBtn){issueBtn.disabled=true;issueBtn.title='Обзор карты формируется.';}
+ if(issueBtn){issueBtn.disabled=true;issueBtn.title='Отчёт 30 снимков формируется.';}
  let uploaded=[],token=savedGameplayToken();
  try{
   if(!token){token=prompt('Для отправки визуального отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();if(!token)throw new Error('GitHub token пуст.');try{localStorage.setItem('solo_github_log_token',token)}catch{throw new Error('Не удалось сохранить GitHub token.');}}
-  await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю доступ к репозиторию до запуска тяжёлого захвата карты…');
+  await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю права GitHub до начала съёмки…');
   await verifyMapReportGitHubAccess(token);
-  await paintMapOverviewStatus(btn,'ОБЩИЙ ВИД…','Этап 1/6: снимаю общий вид карты сверху (1280×960)…');
-  const capture=await captureMapOverviewScreenshot();
-  await paintMapOverviewStatus(btn,'СЕТКА 5×6…','Этап 2/6: рассчитываю и проверяю 30 независимых зон…');
+  await paintMapOverviewStatus(btn,'СЕТКА 5×6…','Этап 1/5: проверяю 30 независимых зон карты…');
   const points=chooseMapSnapshotPoints();validateMapSnapshotPoints(points,getMapOverviewBounds());
-  await paintMapOverviewStatus(btn,'СНИМКИ 0/30…','Этап 3/6: снимаю 30 зон карты. Прогресс обновляется после каждой зоны.');
-  const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';setMapOverviewStatus('Этап 3/6: формирую зоны из одного общего снимка — '+done+' из '+total+'.','working');},capture.base64);
-  if(contactSheet.tiles.length!==30)throw new Error('Контактный лист неполный: '+contactSheet.tiles.length+'/30 зон.');
-  let botCameraViews=[];
-  if(BOT_SYSTEM_ENABLED){await paintMapOverviewStatus(btn,'КАМЕРЫ БОТОВ…','Дополнительно снимаю до 3 точечных кадров с камер живых ботов…');botCameraViews=await captureBotCameraViews(3);}
-  else{await paintMapOverviewStatus(btn,'РОСТЕР 0/0…','Проверка пройдена: боты и их камеры полностью отключены.');}
-  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-overview-'+Date.now().toString(36);
-  await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 4/6: проверяю геометрию, материалы, текстуры и объекты карты…');
-  const visualAudit=collectMapVisualAudit(),overviewPath='logs/30/'+stamp+'-'+id+'.png',atlasPath='logs/30/'+stamp+'-'+id+'-map-areas.png',jsonPath='logs/30/'+stamp+'-'+id+'.json';
-  const report={app:'SOLO: Wet Ground',build:'2026-11-29-model-audit-report1',format:4,type:'map-overview-visual-audit',id,createdAt:new Date().toISOString(),purpose:'Review full-map composition and 30 separate map-zone crops from one high-resolution top-down render, including bot-free sessions, for accurate local environment generation.',pipeline:{version:1,expectedSnapshots:30,capturedSnapshots:30,stages:['github-preflight','overview-capture','grid-selection','30-zone-cpu-crops','visual-audit','image-upload','manifest-upload'],complete:false},capture:{kind:'top-down-orthographic-render-target',width:capture.width,height:capture.height,worldBounds:capture.bounds,includesHud:false,captured:!!capture.base64,error:capture.error},mapAreaAtlas:{kind:'30-grid-crops-from-single-high-resolution-top-down-render',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,selection:'fixed 5x6 grid; 30 separate local crops from one high-resolution top-down GPU render; does not require bots or bot movement',sampleHistoryCount:mapWalkSamples.length,tiles:contactSheet.tiles,imagePath:atlasPath},botCameraViews:{kind:'live-bot-first-person-camera',requested:3,captured:botCameraViews.length,selection:BOT_SYSTEM_ENABLED?'up to three living bots spread across the available bot roster':'disabled-by-design; bot roster is empty',items:botCameraViews.map((view,index)=>({botId:view.botId,team:view.team,world:view.world,yaw:view.yaw,width:view.width,height:view.height,path:'logs/bot-views/'+stamp+'-'+id+'-bot-'+(index+1)+'.png'}))},game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio},screenshot:{captured:!!capture.base64,format:'image/png',path:capture.base64?overviewPath:null,error:capture.error}};
-  if(capture.base64){await paintMapOverviewStatus(btn,'ОТПРАВКА 1/3…','Этап 5/6: загружаю общий снимок с автоматическими повторами…');const result=await uploadIssueFile(overviewPath,capture.base64,'Add full map overview screenshot '+id,token);uploaded.push(overviewPath);report.capture.uploaded=true;report.capture.commit=result.commit?.sha||null;}else report.capture.uploaded=false;
-  await paintMapOverviewStatus(btn,'ОТПРАВКА 2/3…','Этап 5/6: загружаю контактный лист 30 зон…');
-  const atlasResult=await uploadIssueFile(atlasPath,contactSheet.base64,'Add 30 independent map-area snapshots '+id,token);uploaded.push(atlasPath);report.mapAreaAtlas.uploaded=true;report.mapAreaAtlas.commit=atlasResult.commit?.sha||null;
+  await paintMapOverviewStatus(btn,'СНИМКИ 0/30…','Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
+  const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{
+   if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';
+   setMapOverviewStatus('Этап 2/5: отдельные ракурсы с уровня улицы — '+done+'/'+total+'.','working');
+  });
+  if(contactSheet.images.length!==30||contactSheet.tiles.length!==30)throw new Error('Съёмка неполная: '+contactSheet.images.length+'/30 кадров.');
+  await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 3/5: проверяю геометрию, материалы, текстуры и объекты…');
+  const visualAudit=collectMapVisualAudit();
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
+  const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
+  const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
+  const report={
+   app:'SOLO: Wet Ground',build:'2026-11-29-ground-level-report1',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
+   purpose:'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
+   pipeline:{version:2,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','30-ground-level-captures','scene-audit','atomic-32-file-git-commit','automatic-jpeg-decode-workflow'],complete:false},
+   capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
+   mapAreaAtlas:{kind:'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
+   botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
+   game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
+   modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,
+   render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio}
+  };
+  await paintMapOverviewStatus(btn,'ПОДГОТОВКА ПАКЕТА…','Этап 4/5: готовлю 30 отдельных JPEG, контактный лист и манифест для одной атомарной отправки.');
+  for(const record of imageRecords){record.uploaded=true;report.pipeline.uploadedSnapshots++;}
+  report.mapAreaAtlas.uploaded=true;
   report.pipeline.complete=true;report.pipeline.completedAt=new Date().toISOString();
-  for(let i=0;i<botCameraViews.length;i++){
-   const view=botCameraViews[i],path='logs/bot-views/'+stamp+'-'+id+'-bot-'+(i+1)+'.png';
-   await paintMapOverviewStatus(btn,'POV БОТА '+(i+1)+'/'+botCameraViews.length+'…','Загружаю точечные снимки с камер ботов в отдельный каталог…');
-   await uploadIssueFile(path,view.base64,'Add bot POV visual sample '+id+' #'+(i+1),token);uploaded.push(path);
-  }
-  await paintMapOverviewStatus(btn,'МАНИФЕСТ…','Этап 6/6: публикую JSON-манифест последним — подтверждение полноты отчёта…');
-  report.pipeline.uploadedFiles=[...uploaded,jsonPath];const jsonResult=await uploadIssueFile(jsonPath,encodeGameplayLog(JSON.stringify(report)),'Add complete map and independent map-area visual audit '+id,token);uploaded.push(jsonPath);
-  if(gameLogRecording)gameLogEvent('map-overview-report',{id,jsonPath,overviewPath:capture.base64?overviewPath:null,atlasPath,mapAreaSnapshots:30,botCameraSnapshots:botCameraViews.length,meshCount:visualAudit.scene.meshCount,materialCount:visualAudit.scene.materialCount,complete:true});
-  const commit=jsonResult.commit?.sha||'ok';if(btn){btn.textContent='✓ ОТЧЁТ ОТПРАВЛЕН';btn.title='30 зон, общий вид, POV ботов (если боты живы) и манифест загружены в GitHub';}
-  setMapOverviewStatus((capture.base64?'Общий вид загружен. ':'Общий вид пропущен. ')+'30/30 зон; POV ботов: '+botCameraViews.length+'. Commit '+String(commit).slice(0,10)+'.','success');
-  alert('Визуальный отчёт отправлен в GitHub.\n30/30 зон\nPOV ботов: '+botCameraViews.length+'\n'+jsonPath+'\n'+atlasPath+'\n'+(capture.base64?overviewPath:'Общий снимок пропущен: '+capture.error)+'\nCommit: '+commit);
+  report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath];
+  const manifestContent=encodeGameplayLog(JSON.stringify(report));
+  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:jsonPath,base64:manifestContent}];
+  await paintMapOverviewStatus(btn,'ОТПРАВКА 0/32…','Этап 5/5: загружаю 32 файла в один commit. Декодер получит один запуск после публикации.');
+  const batchResult=await uploadMapReportBatch(batchFiles,token,'Add complete 30-view ground-level visual audit '+id,(done,total,path)=>{
+   if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
+   setMapOverviewStatus('Этап 5/5: передача Git-blob '+done+'/'+total+' — '+path.split('/').pop()+'.','working');
+  });
+  uploaded.push(...batchFiles.map(file=>file.path));
+  const jsonResult={commit:{sha:batchResult.commit}};
+  if(gameLogRecording)gameLogEvent('map-ground-level-report',{id,jsonPath,atlasPath,mapAreaSnapshots:30,uploadedSnapshots:report.pipeline.uploadedSnapshots,topDownExcluded:true,meshCount:visualAudit.scene.meshCount,materialCount:visualAudit.scene.materialCount,complete:true});
+  const commit=jsonResult.commit?.sha||'ok';
+  if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных уличных кадров, контактный лист и манифест загружены. Вид сверху исключён.';}
+  setMapOverviewStatus('ГОТОВО: 30/30 отдельных уличных снимков загружены. Вид сверху не снимался. Commit '+String(commit).slice(0,10)+'.','success');
+  alert('Визуальный отчёт отправлен в GitHub.\n30/30 отдельных снимков с уровня улицы\nВид сверху: исключён\nКонтактный лист и JSON-манифест загружены.\n'+jsonPath+'\n'+atlasPath+'\nCommit: '+commit);
   await restoreFullscreenLandscapeAfterReport();
- }catch(error){console.error('Map overview report failed',error);if(btn){btn.textContent='↻ ПОВТОРИТЬ ОБЗОР';btn.title='Ошибка: '+error.message;}setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а).':''),'error');alert('Отчёт карты не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.join('\n'):''));}
- finally{issueReportBusy=false;if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}}
+ }catch(error){
+  console.error('Ground-level map report failed',error);
+  if(btn){btn.textContent='↻ ПОВТОРИТЬ 30 СНИМКОВ';btn.title='Ошибка: '+error.message;}
+  setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а). Манифест полноты не опубликован.':''),'error');
+  alert('Отчёт не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.length+' файлов.\nНеполный отчёт не помечен как готовый.':''));
+ }finally{
+  issueReportBusy=false;
+  if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}
+  if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}
+ }
+}
+async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
+ if(!Array.isArray(files)||!files.length)throw new Error('Пакет визуального отчёта пуст.');
+ const api='https://api.github.com/repos/desdesyo/CSS-Bot-Community';
+ const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+ const request=async(url,method='GET',body=null)=>{
+  let lastError;
+  for(let attempt=0;attempt<4;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+   try{
+    const response=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+    const result=await response.json().catch(()=>({}));
+    if(response.ok)return result;
+    if(response.status===401||response.status===403)throw new Error('GitHub отклонил токен или права ('+response.status+'). Требуется Contents: Read and write.');
+    if(response.status!==408&&response.status!==429&&response.status<500)throw new Error('GitHub API HTTP '+response.status+': '+(result.message||'request rejected'));
+    lastError=new Error(result.message||('GitHub временно недоступен: HTTP '+response.status));
+   }catch(error){
+    if(/отклонил токен|Contents: Read and write|GitHub API HTTP 4/.test(String(error?.message)))throw error;
+    lastError=error;
+   }finally{clearTimeout(timer);}
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,500*(2**attempt)));
+  }
+  throw lastError||new Error('GitHub API request failed');
+ };
+ // All 32 files are committed atomically. This triggers one decoder workflow, not 32.
+ const blobs=new Array(files.length);let cursor=0,done=0;
+ async function worker(){
+  while(true){
+   const index=cursor++;if(index>=files.length)return;
+   const file=files[index];
+   if(!file.path||typeof file.base64!=='string'||!file.base64.length)throw new Error('Пустой файл визуального отчёта: '+(file.path||index));
+   const blob=await request(api+'/git/blobs','POST',{content:file.base64,encoding:'base64'});
+   if(!blob.sha)throw new Error('GitHub не вернул SHA для '+file.path);
+   blobs[index]={path:file.path,mode:'100644',type:'blob',sha:blob.sha};
+   done++;onProgress(done,files.length,file.path);
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(3,files.length)},worker));
+ // Read the branch head after blob uploads so the commit is based on the newest main.
+ for(let commitAttempt=0;commitAttempt<3;commitAttempt++){
+  const ref=await request(api+'/git/ref/heads/main'),parentSha=ref.object?.sha;
+  if(!parentSha)throw new Error('Не удалось получить HEAD main для пакетной загрузки.');
+  const parent=await request(api+'/git/commits/'+parentSha);
+  if(!parent.tree?.sha)throw new Error('У HEAD main отсутствует Git tree.');
+  const tree=await request(api+'/git/trees','POST',{base_tree:parent.tree.sha,tree:blobs});
+  if(!tree.sha)throw new Error('GitHub не создал Git tree визуального отчёта.');
+  const commit=await request(api+'/git/commits','POST',{message,tree:tree.sha,parents:[parentSha]});
+  if(!commit.sha)throw new Error('GitHub не создал commit визуального отчёта.');
+  try{
+   const updated=await request(api+'/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});
+   if(updated.object?.sha&&updated.object.sha!==commit.sha)throw new Error('GitHub обновил main на неожиданный commit.');
+   return {commit:commit.sha,files:files.length};
+  }catch(error){
+   if(commitAttempt===2||!/HTTP 409|HTTP 422|fast forward|reference update/i.test(String(error?.message)))throw error;
+  }
+ }
+ throw new Error('Не удалось безопасно опубликовать пакет после трёх попыток.');
+
 }
 async function uploadIssueFile(path,content,message,token){
  try{return await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content,message,branch:GAME_LOG_BRANCH,retries:3,timeoutMs:20000});}
@@ -1485,10 +1594,15 @@ async function submitIssueReport(){
 
 function toggleGameplayRecording(){if(gameLogUploading)return;if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();$('logsQuick').textContent='● ЛОГИ';$('logsQuick').title='Запись остановлена. Используй «Отправить в GitHub» для загрузки.';updateLogStatus();}else startGameplayLog();}
 function handleGameplayLogs(){if(gameLogUploading)return;if(gameLogRecording||gameLogRecords.length||gameLogEvents.length){void stopAndUploadGameplayLog();return;}startGameplayLog();$('logsQuick').title='Запись идёт. Нажми ещё раз, чтобы остановить и отправить логи в GitHub.';}
+function switchMenuMode(editMode){
+ const url=new URL(location.href);
+ if(editMode)url.searchParams.set('mode','edit');else url.searchParams.delete('mode');
+ if(url.href!==location.href)location.assign(url.toString());
+}
 function showMenuTab(tab){for(const button of document.querySelectorAll('[data-menu-tab]'))button.classList.toggle('active',button.dataset.menuTab===tab);for(const pane of document.querySelectorAll('.menuPane'))pane.classList.toggle('active',pane.id==='pane-'+tab);if(tab==='logs')updateLogStatus();}
 function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_menu_settings_v1')||'{}');state.lookSensitivity=Math.max(.5,Math.min(2.5,Number(s.sensitivity)||1));const fov=Math.max(65,Math.min(100,Number(s.fov)||80));$('lookSensitivity').value=state.lookSensitivity;$('fieldOfView').value=fov;$('showMinimap').checked=s.minimap!==false;$('lookSensitivityValue').textContent=state.lookSensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=fov+'°';if(camera)camera.fov=fov*Math.PI/180;$('minimap').style.display=s.minimap===false?'none':'';}catch(e){}}
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
-function installMenuControls(){installInputDiagnostics();const editButton=$('mapEditLaunch');if(editButton){editButton.textContent=MAP_EDIT_MODE?'ВЫЙТИ ИЗ РЕДАКТОРА':'РЕДАКТОР КАРТЫ · БЕЗ БОТОВ';editButton.addEventListener('click',()=>{const url=new URL(location.href);if(MAP_EDIT_MODE)url.searchParams.delete('mode');else url.searchParams.set('mode','edit');location.assign(url.toString());});}document.querySelectorAll('[data-menu-tab]').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.menuTab)));$('lookSensitivity').addEventListener('input',saveMenuSettings);$('fieldOfView').addEventListener('input',saveMenuSettings);$('showMinimap').addEventListener('change',saveMenuSettings);$('logsStart').addEventListener('click',toggleGameplayRecording);$('logsDownload').addEventListener('click',downloadGameplayLog);$('logsUpload').addEventListener('click',()=>{if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();}void stopAndUploadGameplayLog();});loadMenuSettings();void restoreGameplayLog();updateLogStatus();}
+function installMenuControls(){installInputDiagnostics();const playMode=$('modePlay'),inspectMode=$('modeInspect');if(playMode){playMode.setAttribute('aria-pressed',String(!MAP_EDIT_MODE));playMode.addEventListener('click',()=>switchMenuMode(false));}if(inspectMode){inspectMode.setAttribute('aria-pressed',String(MAP_EDIT_MODE));inspectMode.addEventListener('click',()=>switchMenuMode(true));}const editButton=$('mapEditLaunch');if(editButton){editButton.textContent=MAP_EDIT_MODE?'ВЫЙТИ ИЗ РЕДАКТОРА':'РЕДАКТОР КАРТЫ · БЕЗ БОТОВ';editButton.addEventListener('click',()=>{const url=new URL(location.href);if(MAP_EDIT_MODE)url.searchParams.delete('mode');else url.searchParams.set('mode','edit');location.assign(url.toString());});}document.querySelectorAll('[data-menu-tab]').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.menuTab)));$('lookSensitivity').addEventListener('input',saveMenuSettings);$('fieldOfView').addEventListener('input',saveMenuSettings);$('showMinimap').addEventListener('change',saveMenuSettings);$('logsStart').addEventListener('click',toggleGameplayRecording);$('logsDownload').addEventListener('click',downloadGameplayLog);$('logsUpload').addEventListener('click',()=>{if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();}void stopAndUploadGameplayLog();});loadMenuSettings();void restoreGameplayLog();updateLogStatus();}
 window.addEventListener('error',e=>{const item={wall:new Date().toISOString(),type:'window-error',message:String(e.message||'').slice(0,500),source:String(e.filename||'').slice(-180),line:e.lineno||0,column:e.colno||0,stack:String(e.error?.stack||'').slice(0,1800)};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('window-error',item)});
 window.addEventListener('unhandledrejection',e=>{const item={wall:new Date().toISOString(),type:'unhandled-rejection',reason:String(e.reason?.stack||e.reason).slice(0,1800)};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('unhandled-rejection',item)});
 window.addEventListener('webglcontextlost',e=>{const item={wall:new Date().toISOString(),type:'webgl-context-lost'};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('webgl-context-lost',{status:'lost'})},true);
