@@ -1397,7 +1397,7 @@ test('WG2 11:15 visual fixes remove floating facade overlays and join the backdr
   assert.match(map, /WG2 continuous rain-dark foundation',0,0,250,250/);
   assert.match(map, /WG2 outer city east-west connector/);
   assert.match(map, /WG2 outer city north-south connector/);
-  assert.match(map, /x:side\*90/);
+  assert.match(map, /x:side\*90/);\n  assert.match(map, /x\+side\*\.98/);\n  assert.match(map, /z\+wheelZ\+\.405/);
   assert.match(map, /z:side\*90/);
   assert.doesNotMatch(map, /WG2 imported Poly Haven Detroit/);
   assert.doesNotMatch(map, /WG2 imported industrial roller shutter/);
