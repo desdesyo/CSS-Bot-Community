@@ -112,9 +112,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   cityApron.albedoTexture.uScale=cityApron.albedoTexture.vScale=12;
   cityApron.albedoTexture.anisotropicFilteringLevel=mobile?2:4;
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
-  if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.12:.30;asphalt.clearCoat.roughness=mobile?.38:.24;}
-  if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.12:.34;cobble.clearCoat.roughness=mobile?.32:.20;}
-  if(puddleMat.clearCoat){puddleMat.clearCoat.isEnabled=true;puddleMat.clearCoat.intensity=mobile?.96:1;puddleMat.clearCoat.roughness=.025;}
+  // Clear coat is intentionally desktop-only. Keep the mobile PBR shader variant free of the extra coating BRDF.
+  if(!mobile&&asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=.30;asphalt.clearCoat.roughness=.24;}
+  if(!mobile&&cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=.34;cobble.clearCoat.roughness=.20;}
+  if(!mobile&&puddleMat.clearCoat){puddleMat.clearCoat.isEnabled=true;puddleMat.clearCoat.intensity=1;puddleMat.clearCoat.roughness=.025;}
 
   const addBox=(name,x,y,z,w,h,d,material,collide=false,cast=true,rotY=0)=>{
     const q=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
