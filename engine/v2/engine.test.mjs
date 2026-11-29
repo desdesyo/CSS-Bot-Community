@@ -1223,8 +1223,8 @@ test('WG2 Detroit deployment slots are on covered sidewalk forecourts, never in 
   const core=await readFile(new URL('./engine-core.mjs',import.meta.url),'utf8');
   assert.match(core,/T: Object\.freeze\(\[\[9,-35\],\[11\.6,-35\],\[9,-37\],\[11\.6,-37\],\[10\.3,-39\],\[10\.3,-37\]\]\)/);
   assert.match(core,/CT: Object\.freeze\(\[\[-11\.6,35\],\[-9,35\],\[-11\.6,37\],\[-9,37\],\[-10\.3,39\],\[-10\.3,37\]\]\)/);
-  assert.match(map,/Detroit CT covered deployment forecourt/);
-  assert.match(map,/Detroit T covered deployment forecourt/);
+  assert.match(map,/covered deployment forecourt/);
+  assert.match(map,/\['CT',-1,37\],\['T',1,-37\]/);
   assert.match(map,/forecourt canopy roof/);
   assert.match(map,/brick planter screen/);
 });
