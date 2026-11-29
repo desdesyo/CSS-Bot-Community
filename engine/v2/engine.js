@@ -1500,14 +1500,28 @@ function collectPerformanceAudit(){
  const samples=state.performanceSamples||[],sorted=samples.map(item=>item.ms).filter(Number.isFinite).sort((a,b)=>a-b);
  const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:null;
  const sum=sorted.reduce((total,value)=>total+value,0),first=samples[0]?.at,last=samples[samples.length-1]?.at;
- let activeMeshes=null;try{activeMeshes=scene.getActiveMeshes?.().length??null;}catch{}
+ let activeMeshes=null,activeVertices=0,activeIndices=0,activeMeshSamples=[],activeMaterialFeatures={materials:0,clearCoat:0,normalMaps:0,metallicMaps:0,occlusionMaps:0};
+ try{
+  const active=scene.getActiveMeshes?.(),list=active?.data?.slice?.(0,active.length)||[];
+  const visible=list.filter(mesh=>mesh&&mesh!==state.playerHitbox&&mesh.isEnabled?.()&&mesh.isVisible&&mesh.getTotalVertices?.()>0);
+  activeMeshes=visible.length;const materials=new Set();
+  for(const mesh of visible){
+   const vertices=mesh.getTotalVertices?.()||0,indices=mesh.getTotalIndices?.()??mesh.getIndices?.()?.length??0;
+   activeVertices+=vertices;activeIndices+=indices;
+   activeMeshSamples.push({name:String(mesh.name||'unnamed').slice(0,100),vertices,indices,material:mesh.material?.name||null});
+   const material=mesh.material,items=Array.isArray(material?.subMaterials)?material.subMaterials.filter(Boolean):[material];
+   for(const item of items)if(item&&!materials.has(item)){materials.add(item);if(item.clearCoat?.isEnabled)activeMaterialFeatures.clearCoat++;if(item.bumpTexture)activeMaterialFeatures.normalMaps++;if(item.metallicTexture)activeMaterialFeatures.metallicMaps++;if(item.ambientTexture)activeMaterialFeatures.occlusionMaps++;}
+  }
+  activeMaterialFeatures.materials=materials.size;
+  activeMeshSamples.sort((a,b)=>b.indices-a.indices);activeMeshSamples=activeMeshSamples.slice(0,16);
+ }catch{}
  const sceneCounter=name=>{try{const value=sceneInstrumentation?.[name+'Counter']?.current;return Number.isFinite(value)?+value.toFixed(3):null;}catch{return null;}};
  let gpuFrameTimeMs=null;try{const value=engineInstrumentation?.gpuFrameTimeCounter?.current;gpuFrameTimeMs=Number.isFinite(value)&&value>0?+value.toFixed(3):null;}catch{}
  return {sampleCount:sorted.length,sampleWindowMs:Number.isFinite(first)&&Number.isFinite(last)?Math.max(0,last-first):0,
   averageFps:sum>0?+(1000/(sum/Math.max(1,sorted.length))).toFixed(2):null,frameTimeP50Ms:percentile(.50),frameTimeP95Ms:percentile(.95),frameTimeP99Ms:percentile(.99),
   onePercentLowFps:percentile(.99)>0?+(1000/percentile(.99)).toFixed(2):null,currentHudFps:state.fps,lastTwoSecondP95Ms:state.lastP95||null,renderScale:state.scale,
   devicePixelRatio:window.devicePixelRatio||1,viewport:{width:window.innerWidth,height:window.innerHeight},canvasCss:{width:canvas.clientWidth,height:canvas.clientHeight,aspectRatio:canvas.clientHeight?+(canvas.clientWidth/canvas.clientHeight).toFixed(4):null},renderTarget:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),aspectRatio:engine.getRenderHeight()?+(engine.getRenderWidth()/engine.getRenderHeight()).toFixed(4):null},
-  canvas:{width:canvas.width,height:canvas.height},hardwareScaling:engine.getHardwareScalingLevel?.()??null,activeMeshes,totalMeshes:scene.meshes.length,
+  canvas:{width:canvas.width,height:canvas.height},hardwareScaling:engine.getHardwareScalingLevel?.()??null,activeMeshes,totalMeshes:scene.meshes.length,activeVertices,activeIndices,activeTriangles:Math.floor(activeIndices/3),activeMeshSamples,activeMaterialFeatures,textureAudit:(()=>{try{const a=collectRuntimeTextureAudit();return {count:a.count,gpuTextureCount:a.gpuTextureCount,estimatedBytes:a.estimatedBytes,loaded:a.loaded,notReady:a.notReady.length};}catch{return null;}})(),
   instrumentation:{renderCpuWallMs:+(state.lastRenderMs||0).toFixed(3),updateCpuWallMs:+(state.lastUpdateMs||0).toFixed(3),drawCalls:sceneCounter('drawCalls'),sceneFrameMs:sceneCounter('frameTime'),sceneRenderMs:sceneCounter('renderTime'),activeMeshEvaluationMs:sceneCounter('activeMeshesEvaluationTime'),renderTargetsMs:sceneCounter('renderTargetsRenderTime'),particlesRenderMs:sceneCounter('particlesRenderTime'),gpuFrameTimeMs,gpuTimerAvailable:gpuFrameTimeMs!==null,renderPixelRatio,targetFrameMs:mobile?25:16.7,antialias:!mobile,sceneIndexMode:WG2_SCENE_INDEX_MODE}};
 }
 let mapWalkSamples=[],mapWalkSampleAt=0;
@@ -1929,7 +1943,7 @@ async function submitIssueReport(){
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36);
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-independent-audit-logger-r19',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-30-wg2-mobile-gpu-diagnostics-r20',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const jsonPath='logs/bugs/'+stamp+'-'+id+'.json';
