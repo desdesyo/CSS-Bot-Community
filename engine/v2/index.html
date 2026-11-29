@@ -152,6 +152,20 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
  #mapOverviewStatus{top:100px!important}
  #actions{top:37px!important}
 }
+
+/* Clear, deterministic game-mode picker: two deliberate choices, never a wrapping button cloud. */
+#modeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+#modeChoices .modeChoice{display:flex;min-width:0;min-height:82px;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:13px 14px;text-align:left;white-space:normal;letter-spacing:.25px;border:1px solid rgba(139,184,190,.48);background:linear-gradient(145deg,rgba(19,37,43,.96),rgba(10,22,28,.98))}
+#modeChoices .modeChoice strong{font-size:12px;line-height:1.25;color:#edf8f5}
+#modeChoices .modeChoice small{font-size:10px;line-height:1.35;font-weight:500;color:#b6c9c7}
+#modeChoices .modeChoice[aria-pressed="true"]{border:2px solid #83d7d9;background:linear-gradient(145deg,#225e65,#153b43);box-shadow:0 0 0 2px rgba(131,215,217,.12),0 7px 18px #0005}
+#teamSelect{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+#teamSelect button{min-width:0;min-height:42px}
+#menuButtons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#menuButtons button{min-width:0;min-height:46px}
+#mapEditLaunch{display:none!important}
+@media(max-width:520px){#modeChoices{grid-template-columns:1fr;gap:8px;margin:9px 0 11px}#modeChoices .modeChoice{min-height:62px;padding:10px 12px}#menuButtons{grid-template-columns:1fr 1fr;gap:8px}#menuButtons button{padding:10px 8px;font-size:10px;letter-spacing:.25px}}
+@media(min-width:521px) and (max-height:620px){#modeChoices .modeChoice{min-height:62px;padding:9px 12px}#modeChoices{margin:8px 0}}
 </style>
 </head>
 <body>
@@ -166,6 +180,10 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
 <p id="loadState">Загрузка графического ядра…</p>\n<div id="loadMonitor" data-state="working" role="status" aria-live="polite"><div id="loadTrack"><span id="loadFill"></span></div><small id="loadDetail">Ожидание запуска движка…</small></div>
+<div id="modeChoices" role="group" aria-label="Выбор режима игры">
+<button id="modePlay" class="modeChoice" type="button" aria-pressed="true"><strong>ИГРА · ТЕСТОВАЯ СЦЕНА</strong><small>Запуск обычного игрового режима. Боты отключены.</small></button>
+<button id="modeInspect" class="modeChoice" type="button" aria-pressed="false"><strong>ОСМОТР КАРТЫ</strong><small>Свободное перемещение и редактор объектов. Без раундов и ботов.</small></button>
+</div>
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
 <p id="modeHint" class="menuHint">ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ</p>
 <div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div><button id="mapEditLaunch" type="button">РЕДАКТОР КАРТЫ · БЕЗ БОТОВ</button>
