@@ -1275,3 +1275,27 @@ test('health and armor bars sit below the minimap and the map has no decorative 
  assert.match(html,/<span id="armorValue">0<\/span>/);
  assert.doesNotMatch(engine,/fillText\('(WET GROUND|BIOSECURE \/ SERVER|MAP)'/);
 });
+
+
+test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+  assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
+  assert.match(engine, /if\(MAP_EDIT_MODE\)return;/);
+  assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
+  assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+  assert.match(html, /id="mapEditLaunch"/);
+  assert.match(html, /wg2-cachefix-map-editor-nobots-20261129/);
+  assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
+});
+
+test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /rain-polished asphalt','#27333d',\.42,\.025,\{coat:\.28/);
+  assert.match(map, /standing rain water','#385366',\.055,\.035,\{coat:1/);
+  assert.match(map, /waterGrad\.addColorStop\(\.5,'#526b7a'\)/);
+  assert.match(map, /puddleMat\.bumpTexture\.level=mobile\?\.2:\.3/);
+  assert.match(map, /sunCenterX=512,sunCenterY=250,sunGlowRadius=142/);
+  assert.match(map, /drawCityLayer\(432/);
+});
