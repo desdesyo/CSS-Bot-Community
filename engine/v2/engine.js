@@ -51,6 +51,10 @@ const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
 const mapEditorObjects=[];
 let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0;
 const mapEditorMaterials=new Map();
+const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const manualCameraSlots=Array(30).fill(null);
+const cameraZoneMeshes=[];
+let selectedManualCameraId=1;
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
   const m = BABYLON.MeshBuilder.CreateBox(name,{width:sx,height:sy,depth:sz},scene);
   m.position.set(x,y,z); m.material=material; m.receiveShadows=!mobile; m.checkCollisions=!!collide; m.isPickable=!!collide;
@@ -122,6 +126,94 @@ function persistMapEditorObjects(){
 function setMapEditorStatus(message,state='info'){
   const el=$('mapEditorStatus');if(el){el.textContent=message;el.dataset.state=state;}
 }
+function setManualCameraStatus(message,stateName='info'){
+  const el=$('cameraPlacementStatus');
+  if(el){el.textContent=message;el.dataset.state=stateName;}
+}
+function persistManualCameraSlots(){
+  try{
+    const payload=manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null);
+    localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:1,map:'WG 2.0',slots:payload}));
+    drawMinimap();
+    return true;
+  }catch(error){
+    setManualCameraStatus('Не удалось сохранить камеры в этом браузере: '+String(error?.message||error),'error');
+    return false;
+  }
+}
+function restoreManualCameraSlots(){
+  let data=null;
+  try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+  const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
+  for(const item of slots){
+    const id=Number(item?.id);
+    if(!Number.isInteger(id)||id<1||id>30)continue;
+    if(item.skipped){manualCameraSlots[id-1]={skipped:true};continue;}
+    if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
+    manualCameraSlots[id-1]={x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,updatedAt:item.updatedAt||null};
+  }
+  const select=$('cameraPlacementSelect');
+  if(select)select.value=String(selectedManualCameraId);
+}
+function createAdvisoryCameraZones(){
+  const material=new BABYLON.StandardMaterial('WG2 advisory camera zones',scene);
+  material.diffuseColor=new BABYLON.Color3(.12,.95,.28);
+  material.emissiveColor=new BABYLON.Color3(.08,.55,.12);
+  material.alpha=mobile?.48:.34;
+  material.disableLighting=true;
+  const points=buildMapSnapshotGrid({minX:-51,maxX:51,minZ:-40,maxZ:40});
+  for(const point of points){
+    const ring=BABYLON.MeshBuilder.CreateTorus('Advisory camera area '+point.index,{diameter:3.6,thickness:.11,tessellation:24},scene);
+    ring.position.set(point.x,.095,point.z);
+    ring.rotation.x=Math.PI/2;
+    ring.material=material;
+    ring.isPickable=false;
+    ring.checkCollisions=false;
+    cameraZoneMeshes.push(ring);
+  }
+}
+function updateManualCameraSelection(){
+  const select=$('cameraPlacementSelect');
+  if(select)select.value=String(selectedManualCameraId);
+  const slot=manualCameraSlots[selectedManualCameraId-1];
+  if(slot?.skipped)setManualCameraStatus('Камера №'+selectedManualCameraId+' пропущена. Это не ошибка; её можно настроить позже.','info');
+  else if(slot)setManualCameraStatus('Камера №'+selectedManualCameraId+' установлена. Можно перейти к ней или заменить текущим положением.','success');
+  else setManualCameraStatus('Камера №'+selectedManualCameraId+' ещё не установлена. Выбери любое удобное место и направление.','info');
+  drawMinimap();
+}
+function saveCurrentManualCamera(){
+  if(!camera)return;
+  const id=selectedManualCameraId;
+  manualCameraSlots[id-1]={x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),updatedAt:new Date().toISOString()};
+  if(!persistManualCameraSlots())return;
+  setManualCameraStatus('Камера №'+id+' сохранена в выбранной тобой точке и направлении.','success');
+  const next=manualCameraSlots.findIndex((slot,index)=>index>=id&&slot===null);
+  if(next>=0){selectedManualCameraId=next+1;updateManualCameraSelection();}
+  else setManualCameraStatus('Все 30 слотов обработаны. Можно в любой момент выбрать номер и изменить камеру.','success');
+}
+function skipManualCamera(){
+  const id=selectedManualCameraId;
+  manualCameraSlots[id-1]={skipped:true};
+  if(!persistManualCameraSlots())return;
+  setManualCameraStatus('Камера №'+id+' пропущена. Никакой проверки или требования устанавливать её нет.','info');
+  const next=manualCameraSlots.findIndex((slot,index)=>index>=id&&slot===null);
+  if(next>=0){selectedManualCameraId=next+1;updateManualCameraSelection();}
+}
+function goToManualCamera(){
+  const slot=manualCameraSlots[selectedManualCameraId-1];
+  if(!slot||slot.skipped){setManualCameraStatus('Для камеры №'+selectedManualCameraId+' пока нет сохранённой точки.','warning');return;}
+  camera.position.set(slot.x,slot.y,slot.z);
+  camera.rotation.set(slot.pitch,slot.yaw,0);
+  if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
+  setManualCameraStatus('Перешли к камере №'+selectedManualCameraId+'. Её положение можно изменить и сохранить заново.','success');
+}
+function exportManualCameraSlots(){
+  const payload={format:1,map:'WG 2.0',createdAt:new Date().toISOString(),slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+  anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+  setManualCameraStatus('Экспортирована конфигурация всех 30 номеров.','success');
+}
 function restoreMapEditorObjects(){
   let stored=[];try{stored=JSON.parse(localStorage.getItem(MAP_EDITOR_STORAGE_KEY)||'[]');}catch{}
   if(!Array.isArray(stored))return;
@@ -149,6 +241,28 @@ function initMapEditor(){
   mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
   mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
   restoreMapEditorObjects();
+  restoreManualCameraSlots();
+  createAdvisoryCameraZones();
+  const cameraSelect=$('cameraPlacementSelect');
+  if(cameraSelect){
+    cameraSelect.innerHTML=Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'">КАМЕРА №'+(i+1)+'</option>').join('');
+    cameraSelect.value=String(selectedManualCameraId);
+    cameraSelect.addEventListener('change',()=>{selectedManualCameraId=Math.max(1,Math.min(30,Number(cameraSelect.value)||1));updateManualCameraSelection();});
+  }
+  $('cameraPlaceHere').addEventListener('click',saveCurrentManualCamera);
+  $('cameraSkip').addEventListener('click',skipManualCamera);
+  $('cameraGoTo').addEventListener('click',goToManualCamera);
+  $('cameraExport').addEventListener('click',exportManualCameraSlots);
+  const mini=$('minimap');
+  mini?.addEventListener('pointerdown',event=>{
+    if(!MAP_EDIT_MODE)return;
+    const rect=mini.getBoundingClientRect(),mx=(event.clientX-rect.left)*mini.width/Math.max(1,rect.width),my=(event.clientY-rect.top)*mini.height/Math.max(1,rect.height);
+    const scale=(mini.width-16)/112,px=x=>8+(x+56)*scale,py=z=>8+(z+46)*scale;
+    let nearest=null,distance=Infinity;
+    manualCameraSlots.forEach((slot,index)=>{if(!slot||slot.skipped)return;const d=Math.hypot(px(slot.x)-mx,py(slot.z)-my);if(d<distance){distance=d;nearest=index+1;}});
+    if(nearest&&distance<=12){event.preventDefault();event.stopPropagation();selectedManualCameraId=nearest;updateManualCameraSelection();}
+  });
+  updateManualCameraSelection();
   $('mapEditorPlace').addEventListener('click',()=>{mapEditorPlaceArmed=true;setMapEditorStatus('Коснись свободного места на земле, чтобы поставить выбранный объект.','working');});
   $('mapEditorUndo').addEventListener('click',undoMapEditorObject);
   $('mapEditorSave').addEventListener('click',persistMapEditorObjects);
@@ -902,6 +1016,21 @@ function drawMinimap(){
   ctx.fillStyle='#a75c4d';ctx.fillRect(px(-11),py(-41),22*scale,1.5*scale);
   ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
+  // Advisory circles are suggestions only; actual camera points are independent.
+  const zonePoints=buildMapSnapshotGrid({minX:-51,maxX:51,minZ:-40,maxZ:40});
+  for(const point of zonePoints){
+    ctx.beginPath();ctx.strokeStyle='#78e889aa';ctx.lineWidth=1.2;
+    ctx.arc(px(point.x),py(point.z),4.2,0,Math.PI*2);ctx.stroke();
+  }
+  for(let index=0;index<manualCameraSlots.length;index++){
+    const slot=manualCameraSlots[index];if(!slot||slot.skipped)continue;
+    const sx=px(slot.x),sy=py(slot.z);
+    ctx.beginPath();ctx.fillStyle='#18f078';ctx.strokeStyle='#062b19';ctx.lineWidth=1.4;
+    ctx.arc(sx,sy,4.1,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#eaffef';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(String(index+1),sx,sy-.1);
+    if(index+1===selectedManualCameraId){ctx.beginPath();ctx.strokeStyle='#f6ff9b';ctx.lineWidth=1.4;ctx.arc(sx,sy,6.5,0,Math.PI*2);ctx.stroke();}
+  }
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,-forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
