@@ -315,6 +315,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const gripAnchors = {
     right: new B.TransformNode('M4 right hand grip anchor', scene),
     left: new B.TransformNode('M4 left support grip anchor', scene),
+    leftMag: new B.TransformNode('M4 moving magazine grip anchor', scene),
     rightPole: new B.TransformNode('M4 right elbow pole', scene),
     leftPole: new B.TransformNode('M4 left elbow pole', scene)
   };
@@ -322,6 +323,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   gripAnchors.right.position.set(0, -.18, .205);
   gripAnchors.left.parent = rifle;
   gripAnchors.left.position.set(0, .015, -.27);
+  gripAnchors.leftMag.parent = magPivot;
+  gripAnchors.leftMag.position.set(0, .025, 0);
   gripAnchors.rightPole.parent = root;
   gripAnchors.rightPole.position.set(.31, -.04, .36);
   gripAnchors.leftPole.parent = root;
