@@ -6,11 +6,35 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
-import { buildWG2Map } from './wg2-map.mjs?v=wg2-global-model-audit-20261129';
+import { buildWG2Map } from './wg2-map.mjs?v=wg2-visible-loading-20261129';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
+const loadMonitor=$('loadMonitor'),loadFill=$('loadFill'),loadDetail=$('loadDetail');
+let loadStartedAt=performance.now(),loadLastProgressAt=loadStartedAt,loadProgressValue=2,loadHeartbeat=null;
+function setLoadProgress(message,percent=loadProgressValue,detail=''){
+  loadLastProgressAt=performance.now();loadProgressValue=Math.max(loadProgressValue,Math.min(96,percent));
+  if(status&&message)status.textContent=message;
+  if(loadFill)loadFill.style.width=loadProgressValue+'%';
+  if(loadDetail)loadDetail.textContent=detail||message||'Загрузка…';
+  if(loadMonitor)loadMonitor.dataset.state='working';
+}
+function stopLoadMonitor(stateName='ready'){
+  if(loadHeartbeat!==null){clearInterval(loadHeartbeat);loadHeartbeat=null;}
+  if(loadMonitor)loadMonitor.dataset.state=stateName;
+  if(stateName==='ready'){loadProgressValue=100;if(loadFill)loadFill.style.width='100%';if(loadDetail)loadDetail.textContent='Готово · район построен, движок отвечает.';}
+}
+function startLoadMonitor(){
+  loadStartedAt=loadLastProgressAt=performance.now();loadProgressValue=2;
+  setLoadProgress('Запуск графического ядра…',2,'Проверка WebGL и подготовка сцены…');
+  loadHeartbeat=setInterval(()=>{
+    const now=performance.now(),elapsed=Math.floor((now-loadStartedAt)/1000),stalled=Math.floor((now-loadLastProgressAt)/1000);
+    if(stalled>=20){if(loadMonitor)loadMonitor.dataset.state='stalled';if(loadDetail)loadDetail.textContent='⚠ Нет нового этапа '+stalled+' с · возможно зависание. Общее время: '+elapsed+' с. Не закрывай страницу пока проверка продолжается.';}
+    else if(loadDetail)loadDetail.textContent=(loadDetail.textContent.split(' · ')[0])+' · прошло '+elapsed+' с';
+  },1000);
+}
+
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
   const m = new BABYLON.PBRMaterial(name, scene);
@@ -1533,8 +1557,16 @@ async function boot() {
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
-    $('loadState').textContent='Построение нового района WG 2.0…';
-    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__=mapBuildStats;
+    setLoadProgress('Построение района WG 2.0…',12,'Создание городской сцены и загрузка локальных 3D-моделей…');
+    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen,(progress)=>{
+      if(progress.phase==='manifest')setLoadProgress('Построение района WG 2.0…',14,'Проверка каталога моделей…');
+      else if(progress.phase==='model'){
+        const pct=16+Math.round((progress.index-1)/Math.max(1,progress.total)*54);
+        const label=progress.status==='loaded'?'Загружено':progress.status==='failed'?'Пропуск модели':'Загружается';
+        setLoadProgress('Построение района WG 2.0…',pct,label+' 3D-модель '+progress.index+'/'+progress.total+': '+progress.id);
+      }else if(progress.phase==='geometry')setLoadProgress('Построение геометрии района…',74,'Модели обработаны. Создание улиц, зданий, покрытий и освещения…');
+      else if(progress.phase==='complete')setLoadProgress('Завершение сборки района…',91,'Подготовка коллизий, навигации и игровых объектов…');
+    });window.__SOLO_MAP_STATS__=mapBuildStats;
     await environmentReady;
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but
@@ -1566,7 +1598,7 @@ async function boot() {
       if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
       requestAnimationFrame(refreshViewportAfterRotation);
     });
-    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · TEXTURE QUALITY PRESERVED · PIXEL RATIO 1.25':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
+    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';}stopLoadMonitor('ready'); $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · TEXTURE QUALITY PRESERVED · PIXEL RATIO 1.25':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);$('startFullscreen').addEventListener('click',toggleFullscreen);
     let last=performance.now();
     engine.runRenderLoop(()=>{
@@ -1609,6 +1641,6 @@ async function boot() {
       }
       const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
     });
-  } catch(error) { console.error(error);const failedOverlay=$('overlay');if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}status.textContent='Ошибка запуска: '+error.message;$('quality').textContent='ENGINE ERROR'; }
+  } catch(error) { stopLoadMonitor('error');if(loadDetail)loadDetail.textContent='Ошибка: '+(error?.message||error); console.error(error);const failedOverlay=$('overlay');if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}status.textContent='Ошибка запуска: '+error.message;$('quality').textContent='ENGINE ERROR'; }
 }
 if(!window.__SOLO_BOOT_PROMISE__)window.__SOLO_BOOT_PROMISE__=boot();

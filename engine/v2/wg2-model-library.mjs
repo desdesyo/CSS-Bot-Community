@@ -1,6 +1,6 @@
 // Runtime loader for the real, locally bundled WG2 environment models.
 // Assets are fetched and verified during the Pages build; gameplay never depends on a third-party CDN.
-export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = null) {
+export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = null, onProgress = () => {}) {
   const empty = { available: [], instanceCount: 0, place: () => null, has: () => false };
   if (!B.SceneLoader?.ImportMeshAsync) return empty;
   let manifest;
@@ -18,9 +18,12 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
   const wanted = mobile
     ? ['street_lamp_01', 'modular_street_seating', 'family_sedan', 'estate_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin']
      : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'family_sedan', 'estate_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin', 'rollershutter_window_03'];
+  let completed=0;
+  onProgress({phase:'manifest',total:wanted.length});
   for (const id of wanted) {
     const definition = definitions.get(id);
     if (!definition?.file) continue;
+    onProgress({phase:'model',id,index:completed+1,total:wanted.length,status:'loading'});
     try {
       const rootUrl = new URL('./assets/wg2-models/' + id + '/', import.meta.url).href;
       const imported = await B.SceneLoader.ImportMeshAsync(null, rootUrl, definition.file, scene);
@@ -42,8 +45,12 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
       if (!(bounds.width>0 && bounds.height>0 && bounds.depth>0)) throw new Error('Invalid model bounds');
       sourceRoot.setEnabled(false);
       loaded.set(id,{id,definition,sourceRoot,bounds,meshes:meshes.length});
-      console.info('[WG2] Imported Poly Haven model',id,'triangles',definition.polycount || 'unknown');
+      completed++;
+      onProgress({phase:'model',id,index:completed,total:wanted.length,status:'loaded'});
+      console.info('[WG2] Imported model',id,'triangles',definition.polycount || 'unknown');
     } catch (error) {
+      completed++;
+      onProgress({phase:'model',id,index:completed,total:wanted.length,status:'failed'});
       console.warn('[WG2] Model import failed; only this asset uses its local fallback:',id,error);
     }
   }
