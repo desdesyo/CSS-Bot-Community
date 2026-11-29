@@ -2,6 +2,14 @@
 
 **Status:** binding specification for every WG 2.0 map generation, rendering, review, implementation and release task.
 
+## 0. Newest upload supersedes earlier visual-report ordering
+
+The newest user upload is commit `4e45afea5792a0c7066c3725a9516e5bd1684dda`, containing exactly five screenshots from 08:41–08:42 on 2026-11-29. Its written instructions cover realistic cars, animated first-person weapon, a convincing city backdrop, readable water/puddles with restrained road glare, a distant orange sunset, team comparison on the road, a separate map-edit mode and complete bot shutdown. Review it in [WG2_LATEST_UPLOAD_REVIEW_2026-11-29.md](WG2_LATEST_UPLOAD_REVIEW_2026-11-29.md).
+
+This batch is newer than the previously reviewed 13- and 10-image batches below. Do not treat those earlier findings as a substitute for the five newest frames, and do not repeat old fixes without checking the latest source and screenshots first.
+
+The runtime must remain bot-free while the map is being reviewed: no bot asset downloads, entities, AI ticks, combat, spectator takeover or minimap bot markers. The menu must not advertise 6×6 while this hard-off state is active. A dedicated map-edit entry must be available without relying on manually typing a URL. Browser module URLs must be cache-busted whenever the runtime or map module changes.
+
 ## 1. Authority and preservation of the working build
 
 Map changes must preserve the user's approved overall layout, tactical readability and Counter-Strike scale. The following sources are jointly authoritative:
