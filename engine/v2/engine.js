@@ -50,30 +50,60 @@ function mat(name, color, roughness=0.8, metallic=0) {
 const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),2):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
 function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
-let viewportSyncInstalled=false,viewportSyncRaf=0,viewportResizeObserver=null,lastViewportMismatch='';
+let viewportSyncInstalled=false,viewportSyncRaf=0,viewportResizeObserver=null,lastViewportMismatch='',orientationSettleToken=0;
+function getCanvasLayoutSize(){
+ const rect=canvas.getBoundingClientRect();
+ return {width:Math.max(1,rect.width||canvas.clientWidth||window.innerWidth||1),height:Math.max(1,rect.height||canvas.clientHeight||window.innerHeight||1)};
+}
 function syncEngineViewport(reason='resize'){
- if(!engine||!canvas)return;engine.resize();applyRenderScale();
- const cssWidth=Math.max(1,canvas.clientWidth||window.innerWidth||1),cssHeight=Math.max(1,canvas.clientHeight||window.innerHeight||1);
+ if(!engine||!canvas)return;
+ const before=getCanvasLayoutSize();
+ if(before.width<2||before.height<2)return;
+ engine.resize();applyRenderScale();
+ const layout=getCanvasLayoutSize();
  const renderWidth=Math.max(1,engine.getRenderWidth()),renderHeight=Math.max(1,engine.getRenderHeight());
- const cssAspect=cssWidth/cssHeight,renderAspect=renderWidth/renderHeight,delta=Math.abs(renderAspect-cssAspect);
- const viewport={cssWidth,cssHeight,cssAspect:+cssAspect.toFixed(4),renderWidth,renderHeight,renderAspect:+renderAspect.toFixed(4),reason};
+ const cssAspect=layout.width/layout.height,renderAspect=renderWidth/renderHeight,delta=Math.abs(renderAspect-cssAspect);
+ const viewport={cssWidth:+layout.width.toFixed(1),cssHeight:+layout.height.toFixed(1),cssAspect:+cssAspect.toFixed(4),renderWidth,renderHeight,renderAspect:+renderAspect.toFixed(4),visualViewport:window.visualViewport?{width:+window.visualViewport.width.toFixed(1),height:+window.visualViewport.height.toFixed(1),scale:window.visualViewport.scale}:null,orientation:screen.orientation?.type||null,reason};
  if(window.__SOLO_ENGINE_HEALTH__)Object.assign(window.__SOLO_ENGINE_HEALTH__,{viewport,canvasWidth:canvas.width,canvasHeight:canvas.height});
- if(delta>.08){const signature=[cssWidth,cssHeight,renderWidth,renderHeight].join('x');if(signature!==lastViewportMismatch){lastViewportMismatch=signature;gameLogEvent('render-viewport-aspect-mismatch',{...viewport,delta:+delta.toFixed(4)});}}else lastViewportMismatch='';
+ if(delta>.035){const signature=[Math.round(layout.width),Math.round(layout.height),renderWidth,renderHeight].join('x');if(signature!==lastViewportMismatch){lastViewportMismatch=signature;gameLogEvent('render-viewport-aspect-mismatch',{...viewport,delta:+delta.toFixed(4)});}}else lastViewportMismatch='';
 }
 function scheduleEngineViewportSync(reason='resize'){
  if(!engine)return;if(viewportSyncRaf)cancelAnimationFrame(viewportSyncRaf);
  viewportSyncRaf=requestAnimationFrame(()=>{viewportSyncRaf=0;syncEngineViewport(reason);});
 }
+function settleEngineViewportAfterRotation(reason='orientation-settled'){
+ if(!engine)return;
+ const token=++orientationSettleToken;
+ let previous='',stableFrames=0,frames=0;
+ const poll=()=>{
+  if(token!==orientationSettleToken||!engine)return;
+  const size=getCanvasLayoutSize();
+  const signature=Math.round(size.width)+'x'+Math.round(size.height);
+  stableFrames=signature===previous?stableFrames+1:0;previous=signature;frames++;
+  const wantsLandscape=matchMedia('(orientation: landscape)').matches;
+  const orientationMatches=wantsLandscape?(size.width>size.height):(size.height>=size.width);
+  if((frames>=3&&stableFrames>=2&&orientationMatches)||frames>=120){
+   syncEngineViewport(reason+(orientationMatches?'-stable':'-timeout'));
+   gameLogEvent('orientation-viewport-settled',{...size,frames,stableFrames,orientationMatches,orientation:screen.orientation?.type||null});
+   return;
+  }
+  requestAnimationFrame(poll);
+ };
+ requestAnimationFrame(poll);
+}
 function installEngineViewportSync(){
  if(viewportSyncInstalled)return;viewportSyncInstalled=true;
- window.addEventListener('resize',()=>scheduleEngineViewportSync('window-resize'),{passive:true});
- window.addEventListener('orientationchange',()=>{scheduleEngineViewportSync('orientation-change');setTimeout(()=>scheduleEngineViewportSync('orientation-settled-120ms'),120);setTimeout(()=>scheduleEngineViewportSync('orientation-settled-420ms'),420);},{passive:true});
- screen.orientation?.addEventListener?.('change',()=>{scheduleEngineViewportSync('screen-orientation-change');setTimeout(()=>scheduleEngineViewportSync('screen-orientation-settled'),160);});
- document.addEventListener('fullscreenchange',()=>scheduleEngineViewportSync('fullscreen-change'));
- if(typeof ResizeObserver!=='undefined'){viewportResizeObserver=new ResizeObserver(()=>scheduleEngineViewportSync('canvas-resize-observer'));viewportResizeObserver.observe(canvas);}
+ const onOrientation=()=>{scheduleEngineViewportSync('orientation-event');settleEngineViewportAfterRotation('orientation-change');};
+ window.addEventListener('resize',()=>{scheduleEngineViewportSync('window-resize');settleEngineViewportAfterRotation('window-resize-settled');},{passive:true});
+ window.addEventListener('orientationchange',onOrientation,{passive:true});
+ screen.orientation?.addEventListener?.('change',onOrientation);
+ window.visualViewport?.addEventListener?.('resize',()=>{scheduleEngineViewportSync('visual-viewport-resize');settleEngineViewportAfterRotation('visual-viewport-settled');},{passive:true});
+ document.addEventListener('fullscreenchange',()=>{scheduleEngineViewportSync('fullscreen-change');settleEngineViewportAfterRotation('fullscreen-settled');});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){scheduleEngineViewportSync('visibility-restored');settleEngineViewportAfterRotation('visibility-restored-settled');}});
+ window.addEventListener('pageshow',()=>{scheduleEngineViewportSync('pageshow');settleEngineViewportAfterRotation('pageshow-settled');},{passive:true});
+ if(typeof ResizeObserver!=='undefined'){viewportResizeObserver=new ResizeObserver(()=>scheduleEngineViewportSync('canvas-resize-observer'));viewportResizeObserver.observe(canvas);viewportResizeObserver.observe(document.documentElement);}
  scheduleEngineViewportSync('viewport-sync-installed');
-}
-let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
+}let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
 const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
 const mapEditorObjects=[];
 let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0;
@@ -2030,13 +2060,10 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();installEngineViewportSync();syncEngineViewport('scene-ready');
-    window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
-    window.addEventListener('orientationchange',()=>requestAnimationFrame(refreshViewportAfterRotation),{passive:true});
-    screen.orientation?.addEventListener?.('change',refreshViewportAfterRotation);
     document.addEventListener('fullscreenchange',()=>{
       const button=$('fullScreen');
       if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
-      requestAnimationFrame(refreshViewportAfterRotation);
+      settleEngineViewportAfterRotation('fullscreen-ui-settled');
     });
     if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';}stopLoadMonitor('ready'); $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · FULL RESOLUTION · TARGET 40 FPS':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);
