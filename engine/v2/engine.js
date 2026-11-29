@@ -5,7 +5,7 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, mo
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
-import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
+import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-playable-bounds-20261129';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-1115-visual-fix-20261129';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
@@ -1240,20 +1240,9 @@ async function captureIssueScreenshot(){
  return null;
 }
 function getMapOverviewBounds(){
- // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
- const foundation=scene.getMeshByName('Wet Ground district foundation');
- if(foundation&&!foundation.isDisposed?.()){
-  try{foundation.computeWorldMatrix(true);const b=foundation.getBoundingInfo().boundingBox,margin=4;return {minX:b.minimumWorld.x-margin,maxX:b.maximumWorld.x+margin,minZ:b.minimumWorld.z-margin,maxZ:b.maximumWorld.z+margin,maxY:32}}catch{}
- }
- let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=0;
- for(const mesh of scene.meshes){
-  const name=String(mesh?.name||'');
-  if(!mesh||mesh.isDisposed?.()||!mesh.isEnabled()||!mesh.isVisible||mesh.infiniteDistance||/sky|atmosphere|soldier-|bot-|weapon|projectile|viewmodel|rain impact|rainfall/i.test(name)||mesh.isDescendantOf?.(camera))continue;
-  try{mesh.computeWorldMatrix(true);const box=mesh.getBoundingInfo().boundingBox,a=box.minimumWorld,b=box.maximumWorld;if(!Number.isFinite(a.x+b.x+a.z+b.z))continue;minX=Math.min(minX,a.x);maxX=Math.max(maxX,b.x);minZ=Math.min(minZ,a.z);maxZ=Math.max(maxZ,b.z);maxY=Math.max(maxY,b.y)}catch{}
- }
- if(!Number.isFinite(minX)||maxX-minX<5||maxZ-minZ<5)return {minX:-57,maxX:57,minZ:-46,maxZ:46,maxY:32};
- const pad=Math.max(4,Math.max(maxX-minX,maxZ-minZ)*.05);
- return {minX:minX-pad,maxX:maxX+pad,minZ:minZ-pad,maxZ:maxZ+pad,maxY:Math.min(40,Math.max(0,maxY))};
+ // Report coverage must follow the actual player movement limits, never the 250 m decorative city apron.
+ // Movement is clamped to X [-53,53] and Z [-42,42]; keep a 2 m safety inset for camera placement.
+ return {minX:-51,maxX:51,minZ:-40,maxZ:40,maxY:32,source:'playable-movement-bounds'};
 }
 async function renderWithoutSkyAtmosphere(render){
  const skyMeshes=scene.meshes.filter(mesh=>mesh&&!mesh.isDisposed?.()&&(mesh.infiniteDistance||/sky|atmosphere/i.test(mesh.name||'')));
