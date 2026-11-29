@@ -235,7 +235,8 @@
         "The same report recorded CSS viewport 894x392 but a portrait render target 786x1402, consistent with a missed resize/orientation transition during asynchronous map construction.",
         "The previous Playwright smoke test accepted any nonzero canvas and did not assert visible world meshes, draw calls, or aspect-ratio agreement.",
         "The previous model loader imported ten mobile GLB assets sequentially and playable boot awaited an optional HDR environment promise with an eight-second timeout.",
-        "Runtime and CI fixes are being added; Redmi 12 on-device FPS and visual acceptance remain required before closing this requirement."
+        "Runtime and CI fixes are being added; Redmi 12 on-device FPS and visual acceptance remain required before closing this requirement.",
+        "The 18 m static batch split in the 2026-11-29 Redmi 12 log had 729–903 active meshes; the preceding 36 m implementation documented a measured maximum of 626. The batch size is restored to 36 m to reduce draw-call overhead, and mobile imports now skip three unused GLB assets."
       ]
     }
   ],
