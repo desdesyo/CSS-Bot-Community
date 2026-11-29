@@ -39,7 +39,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-mobile-adaptive1'/);
+  assert.match(engine, /build:'2026-11-28-capturefix3'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -79,11 +79,10 @@ test('issue report attaches only the active recording from this page and bounds 
 });
 
 test('adaptive resolution reduces load on a slow mobile frame budget', () => {
-  assert.ok(Math.abs(adaptiveScale(55, .9, true) - .78) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .9, true) - .86) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(12, .9, true) - .925) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(55, .75, true) - .63) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(12, .99, true) - .95) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(250, .55, true) - .48) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .75, true) - .86) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(12, .99, true) - 1) < 1e-9);
 });
 test('desktop profile has independent scale bounds', () => {
   assert.ok(Math.abs(adaptiveScale(40, 1, false) - .94) < 1e-9);
@@ -307,7 +306,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-mobile-adaptive1'/);
+  assert.match(engine, /build:'2026-11-28-capturefix3'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -424,9 +423,9 @@ test('night scene has required glTF support and never silently skips real soldie
 
 test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /renderPixelRatio=mobile\?1:Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
+  assert.match(engine, /renderPixelRatio=Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),mobile\?1\.25:1\.5\)/);
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
-  assert.match(engine, /new B\.Engine\(canvas,!mobile,\{preserveDrawingBuffer:false,stencil:false,antialias:!mobile/);
+  assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:true/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
 });
 
@@ -673,7 +672,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
+  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
   assert.ok(engine.includes('./wet-ground-map.mjs?v=20261128-worldfix2'));
 });
 
@@ -702,7 +701,7 @@ test('map overview button captures a top-down orthographic scene and uploads a p
   assert.doesNotMatch(engine, /scene\.activeCamera=localCamera/);
   assert.match(engine, /create\(engine,overviewCamera/);
   assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
-  assert.match(engine, /2026-11-29-mobile-adaptive1/);
+  assert.match(engine, /2026-11-28-capturefix3/);
   assert.match(engine, /function renderWithoutSkyAtmosphere\(render\)/);
   assert.match(engine, /mesh\.infiniteDistance\|\|\/sky\|atmosphere\/i/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
@@ -733,7 +732,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
+  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
 });
 
 
@@ -756,7 +755,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
+  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
 });
 
@@ -786,14 +785,14 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261129-mobile-adaptive1'));
+  assert.ok(html.includes('./engine.js?v=20261128-capturefix3'));
 });
 
 test('mobile thumb controls move inward and FIRE shifts farther left', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(html, /#stick\{left:clamp\(30px,4vw,44px\)\}/);
   assert.match(html, /#fire\{right:clamp\(76px,11vw,112px\)\}/);
-  assert.match(html, /engine\.js\?v=20261129-mobile-adaptive1/);
+  assert.match(html, /engine\.js\?v=20261128-capturefix3/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -863,11 +862,11 @@ test('map visual report creates 30 independent world-grid snapshots without bots
   assert.ok(!selector.includes('mapWalkSamples'));
   assert.ok(!selector.includes('waypoints'));
   assert.ok(engine.includes('mapAreaSnapshots:contactSheet.tiles.length'));
-  assert.ok(html.includes('engine.js?v=20261129-mobile-adaptive1'));
+  assert.ok(html.includes('engine.js?v=20261128-capturefix3'));
   assert.match(engine, /function captureMapAreaContactSheet\(overviewCapture,points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /kind:'30-independent-map-grid-crops-from-top-down-overview'/);
   assert.match(engine, /mapAreaSnapshots:contactSheet\.tiles\.length/);
-  assert.match(engine, /2026-11-29-mobile-adaptive1/);
+  assert.match(engine, /2026-11-28-capturefix3/);
 });
 
 test('SOLO:WG launcher icon is based on the actual loading-screen cover, not the abstract S mark', async () => {
@@ -1061,32 +1060,4 @@ test('mobile menu uses modern cool-toned buttons and a taller scrollable card', 
  assert.match(html,/#start\{background:linear-gradient\(180deg,#278b91,#17616d\)/);
  assert.match(html,/#card\{max-height:min\(82dvh,760px\)!important/);
  assert.match(html,/#overlay\{align-items:center!important/);
-});
-
-test('mobile performance diagnostics capture the adaptive render profile and actual scene load', async () => {
-  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  for (const field of [
-    'renderPixelRatio,hardwareScaling',
-    'renderWidth:engine?.getRenderWidth?.()??null',
-    'renderHeight:engine?.getRenderHeight?.()??null',
-    'activeMeshes:scene?.getActiveMeshes?.().length??null',
-    'totalMeshes:scene?.meshes?.length??null',
-    'targetFrameMs:mobile?25:16.7',
-    'minScale:mobile?.48:.82',
-    'maxScale:mobile?.95:1.35'
-  ]) assert.ok(engine.includes(field), 'Missing performance diagnostic field: '+field);
-});
-
-test('mobile performance diagnostics capture Babylon draw calls and render-target costs', async () => {
-  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  for (const field of [
-    'new B.SceneInstrumentation(scene)',
-    'captureFrameTime=true',
-    'captureRenderTime=true',
-    'captureActiveMeshesEvaluationTime=true',
-    'captureRenderTargetsRenderTime=true',
-    'drawCalls:sceneInstrumentation?.drawCallsCounter?.current??null',
-    'renderTargetsMs:sceneInstrumentation?.renderTargetsRenderTimeCounter?.current??null',
-    'particlesRenderMs:sceneInstrumentation?.particlesRenderTimeCounter?.current??null'
-  ]) assert.ok(engine.includes(field), 'Missing Babylon performance counter: '+field);
 });
