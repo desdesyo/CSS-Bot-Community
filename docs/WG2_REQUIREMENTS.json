@@ -238,6 +238,19 @@
         "Runtime and CI fixes are being added; Redmi 12 on-device FPS and visual acceptance remain required before closing this requirement.",
         "The 18 m static batch split in the 2026-11-29 Redmi 12 log had 729–903 active meshes; the preceding 36 m implementation documented a measured maximum of 626. The batch size is restored to 36 m to reduce draw-call overhead, and mobile imports now skip three unused GLB assets."
       ]
+    },
+    {
+      "id": "WG2-021",
+      "title": "Mobile rendering must avoid supersampling and prove a 40 FPS recovery path",
+      "requirement": "On Redmi 12 and comparable Android devices, render at native CSS pixel ratio by default; do not enable 2x device-pixel supersampling or MSAA on the mobile profile. Use a bounded adaptive scale range of 0.72–1.0 with a 25 ms frame budget, preserve map geometry and materials, and record draw calls, active meshes, render-target time, scene render time, GPU timer availability, hardware scaling and actual render-target dimensions in every performance report. A 40 FPS result is accepted only after on-device movement and camera-rotation testing.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "2026-11-29 map-ground-report: CSS viewport 393x701 produced a 786x1402 render target (2x width and height, 4x pixel count), with mobile MSAA enabled in the renderer source.",
+        "2026-11-29 issue report: render time reached 90–106 ms while update time stayed around 0.1–0.5 ms, identifying rendering rather than gameplay simulation as the dominant bottleneck.",
+        "A prior 0.48 scale test produced a visibly blurred 429x188 target and still reached only about 3 FPS; the new minimum is 0.72 and the default is 0.9.",
+        "Mobile profile now uses CSS-pixel rendering, disables MSAA, disables mobile clearcoat and viewmodel normal-map sampling, and records draw-call/render-target counters. Redmi 12 verification after publication remains pending."
+      ]
     }
   ],
   "sourceReports": [
