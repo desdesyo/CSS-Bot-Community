@@ -194,8 +194,8 @@ test('T and CT landing zones are mirrored, separated and correctly placed around
   assert.equal(TEAM_SPAWNS.CT.length, 6);
   assert.ok(TEAM_SPAWNS.T.every(([,z]) => z < 0));
   assert.ok(TEAM_SPAWNS.CT.every(([,z]) => z > 0));
-  assert.ok(TEAM_SPAWNS.CT.slice(0,5).every(([,z]) => z >= 38), 'CT bots must spawn outside the biosecure south wall');
-  assert.deepEqual(getPlayerSpawn('CT'), {x:0,z:36});
+  assert.ok(TEAM_SPAWNS.CT.every(([x,z]) => x < -7.7 && x > -12.95 && z > 30), 'CT slots must remain on the west sidewalk forecourt');
+  assert.deepEqual(getPlayerSpawn('CT'), {x:-10.3,z:37});
   assert.ok(Math.abs(TEAM_SPAWNS.T[5][1] - TEAM_SPAWNS.CT[5][1]) > 70);
   assert.ok(Math.abs(TEAM_SPAWNS.CT[5][1] - BOMB_SITE.z) < Math.abs(TEAM_SPAWNS.T[5][1] - BOMB_SITE.z));
 });
@@ -218,8 +218,8 @@ test('aim assist prioritizes a nearby enemy almost on the crosshair over a dista
 
 
 test('default CT deployment is inside the CT base, not at the enemy T spawn', () => {
-  assert.deepEqual(getPlayerSpawn('CT'), {x:0,z:36});
-  assert.deepEqual(getPlayerSpawn('T'), {x:0,z:-40});
+  assert.deepEqual(getPlayerSpawn('CT'), {x:-10.3,z:37});
+  assert.deepEqual(getPlayerSpawn('T'), {x:10.3,z:-37});
   const ct=getPlayerSpawn('CT');
   const nearestEnemy=Math.min(...TEAM_SPAWNS.T.map(([x,z])=>Math.hypot(x-ct.x,z-ct.z)));
   assert.ok(nearestEnemy>65, 'enemy deployment must be far from CT player spawn');
@@ -775,8 +775,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-detroit-spawnfix-20261129'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-detroit-spawnfix-20261129'));
 });
 
 
@@ -835,7 +835,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-detroit-spawnfix-20261129'));
 });
 
 
@@ -858,7 +858,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-detroit-spawnfix-20261129'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -888,7 +888,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-detroit-spawnfix-20261129'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -896,7 +896,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=wg2-city-backdrop-3d-20261129/);
+  assert.match(html, /engine\.js\?v=wg2-detroit-spawnfix-20261129/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -936,8 +936,8 @@ test('cobblestone floor UVs preserve world-scale stone proportions and avoid str
 test('CT allies spawn outside the south biosecure wall and use its aligned entrance', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   const core = await readFile(new URL('./engine-core.mjs', import.meta.url), 'utf8');
-  assert.match(core, /CT: Object\.freeze\(\[\[-8,38\],\[-4,38\],\[0,39\],\[4,38\],\[8,38\],\[0,36\]\]\)/);
-  assert.match(engine, /\[\[-8,38\],\[-5,36\],\[-2\.8,34\],\[-1\.2,32\],\[-1\.2,27\],\[-1\.2,23\]\]/);
+  assert.match(core, /CT: Object\.freeze\(\[\[-11\.6,35\],\[-9,35\],\[-11\.6,37\],\[-9,37\],\[-10\.3,39\],\[-10\.3,37\]\]\)/);
+  assert.match(core, /T: Object\.freeze\(\[\[9,-35\],\[11\.6,-35\],\[9,-37\],\[11\.6,-37\],\[10\.3,-39\],\[10\.3,-37\]\]\)/);
 });
 
 test('CT parked sedan no longer intersects the biosecure exterior wall', async () => {
@@ -1166,7 +1166,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=wg2-city-backdrop-3d-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-detroit-spawnfix-20261129/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1176,7 +1176,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=wg2-city-backdrop-3d-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-detroit-spawnfix-20261129/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1187,7 +1187,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=wg2-city-backdrop-3d-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-detroit-spawnfix-20261129/);
 });
 
 
@@ -1195,12 +1195,12 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-city-backdrop-3d-20261129')"));
+ assert.ok(html.includes("await import('./engine.js?v=wg2-detroit-spawnfix-20261129')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=wg2-city-backdrop-3d-20261129"));
+ assert.ok(engine.includes("wg2-map.mjs?v=wg2-detroit-spawnfix-20261129"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
  assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
  assert.ok(map.includes('drawCityLayer(476,3107'));
@@ -1215,6 +1215,27 @@ test('WG2 city continuation uses real 3D background geometry beyond the playable
  assert.match(map,/cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount/);
  assert.match(map,/CreateSphere\('WG2 dusk sky dome',\{diameter:260/);
  assert.match(map,/WG2 distant city lit window/);
+});
+
+
+test('WG2 Detroit deployment slots are on covered sidewalk forecourts, never in the road lane', async () => {
+  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+  const core=await readFile(new URL('./engine-core.mjs',import.meta.url),'utf8');
+  assert.match(core,/T: Object\.freeze\(\[\[9,-35\],\[11\.6,-35\],\[9,-37\],\[11\.6,-37\],\[10\.3,-39\],\[10\.3,-37\]\]\)/);
+  assert.match(core,/CT: Object\.freeze\(\[\[-11\.6,35\],\[-9,35\],\[-11\.6,37\],\[-9,37\],\[-10\.3,39\],\[-10\.3,37\]\]\)/);
+  assert.match(map,/Detroit CT covered deployment forecourt/);
+  assert.match(map,/Detroit T covered deployment forecourt/);
+  assert.match(map,/forecourt canopy roof/);
+  assert.match(map,/brick planter screen/);
+});
+test('WG2 removes unexplained road arcs and identifies the Detroit riverfront backdrop', async () => {
+  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(map,/WG2 rain impact ripple/);
+  assert.match(map,/Detroit Renaissance Center-inspired glass tower/);
+  assert.match(map,/Detroit Penobscot-inspired Art Deco tower/);
+  assert.match(map,/Detroit Guardian-inspired masonry tower/);
+  assert.match(map,/detroitSkyline:true/);
+  assert.match(map,/puddleRippleMode:'animated-normal-map'/);
 });
 
 // Keep the published sunset scene and touch-layout checks in the standard engine CI path.
@@ -1308,7 +1329,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-city-backdrop-3d-20261129/);
+  assert.match(html, /wg2-detroit-spawnfix-20261129/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
