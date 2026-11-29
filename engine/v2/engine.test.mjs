@@ -777,7 +777,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-global-city-models-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-global-model-audit-20261129'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-global-city-models-20261129'));
 });
 
