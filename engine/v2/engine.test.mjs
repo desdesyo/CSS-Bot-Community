@@ -1452,3 +1452,34 @@ test('WG2 loading screen contains real line breaks, not visible backslash-n text
   assert.match(html, /<p id="loadState">[\s\S]*?<div id="loadMonitor"/);
   assert.match(html, /#loadState\{font-size:12px;margin:8px 0\}\s*#loadMonitor/);
 });
+
+
+test('WG2 screenshot bounds fall back safely when a stale or incomplete engine cache passes invalid values', async () => {
+  const pipeline = await readFile(new URL('./map-report-pipeline.mjs', import.meta.url), 'utf8');
+  assert.match(pipeline, /safe-playable-bounds-fallback/);
+  assert.match(pipeline, /PLAYABLE_REPORT_BOUNDS/);
+  assert.match(pipeline, /bounds=resolveMapSnapshotBounds\(bounds\)/);
+  const { buildMapSnapshotGrid, validateMapSnapshotPoints } = await import('./map-report-pipeline.mjs');
+  const points = buildMapSnapshotGrid(undefined);
+  assert.equal(points.length, 30);
+  assert.equal(validateMapSnapshotPoints(points, null), true);
+  assert.ok(points.every(p => p.x >= -51 && p.x <= 51 && p.z >= -40 && p.z <= 40));
+});
+
+test('WG2 puddle shorelines have larger multi-frequency asymmetry, not smooth oval discs', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(map, /tessellation:96/);
+  assert.match(map, /\.19\*Math\.sin\(a\*2\+phase\)/);
+  assert.match(map, /\.105\*Math\.sin\(a\*5-phase\*\.7\)/);
+  assert.match(engine, /editor natural broken shoreline water patch/);
+  assert.match(engine, /\.19\*Math\.sin\(a\*2\+\.8\)/);
+});
+
+test('WG2 loading assets are cache-busted after fixing the visible literal slash-n artifact', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(html, /wg2-bounds-puddles-loadingcache-20261129/);
+  assert.match(engine, /wg2-bounds-fallback-puddles-20261129/);
+  assert.doesNotMatch(html, /\\\\n/);
+});
