@@ -8,7 +8,7 @@ The newest user upload is commit `4e45afea5792a0c7066c3725a9516e5bd1684dda`, con
 
 This batch is newer than the previously reviewed 13- and 10-image batches below. Do not treat those earlier findings as a substitute for the five newest frames, and do not repeat old fixes without checking the latest source and screenshots first.
 
-The runtime must remain bot-free while the map is being reviewed: no bot asset downloads, entities, AI ticks, combat, spectator takeover or minimap bot markers. The menu must not advertise 6×6 while this hard-off state is active. A dedicated map-edit entry must be available without relying on manually typing a URL. Browser module URLs must be cache-busted whenever the runtime or map module changes.
+The runtime must remain bot-free while the map is being reviewed: no bot asset downloads, entities, AI ticks, combat, spectator takeover or minimap bot markers. The menu must not advertise 6×6 while this hard-off state is active. A dedicated map-edit entry must be available without relying on manually typing a URL. The editor must place wall, door, lamp, bench and puddle props on the visible ground, save placements locally, support undo and export a JSON placement manifest. Browser module URLs must be cache-busted whenever the runtime or map module changes.
 
 ## 1. Authority and preservation of the working build
 
