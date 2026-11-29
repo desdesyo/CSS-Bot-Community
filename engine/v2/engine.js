@@ -4,6 +4,8 @@ const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mo
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-realrifle2';
+import { createAudioEngine } from './audio/audio-engine.mjs?v=solo-audio-release-r1';
+import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { WG2_APPROVED_VIEWS, applyWG2ApprovedView } from './wg2-photo-cameras.mjs?v=wg2-30-approved-views-20261130';
@@ -13,6 +15,24 @@ import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-
 const CITY_V3_MODE=new URLSearchParams(location.search).get('map')!=='stable-wg2'; // City V3 is the default; stable WG2 remains an explicit rollback option.
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
+const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4}}});
+audioEngine.registerMany(SOLO_AUDIO_ASSETS);
+let gameAudioReady=false,gameAudioLoading=false;
+async function initializeGameAudio(){
+  if(gameAudioReady||gameAudioLoading||MAP_EDIT_MODE)return;
+  gameAudioLoading=true;
+  try{
+    const unlocked=await audioEngine.unlock();
+    if(!unlocked)return;
+    const loaded=await audioEngine.preloadMany(['rifle-shot','pistol-shot']);
+    gameAudioReady=loaded.some(item=>item.ok);
+    window.__SOLO_AUDIO_DIAGNOSTICS__=audioEngine.getDiagnostics();
+    gameLogEvent('audio-initialized',{ready:gameAudioReady,assets:loaded.map(item=>({id:item.id,ok:item.ok,error:item.error}))});
+  }catch(error){
+    gameLogEvent('audio-initialize-error',{message:String(error?.message||error).slice(0,180)});
+  }finally{gameAudioLoading=false;}
+}
+
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?1:1, frameSamples:[], sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
@@ -732,6 +752,7 @@ function fire() {
   }
   if(state.weaponAmmo[slot]<=0){if(state.weaponReserve[slot]>0)reload();return;}
   state.lastShot=now;state.weaponAmmo[slot]--;
+  if(gameAudioReady){audioEngine.play(slot==='rifle'?'rifle-shot':'pistol-shot');window.__SOLO_AUDIO_DIAGNOSTICS__=audioEngine.getDiagnostics();}
   gameLogEvent('shot-fired',{source:state.fireInputSource||'loop',slot,ammo:state.weaponAmmo[slot],yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)});
   const ray=camera.getForwardRay(1);
   const muzzleNode=slot==='rifle'?weaponViewmodel?.muzzleFlash:weaponViewmodel?.pistolFlash;
@@ -1017,6 +1038,8 @@ function endRound(won,reason='ROUND COMPLETE'){
   startButton.disabled=true;
 }
 function start() {
+  // START is a trusted gesture: unlock audio here, never during boot.
+  initializeGameAudio();
   // A real tap on START is the only reliable browser permission for fullscreen.
   // Request it synchronously inside this gesture; never try to force it on page load.
   if(mobile&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
