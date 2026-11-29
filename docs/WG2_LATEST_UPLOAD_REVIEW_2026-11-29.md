@@ -40,7 +40,8 @@ The screenshots show a first-person rifle, but a still image cannot verify recoi
 4. Added a dedicated `РЕДАКТОР КАРТЫ · БЕЗ БОТОВ` entry and real prop-placement tools for walls, door blocks, lamps, benches and puddles. Placement is one-shot click/tap on visible ground, snapped to quarter-unit coordinates, collision-tested against building geometry, saved locally, undoable and exportable as JSON. Edit mode freezes round rules, disables firing/reload controls and hides combat HUD controls.
 5. Bumped the engine and WG2 map module cache keys so the browser cannot keep using the previous module URL after these changes.
 6. Reduced broad asphalt clearcoat/specular response and brightened the water albedo/normal detail; strengthened the orange horizon band and softened/enlarged the sun's atmospheric halo.
-7. Added automated regression tests for bot shutdown, editor entry, water material and sunset settings.
+7. Increased vehicle shell, cabin and wheel tessellation, and changed bench seat/back slats to rounded timber geometry while retaining a low-draw-call prop layout.
+8. Added automated regression tests for bot shutdown, editor entry, water material, sunset settings and vehicle/bench geometry.
 
 ## Verification status
 
