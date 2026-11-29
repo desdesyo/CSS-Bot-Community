@@ -16,7 +16,7 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
   const definitions = new Map((manifest.assets || []).map(asset => [asset.id, asset]));
   const loaded = new Map();
   const wanted = mobile
-    ? ['street_lamp_01', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'jacaranda_tree']
+    ? ['street_lamp_01', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'jacaranda_tree']
     : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'jacaranda_tree', 'rollershutter_window_03'];
   for (const id of wanted) {
     const definition = definitions.get(id);
@@ -37,7 +37,6 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
         maxX=Math.max(maxX,bounds.maximumWorld.x);maxY=Math.max(maxY,bounds.maximumWorld.y);maxZ=Math.max(maxZ,bounds.maximumWorld.z);
         mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=true;
         mesh.alwaysSelectAsActiveMesh=true;mesh.renderingGroupId=0;
-        if (mobile) mesh.freezeWorldMatrix?.();
       }
       const bounds={minX,minY,minZ,maxX,maxY,maxZ,width:maxX-minX,height:maxY-minY,depth:maxZ-minZ};
       if (!(bounds.width>0 && bounds.height>0 && bounds.depth>0)) throw new Error('Invalid model bounds');
