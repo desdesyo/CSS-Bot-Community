@@ -110,6 +110,8 @@ def main():
     rifle_url = "https://tevy.dev/models/assault-rifle/v1/lod1.glb"
     rifle_size, rifle_md5 = download(rifle_url, ROOT / "assault-rifle" / "lod1.glb")
     total_bytes += rifle_size
+    if total_bytes > 260 * 1024 * 1024:
+        raise RuntimeError("WG2 imported-model bundle including rifle exceeded 260 MiB build budget")
     manifest["rifle"] = {"file": "assault-rifle/lod1.glb", "source": rifle_url, "license": "CC0 1.0", "md5": rifle_md5, "bytes": rifle_size}
     output = ROOT / "manifest.json"
     output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
