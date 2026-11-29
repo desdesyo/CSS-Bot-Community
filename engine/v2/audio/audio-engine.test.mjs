@@ -81,7 +81,7 @@ test('decoded audio cache stays within its byte budget by evicting unused least-
   assert.equal(engine.getDiagnostics().loadedAssets, 1);
   assert.equal(engine.getDiagnostics().cachedBytes, 48000 * 2 * 4);
   assert.equal(engine.play('first'), false);
-  assert.equal(engine.play('second'), false);
+  assert.equal(engine.play('second'), true);
 });
 
 test('playback is event-driven, spatially culled and uses the preloaded buffer', async () => {
