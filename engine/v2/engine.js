@@ -1330,7 +1330,7 @@ function findMapReportCameraPosition(point,bounds,index){
  return candidates.find(p=>inside(p.x,p.z))||center;
 }
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
- const tileWidth=256,tileHeight=144,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
+ const tileWidth=320,tileHeight=180,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
  const bounds=getMapOverviewBounds();
  validateMapSnapshotPoints(points,bounds);
  const create=BABYLON.Tools?.CreateScreenshotUsingRenderTargetAsync;
@@ -1343,6 +1343,9 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   const centerX=(bounds.minX+bounds.maxX)/2,centerZ=(bounds.minZ+bounds.maxZ)/2;
   let dx=centerX-position.x,dz=centerZ-position.z;
   if(Math.hypot(dx,dz)<.5){const heading=(i%8)*Math.PI/4;dx=Math.sin(heading);dz=Math.cos(heading);}
+  // Detroit's local street grid is orthogonal: avoid oblique diagonal framing
+  // that cuts across façades and produces inconsistent horizon/composition.
+  if(Math.abs(dx)>=Math.abs(dz))dz=0;else dx=0;
   const length=Math.hypot(dx,dz)||1;dx/=length;dz/=length;
   const origin=new BABYLON.Vector3(position.x,1.72,position.z);
   const viewCamera=new BABYLON.FreeCamera('map-zone-capture-'+String(i+1).padStart(2,'0'),origin,scene);
@@ -1354,7 +1357,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    for(let attempt=1;attempt<=3&&!base64;attempt++){
     let timer;
     try{
-     const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:640,height:360},'image/jpeg'));
+     const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:960,height:540},'image/jpeg'));
      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Зона '+(i+1)+' превысила лимит 9 секунд')),9000);});
      const url=await Promise.race([render,timeout]);
      if(!url?.startsWith('data:image/jpeg;base64,')||url.length<5000)throw new Error('Пустой PNG для зоны '+(i+1));
@@ -1370,7 +1373,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   ctx.drawImage(source,x,y,tileWidth,tileHeight);
   ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(x+5,y+5,120,22);
   ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  GROUND VIEW',x+10,y+21);
-  const image={index:i+1,base64,width:640,height:360,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)}}};
+  const image={index:i+1,base64,width:960,height:540,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)}}};
   images.push(image);
   tiles.push({index:i+1,world:image.world,camera:image.camera,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-ground-level-render-target'});
   onProgress(i+1,points.length);
@@ -1378,7 +1381,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }
  const data=sheet.toDataURL('image/jpeg',.88);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 снимков пуст');
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,method:'30-independent-ground-level-render-target-captures'};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,method:'30-independent-ground-level-render-target-captures',cameraOrientation:'street-axis-cardinal'};
 }
 async function captureBotCameraViews(maxViews=3){
  const candidates=state.bots.filter(bot=>bot?.alive&&bot.root&&!bot.root.isDisposed?.()&&bot.root.position);
@@ -1571,7 +1574,7 @@ async function submitIssueReport(){
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36);
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-native-resolution-r1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-native-resolution-r2',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const jsonPath='logs/bugs/'+stamp+'-'+id+'.json';
