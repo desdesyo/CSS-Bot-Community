@@ -4,13 +4,13 @@
  * Each view ray targets the actual scene surface visible from that exact pose. On plain
  * masonry, a restrained stone relief frame is attached to the hit wall before static batching.
  */
-export const WG2_SOURCE_REPORT = 'logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q.json';
+export const WG2_SOURCE_REPORT = null; // bound to the current capture report after the 30-view upload
 export const WG2_GARAGE_Z_POSITIONS = Object.freeze([-34,-22,22,34]);
 
 export const WG2_APPROVED_VIEWS = [
   {
     "id": 1,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-01.jpg",
+    "imagePath": null,
     "x": 40.52,
     "z": 36.21,
     "dx": -0.398,
@@ -20,7 +20,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 2,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-02.jpg",
+    "imagePath": null,
     "x": 41.24,
     "z": 7.92,
     "dx": 1,
@@ -30,7 +30,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 3,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-03.jpg",
+    "imagePath": null,
     "x": 43.47,
     "z": 24.95,
     "dx": -0.995,
@@ -40,7 +40,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 4,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-04.jpg",
+    "imagePath": null,
     "x": 42,
     "z": 3.56,
     "dx": -0.936,
@@ -50,7 +50,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 5,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-05.jpg",
+    "imagePath": null,
     "x": 40.76,
     "z": -24.47,
     "dx": -0.977,
@@ -60,7 +60,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 6,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-06.jpg",
+    "imagePath": null,
     "x": 44.4,
     "z": -30.53,
     "dx": 0.55,
@@ -70,7 +70,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 7,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-07.jpg",
+    "imagePath": null,
     "x": 31.4,
     "z": -33.01,
     "dx": -0.388,
@@ -80,7 +80,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 8,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-08.jpg",
+    "imagePath": null,
     "x": 29.02,
     "z": -24.17,
     "dx": 0.312,
@@ -90,7 +90,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 9,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-09.jpg",
+    "imagePath": null,
     "x": 14.58,
     "z": -1.1,
     "dx": 0.5,
@@ -100,7 +100,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 10,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-10.jpg",
+    "imagePath": null,
     "x": 33.67,
     "z": 22.16,
     "dx": -0.513,
@@ -110,7 +110,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 11,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-11.jpg",
+    "imagePath": null,
     "x": 32.17,
     "z": 35.8,
     "dx": -0.724,
@@ -120,7 +120,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 12,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-12.jpg",
+    "imagePath": null,
     "x": 1.05,
     "z": 7.21,
     "dx": 0.388,
@@ -130,7 +130,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 13,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-13.jpg",
+    "imagePath": null,
     "x": 0.88,
     "z": 21.68,
     "dx": 0.99,
@@ -140,7 +140,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 14,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-14.jpg",
+    "imagePath": null,
     "x": -0.33,
     "z": 32.95,
     "dx": -0.872,
@@ -150,7 +150,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 15,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-15.jpg",
+    "imagePath": null,
     "x": -25.41,
     "z": 40.75,
     "dx": -0.796,
@@ -160,7 +160,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 16,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-16.jpg",
+    "imagePath": null,
     "x": -43.14,
     "z": 30.05,
     "dx": -0.887,
@@ -170,7 +170,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 17,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-17.jpg",
+    "imagePath": null,
     "x": -46.49,
     "z": 18.02,
     "dx": -0.987,
@@ -180,7 +180,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 18,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-18.jpg",
+    "imagePath": null,
     "x": -49.85,
     "z": 5.75,
     "dx": 0.909,
@@ -190,7 +190,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 19,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-19.jpg",
+    "imagePath": null,
     "x": -38.67,
     "z": -4.36,
     "dx": 0.925,
@@ -200,7 +200,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 20,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-20.jpg",
+    "imagePath": null,
     "x": -43.03,
     "z": -12.6,
     "dx": -0.993,
@@ -210,7 +210,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 21,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-21.jpg",
+    "imagePath": null,
     "x": -40.79,
     "z": -36.85,
     "dx": 0.599,
@@ -220,7 +220,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 22,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-22.jpg",
+    "imagePath": null,
     "x": -5.97,
     "z": -37.73,
     "dx": -0.499,
@@ -230,7 +230,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 23,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-23.jpg",
+    "imagePath": null,
     "x": 1.53,
     "z": -42,
     "dx": 0.902,
@@ -240,7 +240,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 24,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-24.jpg",
+    "imagePath": null,
     "x": 3.59,
     "z": -23.75,
     "dx": -0.998,
@@ -250,7 +250,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 25,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-25.jpg",
+    "imagePath": null,
     "x": -1.04,
     "z": -14.55,
     "dx": 1,
@@ -260,7 +260,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 26,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-26.jpg",
+    "imagePath": null,
     "x": 1.88,
     "z": -4.87,
     "dx": -0.651,
@@ -270,7 +270,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 27,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-27.jpg",
+    "imagePath": null,
     "x": -23.23,
     "z": 2.56,
     "dx": -0.206,
@@ -280,7 +280,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 28,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-28.jpg",
+    "imagePath": null,
     "x": -25.21,
     "z": 17.16,
     "dx": -0.433,
@@ -290,7 +290,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 29,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-29.jpg",
+    "imagePath": null,
     "x": 13.44,
     "z": 26.28,
     "dx": -0.896,
@@ -300,7 +300,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 30,
-    "imagePath": "logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-30.jpg",
+    "imagePath": null,
     "x": -23.91,
     "z": -19.38,
     "dx": -0.829,
@@ -310,83 +310,149 @@ export const WG2_APPROVED_VIEWS = [
   }
 ];
 
-const WALL_TARGET = /(masonry pier|facade end pier|rear wall|side return|front wall|garage masonry shell|brick duplex)/i;
-const NON_WALL = /(window|glass|door|opening|lintel|sill|shutter|porch|arch|roof|parapet|gutter|lamp|cable|tree|car|puddle|road|sidewalk|curb|drain|fence|sky|city|backdrop|spawn|advisory)/i;
+const FACADE_TARGET = /(wall|facade|masonry|brick|plaster|siding|building|shop|house|duplex|porch|pier|return|lintel|frontage|arch)/i;
+const EXCLUDED_TARGET = /(sky|rain|particle|advisory|camera|editor|collider|trigger|spawn.?zone|invisible|helper|gizmo|outline|debug)/i;
+const HORIZONTAL_TARGET = /(ground|road|street|sidewalk|pavement|cobble|asphalt|curb|apron|plaza|floor|path|roof|slate)/i;
+
+function getRuntimeViews() {
+  let saved = null;
+  try { saved = JSON.parse(globalThis.localStorage?.getItem('solo_wg2_manual_camera_layout_v1') || 'null'); } catch {}
+  const slots = Array.isArray(saved) ? saved : (Array.isArray(saved?.slots) ? saved.slots : []);
+  const byId = new Map(slots.map(slot => [Number(slot?.id), slot]));
+  const complete = WG2_APPROVED_VIEWS.length === 30 && WG2_APPROVED_VIEWS.every(view => {
+    const slot = byId.get(view.id);
+    return slot && !slot.skipped && [slot.x,slot.y,slot.z,slot.yaw,slot.pitch].every(Number.isFinite);
+  });
+  if (!complete) return WG2_APPROVED_VIEWS.map(view => ({...view, imagePath:null, poseSource:'approved-map-anchor'}));
+  return WG2_APPROVED_VIEWS.map(view => {
+    const slot = byId.get(view.id);
+    const dx = Math.sin(slot.yaw), dz = Math.cos(slot.yaw);
+    return {...view,x:slot.x,y:slot.y,z:slot.z,yaw:slot.yaw,pitch:slot.pitch,dx,dz,imagePath:null,poseSource:'saved-user-camera'};
+  });
+}
+
+function getNormal(hit) {
+  try {
+    const normal = hit?.getNormal?.(true);
+    if (normal && Number.isFinite(normal.x) && Number.isFinite(normal.y) && Number.isFinite(normal.z)) return normal;
+  } catch {}
+  return null;
+}
 
 export function applyWG2ViewRemediation(B, scene, addBox, materials) {
+  const views = getRuntimeViews();
   const results = [];
-  const placed = [];
-  const trim = materials.trim;
-  const canTarget = mesh => mesh && !mesh.isDisposed?.() && mesh.isEnabled?.() &&
-    WALL_TARGET.test(mesh.name || '') && !NON_WALL.test(mesh.name || '') &&
-    mesh.getTotalVertices?.() > 0;
-  // The map's source meshes are deliberately non-pickable for gameplay. Temporarily
-  // enable only eligible wall surfaces during this build-time audit, then restore them.
-  const candidates = scene.meshes.filter(canTarget);
+  const placed = new Set();
+  const candidates = scene.meshes.filter(mesh =>
+    mesh && !mesh.isDisposed?.() && mesh.isEnabled?.() !== false &&
+    mesh.isVisible !== false && (mesh.visibility ?? 1) > .05 &&
+    !EXCLUDED_TARGET.test(mesh.name || '') && (mesh.getTotalVertices?.() ?? 0) > 0
+  );
   const previousPickable = candidates.map(mesh => mesh.isPickable);
   for (const mesh of candidates) mesh.isPickable = true;
-  for (const view of WG2_APPROVED_VIEWS) {
-    const origin = new B.Vector3(view.x, 1.72, view.z);
-    const direction = new B.Vector3(view.dx, 0, view.dz).normalize();
-    const ray = new B.Ray(origin, direction, 34);
-    const hit = scene.pickWithRay(ray, canTarget, false);
-    if (!hit?.hit || !hit.pickedMesh || !hit.pickedPoint) {
-      results.push({view:view.id,snapshot:view.imagePath,status:'no-wall-surface-hit'});
-      continue;
+
+  try {
+    for (const view of views) {
+      const origin = new B.Vector3(view.x, Number.isFinite(view.y) ? view.y : 1.72, view.z);
+      const forward = new B.Vector3(view.dx, Math.sin(view.pitch || 0), view.dz).normalize();
+      const right = new B.Vector3(view.dz, 0, -view.dx).normalize();
+      const hits = [];
+      // A compact 3x3 sample over the photographed view cone prevents a single
+      // central ray from deciding that an entire street-facing view has no target.
+      for (const horizontal of [-.34,0,.34]) {
+        for (const vertical of [-.14,0,.14]) {
+          const direction = new B.Vector3(
+            forward.x + right.x * horizontal,
+            forward.y + vertical,
+            forward.z + right.z * horizontal
+          ).normalize();
+          const ray = new B.Ray(origin, direction, 48);
+          const hit = scene.pickWithRay(ray, mesh => candidates.includes(mesh), false);
+          if (hit?.hit && hit.pickedMesh && hit.pickedPoint) {
+            const normal = getNormal(hit);
+            const distance = Number.isFinite(hit.distance) ? hit.distance : origin.subtract ? 0 : 0;
+            hits.push({hit,normal,distance,mesh:hit.pickedMesh});
+          }
+        }
+      }
+
+      const facade = hits.find(item => item.normal &&
+        Math.abs(item.normal.y) < .32 &&
+        FACADE_TARGET.test(item.mesh.name || '') &&
+        !/(window|glass|door|opening|shutter|lamp|cable)/i.test(item.mesh.name || '')
+      );
+      const ground = hits.find(item => item.normal &&
+        Math.abs(item.normal.y) > .68 &&
+        HORIZONTAL_TARGET.test(item.mesh.name || '')
+      );
+      const chosen = facade || ground || hits.find(item => item.normal && Math.abs(item.normal.y) > .68);
+      if (!chosen) {
+        results.push({view:view.id,snapshot:null,status:'no-visible-surface',poseSource:view.poseSource,rayCount:9,hitCount:hits.length});
+        continue;
+      }
+
+      const point = chosen.hit.pickedPoint;
+      const meshName = chosen.mesh.name || 'unnamed surface';
+      const key = meshName+'|'+[Math.round(point.x*1.5),Math.round(point.y*1.5),Math.round(point.z*1.5)].join(':');
+      if (placed.has(key)) {
+        results.push({view:view.id,snapshot:null,status:'shared-surface-reviewed',poseSource:view.poseSource,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},rayCount:9,hitCount:hits.length});
+        continue;
+      }
+      placed.add(key);
+
+      if (facade && chosen === facade) {
+        const normal = chosen.normal;
+        const axisX = Math.abs(normal.x) > Math.abs(normal.z);
+        const yaw = axisX ? Math.PI/2 : 0;
+        const tangentX = axisX ? 0 : 1;
+        const tangentZ = axisX ? 1 : 0;
+        const offsetX = normal.x * .065, offsetZ = normal.z * .065;
+        const bounds = chosen.mesh.getBoundingInfo?.().boundingBox;
+        const span = bounds?.extendSizeWorld;
+        const tangentSpan = span ? (axisX ? span.z : span.x)*2 : 2.4;
+        const wallHeight = span ? span.y*2 : 2.8;
+        const width = Math.max(.82,Math.min(1.52,tangentSpan*.48));
+        const height = Math.max(1.25,Math.min(1.72,wallHeight*.66));
+        const minY = bounds?.minimumWorld?.y ?? point.y-1.4;
+        const maxY = bounds?.maximumWorld?.y ?? point.y+1.4;
+        const centerY = Math.max(minY+height/2+.06,Math.min(maxY-height/2-.06,point.y));
+        const at = (along,y) => ({x:point.x+offsetX+tangentX*along,y,z:point.z+offsetZ+tangentZ*along});
+        const half=width/2,top=at(0,centerY+height/2),bottom=at(0,centerY-height/2);
+        const left=at(-half,centerY),rightPoint=at(half,centerY);
+        const tag='WG2.1 view '+String(view.id).padStart(2,'0')+' local facade finish';
+        addBox(tag+' left limestone jamb',left.x,left.y,left.z,.10,height,.14,materials.trim,false,true,yaw);
+        addBox(tag+' right limestone jamb',rightPoint.x,rightPoint.y,rightPoint.z,.10,height,.14,materials.trim,false,true,yaw);
+        addBox(tag+' projecting lintel',top.x,top.y,top.z,width,.10,.17,materials.trim,false,true,yaw);
+        addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,width,.10,.19,materials.trim,false,true,yaw);
+        results.push({view:view.id,snapshot:null,status:'facade-detail-added',poseSource:view.poseSource,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{width,height},rayCount:9,hitCount:hits.length});
+      } else {
+        const yaw = Number.isFinite(view.yaw) ? view.yaw : Math.atan2(view.dx,view.dz);
+        const tileY = point.y + .035;
+        const sideX = Math.cos(yaw), sideZ = -Math.sin(yaw);
+        const tag='WG2.1 view '+String(view.id).padStart(2,'0')+' local paving detail';
+        for (const offset of [-.34,0,.34]) {
+          addBox(tag+' basalt sett '+(offset+0.34).toFixed(2),
+            point.x+sideX*offset,tileY,point.z+sideZ*offset,
+            .28,.045,.22,materials.stone,false,false,yaw);
+        }
+        results.push({view:view.id,snapshot:null,status:'surface-detail-added',poseSource:view.poseSource,mesh:meshName,anchor:{x:point.x,y:point.y,z:point.z},detail:{kind:'three-local-stone-setts'},rayCount:9,hitCount:hits.length});
+      }
     }
-    const point = hit.pickedPoint;
-    const normal = hit.getNormal?.(true);
-    if (!normal || Math.abs(normal.y) > .28 || Math.max(Math.abs(normal.x),Math.abs(normal.z)) < .72) {
-      results.push({view:view.id,snapshot:view.imagePath,status:'non-vertical-surface',mesh:hit.pickedMesh.name});
-      continue;
-    }
-    const axisX = Math.abs(normal.x) > Math.abs(normal.z);
-    const yaw = axisX ? Math.PI/2 : 0;
-    const nx = normal.x * .075, nz = normal.z * .075;
-    const tangentX = axisX ? 0 : 1;
-    const tangentZ = axisX ? 1 : 0;
-    const bounds = hit.pickedMesh.getBoundingInfo?.().boundingBox;
-    const span = bounds?.extendSizeWorld;
-    const tangentSpan = span ? (axisX ? span.z : span.x)*2 : 3.2;
-    const wallHeight = span ? span.y*2 : 2.82;
-    const reliefWidth = Math.min(2.18,tangentSpan*.72);
-    const reliefHeight = Math.min(2.12,wallHeight*.76);
-    if (reliefWidth < .82 || reliefHeight < 1.25) {
-      results.push({view:view.id,snapshot:view.imagePath,status:'wall-panel-too-small',mesh:hit.pickedMesh.name});
-      continue;
-    }
-    const minY = bounds?.minimumWorld?.y ?? 0;
-    const maxY = bounds?.maximumWorld?.y ?? 7;
-    const centerY = Math.max(minY+reliefHeight/2+.08,Math.min(maxY-reliefHeight/2-.08,point.y));
-    const key = [Math.round(point.x*2)/2,Math.round(point.y*2)/2,Math.round(point.z*2)/2].join(':');
-    if (placed.includes(key)) {
-      results.push({view:view.id,snapshot:view.imagePath,status:'shared-surface-reviewed',mesh:hit.pickedMesh.name,anchor:{x:point.x,y:point.y,z:point.z}});
-      continue;
-    }
-    placed.push(key);
-    const at = (along,y) => ({
-      x:point.x+nx+tangentX*along,
-      y,
-      z:point.z+nz+tangentZ*along
-    });
-    const halfWidth=reliefWidth/2,halfHeight=reliefHeight/2;
-    const p1=at(-halfWidth+.07,centerY),p2=at(halfWidth-.07,centerY);
-    const top=at(0,centerY+halfHeight-.07),bottom=at(0,centerY-halfHeight+.07);
-    const tag='WG2.1 view '+String(view.id).padStart(2,'0')+' local masonry relief';
-    // Fit the open relief to the hit wall bounds so narrow piers do not spill over openings.
-    addBox(tag+' left stone pier',p1.x,p1.y,p1.z,.12,reliefHeight,.16,trim,false,true,yaw);
-    addBox(tag+' right stone pier',p2.x,p2.y,p2.z,.12,reliefHeight,.16,trim,false,true,yaw);
-    addBox(tag+' projecting lintel',top.x,top.y,top.z,reliefWidth,.12,.18,trim,false,true,yaw);
-    addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,reliefWidth,.12,.20,trim,false,true,yaw);
-    results.push({view:view.id,snapshot:view.imagePath,status:'wall-relief-added',mesh:hit.pickedMesh.name,relief:{width:reliefWidth,height:reliefHeight},anchor:{x:point.x,y:point.y,z:point.z}});
+  } finally {
+    for (let i=0;i<candidates.length;i++) candidates[i].isPickable=previousPickable[i];
   }
-  for (let i=0;i<candidates.length;i++) candidates[i].isPickable=previousPickable[i];
+
+  const edited = results.filter(item => item.status==='facade-detail-added'||item.status==='surface-detail-added');
   return {
-    expectedViews:WG2_APPROVED_VIEWS.length,
+    expectedViews:30,
     processedViews:results.length,
-    wallReliefs:results.filter(x=>x.status==='wall-relief-added').length,
-    sharedSurfaceViews:results.filter(x=>x.status==='shared-surface-reviewed').length,
-    unresolvedViews:results.filter(x=>x.status!=='wall-relief-added'&&x.status!=='shared-surface-reviewed').map(x=>x.view),
+    facadeDetails:results.filter(item=>item.status==='facade-detail-added').length,
+    surfaceDetails:results.filter(item=>item.status==='surface-detail-added').length,
+    sharedSurfaceViews:results.filter(item=>item.status==='shared-surface-reviewed').length,
+    localEdits:edited.length,
+    unresolvedViews:results.filter(item=>item.status==='no-visible-surface').map(item=>item.view),
+    poseSources:{savedUserCamera:results.filter(item=>item.poseSource==='saved-user-camera').length,approvedMapAnchor:results.filter(item=>item.poseSource==='approved-map-anchor').length},
+    imageBinding:'pending-current-capture-manifest',
     results
   };
 }
