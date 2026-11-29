@@ -2,14 +2,15 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 window.__SOLO_ENGINE_HEALTH__={state:'booting',startedAt:Date.now(),frames:0,lastFrameAt:0,error:null};
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-const WG2_SCENE_INDEX_MODE=new URLSearchParams(location.search).get('sceneIndex')||'baseline';
+const REQUESTED_SCENE_INDEX_MODE=new URLSearchParams(location.search).get('sceneIndex')||'baseline';
+const WG2_SCENE_INDEX_MODE='baseline'; // Octree returned 0 active meshes on Redmi 12; disabled pending visible-scene proof.
 let sceneInstrumentation=null,engineInstrumentation=null;
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=wg2-mobile-full-resolution-20261129-r4';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, getMapSnapshotZoneBounds, selectMapSnapshotCameraPosition, chooseMapSnapshotDirection, MAP_SNAPSHOT_DIRECTIONS, MAP_SNAPSHOT_DIRECTIONS_8, measureRayAabbDistance, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-camera-visual-acceptance-20261129-r4';
-import { buildWG2Map } from './wg2-map.mjs?v=wg2-mobile-spatial-culling-20261129-r10';
+import { buildWG2Map } from './wg2-map.mjs?v=wg2-mobile-spatial-culling-20261129-r11';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?1:1, frameSamples:[], performanceSamples:[], performanceTrimAt:0, lastP95:0, sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -49,6 +50,29 @@ function mat(name, color, roughness=0.8, metallic=0) {
 const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),2):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
 function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
+let viewportSyncInstalled=false,viewportSyncRaf=0,viewportResizeObserver=null,lastViewportMismatch='';
+function syncEngineViewport(reason='resize'){
+ if(!engine||!canvas)return;engine.resize();applyRenderScale();
+ const cssWidth=Math.max(1,canvas.clientWidth||window.innerWidth||1),cssHeight=Math.max(1,canvas.clientHeight||window.innerHeight||1);
+ const renderWidth=Math.max(1,engine.getRenderWidth()),renderHeight=Math.max(1,engine.getRenderHeight());
+ const cssAspect=cssWidth/cssHeight,renderAspect=renderWidth/renderHeight,delta=Math.abs(renderAspect-cssAspect);
+ const viewport={cssWidth,cssHeight,cssAspect:+cssAspect.toFixed(4),renderWidth,renderHeight,renderAspect:+renderAspect.toFixed(4),reason};
+ if(window.__SOLO_ENGINE_HEALTH__)Object.assign(window.__SOLO_ENGINE_HEALTH__,{viewport,canvasWidth:canvas.width,canvasHeight:canvas.height});
+ if(delta>.08){const signature=[cssWidth,cssHeight,renderWidth,renderHeight].join('x');if(signature!==lastViewportMismatch){lastViewportMismatch=signature;gameLogEvent('render-viewport-aspect-mismatch',{...viewport,delta:+delta.toFixed(4)});}}else lastViewportMismatch='';
+}
+function scheduleEngineViewportSync(reason='resize'){
+ if(!engine)return;if(viewportSyncRaf)cancelAnimationFrame(viewportSyncRaf);
+ viewportSyncRaf=requestAnimationFrame(()=>{viewportSyncRaf=0;syncEngineViewport(reason);});
+}
+function installEngineViewportSync(){
+ if(viewportSyncInstalled)return;viewportSyncInstalled=true;
+ window.addEventListener('resize',()=>scheduleEngineViewportSync('window-resize'),{passive:true});
+ window.addEventListener('orientationchange',()=>{scheduleEngineViewportSync('orientation-change');setTimeout(()=>scheduleEngineViewportSync('orientation-settled-120ms'),120);setTimeout(()=>scheduleEngineViewportSync('orientation-settled-420ms'),420);},{passive:true});
+ screen.orientation?.addEventListener?.('change',()=>{scheduleEngineViewportSync('screen-orientation-change');setTimeout(()=>scheduleEngineViewportSync('screen-orientation-settled'),160);});
+ document.addEventListener('fullscreenchange',()=>scheduleEngineViewportSync('fullscreen-change'));
+ if(typeof ResizeObserver!=='undefined'){viewportResizeObserver=new ResizeObserver(()=>scheduleEngineViewportSync('canvas-resize-observer'));viewportResizeObserver.observe(canvas);}
+ scheduleEngineViewportSync('viewport-sync-installed');
+}
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
 const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
 const mapEditorObjects=[];
@@ -1117,7 +1141,7 @@ async function restoreFullscreenLandscapeAfterReport(){
       try{await screen.orientation.lock('landscape');gameLogEvent('report-orientation-restored',{orientation:screen.orientation.type||'landscape'});}
       catch(error){gameLogEvent('report-orientation-restore-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
     }
-    if(engine){engine.resize();applyRenderScale();}
+    if(engine)scheduleEngineViewportSync('report-fullscreen-restored');
     refreshViewportAfterRotation();
     const button=$('fullScreen');
     if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
@@ -1142,7 +1166,7 @@ async function toggleFullscreen(){
       try{await screen.orientation.lock('landscape');gameLogEvent('orientation-locked',{orientation:screen.orientation.type||'landscape'});}
       catch(error){gameLogEvent('orientation-lock-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
     }else{try{screen.orientation?.unlock?.();}catch(error){}}
-    if(engine){engine.resize();applyRenderScale();}
+    if(engine)scheduleEngineViewportSync('fullscreen-toggle');
     const button=$('fullScreen');
     if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
     gameLogEvent('fullscreen-changed',{active:!!document.fullscreenElement,orientation:screen.orientation?.type||null});
@@ -1152,8 +1176,7 @@ async function toggleFullscreen(){
 }
 function refreshViewportAfterRotation(){
   if(!engine)return;
-  engine.resize();
-  applyRenderScale();
+  syncEngineViewport('explicit-refresh');
   gameLogEvent('screen-orientation-changed',{orientation:screen.orientation?.type||null,width:canvas.clientWidth,height:canvas.clientHeight});
 }
 function endRound(won,reason='ROUND COMPLETE'){
@@ -1320,7 +1343,7 @@ function updateLogStatus(){
 }
 // Keep the photo, gameplay and issue-report IDs aligned for every runtime acceptance upload.
 function buildGameplayLogPayload(){
- return {app:'SOLO: Wet Ground',build:'2026-11-29-wg2-one-tap-logs30-r12',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt:new Date().toISOString(),durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,samples:issuePerformanceRing.slice(),audit:scene?collectPerformanceAudit():null,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
+ return {app:'SOLO: Wet Ground',build:'2026-11-29-wg2-render-guard-parallel-load-r13',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt:new Date().toISOString(),durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,samples:issuePerformanceRing.slice(),audit:scene?collectPerformanceAudit():null,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
 }
 function downloadGameplayLog(){
  const payload=buildGameplayLogPayload(),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -1451,7 +1474,7 @@ function collectPerformanceAudit(){
  return {sampleCount:sorted.length,sampleWindowMs:Number.isFinite(first)&&Number.isFinite(last)?Math.max(0,last-first):0,
   averageFps:sum>0?+(1000/(sum/Math.max(1,sorted.length))).toFixed(2):null,frameTimeP50Ms:percentile(.50),frameTimeP95Ms:percentile(.95),frameTimeP99Ms:percentile(.99),
   onePercentLowFps:percentile(.99)>0?+(1000/percentile(.99)).toFixed(2):null,currentHudFps:state.fps,lastTwoSecondP95Ms:state.lastP95||null,renderScale:state.scale,
-  devicePixelRatio:window.devicePixelRatio||1,viewport:{width:window.innerWidth,height:window.innerHeight},renderTarget:{width:engine.getRenderWidth(),height:engine.getRenderHeight()},
+  devicePixelRatio:window.devicePixelRatio||1,viewport:{width:window.innerWidth,height:window.innerHeight},canvasCss:{width:canvas.clientWidth,height:canvas.clientHeight,aspectRatio:canvas.clientHeight?+(canvas.clientWidth/canvas.clientHeight).toFixed(4):null},renderTarget:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),aspectRatio:engine.getRenderHeight()?+(engine.getRenderWidth()/engine.getRenderHeight()).toFixed(4):null},
   canvas:{width:canvas.width,height:canvas.height},hardwareScaling:engine.getHardwareScalingLevel?.()??null,activeMeshes,totalMeshes:scene.meshes.length,
   instrumentation:{renderCpuWallMs:+(state.lastRenderMs||0).toFixed(3),updateCpuWallMs:+(state.lastUpdateMs||0).toFixed(3),sceneFrameMs:sceneCounter('frameTime'),sceneRenderMs:sceneCounter('renderTime'),activeMeshEvaluationMs:sceneCounter('activeMeshesEvaluationTime'),renderTargetsMs:sceneCounter('renderTargetsRenderTime'),gpuFrameTimeMs,gpuTimerAvailable:gpuFrameTimeMs!==null,sceneIndexMode:WG2_SCENE_INDEX_MODE}};
 }
@@ -1617,7 +1640,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
      const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:960,height:540},'image/jpeg'));
      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Камера №'+(i+1)+' превысила лимит 9 секунд')),9000);});
      const url=await Promise.race([render,timeout]);
-     if(!url?.startsWith('data:image/jpeg;base64,')||url.length<5000)throw new Error('Пустой JPEG для камеры №'+(i+1));
+     if(!url?.startsWith('data:image/jpeg;base64,')||url.length<12000)throw new Error('Пустой JPEG для камеры №'+(i+1));
      base64=url.split(',')[1];
     }catch(error){lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,300*attempt));}
     finally{clearTimeout(timer);}
@@ -1717,6 +1740,10 @@ async function submitMapOverviewReport(trigger='map'){
   await paintMapOverviewStatus(btn,'СНИМКИ 0/30…',manualMode?'Этап 2/5: снимаю сохранённые вручную камеры. Пропущенные номера останутся пустыми.':'Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
   startGameplayLog();mapReportOwnsLog=true;
   gameLogEvent('map-report-capture-start',{sceneIndexMode:WG2_SCENE_INDEX_MODE,recordingSession:gameLogSession?.id||null,expectedCameras:30});
+  scene.render();
+  const visible=scene.getActiveMeshes?.(),visibleList=visible?.data?.slice?.(0,visible.length)||[];
+  const visibleWorldMeshes=visibleList.filter(mesh=>mesh&&mesh!==state.playerHitbox&&mesh.isEnabled?.()&&mesh.isVisible&&mesh.getTotalVertices?.()>0).length;
+  if(visibleWorldMeshes<1)throw new Error('Отчёт отменён: карта не отрисовывает мировые объекты. Пустые кадры не будут отправлены.');
   const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{
    if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';
    setMapOverviewStatus('Этап 2/5: отдельные ракурсы с уровня улицы — '+done+'/'+total+'.','working');
@@ -1732,7 +1759,7 @@ async function submitMapOverviewReport(trigger='map'){
   const gameplayLogPayload=buildGameplayLogPayload();
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
-   app:'SOLO: Wet Ground',build:'2026-11-29-wg2-one-tap-logs30-r12',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
+   app:'SOLO: Wet Ground',build:'2026-11-29-wg2-render-guard-parallel-load-r13',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:manualMode?'Review the exact user-positioned and user-aimed numbered camera slots. User-skipped slots remain visibly marked; no advisory zone or automatic pose validation is applied. The top-down overview is excluded.':'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
    pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:contactSheet.skippedSnapshots,uploadedSnapshots:0,stages:['github-preflight',manualMode?'manual-user-camera-layout':'grid-validation',manualMode?'exact-user-camera-poses':'zone-locked-camera-placement','30-numbered-camera-slots','scene-audit','linked-gameplay-performance-log','atomic-git-commit','automatic-jpeg-decode-workflow'],complete:false},
    capture:{kind:manualMode?'user-positioned-numbered-camera-views':'ground-level-camera-views',format:'image/jpeg',heightAboveGround:manualMode?null:1.72,cameraCalibration:manualMode?{method:'exact-user-selected-position-and-direction',zoneLocked:false,automaticPositionValidation:false}:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,minViewConeClearanceMeters:10,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,manualCameraLayout:contactSheet.manualCameraLayout,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
@@ -1741,7 +1768,7 @@ async function submitMapOverviewReport(trigger='map'){
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
    linkedGameplayLog:{path:gameplayLogPath,sessionId:gameplayLogPayload.session||null,format:gameplayLogPayload.format,recordCount:gameplayLogPayload.records.length,eventCount:gameplayLogPayload.events.length,recordingDurationMs:gameplayLogPayload.durationMs,performanceFrames:gameplayLogPayload.performance.frames,frameSamples:gameplayLogPayload.performance.frameMs.length,renderSamples:gameplayLogPayload.performance.renderMs.length,fieldRoutePoints:gameplayLogPayload.fieldAtlas?.activeRoute?.length||0,sceneIndexMode:WG2_SCENE_INDEX_MODE},
   modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:collectPerformanceAudit(),
-   render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
+   render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,canvasCssWidth:canvas.clientWidth,canvasCssHeight:canvas.clientHeight,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,sceneIndexMode:WG2_SCENE_INDEX_MODE,requestedSceneIndexMode:REQUESTED_SCENE_INDEX_MODE,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
   // Bind each geometry audit row to the exact JPG produced by this same capture run.
   // Never retain a path from an older 30-view report.
@@ -1868,7 +1895,7 @@ async function submitIssueReport(){
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36);
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-one-tap-logs30-r12',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-render-guard-parallel-load-r13',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const jsonPath='logs/bugs/'+stamp+'-'+id+'.json';
@@ -1906,11 +1933,11 @@ async function boot() {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
     const B=window.BABYLON;
     engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:true,powerPreference:'high-performance',audioEngine:false},true);
-    applyRenderScale();
+    installEngineViewportSync();applyRenderScale();syncEngineViewport('engine-created');
     scene=new B.Scene(engine);
     // Separate CPU scene phases from GPU execution. GPU time stays null when the
     // browser/device lacks a disjoint timer query extension; CPU wall time is not a GPU proxy.
-    try{sceneInstrumentation=new B.SceneInstrumentation(scene);sceneInstrumentation.captureFrameTime=true;sceneInstrumentation.captureRenderTime=true;sceneInstrumentation.captureActiveMeshesEvaluationTime=true;sceneInstrumentation.captureRenderTargets=true;}catch(error){console.warn('[WG2] Scene instrumentation unavailable',error);}
+    try{sceneInstrumentation=new B.SceneInstrumentation(scene);sceneInstrumentation.captureFrameTime=true;sceneInstrumentation.captureRenderTime=true;sceneInstrumentation.captureActiveMeshesEvaluationTime=true;sceneInstrumentation.captureRenderTargets=true;sceneInstrumentation.captureDrawCalls=true;}catch(error){console.warn('[WG2] Scene instrumentation unavailable',error);}
     try{engineInstrumentation=new B.EngineInstrumentation(engine);engineInstrumentation.captureGPUFrameTime=true;}catch(error){console.warn('[WG2] GPU timer instrumentation unavailable',error);}
     scene.skipPointerMovePicking=true;scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0017:.0020;scene.fogColor=new B.Color3(.25,.18,.15);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
@@ -1977,15 +2004,10 @@ async function boot() {
       }else if(progress.phase==='geometry')setLoadProgress('Построение геометрии района…',74,'Модели обработаны. Создание улиц, зданий, покрытий и освещения…');
       else if(progress.phase==='complete')setLoadProgress('Завершение сборки района…',91,'Подготовка коллизий, навигации и игровых объектов…');
     });window.__SOLO_MAP_STATS__=mapBuildStats;
-    // A/B switch for the static scene selection octree. Compare baseline and
-    // ?sceneIndex=octree on the same route; keep baseline as the default until measured.
-    let sceneIndexEnabled=false;
-    if(mobile&&WG2_SCENE_INDEX_MODE==='octree'&&typeof scene.createOrUpdateSelectionOctree==='function'){
-      try{scene.createOrUpdateSelectionOctree(64,2);sceneIndexEnabled=!!scene.selectionOctree;}
-      catch(error){console.warn('[WG2] Static selection octree setup failed; baseline retained',error);}
-    }
-    window.__SOLO_SCENE_PROFILE__={mode:WG2_SCENE_INDEX_MODE,octreeEnabled:sceneIndexEnabled,rendererVersion:B.Engine.Version||null};
-    await environmentReady;
+    syncEngineViewport('map-built');
+    window.__SOLO_SCENE_PROFILE__={mode:'baseline',requestedMode:REQUESTED_SCENE_INDEX_MODE,octreeEnabled:false,disabledReason:REQUESTED_SCENE_INDEX_MODE==='octree'?'disabled-after-zero-active-mesh-regression':null,rendererVersion:B.Engine.Version||null};
+    // The fallback environment is already assigned; optional remote HDR must not block startup.
+    void environmentReady.then(result=>{window.__SOLO_ENVIRONMENT_STATE__=result;gameLogEvent('environment-ready',{result});}).catch(error=>gameLogEvent('environment-load-error',{message:String(error?.message||error).slice(0,180)}));
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but
     // skip this expensive post-process on touch devices.
@@ -2007,7 +2029,7 @@ async function boot() {
       humanBotAssets=null;state.bots.length=0;
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
-    buildPlayerWeapon();initInput();drawMinimap();
+    buildPlayerWeapon();initInput();drawMinimap();installEngineViewportSync();syncEngineViewport('scene-ready');
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',()=>requestAnimationFrame(refreshViewportAfterRotation),{passive:true});
     screen.orientation?.addEventListener?.('change',refreshViewportAfterRotation);
@@ -2018,7 +2040,8 @@ async function boot() {
     });
     if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';}stopLoadMonitor('ready'); $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · FULL RESOLUTION · TARGET 40 FPS':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);
-    Object.assign(window.__SOLO_ENGINE_HEALTH__,{state:'ready',readyAt:Date.now(),mobile,mapStats:mapBuildStats,sceneProfile:window.__SOLO_SCENE_PROFILE__||null,canvasWidth:canvas.width,canvasHeight:canvas.height});
+    syncEngineViewport('ready');
+    Object.assign(window.__SOLO_ENGINE_HEALTH__,{state:'ready',readyAt:Date.now(),bootDurationMs:Date.now()-(window.__SOLO_ENGINE_HEALTH__?.startedAt||Date.now()),mobile,mapStats:mapBuildStats,sceneProfile:window.__SOLO_SCENE_PROFILE__||null,canvasWidth:canvas.width,canvasHeight:canvas.height});
     let last=performance.now();
     engine.runRenderLoop(()=>{
       const now=performance.now();if(window.__SOLO_ENGINE_HEALTH__){window.__SOLO_ENGINE_HEALTH__.frames++;window.__SOLO_ENGINE_HEALTH__.lastFrameAt=now;}
@@ -2063,6 +2086,13 @@ async function boot() {
         state.frameSamples.length=0;state.sampleAt=now;
       }
       const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
+      const health=window.__SOLO_ENGINE_HEALTH__;
+      if(health&&(health.frames<=5||health.frames%30===0)){
+        const active=scene.getActiveMeshes?.(),activeList=active?.data?.slice?.(0,active.length)||[];
+        const worldActiveMeshes=activeList.filter(mesh=>mesh&&mesh!==state.playerHitbox&&mesh.isEnabled?.()&&mesh.isVisible&&mesh.getTotalVertices?.()>0).length;
+        const renderWidth=engine.getRenderWidth(),renderHeight=engine.getRenderHeight(),cssWidth=Math.max(1,canvas.clientWidth),cssHeight=Math.max(1,canvas.clientHeight);
+        Object.assign(health,{activeMeshes:active?.length??null,worldActiveMeshes,drawCalls:sceneInstrumentation?.drawCallsCounter?.current??null,renderTarget:{width:renderWidth,height:renderHeight},viewport:{cssWidth,cssHeight,cssAspect:+(cssWidth/cssHeight).toFixed(4),renderWidth,renderHeight,renderAspect:+(renderWidth/renderHeight).toFixed(4)}});
+      }
     });
   } catch(error) { if(window.__SOLO_ENGINE_HEALTH__){window.__SOLO_ENGINE_HEALTH__.state='error';window.__SOLO_ENGINE_HEALTH__.error=String(error?.stack||error?.message||error).slice(0,2000);}stopLoadMonitor('error');if(loadDetail)loadDetail.textContent='Ошибка: '+(error?.message||error); console.error(error);const failedOverlay=$('overlay');if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}status.textContent='Ошибка запуска: '+error.message;$('quality').textContent='ENGINE ERROR'; }
 }
