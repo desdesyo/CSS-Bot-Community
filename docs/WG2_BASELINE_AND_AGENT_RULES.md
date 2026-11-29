@@ -247,3 +247,93 @@ Binding rules:
 4. Correlate each sample with camera X/Z/yaw/pitch, active meshes, draw calls, triangles, material switches, texture memory, CPU update time and render/GPU time. Active mesh count alone is a clue, not a complete diagnosis.
 5. Benchmark the same route and camera turns before/after at the same render target and visual settings. Report per-segment P50/P95/P99, sustained worst segment and hitches. A good point cannot mask failing districts.
 6. Visual sharpness and performance are co-equal acceptance gates. Reject any build that materially blurs the image even if its peak FPS improves.
+
+
+## 15. Evidence-based Babylon.js / WebGL optimization and performance-first world authoring — 2026-11-29
+
+This section is mandatory for all future WG2 renderer, map, asset, gameplay-mechanic and mobile changes. It is based on the Babylon.js scene optimization, instrumentation, octree, instance and Scene Optimizer documentation, plus MDN WebGL best practices. It supplements (does not replace) the Redmi 12 regression rules above.
+
+### 15.1 Project-specific source audit (main branch)
+
+The following are confirmed in source, not assumptions:
+- Renderer: Babylon.js Engine, WebGL, currently loaded from an unpinned latest CDN URL first, with Babylon.js 7.54.3 only as fallback. The loader extension fallback is also 7.54.3. Pin the renderer and loader to the same tested version so behavior and performance do not change silently.
+- Mobile resolution: `engine-core.mjs` permits adaptive scale down to 0.48; `engine.js` applies it through `engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio))`. This can produce visibly blurred upscaling and is not an acceptable default quality strategy.
+- Scene rendering: `engine.js` currently measures CPU wall-clock around `scene.render()`, but the reviewed loop does not yet use Babylon EngineInstrumentation / SceneInstrumentation GPU timing and draw-call counters.
+- Static map batching: `wg2-map.mjs` merges static meshes by material and 18 m X/Z cells. This is a useful baseline, not a proven optimum; cell size must be tested against draw calls, visible batches, triangles, bounds and worst camera views.
+- Imported mobile models: `wg2-model-library.mjs` uses distance-based enable/disable thresholds. This is visibility culling, not true multi-tier LOD; a distant model is either full-detail or absent.
+- Static mesh world matrices are frozen after batching; retain this only for immutable objects and keep moving/gameplay meshes out of frozen static batches.
+- The map generates several 512 px mobile / 1024 px desktop DynamicTextures at runtime. Audit generation cost, duplicates, texture dimensions, GPU formats and memory; prefer prebuilt compressed KTX2/Basis assets where compatible and verified.
+- Current desktop planar reflection path uses a 512×512 MirrorTexture refreshed every third frame; mobile disables it. Do not introduce extra full-scene render passes on mobile without measured justification.
+- The map's material cache key currently omits some optional material parameters; audit whether differently configured materials accidentally alias or duplicate. Shared materials are beneficial only when visual parameters truly match.
+
+### 15.2 Mandatory measurement stack
+
+Implement or maintain a low-overhead, toggleable performance profiler:
+- Babylon `EngineInstrumentation`: GPU frame time where `EXT_disjoint_timer_query` / WebGL2 variant is supported; shader compilation time.
+- Babylon `SceneInstrumentation`: frame time, render time, active-mesh evaluation time, draw calls, render-target time, camera render time, particles and physics counters where relevant.
+- Record CPU update time separately from scene render CPU submission time. Never label CPU time spent inside `scene.render()` as GPU execution time.
+- Record post-render active mesh count, draw calls, triangle/vertex counts, material count/switch proxy, render-target passes, texture count and estimated texture memory; camera world position, yaw/pitch, viewport, DPR, render-target dimensions and scale.
+- Keep rolling P50/P90/P95/P99, 1% low, hitch counts >50/>100 ms and per-route-segment summaries. Store raw samples and build SHA/build ID.
+- Use Chrome DevTools Performance / Rendering / GPU diagnostics on the actual Android browser when available. GPU timer queries may be unavailable or disabled; explicitly report unsupported instead of fabricating a GPU number.
+- Profiling itself must be sampled/optional so diagnostics do not become a new frame-time bottleneck. Do not call synchronous readbacks, `gl.finish()`, repeated `getParameter()`, or per-frame allocation-heavy audits in the hot loop.
+
+### 15.3 Optimization order: diagnose the bottleneck before choosing a fix
+
+Classify each tested view:
+- CPU-bound: update, active-mesh evaluation, JS, physics or draw-call submission dominates.
+- GPU-bound: GPU frame time, fragment cost, overdraw, bandwidth or vertex workload dominates.
+- Mixed / memory / hitch: shader compilation, asset upload, garbage collection, texture pressure or context recovery.
+Choose the corresponding remedy only after the classification. FPS and active-mesh count alone are not a diagnosis.
+
+### 15.4 Babylon.js scene and geometry rules
+
+- Use `TransformNode` for organizational parents that do not render; do not create empty renderable meshes for grouping.
+- Use hardware instances for repeated objects sharing geometry/material; use Thin Instances for large static populations where per-instance behavior/picking/collision is not required. Keep dynamic actors and individually interactive props separate.
+- Batch compatible static geometry by material AND tight spatial bounds. Benchmark candidate cell sizes (including current 18 m) on the exact dense route. Prevent giant merged bounds and prevent tiny batches from exploding draw calls. Keep collision/picking representations separate and cheap.
+- Test scene selection octrees for large static scenes. Octrees are for static content; moving actors belong in dynamic content. Verify overhead and culling benefit before enabling globally.
+- Add real authored LOD tiers for large imported buildings, trees, vehicles and props: high near, medium mid-distance, low/impostor far. Switch with hysteresis to avoid flicker. Preserve silhouettes and close-up details at all 30 approved camera anchors. Simple on/off distance thresholds do not count as LOD.
+- Use frustum culling and optional occlusion culling only with conservative bounds and visual regression checks. Avoid false occlusion through windows, arches, doorways or narrow streets.
+- Freeze world matrices and immutable materials only after final transforms/material setup. Never freeze moving, animated, collision-updated or dynamically modified objects. Avoid per-frame material mutations and shader variant churn.
+- Measure draw calls before/after every merge, instance, octree or culling change. Fewer meshes is not automatically faster if bounds become huge or overdraw increases.
+- Use depth pre-pass only for measured complex/overdraw-heavy materials; it adds another pass and can worsen simpler scenes.
+- Do not globally enable `alwaysSelectAsActiveMesh` or freeze active meshes in a GPU-bound scene; these can disable useful culling or stale dynamic lists.
+
+### 15.5 Materials, textures and pixel cost
+
+- Reuse genuinely identical materials; atlas compatible textures to reduce binds/draw calls where UV quality and mip bleeding are controlled.
+- Prefer GPU-compressed KTX2/Basis Universal textures with device-supported transcode targets (ASTC/ETC2/BC) and fallback images. Confirm runtime decoder and CDN/self-hosted decoder paths. Report actual GPU format when possible.
+- Use mipmaps for 3D textures that are minified; set sensible anisotropy rather than maxing it blindly. Do not generate unnecessary mipmaps for UI or always-1:1 textures.
+- Avoid duplicate texture uploads, oversized normal/roughness maps and runtime DynamicTexture generation when a prebuilt asset is equivalent. Budget estimated GPU memory per device; browser APIs do not expose portable exact VRAM totals.
+- Audit fragment-heavy PBR options, clearcoat, multiple lights, alpha blending/testing, rain particles, glass and wet-road reflections. Transparent surfaces should cover as few pixels as possible and avoid unnecessary overlapping layers.
+- Keep mobile real-time planar reflections disabled by default. Use authored/precomputed reflection cues or tightly scoped alternatives if visually necessary.
+- Do not lower output resolution to conceal an expensive fragment pipeline. A resolution change is an explicit visual-quality tradeoff and requires user acceptance plus side-by-side sharpness checks.
+
+### 15.6 Performance-first map and mechanics authoring
+
+Every new map feature/mechanic must include a cost budget and implementation plan before code:
+- Geometry budget: repeated assets instanced; static meshes batchable; collision proxies simpler than render geometry; no decorative high-poly detail that is invisible at gameplay distance.
+- Visibility budget: every district has spatial cells, conservative bounds and LOD thresholds; avoid drawing hidden blocks and distant interior details.
+- Material/texture budget: reuse/atlas/compress; no unique material per repeated prop unless visual variation requires it.
+- Pixel/overdraw budget: limit large transparent surfaces, stacked decals, glass, foliage cards, rain and screen-space effects.
+- CPU budget: update only changed entities; stagger noncritical AI/ambient updates; use spatial indexes for nearby interactions; avoid scanning every map object every frame.
+- Mechanic budget: projectiles, particles, lights, shadows, audio and UI updates have caps, pooling and lifecycle cleanup. Gameplay correctness must remain unchanged under lower update rates where appropriate; use fixed-step simulation for physics/gameplay and interpolate presentation.
+- Streaming budget: load/unload by district with predictable memory caps; avoid synchronous asset decode/upload bursts during combat. Prewarm shaders/assets behind loading screens; dispose resources when sectors unload.
+- Collision/navigation: use dedicated low-complexity collision and navigation data, spatial indexes, and sector-local queries; never use detailed render meshes as the default broad-phase collision representation.
+
+### 15.7 Required experiment protocol
+
+For every performance change:
+1. Record baseline commit, build ID, device/browser, viewport/DPR, render target and quality settings.
+2. Replay the same route, camera poses and actions (including the 30 approved viewpoints); bots/mechanics must be held to the same state.
+3. Change one optimization class at a time where feasible.
+4. Compare median and tail frame time, render CPU time, GPU time if available, draw calls, triangles, active meshes, texture memory, hitch counts and image sharpness.
+5. Retain a change only if it improves the identified bottleneck without breaking image quality, collision, navigation, gameplay or any approved view.
+6. Record negative results too; do not repeat a failed cell size, resolution or asset strategy without a new hypothesis and measurement.
+7. Do not call source/CI completion a device acceptance. Publish the build, run it on Redmi 12, collect logs and visually inspect the same positions.
+
+### 15.8 Quality and release gates
+
+- Mobile normal-play render target must not silently collapse below the CSS viewport resolution. Any lower-resolution mode must be explicit, reversible, labelled and visually accepted; blurred output is a release blocker.
+- Required performance target remains median >=40 FPS per route segment, P95 frame time <=30 ms, no sustained segment below 35 FPS and no repeated >100 ms hitches during normal traversal.
+- Report 30-view image quality and performance separately. Preserve all close-range architectural, street, vegetation, weapon and mechanic detail.
+- Any new mechanic/map asset must pass the same Redmi 12 performance route, not just an empty-scene benchmark.
