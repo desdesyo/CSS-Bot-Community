@@ -1694,6 +1694,10 @@ async function verifyMapReportGitHubAccess(token){
 async function submitMapOverviewReport(){
  const btn=$('mapOverviewQuick'),issueBtn=$('issueQuick');
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
+ // One acceptance run owns both the 30-view capture and its gameplay/performance log.
+ // Preserve an existing walk recording; only start a fresh session when no data exists.
+ if(!gameLogRecording&&!gameLogRecords.length&&!gameLogEvents.length)startGameplayLog();
+ gameLogEvent('map-report-capture-start',{sceneIndexMode:WG2_SCENE_INDEX_MODE,recordingSession:gameLogSession?.id||null});
  issueReportBusy=true;
  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
  if(issueBtn){issueBtn.disabled=true;issueBtn.title='Отчёт 30 снимков формируется.';}
@@ -1717,18 +1721,23 @@ async function submitMapOverviewReport(){
   if(contactSheet.tiles.length!==30||contactSheet.images.length+contactSheet.skippedSnapshots!==30)throw new Error('Съёмка неполная: учтено '+(contactSheet.images.length+contactSheet.skippedSnapshots)+'/30 камер.');
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 3/5: проверяю геометрию, материалы, текстуры и объекты…');
   const visualAudit=collectMapVisualAudit();
+  gameLogEvent('map-report-capture-complete',{cameraCount:contactSheet.images.length,skipped:contactSheet.skippedSnapshots,sceneIndexMode:WG2_SCENE_INDEX_MODE});
+  if(gameLogRecording){finalizeFieldRoute();gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();updateLogStatus();}
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
+  const gameplayLogPath='logs/logs/'+stamp+'-'+id+'-game-diagnostics.json';
+  const gameplayLogPayload=buildGameplayLogPayload();
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
    app:'SOLO: Wet Ground',build:'2026-11-29-wg2-30-view-remediation-r9',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:manualMode?'Review the exact user-positioned and user-aimed numbered camera slots. User-skipped slots remain visibly marked; no advisory zone or automatic pose validation is applied. The top-down overview is excluded.':'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
-   pipeline:{version:4,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:contactSheet.skippedSnapshots,uploadedSnapshots:0,stages:['github-preflight',manualMode?'manual-user-camera-layout':'grid-validation',manualMode?'exact-user-camera-poses':'zone-locked-camera-placement','30-numbered-camera-slots','scene-audit','atomic-git-commit','automatic-jpeg-decode-workflow'],complete:false},
+   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:contactSheet.skippedSnapshots,uploadedSnapshots:0,stages:['github-preflight',manualMode?'manual-user-camera-layout':'grid-validation',manualMode?'exact-user-camera-poses':'zone-locked-camera-placement','30-numbered-camera-slots','scene-audit','linked-gameplay-performance-log','atomic-git-commit','automatic-jpeg-decode-workflow'],complete:false},
    capture:{kind:manualMode?'user-positioned-numbered-camera-views':'ground-level-camera-views',format:'image/jpeg',heightAboveGround:manualMode?null:1.72,cameraCalibration:manualMode?{method:'exact-user-selected-position-and-direction',zoneLocked:false,automaticPositionValidation:false}:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,minViewConeClearanceMeters:10,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,manualCameraLayout:contactSheet.manualCameraLayout,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
    mapAreaAtlas:{kind:manualMode?'30-numbered-user-positioned-camera-slots':'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
-   modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:collectPerformanceAudit(),
+   linkedGameplayLog:{path:gameplayLogPath,sessionId:gameplayLogPayload.session||null,format:gameplayLogPayload.format,recordCount:gameplayLogPayload.records.length,eventCount:gameplayLogPayload.events.length,recordingDurationMs:gameplayLogPayload.durationMs,performanceFrames:gameplayLogPayload.performance.frames,frameSamples:gameplayLogPayload.performance.frameMs.length,renderSamples:gameplayLogPayload.performance.renderMs.length,fieldRoutePoints:gameplayLogPayload.fieldAtlas?.activeRoute?.length||0,sceneIndexMode:WG2_SCENE_INDEX_MODE},
+  modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:collectPerformanceAudit(),
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
   // Bind each geometry audit row to the exact JPG produced by this same capture run.
@@ -1749,9 +1758,10 @@ async function submitMapOverviewReport(){
   for(const record of imageRecords){record.uploaded=true;report.pipeline.uploadedSnapshots++;}
   report.mapAreaAtlas.uploaded=true;
   report.pipeline.complete=true;report.pipeline.completedAt=new Date().toISOString();
-  report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath];
+  report.pipeline.uploadedFiles=[...imageRecords.map(item=>item.path),atlasPath,jsonPath,gameplayLogPath];
   const manifestContent=encodeGameplayLog(JSON.stringify(report));
-  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:jsonPath,base64:manifestContent}];
+  const gameplayLogContent=encodeGameplayLog(JSON.stringify(gameplayLogPayload));
+  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:gameplayLogPath,base64:gameplayLogContent},{path:jsonPath,base64:manifestContent}];
   await paintMapOverviewStatus(btn,'ОТПРАВКА 0/'+batchFiles.length+'…','Этап 5/5: загружаю '+batchFiles.length+' файлов в один commit. Декодер получит один запуск после публикации.');
   const batchResult=await uploadMapReportBatch(batchFiles,token,'Add complete 30-view ground-level visual audit '+id,(done,total,path)=>{
    if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
@@ -1759,11 +1769,11 @@ async function submitMapOverviewReport(){
   });
   uploaded.push(...batchFiles.map(file=>file.path));
   const jsonResult={commit:{sha:batchResult.commit}};
-  if(gameLogRecording)gameLogEvent('map-ground-level-report',{id,jsonPath,atlasPath,mapAreaSnapshots:30,uploadedSnapshots:report.pipeline.uploadedSnapshots,topDownExcluded:true,meshCount:visualAudit.scene.meshCount,materialCount:visualAudit.scene.materialCount,complete:true});
+  gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,maxRenderMs:0};await clearPersistedGameLog();updateLogStatus();
   const commit=jsonResult.commit?.sha||'ok';
   if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных уличных кадров, контактный лист и манифест загружены. Вид сверху исключён.';}
-  setMapOverviewStatus('ГОТОВО: 30/30 отдельных уличных снимков загружены. Вид сверху не снимался. Commit '+String(commit).slice(0,10)+'.','success');
-  alert('Визуальный отчёт отправлен в GitHub.\n30/30 отдельных снимков с уровня улицы\nВид сверху: исключён\nКонтактный лист и JSON-манифест загружены.\n'+jsonPath+'\n'+atlasPath+'\nCommit: '+commit);
+  setMapOverviewStatus('ГОТОВО: 30/30 снимков + игровой лог одной сессии загружены. Commit '+String(commit).slice(0,10)+'.','success');
+  alert('Единый отчёт отправлен в GitHub.\n30/30 снимков с уровня улицы\nИгровые логи и производительность той же сессии\nКонтактный лист и JSON-манифест\n'+jsonPath+'\n'+atlasPath+'\n'+gameplayLogPath+'\nCommit: '+commit);
   await restoreFullscreenLandscapeAfterReport();
  }catch(error){
   console.error('Ground-level map report failed',error);
