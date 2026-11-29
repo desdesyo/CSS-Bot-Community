@@ -1354,9 +1354,8 @@ function measureMapReportViewClearance(position,direction){
   const min=box.minimumWorld,max=box.maximumWorld;
   const broadDistance=measureRayAabbDistance(origin,{x:direction.x,y:0,z:direction.z},{minX:min.x,maxX:max.x,minY:min.y,maxY:max.y,minZ:min.z,maxZ:max.z},nearest);
   if(broadDistance===null||broadDistance>=nearest)continue;
-  let distance=broadDistance;
-  try{mesh.computeWorldMatrix(true);const hit=mesh.intersects(ray,false);if(hit?.hit&&Number.isFinite(hit.distance)&&hit.distance>.25)distance=hit.distance;}catch{}
-  nearest=Math.min(nearest,distance);
+  // AABB is only a broad-phase filter; count an occluder only when its actual triangles are hit.
+  try{mesh.computeWorldMatrix(true);const hit=mesh.intersects(ray,false);if(hit?.hit&&Number.isFinite(hit.distance)&&hit.distance>.25)nearest=Math.min(nearest,hit.distance);}catch{}
  }
  return nearest;
 }
