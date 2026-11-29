@@ -491,6 +491,16 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     bolt.position.x=-.02+fireT*.016;
 
     const magOut=smooth(clamp01(progress/.34)),magIn=smooth(clamp01((progress-.56)/.34));
+    if(reloadWeapon==='rifle'){
+      magPivot.position.y=-.12-magOut*.19+magIn*.19;
+      magPivot.position.z=.005+magOut*.045-magIn*.045;
+      magPivot.rotation.x=magOut*.62-magIn*.62;
+    }else if(reloadWeapon==='pistol'){
+      pistolMag.position.y=-.14-magOut*.16+magIn*.16;
+      pistolMag.position.z=.085+magOut*.035-magIn*.035;
+      pistolMag.rotation.x=magOut*.42-magIn*.42;
+      pistolSlide.position.z=progress>.82?-.035*(1-smooth((progress-.82)/.18)):pistolSlide.position.z;
+    }
     if(reloadWeapon==='rifle'&&reloadActive){
       const reachBlend=smooth(clamp01((progress-.10)/.24));
       const returnBlend=smooth(clamp01((progress-.72)/.24));
@@ -504,16 +514,6 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       );
     }else{
       gripAnchors.left.position.copyFrom(leftGripHome);
-    }
-    if(reloadWeapon==='rifle'){
-      magPivot.position.y=-.12-magOut*.19+magIn*.19;
-      magPivot.position.z=.005+magOut*.045-magIn*.045;
-      magPivot.rotation.x=magOut*.62-magIn*.62;
-    }else if(reloadWeapon==='pistol'){
-      pistolMag.position.y=-.14-magOut*.16+magIn*.16;
-      pistolMag.position.z=.085+magOut*.035-magIn*.035;
-      pistolMag.rotation.x=magOut*.42-magIn*.42;
-      pistolSlide.position.z=progress>.82?-.035*(1-smooth((progress-.82)/.18)):pistolSlide.position.z;
     }
 
     // Keep the legacy articulated arms as a real fallback only. Once the
