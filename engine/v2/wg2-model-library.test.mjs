@@ -6,9 +6,9 @@ import { getWG2ModelRenderDistance, shouldRenderWG2Model } from './wg2-model-lib
 test('a stalled local model import times out so it cannot block the loading screen forever', async () => {
   const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
   assert.match(source,/Promise\.race\(/);
-  assert.match(source,/setTimeout\(\(\)=>\{/);
+  assert.match(source,/setTimeout\s*\(\s*\(\s*\)\s*=>\s*\{/);
   assert.match(source,/WG2 model import timed out after 10000 ms/);
-  assert.match(source,/if\(!importTimedOut\)return/);
+  assert.match(source,/if\s*\(!importTimedOut\)\s*return/);
   assert.match(source,/lateResult\.meshes/);
 });
 test('WG2 model library imports CC0 glTF models locally and records runtime availability', async () => {
