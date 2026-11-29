@@ -80,7 +80,7 @@ test('wet granite is less mirror-like while standing-water puddles stay reflecti
 
 test('all 30 view-cone audits modify local geometry before spatial batching',()=>{
   const applyAt=mapSource.indexOf('const viewRemediationAudit=applyWG2ViewRemediation');
-  const batchAt=mapSource.indexOf('const staticBatchCellSize=18');
+  const batchAt=mapSource.indexOf('const staticBatchCellSize=36');
   assert.ok(applyAt>=0&&batchAt>applyAt);
   assert.match(mapSource,/viewRemediation:viewRemediationAudit/);
 });
