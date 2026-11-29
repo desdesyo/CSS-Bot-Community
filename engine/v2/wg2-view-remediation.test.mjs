@@ -19,17 +19,21 @@ test('each approved view ray adds a local wall-relief kit before batching',()=>{
   }
   class Ray { constructor(origin,direction,length){this.origin=origin;this.direction=direction;this.length=length;} }
   const B={Vector3,Ray};
-  const scene={pickWithRay(){
+  const wall={name:'Detroit brick duplex masonry pier',isPickable:false,isDisposed:()=>false,isEnabled:()=>true,getTotalVertices:()=>24};
+  const scene={meshes:[wall],pickWithRay(ray,predicate){
+    assert.equal(wall.isPickable,true);
+    assert.equal(predicate(wall),true);
     const i=rayCount++;
     return {
       hit:true,
-      pickedMesh:{name:'Detroit brick duplex masonry pier',isDisposed:()=>false,isEnabled:()=>true,getTotalVertices:()=>24},
+      pickedMesh:wall,
       pickedPoint:{x:i*3,y:1.72,z:i*2},
       getNormal:()=>new Vector3(1,0,0)
     };
   }};
   const addBox=()=>{boxCount++;};
   const audit=applyWG2ViewRemediation(B,scene,addBox,{trim:{},iron:{}});
+  assert.equal(wall.isPickable,false,'source meshes must return to non-pickable after the audit');
   assert.equal(rayCount,30);
   assert.equal(audit.expectedViews,30);
   assert.equal(audit.processedViews,30);
