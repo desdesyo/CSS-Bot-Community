@@ -107,6 +107,50 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
  #actions button{padding:3px 5px!important;font-size:7px!important;min-height:21px!important;line-height:1!important}
 }
 </style>
+<style id="solo-menu-layout-fix">
+/* SOLO menu/loading layout pass: expose the cover art and keep every menu control in view. */
+@media (pointer:coarse) and (orientation:landscape) {
+  #overlay { align-items:flex-end!important; justify-content:flex-start!important; overflow:hidden!important;
+    padding:6px 16px max(8px,env(safe-area-inset-bottom))!important; }
+  #overlay::before { background-position:center 40%!important;
+    background-image:linear-gradient(90deg,rgba(3,8,11,.58) 0%,rgba(3,8,11,.20) 58%,rgba(3,8,11,.04) 100%),
+      linear-gradient(0deg,rgba(3,8,11,.48),transparent 58%),url("./assets/solo-menu-cover.jpeg")!important; }
+  #overlay.is-loading { align-items:flex-end!important; justify-content:flex-start!important; }
+  #overlay.is-loading #card { width:min(390px,48vw)!important; max-height:42dvh!important;
+    margin:0 0 0 2px!important; padding:12px 16px 16px!important; }
+  #overlay.is-loading #card h1 { margin-bottom:4px!important; font-size:clamp(18px,3vw,25px)!important; }
+  #overlay.is-loading #loadState { min-height:24px!important; margin:4px 0!important; font-size:11px!important; }
+  #overlay.is-loading #loadState::after { left:16px!important; right:16px!important; bottom:8px!important; }
+  #overlay:not(.is-loading) #card { width:min(520px,58vw)!important; max-height:calc(100dvh - 16px)!important;
+    overflow:hidden!important; padding:12px 16px!important; }
+  #overlay:not(.is-loading) #card h1 { font-size:clamp(19px,3vw,27px)!important; margin:0 0 4px!important; }
+  #menuLead { font-size:10px!important; line-height:1.25!important; margin:4px 0!important; }
+  #menuNav { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:5px!important; margin:7px 0!important; }
+  #menuNav button { min-width:0!important; padding:7px 4px!important; font-size:9px!important; }
+  .menuPane { padding:8px!important; }
+  .menuRow { gap:8px!important; margin:6px 0!important; font-size:10px!important; }
+  .menuRow input[type=range] { width:32%!important; }
+  .menuHint { font-size:9px!important; margin:4px 0!important; }
+  #teamSelect { gap:6px!important; margin:6px 0!important; }
+  #teamSelect button { min-width:64px!important; padding:7px 12px!important; }
+  #menuButtons,#logActions { display:flex!important; gap:6px!important; flex-wrap:nowrap!important; margin-top:7px!important; }
+  #menuButtons button,#logActions button { flex:1 1 0!important; min-width:0!important; padding:8px 7px!important; font-size:9px!important; white-space:nowrap!important; }
+}
+@media (pointer:coarse) and (orientation:portrait) {
+  #overlay { overflow:hidden!important; }
+  #overlay:not(.is-loading) #card { max-height:calc(100dvh - 16px)!important; overflow:hidden!important; padding:12px!important; }
+  #menuNav { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:5px!important; margin:7px 0!important; }
+  #menuNav button { min-width:0!important; padding:8px 3px!important; font-size:9px!important; }
+  .menuPane { padding:8px!important; }
+  .menuRow { margin:6px 0!important; gap:7px!important; font-size:11px!important; }
+  #menuButtons,#logActions { gap:6px!important; flex-wrap:nowrap!important; }
+  #menuButtons button,#logActions button { min-width:0!important; padding:9px 6px!important; font-size:9px!important; }
+}
+/* The menu itself must never become a second scrollable page. */
+#overlay,#card { overscroll-behavior:none!important; }
+#overlay { overflow:hidden!important; }
+#card { overflow:hidden!important; }
+</style>
 </head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
