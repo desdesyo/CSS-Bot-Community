@@ -912,14 +912,14 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   // the animated normal/albedo water response only; a second scene render is too costly.
   for(let puddleIndex=0;puddleIndex<puddleSites.length;puddleIndex++){
     const [x,z,w,d]=puddleSites[puddleIndex];
-    const p=B.MeshBuilder.CreateDisc('WG2 irregular reflective puddle',{radius:1,tessellation:56},scene);
+    const p=B.MeshBuilder.CreateDisc('WG2 natural broken-shoreline reflective puddle',{radius:1,tessellation:96},scene);
     const positions=p.getVerticesData(B.VertexBuffer.PositionKind);
     if(positions)for(let i=0;i<positions.length;i+=3){
       const px=positions[i],py=positions[i+1],radius=Math.hypot(px,py);
-      if(radius>.001){const a=Math.atan2(py,px),edge=1+.105*Math.sin(a*3+puddleIndex*.7)+.055*Math.sin(a*7-puddleIndex*.4)+.025*Math.cos(a*11);positions[i]*=edge;positions[i+1]*=edge;}
+      if(radius>.001){const a=Math.atan2(py,px),phase=puddleIndex*1.731,edge=1+.19*Math.sin(a*2+phase)+.105*Math.sin(a*5-phase*.7)+.065*Math.cos(a*9+phase*1.3)+.035*Math.sin(a*13-phase*1.9);positions[i]*=edge;positions[i+1]*=edge;}
     }
     if(positions)p.updateVerticesData(B.VertexBuffer.PositionKind,positions);
-    p.scaling.set(w,d,1);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=puddleMat;p.isPickable=false;
+    p.scaling.set(w*(.88+(puddleIndex%3)*.08),d*(.9+((puddleIndex+1)%4)*.055),1);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=puddleMat;p.isPickable=false;
     reflectionSurfaces.push(p);
   }
   let mirror=null;
