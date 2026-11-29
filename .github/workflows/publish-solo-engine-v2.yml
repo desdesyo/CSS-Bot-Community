@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/**"
+      - "docs/WG2_REQUIREMENTS.json"
+      - "tools/validate-wg2-requirements.mjs"
   workflow_dispatch:
 
 permissions:
@@ -54,6 +56,9 @@ jobs:
 
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
+
+      - name: Validate persistent WG2 requirements ledger
+        run: node tools/validate-wg2-requirements.mjs
 
       - name: Prepare clean static game site
         shell: bash
