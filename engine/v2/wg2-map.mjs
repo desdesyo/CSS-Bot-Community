@@ -578,8 +578,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     addBox(label+' shop door lower inset',x-2.05,1.05,faceZ+side*.19,.68,.78,.035,wood,false);
     cylinder(label+' shop brass pull',x-1.78,1.38,faceZ+side*.31,.055,.055,bronze,10);
     addBox(label+' carved stone storefront lintel',x,3.16,faceZ+side*.24,7.0,.24,.48,trim,false);
-    addBox(label+' shop sign fascia',x,3.62,faceZ+side*.22,6.2,.46,.16,iron,false);
-    addBox(label+' shop sign warm lettering panel',x,3.62,faceZ+side*.32,4.9,.22,.025,bronze,false);
+    addBox(label+' shop sign fascia',x,3.38,faceZ+side*.22,6.2,.46,.16,iron,false);
+    addBox(label+' shop sign warm lettering panel',x,3.38,faceZ+side*.32,4.9,.22,.025,bronze,false);
     // Upper-floor openings have separate reveals, sills and glazing instead of a blank wall.
     for(const wx of [-1.72,1.72]){
       addBox(label+' upper window recessed shadow',x+wx,4.55,faceZ+side*.10,1.58,1.62,.10,iron,false);
