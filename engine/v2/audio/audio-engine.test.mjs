@@ -69,6 +69,21 @@ test('concurrent preload requests share one fetch and one decode', async () => {
   assert.equal(engine.getDiagnostics().loadedAssets, 1);
 });
 
+test('decoded audio cache stays within its byte budget by evicting unused least-recently-used buffers', async () => {
+  const { engine } = makeEngine({ maxCacheBytes: 500000 });
+  engine.registerMany([
+    { id: 'first', url: '/first.ogg', category: 'weapon' },
+    { id: 'second', url: '/second.ogg', category: 'weapon' }
+  ]);
+  await engine.unlock();
+  await engine.preload('first');
+  await engine.preload('second');
+  assert.equal(engine.getDiagnostics().loadedAssets, 1);
+  assert.equal(engine.getDiagnostics().cachedBytes, 48000 * 2 * 4);
+  assert.equal(engine.play('first'), false);
+  assert.equal(engine.play('second'), false);
+});
+
 test('playback is event-driven, spatially culled and uses the preloaded buffer', async () => {
   const { engine, context } = makeEngine();
   engine.register({ id: 'shot', url: '/shot.ogg', category: 'weapon', maxDistance: 20 });
