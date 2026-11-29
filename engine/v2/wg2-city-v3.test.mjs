@@ -15,7 +15,7 @@ test('city v3 is an isolated new map with open skyline and no minimap markers',a
 });
 test('city v3 has separate urban blocks, frontage systems and street hierarchy',async()=>{
  const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
- for(const feature of ['main avenue','west connector','east connector','north cross street','south cross street','recessed window bay','shopfront glass','roof parapet','linear storm drain','localized rain puddle','parked vehicle','bench seat timber slat'])assert.ok(source.includes(feature),feature);
+ for(const feature of ['main avenue','west connector','east connector','north cross street','south cross street','recessed window bay','return facade window surround','skyline illuminated window','shopfront glass','roof parapet','linear storm drain','localized rain puddle','parked vehicle','bench seat timber slat'])assert.ok(source.includes(feature),feature);
 });
 test('the working renderer remains the default and city v3 is opt-in',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
