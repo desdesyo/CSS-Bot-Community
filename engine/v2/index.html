@@ -90,7 +90,7 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 #card{position:relative}
 #menuUtility{position:absolute;top:9px;right:9px;z-index:1000;display:flex;justify-content:flex-end;margin:0;pointer-events:auto}
 #startFullscreen{display:inline-flex;align-items:center;justify-content:center;width:46px;height:42px;min-height:42px;padding:8px;background:linear-gradient(180deg,#30271a,#171b1b);border:1px solid #cda45f;border-radius:7px;color:#f0d39a;box-shadow:0 0 0 1px #6f512d inset,0 3px 14px #000a;cursor:pointer;touch-action:manipulation}
-#startFullscreen svg{display:block;width:22px;height:22px}
+#startFullscreen{font-family:system-ui,sans-serif;font-size:28px;line-height:1;font-weight:400}
 #startFullscreen:active{background:linear-gradient(180deg,#6f542f,#30271a);border-color:#f1d49b}
 #overlay.is-loading #menuUtility{display:flex!important;visibility:visible!important;opacity:1!important}
 @media(pointer:coarse){#startFullscreen{width:48px;height:44px;min-height:44px}}
@@ -231,7 +231,7 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
 <h1>SOLO: WG 2.0</h1>
-<div id="menuUtility"><button id="startFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg></button></div>
+<div id="menuUtility"><button id="startFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим">⛶</button></div>
 <script>
 (()=>{const button=document.getElementById('startFullscreen');if(!button)return;
 const paint=()=>{const active=!!document.fullscreenElement;button.setAttribute('aria-label',active?'Выйти из полного экрана':'Включить полноэкранный режим');button.title=active?'Выйти из полного экрана':'Включить полноэкранный режим';button.dataset.active=String(active);};
@@ -338,7 +338,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-loading-fullscreen-card-corner-20261129-r7');
+ await import('./engine.js?v=wg2-loading-fullscreen-game-icon-20261129-r8');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
