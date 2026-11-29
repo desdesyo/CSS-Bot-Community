@@ -97,7 +97,8 @@
       "status": "partial",
       "releaseBlocking": true,
       "evidence": [
-        "12 screenshots from upload commit 183b35b972 show blocky skyline and visible blank/primitive building silhouettes; source currently has an illustrated panorama plus procedural backdrop geometry, not verified realistic city assets."
+        "12 screenshots from upload commit 183b35b972 show blocky skyline and visible blank/primitive building silhouettes; source currently has an illustrated panorama plus procedural backdrop geometry, not verified realistic city assets.",
+        "The user's 19-photo report uploaded in commit 1a531991 (2026-11-29 13:11–13:17) confirms the background buildings remain walkable and a void remains around the district; the Detroit backdrop still reads as a blockout."
       ]
     },
     {
@@ -107,7 +108,8 @@
       "status": "partial",
       "releaseBlocking": true,
       "evidence": [
-        "The 09:30 report explicitly calls the boundary illogical. Still captures do not prove movement/collision behavior; runtime perimeter test remains outstanding."
+        "The 09:30 report explicitly calls the boundary illogical. Still captures do not prove movement/collision behavior; runtime perimeter test remains outstanding.",
+        "The 13:11–13:17 report confirms the perimeter void remains and surrounding/background buildings can be entered instead of forming a safe continuous boundary."
       ]
     },
     {
@@ -117,7 +119,8 @@
       "status": "not_implemented",
       "releaseBlocking": true,
       "evidence": [
-        "Screenshot 09:30:30 shows sphere-cluster foliage and a simplified pole/wire silhouette. Current source still creates foliage from repeated sphere clusters."
+        "Screenshot 09:30:30 shows sphere-cluster foliage and a simplified pole/wire silhouette. Current source still creates foliage from repeated sphere clusters.",
+        "The latest 19 screenshots show trees have improved but remain sparse; the user requests more varied flora. Utility-pole proportions and overhead-wire placement still need correction."
       ]
     },
     {
@@ -127,7 +130,8 @@
       "status": "partial",
       "releaseBlocking": true,
       "evidence": [
-        "Screenshots 09:31:05 and 09:31:28 show simple bench slats and flat/overlit facade treatment; screenshot 09:30:30 shows primitive trees and generic backdrop. Existing models are still largely procedural."
+        "Screenshots 09:31:05 and 09:31:28 show simple bench slats and flat/overlit facade treatment; screenshot 09:30:30 shows primitive trees and generic backdrop. Existing models are still largely procedural.",
+        "The latest 19-photo report explicitly flags mirrored buildings intersecting, cars and grates/poles needing placement correction, a malformed small sidewalk bench, trash bins obstructing the sidewalk, and an unexplained cylinder beside a bin that may belong on a roof."
       ]
     },
     {
@@ -137,7 +141,8 @@
       "status": "partial",
       "releaseBlocking": true,
       "evidence": [
-        "Screenshot 09:32:01 shows a nearly black oval puddle with a narrow highlight; screenshot 09:31:50 shows road glare stronger than standing water. Source was updated in commit c1119931 to brighten water albedo, strengthen normal detail and increase animation speed; fresh deployed visual proof is still missing."
+        "Screenshot 09:32:01 shows a nearly black oval puddle with a narrow highlight; screenshot 09:31:50 shows road glare stronger than standing water. Source was updated in commit c1119931 to brighten water albedo, strengthen normal detail and increase animation speed; fresh deployed visual proof is still missing.",
+        "The latest 19-photo report shows broad white/untextured ground coverage and over-bright orange road glare that obscures puddle detail."
       ]
     },
     {
@@ -167,11 +172,12 @@
       "status": "partial",
       "releaseBlocking": true,
       "evidence": [
-        "12 screenshot HUD samples show 24–55 FPS and P95 28–65 ms; this is not a controlled benchmark but demonstrates unstable frame pacing and a 24 FPS low sample."
+        "12 screenshot HUD samples show 24–55 FPS and P95 28–65 ms; this is not a controlled benchmark but demonstrates unstable frame pacing and a 24 FPS low sample.",
+        "The latest 13:15:01–13:17:04 screenshots report 7–9 FPS on mobile, with visible P95 frame times around 139–198 ms; optimize rendering and update loops without reducing visual quality."
       ]
     },
     {
-      "id": "WG2-016",
+      "id": "WG2-017",
       "title": "Deterministic main-menu mode selection and ground-level visual report",
       "requirement": "Present game and map-inspection modes as two clearly separated selectable choices in the main menu. The visual report must capture and upload 30 independent human-height street-level JPEG images plus a contact sheet and completion manifest; the top-down overview is explicitly excluded. Every image must be individually uploaded and decoded by the GitHub JPEG recovery workflow; a report is complete only when all 30 images, the contact sheet, and manifest are uploaded.",
       "status": "implemented",
@@ -180,6 +186,19 @@
         "engine/v2/index.html provides a two-choice mode selector with an explicit selected state and a single-column mobile layout.",
         "engine/v2/engine.js captures 30 separate ground-level render-target views, retries each capture, uploads every JPEG individually, and writes the manifest only after all 30 uploads succeed.",
         "Top-down capture is not called by the visual-report submission path; runtime capture and upload acceptance still require a fresh in-game run."
+      ]
+    },
+    {
+      "id": "WG2-018",
+      "title": "Process the 2026-11-29 13:11–13:17 visual report",
+      "requirement": "Preserve and resolve every concrete finding from the user's 19-image report: low mobile FPS without visual downgrades; overlapping mirrored buildings; misplaced cars, grates and poles; white/untextured ground; sparse flora; malformed bench; sidewalk-obstructing bins; unexplained cylinder placement; walkable backdrop buildings and the perimeter void; blockout-level Detroit detail.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "Commit 1a531991eb9b75270100f9cf6677241e403bbab9 contains all 19 original JPGs and the user's written findings.",
+        "GitHub decoder workflow 46233190349 recovered 67 JPG files, validated JPEG SOI/EOI boundaries, and uploaded artifact 15298333015 (46,297,104 bytes).",
+        "Visual review of the 19 newest images confirms 7–9 FPS, white/untextured ground, simplistic props, over-bright wet-road glare, sparse vegetation, and repeated close-up/camera-clipping views.",
+        "No claim of visual acceptance is made until the listed issues are corrected and a new in-game report is inspected."
       ]
     }
   ],
