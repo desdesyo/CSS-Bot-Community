@@ -16,8 +16,8 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
   const definitions = new Map((manifest.assets || []).map(asset => [asset.id, asset]));
   const loaded = new Map();
   const wanted = mobile
-    ? ['street_lamp_01', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'shrub_02']
-    : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'covered_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'shrub_02', 'rollershutter_window_03'];
+    ? ['street_lamp_01', 'modular_street_seating', 'family_sedan', 'estate_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin']
+     : ['street_lamp_01', 'street_lamp_02', 'modular_street_seating', 'family_sedan', 'estate_car', 'modular_urban_apartments_facade', 'modular_factory_facade', 'european_beech', 'aspen', 'transformer_utility_pole', 'apartment_block', 'factory_hall', 'waste_bin', 'rollershutter_window_03'];
   for (const id of wanted) {
     const definition = definitions.get(id);
     if (!definition?.file) continue;
