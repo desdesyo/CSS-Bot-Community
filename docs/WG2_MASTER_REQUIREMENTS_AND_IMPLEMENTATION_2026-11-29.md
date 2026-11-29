@@ -10,12 +10,12 @@ This document consolidates the user's recurring corrections and acceptance requi
 
 WG 2.0 must read as a playable fragment of a much larger, believable city — not a floating arena, a decorative diorama, or a street that visibly ends at the map boundary.
 
-The target mood is a quiet blue-hour district immediately after rain: deep blue/grey architecture, wet stone and asphalt, restrained warm street lamps, a clearly visible orange/copper sunset at the horizon, and atmospheric depth. Keep the orange sunset; do not flatten it into a generic night sky. Do not use Viking/Norse-style houses or unrelated decorative filler.
+The target is Detroit, Michigan — specifically a believable West Village / east-side neighborhood fragment opening toward the Detroit riverfront skyline. The background must read as Detroit, never Krasnoyarsk or a generic anonymous city. Use Detroit's recognizable urban vocabulary: early-20th-century brick duplexes and apartment blocks, clapboard porches, flat-roofed industrial/commercial buildings, detached garages, service alleys, utility poles and overhead wires, with a distant riverfront skyline referencing the Renaissance Center, Penobscot Building and Guardian Building. Preserve the quiet blue-hour mood immediately after rain: deep blue/grey architecture, wet stone and asphalt, restrained warm street lamps, a clearly visible orange/copper sunset at the horizon, and atmospheric depth. Keep the orange sunset; do not flatten it into a generic night sky. Do not use Viking/Norse-style houses or unrelated decorative filler.
 
 ## Consolidated requirements
 
 1. **Continuous city context**
-   - A layered skyline beyond the playable block, with varied roof heights and distant residential, commercial and industrial silhouettes.
+   - A layered Detroit skyline beyond the playable block, including riverfront high-rise silhouettes and a distinct mix of industrial, commercial and residential rooflines.
    - The city must continue behind and beyond the local street façades; no obvious empty edge or sky-only horizon.
    - Distant buildings should have real 3D depth and subtle occupied windows, with atmospheric separation.
 2. **Street and architecture**
@@ -52,7 +52,7 @@ The target mood is a quiet blue-hour district immediately after rain: deep blue/
 - Existing WG2 map source already contains a connected multi-street quarter, detailed façades/openings, wet road/cobblestone materials, puddle meshes and water normal texture, rain impacts, orange sunset panorama, street trees, parked vehicles and refined bench geometry.
 - Existing engine source hard-disables the bot system and provides a dedicated map-editor mode with placement, collision checks, undo, local persistence and JSON export.
 - Existing weapon-viewmodel module provides a first-person weapon/arms rig and firing/reload/switch animation paths; those still require a live animation capture to accept.
-- **New in this update:** added a 3D city continuation beyond the playable quarter: 28 distant residential/commercial tower blocks plus 12 industrial/warehouse masses, with varied heights, parapets, rooftop plant, exhaust stacks and subtle occupied windows. They are non-colliding background geometry and are merged with static material batches.
+- **New in this update:** added a Detroit riverfront identity layer: Renaissance Center-inspired cylindrical towers, Penobscot-inspired Art Deco setbacks and a Guardian-inspired copper crown, repeated on both opposing sightlines as non-colliding 3D background geometry. The panorama carries the same landmark silhouettes.
 - **New in this update:** exposed `cityBackdrop3D` and `cityBackdropBuildingCount` in the WG2 runtime audit metadata.
 - **New in this update:** added a regression test that checks the 3D residential/industrial backdrop geometry and runtime audit fields.
 - **New in this update:** enlarged the sky panorama dome to keep the new distant geometry correctly layered in front of the sky.
@@ -64,7 +64,7 @@ The target mood is a quiet blue-hour district immediately after rain: deep blue/
 - WG2 map validation: **passed** (run 46215856607).
 - SOLO Engine V2 source checks: **passed** (run 46215856655).
 - Pages build, engine unit tests, map-report pipeline tests and deployment: **passed** (run 46215856606).
-- 3D city backdrop: **implemented, regression-tested and deployed; visual acceptance on the user's device is still pending**.
+- Detroit riverfront backdrop and landmark geometry: **implemented in source; CI and fresh visual acceptance are pending**.
 - Existing bot-off and editor systems: **present in source; fresh runtime diagnostic still required**.
 - Puddle/road balance, props, doors, car, bench: **source refinements present; fresh screenshots still required**.
 - Weapon animations: **source paths present; video/gameplay log required**.
@@ -83,3 +83,13 @@ The target mood is a quiet blue-hour district immediately after rain: deep blue/
 8. Attach FPS/p95 frame-time and collision/route diagnostics; repeat on Redmi 12.
 
 A source commit or green CI run is not a substitute for these visual and on-device acceptance checks.
+
+
+## 2026-11-29 Detroit / spawn correction
+
+- The active setting is Detroit, Michigan. Remove accidental Krasnoyarsk references and local-city substitutions from the WG2 concept and visual source.
+- The four unexplained half-circle artifacts were traced to the free-standing rain-impact torus meshes on the asphalt/puddle line. Those meshes are removed; water movement is now carried by the puddle normal map.
+- Both six-slot team formations have moved off the carriageway onto covered sidewalk forecourts: CT around (-10.3, 37), T around (10.3, -37).
+- Each forecourt has raised wet-stone paving, a canopy, posts, brick planter screens, an entrance sign and warm practical lighting.
+- Runtime audit exposes `detroitSkyline`, `cityBackdropStyle`, `spawnCompounds`, `spawnSurface`, `roadArcArtifacts` and `puddleRippleMode`.
+- Do not mark the correction visually accepted until a fresh deployed capture confirms the skyline, forecourts and road surface.
