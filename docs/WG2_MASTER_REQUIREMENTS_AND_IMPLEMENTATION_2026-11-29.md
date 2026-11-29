@@ -160,3 +160,32 @@ A source commit or green CI run is not a substitute for these visual and on-devi
 - Кнопка «▦ ОТПРАВИТЬ 30 СНИМКОВ» остаётся как отдельный эквивалентный вход в тот же pipeline. Кнопки в меню «Логи» сохраняют ручной режим для отдельной записи/экспорта.
 - Защита от потери данных: если отдельная ручная запись ещё активна или содержит неотправленные данные, единый отчёт не перезаписывает её — он останавливается с явным сообщением. Сначала требуется отправить/очистить старую сессию.
 - Сборка: 2026-11-29-wg2-one-tap-logs30-r12; runtime на Redmi 12 требует отдельного подтверждения после публикации.
+
+
+## 2026-11-30 — Redmi 12 mobile render root-cause pass (r21)
+
+Evidence source: latest complete 30-view audit `logs/30/2026-11-29T17-05-54-253Z-map-ground-report-mx23bwwd.json`, build `2026-11-29-wg2-independent-audit-logger-r19`, Redmi 12 / Android 14 / Yandex Browser, landscape viewport 895×393 CSS px, DPR 2.75.
+
+Measured baseline:
+- 800 frame samples / 30.46 s; average 26.23 FPS; P50 17.0 ms; P95 47.7 ms; P99 147.8 ms; 1% low 6.77 FPS.
+- The report claimed a no-downscale resolution policy, but actual render scale was 0.72 and render target 644×282 instead of 895×393. This was a real source/telemetry contradiction and a visible sharpness regression.
+- 93 active meshes / 78 draw calls; CPU render wall 13.8 ms; scene render 7.1 ms; active-mesh evaluation 6.2 ms; update CPU 0.2 ms. GPU timer was unavailable, so CPU measurements are not presented as GPU time.
+- 73 texture objects / 47 GPU textures; estimated GPU texture allocation 106,493,212 bytes.
+- Mesh audit identified eight imported street lamps at 17,260 vertices / 90,150 indices each and eight imported transformer poles at 17,719 vertices / 42,924 indices each. Together these two decorative asset families account for approximately 279,832 vertices and 1,064,592 indices (354,864 triangles), before counting trees, cars, buildings or other props.
+
+Root-cause conclusion:
+- The 30 saved photo cameras are passive pose records; they do not continuously render.
+- A material part of the mobile render budget was spent on desktop-grade GLB street lamps and utility poles. Their high-poly geometry and associated PBR textures are disproportionate to their screen-space contribution.
+- Mobile adaptive render scaling also violated the user's explicit native 1× sharpness requirement: the r19 report measured 0.72 despite the manifest claiming no downscale.
+
+Implemented in r21 source:
+- Exclude `street_lamp_01` and `transformer_utility_pole` from the mobile GLB load list. They are not downloaded, decoded or uploaded on mobile.
+- Use the existing low-poly procedural lamp and transformer-pole assemblies on mobile. Desktop GLB assets remain unchanged. The procedural objects enter the existing material-and-spatial static batching path.
+- Lock mobile render scale to 1.0 and `renderPixelRatio=1`; mobile adaptive scaling can no longer silently reduce resolution. Desktop adaptive scaling remains unchanged.
+- Add explicit runtime audit fields for the mobile prop policy and report the actual render scale, pixel ratio and resolution policy.
+- Bump engine/module cache identities and add regression tests for mobile GLB exclusions, procedural fallback selection and fixed native CSS-pixel rendering.
+
+Acceptance remains pending:
+- CI and publication must pass.
+- The user must run the new published build on the Redmi 12. Compare the same route and camera turns at 1× CSS-pixel resolution; require active mesh/draw-call counts, P50/P95/P99, 1% low, CPU render/update timings and screenshots.
+- Do not claim 40 FPS or a successful performance gain until the same-device runtime report confirms it. If worst views remain below target, next profile the four imported hero trees and per-view active triangle/draw-call budgets before changing geometry or resolution again.
