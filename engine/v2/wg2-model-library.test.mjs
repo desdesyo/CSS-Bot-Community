@@ -83,7 +83,11 @@ test('WG2 residential and commercial rear/side elevations are no longer blank sl
  assert.match(map,/rear elevation recessed window/);assert.match(map,/side elevation recessed window/);assert.match(map,/commercial rear recessed window/);
  assert.match(map,/rearElevationWindowCount/);assert.match(map,/sideElevationWindowCount/);
 });
-test('WG2 mobile asphalt glare is reduced while puddle clearcoat remains distinct',async()=>{
+test('WG2 mobile asphalt, cobble and puddle materials do not compile clear-coat shader features',async()=>{
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.match(map,/asphalt\.clearCoat\.intensity=mobile\?\.12/);assert.match(map,/puddleMat\.clearCoat\.intensity=mobile\?\.96/);
+ assert.match(map,/if\(!mobile&&asphalt\.clearCoat\)/);
+ assert.match(map,/if\(!mobile&&cobble\.clearCoat\)/);
+ assert.match(map,/if\(!mobile&&puddleMat\.clearCoat\)/);
+ assert.doesNotMatch(map,/asphalt\.clearCoat\.intensity=mobile\?/);
+ assert.doesNotMatch(map,/puddleMat\.clearCoat\.intensity=mobile\?/);
 });
