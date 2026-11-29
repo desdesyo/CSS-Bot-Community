@@ -1048,7 +1048,7 @@ function start() {
 }
 
 const GAME_LOG_KEY='solo_engine_v2_gameplay_logs_v1';
-const GAME_LOG_BRANCH='feature/solo-engine-v2';
+const GAME_LOG_BRANCH='main';
 const GAME_LOG_LIMIT=1200;
 const GAME_LOG_EVENT_LIMIT=1200;
 const GAME_FIELD_ATLAS_KEY='solo_engine_v2_field_atlas_v1';
@@ -1261,33 +1261,6 @@ async function renderWithoutSkyAtmosphere(render){
  for(const item of previous)item.mesh.isVisible=false;
  try{return await render();}
  finally{for(const item of previous)if(!item.mesh.isDisposed?.())item.mesh.isVisible=item.visible;}
-}
-async function captureMapOverviewScreenshot(){
- let overviewCamera=null;
- const bounds=getMapOverviewBounds();
- const centerX=(bounds.minX+bounds.maxX)/2,centerZ=(bounds.minZ+bounds.maxZ)/2;
- const spanX=bounds.maxX-bounds.minX,spanZ=bounds.maxZ-bounds.minZ;
- const width=1280,height=960,aspect=width/height;
- const viewHeight=Math.max(spanZ,spanX/aspect,24),viewWidth=viewHeight*aspect;
- const altitude=Math.max(75,bounds.maxY+Math.max(spanX,spanZ)*.6);
- try{
-  overviewCamera=new BABYLON.FreeCamera('map-overview-capture-camera',new BABYLON.Vector3(centerX,altitude,centerZ),scene);
-  overviewCamera.upVector=new BABYLON.Vector3(0,0,1);overviewCamera.setTarget(new BABYLON.Vector3(centerX,0,centerZ));
-  overviewCamera.mode=BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
-  overviewCamera.orthoLeft=-viewWidth/2;overviewCamera.orthoRight=viewWidth/2;overviewCamera.orthoTop=viewHeight/2;overviewCamera.orthoBottom=-viewHeight/2;
-  overviewCamera.minZ=.1;overviewCamera.maxZ=altitude+Math.max(100,bounds.maxY+100);overviewCamera.layerMask=0x0fffffff;overviewCamera.fovMode=camera.fovMode;
-  overviewCamera.computeWorldMatrix(true);
-  const create=BABYLON.Tools?.CreateScreenshotUsingRenderTargetAsync;
-  if(typeof create!=='function')throw new Error('Babylon render-target screenshot API unavailable');
-  const capturePromise=renderWithoutSkyAtmosphere(()=>create(engine,overviewCamera,{width,height},'image/png'));
-  let timeoutId;const timeoutPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Общий снимок превысил лимит 15 секунд; продолжаю сбор 30 зон.')),15000);});
-  let url;try{url=await Promise.race([capturePromise,timeoutPromise]);}finally{clearTimeout(timeoutId);}
-  if(url&&url.startsWith('data:image/png;base64,')&&url.length>10000)return {base64:url.split(',')[1],bounds:{...bounds,centerX,centerZ,viewWidth,viewHeight},width,height,error:null};
-  throw new Error('Overview render returned an empty image');
- }catch(error){
-  console.warn('Map overview screenshot skipped; continuing with 30-zone atlas',error);
-  return {base64:null,bounds:{...bounds,centerX,centerZ,viewWidth,viewHeight},width,height,error:String(error?.message||error)};
- }finally{try{overviewCamera?.dispose()}catch{}}
 }
 function collectMapVisualAudit(){
  const materials=new Map(),meshSamples=[],meshKinds={};
