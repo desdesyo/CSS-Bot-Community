@@ -2,7 +2,9 @@ export function adaptiveScale(p95, current, isMobile = false) {
   // Redmi 12 acceptance target: sustained 40 FPS (25 ms/frame).
   // Scale down only under measured frame-time pressure, then recover gradually.
   const target = isMobile ? 1000 / 40 : 16.7;
-  const min = isMobile ? 0.48 : 0.82;
+  // Never trade image clarity for an unproven FPS gain on mobile.
+  // Redmi 12 previously dropped to 0.48 and produced a visibly blurred 429x188 canvas.
+  const min = isMobile ? 1.0 : 0.82;
   const max = isMobile ? 1.0 : 1.35;
   const scale = Math.max(min, Math.min(max, Number.isFinite(current) ? current : 1));
   if (!Number.isFinite(p95) || p95 <= 0) return scale;
