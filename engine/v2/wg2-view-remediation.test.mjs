@@ -19,7 +19,7 @@ test('each approved view ray adds a local wall-relief kit before batching',()=>{
   }
   class Ray { constructor(origin,direction,length){this.origin=origin;this.direction=direction;this.length=length;} }
   const B={Vector3,Ray};
-  const wall={name:'Detroit brick duplex masonry pier',isPickable:false,isDisposed:()=>false,isEnabled:()=>true,getTotalVertices:()=>24};
+  const wall={name:'Detroit brick duplex masonry pier',isPickable:false,isDisposed:()=>false,isEnabled:()=>true,getTotalVertices:()=>24,getBoundingInfo:()=>({boundingBox:{extendSizeWorld:{x:.14,y:1.41,z:1.6},minimumWorld:{y:0},maximumWorld:{y:2.82}}})};
   const scene={meshes:[wall],pickWithRay(ray,predicate){
     assert.equal(wall.isPickable,true);
     assert.equal(predicate(wall),true);
