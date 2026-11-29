@@ -51,7 +51,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-wg2-one-tap-logs30-r12'/);
+  assert.match(engine, /build:'2026-11-29-wg2-render-guard-parallel-load-r13'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -318,7 +318,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-wg2-one-tap-logs30-r12'/);
+  assert.match(engine, /build:'2026-11-29-wg2-render-guard-parallel-load-r13'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -526,6 +526,52 @@ test('mobile rendering uses physical device pixels and antialiasing instead of C
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
   assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:true/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
+});
+
+test('experimental octree query is forced to safe baseline until visible-scene validation passes', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /const REQUESTED_SCENE_INDEX_MODE=new URLSearchParams/);
+  assert.match(engine, /const WG2_SCENE_INDEX_MODE='baseline'/);
+  assert.doesNotMatch(engine, /createOrUpdateSelectionOctree/);
+  assert.match(engine, /disabled-after-zero-active-mesh-regression/);
+});
+
+test('viewport synchronization is installed before asynchronous map construction', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const install = engine.indexOf("installEngineViewportSync();applyRenderScale();syncEngineViewport('engine-created')");
+  const mapBuild = engine.indexOf('await buildWG2Map');
+  assert.ok(install > 0 && mapBuild > install);
+  assert.match(engine, /new ResizeObserver/);
+  assert.match(engine, /orientation-settled-420ms/);
+  assert.match(engine, /render-viewport-aspect-mismatch/);
+});
+
+test('optional HDR environment loading never blocks playable boot', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(engine, /await environmentReady/);
+  assert.match(engine, /environment-ready/);
+  assert.match(engine, /fallback-timeout/);
+});
+
+test('mobile GLB model imports use bounded parallel workers', async () => {
+  const models = await readFile(new URL('./wg2-model-library.mjs', import.meta.url), 'utf8');
+  assert.match(models, /const worker=async\(\)=>\{while\(true\)/);
+  assert.match(models, /Promise\.all\(Array\.from\(\{length:Math\.min\(3,wanted\.length\)\}/);
+  assert.match(models, /WG2 model import timed out after 10000 ms/);
+});
+
+test('mobile launch smoke test rejects blank world and render-target orientation mismatch', async () => {
+  const smoke = await readFile(new URL('./launch-smoke.mjs', import.meta.url), 'utf8');
+  assert.match(smoke, /worldActiveMeshes>0/);
+  assert.match(smoke, /sceneProfile\?\.mode !== 'baseline'/);
+  assert.match(smoke, /Math\.abs\(viewport\.cssAspect-viewport\.renderAspect\)>0\.08/);
+  assert.match(smoke, /width: 915, height: 412/);
+});
+
+test('map report refuses to upload captures when the live world has no active geometry', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /Отчёт отменён: карта не отрисовывает мировые объекты/);
+  assert.match(engine, /url\.length<12000/);
 });
 
 test('soldier GLB textures use trilinear filtering and anisotropic sampling with resolution diagnostics', async () => {
@@ -1120,7 +1166,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-29-wg2-one-tap-logs30-r12/);
+  assert.match(engine, /2026-11-29-wg2-render-guard-parallel-load-r13/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
