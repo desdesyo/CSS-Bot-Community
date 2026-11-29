@@ -286,15 +286,19 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
   const results = [];
   const placed = [];
   const trim = materials.trim;
+  const canTarget = mesh => mesh && !mesh.isDisposed?.() && mesh.isEnabled?.() &&
+    WALL_TARGET.test(mesh.name || '') && !NON_WALL.test(mesh.name || '') &&
+    mesh.getTotalVertices?.() > 0;
+  // The map's source meshes are deliberately non-pickable for gameplay. Temporarily
+  // enable only eligible wall surfaces during this build-time audit, then restore them.
+  const candidates = scene.meshes.filter(canTarget);
+  const previousPickable = candidates.map(mesh => mesh.isPickable);
+  for (const mesh of candidates) mesh.isPickable = true;
   for (const view of WG2_APPROVED_VIEWS) {
     const origin = new B.Vector3(view.x, 1.72, view.z);
     const direction = new B.Vector3(view.dx, 0, view.dz).normalize();
     const ray = new B.Ray(origin, direction, 34);
-    const hit = scene.pickWithRay(ray, mesh => {
-      if (!mesh || mesh.isDisposed?.() || !mesh.isEnabled?.()) return false;
-      if (!WALL_TARGET.test(mesh.name || '') || NON_WALL.test(mesh.name || '')) return false;
-      return mesh.getTotalVertices?.() > 0;
-    }, false);
+    const hit = scene.pickWithRay(ray, canTarget, false);
     if (!hit?.hit || !hit.pickedMesh || !hit.pickedPoint) {
       results.push({view:view.id,status:'no-wall-surface-hit'});
       continue;
@@ -331,6 +335,7 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
     addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,2.18,.14,.24,trim,false,true,yaw);
     results.push({view:view.id,status:'wall-relief-added',mesh:hit.pickedMesh.name,anchor:{x:point.x,y:point.y,z:point.z}});
   }
+  for (let i=0;i<candidates.length;i++) candidates[i].isPickable=previousPickable[i];
   return {
     expectedViews:WG2_APPROVED_VIEWS.length,
     processedViews:results.length,
