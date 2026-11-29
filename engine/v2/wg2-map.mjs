@@ -2,8 +2,10 @@
  * WG 2.0 — a clean-sheet rainy blue-hour city quarter.
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
+ * WG2.1 remediation r7: each of the 30 photo anchors is linked to its exact uploaded JPG; camera poses remain fixed.
  */
 import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r4';
+import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r8';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
@@ -45,7 +47,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   cyanGlass.emissiveColor = new C(.025,.26,.31);
   const roof = makeMat('WG2 layered slate roof','#263441',.82);
   const asphalt = makeMat('WG2 rain-polished asphalt','#27333d',.42,.025,{coat:.28,coatRoughness:.24});
-  const cobble = makeMat('WG2 wet granite setts','#59636b',.24,.08,{coat:.64,coatRoughness:.09});
+  const cobble = makeMat('WG2 wet granite setts','#59636b',.36,.08,{coat:.22,coatRoughness:.24});
   const concrete = makeMat('WG2 rain-dark concrete','#343f49',.8);
   const cityApron = makeMat('WG2 rain-dark city apron aggregate','#303b45',.94);
   const puddleMat = makeMat('WG2 standing rain water','#385366',.055,.035,{coat:1,coatRoughness:.025});
@@ -63,7 +65,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'manifest'});
   const importedModels = await loadWG2ModelLibrary(B,scene,mobile,shadowGen,onProgress);
   onProgress({phase:'geometry'});
-  let importedTreeCount=0, importedLampCount=0, importedBenchCount=0, importedFacadeCount=0, importedCarCount=0, importedDoorCount=0, importedPoleCount=0, importedWasteBinCount=0, importedCityBuildingCount=0;
+  let importedTreeCount=0, importedLampCount=0, importedBenchCount=0, proceduralBenchCount=0, importedFacadeCount=0, importedCarCount=0, importedDoorCount=0, importedPoleCount=0, importedWasteBinCount=0, importedCityBuildingCount=0;
 
   // Pixel-authored material maps: controlled deterministic grain, mortar and runoff.
   const makeTexture = (name, kind, size=mobile?512:1024) => {
@@ -111,7 +113,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   cityApron.albedoTexture.anisotropicFilteringLevel=mobile?2:4;
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
   if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.12:.30;asphalt.clearCoat.roughness=mobile?.38:.24;}
-  if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.34:.52;cobble.clearCoat.roughness=mobile?.22:.13;}
+  if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.12:.34;cobble.clearCoat.roughness=mobile?.32:.20;}
   if(puddleMat.clearCoat){puddleMat.clearCoat.isEnabled=true;puddleMat.clearCoat.intensity=mobile?.96:1;puddleMat.clearCoat.roughness=.025;}
 
   const addBox=(name,x,y,z,w,h,d,material,collide=false,cast=true,rotY=0)=>{
@@ -283,6 +285,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     const cols=Math.max(2,Math.floor(frontageSpan/2.7));
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       if(cityRand()<.29)continue;
+      // Distant skyline windows are sub-pixel on phones; retain one in three for city texture,
+      // while preserving every building silhouette and the nearer photographed architecture.
+      if(mobile&&((row+col)%3!==0))continue;
       const wx=(col-(cols-1)/2)*(frontageSpan/(cols+.35));
       const wy=1.9+row*(height-3.4)/Math.max(1,rows-1);
       const ww=Math.min(.72,frontageSpan/(cols+1)*.46),wh=.9+cityRand()*.22;
@@ -313,7 +318,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       addBox('WG2 distant city penthouse coping',x,height+2.29,z,upperWidth+.34,.18,upperDepth+.34,cityRoof,false,false);
     }
     // Selected blocks receive layered steel fire escapes characteristic of older Detroit streets.
-    if(i%3===0){
+    if((mobile?i%6===0:i%3===0)){
       const escapeY=height*.52;
       const escapeAlong=(i%2===0?-.22:.22)*frontageSpan;
       const escapeWidth=2.15;
@@ -404,9 +409,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
 
   const cityBackdropBuildingCount=cityBlocks.length;
   // Full CC0 city assets replace the distant cuboid skyline silhouettes at four hero positions.
-  for(const side of [-1,1]){
-    // Place imported skyline hero buildings beyond the procedural perimeter row.
-    // Their previous x/z positions overlapped the first ring of surrounding city blocks.
+  if(!mobile)for(const side of [-1,1]){
+    // High-detail imported skyline heroes are desktop-only; mobile keeps the same procedural
+    // silhouettes and panorama without four multi-part GLBs at the far clipping distance.
     if(importedModels.place('apartment_block',{name:'WG2 imported six-storey Detroit apartment block '+side,x:side*90,y:0,z:0,rotationY:side*Math.PI/2,targetHeight:16.5}))importedCityBuildingCount++;
     if(importedModels.place('factory_hall',{name:'WG2 imported industrial factory hall '+side,x:0,y:0,z:side*90,rotationY:0,targetHeight:9.5}))importedCityBuildingCount++;
   }
@@ -688,7 +693,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       addBox('Detroit alley concrete patch '+side,.0+side*31.2,.045,z,3.9,.025,2.8,concrete,false,false);
       addBox('Detroit alley drain channel '+side,side*28.85,.065,z,.16,.04,1.7,iron,false,false);
     }
-    for(const z of [-34,-17,17,34]){
+    for(const z of WG2_GARAGE_Z_POSITIONS){
       const gx=side*36.0;
       addBox('Detroit detached garage masonry shell '+side+' '+z,gx,1.55,z,5.4,3.1,5.2,brick,true);
       addBox('Detroit garage flat roof '+side+' '+z,gx,3.16,z,5.7,.22,roof,false);
@@ -889,9 +894,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
 
   // Slatted park benches with separate timber boards and cast-iron side frames.
   for(const [x,z] of [[-9.1,-19],[9.1,18]]){
-    const importedBench=importedModels.place('modular_street_seating',{name:'WG2 imported Poly Haven street bench '+z,x,y:0,z,rotationY:x<0?Math.PI/2:-Math.PI/2,targetSpan:1.95});
+    // The imported modular seating asset reads flattened at the user's mobile view scale.
+    // Use the authored slatted bench on mobile; keep the imported asset for desktop only.
+    const importedBench=!mobile?importedModels.place('modular_street_seating',{name:'WG2 imported Poly Haven street bench '+z,x,y:0,z,rotationY:x<0?Math.PI/2:-Math.PI/2,targetSpan:1.95}):null;
     if(importedBench){importedBenchCount++;continue;}
-    const roundedTimber=(name,y,zz,radius)=>{const q=B.MeshBuilder.CreateCapsule(name,{height:1.88,radius,tessellation:10,subdivisions:3},scene);q.position.set(x,y,zz);q.rotation.z=Math.PI/2;q.material=wood;q.isPickable=false;q.receiveShadows=true;if(!mobile)staticMeshes.push(q);return q;};
+    proceduralBenchCount++;
+    const roundedTimber=(name,y,zz,radius)=>{const q=B.MeshBuilder.CreateCapsule(name,{height:1.88,radius,tessellation:10,subdivisions:3},scene);q.position.set(x,y,zz);q.rotation.z=Math.PI/2;q.material=wood;q.isPickable=false;q.receiveShadows=!mobile;staticMeshes.push(q);return q;};
     for(let slat=0;slat<5;slat++)roundedTimber('WG2 rounded timber bench seat slat',.53,z-.23+slat*.115,.042);
     for(let slat=0;slat<3;slat++)roundedTimber('WG2 rounded timber bench back slat',.78+slat*.22,z+.27,.045);
     for(const dx of [-.69,.69]){
@@ -976,7 +984,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const treeSites=[[-47,-34,.9],[47,-33,1.05],[-47,34,1.0],[47,35,.88],[-35,-42,.78],[35,-42,.84],[-35,42,.82],[35,42,.76]];
   for(let treeIndex=0;treeIndex<treeSites.length;treeIndex++){
     const [x,z,s]=treeSites[treeIndex];
-    if(treeIndex<treeSites.length){
+    if(!mobile||treeIndex<4){
       const treeId=treeIndex%2===0?'european_beech':'aspen';
       const tree=importedModels.place(treeId,{name:'WG2 imported Tevy mature Detroit street tree '+treeId+' '+treeIndex,x,y:0,z,rotationY:(treeIndex%4)*Math.PI/2,targetHeight:6.4*s});
       if(tree){importedTreeCount++;continue;}
@@ -1053,6 +1061,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     waterNormal.vOffset=waterFlow*.37;
   });
 
+  // All 30 photo references are immutable; only the scene content at their ray-hit locations is enriched.
+  // Apply all 30 immutable user-approved photo rays to the exact visible wall surfaces.
+  // This enriches the photographed places before spatial batching; camera poses are never changed.
+  const viewRemediationAudit=applyWG2ViewRemediation(B,scene,addBox,{trim,iron});
+
   // Spatially chunk static geometry: global material batches spanned the whole district
   // and defeated frustum culling, forcing mobile GPUs to draw distant blocks every frame.
   const staticBatchCellSize=36,grouped=new Map();
@@ -1088,7 +1101,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,viewRemediation:viewRemediationAudit,mobileFarCityWindowDensity:'one-third',mobileImportedHeroBuildings:0,mobileImportedHeroTrees:4,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,proceduralBenches:proceduralBenchCount,mobileBenchMode:mobile?'procedural':'imported',importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.1',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }

@@ -7,9 +7,19 @@ on:
       - 'feature/**'
       - 'fix/**'
       - 'wg2/**'
+      - 'wg2-*'
       - feature/solo-engine-v2
       - feature/wet-asphalt-map-20261128
       - fix/solo-report-controls
+    paths:
+      - "engine/v2/**"
+      - "docs/WG2_1_30_VIEW_REMEDIATION_REGISTER_2026-11-29.md"
+      - "docs/WG2_1_CITY_CAMERA_PERFORMANCE_ROADMAP_2026-11-29.md"
+      - "tools/fetch-wg2-models.py"
+      - ".github/workflows/solo-engine-v2-checks.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "engine/v2/**"
       - "tools/fetch-wg2-models.py"
@@ -46,6 +56,7 @@ jobs:
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/wg2-model-library.mjs
+          node --check engine/v2/wg2-view-remediation.mjs
           node --check engine/v2/map-report-pipeline.mjs
           python3 -m py_compile tools/fetch-wg2-models.py
 
@@ -54,6 +65,9 @@ jobs:
 
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
+
+      - name: Run 30-view local remediation tests
+        run: node --test engine/v2/wg2-view-remediation.test.mjs
 
       - name: Run imported model library tests
         run: node --test engine/v2/wg2-model-library.test.mjs
