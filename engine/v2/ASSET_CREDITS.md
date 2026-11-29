@@ -35,7 +35,6 @@ The build pipeline fetches the 1K GLTF variants and their declared dependencies 
 - Covered Car — MP: https://polyhaven.com/a/covered_car
 - Modular Urban Apartments Facade — James Ray Cock: https://polyhaven.com/a/modular_urban_apartments_facade
 - Modular Factory Facade — James Ray Cock: https://polyhaven.com/a/modular_factory_facade
-- Jacaranda Tree — Rico Cilliers / Rob Tuytel: https://polyhaven.com/a/jacaranda_tree
 - Shrub 02 — Rico Cilliers: https://polyhaven.com/a/shrub_02
 - Rollershutter Window 03 — MP: https://polyhaven.com/a/rollershutter_window_03
 
