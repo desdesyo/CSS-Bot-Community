@@ -32,6 +32,10 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
   clothEdge.roughness = .94;
   clothEdge.metallic = .02;
 
+  glove.freeze();
+  cloth.freeze();
+  clothEdge.freeze();
+
   for (const mesh of skinnedMeshes) {
     mesh.material = glove;
     mesh.isPickable = false;
@@ -96,14 +100,19 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
   const baseRotations = new Map();
   for (const item of skeleton.bones) {
     const q = item.getRotationQuaternion?.(B.Space.LOCAL);
-    baseRotations.set(item.name, q?.clone?.() || B.Quaternion.Identity());
+    baseRotations.set(item.name, {
+      base: q?.clone?.() || B.Quaternion.Identity(),
+      delta: new B.Quaternion(),
+      result: new B.Quaternion()
+    });
   }
   const poseBone = (name, pitch = 0, yaw = 0, roll = 0) => {
     const target = bone(name);
-    const base = baseRotations.get(name);
-    if (!target || !base) return;
-    const delta = B.Quaternion.RotationYawPitchRoll(yaw, pitch, roll);
-    target.setRotationQuaternion(base.multiply(delta), B.Space.LOCAL);
+    const state = baseRotations.get(name);
+    if (!target || !state) return;
+    B.Quaternion.RotationYawPitchRollToRef(yaw, pitch, roll, state.delta);
+    state.base.multiplyToRef(state.delta, state.result);
+    target.setRotationQuaternion(state.result, B.Space.LOCAL);
   };
 
   function update(pose = {}) {
