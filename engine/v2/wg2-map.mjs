@@ -42,10 +42,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const cyanGlass = makeMat('WG2 restrained cyan shop glow','#4cbdc9',.26,.18);
   cyanGlass.emissiveColor = new C(.025,.26,.31);
   const roof = makeMat('WG2 layered slate roof','#263441',.82);
-  const asphalt = makeMat('WG2 rain-polished asphalt','#202a33',.2,.12,{coat:.72,coatRoughness:.075});
+  const asphalt = makeMat('WG2 rain-polished asphalt','#27333d',.42,.025,{coat:.28,coatRoughness:.24});
   const cobble = makeMat('WG2 wet granite setts','#59636b',.24,.08,{coat:.64,coatRoughness:.09});
   const concrete = makeMat('WG2 rain-dark concrete','#343f49',.8);
-  const puddleMat = makeMat('WG2 standing rain water','#172b3c',.045,.015,{coat:.9,coatRoughness:.035});
+  const puddleMat = makeMat('WG2 standing rain water','#385366',.055,.035,{coat:1,coatRoughness:.025});
   const lampGlow = makeMat('WG2 warm lantern diffuser','#ffd19a',.2);
   lampGlow.emissiveColor = new C(1,.58,.3);
   lampGlow.emissiveIntensity = 1.65;
@@ -100,9 +100,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   clapboard.albedoTexture=makeTexture('WG2 Detroit horizontal clapboard siding albedo','siding');
   asphalt.albedoTexture=makeTexture('WG2 asphalt aggregate pixels','road');
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
-  for(const m of [asphalt,cobble,puddleMat]) {
-    if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=mobile?.5:.78;m.clearCoat.roughness=mobile?.11:.065;}
-  }
+  if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.24:.34;asphalt.clearCoat.roughness=mobile?.28:.22;}
+  if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.42:.55;cobble.clearCoat.roughness=mobile?.18:.12;}
+  if(puddleMat.clearCoat){puddleMat.clearCoat.isEnabled=true;puddleMat.clearCoat.intensity=mobile?.96:1;puddleMat.clearCoat.roughness=.025;}
 
   const addBox=(name,x,y,z,w,h,d,material,collide=false,cast=true,rotY=0)=>{
     const q=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
@@ -134,8 +134,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   // The sky is a spherical 2:1 panorama, not a cube or a flat backdrop.
   const skyTex=new B.DynamicTexture('WG2 continuous orange sunset atmosphere',{width:1024,height:512},scene,false);
   const sky=skyTex.getContext(),skyGradient=sky.createLinearGradient(0,0,0,512);
-  skyGradient.addColorStop(0,'#101a31');skyGradient.addColorStop(.25,'#26364f');skyGradient.addColorStop(.46,'#4d4b63');
-  skyGradient.addColorStop(.62,'#875363');skyGradient.addColorStop(.78,'#c96c4b');skyGradient.addColorStop(.91,'#f08b4d');skyGradient.addColorStop(1,'#e9a875');
+  skyGradient.addColorStop(0,'#101a31');skyGradient.addColorStop(.22,'#26364f');skyGradient.addColorStop(.42,'#4d4b63');
+  skyGradient.addColorStop(.54,'#895465');skyGradient.addColorStop(.68,'#bd654f');skyGradient.addColorStop(.82,'#ed824d');skyGradient.addColorStop(.93,'#ffb36d');skyGradient.addColorStop(1,'#f0b47f');
   sky.fillStyle=skyGradient;sky.fillRect(0,0,1024,512);
   let cloudSeed=9137;const skyRandom=()=>((cloudSeed=(cloudSeed*1664525+1013904223)>>>0)/4294967296);
   for(let i=0;i<42;i++){
@@ -148,10 +148,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const horizonHaze=sky.createLinearGradient(0,205,0,420);
   horizonHaze.addColorStop(0,'rgba(255,154,104,0)');horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
   sky.fillStyle=horizonHaze;sky.fillRect(0,205,1024,215);
-  const sunCenterX=512,sunCenterY=246,sunGlowRadius=96,sunDiscRadius=9;
+  const sunCenterX=512,sunCenterY=250,sunGlowRadius=142,sunDiscRadius=11;
   const sunGlow=sky.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
-  sunGlow.addColorStop(0,'rgba(255,226,174,.58)');sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
-  sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');sunGlow.addColorStop(1,'rgba(235,112,76,0)');
+  sunGlow.addColorStop(0,'rgba(255,226,174,.42)');sunGlow.addColorStop(.22,'rgba(255,174,112,.28)');
+  sunGlow.addColorStop(.58,'rgba(255,126,74,.10)');sunGlow.addColorStop(1,'rgba(235,112,76,0)');
   sky.fillStyle=sunGlow;sky.fillRect(sunCenterX-sunGlowRadius,sunCenterY-sunGlowRadius,sunGlowRadius*2,sunGlowRadius*2);
   const sunDisc=sky.createRadialGradient(sunCenterX-2,sunCenterY-2,1,sunCenterX,sunCenterY,sunDiscRadius);
   sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
@@ -566,7 +566,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   // Real standing water: dark blue albedo, directional rain streaks and a subtle normal map.
   const waterTex=new B.DynamicTexture('WG2 real water ripple albedo',{width:512,height:512},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   const waterCtx=waterTex.getContext(),waterGrad=waterCtx.createLinearGradient(0,0,512,512);
-  waterGrad.addColorStop(0,'#172a38');waterGrad.addColorStop(.5,'#304653');waterGrad.addColorStop(1,'#142633');
+  waterGrad.addColorStop(0,'#30495a');waterGrad.addColorStop(.5,'#526b7a');waterGrad.addColorStop(1,'#263f50');
   waterCtx.fillStyle=waterGrad;waterCtx.fillRect(0,0,512,512);
   let waterSeed=71731;const waterRand=()=>((waterSeed=(waterSeed*1664525+1013904223)>>>0)/4294967296);
   for(let i=0;i<1100;i++){
@@ -583,7 +583,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     normalData.data[i]=Math.round(128+nx*127);normalData.data[i+1]=Math.round(128+ny*127);normalData.data[i+2]=252;normalData.data[i+3]=255;
   }
   normalCtx.putImageData(normalData,0,0);waterNormal.update(false);waterNormal.wrapU=waterNormal.wrapV=B.Texture.WRAP_ADDRESSMODE;waterNormal.gammaSpace=false;
-  puddleMat.albedoTexture=waterTex;puddleMat.bumpTexture=waterNormal;puddleMat.bumpTexture.level=mobile?.12:.2;
+  puddleMat.albedoTexture=waterTex;puddleMat.bumpTexture=waterNormal;puddleMat.bumpTexture.level=mobile?.2:.3;
   // Irregular puddles are shallow water meshes with a broken natural shoreline, not decals.
   const puddleSites=[[-4.8,-36,3.1,1.0],[4.2,-29,2.2,.78],[-3.5,-17,3.4,1.05],[4.4,-8,2.4,.82],[-4.5,5,3.0,1.0],[4.5,15,2.6,.86],[-3.8,28,3.4,1.05],[4.2,37,2.2,.78],[-17,-4,2.5,.85],[18,7,2.8,.9]];
 
