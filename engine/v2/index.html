@@ -71,6 +71,7 @@ button:focus-visible{outline:2px solid #8de1e2;outline-offset:2px}
 button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9;outline:1px solid rgba(131,215,217,.5);color:#f2ffff}
 #start{background:linear-gradient(180deg,#278b91,#17616d);border-color:#8de1e2;color:#f5ffff;box-shadow:0 5px 18px rgba(25,148,158,.24)}
 #start:hover{background:linear-gradient(180deg,#35a0a5,#1d7480)}
+#mapEditLaunch{display:block;width:100%;margin-top:8px;background:linear-gradient(180deg,#344b4e,#203538);border:1px solid #82aaa1;color:#d9f2e9;padding:10px 12px;border-radius:7px;font-weight:800;letter-spacing:.5px;touch-action:manipulation}
 #startFullscreen{background:linear-gradient(180deg,#263b43,#172a31);border-color:#698d95;color:#dcebed}
 #menuNav button{background:rgba(20,39,45,.94);border-color:rgba(139,184,190,.42)}
 #menuNav button.active{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9}
@@ -164,8 +165,8 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <section id="pane-play" class="menuPane active">
 <p id="loadState">Загрузка графического ядра…</p>
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
-<p class="menuHint">6 × 6 · 1 игрок + 5 союзников против 6 бойцов</p>
-<div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div>
+<p id="modeHint" class="menuHint">ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ</p>
+<div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div><button id="mapEditLaunch" type="button">РЕДАКТОР КАРТЫ · БЕЗ БОТОВ</button>
 </section>
 <section id="pane-settings" class="menuPane">
 <div class="menuRow"><label for="lookSensitivity">Чувствительность обзора</label><input id="lookSensitivity" type="range" min="0.5" max="2.5" step="0.05" value="1"><output id="lookSensitivityValue">1.00×</output></div>
@@ -216,7 +217,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-detroit-live-20261129');
+ await import('./engine.js?v=wg2-cachefix-map-editor-nobots-20261129');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
