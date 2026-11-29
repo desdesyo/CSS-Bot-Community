@@ -51,7 +51,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-wg2-30-view-remediation-r9'/);
+  assert.match(engine, /build:'2026-11-29-wg2-one-tap-logs30-r12'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -318,7 +318,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-wg2-30-view-remediation-r9'/);
+  assert.match(engine, /build:'2026-11-29-wg2-one-tap-logs30-r12'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -833,7 +833,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /atomic-git-commit/);
   assert.match(engine, /git\/blobs/);
   assert.match(engine, /report\.pipeline\.complete=true/);
-  assert.match(engine, /mapAreaSnapshots:30,uploadedSnapshots:report\.pipeline\.uploadedSnapshots,topDownExcluded:true/);
+  assert.match(engine, /mapAreaAtlas:.*individualImages:imageRecords/);
   const reportStart=engine.indexOf('async function submitMapOverviewReport()');
   const reportEnd=engine.indexOf('async function uploadIssueFile(',reportStart);
   const report=engine.slice(reportStart,reportEnd);
@@ -1120,7 +1120,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-29-wg2-30-view-remediation-r9/);
+  assert.match(engine, /2026-11-29-wg2-one-tap-logs30-r12/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1459,7 +1459,7 @@ test('WG2 mobile profile avoids planar reflection and batches static tubes', asy
   assert.match(map, /staticMeshes\.push\(q\);return q;/);
   assert.match(map, /mobile\?36:360/);
   assert.match(engine, /antialias:true/);
-  assert.match(engine, /const renderPixelRatio=mobile\?1:/);
+  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),2\):/);
   assert.match(engine, /shadowGen=mobile\?null:new B\.ShadowGenerator\(2048,sun\)/);
   assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
 });
