@@ -23,7 +23,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     m.metallic = metallic;
     m.environmentIntensity = mobile ? .72 : 1.0;
     m.directIntensity = 1.05;
-    if (m.clearCoat && options.coat) {
+    if (!mobile && m.clearCoat && options.coat) {
       m.clearCoat.isEnabled = true;
       m.clearCoat.intensity = options.coat;
       m.clearCoat.roughness = options.coatRoughness ?? .16;
