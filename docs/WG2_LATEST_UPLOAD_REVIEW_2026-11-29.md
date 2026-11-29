@@ -37,7 +37,7 @@ The screenshots show a first-person rifle, but a still image cannot verify recoi
 1. Hardened the binary JPEG decoder: strict Base64 validation, bounded retries for transient/rate-limit failures, path safety, collision-free folder preservation, byte counts and SHA-256 manifest.
 2. Added automatic decoding for new `logs/**/*.jpg` and `*.jpeg` uploads. The artifact is retained for 30 days.
 3. Removed the stale 6×6 menu claim. Runtime bot assets, entities and AI remain hard-disabled; the minimap only draws live bot markers from the runtime roster.
-4. Added a dedicated `РЕДАКТОР КАРТЫ · БЕЗ БОТОВ` entry. Edit mode freezes round rules, disables firing/reload controls and hides combat HUD controls.
+4. Added a dedicated `РЕДАКТОР КАРТЫ · БЕЗ БОТОВ` entry and real prop-placement tools for walls, door blocks, lamps, benches and puddles. Placement is one-shot click/tap on visible ground, snapped to quarter-unit coordinates, collision-tested against building geometry, saved locally, undoable and exportable as JSON. Edit mode freezes round rules, disables firing/reload controls and hides combat HUD controls.
 5. Bumped the engine and WG2 map module cache keys so the browser cannot keep using the previous module URL after these changes.
 6. Reduced broad asphalt clearcoat/specular response and brightened the water albedo/normal detail; strengthened the orange horizon band and softened/enlarged the sun's atmospheric halo.
 7. Added automated regression tests for bot shutdown, editor entry, water material and sunset settings.
@@ -47,8 +47,8 @@ The screenshots show a first-person rifle, but a still image cannot verify recoi
 - Decoder unit tests: **passed**.
 - Recovery workflow: **passed**; 33 JPGs recovered and archived.
 - WG2 source changes: **committed**.
-- Browser deployment: pending the Pages workflow result for the latest commit.
-- New visual appearance after cache refresh: **not yet verified**.
+- Browser deployment: **SUCCESS** — Pages build, engine tests, map-report tests and deployment completed for the editor/cache-fix build. The app is published at [SOLO: WG 2.0](https://desdesyo.github.io/CSS-Bot-Community/engine/v2/).
+- New visual appearance after cache refresh: **not yet verified on the user's device**.
 - Runtime zero-bot count, collision, map editing controls and weapon animations: **not proven by still images**; require a fresh browser diagnostic report and movement test.
 
 ## Next acceptance capture
