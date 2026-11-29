@@ -248,6 +248,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   cityWindowWarm.emissiveColor=new C(.28,.105,.035);
   const cityWindowCool=makeMat('WG2 distant occupied cool windows','#8299a8',.42,.02);
   cityWindowCool.emissiveColor=new C(.055,.095,.13);
+  const cityWindowFrame=makeMat('WG2 distant recessed stone window frames','#65717a',.72,.02);
+  let cityFireEscapeCount=0;
   const cityBlocks=[];
   let citySeed=290117;
   const cityRand=()=>((citySeed=(citySeed*1664525+1013904223)>>>0)/4294967296);
@@ -280,10 +282,45 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       const ww=Math.min(.72,width/(cols+1)*.46),wh=.9+cityRand()*.22;
       const lit=cityRand()>.52,winMat=lit?cityWindowWarm:cityWindowCool;
       if(side.axis==='x'){
-        addBox('WG2 distant city lit window',frontX,wy,z+wx,.055,wh,ww,winMat,false,false);
+        // Recessed reveal and projecting sill give distant windows visible architectural depth.
+        addBox('WG2 distant city recessed window reveal',frontX+side.sign*.055,wy,z+wx,.13,wh+.22,ww+.22,cityWindowFrame,false,false);
+        addBox('WG2 distant city projecting stone window sill',frontX-side.sign*.055,wy-wh/2-.10,z+wx,.24,.13,ww+.34,cityFar,false,false);
+        addBox('WG2 distant city lit window',frontX-side.sign*.012,wy,z+wx,.055,wh,ww,winMat,false,false);
       }else{
-        addBox('WG2 distant city lit window',x+wx,wy,frontZ,ww,wh,.055,winMat,false,false);
+        addBox('WG2 distant city recessed window reveal',x+wx,wy,frontZ+side.sign*.055,ww+.22,wh+.22,.13,cityWindowFrame,false,false);
+        addBox('WG2 distant city projecting stone window sill',x+wx,wy-wh/2-.10,frontZ-side.sign*.055,ww+.34,.13,.24,cityFar,false,false);
+        addBox('WG2 distant city lit window',x+wx,wy,frontZ-side.sign*.012,ww,wh,.055,winMat,false,false);
       }
+    }
+    // Selected blocks receive layered steel fire escapes characteristic of older Detroit streets.
+    if(i%3===0){
+      const escapeY=height*.52;
+      const escapeAlong=(i%2===0?-.22:.22)*(side.axis==='x'?width:depth);
+      const escapeWidth=2.15;
+      for(const level of [escapeY*.58,escapeY]){
+        if(side.axis==='x'){
+          const ex=frontX-side.sign*.72,ez=z+escapeAlong;
+          addBox('WG2 distant city fire escape landing',ex,level,ez,.96,.12,escapeWidth,cityRoof,false,false);
+          addBox('WG2 distant city fire escape outer guardrail',frontX-side.sign*1.18,level+.52,ez,.075,1.0,escapeWidth,iron,false,false);
+          for(const edge of [-1,1])addBox('WG2 distant city fire escape side rail',ex,level+.52,ez+edge*(escapeWidth/2),.96,1.0,.075,iron,false,false);
+        }else{
+          const ex=x+escapeAlong,ez=frontZ-side.sign*.72;
+          addBox('WG2 distant city fire escape landing',ex,level,ez,escapeWidth,.12,.96,cityRoof,false,false);
+          addBox('WG2 distant city fire escape outer guardrail',ex,level+.52,frontZ-side.sign*1.18,escapeWidth,1.0,.075,iron,false,false);
+          for(const edge of [-1,1])addBox('WG2 distant city fire escape side rail',ex+edge*(escapeWidth/2),level+.52,ez,.075,1.0,.96,iron,false,false);
+        }
+      }
+      const ladderTop=escapeY+.15;
+      for(const edge of [-1,1]){
+        if(side.axis==='x')addBox('WG2 distant city fire escape ladder rail',frontX-side.sign*.12,.25+ladderTop/2,z+escapeAlong+edge*.43,.065,ladderTop,.065,iron,false,false);
+        else addBox('WG2 distant city fire escape ladder rail',x+escapeAlong+edge*.43,.25+ladderTop/2,frontZ-side.sign*.12,.065,ladderTop,.065,iron,false,false);
+      }
+      for(let rung=1;rung<=Math.min(10,Math.floor(ladderTop/.42));rung++){
+        const y=.25+rung*.42;
+        if(side.axis==='x')addBox('WG2 distant city fire escape ladder rung',frontX-side.sign*.12,y,z+escapeAlong,.07,.045,.82,chrome,false,false);
+        else addBox('WG2 distant city fire escape ladder rung',x+escapeAlong,y,frontZ-side.sign*.12,.82,.045,.07,chrome,false,false);
+      }
+      cityFireEscapeCount++;
     }
     // A few water tanks, flues and antenna masts break the repetitive roofline.
     if(cityRand()>.48){
@@ -943,7 +980,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
