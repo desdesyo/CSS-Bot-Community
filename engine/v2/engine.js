@@ -9,7 +9,7 @@ import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } fro
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?1:1, frameSamples:[], sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -19,8 +19,15 @@ function mat(name, color, roughness=0.8, metallic=0) {
   if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
-const renderPixelRatio=Math.min(Math.max(1,window.devicePixelRatio||1),mobile?1.25:1.5);
-function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
+const renderPixelRatio=mobile?1:Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
+function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(mobile?1:state.scale*renderPixelRatio));}
+function setLoadProgress(percent,label){
+  const value=Math.max(0,Math.min(100,Math.round(percent)));
+  const fill=$('loadProgressFill'),track=$('loadProgress');
+  if(fill)fill.style.width=value+'%';
+  if(track)track.setAttribute('aria-valuenow',String(value));
+  if(label&&status)status.textContent=label;
+}
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
 const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
@@ -982,10 +989,15 @@ async function toggleFullscreen(){
   }
 }
 function refreshViewportAfterRotation(){
-  if(!engine)return;
-  engine.resize();
-  applyRenderScale();
-  gameLogEvent('screen-orientation-changed',{orientation:screen.orientation?.type||null,width:canvas.clientWidth,height:canvas.clientHeight});
+  if(!engine||!canvas)return;
+  const viewport=window.visualViewport;
+  const width=Math.max(1,Math.round(viewport?.width||window.innerWidth||document.documentElement.clientWidth));
+  const height=Math.max(1,Math.round(viewport?.height||window.innerHeight||document.documentElement.clientHeight));
+  canvas.style.position='fixed';canvas.style.left='0px';canvas.style.top='0px';
+  canvas.style.width=width+'px';canvas.style.height=height+'px';
+  engine.resize();applyRenderScale();
+  const renderWidth=engine.getRenderWidth(),renderHeight=engine.getRenderHeight();
+  gameLogEvent('screen-orientation-changed',{orientation:screen.orientation?.type||null,width,height,cssAspect:+(width/height).toFixed(4),renderWidth,renderHeight,renderAspect:+(renderWidth/renderHeight).toFixed(4),visualViewport:!!viewport});
 }
 function endRound(won,reason='ROUND COMPLETE'){
   if(state.roundEnding)return;
@@ -1477,8 +1489,10 @@ async function boot() {
   try {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
     const B=window.BABYLON;
-    engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:true,powerPreference:'high-performance',audioEngine:false},true);
-    applyRenderScale();
+    setLoadProgress(3,'Подготовка графического ядра…');
+    engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
+    state.scale=1;refreshViewportAfterRotation();applyRenderScale();
+    setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
     scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -1533,9 +1547,10 @@ async function boot() {
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
-    $('loadState').textContent='Построение нового района WG 2.0…';
+    setLoadProgress(16,'Построение города и улиц WG 2.0…');
     const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__=mapBuildStats;
-    await environmentReady;
+    setLoadProgress(72,'Загрузка освещения и окружения…');
+    await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but
     // skip this expensive post-process on touch devices.
@@ -1557,16 +1572,21 @@ async function boot() {
       humanBotAssets=null;state.bots.length=0;
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
-    buildPlayerWeapon();initInput();drawMinimap();
+    buildPlayerWeapon();initInput();drawMinimap();setLoadProgress(92,'Почти готово…');
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
-    window.addEventListener('orientationchange',()=>requestAnimationFrame(refreshViewportAfterRotation),{passive:true});
+    window.addEventListener('orientationchange',()=>requestAnimationFrame(()=>requestAnimationFrame(refreshViewportAfterRotation)),{passive:true});
+    window.visualViewport?.addEventListener?.('resize',refreshViewportAfterRotation,{passive:true});
+    window.visualViewport?.addEventListener?.('scroll',refreshViewportAfterRotation,{passive:true});
+    window.addEventListener('pageshow',refreshViewportAfterRotation,{passive:true});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(refreshViewportAfterRotation);});
     screen.orientation?.addEventListener?.('change',refreshViewportAfterRotation);
     document.addEventListener('fullscreenchange',()=>{
       const button=$('fullScreen');
       if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
       requestAnimationFrame(refreshViewportAfterRotation);
     });
-    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · TEXTURE QUALITY PRESERVED · PIXEL RATIO 1.25':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
+    setLoadProgress(100,'Загрузка завершена.');
+    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · NATIVE CSS 1× · MSAA OFF':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);$('startFullscreen').addEventListener('click',toggleFullscreen);
     let last=performance.now();
     engine.runRenderLoop(()=>{
@@ -1598,13 +1618,19 @@ async function boot() {
       if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;$('roundEnd').hidden=true;start();}}
       if(state.started&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);
-      state.frameSamples.push(Math.min(250,rawDt*1000));
+      const frameIntervalMs=rawDt*1000;
+      if(frameIntervalMs>0&&frameIntervalMs<=250)state.frameSamples.push(frameIntervalMs);
+      else if(frameIntervalMs>250){state.browserStalls++;if(frameIntervalMs>=1000)gameLogEvent('browser-frame-stall',{gapMs:Math.round(frameIntervalMs),visibility:document.visibilityState});}
       if(now-state.sampleAt>=2000){
-        state.frameSamples.sort((a,b)=>a-b);const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;
-        const next=adaptiveScale(p95,state.scale,mobile);
-        if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale()}
-        state.fps=Math.round(1000/(state.frameSamples.reduce((a,b)=>a+b,0)/Math.max(1,state.frameSamples.length)));
-        $('fps').textContent=state.fps+' FPS';$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms';
+        if(state.frameSamples.length){
+          state.frameSamples.sort((a,b)=>a-b);
+          const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;
+          if(!mobile){const next=adaptiveScale(p95,state.scale,false);if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();}}
+          const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
+          state.fps=Math.round(1000/average);
+          $('fps').textContent=state.fps+' FPS';
+          $('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round((mobile?1:state.scale*renderPixelRatio)*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastRenderMs.toFixed(1)+'ms';
+        }
         state.frameSamples.length=0;state.sampleAt=now;
       }
       const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
