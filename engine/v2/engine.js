@@ -7,7 +7,7 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, getMapSnapshotZoneBounds, selectMapSnapshotCameraPosition, chooseMapSnapshotDirection, MAP_SNAPSHOT_DIRECTIONS, MAP_SNAPSHOT_DIRECTIONS_8, measureRayAabbDistance, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-camera-visual-acceptance-20261129-r4';
-import { buildWG2Map } from './wg2-map.mjs?v=wg2-30-view-remediation-20261129-r7';
+import { buildWG2Map } from './wg2-map.mjs?v=wg2-30-view-remediation-20261129-r9';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?1:1, frameSamples:[], performanceSamples:[], performanceTrimAt:0, lastP95:0, sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -1712,6 +1712,20 @@ async function submitMapOverviewReport(){
    modelAudit:window.__SOLO_WG2_AUDIT__||null,visualAudit,performanceAudit:collectPerformanceAudit(),
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
+  // Bind each geometry audit row to the exact JPG produced by this same capture run.
+  // Never retain a path from an older 30-view report.
+  if(report.modelAudit?.viewRemediation){
+   const currentImages=new Map(imageRecords.map(item=>[item.index,item.path]));
+   const remediation=report.modelAudit.viewRemediation;
+   remediation.sourceRunId=id;remediation.sourceReportPath=jsonPath;
+   remediation.imageBinding='current-capture-manifest';
+   remediation.results=(remediation.results||[]).map(item=>({...item,
+    snapshot:currentImages.get(item.view)||null,
+    snapshotUploaded:currentImages.has(item.view)
+   }));
+   remediation.snapshotBoundCount=remediation.results.filter(item=>item.snapshot).length;
+   remediation.snapshotMissingViews=remediation.results.filter(item=>!item.snapshot).map(item=>item.view);
+  }
   await paintMapOverviewStatus(btn,'ПОДГОТОВКА ПАКЕТА…','Этап 4/5: готовлю '+contactSheet.images.length+' JPEG, '+contactSheet.skippedSnapshots+' пропущенных слотов, контактный лист и манифест.');
   for(const record of imageRecords){record.uploaded=true;report.pipeline.uploadedSnapshots++;}
   report.mapAreaAtlas.uploaded=true;
@@ -1989,7 +2003,7 @@ async function boot() {
       if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;$('roundEnd').hidden=true;start();}}
       if(state.started&&now-state.minimapAt>=(mobile?240:160)){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);
-      const frameTime=Math.min(250,rawDt*1000);
+      const frameTime=Math.min(5000,Math.max(0,rawDt*1000));
       state.frameSamples.push(frameTime);state.performanceSamples.push({at:now,ms:frameTime});
       if(now-state.performanceTrimAt>=1000){while(state.performanceSamples.length&&now-state.performanceSamples[0].at>30000)state.performanceSamples.shift();state.performanceTrimAt=now;}
       if(now-state.sampleAt>=2000){
