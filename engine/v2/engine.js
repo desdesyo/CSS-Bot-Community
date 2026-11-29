@@ -6,6 +6,8 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-realrifle2';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
+import { WG2_APPROVED_VIEWS, applyWG2ApprovedView } from './wg2-photo-cameras.mjs?v=wg2-30-approved-views-20261130';
+window.__SOLO_APPROVED_VIEWS__ = WG2_APPROVED_VIEWS;
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
@@ -1540,6 +1542,13 @@ async function boot() {
       console.warn('SOLO environment reflections unavailable; direct lighting remains active.',environmentError);
     }
     camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=180;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
+    // Mobile edge smoothing without increasing the render resolution or enabling MSAA.
+    let mobileFxaa=null;
+    if(mobile&&B.FxaaPostProcess){
+      try{mobileFxaa=new B.FxaaPostProcess('SOLO mobile FXAA',1.0,camera);window.__SOLO_AA__={mode:'FXAA',samples:1,renderScale:1};}
+      catch(error){console.warn('[SOLO] Mobile FXAA unavailable; native 1x rendering retained.',error);window.__SOLO_AA__={mode:'none-fallback',samples:1,renderScale:1};}
+    }else window.__SOLO_AA__={mode:'none',samples:1,renderScale:1};
+
     // The map owns the textured skybox. A second giant solid sphere caused the
     // false black-ceiling look and competed with the horizon gradient.
     const hemi=new B.HemisphericLight('warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=.78;hemi.diffuse=new B.Color3(.55,.43,.46);hemi.groundColor=new B.Color3(.12,.12,.19);
@@ -1548,7 +1557,7 @@ async function boot() {
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,'Построение города и улиц WG 2.0…');
-    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__=mapBuildStats;
+    const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.approvedViewCount=WG2_APPROVED_VIEWS.length;if(scene.metadata?.wg2)scene.metadata.wg2.approvedViewCount=WG2_APPROVED_VIEWS.length;window.__SOLO_MAP_STATS__=mapBuildStats;
     setLoadProgress(72,'Загрузка освещения и окружения…');
     await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
@@ -1587,6 +1596,15 @@ async function boot() {
     });
     setLoadProgress(100,'Загрузка завершена.');
     if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=mobile?'MOBILE PROFILE · NATIVE CSS 1× · MSAA OFF':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
+    const approvedViewSelect=$('approvedViewSelect'),approvedViewGo=$('approvedViewGo'),approvedViewStatus=$('approvedViewStatus');
+    if(approvedViewSelect&&approvedViewGo){
+      approvedViewGo.addEventListener('click',()=>{
+        const id=Number(approvedViewSelect.value),view=WG2_APPROVED_VIEWS.find(item=>item.id===id);
+        if(!applyWG2ApprovedView(camera,id)){if(approvedViewStatus)approvedViewStatus.textContent='Камера не найдена.';return;}
+        if(approvedViewStatus)approvedViewStatus.textContent='КАМЕРА '+String(id).padStart(2,'0')+' / 30 · X '+view.x.toFixed(2)+' · Z '+view.z.toFixed(2);
+        gameLogEvent('approved-map-view-selected',{view:id,x:view.x,y:view.y,z:view.z,yaw:view.yaw,pitch:view.pitch});
+      });
+    }
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);$('startFullscreen').addEventListener('click',toggleFullscreen);
     let last=performance.now();
     engine.runRenderLoop(()=>{
