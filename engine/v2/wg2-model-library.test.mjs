@@ -11,10 +11,10 @@ test('WG2 model library imports CC0 glTF models locally and records runtime avai
   assert.match(source,/Imported model/);
   assert.match(source,/onProgress\(\{phase:'model',id,index:completed\+1,total:wanted.length,status:'loading'\}\)/);
 });
-test('WG2 map uses imported environment models for facades, street furniture, trees and lamps', async () => {
+test('WG2 map uses imported environment models for street furniture, trees, cars and lamps without unanchored facade overlays', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
-  for(const id of ['street_lamp_01','modular_street_seating','family_sedan','estate_car','modular_urban_apartments_facade','european_beech','aspen','transformer_utility_pole','apartment_block','factory_hall','waste_bin']) assert.ok(map.includes(id),id);
-  assert.match(map,/importedModelAssets/);
+  for(const id of ['street_lamp_01','modular_street_seating','family_sedan','estate_car','european_beech','aspen','transformer_utility_pole','apartment_block','factory_hall','waste_bin']) assert.ok(map.includes(id),id);
+  assert.doesNotMatch(map,/modular_urban_apartments_facade/);\n  assert.doesNotMatch(map,/modular_factory_facade/);\n  assert.match(map,/importedModelAssets/);
   assert.match(map,/loadWG2ModelLibrary/);
   assert.match(map,/importedUtilityPoles/);
   assert.match(map,/importedCityBuildings/);
