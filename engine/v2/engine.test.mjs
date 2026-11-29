@@ -1464,6 +1464,19 @@ test('WG2 report snapshots use playable movement bounds instead of the oversized
   assert.match(pipeline, /column\+\.5/);
 });
 
+test('WG2 fullscreen control is available from the initial loading screen and UI buttons are compact but touch-friendly', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const fullscreenAt = html.indexOf('<button id="startFullscreen"');
+  const loadAt = html.indexOf('<p id="loadState">');
+  assert.ok(fullscreenAt > 0 && fullscreenAt < loadAt, 'fullscreen button must appear before loading status');
+  assert.match(html, /#menuUtility\{display:flex/);
+  assert.match(html, /#cameraToolbarToggle\{min-height:36px!important/);
+  assert.match(html, /\.camera-toolbar-controls button\{min-height:38px!important/);
+  assert.match(html, /@media\(pointer:coarse\)[\s\S]*?#cameraToolbarToggle\{min-height:40px!important/);
+  assert.match(html, /#menuButtons\{gap:6px/);
+  assert.doesNotMatch(html, /<div id="menuButtons"><button id="startFullscreen"/);
+});
+
 test('WG2 loading screen contains real line breaks, not visible backslash-n text', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /\\n/);
