@@ -87,7 +87,8 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 
 
 /* Compact, consistent controls; keep touch targets comfortable. */
-#menuUtility{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);z-index:1000;display:flex;justify-content:flex-end;margin:0;pointer-events:auto}
+#card{position:relative}
+#menuUtility{position:absolute;top:9px;right:9px;z-index:1000;display:flex;justify-content:flex-end;margin:0;pointer-events:auto}
 #startFullscreen{display:inline-flex;align-items:center;justify-content:center;width:46px;height:42px;min-height:42px;padding:8px;background:linear-gradient(180deg,#30271a,#171b1b);border:1px solid #cda45f;border-radius:7px;color:#f0d39a;box-shadow:0 0 0 1px #6f512d inset,0 3px 14px #000a;cursor:pointer;touch-action:manipulation}
 #startFullscreen svg{display:block;width:22px;height:22px}
 #startFullscreen:active{background:linear-gradient(180deg,#6f542f,#30271a);border-color:#f1d49b}
@@ -337,7 +338,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=wg2-loading-fullscreen-gold-20261129-r6');
+ await import('./engine.js?v=wg2-loading-fullscreen-card-corner-20261129-r7');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
