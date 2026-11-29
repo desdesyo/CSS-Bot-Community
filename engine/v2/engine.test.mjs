@@ -1070,8 +1070,8 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   const assetNotes = await readFile(new URL('./assets/viewmodel/README.md', import.meta.url), 'utf8');
   assert.match(arms, /SceneLoader\.ImportMeshAsync/);
   assert.match(arms, /wrad-arms\.glb/);
-  assert.match(arms, /bicep\.\+side/);
-  assert.match(arms, /forearm\.\+side/);
+  assert.match(arms, /makeSleeve\\('SOLO combat upper sleeve '/);
+  assert.match(arms, /makeSleeve\\('SOLO combat forearm sleeve '/);
   assert.match(arms, /glove knuckle plate/);
   assert.match(arms, /baseRotations/);
   assert.match(arms, /finger_\s*\+\s*finger/);
