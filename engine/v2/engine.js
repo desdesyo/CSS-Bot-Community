@@ -175,6 +175,8 @@ function createAdvisoryCameraZones(){
 function updateManualCameraSelection(){
   const select=$('cameraPlacementSelect');
   if(select)select.value=String(selectedManualCameraId);
+  const numberButton=$('cameraPlaceHere');
+  if(numberButton)numberButton.textContent=String(selectedManualCameraId).padStart(2,'0');
   const slot=manualCameraSlots[selectedManualCameraId-1];
   if(slot?.skipped)setManualCameraStatus('Камера №'+selectedManualCameraId+' пропущена. Это не ошибка; её можно настроить позже.','info');
   else if(slot)setManualCameraStatus('Камера №'+selectedManualCameraId+' установлена. Можно перейти к ней или заменить текущим положением.','success');
@@ -186,10 +188,8 @@ function saveCurrentManualCamera(){
   const id=selectedManualCameraId;
   manualCameraSlots[id-1]={x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),updatedAt:new Date().toISOString()};
   if(!persistManualCameraSlots())return;
-  setManualCameraStatus('Камера №'+id+' сохранена в выбранной тобой точке и направлении.','success');
-  const next=manualCameraSlots.findIndex((slot,index)=>index>=id&&slot===null);
-  if(next>=0){selectedManualCameraId=next+1;updateManualCameraSelection();}
-  else setManualCameraStatus('Все 30 слотов обработаны. Можно в любой момент выбрать номер и изменить камеру.','success');
+  setManualCameraStatus('Камера №'+id+' сохранена. Нажми эту же кнопку ещё раз после перемещения, чтобы заменить точку и направление.','success');
+  updateManualCameraSelection();
 }
 function skipManualCamera(){
   const id=selectedManualCameraId;
@@ -250,6 +250,13 @@ function initMapEditor(){
     cameraSelect.addEventListener('change',()=>{selectedManualCameraId=Math.max(1,Math.min(30,Number(cameraSelect.value)||1));updateManualCameraSelection();});
   }
   $('cameraPlaceHere').addEventListener('click',saveCurrentManualCamera);
+  $('cameraStepLeft').addEventListener('click',()=>{selectedManualCameraId=Math.max(1,selectedManualCameraId-1);updateManualCameraSelection();});
+  $('cameraStepRight').addEventListener('click',()=>{selectedManualCameraId=Math.min(30,selectedManualCameraId+1);updateManualCameraSelection();});
+  $('cameraToolbarToggle').addEventListener('click',()=>{
+    const controls=$('cameraToolbarControls'),expanded=$('cameraToolbarToggle').getAttribute('aria-expanded')==='true';
+    controls.hidden=expanded;$('cameraToolbarToggle').setAttribute('aria-expanded',String(!expanded));
+    setManualCameraStatus(expanded?'Панель расстановки камер скрыта.':'Выбрана камера №'+selectedManualCameraId+'. Стрелками меняй номер, центральной кнопкой сохраняй или заменяй точку.','info');
+  });
   $('cameraSkip').addEventListener('click',skipManualCamera);
   $('cameraGoTo').addEventListener('click',goToManualCamera);
   $('cameraExport').addEventListener('click',exportManualCameraSlots);
