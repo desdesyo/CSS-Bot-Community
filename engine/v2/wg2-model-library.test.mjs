@@ -68,7 +68,7 @@ test('mobile imported city props use distance LOD without reducing native render
 test('mobile model LOD follows the active report camera when a 30-view capture is running',async()=>{
  const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
  assert.match(source,/scene\.metadata\?\.wg2CaptureCamera\|\|scene\.activeCamera/);assert.match(source,/mobileLodInstances/);
- const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');assert.match(map,/wg2-visual-acceptance-20261129-r4/);
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');assert.match(map,/wg2-visual-acceptance-20261129-r5/);
 });
 
 test('WG2 residential and commercial rear/side elevations are no longer blank slabs',async()=>{
