@@ -750,6 +750,8 @@ function drawMinimap(){
   ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;ctx.strokeRect(px(-11.5),py(13),23*scale,22*scale);ctx.fillStyle='#45d4df';ctx.font='bold 7px system-ui';ctx.fillText('BIOSECURE / SERVER',px(-10),py(15));ctx.fillStyle='#e6b44f';ctx.fillRect(px(-1.8),py(22.2),3.6*scale,3.6*scale);
   ctx.fillStyle='#a75c4d';ctx.fillRect(px(-11),py(-41),22*scale,1.5*scale);
   ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);
+  // Manual field points: green rings are mirrored on the minimap while editing.
+  if(mapPoints.length){ctx.save();ctx.strokeStyle='#35f477';ctx.fillStyle='#35f477';ctx.lineWidth=2;for(let i=0;i<mapPoints.length;i++){const p=mapPoints[i],mx=px(p.x),my=py(p.z);ctx.beginPath();ctx.arc(mx,my,4.2,0,Math.PI*2);ctx.stroke();ctx.font='bold 7px system-ui';ctx.fillText(String(i+1),mx+5,my-4);}ctx.restore();}
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,-forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
@@ -1170,7 +1172,7 @@ function collectMapVisualAudit(){
 
 /* Editable 30-point field atlas: horizontal ground rings + minimap markers. */
 const MAP_POINTS_KEY='solo_engine_v2_manual_map_points_v1';
-let mapPoints=[],mapPointMeshes=[],mapPointsEditing=false,mapPointSelected=0;
+let mapPoints=[],mapPointMeshes=[],mapPointsEditing=false,mapPointSelected=0,mapPointMaterial=null;
 function mapPointBounds(){return getMapOverviewBounds();}
 function makeDefaultMapPoints(){return chooseMapSnapshotPoints(mapPointBounds()).map(p=>({x:p.x,z:p.z,placed:false}));}
 function loadMapPoints(){
@@ -1187,11 +1189,10 @@ function syncMapPointSelector(){
 function rebuildMapPointMeshes(){
  for(const m of mapPointMeshes)m.dispose();mapPointMeshes=[];
  if(!scene||!BABYLON)return;
- const material=new BABYLON.StandardMaterial('map-point-green-material',scene);material.diffuseColor=new BABYLON.Color3(.08,.95,.32);material.emissiveColor=new BABYLON.Color3(.025,.42,.10);material.specularColor=new BABYLON.Color3(.1,.2,.12);material.disableLighting=true;
+ if(!mapPointMaterial){mapPointMaterial=new BABYLON.StandardMaterial('map-point-green-material',scene);mapPointMaterial.diffuseColor=new BABYLON.Color3(.08,.95,.32);mapPointMaterial.emissiveColor=new BABYLON.Color3(.025,.42,.10);mapPointMaterial.specularColor=new BABYLON.Color3(.1,.2,.12);mapPointMaterial.disableLighting=true;}
  mapPoints.forEach((p,i)=>{
   const ring=BABYLON.MeshBuilder.CreateTorus('manual-map-point-'+(i+1),{diameter:2.25,thickness:.13,tessellation:24},scene);
-  ring.position.set(p.x,.10,p.z);ring.rotation.x=0;ring.material=material;ring.isPickable=false;ring.renderingGroupId=1;ring.metadata={manualMapPoint:i+1};mapPointMeshes.push(ring);
-  const dot=BABYLON.MeshBuilder.CreateDisc('manual-map-point-center-'+(i+1),{radius:.17,tessellation:12},scene);dot.position.set(p.x,.115,p.z);dot.rotation.x=0;dot.material=material;dot.isPickable=false;dot.renderingGroupId=1;mapPointMeshes.push(dot);
+  ring.position.set(p.x,.10,p.z);ring.rotation.x=0;ring.material=mapPointMaterial;ring.isPickable=false;ring.renderingGroupId=1;ring.metadata={manualMapPoint:i+1};mapPointMeshes.push(ring);
  });
 }
 function setManualMapPoint(index,x,z){
