@@ -41,9 +41,9 @@ function startLoadMonitor(){
 
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
-  const m = new BABYLON.PBRMaterial(name, scene);
-  m.albedoColor=tint; m.roughness=mobile?Math.max(.28,roughness):roughness; m.metallic=metallic;
-  m.environmentIntensity=mobile?.8:1.05; m.directIntensity=1.05;
+  const m = mobile ? new BABYLON.StandardMaterial(name, scene) : new BABYLON.PBRMaterial(name, scene);
+  if(mobile){m.diffuseColor=tint;m.specularColor=new BABYLON.Color3(0,0,0);}
+  else{m.albedoColor=tint;m.roughness=roughness;m.metallic=metallic;m.environmentIntensity=1.05;m.directIntensity=1.05;}
   if(!mobile&&m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
@@ -1988,7 +1988,10 @@ async function boot() {
     try{sceneInstrumentation=new B.SceneInstrumentation(scene);sceneInstrumentation.captureFrameTime=true;sceneInstrumentation.captureRenderTime=true;sceneInstrumentation.captureActiveMeshesEvaluationTime=true;sceneInstrumentation.captureRenderTargetsRenderTime=true;sceneInstrumentation.captureParticlesRenderTime=true;}catch(error){console.warn('[WG2] Scene instrumentation unavailable',error);}
     try{engineInstrumentation=new B.EngineInstrumentation(engine);engineInstrumentation.captureGPUFrameTime=true;}catch(error){console.warn('[WG2] GPU timer instrumentation unavailable',error);}
     scene.skipPointerMovePicking=true;scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0017:.0020;scene.fogColor=new B.Color3(.25,.18,.15);
-    scene.imageProcessingConfiguration.toneMappingEnabled=true;
+    // Mobile forward path: no full-screen tone-map/curve/vignette post-process.
+    // Preserve the authored dusk palette in material/light colors instead.
+    scene.imageProcessingConfiguration.isEnabled=!mobile;
+    scene.imageProcessingConfiguration.toneMappingEnabled=!mobile;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=1.08;scene.imageProcessingConfiguration.contrast=1.16;
     const sunsetCurves=new B.ColorCurves();
@@ -1997,12 +2000,12 @@ async function boot() {
     sunsetCurves.midtonesHue=24;sunsetCurves.midtonesDensity=10;sunsetCurves.midtonesSaturation=8;sunsetCurves.midtonesExposure=0;
     sunsetCurves.shadowsHue=220;sunsetCurves.shadowsDensity=22;sunsetCurves.shadowsSaturation=18;sunsetCurves.shadowsExposure=-4;
     scene.imageProcessingConfiguration.colorCurves=sunsetCurves;scene.imageProcessingConfiguration.colorCurvesEnabled=true;
-    scene.imageProcessingConfiguration.vignetteEnabled=true;scene.imageProcessingConfiguration.vignetteWeight=.16;scene.imageProcessingConfiguration.vignetteColor=new B.Color4(.015,.02,.055,0);
+    scene.imageProcessingConfiguration.vignetteEnabled=!mobile;scene.imageProcessingConfiguration.vignetteWeight=.16;scene.imageProcessingConfiguration.vignetteColor=new B.Color4(.015,.02,.055,0);
     scene.environmentIntensity=mobile?.9:1.15;
     // Real image-based lighting supplies physically plausible highlights to wet stone,
     // glazing and metal while the hand-authored sky remains the visible atmosphere.
-    let environmentReady=Promise.resolve('fallback');
-    try {
+    let environmentReady=Promise.resolve(mobile?'mobile-standard-materials':'fallback');
+    if(!mobile) try {
       const fallbackEnvironment=B.CubeTexture.CreateFromPrefilteredData('https://assets.babylonjs.com/environments/environmentSpecular.env',scene);
       fallbackEnvironment.gammaSpace=false;
       scene.environmentTexture=fallbackEnvironment;
@@ -2033,6 +2036,7 @@ async function boot() {
     } catch(environmentError) {
       console.warn('SOLO environment reflections unavailable; direct lighting remains active.',environmentError);
     }
+    if(mobile){scene.environmentTexture=null;scene.environmentIntensity=0;}
     camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=180;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
     // The map owns the textured skybox. A second giant solid sphere caused the
     // false black-ceiling look and competed with the horizon gradient.
