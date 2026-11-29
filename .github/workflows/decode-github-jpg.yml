@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'logs/**/*.jpg'
+      - 'logs/**/*.jpeg'
       - 'tools/github-image-decoder.mjs'
       - 'tools/github-image-decoder.test.mjs'
       - '.github/workflows/decode-github-jpg.yml'
@@ -28,7 +30,7 @@ permissions:
 jobs:
   decode:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,10 +48,13 @@ jobs:
           IMAGE_PREFIX: ${{ inputs.image_prefix || 'logs/' }}
           OUTPUT_DIR: ${{ inputs.output_dir || 'decoded-jpg' }}
         run: node tools/github-image-decoder.mjs
+      - name: Verify actual image streams
+        run: |
+          find "${{ inputs.output_dir || 'decoded-jpg' }}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0 | xargs -0 -r identify -regard-warnings
       - name: Upload decoded screenshots
         uses: actions/upload-artifact@v4
         with:
           name: cssbc-decoded-jpg-${{ github.run_number }}
           path: ${{ inputs.output_dir || 'decoded-jpg' }}/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
