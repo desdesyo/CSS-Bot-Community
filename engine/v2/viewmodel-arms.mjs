@@ -1,6 +1,5 @@
 // CC0 WRAD ARMS adapter for SOLO Engine V2.
-// The source GLB supplies a real skinned, 50-bone armature. SOLO adds military
-// fabric sleeves, reinforced tactical gloves and weapon-specific bone poses.
+// Real skinned GLB arms; vertex weights split combat sleeves from tactical gloves.
 export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false) {
   if (!B.SceneLoader?.ImportMeshAsync) throw new Error('Babylon glTF loader is unavailable');
   const imported = await B.SceneLoader.ImportMeshAsync('', './assets/viewmodel/', 'wrad-arms.glb', scene);
@@ -14,87 +13,113 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
     || imported.meshes.find(mesh => !mesh.parent);
   if (!modelRoot) throw new Error('WRAD ARMS root node is missing');
 
+  const requiredBones = [
+    'shoulder.l','bicep.l','forearm.l','wrist.l',
+    'shoulder.r','bicep.r','forearm.r','wrist.r',
+    'finger_index1.l','finger_index1.r'
+  ];
+  const boneByName = new Map(skeleton.bones.map(item => [item.name, item]));
+  const missing = requiredBones.filter(name => !boneByName.has(name));
+  if (missing.length) throw new Error('WRAD ARMS rig mismatch: ' + missing.join(', '));
+
   modelRoot.parent = parent;
+  // The model is authored in a large Blender armature coordinate space. Keep
+  // this calibration in one place so the complete rig moves as a single unit.
   modelRoot.position.set(0, -.205, .245);
   modelRoot.rotation.set(0, 0, 0);
   modelRoot.scaling.setAll(mobile ? .078 : .084);
 
-  const glove = new B.PBRMaterial('SOLO tactical glove graphite', scene);
-  glove.albedoColor = B.Color3.FromHexString('#20292e');
-  glove.roughness = .96;
-  glove.metallic = .015;
-  const cloth = new B.PBRMaterial('SOLO combat sleeve cold graphite', scene);
-  cloth.albedoColor = B.Color3.FromHexString('#354149');
-  cloth.roughness = .99;
-  cloth.metallic = 0;
-  const clothEdge = new B.PBRMaterial('SOLO sleeve seam and elbow reinforcement', scene);
-  clothEdge.albedoColor = B.Color3.FromHexString('#202a30');
-  clothEdge.roughness = .94;
-  clothEdge.metallic = .02;
+  const skinMaterial = new B.PBRMaterial('SOLO graphite combat sleeves and tactical gloves', scene);
+  skinMaterial.albedoColor = B.Color3.White();
+  skinMaterial.roughness = .91;
+  skinMaterial.metallic = 0;
+  skinMaterial.useVertexColors = true;
+  skinMaterial.useAlphaFromAlbedoTexture = false;
+  skinMaterial.backFaceCulling = false;
 
-  glove.freeze();
-  cloth.freeze();
-  clothEdge.freeze();
-
+  // WRAD ARMS is one skinned primitive. Use its actual JOINTS_0/WEIGHTS_0
+  // vertex influences to color the sleeve and hand regions independently.
+  // This avoids assigning a glove material to the entire arm mesh.
   for (const mesh of skinnedMeshes) {
-    mesh.material = glove;
+    const indices = mesh.getVerticesData(B.VertexBuffer.MatricesIndicesKind);
+    const weights = mesh.getVerticesData(B.VertexBuffer.MatricesWeightsKind);
+    const positions = mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    if (!indices || !weights || !positions) {
+      throw new Error('WRAD ARMS mesh is missing position or skin-weight vertex data');
+    }
+    const vertexCount = positions.length / 3;
+    const colors = new Float32Array(vertexCount * 4);
+    for (let vertex = 0; vertex < vertexCount; vertex++) {
+      let clothWeight = 0;
+      let gloveWeight = 0;
+      let otherWeight = 0;
+      for (let influence = 0; influence < 4; influence++) {
+        const offset = vertex * 4 + influence;
+        const weight = weights[offset] || 0;
+        if (weight <= 0) continue;
+        const joint = skeleton.bones[indices[offset]];
+        const name = joint?.name || '';
+        if (/^(wrist\\.|finger_|socket\\.)/.test(name)) gloveWeight += weight;
+        else if (/^(shoulder\\.|bicep\\.|forearm)/.test(name)) clothWeight += weight;
+        else otherWeight += weight;
+      }
+      const total = clothWeight + gloveWeight + otherWeight || 1;
+      clothWeight /= total;
+      gloveWeight /= total;
+      otherWeight /= total;
+      // Blend at elbow/wrist boundaries to avoid a hard painted seam.
+      const cloth = [0.19, 0.25, 0.29];
+      const glove = [0.075, 0.095, 0.11];
+      const neutral = [0.14, 0.17, 0.19];
+      const clothMix = clothWeight + otherWeight * .35;
+      const gloveMix = gloveWeight + otherWeight * .65;
+      const sum = clothMix + gloveMix || 1;
+      const c = [
+        (cloth[0] * clothMix + glove[0] * gloveMix) / sum,
+        (cloth[1] * clothMix + glove[1] * gloveMix) / sum,
+        (cloth[2] * clothMix + glove[2] * gloveMix) / sum
+      ];
+      // Slightly darker reinforcement at shoulder and forearm twist regions.
+      const reinforcement = clothWeight > .7 && (vertex % 11 === 0) ? .94 : 1;
+      const i = vertex * 4;
+      colors[i] = c[0] * reinforcement + neutral[0] * .015;
+      colors[i + 1] = c[1] * reinforcement + neutral[1] * .015;
+      colors[i + 2] = c[2] * reinforcement + neutral[2] * .015;
+      colors[i + 3] = 1;
+    }
+    mesh.setVerticesData(B.VertexBuffer.ColorKind, colors, false, 4);
+    mesh.material = skinMaterial;
     mesh.isPickable = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.renderingGroupId = 1;
     mesh.receiveShadows = false;
     mesh.computeBonesUsingShaders = true;
   }
+  skinMaterial.freeze();
 
-  const bone = name => skeleton.bones.find(item => item.name === name);
-  const reference = skinMesh;
   const attachments = [];
-  const makeSleeve = (name, boneName, radius, material, lengthScale = 1.08) => {
-    const joint = bone(boneName);
-    if (!joint) throw new Error('WRAD ARMS expected bone missing: ' + boneName);
+  const makeSleeve = (name, boneName, radius, lengthScale = 1.04) => {
+    const joint = boneByName.get(boneName);
     const length = Math.max(.55, joint.getLength?.() || .9);
     const sleeve = B.MeshBuilder.CreateCapsule(name, {
       height: length * lengthScale,
       radius,
-      tessellation: mobile ? 10 : 14,
-      subdivisions: 2
+      tessellation: mobile ? 10 : 12,
+      subdivisions: 1
     }, scene);
-    sleeve.material = material;
+    sleeve.material = skinMaterial;
     sleeve.isPickable = false;
     sleeve.renderingGroupId = 1;
-    sleeve.attachToBone(joint, reference);
+    sleeve.attachToBone(joint, skinMesh);
     sleeve.position.set(0, length * .5, 0);
+    sleeve.setEnabled(false); // The weighted original mesh already forms the sleeves.
     attachments.push(sleeve);
-    return sleeve;
   };
-
-  // These rigid overlays follow the skinned arm bones; the base mesh remains
-  // the actual CC0 rigged model rather than the former procedural arm stand-in.
+  // Keep low-cost, bone-attached sleeve shells available for later fit tuning,
+  // but do not render them over the original skinned mesh until calibrated.
   for (const side of ['l', 'r']) {
-    makeSleeve('SOLO combat upper sleeve ' + side, 'bicep.' + side, .49, cloth, 1.10);
-    makeSleeve('SOLO combat forearm sleeve ' + side, 'forearm.' + side, .39, cloth, 1.04);
-    const wrist = bone('wrist.' + side);
-    if (wrist) {
-      const cuff = B.MeshBuilder.CreateTorus('SOLO reinforced glove cuff ' + side, {
-        diameter: .92, thickness: .105, tessellation: mobile ? 10 : 14
-      }, scene);
-      cuff.material = clothEdge;
-      cuff.isPickable = false;
-      cuff.renderingGroupId = 1;
-      cuff.attachToBone(wrist, reference);
-      cuff.position.set(0, -.16, 0);
-      cuff.scaling.set(.62, .62, .62);
-      attachments.push(cuff);
-
-      const knuckle = B.MeshBuilder.CreateBox('SOLO glove knuckle plate ' + side, {
-        width: .88, height: .20, depth: .54
-      }, scene);
-      knuckle.material = clothEdge;
-      knuckle.isPickable = false;
-      knuckle.renderingGroupId = 1;
-      knuckle.attachToBone(wrist, reference);
-      knuckle.position.set(0, .42, .16);
-      attachments.push(knuckle);
-    }
+    makeSleeve('SOLO sleeve fit guide upper ' + side, 'bicep.' + side, .43, 1.02);
+    makeSleeve('SOLO sleeve fit guide forearm ' + side, 'forearm.' + side, .34, 1.02);
   }
 
   const baseRotations = new Map();
@@ -107,49 +132,64 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
     });
   }
   const poseBone = (name, pitch = 0, yaw = 0, roll = 0) => {
-    const target = bone(name);
+    const target = boneByName.get(name);
     const state = baseRotations.get(name);
     if (!target || !state) return;
     B.Quaternion.RotationYawPitchRollToRef(yaw, pitch, roll, state.delta);
     state.base.multiplyToRef(state.delta, state.result);
     target.setRotationQuaternion(state.result, B.Space.LOCAL);
   };
+  const smooth01 = value => {
+    const x = Math.max(0, Math.min(1, value));
+    return x * x * (3 - 2 * x);
+  };
 
   function update(pose = {}) {
-    const reload = Math.max(0, Math.min(1, pose.reload || 0));
-    const knife = Math.max(0, Math.min(1, pose.knife || 0));
+    const reloadActive = !!pose.reloadActive;
+    const progress = Math.max(0, Math.min(1, pose.reloadProgress || 0));
+    const legacyReload = Math.max(0, Math.min(1, pose.reload || 0));
+    const reach = reloadActive
+      ? smooth01((progress - .10) / .24) * (1 - smooth01((progress - .57) / .30))
+      : legacyReload;
+    const magGrip = reloadActive
+      ? smooth01((progress - .25) / .10) * (1 - smooth01((progress - .58) / .10))
+      : 0;
     const movement = Math.max(0, Math.min(1, pose.movement || 0));
     const sprint = Math.max(0, Math.min(1, pose.sprint || 0));
     const recoil = Math.max(0, Math.min(1.8, pose.recoil || 0));
     const breathing = pose.breathing || 0;
     const gait = pose.gait || 0;
     const sway = pose.sway || 0;
+    const knife = Math.max(0, Math.min(1, pose.knife || 0));
+    const rifleSelected = pose.weapon !== 'pistol' && pose.weapon !== 'knife';
 
-    // Right hand stays on the M4 pistol grip; left hand supports the handguard.
-    // Reload temporarily releases the support hand and reaches toward the magwell.
+    // M4 support hand: release the handguard, reach to the moving magwell,
+    // close around the magazine, then return to the fore-end as insertion ends.
     poseBone('shoulder.r', -.05 - sprint * .07, .02, -.04);
     poseBone('bicep.r', -.10 - movement * gait * .025 - knife * .18, .04, -.03 - knife * .22);
-    poseBone('forearm.r', -.08 - recoil * .035 - reload * .22 - knife * .58, .02, knife * .16);
-    poseBone('wrist.r', -.04 - reload * .18 - knife * .42, 0, -.02 - knife * .18);
+    poseBone('forearm.r', -.08 - recoil * .035 - (reloadActive && rifleSelected ? .025 : 0) - knife * .58, .02, -.015 + knife * .16);
+    poseBone('wrist.r', -.04 - knife * .42, 0, -.02 - knife * .18);
 
-    poseBone('shoulder.l', -.03 - sprint * .06, -.025, .035);
-    poseBone('bicep.l', -.16 - reload * .48 + knife * .10, -.035 + sway * .2, .04);
-    poseBone('forearm.l', -.12 - reload * .66 + knife * .22, .025, .035 + reload * .18);
-    poseBone('wrist.l', -.05 - reload * .36 + knife * .28, 0, .025 + reload * .24);
+    const supportReach = reach * (reloadActive && rifleSelected ? 1 : 0);
+    poseBone('shoulder.l', -.03 - sprint * .06 + breathing * .004, -.025 - supportReach * .10, .035 + supportReach * .16);
+    poseBone('bicep.l', -.16 - supportReach * .34 + knife * .10 + gait * movement * .012, -.035 - supportReach * .14 + sway * .2, .04 + supportReach * .24);
+    poseBone('forearm.l', -.12 - supportReach * .82 + knife * .22, .025 + supportReach * .13, .035 + supportReach * .17);
+    poseBone('wrist.l', -.05 - supportReach * (.24 + magGrip * .18) + knife * .28, supportReach * .06, .025 + supportReach * (.12 + magGrip * .16));
 
-    // Curled fingers create a closed support grip and a controlled trigger grip.
     for (const side of ['l', 'r']) {
       for (const finger of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
         for (let segment = 1; segment <= 3; segment++) {
           const thumb = finger === 'thumb';
           const trigger = side === 'r' && finger === 'index';
-          const curl = side === 'l' ? .42 : trigger ? .30 : .48;
-          const amount = curl + reload * (side === 'l' ? .10 : .03) + knife * .16;
+          const isSupport = side === 'l';
+          const baseCurl = isSupport ? .42 : trigger ? .30 : .48;
+          const release = isSupport ? supportReach * (1 - magGrip) : 0;
+          const grab = isSupport ? magGrip * .36 : 0;
+          const amount = baseCurl - release * .34 + grab + knife * .16;
           poseBone('finger_' + finger + segment + '.' + side, -amount * (thumb ? .72 : 1), 0, 0);
         }
       }
     }
-    void breathing;
   }
 
   update();
@@ -163,9 +203,7 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
     dispose() {
       for (const attachment of attachments) attachment.dispose();
       modelRoot.dispose(false, false);
-      glove.dispose();
-      cloth.dispose();
-      clothEdge.dispose();
+      skinMaterial.dispose();
     }
   };
 }
