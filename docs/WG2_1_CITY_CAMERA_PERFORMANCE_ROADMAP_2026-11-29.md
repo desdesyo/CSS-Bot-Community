@@ -209,9 +209,11 @@
 - Причина: мобильный режим использовал импортированный `modular_street_seating` GLB с uniform scaling по горизонтальному bounding span; на пользовательском ракурсе сиденье визуально выглядело сплющенным.
 - На mobile импортированная скамья заменена локальной конструкцией: пять досок сиденья, три доски спинки, ножки, боковые кронштейны, подлокотники и опорные пластины. Доски включены в static batching. Desktop GLB не затронут.
 - Runtime audit теперь выводит `proceduralBenches` и `mobileBenchMode`.
-- Cache/build identity обновлены до `2026-11-29-wg2-30-view-remediation-r7`.
+- Cache/build identity обновлены до `2026-11-29-wg2-30-view-remediation-r8`.
 - Визуальная проверка вида №13 и FPS после замены остаются обязательными; source change не считается визуальной приёмкой.
 
-- Финальная cache/build-версия для следующего runtime-теста: `2026-11-29-wg2-30-view-remediation-r7`; все дальнейшие измерения привязывать к этому build ID.
+- Финальная cache/build-версия для следующего runtime-теста: `2026-11-29-wg2-30-view-remediation-r8`; все дальнейшие измерения привязывать к этому build ID.
 
-- Final photo-provenance version: `2026-11-29-wg2-30-view-remediation-r7`; all 30 view records carry their exact source JPG path from the uploaded 30/30 report.
+- Final photo-provenance version: `2026-11-29-wg2-30-view-remediation-r8`; all 30 view records carry their exact source JPG path from the uploaded 30/30 report.
+
+- Report identity unified across map, gameplay and issue attachments at `2026-11-29-wg2-30-view-remediation-r8` to prevent stale-build ambiguity.
