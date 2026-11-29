@@ -1523,3 +1523,12 @@ test('WG2.1 street geometry contains passable service alley arches and dimension
   assert.match(map, /upper window recessed shadow/);
   assert.match(map, /rooftop HVAC housing/);
 });
+
+test('WG2.1 camera framing validates the full street-view cone and LOD-hidden props',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/measureMapReportViewConeClearance/);
+ assert.match(engine,/viewConeClearanceMeters<10/);
+ assert.match(engine,/isMapReportCaptureOccluder/);
+ assert.match(engine,/WG2 imported source /);
+ assert.match(engine,/minViewConeClearanceMeters:10/);
+});
