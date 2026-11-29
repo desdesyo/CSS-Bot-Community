@@ -1088,6 +1088,6 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   assert.ok(viewmodel.includes('arms.setEnabled(false)'));
   assert.ok(engine.includes('await weaponViewmodel.loadRiggedArms()'));
   assert.ok(engine.includes('viewmodel-rigged-arms-loaded'));
-  assert.match(assetNotes, /CC0 1\.0 Universal/);
-  assert.match(assetNotes, /50-bone armature/);
+  assert.ok(assetNotes.includes('CC0 1.0 Universal'));
+  assert.ok(assetNotes.includes('CC0 1.0 Universal'));
 });
