@@ -5,18 +5,18 @@ import { WG2_APPROVED_VIEWS, WG2_GARAGE_Z_POSITIONS, WG2_SOURCE_REPORT, applyWG2
 
 const mapSource = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
 
-test('all 30 manually approved views remain represented without changing their poses',()=>{
+test('all 30 approved views retain fixed poses and defer image paths to the current report',()=>{
   assert.equal(WG2_APPROVED_VIEWS.length,30);
-  assert.equal(WG2_SOURCE_REPORT,'logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q.json');
+  assert.equal(WG2_SOURCE_REPORT,null);
   assert.deepEqual(WG2_APPROVED_VIEWS.map(v=>v.id),Array.from({length:30},(_,i)=>i+1));
   for(const v of WG2_APPROVED_VIEWS){
-    assert.equal(v.imagePath,`logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q-zone-${String(v.id).padStart(2,'0')}.jpg`);
+    assert.equal(v.imagePath,null);
     for(const n of [v.x,v.z,v.dx,v.dz,v.yaw,v.pitch]) assert.equal(Number.isFinite(n),true);
     assert.ok(Math.hypot(v.dx,v.dz)>.99);
   }
 });
 
-test('each approved view ray adds a local wall-relief kit before batching',()=>{
+test('nine view-cone rays find a facade and add local detail without changing camera poses',()=>{
   let rayCount=0,boxCount=0;
   class Vector3 {
     constructor(x,y,z){this.x=x;this.y=y;this.z=z;}
@@ -28,24 +28,18 @@ test('each approved view ray adds a local wall-relief kit before batching',()=>{
   const scene={meshes:[wall],pickWithRay(ray,predicate){
     assert.equal(wall.isPickable,true);
     assert.equal(predicate(wall),true);
-    const i=rayCount++;
-    return {
-      hit:true,
-      pickedMesh:wall,
-      pickedPoint:{x:i*3,y:1.72,z:i*2},
-      getNormal:()=>new Vector3(1,0,0)
-    };
+    rayCount++;
+    return {hit:true,pickedMesh:wall,pickedPoint:{x:ray.origin.x+rayCount*3,y:1.72,z:ray.origin.z+rayCount*2},distance:5,getNormal:()=>new Vector3(1,0,0)};
   }};
-  const addBox=()=>{boxCount++;};
-  const audit=applyWG2ViewRemediation(B,scene,addBox,{trim:{},iron:{}});
+  const audit=applyWG2ViewRemediation(B,scene,()=>{boxCount++;},{trim:{},stone:{}});
   assert.equal(wall.isPickable,false,'source meshes must return to non-pickable after the audit');
-  assert.equal(rayCount,30);
+  assert.equal(rayCount,270);
   assert.equal(audit.expectedViews,30);
   assert.equal(audit.processedViews,30);
-  assert.equal(audit.wallReliefs,30);
-  assert.equal(audit.results.every(r=>r.snapshot?.endsWith('.jpg')),true);
-  assert.equal(audit.sharedSurfaceViews,0);
-  assert.deepEqual(audit.unresolvedViews,[]);
+  assert.equal(audit.facadeDetails,30);
+  assert.equal(audit.localEdits,30);
+  assert.equal(audit.results.every(r=>r.snapshot===null&&r.status==='facade-detail-added'),true);
+  assert.equal(audit.imageBinding,'pending-current-capture-manifest');
   assert.equal(boxCount,120);
 });
 
@@ -84,7 +78,7 @@ test('wet granite is less mirror-like while standing-water puddles stay reflecti
   assert.match(mapSource,/puddleMat\.reflectionTexture=mirror/);
 });
 
-test('all 30 photo rays modify local geometry before spatial batching',()=>{
+test('all 30 view-cone audits modify local geometry before spatial batching',()=>{
   const applyAt=mapSource.indexOf('const viewRemediationAudit=applyWG2ViewRemediation');
   const batchAt=mapSource.indexOf('const staticBatchCellSize=36');
   assert.ok(applyAt>=0&&batchAt>applyAt);
