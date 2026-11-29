@@ -6,11 +6,13 @@ on:
       - main
       - 'feature/**'
       - 'fix/**'
+      - 'wg2/**'
       - feature/solo-engine-v2
       - feature/wet-asphalt-map-20261128
       - fix/solo-report-controls
     paths:
       - "engine/v2/**"
+      - "tools/fetch-wg2-models.py"
       - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
 
@@ -43,12 +45,20 @@ jobs:
           node --check engine/v2/surface-grid.mjs
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
+          node --check engine/v2/wg2-model-library.mjs
           node --check engine/v2/map-report-pipeline.mjs
+          python3 -m py_compile tools/fetch-wg2-models.py
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
 
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
+
+      - name: Run imported model library tests
+        run: node --test engine/v2/wg2-model-library.test.mjs
+
+      - name: Fetch and verify real CC0 model assets
+        run: python3 tools/fetch-wg2-models.py
 
 # The main-branch publisher deploys only after these checks pass.
