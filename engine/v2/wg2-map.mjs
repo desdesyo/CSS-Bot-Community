@@ -4,7 +4,7 @@
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  * WG2.1 remediation r7: each of the 30 photo anchors is linked to its exact uploaded JPG; camera poses remain fixed.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r5';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r6';
 import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS, WG2_SOURCE_REPORT } from './wg2-view-remediation.mjs?v=wg2-photo-linked-facades-20261129-r10';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
@@ -1070,7 +1070,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   // and defeated frustum culling, forcing mobile GPUs to draw distant blocks every frame.
   // Smaller spatial batches keep distant street blocks out of the active render set.
   // The previous 36 m cells left up to 626 meshes active at the west/north edge.
-  const staticBatchCellSize=18,grouped=new Map();
+  // The 18 m split increased active meshes to 729–903 in the Redmi 12 trace.
+  // Restore the previously measured 36 m compromise (up to 626 active meshes) to reduce draw-call overhead.
+  const staticBatchCellSize=36,grouped=new Map();
   for(const mesh of staticMeshes){
     if(!mesh||mesh.isDisposed?.()||mesh.parent)continue;
     mesh.computeWorldMatrix(true);
