@@ -110,8 +110,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   cityApron.albedoTexture.uScale=cityApron.albedoTexture.vScale=12;
   cityApron.albedoTexture.anisotropicFilteringLevel=mobile?2:4;
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
-  if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.24:.34;asphalt.clearCoat.roughness=mobile?.28:.22;}
-  if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.42:.55;cobble.clearCoat.roughness=mobile?.18:.12;}
+  if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.12:.30;asphalt.clearCoat.roughness=mobile?.38:.24;}
+  if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.34:.52;cobble.clearCoat.roughness=mobile?.22:.13;}
   if(puddleMat.clearCoat){puddleMat.clearCoat.isEnabled=true;puddleMat.clearCoat.intensity=mobile?.96:1;puddleMat.clearCoat.roughness=.025;}
 
   const addBox=(name,x,y,z,w,h,d,material,collide=false,cast=true,rotY=0)=>{
@@ -447,6 +447,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     for(let slat=-3;slat<=3;slat++)addBox('WG2 drain grate slat',side*7.15,.082,z+slat*.12,.43,.018,.025,chrome,false,false);
   }
   // Collision bounds are independent of decorative render meshes; door and arch openings stay open.
+  let rearElevationWindowCount=0,sideElevationWindowCount=0,commercialRearWindowCount=0;
   const facade=(label,side,centerZ,length,height,material,variant=0)=>{
     const faceX=side*12.95,backX=side*23.4,t=.28;
     const floors=Math.max(2,Math.round(height/2.9));
@@ -521,8 +522,21 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     }
     // Real building depth: rear shell, party walls, floor bands and pitched slate roof.
     addBox(label+' rear wall',backX,height/2,centerZ,.28,height,length,material,true);
+    // Recessed rear-elevation windows replace the previous unbroken masonry slabs.
+    for(const wy of [2.65,Math.min(height-1.0,5.35)])for(const offset of [-3.05,3.05]){
+      addBox(label+' rear elevation recessed window',backX-side*.17,wy,centerZ+offset,.10,1.36,1.22,iron,false);
+      addBox(label+' rear elevation rain glass',backX-side*.24,wy,centerZ+offset,.035,1.12,.98,glass,false);
+      addBox(label+' rear elevation limestone sill',backX-side*.31,wy-.72,centerZ+offset,.28,.12,1.36,trim,false);
+      rearElevationWindowCount++;
+    }
     for(const end of [-1,1]){
-      addBox(label+' side return',side*18.15,height/2,centerZ+end*(length/2),10.6,height,.28,material,true);
+      const sideWallZ=centerZ+end*(length/2);
+      addBox(label+' side return',side*18.15,height/2,sideWallZ,10.6,height,.28,material,true);
+      const faceZ=sideWallZ-end*.17;
+      addBox(label+' side elevation recessed window',side*18.15,2.65,faceZ,.10,1.36,1.22,iron,false);
+      addBox(label+' side elevation rain glass',side*18.15,2.65,faceZ-end*.07,.035,1.12,.98,glass,false);
+      addBox(label+' side elevation limestone sill',side*18.15,1.93,faceZ-end*.13,.28,.12,1.36,trim,false);
+      sideElevationWindowCount++;
       addBox(label+' corner pilaster',faceX+side*.18,height/2,centerZ+end*(length/2-.25),.5,height,.5,trim,false);
     }
     for(let y=2.82;y<height-.2;y+=2.82)addBox(label+' continuous stone floor stringcourse',faceX+side*.2,y,centerZ,.36,.13,length+.18,trim,false);
@@ -567,6 +581,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     addBox(label+' front wall pier B',x+4.8,h/2,faceZ,3.2,h,t,material,true);
     addBox(label+' front wall upper header',x,6.02,faceZ,6.4,1.16,t,material,true);
     addBox(label+' rear wall',x,h/2,backZ,len,h,t,material,true);
+    for(const wx of [-2.55,2.55]){
+      addBox(label+' commercial rear recessed window',x+wx,4.55,backZ+side*.16,1.55,1.65,.10,iron,false);
+      addBox(label+' commercial rear rain glass',x+wx,4.55,backZ+side*.23,1.28,1.35,.04,glass,false);
+      addBox(label+' commercial rear limestone sill',x+wx,3.68,backZ+side*.30,1.78,.14,.32,trim,false);
+      commercialRearWindowCount++;
+    }
     for(const end of [-1,1])addBox(label+' side wall',x+end*6.4,h/2,z,.26,h,10.7,material,true);
     // Deep storefront glazing is split from the recessed entrance door.
     addBox(label+' deep shop display glass',x+.78,1.72,faceZ+side*.10,3.55,2.55,.055,glass,true);
@@ -1043,7 +1063,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,rearElevationWindowCount,sideElevationWindowCount,commercialRearWindowCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.1',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
