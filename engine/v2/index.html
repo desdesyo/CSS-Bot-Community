@@ -24,7 +24,8 @@
 #logsStatus{padding:10px;border-radius:7px;background:#101d20;color:#c8d8d1;font:11px ui-monospace,monospace;overflow-wrap:anywhere}
 #logActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #logActions button{flex:1;min-width:125px}
-#loadState{font-size:12px;margin:8px 0}\n#loadMonitor{margin:8px 0 12px;padding:10px 11px;border:1px solid rgba(139,184,190,.32);border-radius:8px;background:rgba(4,12,16,.58)}#loadTrack{height:6px;overflow:hidden;border-radius:8px;background:#25343a}#loadFill{display:block;width:3%;height:100%;border-radius:8px;background:linear-gradient(90deg,#6bb7b7,#e5c58d);transition:width .25s ease}#loadDetail{display:block;margin-top:7px;color:#b9c9c8;font:10px/1.4 ui-monospace,monospace}#loadMonitor[data-state=stalled]{border-color:#d17b69}#loadMonitor[data-state=stalled] #loadDetail{color:#ffd0c5}#loadMonitor[data-state=ready]{border-color:#6fba88}#loadMonitor[data-state=error]{border-color:#d17b69}
+#loadState{font-size:12px;margin:8px 0}
+#loadMonitor{margin:8px 0 12px;padding:10px 11px;border:1px solid rgba(139,184,190,.32);border-radius:8px;background:rgba(4,12,16,.58)}#loadTrack{height:6px;overflow:hidden;border-radius:8px;background:#25343a}#loadFill{display:block;width:3%;height:100%;border-radius:8px;background:linear-gradient(90deg,#6bb7b7,#e5c58d);transition:width .25s ease}#loadDetail{display:block;margin-top:7px;color:#b9c9c8;font:10px/1.4 ui-monospace,monospace}#loadMonitor[data-state=stalled]{border-color:#d17b69}#loadMonitor[data-state=stalled] #loadDetail{color:#ffd0c5}#loadMonitor[data-state=ready]{border-color:#6fba88}#loadMonitor[data-state=error]{border-color:#d17b69}
 @media(pointer:coarse){#card{padding:14px}#menuNav button{min-width:80px;padding:9px 5px;font-size:10px}.menuPane{padding:10px}.menuRow{font-size:12px}}
 /* SOLO cinematic menu + matching loading screen */
 #overlay{isolation:isolate;align-items:flex-end;justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 24px) clamp(16px,5vw,72px) calc(env(safe-area-inset-bottom,0px) + 28px);background:#071016}
@@ -179,7 +180,8 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <p id="menuLead">Ночной квартал после дождя. Подпольная биолаборатория и серверная — объект операции. CT удерживают комплекс, T пытаются уничтожить серверную.</p>
 <div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
-<p id="loadState">Загрузка графического ядра…</p>\n<div id="loadMonitor" data-state="working" role="status" aria-live="polite"><div id="loadTrack"><span id="loadFill"></span></div><small id="loadDetail">Ожидание запуска движка…</small></div>
+<p id="loadState">Загрузка графического ядра…</p>
+<div id="loadMonitor" data-state="working" role="status" aria-live="polite"><div id="loadTrack"><span id="loadFill"></span></div><small id="loadDetail">Ожидание запуска движка…</small></div>
 <div id="modeChoices" role="group" aria-label="Выбор режима игры">
 <button id="modePlay" class="modeChoice" type="button" aria-pressed="true"><strong>ИГРА · ТЕСТОВАЯ СЦЕНА</strong><small>Запуск обычного игрового режима. Боты отключены.</small></button>
 <button id="modeInspect" class="modeChoice" type="button" aria-pressed="false"><strong>ОСМОТР КАРТЫ</strong><small>Свободное перемещение и редактор объектов. Без раундов и ботов.</small></button>
