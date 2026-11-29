@@ -16,7 +16,9 @@
       "requirement": "The playable environment must read as a real district of Detroit, not Krasnoyarsk and not a generic isolated arena.",
       "status": "partial",
       "releaseBlocking": true,
-      "evidence": ["Current source has a Detroit-inspired procedural skyline; this is not yet proof of a realistic Detroit streetscape."]
+      "evidence": [
+        "Current source has a Detroit-inspired procedural skyline; this is not yet proof of a realistic Detroit streetscape."
+      ]
     },
     {
       "id": "WG2-002",
@@ -24,7 +26,9 @@
       "requirement": "Keep the requested post-rain twilight mood, restore the orange sunset, retain wet reflective streets and warm practical lights.",
       "status": "partial",
       "releaseBlocking": true,
-      "evidence": ["Current map source describes a rainy blue-hour environment; fresh in-game screenshots are still required to verify the orange sunset and reflections."]
+      "evidence": [
+        "Current map source describes a rainy blue-hour environment; fresh in-game screenshots are still required to verify the orange sunset and reflections."
+      ]
     },
     {
       "id": "WG2-003",
@@ -32,7 +36,9 @@
       "requirement": "Replace placeholder primitive city assets with suitable complete 3D models and materials wherever a realistic asset is required: buildings, vehicles and street props.",
       "status": "not_implemented",
       "releaseBlocking": true,
-      "evidence": ["Current wg2-map.mjs still creates substantial environment geometry with primitive meshes."]
+      "evidence": [
+        "Current wg2-map.mjs still creates substantial environment geometry with primitive meshes."
+      ]
     },
     {
       "id": "WG2-004",
@@ -40,7 +46,9 @@
       "requirement": "The weapon viewmodel and hands must be checked against the user's supplied visual references; a procedural fallback is not acceptance of an exact model request.",
       "status": "partial",
       "releaseBlocking": true,
-      "evidence": ["Current weapon-viewmodel.mjs still contains procedural geometry and an optional external GLB path."]
+      "evidence": [
+        "Current weapon-viewmodel.mjs still contains procedural geometry and an optional external GLB path."
+      ]
     },
     {
       "id": "WG2-005",
@@ -48,7 +56,9 @@
       "requirement": "Do not enable bot entities, movement, AI, combat or spectator takeover unless the user explicitly authorizes it.",
       "status": "verified",
       "releaseBlocking": true,
-      "evidence": ["engine/v2/engine.js sets BOT_SYSTEM_ENABLED=false."]
+      "evidence": [
+        "engine/v2/engine.js sets BOT_SYSTEM_ENABLED=false."
+      ]
     },
     {
       "id": "WG2-006",
@@ -56,7 +66,9 @@
       "requirement": "Every global release must be checked with fresh first-person, overhead, panorama and detail screenshots, gameplay diagnostics, and performance measurements.",
       "status": "partial",
       "releaseBlocking": true,
-      "evidence": ["The project has report and diagnostic infrastructure, but this commit does not contain a new complete in-game acceptance report."]
+      "evidence": [
+        "The project has report and diagnostic infrastructure, but this commit does not contain a new complete in-game acceptance report."
+      ]
     },
     {
       "id": "WG2-007",
@@ -64,7 +76,9 @@
       "requirement": "Decode GitHub binary JPG blobs through the Base64 decoder, validate JPEG boundaries, and retain report images and a manifest as a workflow artifact.",
       "status": "verified",
       "releaseBlocking": false,
-      "evidence": ["tools/github-image-decoder.mjs and .github/workflows/decode-github-jpg.yml are present; README documents the pipeline."]
+      "evidence": [
+        "tools/github-image-decoder.mjs and .github/workflows/decode-github-jpg.yml are present; README documents the pipeline."
+      ]
     },
     {
       "id": "WG2-008",
@@ -72,7 +86,97 @@
       "requirement": "Carry every explicit user request into this ledger; incomplete items remain visible across releases and cannot be described as complete.",
       "status": "verified",
       "releaseBlocking": false,
-      "evidence": ["This requirements ledger and the release validator are committed as the persistent source of truth."]
+      "evidence": [
+        "This requirements ledger and the release validator are committed as the persistent source of truth."
+      ]
+    },
+    {
+      "id": "WG2-009",
+      "title": "Continuous realistic Detroit city backdrop",
+      "requirement": "Replace the primitive/empty background and perimeter presentation with a believable continuous Detroit neighborhood and distant city context; no obvious dead-end edge or floating arena feeling.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "12 screenshots from upload commit 183b35b972 show blocky skyline and visible blank/primitive building silhouettes; source currently has an illustrated panorama plus procedural backdrop geometry, not verified realistic city assets."
+      ]
+    },
+    {
+      "id": "WG2-010",
+      "title": "Logical and safe playable boundary",
+      "requirement": "Make the playable boundary visually logical and physically continuous at all corners; prevent the player from reaching voids, clipping through edge geometry or seeing broken map limits.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "The 09:30 report explicitly calls the boundary illogical. Still captures do not prove movement/collision behavior; runtime perimeter test remains outstanding."
+      ]
+    },
+    {
+      "id": "WG2-011",
+      "title": "Replace primitive trees and electrical poles",
+      "requirement": "Trees must have natural branching and layered asymmetrical foliage; utility poles, crossarms, insulators and overhead wires must have believable proportions and placement.",
+      "status": "not_implemented",
+      "releaseBlocking": true,
+      "evidence": [
+        "Screenshot 09:30:30 shows sphere-cluster foliage and a simplified pole/wire silhouette. Current source still creates foliage from repeated sphere clusters."
+      ]
+    },
+    {
+      "id": "WG2-012",
+      "title": "Realistic buildings, doors, benches and parked cars",
+      "requirement": "Remove primitive-looking and malformed generated architecture; use varied believable building silhouettes, dimensional doors/windows, convincing benches and coherent realistic parked vehicles.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "Screenshots 09:31:05 and 09:31:28 show simple bench slats and flat/overlit facade treatment; screenshot 09:30:30 shows primitive trees and generic backdrop. Existing models are still largely procedural."
+      ]
+    },
+    {
+      "id": "WG2-013",
+      "title": "Natural readable puddles and reflections",
+      "requirement": "Puddles must be visibly lighter/readable than black asphalt, with natural ripples, irregular shoreline and stronger water-specific reflections; broad road glare must not overpower puddle detail.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "Screenshot 09:32:01 shows a nearly black oval puddle with a narrow highlight; screenshot 09:31:50 shows road glare stronger than standing water. Source was updated in commit c1119931 to brighten water albedo, strengthen normal detail and increase animation speed; fresh deployed visual proof is still missing."
+      ]
+    },
+    {
+      "id": "WG2-014",
+      "title": "Remove camera/aim-linked sky artifact",
+      "requirement": "Find and remove the dark circular spot/patch visible in the sky that appears to move with the aim/camera; verify from multiple camera angles and movement frames.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "Screenshots 09:32:39, 09:32:44, 09:32:48 and 09:33:05 show a large dark circular sky artifact in different positions/sizes. Current source contains a comment about removal of a second giant solid sphere, but a fresh runtime capture must confirm the artifact is gone."
+      ]
+    },
+    {
+      "id": "WG2-015",
+      "title": "First-person weapon viewmodel quality and animation",
+      "requirement": "Improve the rifle and hands to the requested realistic standard; inspect the supplied model references and verify firing/reload/switch animations in motion, not from a still image.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "The 09:30 report says the viewmodel did not improve. Captured rifle remains chunky/procedural-looking; current weapon module has procedural fallback and optional remote GLB."
+      ]
+    },
+    {
+      "id": "WG2-016",
+      "title": "Mobile performance floor",
+      "requirement": "Measure and improve frame pacing on the target mobile device while retaining the requested visual quality; record FPS and P95 frame time in the report.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "12 screenshot HUD samples show 24–55 FPS and P95 28–65 ms; this is not a controlled benchmark but demonstrates unstable frame pacing and a 24 FPS low sample."
+      ]
+    }
+  ],
+  "sourceReports": [
+    {
+      "commit": "183b35b972e48901a27f263cd0b63cc8403024fa",
+      "timeLocal": "2026-11-29 09:30–09:33 +07:00",
+      "description": "Фон слишком примитивный; граница карты нелогичная; деревья, столбы ЛЭП, машины, скамейки и двери примитивные; кривая генерация построек; лужам нужны натуральная рябь и отражения, они слишком чёрные; в небе есть пятно, привязанное к прицелу; viewmodel не улучшен.",
+      "review": "docs/WG2_LATEST_UPLOAD_REVIEW_2026-11-29_0930.md"
     }
   ]
 }
