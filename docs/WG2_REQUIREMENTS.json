@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "project": "SOLO Engine V2 / WG 2.0",
+  "updatedAt": "2026-11-29",
+  "releasePolicy": {
+    "userRequirementsAreBinding": true,
+    "noSilentSubstitution": true,
+    "noCompletionWithoutEvidence": true,
+    "botsEnabledByDefault": false,
+    "visualAcceptanceRequiresFreshScreenshots": true
+  },
+  "requirements": [
+    {
+      "id": "WG2-001",
+      "title": "Detroit city identity",
+      "requirement": "The playable environment must read as a real district of Detroit, not Krasnoyarsk and not a generic isolated arena.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": ["Current source has a Detroit-inspired procedural skyline; this is not yet proof of a realistic Detroit streetscape."]
+    },
+    {
+      "id": "WG2-002",
+      "title": "Rainy twilight and orange sunset",
+      "requirement": "Keep the requested post-rain twilight mood, restore the orange sunset, retain wet reflective streets and warm practical lights.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": ["Current map source describes a rainy blue-hour environment; fresh in-game screenshots are still required to verify the orange sunset and reflections."]
+    },
+    {
+      "id": "WG2-003",
+      "title": "Real environment assets",
+      "requirement": "Replace placeholder primitive city assets with suitable complete 3D models and materials wherever a realistic asset is required: buildings, vehicles and street props.",
+      "status": "not_implemented",
+      "releaseBlocking": true,
+      "evidence": ["Current wg2-map.mjs still creates substantial environment geometry with primitive meshes."]
+    },
+    {
+      "id": "WG2-004",
+      "title": "First-person weapon and hands",
+      "requirement": "The weapon viewmodel and hands must be checked against the user's supplied visual references; a procedural fallback is not acceptance of an exact model request.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": ["Current weapon-viewmodel.mjs still contains procedural geometry and an optional external GLB path."]
+    },
+    {
+      "id": "WG2-005",
+      "title": "Bots remain disabled",
+      "requirement": "Do not enable bot entities, movement, AI, combat or spectator takeover unless the user explicitly authorizes it.",
+      "status": "verified",
+      "releaseBlocking": true,
+      "evidence": ["engine/v2/engine.js sets BOT_SYSTEM_ENABLED=false."]
+    },
+    {
+      "id": "WG2-006",
+      "title": "Visual, gameplay and performance evidence",
+      "requirement": "Every global release must be checked with fresh first-person, overhead, panorama and detail screenshots, gameplay diagnostics, and performance measurements.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": ["The project has report and diagnostic infrastructure, but this commit does not contain a new complete in-game acceptance report."]
+    },
+    {
+      "id": "WG2-007",
+      "title": "GitHub JPG report decoding",
+      "requirement": "Decode GitHub binary JPG blobs through the Base64 decoder, validate JPEG boundaries, and retain report images and a manifest as a workflow artifact.",
+      "status": "verified",
+      "releaseBlocking": false,
+      "evidence": ["tools/github-image-decoder.mjs and .github/workflows/decode-github-jpg.yml are present; README documents the pipeline."]
+    },
+    {
+      "id": "WG2-008",
+      "title": "No silent omissions",
+      "requirement": "Carry every explicit user request into this ledger; incomplete items remain visible across releases and cannot be described as complete.",
+      "status": "verified",
+      "releaseBlocking": false,
+      "evidence": ["This requirements ledger and the release validator are committed as the persistent source of truth."]
+    }
+  ]
+}
