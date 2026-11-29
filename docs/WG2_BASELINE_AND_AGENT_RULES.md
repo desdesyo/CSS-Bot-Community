@@ -337,3 +337,17 @@ For every performance change:
 - Required performance target remains median >=40 FPS per route segment, P95 frame time <=30 ms, no sustained segment below 35 FPS and no repeated >100 ms hitches during normal traversal.
 - Report 30-view image quality and performance separately. Preserve all close-range architectural, street, vegetation, weapon and mechanic detail.
 - Any new mechanic/map asset must pass the same Redmi 12 performance route, not just an empty-scene benchmark.
+
+
+### 15.9 Implemented in code — 2026-11-29 (full-resolution profiling build)
+
+The first implementation pass is committed to `main`:
+
+- `engine/v2/engine-core.mjs`: mobile adaptive scale is clamped to exactly `1.0`; it cannot silently fall to 0.48 or reduce the canvas below the CSS viewport. This deliberately restores clarity; it is not claimed to improve FPS by itself.
+- `engine/v2/index.html`: Babylon.js and the matching glTF loader now load pinned `7.54.3` builds first (jsDelivr, then unpkg), removing the floating latest-version CDN from the primary path.
+- `engine/v2/engine.js`: adds Babylon SceneInstrumentation for frame/render/active-mesh evaluation/render-target timings and EngineInstrumentation GPU frame timing. GPU time is reported as `null` when the browser/device does not expose a supported timer query; CPU render wall time must never be labelled GPU time.
+- `collectPerformanceAudit()` now places these counters in every 30-view/game diagnostic report, alongside update CPU time, render CPU wall time, active meshes, resolution and selected scene-index mode.
+- Optional mobile static selection-octree A/B mode: append `?sceneIndex=octree` to the same game URL. Default `baseline` remains unchanged until same-route evidence proves the octree helps. The selected mode and whether the octree was actually created are written to `window.__SOLO_SCENE_PROFILE__` and the engine health record.
+- Cache keys were bumped for the changed modules. HUD target text now says 40 FPS, matching the accepted target rather than the stale 70 FPS label.
+
+Acceptance limitation: this source change does not prove 40 FPS on Redmi 12. Compare the same route, camera positions, movement and actions in default baseline mode and `?sceneIndex=octree`; use the new GPU/CPU counters and reject the octree if it increases tail frame time or harms any of the 30 approved views. No downscaling or visual simplification is allowed as a substitute for a measured scene optimization.
