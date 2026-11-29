@@ -38,8 +38,10 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
         const bounds=mesh.getBoundingInfo().boundingBox;
         minX=Math.min(minX,bounds.minimumWorld.x);minY=Math.min(minY,bounds.minimumWorld.y);minZ=Math.min(minZ,bounds.minimumWorld.z);
         maxX=Math.max(maxX,bounds.maximumWorld.x);maxY=Math.max(maxY,bounds.maximumWorld.y);maxZ=Math.max(maxZ,bounds.maximumWorld.z);
-        mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=true;
-        mesh.alwaysSelectAsActiveMesh=true;mesh.renderingGroupId=0;
+        mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=!mobile;
+        // Preserve Babylon frustum culling; force-selecting every imported submesh
+        // kept off-screen city assets active on every mobile frame.
+        mesh.alwaysSelectAsActiveMesh=false;mesh.renderingGroupId=0;
       }
       const bounds={minX,minY,minZ,maxX,maxY,maxZ,width:maxX-minX,height:maxY-minY,depth:maxZ-minZ};
       if (!(bounds.width>0 && bounds.height>0 && bounds.depth>0)) throw new Error('Invalid model bounds');
@@ -73,7 +75,8 @@ export async function loadWG2ModelLibrary(B, scene, mobile = false, shadowGen = 
     instance.rotation.y=options.rotationY || 0;
     instance.position.set(options.x||0,(options.y||0)-b.minY*scale,options.z||0);
     for(const mesh of instance.getChildMeshes(false)){
-      mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=true;
+      mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=!mobile;mesh.alwaysSelectAsActiveMesh=false;
+      mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix();
       if(!mobile&&shadowGen)shadowGen.addShadowCaster(mesh);
     }
     instanceCount++;

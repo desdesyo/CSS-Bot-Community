@@ -44,3 +44,10 @@ test('WG2 surrounding Detroit city blocks have dimensional window reveals, proje
   assert.match(map,/cityWindowDepth:true/);
   assert.match(map,/cityFireEscapeCount/);
 });
+test('WG2 imported meshes retain frustum culling and freeze after static placement', async () => {
+  const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
+  assert.match(source,/mesh\.alwaysSelectAsActiveMesh=false/);
+  assert.doesNotMatch(source,/alwaysSelectAsActiveMesh=true/);
+  assert.match(source,/mesh\.receiveShadows=!mobile/);
+  assert.match(source,/mesh\.freezeWorldMatrix\(\)/);
+});

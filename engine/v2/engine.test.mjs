@@ -777,11 +777,22 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-native-resolution-20261129-r2'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-1115-visual-fix-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-city-perf-20261129-r1'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-camera-city-perf-20261129-r1'));
 });
 
 
+
+test('WG2 static architecture uses spatial batches and detailed city frontage geometry', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /staticBatchCellSize=36/);
+  assert.match(map, /Math\.floor\(center\.x\/staticBatchCellSize\)/);
+  assert.match(map, /Math\.floor\(center\.z\/staticBatchCellSize\)/);
+  assert.match(map, /mesh\.freezeWorldMatrix\(\)/);
+  assert.match(map, /cityApronTexture:true/);
+  assert.match(map, /WG2 distant city projecting masonry corner pier/);
+  assert.match(map, /WG2 industrial sawtooth roof monitor/);
+});
 
 test('30-view map report captures separate ground-level images and excludes the top-down overview', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
@@ -795,9 +806,12 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /function setMapOverviewStatus\(/);
   assert.match(engine, /onProgress\(i\+1,points\.length\)/);
   assert.match(engine, /function findMapReportCameraPosition\(/);
+  assert.match(engine, /function findMapReportCameraPose\(/);
+  assert.match(engine, /mesh\.intersects\(ray,false\)/);
+  assert.match(engine, /sideClearanceMeters:\+pose\.sideClearanceMeters\.toFixed\(1\)/);
   assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\}\)/);
   assert.match(engine, /capture:'independent-ground-level-render-target'/);
-  assert.match(engine, /cameraOrientation:'street-axis-cardinal'/);
+  assert.match(engine, /cameraOrientation:'open-street-raycast-cardinal'/);
   assert.match(engine, /create\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
   assert.match(engine, /expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0/);
   assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
@@ -856,7 +870,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-native-resolution-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-city-perf-20261129-r1'));
 });
 
 
@@ -879,7 +893,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-native-resolution-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-city-perf-20261129-r1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -909,7 +923,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-native-resolution-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-city-perf-20261129-r1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1216,7 +1230,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-native-resolution-20261129-r2')"));
+ assert.ok(html.includes("await import('./engine.js?v=wg2-camera-city-perf-20261129-r1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));

@@ -3,7 +3,7 @@
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-1115-visual-fix-20261129';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-camera-city-perf-20261129-r1';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
@@ -47,6 +47,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const asphalt = makeMat('WG2 rain-polished asphalt','#27333d',.42,.025,{coat:.28,coatRoughness:.24});
   const cobble = makeMat('WG2 wet granite setts','#59636b',.24,.08,{coat:.64,coatRoughness:.09});
   const concrete = makeMat('WG2 rain-dark concrete','#343f49',.8);
+  const cityApron = makeMat('WG2 rain-dark city apron aggregate','#303b45',.94);
   const puddleMat = makeMat('WG2 standing rain water','#385366',.055,.035,{coat:1,coatRoughness:.025});
   const lampGlow = makeMat('WG2 warm lantern diffuser','#ffd19a',.2);
   lampGlow.emissiveColor = new C(1,.58,.3);
@@ -68,14 +69,14 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const makeTexture = (name, kind, size=mobile?512:1024) => {
     const tex = new B.DynamicTexture(name,{width:size,height:size},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
     const ctx = tex.getContext();
-    let seed = kind==='brick'?7411:kind==='stone'?19331:kind==='road'?42119:kind==='siding'?55291:90127;
+    let seed = kind==='brick'?7411:kind==='stone'?19331:kind==='road'?42119:kind==='siding'?55291:kind==='concrete'?31191:90127;
     const rnd = () => ((seed=(seed*1664525+1013904223)>>>0)/4294967296);
     const image = ctx.createImageData(size,size);
     for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
       const i=(y*size+x)*4;
-      const n=(rnd()-.5)*(kind==='road'?34:kind==='plaster'?25:18);
-      let base=kind==='brick'?[91,75,70]:kind==='stone'?[105,117,124]:kind==='road'?[63,73,81]:kind==='plaster'?[119,132,143]:kind==='siding'?[105,119,128]:[112,123,132];
-      const seam = kind==='brick' ? ((y%(size/24)<3)||((x+(Math.floor(y/(size/24))%2)*(size/20)/2)%(size/20)<3)) : kind==='stone' ? ((y%(size/9)<3)||(x%(size/6)<3)) : kind==='siding' ? (y%(size/18)<3 || (x%(size/32)<1 && y%(size/18)<5)) : false;
+      const n=(rnd()-.5)*(kind==='road'?34:kind==='plaster'?25:kind==='concrete'?22:18);
+      let base=kind==='brick'?[91,75,70]:kind==='stone'?[105,117,124]:kind==='road'?[63,73,81]:kind==='plaster'?[119,132,143]:kind==='siding'?[105,119,128]:kind==='concrete'?[75,88,99]:[112,123,132];
+      const seam = kind==='brick' ? ((y%(size/24)<3)||((x+(Math.floor(y/(size/24))%2)*(size/20)/2)%(size/20)<3)) : kind==='stone' ? ((y%(size/9)<3)||(x%(size/6)<3)) : kind==='siding' ? (y%(size/18)<3 || (x%(size/32)<1 && y%(size/18)<5)) : kind==='concrete' ? ((y%(size/14)<2)||(x%(size/14)<2)) : false;
       const damp = kind==='plaster' ? (Math.sin(x*.037+Math.sin(y*.014)*2)+Math.sin(x*.009+y*.021))*.5 : 0;
       image.data[i]=Math.max(0,Math.min(255,base[0]+n+damp*8-(seam?38:0)));
       image.data[i+1]=Math.max(0,Math.min(255,base[1]+n+damp*10-(seam?39:0)));
@@ -105,6 +106,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   for(const [m,k] of [[plaster,'plaster'],[stone,'stone'],[brick,'brick']]) m.albedoTexture=makeTexture('WG2 '+k+' pixel albedo',k);
   clapboard.albedoTexture=makeTexture('WG2 Detroit horizontal clapboard siding albedo','siding');
   asphalt.albedoTexture=makeTexture('WG2 asphalt aggregate pixels','road');
+  cityApron.albedoTexture=makeTexture('WG2 Detroit rain-dark concrete city apron','concrete');
+  cityApron.albedoTexture.uScale=cityApron.albedoTexture.vScale=12;
+  cityApron.albedoTexture.anisotropicFilteringLevel=mobile?2:4;
   cobble.albedoTexture=makeTexture('WG2 granite sett pixels','stone');
   if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.24:.34;asphalt.clearCoat.roughness=mobile?.28:.22;}
   if(cobble.clearCoat){cobble.clearCoat.isEnabled=true;cobble.clearCoat.intensity=mobile?.42:.55;cobble.clearCoat.roughness=mobile?.18:.12;}
@@ -113,7 +117,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const addBox=(name,x,y,z,w,h,d,material,collide=false,cast=true,rotY=0)=>{
     const q=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
     q.position.set(x,y,z);q.rotation.y=rotY;q.material=material;
-    q.isPickable=false;q.checkCollisions=false;q.receiveShadows=true;
+    q.isPickable=false;q.checkCollisions=false;q.receiveShadows=!mobile;
     staticMeshes.push(q);
     if(collide) colliders.push({name,minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
     return q;
@@ -121,19 +125,19 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const addBoundaryCollider=(name,minX,maxX,minY,maxY,minZ,maxZ)=>colliders.push({name,minX,maxX,minY,maxY,minZ,maxZ});
   const addGround=(name,x,z,w,d,material,y=.025)=>{
     const q=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);
-    q.position.set(x,y,z);q.material=material;q.receiveShadows=true;q.isPickable=false;q.checkCollisions=false;
+    q.position.set(x,y,z);q.material=material;q.receiveShadows=!mobile;q.isPickable=false;q.checkCollisions=false;
     reflectionSurfaces.push(q);
     return q;
   };
   const cylinder=(name,x,y,z,diameter,height,material,tess=12)=>{
     const q=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:tess},scene);
-    q.position.set(x,y,z);q.material=material;q.isPickable=false;q.receiveShadows=true;
+    q.position.set(x,y,z);q.material=material;q.isPickable=false;q.receiveShadows=!mobile;
     staticMeshes.push(q);
     return q;
   };
   const tube=(name,points,radius,material)=>{
     const q=B.MeshBuilder.CreateTube(name,{path:points.map(p=>new B.Vector3(...p)),radius,tessellation:mobile?6:8},scene);
-    q.material=material;q.isPickable=false;q.receiveShadows=true;
+    q.material=material;q.isPickable=false;q.receiveShadows=!mobile;
     // Tubes are static map decoration (wires, arches, trim and wheel details).
     // Batch them on mobile too: leaving every tube as an independent draw call caused severe frame loss.
     staticMeshes.push(q);return q;
@@ -274,12 +278,14 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     addBox('WG2 distant city rooftop access core',x+(cityRand()-.5)*width*.32,height+.95,z+(cityRand()-.5)*depth*.28,width*.24,1.25,depth*.24,cityMid,false,false);
     // Three to eight occupied window rows, scaled to each tower height.
     const rows=Math.max(3,Math.floor(height/3.4));
-    const cols=Math.max(2,Math.floor(width/2.7));
+    // An X-side facade runs along Z (depth); a Z-side facade runs along X (width).
+    const frontageSpan=side.axis==='x'?depth:width;
+    const cols=Math.max(2,Math.floor(frontageSpan/2.7));
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       if(cityRand()<.29)continue;
-      const wx=(col-(cols-1)/2)*(width/(cols+.35));
+      const wx=(col-(cols-1)/2)*(frontageSpan/(cols+.35));
       const wy=1.9+row*(height-3.4)/Math.max(1,rows-1);
-      const ww=Math.min(.72,width/(cols+1)*.46),wh=.9+cityRand()*.22;
+      const ww=Math.min(.72,frontageSpan/(cols+1)*.46),wh=.9+cityRand()*.22;
       const lit=cityRand()>.52,winMat=lit?cityWindowWarm:cityWindowCool;
       if(side.axis==='x'){
         // Recessed reveal and projecting sill give distant windows visible architectural depth.
@@ -292,10 +298,24 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
         addBox('WG2 distant city lit window',x+wx,wy,frontZ-side.sign*.012,ww,wh,.055,winMat,false,false);
       }
     }
+    // Projecting corner piers and cornices break the flat cuboid silhouette.
+    for(const offset of [-frontageSpan*.44,frontageSpan*.44]){
+      if(side.axis==='x')addBox('WG2 distant city projecting masonry corner pier',frontX-side.sign*.14,height/2,z+offset,.28,height-.45,.34,cityWindowFrame,false,false);
+      else addBox('WG2 distant city projecting masonry corner pier',x+offset,height/2,frontZ-side.sign*.14,.34,height-.45,.28,cityWindowFrame,false,false);
+    }
+    if(i%2===0){
+      if(side.axis==='x')addBox('WG2 distant city projecting limestone cornice',frontX-side.sign*.16,height-.48,z,.32,.24,frontageSpan+.55,cityWindowFrame,false,false);
+      else addBox('WG2 distant city projecting limestone cornice',x,height-.48,frontZ-side.sign*.16,frontageSpan+.55,.24,.32,cityWindowFrame,false,false);
+    }
+    if(i%4===1){
+      const upperWidth=width*(.54+cityRand()*.12),upperDepth=depth*(.54+cityRand()*.12);
+      addBox('WG2 distant city stepped rooftop penthouse',x,height+1.12,z,upperWidth,2.24,upperDepth,wallMat,false,false);
+      addBox('WG2 distant city penthouse coping',x,height+2.29,z,upperWidth+.34,.18,upperDepth+.34,cityRoof,false,false);
+    }
     // Selected blocks receive layered steel fire escapes characteristic of older Detroit streets.
     if(i%3===0){
       const escapeY=height*.52;
-      const escapeAlong=(i%2===0?-.22:.22)*(side.axis==='x'?width:depth);
+      const escapeAlong=(i%2===0?-.22:.22)*frontageSpan;
       const escapeWidth=2.15;
       for(const level of [escapeY*.58,escapeY]){
         if(side.axis==='x'){
@@ -338,6 +358,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     const width=10+cityRand()*7,depth=8+cityRand()*5,height=8+cityRand()*7;
     addBox('WG2 distant industrial warehouse',x,height/2,z,width,height,depth,cityMid,false,false);
     addBox('WG2 industrial sawtooth roof mass',x,height+.38,z,width+.4,.76,depth+.4,cityRoof,false,false);
+    // Three raised sawtooth monitors make the industrial belt read as factories, not plain boxes.
+    for(let bay=0;bay<3;bay++){
+      const bx=x+(bay-1)*width*.27;
+      addBox('WG2 industrial sawtooth roof monitor',bx,height+1.0,z,width*.16,1.25,depth*.78,cityFar,false,false);
+      addBox('WG2 industrial clerestory glazing',bx,height+1.02,z-depth*.395,width*.135,.72,.055,cityWindowCool,false,false);
+    }
     for(let stack=0;stack<2;stack++){
       const sx=x+(stack?1:-1)*width*.28,sz=z+(cityRand()-.5)*depth*.35;
       cylinder('WG2 distant industrial exhaust flue',sx,height+2.2,sz,.72,3.8,cityRoof,10);
@@ -387,7 +413,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
 
   // Continuous city apron now reaches beneath the skyline models; the old 112x94
   // foundation ended before the backdrop buildings and exposed a pink/fog-coloured void.
-  addGround('WG2 continuous rain-dark foundation',0,0,250,250,concrete,-.12);
+  addGround('WG2 continuous rain-dark foundation',0,0,250,250,cityApron,-.12);
   // Four perimeter connector streets tie the playable quarter into the surrounding city grid.
   for(const side of [-1,1]){
     addGround('WG2 outer city east-west connector '+side,side*57.5,0,6.8,126,asphalt,.006);
@@ -950,24 +976,29 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     waterNormal.vOffset=waterFlow*.37;
   });
 
-  // Batch static decorative meshes by material after their world transforms are baked.
-  const grouped=new Map();
+  // Spatially chunk static geometry: global material batches spanned the whole district
+  // and defeated frustum culling, forcing mobile GPUs to draw distant blocks every frame.
+  const staticBatchCellSize=36,grouped=new Map();
   for(const mesh of staticMeshes){
     if(!mesh||mesh.isDisposed?.()||mesh.parent)continue;
     mesh.computeWorldMatrix(true);
     const key=mesh.material?.uniqueId;
     if(key===undefined)continue;
-    if(!grouped.has(key))grouped.set(key,[]);
-    grouped.get(key).push(mesh);
+    const center=mesh.getBoundingInfo().boundingBox.centerWorld;
+    const cellX=Math.floor(center.x/staticBatchCellSize),cellZ=Math.floor(center.z/staticBatchCellSize);
+    const groupKey=key+'|'+cellX+'|'+cellZ;
+    if(!grouped.has(groupKey))grouped.set(groupKey,{parts:[],cellX,cellZ});
+    grouped.get(groupKey).parts.push(mesh);
   }
   const merged=[];
-  for(const parts of grouped.values()){
+  for(const group of grouped.values()){
+    const parts=group.parts;
     if(parts.length<2){merged.push(...parts);continue;}
     const joined=B.Mesh.MergeMeshes(parts,true,true,undefined,false,true);
-    if(joined){joined.name='WG2 static architecture batch '+parts[0].material?.name;joined.isPickable=false;joined.receiveShadows=true;merged.push(joined);}
+    if(joined){joined.name='WG2 static batch '+parts[0].material?.name+' cell '+group.cellX+','+group.cellZ;joined.isPickable=false;joined.checkCollisions=false;joined.receiveShadows=!mobile;merged.push(joined);}
     else merged.push(...parts);
   }
-  for(const mesh of merged){mesh.computeWorldMatrix(true);if(!mobile)shadowGen?.addShadowCaster(mesh);}
+  for(const mesh of merged){mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix();if(!mobile)shadowGen?.addShadowCaster(mesh);}
   // Build the reflection list only after static batching, so it never retains disposed source meshes.
   if(B.MirrorTexture&&!mobile){
     mirror=new B.MirrorTexture('WG2 wet district planar reflections',new B.Vector2(512,512),scene,true);
@@ -980,7 +1011,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }

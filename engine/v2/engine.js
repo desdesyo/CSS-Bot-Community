@@ -6,7 +6,7 @@ import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } fro
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-bounds-fallback-puddles-20261129';
-import { buildWG2Map } from './wg2-map.mjs?v=wg2-1115-visual-fix-20261129';
+import { buildWG2Map } from './wg2-map.mjs?v=wg2-camera-city-perf-20261129-r1';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?1:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
@@ -1315,19 +1315,52 @@ function isMapReportCameraPositionClear(x,z){
 function findMapReportCameraPosition(point,bounds,index){
  const inside=(x,z)=>x>bounds.minX+1&&x<bounds.maxX-1&&z>bounds.minZ+1&&z<bounds.maxZ-1;
  const candidates=[{x:point.x,z:point.z}];
- for(const radius of [2.5,5,7.5,10])for(let step=0;step<12;step++){
-  const angle=step*Math.PI/6+index*.17;
+ for(const radius of [2.5,5,7.5])for(let step=0;step<8;step++){
+  const angle=step*Math.PI/4+index*.11;
   candidates.push({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});
  }
  for(const candidate of candidates)if(inside(candidate.x,candidate.z)&&isMapReportCameraPositionClear(candidate.x,candidate.z))return candidate;
- // A camera still gets a deterministic position if the whole grid cell is densely occupied.
  const center={x:(bounds.minX+bounds.maxX)/2,z:(bounds.minZ+bounds.maxZ)/2};
  for(let step=0;step<16;step++){
-  const angle=(index+step)*Math.PI/8;
-  const candidate={x:center.x+Math.cos(angle)*7,z:center.z+Math.sin(angle)*7};
+  const angle=(index+step)*Math.PI/8,candidate={x:center.x+Math.cos(angle)*7,z:center.z+Math.sin(angle)*7};
   if(inside(candidate.x,candidate.z)&&isMapReportCameraPositionClear(candidate.x,candidate.z))return candidate;
  }
  return candidates.find(p=>inside(p.x,p.z))||center;
+}
+function measureMapReportViewClearance(position,direction){
+ const origin=new BABYLON.Vector3(position.x,1.72,position.z),ray=new BABYLON.Ray(origin,new BABYLON.Vector3(direction.x,0,direction.z),90);
+ let nearest=90;
+ for(const mesh of scene.meshes){
+  const name=String(mesh?.name||'');
+  if(!mesh||mesh.isDisposed?.()||!mesh.isEnabled?.()||!mesh.isVisible||mesh.visibility===0||mesh.name==='player-hitbox'||mesh.infiniteDistance||mesh.isDescendantOf?.(camera)||mesh.getTotalVertices?.()<=0||/ground|road|asphalt|sidewalk|pavement|floor|foundation|puddle|water|decal|rain|light|lamp|wire|cable|foliage|leaf|tree|sky|atmosphere|reflection|ripple|weapon|viewmodel|soldier|bot|particle/i.test(name))continue;
+  try{const hit=mesh.intersects(ray,false);if(hit?.hit&&Number.isFinite(hit.distance)&&hit.distance>.25)nearest=Math.min(nearest,hit.distance);}catch{}
+ }
+ return nearest;
+}
+function findMapReportCameraPose(point,bounds,index){
+ const directions=[{x:0,z:1},{x:1,z:0},{x:0,z:-1},{x:-1,z:0}],preferred=(index*3+Math.floor(index/5))%4;
+ const inside=(x,z)=>x>bounds.minX+1&&x<bounds.maxX-1&&z>bounds.minZ+1&&z<bounds.maxZ-1;
+ const inspect=position=>{
+  if(!inside(position.x,position.z)||!isMapReportCameraPositionClear(position.x,position.z))return null;
+  const clearances=directions.map(direction=>measureMapReportViewClearance(position,direction));
+  let directionIndex=preferred,bestDirection=-Infinity;
+  for(let i=0;i<directions.length;i++){const score=clearances[i]+(i===preferred?1.15:0);if(score>bestDirection){bestDirection=score;directionIndex=i;}}
+  const sideClearance=Math.min(clearances[(directionIndex+1)%4],clearances[(directionIndex+3)%4]);
+  const movement=Math.hypot(position.x-point.x,position.z-point.z);
+  return {position,direction:directions[directionIndex],clearanceMeters:clearances[directionIndex],sideClearanceMeters:sideClearance,score:clearances[directionIndex]+Math.min(sideClearance,24)*.75-movement*.55};
+ };
+ const base=inspect({x:point.x,z:point.z});
+ if(base&&base.clearanceMeters>=18&&base.sideClearanceMeters>=5)return base;
+ let best=base;
+ for(const radius of [2.5,5,7.5])for(let step=0;step<8;step++){
+  const angle=step*Math.PI/4+index*.11,pose=inspect({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});
+  if(pose&&(!best||pose.score>best.score))best=pose;
+ }
+ if(best)return best;
+ const position=findMapReportCameraPosition(point,bounds,index);
+ let direction=directions[preferred],clearanceMeters=-1;
+ for(let i=0;i<directions.length;i++){const clearance=measureMapReportViewClearance(position,directions[i]);if(clearance>clearanceMeters){clearanceMeters=clearance;direction=directions[i];}}
+ return {position,direction,clearanceMeters:Math.max(0,clearanceMeters),sideClearanceMeters:0,score:0};
 }
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const tileWidth=320,tileHeight=180,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
@@ -1339,18 +1372,12 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
  const tiles=[],images=[];
  for(let i=0;i<points.length;i++){
-  const point=points[i],position=findMapReportCameraPosition(point,bounds,i);
-  const centerX=(bounds.minX+bounds.maxX)/2,centerZ=(bounds.minZ+bounds.maxZ)/2;
-  let dx=centerX-position.x,dz=centerZ-position.z;
-  if(Math.hypot(dx,dz)<.5){const heading=(i%8)*Math.PI/4;dx=Math.sin(heading);dz=Math.cos(heading);}
-  // Detroit's local street grid is orthogonal: avoid oblique diagonal framing
-  // that cuts across façades and produces inconsistent horizon/composition.
-  if(Math.abs(dx)>=Math.abs(dz))dz=0;else dx=0;
-  const length=Math.hypot(dx,dz)||1;dx/=length;dz/=length;
+  const point=points[i],pose=findMapReportCameraPose(point,bounds,i),position=pose.position,dx=pose.direction.x,dz=pose.direction.z;
   const origin=new BABYLON.Vector3(position.x,1.72,position.z);
   const viewCamera=new BABYLON.FreeCamera('map-zone-capture-'+String(i+1).padStart(2,'0'),origin,scene);
-  viewCamera.fov=.98;viewCamera.minZ=.08;viewCamera.maxZ=125;
-  viewCamera.setTarget(origin.add(new BABYLON.Vector3(dx*24,.08,dz*24)));
+  viewCamera.fov=.88;viewCamera.minZ=.12;viewCamera.maxZ=150;
+  // Eye-level composition: keep the horizon level instead of aiming down at the road.
+  viewCamera.setTarget(origin.add(new BABYLON.Vector3(dx*32,-.15,dz*32)));
   viewCamera.computeWorldMatrix(true);
   let base64=null,lastError=null;
   try{
@@ -1373,7 +1400,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   ctx.drawImage(source,x,y,tileWidth,tileHeight);
   ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(x+5,y+5,120,22);
   ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  GROUND VIEW',x+10,y+21);
-  const image={index:i+1,base64,width:960,height:540,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)}}};
+  const image={index:i+1,base64,width:960,height:540,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)},clearanceMeters:+pose.clearanceMeters.toFixed(1),sideClearanceMeters:+pose.sideClearanceMeters.toFixed(1)}};
   images.push(image);
   tiles.push({index:i+1,world:image.world,camera:image.camera,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-ground-level-render-target'});
   onProgress(i+1,points.length);
@@ -1381,7 +1408,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }
  const data=sheet.toDataURL('image/jpeg',.88);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 снимков пуст');
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,method:'30-independent-ground-level-render-target-captures',cameraOrientation:'street-axis-cardinal'};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,method:'30-independent-ground-level-render-target-captures',cameraOrientation:'open-street-raycast-cardinal'};
 }
 async function captureBotCameraViews(maxViews=3){
  const candidates=state.bots.filter(bot=>bot?.alive&&bot.root&&!bot.root.isDisposed?.()&&bot.root.position);
@@ -1456,10 +1483,10 @@ async function submitMapOverviewReport(){
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
-   app:'SOLO: Wet Ground',build:'2026-11-29-ground-level-report1',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
+   app:'SOLO: Wet Ground',build:'2026-11-29-wg2-camera-city-perf-r1',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
    pipeline:{version:2,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','30-ground-level-captures','scene-audit','atomic-32-file-git-commit','automatic-jpeg-decode-workflow'],complete:false},
-   capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
+   capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,cameraCalibration:{method:'solid-geometry-ray-clearance',testedAxes:4,targetHeight:1.57},topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
    mapAreaAtlas:{kind:'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
@@ -1574,7 +1601,7 @@ async function submitIssueReport(){
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36);
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-native-resolution-r2',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-29-wg2-camera-city-perf-r1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const jsonPath='logs/bugs/'+stamp+'-'+id+'.json';
