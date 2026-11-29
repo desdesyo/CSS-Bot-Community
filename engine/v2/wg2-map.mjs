@@ -4,7 +4,7 @@
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
 import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r4';
-import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r1';
+import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r2';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
