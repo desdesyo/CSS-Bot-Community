@@ -326,13 +326,15 @@ try{
  show('Загрузка графического ядра Babylon.js…','LOADING BABYLON RENDERER');
  await loadFirst([
   'https://cdn.babylonjs.com/babylon.js',
-  'https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js'
+  'https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js',
+  'https://unpkg.com/babylonjs@7.54.3/babylon.js'
  ],'Babylon.js');
  show('Подключение дополнительных 3D-моделей бойцов…','OPTIONAL GLTF SUPPORT');
  try {
   await loadFirst([
    'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js',
-   'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
+   'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js',
+   'https://unpkg.com/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
   ],'Дополнительный Babylon glTF loader');
  } catch (loaderError) {
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
@@ -341,6 +343,8 @@ try{
  await import('./engine.js?v=wg2-loading-fullscreen-game-icon-20261129-r8');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
+ window.__SOLO_ENGINE_HEALTH__=window.__SOLO_ENGINE_HEALTH__||{startedAt:Date.now(),frames:0};
+ window.__SOLO_ENGINE_HEALTH__.state='error';window.__SOLO_ENGINE_HEALTH__.error=String(error?.stack||error?.message||error).slice(0,2000);
  const failedOverlay=document.getElementById('overlay');
  if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}
  show('Не удалось загрузить графическое ядро: '+(error?.message||error),'BOOT ERROR · проверь интернет/CDN');
