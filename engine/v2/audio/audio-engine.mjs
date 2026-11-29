@@ -232,7 +232,7 @@ export class AudioEngine {
     const gain = clamp((finite(options.volume) ? Number(options.volume) : 1) * asset.volume, 0, 1);
     const attenuation = position ? 1 / (1 + Math.pow(distance / Math.max(1, maxDistance * 0.22), this.config.rolloff)) : 1;
     const voice = {
-      id, category, priority, distance, slot, source,
+      id, category, priority, distance, maxDistance, slot, source,
       loop: source.loop, startedAt: now, position,
       baseVolume: gain * attenuation
     };
@@ -321,10 +321,19 @@ export class AudioEngine {
     if (nextForward) this.listener.forward = nextForward;
     // Called only on movement/camera events or a deliberately throttled simulation tick.
     for (const slot of this.slots) {
-      if (slot.voice?.position) {
-        slot.voice.distance = distance3(slot.voice.position, this.listener.position);
-        this.#applyPan(slot, slot.voice.position);
+      const voice = slot.voice;
+      if (!voice?.position) continue;
+      voice.distance = distance3(voice.position, this.listener.position);
+      if (voice.distance > voice.maxDistance) {
+        const now = this.context.currentTime;
+        const endAt = now + 0.02;
+        slot.gain.gain.cancelScheduledValues(now);
+        slot.gain.gain.setValueAtTime(slot.gain.gain.value, now);
+        slot.gain.gain.linearRampToValueAtTime(0, endAt);
+        try { voice.source.stop(endAt); } catch {}
+        continue;
       }
+      this.#applyPan(slot, voice.position);
     }
   }
 
