@@ -1458,7 +1458,7 @@ test('WG2 mobile profile avoids planar reflection and batches static tubes', asy
   assert.match(map, /if\(B\.MirrorTexture&&!mobile\)/);
   assert.match(map, /staticMeshes\.push\(q\);return q;/);
   assert.match(map, /mobile\?36:360/);
-  assert.match(engine, /antialias:!mobile/);
+  assert.match(engine, /antialias:true/);
   assert.match(engine, /const renderPixelRatio=mobile\?1:/);
   assert.match(engine, /shadowGen=mobile\?null:new B\.ShadowGenerator\(2048,sun\)/);
   assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
