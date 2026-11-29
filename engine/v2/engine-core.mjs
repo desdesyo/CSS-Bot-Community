@@ -1,6 +1,6 @@
 export function adaptiveScale(p95, current, isMobile = false) {
   // Redmi 12 acceptance target: sustained 40 FPS (25 ms/frame).
-  // Scale down only under measured frame-time pressure, then recover gradually.
+  // Desktop may adapt to measured frame-time pressure; mobile keeps full CSS resolution.
   const target = isMobile ? 1000 / 40 : 16.7;
   // Never trade image clarity for an unproven FPS gain on mobile.
   // Redmi 12 previously dropped to 0.48 and produced a visibly blurred 429x188 canvas.
