@@ -377,7 +377,8 @@ test('latest WG2 photo report requirements are implemented in the active map sou
  assert.match(map,/flat asphalt roof deck/);
   assert.match(map,/Detroit detached garage masonry shell/);
   assert.match(map,/Detroit rear service alley pavement/);
- assert.match(map,/WG2 layered rain-wet leaf cluster/);
+ assert.match(map,/WG2 Detroit cutout foliage leaf card/);
+ assert.match(map,/WG2 individual rain-wet leaf atlas/);
  assert.match(map,/boundaryColliderCount:4/);
  assert.match(map,/drawCityLayer\(432/);
  assert.match(docs,/latest GitHub report \(2026-11-29\)/);
