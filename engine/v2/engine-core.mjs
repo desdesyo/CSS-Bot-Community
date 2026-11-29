@@ -1,4 +1,7 @@
 export function adaptiveScale(p95, current, isMobile = false) {
+  // Never trade the user's requested image clarity for a lower render resolution.
+  // Mobile performance must be improved in scene/update work, not dynamic upscaling.
+  if (isMobile) return 1;
   const target = isMobile ? 33.3 : 16.7;
   const min = isMobile ? 0.86 : 0.82;
   const max = isMobile ? 1.0 : 1.35;

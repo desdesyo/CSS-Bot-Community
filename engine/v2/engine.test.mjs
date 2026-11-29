@@ -80,11 +80,11 @@ test('issue report attaches only the active recording from this page and bounds 
   assert.ok(attachment.durationMs>=5000);
 });
 
-test('adaptive resolution reduces load on a slow mobile frame budget', () => {
-  assert.ok(Math.abs(adaptiveScale(55, .9, true) - .86) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(12, .9, true) - .925) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(55, .75, true) - .86) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(12, .99, true) - 1) < 1e-9);
+test('mobile render scale stays at native quality instead of dynamically blurring the frame', () => {
+  assert.equal(adaptiveScale(55, .9, true), 1);
+  assert.equal(adaptiveScale(12, .9, true), 1);
+  assert.equal(adaptiveScale(250, .86, true), 1);
+  assert.equal(adaptiveScale(12, 1, true), 1);
 });
 test('desktop profile has independent scale bounds', () => {
   assert.ok(Math.abs(adaptiveScale(40, 1, false) - .94) < 1e-9);
