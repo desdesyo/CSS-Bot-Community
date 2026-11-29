@@ -565,15 +565,43 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     const h=6.6,len=12.8;
     addBox(label+' front wall pier A',x-4.8,h/2,faceZ,3.2,h,t,material,true);
     addBox(label+' front wall pier B',x+4.8,h/2,faceZ,3.2,h,t,material,true);
-    addBox(label+' front wall header',x,h-1.05,faceZ,6.4,2.1,t,material,true);
+    addBox(label+' front wall upper header',x,6.02,faceZ,6.4,1.16,t,material,true);
     addBox(label+' rear wall',x,h/2,backZ,len,h,t,material,true);
     for(const end of [-1,1])addBox(label+' side wall',x+end*6.4,h/2,z,.26,h,10.7,material,true);
-    addBox(label+' deep shop glass',x,1.72,faceZ+side*.07,5.8,2.55,.045,glass,true);
-    for(const xx of [-2.8,0,2.8])addBox(label+' shop mullion',x+xx,1.72,faceZ+side*.13,.08,2.6,.08,iron,false);
-    addBox(label+' shop display warm light',x,1.7,faceZ+side*.12,4.9,1.5,.025,warmGlass,false);
-    addBox(label+' carved stone lintel',x,3.15,faceZ+side*.22,7.0,.28,.48,trim,false);
-    addBox(label+' shop fascia',x,4.0,faceZ+side*.2,6.2,.7,.12,iron,false);
+    // Deep storefront glazing is split from the recessed entrance door.
+    addBox(label+' deep shop display glass',x+.78,1.72,faceZ+side*.10,3.55,2.55,.055,glass,true);
+    for(const xx of [-.72,.78,2.28])addBox(label+' shop display mullion',x+xx,1.72,faceZ+side*.17,.075,2.6,.09,iron,false);
+    addBox(label+' shop display warm interior',x+.78,1.7,faceZ+side*.13,3.05,1.5,.025,warmGlass,false);
+    addBox(label+' recessed shop entrance door',x-2.05,1.35,faceZ+side*.12,.92,2.35,.085,wood,false);
+    for(const dx of [-.48,.48])addBox(label+' shop door jamb',x-2.05+dx,1.4,faceZ+side*.23,.13,2.55,.22,trim,false);
+    addBox(label+' shop door transom',x-2.05,2.67,faceZ+side*.24,1.02,.28,.2,warmGlass,false);
+    addBox(label+' shop door lower inset',x-2.05,1.05,faceZ+side*.19,.68,.78,.035,wood,false);
+    cylinder(label+' shop brass pull',x-1.78,1.38,faceZ+side*.31,.055,.055,bronze,10);
+    addBox(label+' carved stone storefront lintel',x,3.16,faceZ+side*.24,7.0,.24,.48,trim,false);
+    addBox(label+' shop sign fascia',x,3.62,faceZ+side*.22,6.2,.46,.16,iron,false);
+    addBox(label+' shop sign warm lettering panel',x,3.62,faceZ+side*.32,4.9,.22,.025,bronze,false);
+    // Upper-floor openings have separate reveals, sills and glazing instead of a blank wall.
+    for(const wx of [-1.72,1.72]){
+      addBox(label+' upper window recessed shadow',x+wx,4.55,faceZ+side*.10,1.58,1.62,.10,iron,false);
+      addBox(label+' upper window rain glass',x+wx,4.55,faceZ+side*.18,1.28,1.30,.045,glass,false);
+      addBox(label+' upper window vertical mullion',x+wx,4.55,faceZ+side*.24,.055,1.28,.06,bronze,false);
+      addBox(label+' upper window horizontal mullion',x+wx,4.55,faceZ+side*.24,1.28,.055,.06,bronze,false);
+      addBox(label+' upper window projecting sill',x+wx,3.68,faceZ+side*.25,1.78,.14,.34,trim,false);
+      addBox(label+' upper window stone head',x+wx,5.42,faceZ+side*.2,1.72,.13,.26,trim,false);
+    }
+    for(const end of [-1,1])for(const zz of [-2.7,2.7]){
+      addBox(label+' side elevation recessed window',x+end*6.56,3.75,z+zz,.10,1.35,1.62,iron,false);
+      addBox(label+' side elevation glazing',x+end*6.62,3.75,z+zz,.045,1.12,1.38,glass,false);
+      addBox(label+' side elevation stone sill',x+end*6.69,3.0,z+zz,.28,.13,1.8,trim,false);
+      addBox(label+' side elevation lintel',x+end*6.67,4.5,z+zz,.24,.12,1.76,trim,false);
+    }
     addBox(label+' roof parapet',x,h+.15,z,len,.35,11.4,trim,false);
+    addBox(label+' stepped roof cornice',x,h-.12,faceZ+side*.18,len+.5,.28,.42,trim,false);
+    for(const xx of [-3.8,0,3.8]){
+      addBox(label+' rooftop service plinth',x+xx,h+.48,z,.92,.62,.78,concrete,false);
+      addBox(label+' rooftop HVAC housing',x+xx,h+.92,z,.68,.28,.56,iron,false);
+      for(let vent=0;vent<4;vent++)addBox(label+' rooftop HVAC grille',x+xx,h+.93,z-.2+vent*.13,.48,.025,.025,trim,false);
+    }
     for(const xx of [-4.7,4.7])addBox(label+' corner pilaster',x+xx,3.2,faceZ+side*.18,.36,6.4,.36,trim,false);
   };
   crossShop('WG2 north market hall',-32,-10.7,-1,brick);
@@ -582,7 +610,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   crossShop('WG2 south workshop hall',32,10.7,1,brick);
 
   // Cut-stone arch portals: voussoirs and a continuous intrados, with a clear passage below.
+  let archPortalCount=0;
   const archPortal=(label,cx,z,width=6.2,spring=3.0,rise=2.65)=>{
+    archPortalCount++;
     for(const side of [-1,1]){
       addBox(label+' square pier',cx+side*width/2,spring/2,z,.72,spring,.78,stone,true);
       for(let course=0;course<3;course++)addBox(label+' pier stone course',cx+side*width/2,.45+course*.82,z+side*.405,.78,.06,.035,trim,false);
@@ -601,7 +631,9 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     }
     addBox(label+' keystone',cx,spring+rise+.08,z,.92,.52,.9,trim,false);
   };
-  // No medieval portals: cross streets remain open at ordinary Detroit intersections.
+  // Brick service-alley gateways: restrained industrial masonry arches, not decorative medieval gates.
+  archPortal('Detroit west service-alley stone arch',-31.2,0,4.35,2.75,1.62);
+  archPortal('Detroit east service-alley stone arch',31.2,0,4.35,2.75,1.62);
 
   // West Village residential district additions: rear service alleys, detached garages,
   // small front yards, picket fences, utility poles and limited corner retail.
@@ -1011,7 +1043,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   onProgress({phase:'complete'});
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,staticBatchCellSize,collisionCount:colliders.length,buildingFrontages:8,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,mobileReflectionDisabled:mobile&&!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityApronSize:250,cityApronTexture:true,cityConnectorRoadCount:4,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,cityWindowDepth:true,cityFireEscapeCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
-  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
+  return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.1',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:archPortalCount,streetResidentialFrontages:8,commercialStreetFrontages:4,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }
