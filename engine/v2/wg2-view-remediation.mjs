@@ -4,13 +4,13 @@
  * Each view ray targets the actual scene surface visible from that exact pose. On plain
  * masonry, a recessed glazed window module is attached to the exact photographed wall before batching.
  */
-export const WG2_SOURCE_REPORT = 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw.json'; // exact 30-view source report used for this remediation
+export const WG2_SOURCE_REPORT = null; // Bind image references only from the current successful capture manifest.
 export const WG2_GARAGE_Z_POSITIONS = Object.freeze([-34,-22,22,34]);
 
 export const WG2_APPROVED_VIEWS = [
   {
     "id": 1,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-01.jpg',
+    "imagePath": null,
     "x": 40.52,
     "z": 36.21,
     "dx": -0.398,
@@ -20,7 +20,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 2,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-02.jpg',
+    "imagePath": null,
     "x": 41.24,
     "z": 7.92,
     "dx": 1,
@@ -30,7 +30,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 3,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-03.jpg',
+    "imagePath": null,
     "x": 43.47,
     "z": 24.95,
     "dx": -0.995,
@@ -40,7 +40,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 4,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-04.jpg',
+    "imagePath": null,
     "x": 42,
     "z": 3.56,
     "dx": -0.936,
@@ -50,7 +50,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 5,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-05.jpg',
+    "imagePath": null,
     "x": 40.76,
     "z": -24.47,
     "dx": -0.977,
@@ -60,7 +60,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 6,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-06.jpg',
+    "imagePath": null,
     "x": 44.4,
     "z": -30.53,
     "dx": 0.55,
@@ -70,7 +70,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 7,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-07.jpg',
+    "imagePath": null,
     "x": 31.4,
     "z": -33.01,
     "dx": -0.388,
@@ -80,7 +80,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 8,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-08.jpg',
+    "imagePath": null,
     "x": 29.02,
     "z": -24.17,
     "dx": 0.312,
@@ -90,7 +90,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 9,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-09.jpg',
+    "imagePath": null,
     "x": 14.58,
     "z": -1.1,
     "dx": 0.5,
@@ -100,7 +100,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 10,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-10.jpg',
+    "imagePath": null,
     "x": 33.67,
     "z": 22.16,
     "dx": -0.513,
@@ -110,7 +110,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 11,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-11.jpg',
+    "imagePath": null,
     "x": 32.17,
     "z": 35.8,
     "dx": -0.724,
@@ -120,7 +120,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 12,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-12.jpg',
+    "imagePath": null,
     "x": 1.05,
     "z": 7.21,
     "dx": 0.388,
@@ -130,7 +130,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 13,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-13.jpg',
+    "imagePath": null,
     "x": 0.88,
     "z": 21.68,
     "dx": 0.99,
@@ -140,7 +140,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 14,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-14.jpg',
+    "imagePath": null,
     "x": -0.33,
     "z": 32.95,
     "dx": -0.872,
@@ -150,7 +150,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 15,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-15.jpg',
+    "imagePath": null,
     "x": -25.41,
     "z": 40.75,
     "dx": -0.796,
@@ -160,7 +160,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 16,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-16.jpg',
+    "imagePath": null,
     "x": -43.14,
     "z": 30.05,
     "dx": -0.887,
@@ -170,7 +170,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 17,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-17.jpg',
+    "imagePath": null,
     "x": -46.49,
     "z": 18.02,
     "dx": -0.987,
@@ -180,7 +180,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 18,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-18.jpg',
+    "imagePath": null,
     "x": -49.85,
     "z": 5.75,
     "dx": 0.909,
@@ -190,7 +190,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 19,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-19.jpg',
+    "imagePath": null,
     "x": -38.67,
     "z": -4.36,
     "dx": 0.925,
@@ -200,7 +200,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 20,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-20.jpg',
+    "imagePath": null,
     "x": -43.03,
     "z": -12.6,
     "dx": -0.993,
@@ -210,7 +210,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 21,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-21.jpg',
+    "imagePath": null,
     "x": -40.79,
     "z": -36.85,
     "dx": 0.599,
@@ -220,7 +220,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 22,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-22.jpg',
+    "imagePath": null,
     "x": -5.97,
     "z": -37.73,
     "dx": -0.499,
@@ -230,7 +230,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 23,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-23.jpg',
+    "imagePath": null,
     "x": 1.53,
     "z": -42,
     "dx": 0.902,
@@ -240,7 +240,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 24,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-24.jpg',
+    "imagePath": null,
     "x": 3.59,
     "z": -23.75,
     "dx": -0.998,
@@ -250,7 +250,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 25,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-25.jpg',
+    "imagePath": null,
     "x": -1.04,
     "z": -14.55,
     "dx": 1,
@@ -260,7 +260,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 26,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-26.jpg',
+    "imagePath": null,
     "x": 1.88,
     "z": -4.87,
     "dx": -0.651,
@@ -270,7 +270,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 27,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-27.jpg',
+    "imagePath": null,
     "x": -23.23,
     "z": 2.56,
     "dx": -0.206,
@@ -280,7 +280,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 28,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-28.jpg',
+    "imagePath": null,
     "x": -25.21,
     "z": 17.16,
     "dx": -0.433,
@@ -290,7 +290,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 29,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-29.jpg',
+    "imagePath": null,
     "x": 13.44,
     "z": 26.28,
     "dx": -0.896,
@@ -300,7 +300,7 @@ export const WG2_APPROVED_VIEWS = [
   },
   {
     "id": 30,
-    "imagePath": 'logs/30/2026-11-29T13-33-45-536Z-map-ground-report-mx1vr3cw-zone-30.jpg',
+    "imagePath": null,
     "x": -23.91,
     "z": -19.38,
     "dx": -0.829,
