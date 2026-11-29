@@ -69,3 +69,39 @@ Source: `logs/30/2026-11-29T12-10-30-637Z-map-ground-report-mx1ss19q.json` and t
 - [ ] Fresh deployed visual acceptance.
 
 A passing source test does not close any of the runtime/visual/mobile acceptance items.
+
+
+## Fresh gameplay/bug-report findings (29 Nov, 19:32–19:37 +07)
+
+Source files:
+- `logs/logs/2026-11-29T12-37-10-428Z-v2-mx1tqboc-game-diagnostics.json`
+- `logs/bugs/2026-11-29T12-32-13-773Z-issue-mx1tjyrx.json`
+- `logs/bugs/2026-11-29T12-33-12-640Z-issue-mx1tl874.json`
+- `logs/bugs/2026-11-29T12-34-07-516Z-issue-mx1tmejh.json`
+- `logs/bugs/2026-11-29T12-35-52-080Z-issue-mx1ton81.json`
+
+### Performance diagnosis
+
+The recording contains 532 frame samples over 39.8 s: average frame time 99.81 ms, average render time 72.15 ms, 244 frames over 50 ms and 132 over 100 ms. The best stable direction had roughly 187–203 active meshes and 15–26 ms render time. After the camera turned from yaw 4.23 to 2.47, render time rose to 207.9 ms; the following samples showed 330–468 active meshes and 116–155 ms render time, with 5–8 FPS. Update time remained mostly below 10 ms. The trigger is therefore view-dependent scene/render load, not a general AI/update-loop stall.
+
+Mobile-specific LOD changes in this branch preserve the distant city silhouettes while reducing sub-pixel skyline windows to one-third, reducing distant fire-escape detail, retaining four high-detail hero trees and using low-mesh procedural trees for the other four, and omitting four far imported skyline GLBs on mobile. This is a targeted render-load reduction, not a resolution downgrade.
+
+### Specific bug fixes
+
+- **Overlapping buildings / park-side block:** detached garages at x=±36, z=±17 intersected the cross-shop side-wall footprints at z=±10.7. The overlap was approximately 5.1 m wide in X and 1.65 m deep in Z. Garage anchors are moved to z=[-34,-22,22,34], leaving at least 3.35 m clearance from the nearest cross-shop footprint. A regression test checks the footprints.
+- **Glossy pavement:** the wet granite sidewalk material had roughness 0.24 and mobile clearcoat intensity 0.34. Roughness is raised to 0.36 and mobile clearcoat lowered to 0.12; puddles retain the strongest reflective response.
+- **Stale diagnostics identity:** the gameplay log hard-coded `2026-11-28-mapoverview11`. New build identity is `2026-11-29-wg2-30-view-remediation-r2`, so subsequent reports can be tied to the actual deployed source.
+
+The four bug reports contain no runtime JavaScript errors. Their exact camera positions and the user's manually chosen views are retained.
+
+## CI evidence
+
+PR #180 — https://github.com/desdesyo/CSS-Bot-Community/pull/180
+
+Commit `8b35f0f9c0ebbe972790562ac66dec7d24d09705` completed four GitHub checks successfully:
+- map-source-tests — success
+- build-test — success
+- SOLO Engine V2 source checks — success
+- WG2 map validation — success
+
+Passing CI confirms source syntax/tests only. It does not prove actual 30-view ray-hit coverage, visual acceptance, or mobile FPS. Those remain open until a fresh deployed 30-photo report and gameplay performance log are captured.
