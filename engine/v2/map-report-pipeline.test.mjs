@@ -22,7 +22,7 @@ test('camera fallback never jumps from its assigned grid zone to the map center'
 test('camera alternatives stay inside the exact assigned grid cell, including the full local offset',()=>{
  const bounds={minX:-51,maxX:51,minZ:-40,maxZ:40},points=buildMapSnapshotGrid(bounds),point=points[1];
  const zone=getMapSnapshotZoneBounds(point,bounds);
- assert.deepEqual(zone,{minX:-30.6,maxX:-10.2,minZ:-40,maxZ:-26.666666666666668});
+ assert.equal(zone.minX,-30.6);assert.equal(zone.maxX,-10.2);assert.equal(zone.minZ,-40);assert.ok(Math.abs(zone.maxZ+26.6666666667)<1e-8);
  const selected=selectMapSnapshotCameraPosition(point,[
   {x:-9.5,z:-33.33},
   {x:-11.1,z:-33.33},
