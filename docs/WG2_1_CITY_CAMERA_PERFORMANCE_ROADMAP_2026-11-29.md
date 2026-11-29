@@ -217,3 +217,20 @@
 - Final photo-provenance version: `2026-11-29-wg2-30-view-remediation-r8`; all 30 view records carry their exact source JPG path from the uploaded 30/30 report.
 
 - Report identity unified across map, gameplay and issue attachments at `2026-11-29-wg2-30-view-remediation-r8` to prevent stale-build ambiguity.
+
+
+### 2026-11-29 21:29 +07:00 — user rejection of low-resolution scaling; latest full-route diagnostics
+
+- User feedback: latest renderer change is unacceptable: image looks blurred/upscaled ("like bad Skype"), and FPS did not improve materially. Treat this as a confirmed visual-quality regression and failed performance iteration.
+- Latest gameplay report: `logs/logs/2026-11-29T14-29-34-489Z-v2-mx1xqvfd-game-diagnostics.json`, commit `c1d750bdc69e3e0d028c3f95605d1631b6fcce7a`, build `2026-11-29-wg2-30-view-remediation-r9`, 93.3 seconds, Redmi 12 / Android 14 / Yandex Browser, viewport 895×393 CSS px, DPR 2.75.
+- Renderer actually fell to scale 0.48, hardware scaling 2.0833 and canvas 429×188. This is the direct cause of the soft/blurred image. The earlier "native mobile render target" wording does not match the observed runtime state.
+- 1,236 frame samples: average 38.41 ms (~26 FPS), P50 28.9 ms, P95 133.6 ms, P99 182.7 ms, max 246.1 ms; 547 frames >50 ms, 538 >100 ms. Average render 30.27 ms, P95 render 123 ms.
+- Route evidence: 86 visited cells / 868 walkable (9.9%); 232 saved route points. This is a real moving-player route, not a static screenshot.
+- Dense views repeatedly show ~380–626 active meshes with ~110–167 ms render time and 7–8 FPS. Lighter views around 134–224 active meshes reach ~31–43 FPS. The dominant next target is view-dependent rendering cost, not further lowering output resolution. The earlier known high-FPS location is not representative of the whole map.
+- Next mandatory implementation order:
+  1. Stop/revert the 0.48 adaptive-resolution behavior for normal gameplay; keep at least 1.0 CSS-viewport render scale and no hidden blur/upscale.
+  2. Profile the route's worst camera anchors and identify expensive meshes/submeshes, draw calls, triangles, material switches, alpha-tested foliage/transparent overdraw and texture uploads/memory.
+  3. Optimize those exact locations with tight spatial batches, tested LODs/impostors for distant geometry, compatible material/texture atlases and foliage overdraw control; preserve near-player detail and all approved 30 views.
+  4. Capture CPU update and render/GPU timings separately, with post-render active-mesh/draw-call counters and camera pose. The latest log confirms update/render counters need to be compared per sample, not inferred from FPS alone.
+  5. Repeat the identical player route and camera turns at the same output dimensions; compare per-segment P50/P95/P99, worst sustained FPS and hitch counts, plus matching screenshots.
+- Acceptance: no visible resolution degradation; stable 40 FPS is still the required target across the complete map. Do not declare success from a single open area or a best-position reading.
