@@ -1310,13 +1310,18 @@ function chooseMapSnapshotPoints(){
  const bounds=getMapOverviewBounds();
  return buildMapSnapshotGrid(bounds,mapWalkSamples);
 }
+function isMapReportCaptureOccluder(mesh){
+ let parent=mesh?.parent;
+ while(parent){if(String(parent.name||'').startsWith('WG2 imported source '))return false;parent=parent.parent;}
+ return true;
+}
 let mapReportOccluderCacheScene=null,mapReportOccluderCache=[];
 function getMapReportOccluders(){
  if(mapReportOccluderCacheScene===scene)return mapReportOccluderCache;
  mapReportOccluderCacheScene=scene;mapReportOccluderCache=[];
  for(const mesh of scene.meshes){
   const name=String(mesh?.name||'');
-  if(!mesh||mesh.isDisposed?.()||mesh.infiniteDistance||mesh.isDescendantOf?.(camera)||mesh.getTotalVertices?.()<=0||/ground|road|asphalt|sidewalk|pavement|floor|foundation|puddle|water|decal|rain|sky|atmosphere|reflection|ripple|weapon|viewmodel|soldier|bot|particle/i.test(name))continue;
+  if(!mesh||mesh.isDisposed?.()||mesh.infiniteDistance||mesh.isDescendantOf?.(camera)||!isMapReportCaptureOccluder(mesh)||mesh.getTotalVertices?.()<=0||/ground|road|asphalt|sidewalk|pavement|floor|foundation|puddle|water|decal|rain|sky|atmosphere|reflection|ripple|weapon|viewmodel|soldier|bot|particle/i.test(name))continue;
   try{mesh.computeWorldMatrix(true);mapReportOccluderCache.push({mesh,bounds:mesh.getBoundingInfo().boundingBox});}catch{}
  }
  return mapReportOccluderCache;
@@ -1325,7 +1330,7 @@ function isMapReportCameraPositionClear(x,z){
  const eyeY=1.72;
  for(const item of getMapReportOccluders()){
   const mesh=item.mesh,box=item.bounds;
-  if(mesh.isDisposed?.()||!mesh.isEnabled?.()||!mesh.isVisible||mesh.visibility===0)continue;
+  if(mesh.isDisposed?.()||!mesh.isVisible||mesh.visibility===0)continue;
   const min=box.minimumWorld,max=box.maximumWorld;
   if(x<min.x-.08||x>max.x+.08||z<min.z-.08||z>max.z+.08||eyeY<min.y-.08||eyeY>max.y+.08)continue;
   let directionsHit=0;
