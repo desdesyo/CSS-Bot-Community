@@ -1388,10 +1388,10 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    for(let attempt=1;attempt<=3&&!base64;attempt++){
     let timer;
     try{
-     const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:640,height:360},'image/png'));
+     const render=renderWithoutSkyAtmosphere(()=>create(engine,viewCamera,{width:640,height:360},'image/jpeg'));
      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Зона '+(i+1)+' превысила лимит 9 секунд')),9000);});
      const url=await Promise.race([render,timeout]);
-     if(!url?.startsWith('data:image/png;base64,')||url.length<5000)throw new Error('Пустой PNG для зоны '+(i+1));
+     if(!url?.startsWith('data:image/jpeg;base64,')||url.length<5000)throw new Error('Пустой PNG для зоны '+(i+1));
      base64=url.split(',')[1];
     }catch(error){lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,300*attempt));}
     finally{clearTimeout(timer);}
@@ -1400,7 +1400,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   }finally{try{viewCamera.dispose()}catch{}}
   const col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
   const source=new Image();
-  await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать PNG зоны '+(i+1)));source.src='data:image/png;base64,'+base64;});
+  await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать PNG зоны '+(i+1)));source.src='data:image/jpeg;base64,'+base64;});
   ctx.drawImage(source,x,y,tileWidth,tileHeight);
   ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(x+5,y+5,120,22);
   ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  GROUND VIEW',x+10,y+21);
@@ -1410,8 +1410,8 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   onProgress(i+1,points.length);
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
  }
- const data=sheet.toDataURL('image/png');
- if(!data.startsWith('data:image/png;base64,')||data.length<10000)throw new Error('Контактный лист 30 снимков пуст');
+ const data=sheet.toDataURL('image/jpeg',.88);
+ if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 снимков пуст');
  return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,method:'30-independent-ground-level-render-target-captures'};
 }
 async function captureBotCameraViews(maxViews=3){
@@ -1484,13 +1484,13 @@ async function submitMapOverviewReport(){
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 3/5: проверяю геометрию, материалы, текстуры и объекты…');
   const visualAudit=collectMapVisualAudit();
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
-  const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.png',jsonPath='logs/30/'+stamp+'-'+id+'.json';
-  const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.png',world:image.world,camera:image.camera,width:image.width,height:image.height,uploaded:false}));
+  const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
+  const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:false}));
   const report={
    app:'SOLO: Wet Ground',build:'2026-11-29-ground-level-report1',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
    pipeline:{version:2,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','30-ground-level-captures','scene-audit','30-individual-image-uploads','contact-sheet-upload','manifest-upload'],complete:false},
-   capture:{kind:'ground-level-camera-views',heightAboveGround:1.72,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
+   capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
    mapAreaAtlas:{kind:'30-independent-ground-level-camera-captures',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
