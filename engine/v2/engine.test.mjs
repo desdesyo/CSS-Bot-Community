@@ -1076,3 +1076,17 @@ test('mobile performance diagnostics capture the adaptive render profile and act
     'maxScale:mobile?.95:1.35'
   ]) assert.ok(engine.includes(field), 'Missing performance diagnostic field: '+field);
 });
+
+test('mobile performance diagnostics capture Babylon draw calls and render-target costs', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  for (const field of [
+    'new B.SceneInstrumentation(scene)',
+    'captureFrameTime=true',
+    'captureRenderTime=true',
+    'captureActiveMeshesEvaluationTime=true',
+    'captureRenderTargetsRenderTime=true',
+    'drawCalls:sceneInstrumentation?.drawCallsCounter?.current??null',
+    'renderTargetsMs:sceneInstrumentation?.renderTargetsRenderTimeCounter?.current??null',
+    'particlesRenderMs:sceneInstrumentation?.particlesRenderTimeCounter?.current??null'
+  ]) assert.ok(engine.includes(field), 'Missing Babylon performance counter: '+field);
+});
