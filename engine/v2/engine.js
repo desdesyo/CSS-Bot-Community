@@ -1316,7 +1316,7 @@ function getMapReportOccluders(){
  mapReportOccluderCacheScene=scene;mapReportOccluderCache=[];
  for(const mesh of scene.meshes){
   const name=String(mesh?.name||'');
-  if(!mesh||mesh.isDisposed?.()||mesh.infiniteDistance||mesh.isDescendantOf?.(camera)||mesh.getTotalVertices?.()<=0||/ground|road|asphalt|sidewalk|pavement|floor|foundation|puddle|water|decal|rain|light|lamp|wire|cable|foliage|leaf|tree|sky|atmosphere|reflection|ripple|weapon|viewmodel|soldier|bot|particle/i.test(name))continue;
+  if(!mesh||mesh.isDisposed?.()||mesh.infiniteDistance||mesh.isDescendantOf?.(camera)||mesh.getTotalVertices?.()<=0||/ground|road|asphalt|sidewalk|pavement|floor|foundation|puddle|water|decal|rain|sky|atmosphere|reflection|ripple|weapon|viewmodel|soldier|bot|particle/i.test(name))continue;
   try{mesh.computeWorldMatrix(true);mapReportOccluderCache.push({mesh,bounds:mesh.getBoundingInfo().boundingBox});}catch{}
  }
  return mapReportOccluderCache;
@@ -1359,6 +1359,14 @@ function measureMapReportViewClearance(position,direction){
  }
  return nearest;
 }
+function measureMapReportViewConeClearance(position,direction){
+ let nearest=90;
+ for(const angle of [-.35,0,.35]){
+  const c=Math.cos(angle),s=Math.sin(angle),rayDirection={x:direction.x*c+direction.z*s,z:direction.z*c-direction.x*s};
+  nearest=Math.min(nearest,measureMapReportViewClearance(position,rayDirection));
+ }
+ return nearest;
+}
 function findMapReportCameraPose(point,bounds,index){
  const directions=MAP_SNAPSHOT_DIRECTIONS_8,preferred=(index*3+Math.floor(index/5))%directions.length,zone=getMapSnapshotZoneBounds(point,bounds),margin=.72;
  const inside=(x,z)=>x>Math.max(bounds.minX+1,zone.minX+margin)&&x<Math.min(bounds.maxX-1,zone.maxX-margin)&&z>Math.max(bounds.minZ+1,zone.minZ+margin)&&z<Math.min(bounds.maxZ-1,zone.maxZ-margin);
@@ -1366,8 +1374,10 @@ function findMapReportCameraPose(point,bounds,index){
   if(!inside(position.x,position.z)||!isMapReportCameraPositionClear(position.x,position.z))return null;
   const clearances=directions.map(direction=>measureMapReportViewClearance(position,direction)),orientation=chooseMapSnapshotDirection(clearances,preferred,18,2.2);
   if(!orientation)return null;
+  const viewConeClearanceMeters=measureMapReportViewConeClearance(position,orientation.direction);
+  if(viewConeClearanceMeters<10)return null;
   const offsetMeters=Math.hypot(position.x-point.x,position.z-point.z);
-  return {position,direction:orientation.direction,clearanceMeters:orientation.forwardClearanceMeters,sideClearanceMeters:orientation.sideClearanceMeters,score:orientation.score-offsetMeters*.8,offsetMeters,positionClear:true,accepted:true};
+  return {position,direction:orientation.direction,clearanceMeters:orientation.forwardClearanceMeters,sideClearanceMeters:orientation.sideClearanceMeters,viewConeClearanceMeters,score:orientation.score-offsetMeters*.8,offsetMeters,positionClear:true,accepted:true};
  };
  const base=inspect({x:point.x,z:point.z});let best=base;
  for(const radius of [2.5,5,7.5,10,11.5])for(let step=0;step<16;step++){const angle=step*Math.PI/8+index*.071,pose=inspect({x:point.x+Math.cos(angle)*radius,z:point.z+Math.sin(angle)*radius});if(pose&&(!best||pose.score>best.score))best=pose;}
@@ -1385,7 +1395,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
  const tiles=[],images=[];
  for(let i=0;i<points.length;i++){
-  const point=points[i],pose=findMapReportCameraPose(point,bounds,i);if(!pose.positionClear||!pose.accepted||pose.clearanceMeters<18||pose.sideClearanceMeters<2.2)throw new Error('Зона '+(i+1)+': безопасный уличный ракурс не найден внутри собственной ячейки; кадр не будет выдан как успешный.');const position=pose.position,dx=pose.direction.x,dz=pose.direction.z;
+  const point=points[i],pose=findMapReportCameraPose(point,bounds,i);if(!pose.positionClear||!pose.accepted||pose.clearanceMeters<18||pose.sideClearanceMeters<2.2||pose.viewConeClearanceMeters<10)throw new Error('Зона '+(i+1)+': безопасный уличный ракурс не найден внутри собственной ячейки; кадр не будет выдан как успешный.');const position=pose.position,dx=pose.direction.x,dz=pose.direction.z;
   const origin=new BABYLON.Vector3(position.x,1.72,position.z);
   const viewCamera=new BABYLON.FreeCamera('map-zone-capture-'+String(i+1).padStart(2,'0'),origin,scene);
   viewCamera.fov=.88;viewCamera.minZ=.12;viewCamera.maxZ=150;
@@ -1414,7 +1424,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   ctx.drawImage(source,x,y,tileWidth,tileHeight);
   ctx.fillStyle='rgba(0,0,0,.76)';ctx.fillRect(x+5,y+5,120,22);
   ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  GROUND VIEW',x+10,y+21);
-  const image={index:i+1,base64,width:960,height:540,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)},clearanceMeters:+pose.clearanceMeters.toFixed(1),sideClearanceMeters:+pose.sideClearanceMeters.toFixed(1),offsetMeters:+pose.offsetMeters.toFixed(2),positionClear:!!pose.positionClear}};
+  const image={index:i+1,base64,width:960,height:540,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},camera:{x:+position.x.toFixed(2),y:1.72,z:+position.z.toFixed(2),direction:{x:+dx.toFixed(3),z:+dz.toFixed(3)},clearanceMeters:+pose.clearanceMeters.toFixed(1),sideClearanceMeters:+pose.sideClearanceMeters.toFixed(1),viewConeClearanceMeters:+pose.viewConeClearanceMeters.toFixed(1),offsetMeters:+pose.offsetMeters.toFixed(2),positionClear:!!pose.positionClear}};
   images.push(image);
   tiles.push({index:i+1,world:image.world,camera:image.camera,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-ground-level-render-target'});
   onProgress(i+1,points.length);
@@ -1422,7 +1432,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }
  const data=sheet.toDataURL('image/jpeg',.88);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 снимков пуст');
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit:{total:images.length,accepted:images.filter(image=>image.camera.positionClear&&image.camera.clearanceMeters>=18&&image.camera.sideClearanceMeters>=2.2).length,positionClear:images.filter(image=>image.camera.positionClear).length,fallbackAtZoneOrigin:images.filter(image=>!image.camera.positionClear).length,invalidPoses:images.filter(image=>!image.camera.positionClear||image.camera.clearanceMeters<18||image.camera.sideClearanceMeters<2.2).length,minForwardClearanceMeters:Math.min(...images.map(image=>image.camera.clearanceMeters)),minSideClearanceMeters:Math.min(...images.map(image=>image.camera.sideClearanceMeters)),maxOffsetMeters:Math.max(0,...images.map(image=>image.camera.offsetMeters))},method:'30-independent-ground-level-render-target-captures',cameraOrientation:'world-aabb-and-triangle-raycast-8-direction-zone-locked'};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit:{total:images.length,accepted:images.filter(image=>image.camera.positionClear&&image.camera.clearanceMeters>=18&&image.camera.sideClearanceMeters>=2.2&&image.camera.viewConeClearanceMeters>=10).length,positionClear:images.filter(image=>image.camera.positionClear).length,fallbackAtZoneOrigin:images.filter(image=>!image.camera.positionClear).length,invalidPoses:images.filter(image=>!image.camera.positionClear||image.camera.clearanceMeters<18||image.camera.sideClearanceMeters<2.2||image.camera.viewConeClearanceMeters<10).length,minForwardClearanceMeters:Math.min(...images.map(image=>image.camera.clearanceMeters)),minSideClearanceMeters:Math.min(...images.map(image=>image.camera.sideClearanceMeters)),minViewConeClearanceMeters:Math.min(...images.map(image=>image.camera.viewConeClearanceMeters)),maxOffsetMeters:Math.max(0,...images.map(image=>image.camera.offsetMeters))},method:'30-independent-ground-level-render-target-captures',cameraOrientation:'world-aabb-and-triangle-raycast-8-direction-zone-locked'};
 }
 async function captureBotCameraViews(maxViews=3){
  const candidates=state.bots.filter(bot=>bot?.alive&&bot.root&&!bot.root.isDisposed?.()&&bot.root.position);
@@ -1500,7 +1510,7 @@ async function submitMapOverviewReport(){
    app:'SOLO: Wet Ground',build:'2026-11-29-wg2-visual-acceptance-r4',format:5,type:'map-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:'Review 30 independent human-height street-level views across the map. The user explicitly excluded the top-down overview; no overhead capture is performed or uploaded.',
    pipeline:{version:3,expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0,stages:['github-preflight','grid-validation','zone-locked-camera-placement','30-ground-level-captures','camera-placement-audit','scene-audit','atomic-32-file-git-commit','automatic-jpeg-decode-workflow'],complete:false},
-   capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,cameraCalibration:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
+   capture:{kind:'ground-level-camera-views',format:'image/jpeg',heightAboveGround:1.72,cameraCalibration:{method:'world-bounds-and-triangle-ray-clearance',testedAxes:8,targetHeight:1.57,maxOffsetMeters:11.5,minForwardClearanceMeters:18,minSideClearanceMeters:2.2,minViewConeClearanceMeters:10,zoneLocked:true},cameraAudit:contactSheet.cameraAudit,topDownRequested:false,topDownCaptured:false,topDownUploaded:false,excludedByUser:true},
    mapAreaAtlas:{kind:'30-independent-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords},
    botCameraViews:{kind:'disabled-by-design',requested:0,captured:0,selection:'bots and AI remain disabled'},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
