@@ -1367,10 +1367,12 @@ test('WG2 Detroit trees use imported CC0 Beech and Aspen GLB models', async () =
   assert.match(map,/treeFoliageMode:'tevy-european-beech-aspen-glb'/);
   assert.match(map,/importedTrees:importedTreeCount/);
 });
-test('WG2 Detroit utility poles have transformer hardware, crossarms and insulators', async () => {
+test('WG2 Detroit utility poles use imported transformer pole GLBs', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
   assert.match(map,/Detroit pole transformer canister/);
   assert.match(map,/Detroit primary utility crossarm/);
   assert.match(map,/Detroit glazed porcelain insulator/);
-  assert.match(map,/utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps'/);
+  assert.match(map,/transformer_utility_pole/);
+  assert.match(map,/importedUtilityPoles:importedPoleCount/);
+  assert.match(map,/utilityPoleDetail:'tevy-transformer-utility-pole-glb'/);
 });
