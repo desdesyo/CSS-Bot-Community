@@ -1,14 +1,16 @@
 export function adaptiveScale(p95, current, isMobile = false) {
-  // Never trade the user's requested image clarity for a lower render resolution.
-  // Mobile performance must be improved in scene/update work, not dynamic upscaling.
-  if (isMobile) return 1;
-  const target = isMobile ? 33.3 : 16.7;
-  const min = isMobile ? 0.86 : 0.82;
+  // Target 70 FPS on touch devices (14.3 ms/frame). Start at native CSS
+  // resolution; lower resolution only while measured frame time is over budget,
+  // then restore it gradually when the GPU has headroom.
+  const target = isMobile ? 1000 / 70 : 16.7;
+  const min = isMobile ? 0.62 : 0.82;
   const max = isMobile ? 1.0 : 1.35;
-  if (!Number.isFinite(p95) || p95 <= 0) return Math.max(min, Math.min(max, current));
-  if (p95 > target * 1.18) return Math.max(min, current - 0.06);
-  if (p95 < target * 0.78) return Math.min(max, current + 0.025);
-  return Math.max(min, Math.min(max, current));
+  const scale = Math.max(min, Math.min(max, Number.isFinite(current) ? current : 1));
+  if (!Number.isFinite(p95) || p95 <= 0) return scale;
+  if (p95 > target * 2.5) return Math.max(min, scale - 0.08);
+  if (p95 > target * 1.18) return Math.max(min, scale - (isMobile ? 0.05 : 0.06));
+  if (p95 < target * 0.78) return Math.min(max, scale + (isMobile ? 0.02 : 0.025));
+  return scale;
 }
 export function advancePatrolIndex(index, length) {
   if (!Number.isInteger(length) || length <= 0) return 0;
