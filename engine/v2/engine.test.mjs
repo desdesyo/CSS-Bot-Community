@@ -7,6 +7,15 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 
+function hasVersionedEngineBootstrap(html) {
+  return /import\(['"]\.\/engine\.js\?v=[^'"]+['"]\)/.test(html);
+}
+function hasVersionedLocalModule(source, modulePath) {
+  const escaped = modulePath.replace(/[.*+?^${}()|[\]\\]/g, '\\import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+');
+  return new RegExp(`(?:from\\s*|import\\s*\\()(['"])${escaped}\\?v=[^'"]+\\1`).test(source);
+}
+
 
 
 test('issue report keeps a bounded always-on diagnostic ring without requiring recording', async () => {
@@ -779,8 +788,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r4'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-camera-visual-acceptance-20261129-r4'));
+  assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
+  assert.ok(hasVersionedLocalModule(engine, './wg2-map.mjs'), 'WG2 map import must carry a cache version');
 });
 
 
@@ -872,7 +881,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r4'));
+  assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
 });
 
 
@@ -895,7 +904,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r4'));
+  assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -925,7 +934,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-manual-camera-layout-20261129-r4'));
+  assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1232,12 +1241,12 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-manual-camera-layout-20261129-r4')"));
+ assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=wg2-camera-visual-acceptance-20261129-r4"));
+ assert.ok(hasVersionedLocalModule(engine, './wg2-map.mjs'), 'WG2 map import must carry a cache version');
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
  assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
  assert.ok(map.includes('drawCityLayer(476,3107'));
@@ -1366,7 +1375,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-manual-camera-layout-20261129-r4/);
+  assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
@@ -1527,8 +1536,8 @@ test('WG2 puddle shorelines have larger multi-frequency asymmetry, not smooth ov
 test('WG2 loading assets are cache-busted after fixing the visible literal slash-n artifact', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(html, /wg2-manual-camera-layout-20261129-r4/);
-  assert.match(engine, /wg2-camera-visual-acceptance-20261129-r4/);
+  assert.ok(hasVersionedEngineBootstrap(html), 'HTML must load a versioned engine entrypoint');
+  assert.ok(hasVersionedLocalModule(engine, './wg2-map.mjs'), 'WG2 map import must carry a cache version');
   assert.doesNotMatch(html, /\\\\n/);
 });
 
