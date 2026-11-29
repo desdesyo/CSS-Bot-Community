@@ -81,10 +81,10 @@ export function moveToward(position, target, speed, dt) {
   return { x: position.x + dx / distance * step, z: position.z + dz / distance * step, arrived: distance <= step };
 }
 export const TEAM_SPAWNS = Object.freeze({
-  // Six compact, mirrored landing positions. CT deploys beside the bombsite;
-  // T deploys at the far end of the district and must cross the map.
-  T: Object.freeze([[-6,-35],[-3,-37],[0,-35],[3,-37],[6,-35],[0,-40]]),
-  CT: Object.freeze([[-8,38],[-4,38],[0,39],[4,38],[8,38],[0,36]])
+  // Six positions per side on covered Detroit sidewalk forecourts; never in
+  // the carriageway. The opposing compounds remain diagonally separated.
+  T: Object.freeze([[9,-35],[11.6,-35],[9,-37],[11.6,-37],[10.3,-39],[10.3,-37]]),
+  CT: Object.freeze([[-11.6,35],[-9,35],[-11.6,37],[-9,37],[-10.3,39],[-10.3,37]])
 });
 export const BOMB_SITE = Object.freeze({x:0,z:23});
 export function getPlayerSpawn(playerTeam = 'CT') {
