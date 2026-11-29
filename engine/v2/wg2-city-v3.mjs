@@ -128,11 +128,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     {name:'North residential walkup',x:39,z:-34,w:15,d:13,h:15.5,wallMat:plaster,front:'west',style:'residential',floors:5},
     {name:'North service hall',x:39,z:-10,w:15,d:13,h:8.5,wallMat:concrete,front:'west',style:'industrial',floors:3},
     {name:'South market hall',x:-39,z:34,w:15,d:13,h:10.5,wallMat:brick,front:'east',style:'retail',floors:3},
-    {name:'South apartment block',x:39,z:34,w:15,d:13,h:14.2,wallMat:plaster,front:'west',style:'residential',floors:4},
-    {name:'Midtown brick duplex',x:-20,z:-34,w:9,d:12,h:8.2,wallMat:brickDark,front:'east',style:'residential',floors:2},
-    {name:'Corner grocery',x:20,z:-34,w:9,d:12,h:7.2,wallMat:plaster,front:'west',style:'retail',floors:2},
-    {name:'Workshop annex',x:-20,z:34,w:9,d:12,h:7.8,wallMat:concrete,front:'east',style:'industrial',floors:2},
-    {name:'Civic library',x:20,z:34,w:9,d:12,h:11.5,wallMat:plaster,front:'west',style:'civic',floors:3}
+    {name:'South apartment block',x:39,z:34,w:15,d:13,h:14.2,wallMat:plaster,front:'west',style:'residential',floors:4}
   ];
   buildings.forEach(addBuilding);
   onProgress(46);
