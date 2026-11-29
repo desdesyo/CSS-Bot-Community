@@ -117,6 +117,24 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
         }
       }
     }
+    // Secondary street-facing elevation: corner buildings are composed on two sides,
+    // so the player never sees a fully blank box when turning around a block.
+    const sideHorizontal=!horizontal,sideFaceZ=z+d/2+.035,sideFaceX=x+w/2+.035;
+    const sideSpan=sideHorizontal?w:d,sideBays=Math.max(2,Math.floor(sideSpan/2.9));
+    for(let floor=0;floor<floors;floor++){
+      const floorY=1.35+floor*2.35;
+      for(let bay=0;bay<sideBays;bay++){
+        const offset=-sideSpan/2+(bay+.5)*sideSpan/sideBays;
+        const wx=sideHorizontal?x+offset:sideFaceX,wz=sideHorizontal?sideFaceZ:z+offset;
+        const ww=sideHorizontal?Math.min(1.35,sideSpan/sideBays*.56):.08;
+        const wd=sideHorizontal?.08:Math.min(1.35,sideSpan/sideBays*.56);
+        const pane=(bay+floor+name.length)%4===0?glassLit:glass;
+        box(name+' return facade window surround',wx,floorY,wz,ww+.2,1.32,wd+.2,trim);
+        box(name+' return facade glazing',wx,floorY,wz-(sideHorizontal?.045:0),ww,1.04,wd,pane);
+        box(name+' return facade sill',wx,floorY-.64,wz,ww+.32,.11,wd+.2,trim);
+        box(name+' return facade lintel',wx,floorY+.64,wz,ww+.26,.11,wd+.18,brickDark);
+      }
+    }
     // Ground-floor use is distinct from the upper residential facade.
     const entryX=horizontal?x:faceX,entryZ=horizontal?faceZ:z;
     const doorW=style==='retail'?2.3:1.25,doorH=2.35;
@@ -226,6 +244,12 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     const h=12+(i*7%29),w=8+(i%3)*2.4,d=7+(i%4)*1.6;
     const mass=box('V3 distant skyline building',x,h/2,z,w,h,d,i%3===0?brickDark:concrete);
     mass.isPickable=false;backdropCount++;
+    const skylineFaceZ=z+d/2+.045,windowRows=Math.max(2,Math.floor(h/5));
+    for(let row=0;row<windowRows;row++)for(let col=0;col<4;col++){
+      const wx=x-w*.34+col*w*.22,wy=2.2+row*3.4;
+      const pane=(i+row*3+col)%7===0?glassLit:glass;
+      box('V3 skyline illuminated window',wx,wy,skylineFaceZ,1.05,.85,.07,pane);
+    }
     box('V3 skyline roof cap',x,h+.12,z,w+.4,.24,d+.4,roof);
     if(!mobile&&i%3===0)box('V3 skyline crown setback',x,h+.9,z,w*.72,1.4,d*.72,plaster);
   }
