@@ -17,12 +17,19 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
   const makeMat = (name, color, roughness, metallic=0, options={}) => {
     const key = [name,color,roughness,metallic].join('|');
     if (materialCache.has(key)) return materialCache.get(key);
-    const m = new B.PBRMaterial(name, scene);
-    m.albedoColor = C.FromHexString(color);
-    m.roughness = roughness;
-    m.metallic = metallic;
-    m.environmentIntensity = mobile ? .72 : 1.0;
-    m.directIntensity = 1.05;
+    const m = mobile ? new B.StandardMaterial(name, scene) : new B.PBRMaterial(name, scene);
+    if (mobile) {
+      // Redmi-class GPUs: avoid PBR BRDF/IBL shader cost on hundreds of static props.
+      m.diffuseColor = C.FromHexString(color);
+      m.specularColor = new C(0,0,0);
+      m.disableLighting = false;
+    } else {
+      m.albedoColor = C.FromHexString(color);
+      m.roughness = roughness;
+      m.metallic = metallic;
+      m.environmentIntensity = 1.0;
+      m.directIntensity = 1.05;
+    }
     if (!mobile && m.clearCoat && options.coat) {
       m.clearCoat.isEnabled = true;
       m.clearCoat.intensity = options.coat;
