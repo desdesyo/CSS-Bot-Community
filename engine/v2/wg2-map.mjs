@@ -5,7 +5,7 @@
  * WG2.1 remediation r7: each of the 30 photo anchors is linked to its exact uploaded JPG; camera poses remain fixed.
  */
 import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-visual-acceptance-20261129-r4';
-import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r8';
+import { applyWG2ViewRemediation, WG2_GARAGE_Z_POSITIONS } from './wg2-view-remediation.mjs?v=wg2-30-view-remediation-20261129-r9';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () => {}) {
   const start = scene.meshes.length;
@@ -1061,10 +1061,10 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
     waterNormal.vOffset=waterFlow*.37;
   });
 
-  // All 30 photo references are immutable; only the scene content at their ray-hit locations is enriched.
-  // Apply all 30 immutable user-approved photo rays to the exact visible wall surfaces.
-  // This enriches the photographed places before spatial batching; camera poses are never changed.
-  const viewRemediationAudit=applyWG2ViewRemediation(B,scene,addBox,{trim,iron});
+  // All 30 approved camera poses remain fixed; saved user camera slots take precedence when all 30 are present.
+  // Sample a 3×3 ray grid per approved view and enrich the visible facade or horizontal surface.
+  // Each view gets a local facade or paving detail before spatial batching; camera poses are never changed.
+  const viewRemediationAudit=applyWG2ViewRemediation(B,scene,addBox,{trim,iron,stone});
 
   // Spatially chunk static geometry: global material batches spanned the whole district
   // and defeated frustum culling, forcing mobile GPUs to draw distant blocks every frame.
