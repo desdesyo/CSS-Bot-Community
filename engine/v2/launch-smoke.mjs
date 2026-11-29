@@ -53,7 +53,7 @@ let browser;
 try {
   browser = await chromium.launch({
     headless: true,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
   });
   const page = await browser.newPage({
     viewport: { width: 412, height: 915 },
@@ -68,13 +68,13 @@ try {
   await page.waitForFunction(() => {
     const health = window.__SOLO_ENGINE_HEALTH__;
     return health?.state === 'ready' || health?.state === 'error';
-  }, { timeout: 180000 });
+  }, undefined, { timeout: 180000 });
   let health = await page.evaluate(() => window.__SOLO_ENGINE_HEALTH__);
   if (health?.state !== 'ready') {
     throw new Error('Engine failed before enabling START: ' + (health?.error || JSON.stringify(health)));
   }
   if (pageErrors.length) throw new Error('Browser runtime errors before START: ' + pageErrors.join('\n'));
-  await page.waitForFunction(() => window.__SOLO_ENGINE_HEALTH__?.frames >= 5, { timeout: 15000 });
+  await page.waitForFunction(() => window.__SOLO_ENGINE_HEALTH__?.frames >= 5, undefined, { timeout: 15000 });
   const start = page.locator('#start');
   if (await start.isDisabled()) throw new Error('START remains disabled after engine reported ready');
   await start.click();
@@ -82,8 +82,8 @@ try {
     const health = window.__SOLO_ENGINE_HEALTH__;
     const overlay = document.getElementById('overlay');
     return health?.gameStarted === true && overlay?.style.display === 'none';
-  }, { timeout: 10000 });
-  await page.waitForFunction(() => window.__SOLO_ENGINE_HEALTH__?.frames >= 20, { timeout: 15000 });
+  }, undefined, { timeout: 10000 });
+  await page.waitForFunction(() => window.__SOLO_ENGINE_HEALTH__?.frames >= 20, undefined, { timeout: 15000 });
   health = await page.evaluate(() => window.__SOLO_ENGINE_HEALTH__);
   if (pageErrors.length) throw new Error('Browser runtime errors after START: ' + pageErrors.join('\n'));
   if (!(health.canvasWidth > 0 && health.canvasHeight > 0)) {
