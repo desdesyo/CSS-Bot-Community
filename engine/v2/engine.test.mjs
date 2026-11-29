@@ -893,7 +893,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.doesNotMatch(report,/overviewPath/);
   assert.doesNotMatch(engine, /captureMapOverviewScreenshot/);
   assert.match(engine, /map-ground-level-visual-audit/);
-  assert.match(engine, /logsQuick').addEventListener\('click',handleGameplayLogs\)/);
+  assert.ok(engine.includes("$('logsQuick').addEventListener('click',handleGameplayLogs)"));
   assert.doesNotMatch(report,/startGameplayLog\(\)/);
   assert.doesNotMatch(report,/gameplayLogPath/);
   assert.match(engine, /Independent 30-view audit; gameplay logs are collected separately/);
