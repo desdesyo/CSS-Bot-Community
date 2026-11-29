@@ -896,6 +896,8 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.ok(engine.includes("$('logsQuick').addEventListener('click',handleGameplayLogs)"));
   assert.doesNotMatch(report,/startGameplayLog\(\)/);
   assert.doesNotMatch(report,/gameplayLogPath/);
+  assert.doesNotMatch(report,/gameLogRecording\\s*=/);
+  assert.match(engine, /if\\(mapAuditCapturing\\)return;/);
   assert.match(engine, /Independent 30-view audit; gameplay logs are collected separately/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
   assert.match(engine, /Top-down capture skipped in bug report to keep the live render loop responsive/);
