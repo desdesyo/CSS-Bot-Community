@@ -487,41 +487,43 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       pistolSlide.position.z=progress>.82?-.035*(1-smooth((progress-.82)/.18)):pistolSlide.position.z;
     }
 
-    // Articulated elbows and wrists: support hand tracks the magazine, trigger
-    // hand stays on the grip, and the knife uses a fast diagonal cut/recovery.
-    const reloadWave=reloadActive?Math.sin(r*Math.PI):0;
-    const slash=Math.sin((1-meleeT)*Math.PI);
-    const knifeActive=selected==='knife';
-    leftArm.rotation.x=-.025+gait*.018*moving-sprintT*.11+reloadWave*.22+(knifeActive?-.12:0);
-    leftArm.rotation.y=-.025+crossGait*.018*moving;
-    leftArm.rotation.z=-.035+sideSway*.8;
-    rightArm.rotation.x=-.018-gait*.015*moving-sprintT*.09+reloadWave*.12+(knifeActive?-.18*slash:0);
-    rightArm.rotation.y=.015-sideSway*.6+(knifeActive?.12*slash:0);
-    rightArm.rotation.z=-.025-sprintT*.035+(knifeActive?-.24*slash:0);
-    leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48: -.08+moving*.08);
-    leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30: .04);
-    leftWrist.rotation.x=reloadActive?-.45*reloadWave:(knifeActive?-.55*slash: .025+gait*.025*moving);
-    leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:sideSway);
-    rightElbow.rotation.x=reloadActive?-.42*reloadWave:(knifeActive?-.8*slash:-.06+moving*.04);
-    rightElbow.rotation.y=knifeActive?.18*slash:0;
-    rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.3*reloadWave:gait*.018*moving;
-    rightWrist.rotation.z=knifeActive?-.32*slash:0;
-    for(let i=0;i<4;i++){
-      const curl=knifeActive?.18*slash:reloadActive?.12*reloadWave:0;
-      leftFingers[i].rotation.x=curl;
-      rightFingers[i].rotation.x=knifeActive?-.12*slash:reloadActive?.08*reloadWave:0;
+    // Keep the legacy articulated arms as a real fallback only. Once the
+    // imported skinned rig is ready, do not spend a second set of per-frame
+    // transform updates on invisible procedural arms.
+    if(!riggedArms){
+      leftArm.rotation.x=-.025+gait*.018*moving-sprintT*.11+reloadWave*.22+(knifeActive?-.12:0);
+      leftArm.rotation.y=-.025+crossGait*.018*moving;
+      leftArm.rotation.z=-.035+sideSway*.8;
+      rightArm.rotation.x=-.018-gait*.015*moving-sprintT*.09+reloadWave*.12+(knifeActive?-.18*slash:0);
+      rightArm.rotation.y=.015-sideSway*.6+(knifeActive?.12*slash:0);
+      rightArm.rotation.z=-.025-sprintT*.035+(knifeActive?-.24*slash:0);
+      leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48: -.08+moving*.08);
+      leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30: .04);
+      leftWrist.rotation.x=reloadActive?-.45*reloadWave:(knifeActive?-.55*slash: .025+gait*.025*moving);
+      leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:sideSway);
+      rightElbow.rotation.x=reloadActive?-.42*reloadWave:(knifeActive?-.8*slash:-.06+moving*.04);
+      rightElbow.rotation.y=knifeActive?.18*slash:0;
+      rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.3*reloadWave:gait*.018*moving;
+      rightWrist.rotation.z=knifeActive?-.32*slash:0;
+      for(let i=0;i<4;i++){
+        const curl=knifeActive?.18*slash:reloadActive?.12*reloadWave:0;
+        leftFingers[i].rotation.x=curl;
+        rightFingers[i].rotation.x=knifeActive?-.12*slash:reloadActive?.08*reloadWave:0;
+      }
+      leftThumb.rotation.x=reloadActive?-.25*reloadWave:knifeActive?-.2*slash:0;
+      rightThumb.rotation.x=knifeActive?-.18*slash:0;
     }
-    leftThumb.rotation.x=reloadActive?-.25*reloadWave:knifeActive?-.2*slash:0;
-    rightThumb.rotation.x=knifeActive?-.18*slash:0;
     riggedArms?.update({
-      reload: reloadActive ? reloadWave : 0,
+      reloadActive: reloadActive && reloadWeapon==='rifle',
+      reloadProgress: reloadWeapon==='rifle'?progress:0,
       knife: knifeActive ? slash : 0,
       movement: moving,
       sprint: sprintT,
       recoil,
       breathing,
       gait,
-      sway: sideSway
+      sway: sideSway,
+      weapon: selected
     });
 
     rifle.position.y=selected==='rifle'?lift*.05+weaponBob*.4:0;
