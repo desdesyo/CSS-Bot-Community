@@ -107,7 +107,7 @@ function createMapEditorObject(record){
   }else if(type==='puddle'){
     const disc=BABYLON.MeshBuilder.CreateDisc('editor natural broken shoreline water patch',{radius:1,tessellation:64},scene);
     const vertices=disc.getVerticesData(BABYLON.VertexBuffer.PositionKind);
-    if(vertices)for(let i=0;i<vertices.length;i+=3){const x=vertices[i],z=vertices[i+2],r=Math.hypot(x,z);if(r>.001){const a=Math.atan2(z,x),edge=1+.19*Math.sin(a*2+.8)+.105*Math.sin(a*5+1.7)+.065*Math.cos(a*9-.4)+.035*Math.sin(a*13+2.1);vertices[i]*=edge;vertices[i+2]*=edge;}}
+    if(vertices)for(let i=0;i<vertices.length;i+=3){const x=vertices[i],y=vertices[i+1],r=Math.hypot(x,y);if(r>.001){const a=Math.atan2(y,x),edge=1+.19*Math.sin(a*2+.8)+.105*Math.sin(a*5+1.7)+.065*Math.cos(a*9-.4)+.035*Math.sin(a*13+2.1);vertices[i]*=edge;vertices[i+1]*=edge;}}
     if(vertices)disc.updateVerticesData(BABYLON.VertexBuffer.PositionKind,vertices);
     disc.parent=root;disc.position.y=.045;disc.rotation.x=Math.PI/2;disc.scaling.set(1.65,1.02,1);disc.material=water;disc.isPickable=false;
   }
