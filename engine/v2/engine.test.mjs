@@ -1141,10 +1141,11 @@ test('late map batching includes static parented props and reports how many sour
   assert.match(map, /potentialZFightPairCount/);
 });
 
-test('mobile rendering skips the expensive full-screen glow pass and waits for the HDR decision', async () => {
+test('mobile rendering skips the expensive full-screen glow pass and never blocks boot on optional HDR', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /const glowLayer=mobile\?null:new B\.GlowLayer/);
-  assert.match(engine, /await environmentReady/);
+  assert.doesNotMatch(engine, /await environmentReady/);
+  assert.match(engine, /environment-ready/);
   assert.match(engine, /fallback-timeout/);
 });
 
