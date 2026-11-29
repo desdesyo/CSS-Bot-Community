@@ -52,6 +52,7 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
     for (let vertex = 0; vertex < vertexCount; vertex++) {
       let clothWeight = 0;
       let gloveWeight = 0;
+      let wristWeight = 0;
       let otherWeight = 0;
       for (let influence = 0; influence < 4; influence++) {
         const offset = vertex * 4 + influence;
@@ -59,7 +60,8 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
         if (weight <= 0) continue;
         const joint = skeleton.bones[indices[offset]];
         const name = joint?.name || '';
-        if (/^(wrist\\.|finger_|socket\\.)/.test(name)) gloveWeight += weight;
+        if (/^wrist\\./.test(name)) { gloveWeight += weight; wristWeight += weight; }
+        else if (/^(finger_|socket\\.)/.test(name)) gloveWeight += weight;
         else if (/^(shoulder\\.|bicep\\.|forearm)/.test(name)) clothWeight += weight;
         else otherWeight += weight;
       }
@@ -79,6 +81,11 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
         (cloth[1] * clothMix + glove[1] * gloveMix) / sum,
         (cloth[2] * clothMix + glove[2] * gloveMix) / sum
       ];
+      // A restrained graphite panel on the back of each hand suggests glove reinforcement.
+      const panel = Math.min(.28, wristWeight * .32);
+      c[0] += panel * .045;
+      c[1] += panel * .055;
+      c[2] += panel * .065;
       // Slightly darker reinforcement at shoulder and forearm twist regions.
       const reinforcement = clothWeight > .7 && (vertex % 11 === 0) ? .94 : 1;
       const i = vertex * 4;
