@@ -44,11 +44,15 @@ jobs:
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/map-report-pipeline.mjs
+          node --check engine/v2/wg2-photo-cameras.mjs
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
 
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
+
+      - name: Run immutable 30-camera tests
+        run: node --test engine/v2/wg2-photo-cameras.test.mjs
 
 # The main-branch publisher deploys only after these checks pass.
