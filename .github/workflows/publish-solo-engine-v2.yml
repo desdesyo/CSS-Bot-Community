@@ -81,6 +81,9 @@ jobs:
       - name: Run imported model library tests
         run: node --test engine/v2/wg2-model-library.test.mjs
 
+      - name: Run WG2 visual contract regression tests
+        run: node --test engine/v2/wg2-map-visual-contract.test.mjs
+
       - name: Run release integrity checks
         run: node --test engine/v2/release-integrity.test.mjs
 
