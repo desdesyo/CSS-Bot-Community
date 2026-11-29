@@ -228,3 +228,22 @@ This section is binding for every future map, renderer, asset, lighting, weather
 - Target: median FPS >=40 in every route segment; P95 frame time <=30 ms; no sustained segment below 35 FPS; no repeated >100 ms hitches during normal traversal.
 - Review all 30 current camera images after deployment and compare against the immediately preceding accepted report.
 - If the target is not met, publish exact failing locations and counters; do not label the build stable or complete.
+
+
+## 14. Mandatory visual-resolution and dense-view performance correction — 2026-11-29
+
+The user's latest Redmi 12 feedback rejects the current result: image quality is visibly blurred/upscaled ("bad Skype") while whole-map FPS did not materially improve. This is a confirmed release-blocking regression, not an acceptable trade-off.
+
+Evidence: gameplay log `logs/logs/2026-11-29T14-29-34-489Z-v2-mx1xqvfd-game-diagnostics.json`, commit `c1d750bdc69e3e0d028c3f95605d1631b6fcce7a`, build `2026-11-29-wg2-30-view-remediation-r9`.
+- Viewport 895×393 CSS px, DPR 2.75; renderer reached scale 0.48, hardware scaling 2.0833, canvas 429×188. This is an obvious low-resolution render followed by upscaling and must not ship as normal gameplay quality.
+- 1,236 frame samples: mean frame time 38.41 ms (~26 FPS by reciprocal mean), P50 28.9 ms, P95 133.6 ms, P99 182.7 ms, max 246.1 ms; 547 frames >50 ms and 538 >100 ms. Mean render time 30.27 ms; P95 render time 123 ms.
+- Per-record samples show roughly 7–8 FPS and 110–167 ms render time in dense views with ~380–626 active meshes, while lighter views with ~134–224 active meshes can reach ~31–43 FPS. This strongly points to view-dependent scene/render cost, not a resolution-only problem.
+- Player field atlas captured 86 visited cells and 232 route points; the report is a valid manually walked route, not a stationary best-position sample.
+
+Binding rules:
+1. Do not use aggressive dynamic-resolution collapse as the primary FPS fix. Never silently upscale a 429×188-class image to the full phone viewport.
+2. Preserve at least the full CSS viewport render dimensions (895×393 for this capture) for normal play; if a deliberate lower-resolution emergency mode is ever proposed, it must be opt-in, visibly labelled, and rejected by normal visual acceptance.
+3. Prioritize measured scene-cost reductions at the exact dense camera views: spatially bounded batches, real mesh/submesh LOD, material/draw-call consolidation, alpha/transparent overdraw reduction and texture memory audit. Do not flatten/remove close-range buildings, windows, trees or other approved detail.
+4. Correlate each sample with camera X/Z/yaw/pitch, active meshes, draw calls, triangles, material switches, texture memory, CPU update time and render/GPU time. Active mesh count alone is a clue, not a complete diagnosis.
+5. Benchmark the same route and camera turns before/after at the same render target and visual settings. Report per-segment P50/P95/P99, sustained worst segment and hitches. A good point cannot mask failing districts.
+6. Visual sharpness and performance are co-equal acceptance gates. Reject any build that materially blurs the image even if its peak FPS improves.
