@@ -1,6 +1,6 @@
 // CC0 WRAD ARMS adapter for SOLO Engine V2.
 // Real skinned GLB arms; vertex weights split combat sleeves from tactical gloves.
-export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false) {
+export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false, gripAnchors = null) {
   if (!B.SceneLoader?.ImportMeshAsync) throw new Error('Babylon glTF loader is unavailable');
   const imported = await B.SceneLoader.ImportMeshAsync('', './assets/viewmodel/', 'wrad-arms.glb', scene);
   const skeleton = imported.skeletons?.[0];
@@ -97,29 +97,28 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
   }
   skinMaterial.freeze();
 
-  const attachments = [];
-  const makeSleeve = (name, boneName, radius, lengthScale = 1.04) => {
-    const joint = boneByName.get(boneName);
-    const length = Math.max(.55, joint.getLength?.() || .9);
-    const sleeve = B.MeshBuilder.CreateCapsule(name, {
-      height: length * lengthScale,
-      radius,
-      tessellation: mobile ? 10 : 12,
-      subdivisions: 1
-    }, scene);
-    sleeve.material = skinMaterial;
-    sleeve.isPickable = false;
-    sleeve.renderingGroupId = 1;
-    sleeve.attachToBone(joint, skinMesh);
-    sleeve.position.set(0, length * .5, 0);
-    sleeve.setEnabled(false); // The weighted original mesh already forms the sleeves.
-    attachments.push(sleeve);
-  };
-  // Keep low-cost, bone-attached sleeve shells available for later fit tuning,
-  // but do not render them over the original skinned mesh until calibrated.
-  for (const side of ['l', 'r']) {
-    makeSleeve('SOLO sleeve fit guide upper ' + side, 'bicep.' + side, .43, 1.02);
-    makeSleeve('SOLO sleeve fit guide forearm ' + side, 'forearm.' + side, .34, 1.02);
+  // M4 grip anchors move with the weapon and magazine. Babylon's two-bone IK
+  // solves the bicep/forearm chain so the wrists stay on those anchors.
+  modelRoot.computeWorldMatrix(true);
+  let rightIK = null;
+  let leftIK = null;
+  if (B.BoneIKController && gripAnchors?.right && gripAnchors?.left && gripAnchors?.rightPole && gripAnchors?.leftPole) {
+    try {
+      rightIK = new B.BoneIKController(modelRoot, boneByName.get('forearm.r'), {
+        targetMesh: gripAnchors.right,
+        poleTargetMesh: gripAnchors.rightPole,
+        poleAngle: Math.PI
+      });
+      leftIK = new B.BoneIKController(modelRoot, boneByName.get('forearm.l'), {
+        targetMesh: gripAnchors.left,
+        poleTargetMesh: gripAnchors.leftPole,
+        poleAngle: Math.PI
+      });
+    } catch (error) {
+      console.warn('SOLO viewmodel IK initialization failed; using authored bone poses.', error);
+      rightIK = null;
+      leftIK = null;
+    }
   }
 
   const baseRotations = new Map();
@@ -190,6 +189,10 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
         }
       }
     }
+    if (rifleSelected) {
+      rightIK?.update();
+      leftIK?.update();
+    }
   }
 
   update();
@@ -199,9 +202,9 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
     mesh: skinMesh,
     triangleCount: Math.round(skinMesh.getTotalIndices() / 3),
     boneCount: skeleton.bones.length,
+    ikEnabled: !!rightIK && !!leftIK,
     update,
     dispose() {
-      for (const attachment of attachments) attachment.dispose();
       modelRoot.dispose(false, false);
       skinMaterial.dispose();
     }
