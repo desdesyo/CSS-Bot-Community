@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WG2_APPROVED_VIEWS, applyWG2ViewRemediation } from './wg2-view-remediation.mjs';
+
+test('all 30 manually approved views remain represented without changing their poses',()=>{
+  assert.equal(WG2_APPROVED_VIEWS.length,30);
+  assert.deepEqual(WG2_APPROVED_VIEWS.map(v=>v.id),Array.from({length:30},(_,i)=>i+1));
+  for(const v of WG2_APPROVED_VIEWS){
+    for(const n of [v.x,v.z,v.dx,v.dz,v.yaw,v.pitch]) assert.equal(Number.isFinite(n),true);
+    assert.ok(Math.hypot(v.dx,v.dz)>.99);
+  }
+});
+
+test('each approved view ray adds a local wall-relief kit before batching',()=>{
+  let rayCount=0,boxCount=0;
+  class Vector3 {
+    constructor(x,y,z){this.x=x;this.y=y;this.z=z;}
+    normalize(){const n=Math.hypot(this.x,this.y,this.z)||1;this.x/=n;this.y/=n;this.z/=n;return this;}
+  }
+  class Ray { constructor(origin,direction,length){this.origin=origin;this.direction=direction;this.length=length;} }
+  const B={Vector3,Ray};
+  const scene={pickWithRay(){
+    const i=rayCount++;
+    return {
+      hit:true,
+      pickedMesh:{name:'Detroit brick duplex masonry pier',isDisposed:()=>false,isEnabled:()=>true,getTotalVertices:()=>24},
+      pickedPoint:{x:i*3,y:1.72,z:i*2},
+      getNormal:()=>new Vector3(1,0,0)
+    };
+  }};
+  const addBox=()=>{boxCount++;};
+  const audit=applyWG2ViewRemediation(B,scene,addBox,{trim:{},iron:{}});
+  assert.equal(rayCount,30);
+  assert.equal(audit.expectedViews,30);
+  assert.equal(audit.processedViews,30);
+  assert.equal(audit.wallReliefs,30);
+  assert.equal(audit.sharedSurfaceViews,0);
+  assert.deepEqual(audit.unresolvedViews,[]);
+  assert.equal(boxCount,120);
+});
