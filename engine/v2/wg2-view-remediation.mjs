@@ -328,9 +328,6 @@ export function applyWG2ViewRemediation(B, scene, addBox, materials) {
     addBox(tag+' right stone pier',p2.x,p2.y,p2.z,.14,2.12,.18,trim,false,true,yaw);
     addBox(tag+' projecting lintel',top.x,top.y,top.z,2.18,.14,.22,trim,false,true,yaw);
     addBox(tag+' projecting sill',bottom.x,bottom.y,bottom.z,2.18,.14,.24,trim,false,true,yaw);
-    // Small dark reveals make the new stone edges read as construction, not floating trim.
-    const reveal=at(0,centerY);
-    addBox(tag+' recessed shadow reveal',reveal.x-normal.x*.018,reveal.y,reveal.z-normal.z*.018,1.72,1.78,.035,iron,false,false,yaw);
     results.push({view:view.id,status:'wall-relief-added',mesh:hit.pickedMesh.name,anchor:{x:point.x,y:point.y,z:point.z}});
   }
   return {
