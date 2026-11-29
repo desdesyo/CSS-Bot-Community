@@ -44,3 +44,52 @@ Use real streetscape references to classify: enclosure ratio, building-to-street
 - Do not delete the working map source or replace the default route until the new map is accepted.
 - Menu and loading screen must be visible at startup; the menu must remain accessible on pause. No minimap enemy/team dots or decorative map markers are to be reintroduced.
 - Any source-level pass must be labelled as such; visual acceptance and device FPS require fresh user-device evidence.
+
+
+## Reference study notes (2026-11-30)
+
+### Real Detroit streetscape references
+
+- **Corktown, Detroit:** the city-hosted Corktown public presentation includes a Google Street View streetscape with 2–3 storey brick commercial frontages, active ground floors, trees, streetlights, overhead utilities, mixed low-rise uses and a visible downtown skyline terminating the street view. Translate this into a layered street corridor with a distant skyline landmark, not a solid boundary wall.
+- **Eastern Market, Detroit:** the city-hosted Neighborhood Framework identifies four distinct street types—residential, commercial, service and industrial—and includes Google-sourced street photographs. The new map must express those types through street width, frontage activity, loading/service access, tree cover and pedestrian priority rather than repeating one generic road.
+- **Riopelle Street, Eastern Market:** the city planning presentation documents a pedestrian-oriented commercial street with brick/industrial frontages, murals, outdoor seating and people occupying the public realm. Use the street's spatial organization and material contrast as reference; do not copy logos, murals or proprietary assets.
+
+### Architecture / exterior design principles to enforce
+
+- Street enclosure is a measured relationship between street width and the height/continuity of its streetwall; avoid both canyon-like overbearing walls and exposed empty asphalt.
+- Facades need a coherent base–middle–top composition, vertical bay rhythm, variation in window proportions, clear entrances, recessed openings, sills/lintels, canopies, cornices and believable ground-to-wall transitions.
+- Every building must have a reason to be there: retail frontage on commercial streets, stoops/entries on residential streets, loading doors and service equipment on service streets, and robust massing on industrial streets.
+- Public spaces need defined edges, direct entrances, seating, trees and clear circulation. Trees are spatial elements that shape enclosure and soften massing, not decorative spheres.
+- Skyline composition uses a few readable landmarks and layered roof heights; no repeated identical tower silhouettes.
+
+### Interior design principles for visible / playable building spaces
+
+- Treat interiors as spatial sequences: street approach → threshold/door → vestibule or shop floor → deeper work/storage area. A door must lead somewhere, not to a solid box.
+- Use proportion, hierarchy, circulation, adjacency, sightlines, material transitions and controlled light to communicate use. Retail interiors should read differently from residential lobbies, workshops and service corridors.
+- Glazing should reveal a believable shallow interior layer: floor/ceiling depth, warm practical lights, display or shelving silhouettes, mullions and reflections. Avoid bright flat rectangles pasted on a facade.
+- For playable spaces, maintain clear navigation and tactical readability: avoid blind, unreasonably narrow routes; preserve exits, cover spacing and sightline counterplay.
+
+### Game-environment design translation
+
+- Design the macro layout before props: districts, paths, nodes/intersections, edges and landmarks.
+- Compose a small number of important first-person views: approach to a street, reveal after a corner, crossing, plaza entrance, alley exit and skyline vista.
+- Keep a controlled detail hierarchy. Not every square metre needs equal prop density; quiet surfaces create contrast for focal architecture, puddles and light.
+- Each of the 30 fixed cameras is a regression view. Compare before/after from the same pose; never move the camera to make a weak building look better.
+
+### Technical references
+
+- Babylon.js FXAA is a post-process option independent of MSAA. The current mobile patch keeps native 1× resolution and MSAA off; FXAA is a single optional edge-smoothing pass and must be measured on device.
+- Babylon.js performance guidance favours instances for repeated objects, frozen static transforms/materials and reducing mesh candidates / draw calls. Avoid per-frame picking and per-camera raycast grids.
+
+### Reference links
+
+- Corktown public presentation (City of Detroit): https://detroitmi.gov/sites/detroitmi.localhost/files/2019-04/Smith%20Group%20-%20Corktown%20RFP%20Public%20Presentation.pdf
+- Eastern Market Neighborhood Framework (City of Detroit): https://detroitmi.gov/sites/detroitmi.localhost/files/2020-01/Part1_EasternMarketNeighborhoodFrameworkandStormwaterManagementNetworkPlan_FINAL.pdf
+- Global Street Design Guide: https://globaldesigningcities.org/publication/global-street-design-guide/designing-streets-for-great-cities/key-design-principles/
+- UK National Design Guide: https://www.gov.uk/government/publications/national-design-guide/national-design-guide-accessible-version
+- Babylon.js rendering pipeline / FXAA: https://doc.babylonjs.com/features/featuresDeepDive/postProcesses/defaultRenderingPipeline
+- Babylon.js scene optimization: https://doc.babylonjs.com/features/featuresDeepDive/scene/optimize_your_scene/
+
+## Prototype status and limitations
+
+The opt-in `?map=city-v3` builder is a new playable blockout and architecture-system prototype, not a finished photorealistic city. It replaces the old geometry only in that route, preserves the existing build as fallback, uses an open skyline rather than a perimeter wall, and exposes the 30 approved cameras. Detailed facade polish, accessible interior spaces, photo-by-photo acceptance, collision traversal and Redmi 12 FPS still require iterative validation before it can become the default map.
