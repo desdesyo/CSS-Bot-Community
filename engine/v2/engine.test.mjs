@@ -1091,15 +1091,14 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/gamepad-input-active/);
 });
 
-test('WG 2.0 keeps gameplay bots simulated but render meshes hidden', async () => {
+test('WG 2.0 fully disables bot assets, entities, movement, AI and spectator gameplay', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
- assert.match(engine,/const BOT_VISUALS_ENABLED=false/);
- assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
- assert.match(engine,/if\(MAP_EDIT_MODE\)\{state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
- assert.match(engine,/if\(!MAP_EDIT_MODE\)state\.roundTime-=dt/);
- assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
- assert.match(engine,/build:'2026-11-29-map-mode-realmodel1'/);
+ assert.match(engine,/const BOT_SYSTEM_ENABLED=false/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
+ assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=null;state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{updateBotMotion\(dt\);state\.aiAccumulator\+=dt;state\.roundTime-=dt;\}/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
+ assert.match(engine,/activeBotCount:state\.bots\.length,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED,botAIEnabled:BOT_SYSTEM_ENABLED/);
 });
 test('bot visual suppression preserves invisible pickable hitboxes and hides render meshes', () => {
  const body={isVisible:true,visibility:0,isPickable:true};
