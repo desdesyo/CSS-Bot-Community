@@ -1665,7 +1665,8 @@ async function boot() {
     const hemi=new B.HemisphericLight('warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=.78;hemi.diffuse=new B.Color3(.55,.43,.46);hemi.groundColor=new B.Color3(.12,.12,.19);
     const sun=new B.DirectionalLight('low orange setting sun',new B.Vector3(0,-.24,-.65),scene);sun.position=new B.Vector3(0,18,32);sun.diffuse=new B.Color3(1,.43,.19);sun.intensity=1.12;
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
-    shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
+    // Mobile WG2 never registers shadow casters or shadow receivers; do not allocate an unused 1024² shadow map.
+    shadowGen=mobile?null:new B.ShadowGenerator(2048,sun);if(shadowGen){shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;}
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress('Построение района WG 2.0…',12,'Создание городской сцены и загрузка локальных 3D-моделей…');
     const mapBuildStats=await buildWG2Map(B,scene,mobile,shadowGen,(progress)=>{
