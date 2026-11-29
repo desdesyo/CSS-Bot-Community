@@ -1217,6 +1217,7 @@ function installMapPointsEditor(){
  $('mapPointSave').addEventListener('click',saveMapPoints);
  $('mapPointReset').addEventListener('click',()=>{mapPoints=makeDefaultMapPoints();rebuildMapPointMeshes();syncMapPointSelector();$('mapPointsStatus').textContent='Восстановлена исходная сетка 5×6.';});
  $('mapPointClose').addEventListener('click',()=>toggleMapPointsEditor(false));
+ drawMinimap();
  $('minimap').addEventListener('pointerdown',e=>{
   if(!mapPointsEditing)return;e.preventDefault();e.stopPropagation();
   const r=$('minimap').getBoundingClientRect(),scale=(r.width-16)/112;
