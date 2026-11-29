@@ -18,7 +18,7 @@ jobs:
       - name: Install archive tools and Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y p7zip-full blender
+          sudo apt-get install -y p7zip-full blender python3-numpy
       - name: Inspect and convert source archive
         run: |
           mkdir -p /tmp/fps-arms
