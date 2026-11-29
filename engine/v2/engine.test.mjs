@@ -1220,7 +1220,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=wg2-menu-modes-groundviews-20261129"));
+ assert.ok(engine.includes("wg2-map.mjs?v=wg2-1115-visual-fix-20261129"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
  assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
  assert.ok(map.includes('drawCityLayer(476,3107'));
