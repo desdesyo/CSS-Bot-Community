@@ -325,14 +325,12 @@ async function loadFirst(candidates,label){
 try{
  show('Загрузка графического ядра Babylon.js…','LOADING BABYLON RENDERER');
  await loadFirst([
-  'https://cdn.babylonjs.com/babylon.js',
   'https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js',
   'https://unpkg.com/babylonjs@7.54.3/babylon.js'
  ],'Babylon.js');
  show('Подключение дополнительных 3D-моделей бойцов…','OPTIONAL GLTF SUPPORT');
  try {
   await loadFirst([
-   'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js',
    'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js',
    'https://unpkg.com/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
   ],'Дополнительный Babylon glTF loader');
