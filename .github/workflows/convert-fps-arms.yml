@@ -53,14 +53,27 @@ jobs:
           meshes=[o for o in bpy.context.scene.objects if o.type in {'MESH','ARMATURE','EMPTY'}]
           if not meshes:
               raise RuntimeError('No exportable armature/mesh objects found')
-          bpy.ops.object.select_all(action='DESELECT')
+          for obj in bpy.context.scene.objects: obj.select_set(False)
           for obj in meshes: obj.select_set(True)
           bpy.context.view_layer.objects.active=next((o for o in meshes if o.type=='ARMATURE'),meshes[0])
+          bpy.context.scene.frame_set(1)
+          for obj in meshes:
+              if obj.type=='ARMATURE' and obj.animation_data:
+                  print('ACTIVE_ACTION',obj.animation_data.action.name if obj.animation_data.action else None)
           out=os.path.join(os.getcwd(),'fps-arms-source.glb')
           bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_morph=True, export_apply=True)
           print('EXPORTED',out,os.path.getsize(out))
           PY
           blender -b --python /tmp/inspect_arms.py
+      - name: Commit converted GLB to feature branch
+        run: |
+          mkdir -p engine/v2/assets
+          cp fps-arms-source.glb engine/v2/assets/fps-arms-rigged.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/v2/assets/fps-arms-rigged.glb
+          git commit -m "Add converted rigged FPS arms GLB"
+          git push
       - name: Upload converted model
         uses: actions/upload-artifact@v4
         with:
