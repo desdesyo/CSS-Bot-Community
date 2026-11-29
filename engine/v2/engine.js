@@ -1423,15 +1423,6 @@ async function boot() {
     });
     const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent='РЕЖИМ РАБОТЫ НАД КАРТОЙ · БОТЫ ВРЕМЕННО ОТКЛЮЧЕНЫ';$('quality').textContent=mobile?'MOBILE PROFILE · TEXTURE QUALITY PRESERVED · PIXEL RATIO 1.25':'DESKTOP PROFILE · SHADOWS 2048';installMenuControls();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);$('startFullscreen').addEventListener('click',toggleFullscreen);
-    // One automatic fullscreen-button click per page entry. Browsers may reject
-    // script-generated fullscreen requests because they require trusted user activation.
-    if(!window.__SOLO_AUTO_FULLSCREEN_ATTEMPTED__){
-      window.__SOLO_AUTO_FULLSCREEN_ATTEMPTED__=true;
-      requestAnimationFrame(()=>setTimeout(()=>{
-        const fullscreenMenuButton=$('startFullscreen');
-        if(fullscreenMenuButton&&!document.fullscreenElement)fullscreenMenuButton.click();
-      },300));
-    }
     // Read-only automation surface used by the CI photo-audit. It attaches the real
     // render camera to a live bot root; no substitute character or guessed route is used.
     window.__SOLO_CAPTURE_API__={
