@@ -398,7 +398,9 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /deep rain glass/);
   assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
   assert.doesNotMatch(map, /archPortal\('WG2 east lane arched gateway'/);
-  assert.match(map, /archPortal\\('Detroit west service-alley stone arch'/);\n  assert.match(map, /archPortal\\('Detroit east service-alley stone arch'/);\n  assert.match(map, /archPortals:archPortalCount/);
+  assert.match(map, /archPortal\('Detroit west service-alley stone arch'/);
+  assert.match(map, /archPortal\('Detroit east service-alley stone arch'/);
+  assert.match(map, /archPortals:archPortalCount/);
   assert.match(map, /soloCollisionBoxes=colliders/);
   assert.match(map, /Invisible city boundary west/);
   assert.match(map, /Invisible city boundary north/);
