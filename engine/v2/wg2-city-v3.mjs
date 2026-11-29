@@ -188,7 +188,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     part('V3 vehicle cabin',-.18,1.34,0,2.35,.78,1.58,glass);
     part('V3 vehicle hood',1.25,1.02,0,1.25,.22,1.78,concrete);
     part('V3 vehicle trunk',-1.58,1.0,0,.78,.24,1.78,brickDark);
-    for(const side of [-1,1])for(const axle of [-1.25,1.25])cylinder('V3 vehicle tire',axle,.48,side*.91,.68,.3,roof,12).parent=root;
+    for(const side of [-1,1])for(const axle of [-1.25,1.25]){const wheel=cylinder('V3 vehicle tire',axle,.48,side*.91,.68,.3,roof,12);wheel.parent=root;wheel.rotation.z=Math.PI/2;}
     part('V3 vehicle front lamp',2.08,.83,-.58,.08,.22,.25,warm);
     part('V3 vehicle rear lamp',-2.08,.83,.58,.08,.22,.25,yellow);
     const aabb={name:'V3 parked vehicle',minX:x-2.2,maxX:x+2.2,minY:0,maxY:2.0,minZ:z-1.1,maxZ:z+1.1};colliders.push(aabb);
