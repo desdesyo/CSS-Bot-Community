@@ -48,7 +48,7 @@ const server = createServer((req, res) => {
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const address = server.address();
-const baseUrl = `http://127.0.0.1:${address.port}/engine/v2/`;
+const baseUrl = `http://127.0.0.1:${address.port}/engine/v2/?sceneIndex=octree`;
 let browser;
 try {
   browser = await chromium.launch({
@@ -56,7 +56,7 @@ try {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
   });
   const page = await browser.newPage({
-    viewport: { width: 412, height: 915 },
+    viewport: { width: 915, height: 412 },
     deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
@@ -100,18 +100,26 @@ try {
     const overlay = document.getElementById('overlay');
     return health?.gameStarted === true && overlay?.style.display === 'none';
   }, undefined, { timeout: 10000 });
-  await page.waitForFunction(() => window.__SOLO_ENGINE_HEALTH__?.frames >= 20, undefined, { timeout: 15000 });
+  await page.waitForFunction(() => { const h=window.__SOLO_ENGINE_HEALTH__; return h?.frames>=20&&h?.worldActiveMeshes>0; }, undefined, { timeout: 20000 });
   health = await page.evaluate(() => window.__SOLO_ENGINE_HEALTH__);
   if (pageErrors.length) throw new Error('Browser runtime errors after START: ' + pageErrors.join('\n'));
-  if (!(health.canvasWidth > 0 && health.canvasHeight > 0)) {
-    throw new Error('Canvas has no drawing buffer: ' + JSON.stringify(health));
-  }
+  if (!(health.canvasWidth > 0 && health.canvasHeight > 0)) throw new Error('Canvas has no drawing buffer: ' + JSON.stringify(health));
+  if (!(health.worldActiveMeshes > 0)) throw new Error('World is blank: '+JSON.stringify(health));
+  if (health.sceneProfile?.mode !== 'baseline' || health.sceneProfile?.octreeEnabled) throw new Error('Unsafe scene index: '+JSON.stringify(health.sceneProfile));
+  const viewport=health.viewport;
+  if (!viewport || Math.abs(viewport.cssAspect-viewport.renderAspect)>0.08) throw new Error('Canvas/render-target aspect mismatch: '+JSON.stringify(viewport));
   console.log(JSON.stringify({
     result: 'PASS',
     url: baseUrl,
     mobile: health.mobile,
     frames: health.frames,
     canvas: [health.canvasWidth, health.canvasHeight],
+    worldActiveMeshes: health.worldActiveMeshes,
+    activeMeshes: health.activeMeshes,
+    drawCalls: health.drawCalls,
+    viewport: health.viewport,
+    sceneProfile: health.sceneProfile,
+    bootDurationMs: health.bootDurationMs,
     mapStats: health.mapStats || null
   }, null, 2));
 } finally {
