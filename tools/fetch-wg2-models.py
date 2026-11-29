@@ -106,9 +106,14 @@ def main():
             "license": "CC0 1.0"
         })
         print(f"Fetched {slug}: {filename}, {size:,} bytes + {include_count} dependencies")
+    # Bundle the existing CC0 rifle locally as well: no browser-time dependency on tevy.dev.
+    rifle_url = "https://tevy.dev/models/assault-rifle/v1/lod1.glb"
+    rifle_size, rifle_md5 = download(rifle_url, ROOT / "assault-rifle" / "lod1.glb")
+    total_bytes += rifle_size
+    manifest["rifle"] = {"file": "assault-rifle/lod1.glb", "source": rifle_url, "license": "CC0 1.0", "md5": rifle_md5, "bytes": rifle_size}
     output = ROOT / "manifest.json"
     output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"WG2 model library ready: {len(manifest['assets'])} assets, {total_bytes:,} bytes, {output}")
+    print(f"WG2 model library ready: {len(manifest['assets'])} environment models + rifle, {total_bytes:,} bytes, {output}")
 
 if __name__ == "__main__":
     main()
