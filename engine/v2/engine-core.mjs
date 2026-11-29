@@ -1,16 +1,8 @@
 export function adaptiveScale(p95, current, isMobile = false) {
-  // Mobile target is 40 FPS (25 ms). The old 0.86 floor could not recover
-  // from severe GPU-bound frames; mobile scales down aggressively, restores gradually.
-  const target = isMobile ? 25 : 16.7;
-  const min = isMobile ? 0.48 : 0.82;
-  const max = isMobile ? 0.95 : 1.35;
+  const target = isMobile ? 33.3 : 16.7;
+  const min = isMobile ? 0.86 : 0.82;
+  const max = isMobile ? 1.0 : 1.35;
   if (!Number.isFinite(p95) || p95 <= 0) return Math.max(min, Math.min(max, current));
-  if (isMobile) {
-    if (p95 > target * 1.75) return Math.max(min, current - 0.12);
-    if (p95 > target * 1.12) return Math.max(min, current - 0.06);
-    if (p95 < target * 0.78) return Math.min(max, current + 0.025);
-    return Math.max(min, Math.min(max, current));
-  }
   if (p95 > target * 1.18) return Math.max(min, current - 0.06);
   if (p95 < target * 0.78) return Math.min(max, current + 0.025);
   return Math.max(min, Math.min(max, current));
