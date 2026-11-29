@@ -223,6 +223,20 @@
         "sceneVisuals": "not_accepted_pending_remediation",
         "report": "docs/WG2_30_VIEW_VISUAL_ACCEPTANCE_2026-11-29.md"
       }
+    },
+    {
+      "id": "WG2-020",
+      "title": "Mobile renderer must prove visible geometry and correct viewport before release",
+      "requirement": "A mobile release must never enable an experimental scene-selection index unless runtime validation proves visible world meshes and draw calls are nonzero. Install resize/orientation/fullscreen tracking before asynchronous map construction, keep the drawing-buffer aspect ratio aligned with the canvas CSS viewport, do not block playable boot on optional remote HDR assets, and do not accept a smoke test that checks only for a nonzero canvas.",
+      "status": "partial",
+      "releaseBlocking": true,
+      "evidence": [
+        "2026-11-29 Redmi 12 report: sceneIndexMode=octree, activeMeshes=0 of 1451, while HUD and input remained active.",
+        "The same report recorded CSS viewport 894x392 but a portrait render target 786x1402, consistent with a missed resize/orientation transition during asynchronous map construction.",
+        "The previous Playwright smoke test accepted any nonzero canvas and did not assert visible world meshes, draw calls, or aspect-ratio agreement.",
+        "The previous model loader imported ten mobile GLB assets sequentially and playable boot awaited an optional HDR environment promise with an eight-second timeout.",
+        "Runtime and CI fixes are being added; Redmi 12 on-device FPS and visual acceptance remain required before closing this requirement."
+      ]
     }
   ],
   "sourceReports": [
