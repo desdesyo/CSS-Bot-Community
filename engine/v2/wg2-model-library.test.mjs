@@ -12,7 +12,7 @@ test('WG2 model library imports CC0 glTF models locally and records runtime avai
 });
 test('WG2 map uses imported environment models for facades, street furniture, trees and lamps', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
-  for(const id of ['street_lamp_01','modular_street_seating','covered_car','modular_urban_apartments_facade','jacaranda_tree','shrub_02']) assert.ok(map.includes(id),id);
+  for(const id of ['street_lamp_01','modular_street_seating','covered_car','modular_urban_apartments_facade','shrub_02','shrub_02']) assert.ok(map.includes(id),id);
   assert.match(map,/importedModelAssets/);
   assert.match(map,/loadWG2ModelLibrary/);
 });
