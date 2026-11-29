@@ -5,7 +5,7 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, mo
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261129-bundledrifle3';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
-import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-playable-bounds-20261129';
+import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=wg2-bounds-fallback-puddles-20261129';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-1115-visual-fix-20261129';
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
@@ -105,7 +105,11 @@ function createMapEditorObject(record){
       mapEditorBox(root,'editor bench arm',side,.91,.02,.12,.08,.48,iron);
     }
   }else if(type==='puddle'){
-    const disc=BABYLON.MeshBuilder.CreateDisc('editor irregular water patch',{radius:1,tessellation:40},scene);disc.parent=root;disc.position.y=.045;disc.rotation.x=Math.PI/2;disc.scaling.set(1.8,1.05,1);disc.material=water;disc.isPickable=false;
+    const disc=BABYLON.MeshBuilder.CreateDisc('editor natural broken shoreline water patch',{radius:1,tessellation:64},scene);
+    const vertices=disc.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+    if(vertices)for(let i=0;i<vertices.length;i+=3){const x=vertices[i],y=vertices[i+1],r=Math.hypot(x,y);if(r>.001){const a=Math.atan2(y,x),edge=1+.19*Math.sin(a*2+.8)+.105*Math.sin(a*5+1.7)+.065*Math.cos(a*9-.4)+.035*Math.sin(a*13+2.1);vertices[i]*=edge;vertices[i+1]*=edge;}}
+    if(vertices)disc.updateVerticesData(BABYLON.VertexBuffer.PositionKind,vertices);
+    disc.parent=root;disc.position.y=.045;disc.rotation.x=Math.PI/2;disc.scaling.set(1.65,1.02,1);disc.material=water;disc.isPickable=false;
   }
   const object={id,type,x,z,rotation,root,collider};
   if(collider){collisionBoxes.push(collider);collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);}
@@ -1242,7 +1246,7 @@ async function captureIssueScreenshot(){
 function getMapOverviewBounds(){
  // Report coverage must follow the actual player movement limits, never the 250 m decorative city apron.
  // Movement is clamped to X [-53,53] and Z [-42,42]; keep a 2 m safety inset for camera placement.
- return {minX:-51,maxX:51,minZ:-40,maxZ:40,maxY:32,source:'playable-movement-bounds'};
+ return {minX:-51,maxX:51,minZ:-40,maxZ:40,maxY:32,source:'playable-movement-bounds',version:2};
 }
 async function renderWithoutSkyAtmosphere(render){
  const skyMeshes=scene.meshes.filter(mesh=>mesh&&!mesh.isDisposed?.()&&(mesh.infiniteDistance||/sky|atmosphere/i.test(mesh.name||'')));
