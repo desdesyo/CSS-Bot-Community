@@ -2,10 +2,12 @@
 const PLAYABLE_REPORT_BOUNDS=Object.freeze({minX:-51,maxX:51,minZ:-40,maxZ:40});
 const SNAPSHOT_COLUMNS=5,SNAPSHOT_ROWS=6;
 export const MAP_SNAPSHOT_DIRECTIONS=Object.freeze([
-  Object.freeze({x:0,z:1}),
-  Object.freeze({x:1,z:0}),
-  Object.freeze({x:0,z:-1}),
-  Object.freeze({x:-1,z:0})
+  Object.freeze({x:0,z:1}),Object.freeze({x:1,z:0}),Object.freeze({x:0,z:-1}),Object.freeze({x:-1,z:0})
+]);
+const DIAGONAL=Math.SQRT1_2;
+export const MAP_SNAPSHOT_DIRECTIONS_8=Object.freeze([
+  Object.freeze({x:0,z:1}),Object.freeze({x:DIAGONAL,z:DIAGONAL}),Object.freeze({x:1,z:0}),Object.freeze({x:DIAGONAL,z:-DIAGONAL}),
+  Object.freeze({x:0,z:-1}),Object.freeze({x:-DIAGONAL,z:-DIAGONAL}),Object.freeze({x:-1,z:0}),Object.freeze({x:-DIAGONAL,z:DIAGONAL})
 ]);
 export function resolveMapSnapshotBounds(bounds){
   const values=[bounds?.minX,bounds?.maxX,bounds?.minZ,bounds?.maxZ];
@@ -64,16 +66,30 @@ export function selectMapSnapshotCameraPosition(point,candidates,bounds,maxOffse
 
 /** Select a street-facing cardinal direction with real forward and lateral clearance. */
 export function chooseMapSnapshotDirection(clearances,preferredIndex=0,minForwardMeters=14,minSideMeters=1.2){
-  if(!Array.isArray(clearances)||clearances.length!==4)return null;
+  if(!Array.isArray(clearances)||(clearances.length!==4&&clearances.length!==8))return null;
+  const directions=clearances.length===8?MAP_SNAPSHOT_DIRECTIONS_8:MAP_SNAPSHOT_DIRECTIONS,quarterTurn=clearances.length===8?2:1;
   let best=null;
-  for(let index=0;index<4;index++){
+  for(let index=0;index<directions.length;index++){
     const forward=Number(clearances[index]);
-    const side=Math.min(Number(clearances[(index+1)%4]),Number(clearances[(index+3)%4]));
+    const side=Math.min(Number(clearances[(index+quarterTurn)%directions.length]),Number(clearances[(index+directions.length-quarterTurn)%directions.length]));
     if(!Number.isFinite(forward)||!Number.isFinite(side)||forward<minForwardMeters||side<minSideMeters)continue;
     const score=forward+Math.min(side,24)*.75+(index===preferredIndex?1.15:0);
-    if(!best||score>best.score)best={index,direction:MAP_SNAPSHOT_DIRECTIONS[index],forwardClearanceMeters:forward,sideClearanceMeters:side,score};
+    if(!best||score>best.score)best={index,direction:directions[index],forwardClearanceMeters:forward,sideClearanceMeters:side,score};
   }
   return best;
+}
+export function measureRayAabbDistance(origin,direction,bounds,maxDistance=90){
+  if(!origin||!direction||!bounds||!Number.isFinite(maxDistance)||maxDistance<=0)return null;
+  let near=0,far=maxDistance;
+  for(const axis of ['x','y','z']){
+    const key=axis.toUpperCase(),o=Number(origin[axis]),d=Number(direction[axis]),min=Number(bounds['min'+key]),max=Number(bounds['max'+key]);
+    if(![o,d,min,max].every(Number.isFinite)||min>max)return null;
+    if(Math.abs(d)<1e-9){if(o<min||o>max)return null;continue;}
+    let a=(min-o)/d,b=(max-o)/d;if(a>b){const swap=a;a=b;b=swap;}
+    near=Math.max(near,a);far=Math.min(far,b);if(far<near)return null;
+  }
+  if(far<0||near>maxDistance)return null;
+  return Math.max(0,near);
 }
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
