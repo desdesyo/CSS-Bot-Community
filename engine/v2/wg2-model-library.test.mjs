@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { getWG2ModelRenderDistance, shouldRenderWG2Model } from './wg2-model-library.mjs';
 
 test('WG2 model library imports CC0 glTF models locally and records runtime availability', async () => {
   const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
@@ -50,4 +51,23 @@ test('WG2 imported meshes retain frustum culling and freeze after static placeme
   assert.doesNotMatch(source,/alwaysSelectAsActiveMesh=true/);
   assert.match(source,/mesh\.receiveShadows=!mobile/);
   assert.match(source,/mesh\.freezeWorldMatrix\(\)/);
+});
+
+test('mobile imported city props use distance LOD without reducing native render resolution',()=>{
+ assert.equal(getWG2ModelRenderDistance('waste_bin',true),38);assert.equal(getWG2ModelRenderDistance('apartment_block',true),150);
+ assert.equal(shouldRenderWG2Model('waste_bin',30,true),true);assert.equal(shouldRenderWG2Model('waste_bin',45,true),false);assert.equal(shouldRenderWG2Model('waste_bin',500,false),true);
+});
+test('mobile model LOD follows the active report camera when a 30-view capture is running',async()=>{
+ const source=await readFile(new URL('./wg2-model-library.mjs',import.meta.url),'utf8');
+ assert.match(source,/scene\.metadata\?\.wg2CaptureCamera\|\|scene\.activeCamera/);assert.match(source,/mobileLodInstances/);
+});
+
+test('WG2 residential and commercial rear/side elevations are no longer blank slabs',async()=>{
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/rear elevation recessed window/);assert.match(map,/side elevation recessed window/);assert.match(map,/commercial rear recessed window/);
+ assert.match(map,/rearElevationWindowCount/);assert.match(map,/sideElevationWindowCount/);
+});
+test('WG2 mobile asphalt glare is reduced while puddle clearcoat remains distinct',async()=>{
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/asphalt\.clearCoat\.intensity=mobile\?\.12/);assert.match(map,/puddleMat\.clearCoat\.intensity=mobile\?\.96/);
 });
