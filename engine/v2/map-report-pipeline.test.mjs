@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildMapSnapshotGrid,validateMapSnapshotPoints,selectMapSnapshotCameraPosition,uploadReportFile} from './map-report-pipeline.mjs';
+import {buildMapSnapshotGrid,validateMapSnapshotPoints,getMapSnapshotZoneBounds,selectMapSnapshotCameraPosition,chooseMapSnapshotDirection,uploadReportFile} from './map-report-pipeline.mjs';
 test('builds 30 unique map grid points without bots',()=>{const b={minX:-50,maxX:50,minZ:-40,maxZ:40},p=buildMapSnapshotGrid(b);assert.equal(p.length,30);assert.equal(new Set(p.map(x=>x.x+':'+x.z)).size,30);assert.equal(validateMapSnapshotPoints(p,b),true);});
 test('bot metadata is optional and never changes map grid coordinates',()=>{const b={minX:-50,maxX:50,minZ:-40,maxZ:40},a=buildMapSnapshotGrid(b),c=buildMapSnapshotGrid(b,[{x:0,z:0,botId:'b1',team:'CT',t:123}]);assert.deepEqual(c.map(({x,z,index})=>({x,z,index})),a.map(({x,z,index})=>({x,z,index})));assert.ok(c.some(p=>p.botId==='b1'));});
 test('rejects incomplete, duplicate, outside and non-finite points',()=>{const b={minX:-50,maxX:50,minZ:-40,maxZ:40},p=buildMapSnapshotGrid(b);assert.throws(()=>validateMapSnapshotPoints(p.slice(1),b),/ровно 30/);const d=p.map(x=>({...x}));d[1]={...d[0],index:2};assert.throws(()=>validateMapSnapshotPoints(d,b),/Повтор координат/);const o=p.map(x=>({...x}));o[0].x=999;assert.throws(()=>validateMapSnapshotPoints(o,b),/за границами/);const n=p.map(x=>({...x}));n[0].z=NaN;assert.throws(()=>validateMapSnapshotPoints(n,b),/Некорректные координаты/);});
@@ -17,4 +17,32 @@ test('camera fallback never jumps from its assigned grid zone to the map center'
  assert.equal(selected.x,22.4);
  assert.equal(selected.offsetMeters,2);
  assert.equal(selected.positionClear,true);
+});
+
+test('camera alternatives stay inside the exact assigned grid cell, including the full local offset',()=>{
+ const bounds={minX:-51,maxX:51,minZ:-40,maxZ:40},points=buildMapSnapshotGrid(bounds),point=points[1];
+ const zone=getMapSnapshotZoneBounds(point,bounds);
+ assert.equal(zone.minX,-30.6);assert.ok(Math.abs(zone.maxX+10.2)<1e-8);assert.equal(zone.minZ,-40);assert.ok(Math.abs(zone.maxZ+26.6666666667)<1e-8);
+ const selected=selectMapSnapshotCameraPosition(point,[
+  {x:-9.5,z:-33.33},
+  {x:-11.1,z:-33.33},
+  {x:-20.4,z:-20}
+ ],bounds,11.5);
+ assert.equal(selected.positionClear,true);
+ assert.ok(selected.x>zone.minX&&selected.x<zone.maxX);
+ assert.ok(selected.z>zone.minZ&&selected.z<zone.maxZ);
+ assert.ok(selected.offsetMeters<=11.5);
+ assert.equal(selected.x,-11.1);
+});
+test('camera selection refuses blocked candidates instead of silently accepting the zone origin',()=>{
+ const bounds={minX:-51,maxX:51,minZ:-40,maxZ:40},point=buildMapSnapshotGrid(bounds)[1];
+ const result=selectMapSnapshotCameraPosition(point,[{x:-11.1,z:-33.33,positionClear:false}],bounds,11.5);
+ assert.equal(result.positionClear,false);
+ assert.equal(result.reason,'no-clear-position-inside-assigned-zone');
+});
+test('street-facing camera direction requires forward and side clearance',()=>{
+ const pose=chooseMapSnapshotDirection([30,5,28,4],0,14,1.2);
+ assert.equal(pose.index,0);
+ assert.equal(pose.forwardClearanceMeters,30);
+ assert.equal(chooseMapSnapshotDirection([30,1,28,1],0,14,1.2),null);
 });

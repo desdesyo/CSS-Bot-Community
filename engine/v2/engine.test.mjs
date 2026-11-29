@@ -41,7 +41,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-wg2-camera-city-perf-r1'/);
+  assert.match(engine, /build:'2026-11-29-wg2-camera-city-perf-r3'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -308,7 +308,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-wg2-camera-city-perf-r1'/);
+  assert.match(engine, /build:'2026-11-29-wg2-camera-city-perf-r3'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -398,7 +398,9 @@ test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor'
   assert.match(map, /deep rain glass/);
   assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
   assert.doesNotMatch(map, /archPortal\('WG2 east lane arched gateway'/);
-  assert.match(map, /archPortals:0/);
+  assert.match(map, /archPortal\('Detroit west service-alley stone arch'/);
+  assert.match(map, /archPortal\('Detroit east service-alley stone arch'/);
+  assert.match(map, /archPortals:archPortalCount/);
   assert.match(map, /soloCollisionBoxes=colliders/);
   assert.match(map, /Invisible city boundary west/);
   assert.match(map, /Invisible city boundary north/);
@@ -777,8 +779,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r2'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-camera-zone-lock-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r3'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-camera-zone-lock-20261129-r3'));
 });
 
 
@@ -870,7 +872,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r3'));
 });
 
 
@@ -893,7 +895,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r3'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -923,7 +925,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r2'));
+  assert.ok(html.includes('./engine.js?v=wg2-camera-zone-lock-20261129-r3'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -931,7 +933,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=wg2-camera-zone-lock-20261129-r2/);
+  assert.match(html, /engine\.js\?v=wg2-camera-zone-lock-20261129-r3/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -1108,7 +1110,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-29-wg2-camera-city-perf-r1/);
+  assert.match(engine, /2026-11-29-wg2-camera-city-perf-r3/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1201,7 +1203,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=wg2-camera-zone-lock-20261129-r2/);
+ assert.match(html,/engine\.js\?v=wg2-camera-zone-lock-20261129-r3/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1211,7 +1213,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=wg2-camera-zone-lock-20261129-r2/);
+ assert.match(html,/engine\.js\?v=wg2-camera-zone-lock-20261129-r3/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1222,7 +1224,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=wg2-camera-zone-lock-20261129-r2/);
+ assert.match(html,/engine\.js\?v=wg2-camera-zone-lock-20261129-r3/);
 });
 
 
@@ -1230,12 +1232,12 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-camera-zone-lock-20261129-r2')"));
+ assert.ok(html.includes("await import('./engine.js?v=wg2-camera-zone-lock-20261129-r3')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=wg2-camera-zone-lock-20261129-r2"));
+ assert.ok(engine.includes("wg2-map.mjs?v=wg2-camera-zone-lock-20261129-r3"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
  assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
  assert.ok(map.includes('drawCityLayer(476,3107'));
@@ -1364,7 +1366,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-camera-zone-lock-20261129-r2/);
+  assert.match(html, /wg2-camera-zone-lock-20261129-r3/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
@@ -1495,7 +1497,29 @@ test('WG2 puddle shorelines have larger multi-frequency asymmetry, not smooth ov
 test('WG2 loading assets are cache-busted after fixing the visible literal slash-n artifact', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(html, /wg2-camera-zone-lock-20261129-r2/);
-  assert.match(engine, /wg2-camera-zone-lock-20261129-r2/);
+  assert.match(html, /wg2-camera-zone-lock-20261129-r3/);
+  assert.match(engine, /wg2-camera-zone-lock-20261129-r3/);
   assert.doesNotMatch(html, /\\\\n/);
+});
+
+test('WG2.1 camera capture is cell-locked and fails closed when no valid street view exists', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const pipeline = await readFile(new URL('./map-report-pipeline.mjs', import.meta.url), 'utf8');
+  assert.match(engine, /getMapSnapshotZoneBounds/);
+  assert.match(engine, /for\(const radius of \[2\.5,5,7\.5,10,11\.5\]\)/);
+  assert.match(engine, /safe street-facing pose in zone|no-safe-street-facing-pose-in-zone/);
+  assert.match(engine, /pose\.positionClear\|\|!pose\.accepted/);
+  assert.match(engine, /heightAboveGround:1\.72/);
+  assert.match(pipeline, /SNAPSHOT_COLUMNS=5,SNAPSHOT_ROWS=6/);
+  assert.match(pipeline, /candidate\.positionClear===false/);
+  assert.match(pipeline, /minForwardMeters=14,minSideMeters=1\.2/);
+});
+test('WG2.1 street geometry contains passable service alley arches and dimensional shopfronts', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /archPortal\('Detroit west service-alley stone arch'/);
+  assert.match(map, /archPortal\('Detroit east service-alley stone arch'/);
+  assert.match(map, /archPortals:archPortalCount/);
+  assert.match(map, /recessed shop entrance door/);
+  assert.match(map, /upper window recessed shadow/);
+  assert.match(map, /rooftop HVAC housing/);
 });

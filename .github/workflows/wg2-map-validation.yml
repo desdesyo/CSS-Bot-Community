@@ -21,4 +21,4 @@ jobs:
         with:
           node-version: 22
       - name: Run SOLO Engine V2 and WG 2.0 regression tests
-        run: node --test engine/v2/engine.test.mjs engine/v2/wg2-model-library.test.mjs
+        run: node --test engine/v2/engine.test.mjs engine/v2/map-report-pipeline.test.mjs engine/v2/wg2-model-library.test.mjs
