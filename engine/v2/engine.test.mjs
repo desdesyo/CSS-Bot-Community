@@ -1061,3 +1061,25 @@ test('mobile menu uses modern cool-toned buttons and a taller scrollable card', 
  assert.match(html,/#card\{max-height:min\(82dvh,760px\)!important/);
  assert.match(html,/#overlay\{align-items:center!important/);
 });
+
+
+test('first-person viewmodel uses the pinned rigged CC0 arms and drives military sleeves/gloves from weapon poses', async () => {
+  const arms = await readFile(new URL('./viewmodel-arms.mjs', import.meta.url), 'utf8');
+  const viewmodel = await readFile(new URL('./weapon-viewmodel.mjs', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const assetNotes = await readFile(new URL('./assets/viewmodel/README.md', import.meta.url), 'utf8');
+  assert.match(arms, /SceneLoader\.ImportMeshAsync/);
+  assert.match(arms, /wrad-arms\.glb/);
+  assert.match(arms, /bicep\.\+side/);
+  assert.match(arms, /forearm\.\+side/);
+  assert.match(arms, /glove knuckle plate/);
+  assert.match(arms, /baseRotations/);
+  assert.match(arms, /finger_index1/);
+  assert.match(viewmodel, /loadTacticalViewmodelArms/);
+  assert.match(viewmodel, /riggedArms\?\.update/);
+  assert.match(viewmodel, /arms\.setEnabled\(false\)/);
+  assert.match(engine, /await weaponViewmodel\.loadRiggedArms\(\)/);
+  assert.match(engine, /viewmodel-rigged-arms-loaded/);
+  assert.match(assetNotes, /CC0 1\.0 Universal/);
+  assert.match(assetNotes, /50-bone armature/);
+});
