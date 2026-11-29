@@ -533,10 +533,35 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       const sideWallZ=centerZ+end*(length/2);
       addBox(label+' side return',side*18.15,height/2,sideWallZ,10.6,height,.28,material,true);
       const faceZ=sideWallZ-end*.17;
-      addBox(label+' side elevation recessed window',side*18.15,2.65,faceZ,.10,1.36,1.22,iron,false);
-      addBox(label+' side elevation rain glass',side*18.15,2.65,faceZ-end*.07,.035,1.12,.98,glass,false);
-      addBox(label+' side elevation limestone sill',side*18.15,1.93,faceZ-end*.13,.28,.12,1.36,trim,false);
-      sideElevationWindowCount++;
+      // Side elevations are visible from the user's approved ground-level views.
+      // Give each end wall a real window rhythm instead of a single token opening
+      // surrounded by a broad uninterrupted masonry plane.
+      const sideWindowYs=[2.55,Math.min(height-1.05,5.35)].filter((wy,index)=>index===0||height>6.1);
+      const sideWindowXs=[-3.05,0,3.05];
+      for(let row=0;row<sideWindowYs.length;row++)for(let col=0;col<sideWindowXs.length;col++){
+        const wx=side*18.15+sideWindowXs[col],wy=sideWindowYs[row];
+        const lit=((variant+end+row*2+col*3)%5)===0;
+        addBox(label+' side elevation recessed masonry reveal',wx,wy,faceZ,.10,1.52,1.42,trim,false);
+        addBox(label+' side elevation deep window shadow',wx,wy,faceZ-end*.065,.045,1.34,1.24,iron,false);
+        addBox(label+' side elevation rain glass',wx,wy,faceZ-end*.105,.035,1.13,1.03,lit?warmGlass:glass,false);
+        addBox(label+' side elevation vertical mullion',wx,wy,faceZ-end*.14,.045,1.10,.045,bronze,false);
+        addBox(label+' side elevation horizontal muntin',wx,wy+.08,faceZ-end*.14,.045,.045,1.03,bronze,false);
+        addBox(label+' side elevation projecting limestone sill',wx,wy-.73,faceZ-end*.19,.30,.13,1.56,trim,false);
+        addBox(label+' side elevation stone lintel',wx,wy+.78,faceZ-end*.16,.24,.12,1.48,trim,false);
+        if((row+col+variant)%3===0){
+          addBox(label+' side elevation shutter left',wx-.82,wy,faceZ-end*.11,.12,1.30,.22,wood,false);
+          addBox(label+' side elevation shutter right',wx+.82,wy,faceZ-end*.11,.12,1.30,.22,wood,false);
+        }
+        sideElevationWindowCount++;
+      }
+      // A restrained service bay, wall lamp and utility hardware break up the
+      // remaining end-wall mass without turning every elevation into a storefront.
+      if(end===1){
+        addBox(label+' side elevation basement service vent',side*18.15,.62,faceZ-end*.08,1.12,.34,.08,iron,false);
+        for(let vent=0;vent<5;vent++)addBox(label+' side elevation vent louvre',side*18.15-.42+vent*.21,.62,faceZ-end*.13,.035,.24,.035,chrome,false);
+        addBox(label+' side elevation wall lantern housing',side*18.15+4.55,2.35,faceZ-end*.18,.32,.58,.18,iron,false);
+        addBox(label+' side elevation warm lantern glass',side*18.15+4.55,2.35,faceZ-end*.30,.20,.40,.035,lampGlow,false);
+      }
       addBox(label+' corner pilaster',faceX+side*.18,height/2,centerZ+end*(length/2-.25),.5,height,.5,trim,false);
     }
     for(let y=2.82;y<height-.2;y+=2.82)addBox(label+' continuous stone floor stringcourse',faceX+side*.2,y,centerZ,.36,.13,length+.18,trim,false);
