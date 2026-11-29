@@ -131,7 +131,6 @@ export class AudioEngine {
         pan = this.context.createStereoPanner();
         pan.connect(filter);
       }
-      if (pan) gain.disconnect?.();
       filter.connect(gain);
       gain.connect(this.masterGain);
       this.slots.push({ index: i, gain, filter, pan, voice: null });
