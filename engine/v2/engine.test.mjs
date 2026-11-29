@@ -1207,6 +1207,16 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  assert.ok(map.includes('WG2 dusk sky dome'));
 });
 
+test('WG2 city continuation uses real 3D background geometry beyond the playable block', async () => {
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/WG2 3D surrounding city district building/);
+ assert.match(map,/WG2 distant industrial warehouse/);
+ assert.match(map,/const cityBackdropBuildingCount=cityBlocks\.length/);
+ assert.match(map,/cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount/);
+ assert.match(map,/CreateSphere\('WG2 dusk sky dome',\{diameter:260/);
+ assert.match(map,/WG2 distant city lit window/);
+});
+
 // Keep the published sunset scene and touch-layout checks in the standard engine CI path.
 
 
