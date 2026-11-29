@@ -93,3 +93,11 @@ A source commit or green CI run is not a substitute for these visual and on-devi
 - Each forecourt has raised wet-stone paving, a canopy, posts, brick planter screens, an entrance sign and warm practical lighting.
 - Runtime audit exposes `detroitSkyline`, `cityBackdropStyle`, `spawnCompounds`, `spawnSurface`, `roadArcArtifacts` and `puddleRippleMode`.
 - Do not mark the correction visually accepted until a fresh deployed capture confirms the skyline, forecourts and road surface.
+
+
+## 2026-11-29 — основной roadmap WG 2.1
+
+Единый источник задач, статусов и порядка продолжения работ по отчёту WG 2.0 от 15:33:53:
+[WG 2.1 — City, Camera & Performance Roadmap](WG2_1_CITY_CAMERA_PERFORMANCE_ROADMAP_2026-11-29.md).
+
+При продолжении работы в новом чате сначала прочитать roadmap и сверить фактический main/deployment. Выполненные пункты пропускать только при наличии актуальных доказательств. Не считать source changes или CI достаточной визуальной/мобильной приёмкой.
