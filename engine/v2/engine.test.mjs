@@ -351,6 +351,8 @@ test('WG2 runtime globally disables bot assets, entities, movement and AI; map e
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
+  assert.match(engine, /if\(BOT_SYSTEM_ENABLED\)\{await paintMapOverviewStatus/);
+  assert.match(engine, /disabled-by-design; bot roster is empty/);
   assert.match(html, /id="mapEditLaunch"/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
