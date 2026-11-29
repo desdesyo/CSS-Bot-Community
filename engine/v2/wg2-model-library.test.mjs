@@ -12,9 +12,15 @@ test('WG2 model library imports CC0 glTF models locally and records runtime avai
 });
 test('WG2 map uses imported environment models for facades, street furniture, trees and lamps', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
-  for(const id of ['street_lamp_01','modular_street_seating','covered_car','modular_urban_apartments_facade','shrub_02','shrub_02']) assert.ok(map.includes(id),id);
+  for(const id of ['street_lamp_01','modular_street_seating','family_sedan','estate_car','modular_urban_apartments_facade','european_beech','aspen','transformer_utility_pole','apartment_block','factory_hall','waste_bin']) assert.ok(map.includes(id),id);
   assert.match(map,/importedModelAssets/);
   assert.match(map,/loadWG2ModelLibrary/);
+  assert.match(map,/importedUtilityPoles/);
+  assert.match(map,/importedCityBuildings/);
+  assert.match(map,/importedCars:importedCarCount/);
+  assert.match(map,/importedTrees:importedTreeCount/);
+  assert.match(map,/importedWasteBins:importedWasteBinCount/);
+  assert.match(map,/tevy-european-beech-aspen-glb/);
 });
 test('WG2 asset fetcher pins Poly Haven CC0 assets and verifies download checksums', async () => {
   const script=await readFile(new URL('../../tools/fetch-wg2-models.py',import.meta.url),'utf8');
@@ -23,4 +29,5 @@ test('WG2 asset fetcher pins Poly Haven CC0 assets and verifies download checksu
   assert.match(script,/MD5 mismatch/);
   assert.match(script,/MAX_FILE_BYTES/);
   assert.ok(script.includes("assault-rifle") && script.includes("lod1.glb"));
+  for(const id of ['family_sedan','estate_car','european_beech','aspen','transformer_utility_pole','apartment_block','factory_hall','waste_bin']) assert.ok(script.includes(id),id);
 });

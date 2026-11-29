@@ -32,10 +32,8 @@ The build pipeline fetches the 1K GLTF variants and their declared dependencies 
 - Street Lamp 01 — Josh Dean: https://polyhaven.com/a/street_lamp_01
 - Street Lamp 02 — Josh Dean: https://polyhaven.com/a/street_lamp_02
 - Modular Street Seating — Stuart Attenborrow: https://polyhaven.com/a/modular_street_seating
-- Covered Car — MP: https://polyhaven.com/a/covered_car
 - Modular Urban Apartments Facade — James Ray Cock: https://polyhaven.com/a/modular_urban_apartments_facade
 - Modular Factory Facade — James Ray Cock: https://polyhaven.com/a/modular_factory_facade
-- Shrub 02 — Rico Cilliers: https://polyhaven.com/a/shrub_02
 - Rollershutter Window 03 — MP: https://polyhaven.com/a/rollershutter_window_03
 
 All listed Poly Haven models are CC0 1.0. Poly Haven requires clear source credit when its live API is used; this file and the in-game credits identify the source. Model assets are fetched at 1K where available to limit mobile download and memory costs. The build verifies API metadata, file MD5 checksums, dependency files and a total bundle size budget.
@@ -46,3 +44,18 @@ All listed Poly Haven models are CC0 1.0. Poly Haven requires clear source credi
 - Direct file: https://tevy.dev/models/assault-rifle/v1/lod1.glb
 - License: CC0 1.0 Universal
 - The build pipeline will bundle this model locally; the first-person arm/hand rig remains a separate implementation task and is not claimed complete by this asset pass.
+
+## tevy — CC0 1.0
+
+Pinned LOD1 GLB models bundled locally at build time:
+
+- Family Sedan (60,300 triangles): https://tevy.dev/models/family-sedan
+- Family Estate Car (10,330 triangles): https://tevy.dev/models/estate-car
+- European Beech (17,674 triangles): https://tevy.dev/models/european-beech
+- Aspen (6,126 triangles): https://tevy.dev/models/aspen
+- Wooden Utility Pole with Transformer (22,584 triangles): https://tevy.dev/models/transformer-utility-pole
+- Apartment Block (20,050 triangles, v2): https://tevy.dev/models/apartment-block
+- Factory Hall (30,082 triangles): https://tevy.dev/models/factory-hall
+- Public Waste Bin (1,058 triangles): https://tevy.dev/models/waste-bin
+
+All listed Tevy assets are CC0 1.0. The build pins exact versioned LOD1 URLs and computes MD5 checksums for the bundled files.

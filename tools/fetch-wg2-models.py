@@ -14,13 +14,22 @@ ASSETS = [
     "street_lamp_01",
     "street_lamp_02",
     "modular_street_seating",
-    "covered_car",
     "modular_urban_apartments_facade",
     "modular_factory_facade",
-    "shrub_02",
     "rollershutter_window_03",
 ]
 MAX_FILE_BYTES = 80 * 1024 * 1024
+
+TEVY_MODELS = [
+    ("family_sedan", "Family Sedan", "https://tevy.dev/models/family-sedan/v1/lod1.glb", 60300),
+    ("estate_car", "Family Estate Car", "https://tevy.dev/models/estate-car/v1/lod1.glb", 10330),
+    ("european_beech", "European Beech", "https://tevy.dev/models/european-beech/v1/lod1.glb", 17674),
+    ("aspen", "Aspen", "https://tevy.dev/models/aspen/v1/lod1.glb", 6126),
+    ("transformer_utility_pole", "Wooden Utility Pole with Transformer", "https://tevy.dev/models/transformer-utility-pole/v1/lod1.glb", 22584),
+    ("apartment_block", "Apartment Block", "https://tevy.dev/models/apartment-block/v2/lod1.glb", 20050),
+    ("factory_hall", "Factory Hall", "https://tevy.dev/models/factory-hall/v1/lod1.glb", 30082),
+    ("waste_bin", "Public Waste Bin", "https://tevy.dev/models/waste-bin/v1/lod1.glb", 1058),
+]
 
 def get_json(url: str):
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
@@ -106,6 +115,18 @@ def main():
             "license": "CC0 1.0"
         })
         print(f"Fetched {slug}: {filename}, {size:,} bytes + {include_count} dependencies")
+    # Bundle pinned CC0 Tevy LOD1 models for the cars, trees, utility poles and skyline.
+    for asset_id, name, url, polycount in TEVY_MODELS:
+        size, md5 = download(url, ROOT / asset_id / "lod1.glb")
+        total_bytes += size
+        if total_bytes > 260 * 1024 * 1024:
+            raise RuntimeError("WG2 imported-model bundle exceeded 260 MiB build budget")
+        manifest["assets"].append({
+            "id": asset_id, "file": "lod1.glb", "name": name,
+            "polycount": polycount, "resolution": "LOD1",
+            "source": url, "license": "CC0 1.0", "md5": md5, "bytes": size
+        })
+        print(f"Fetched Tevy {name}: {size:,} bytes, {polycount:,} triangles, MD5 {md5}")
     # Bundle the existing CC0 rifle locally as well: no browser-time dependency on tevy.dev.
     rifle_url = "https://tevy.dev/models/assault-rifle/v1/lod1.glb"
     rifle_size, rifle_md5 = download(rifle_url, ROOT / "assault-rifle" / "lod1.glb")

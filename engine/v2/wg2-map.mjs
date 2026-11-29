@@ -3,7 +3,7 @@
  * Authored as connected architecture and street geometry, not a texture pass over WG 1.0.
  * Coordinate contract: player approaches run north/south on Z; CT spawn is +Z, T spawn -Z.
  */
-import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-models-20261129';
+import { loadWG2ModelLibrary } from './wg2-model-library.mjs?v=wg2-city-models-20261129';
 
 export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const start = scene.meshes.length;
@@ -60,7 +60,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const vegetationDeep = makeMat('WG2 deep canopy shadow','#172b2a',.96);
   const bark = makeMat('WG2 rain-dark tree bark','#292b2b',.94);
   const importedModels = await loadWG2ModelLibrary(B,scene,mobile,shadowGen);
-  let importedTreeCount=0, importedLampCount=0, importedBenchCount=0, importedFacadeCount=0, importedCarCount=0, importedDoorCount=0;
+  let importedTreeCount=0, importedLampCount=0, importedBenchCount=0, importedFacadeCount=0, importedCarCount=0, importedDoorCount=0, importedPoleCount=0, importedWasteBinCount=0, importedCityBuildingCount=0;
 
   // Pixel-authored material maps: controlled deterministic grain, mortar and runoff.
   const makeTexture = (name, kind, size=mobile?512:1024) => {
@@ -335,6 +335,11 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   addDetroitLandmarkSet(1);
 
   const cityBackdropBuildingCount=cityBlocks.length;
+  // Full CC0 city assets replace the distant cuboid skyline silhouettes at four hero positions.
+  for(const side of [-1,1]){
+    if(importedModels.place('apartment_block',{name:'WG2 imported six-storey Detroit apartment block '+side,x:side*63.5,y:0,z:0,rotationY:side*Math.PI/2,targetHeight:16.5}))importedCityBuildingCount++;
+    if(importedModels.place('factory_hall',{name:'WG2 imported industrial factory hall '+side,x:0,y:0,z:side*61.5,rotationY:0,targetHeight:7.0}))importedCityBuildingCount++;
+  }
 
   // Ground plane, asphalt carriageways, stone pavements and deliberately raised kerbs.
   addGround('WG2 continuous rain-dark foundation',0,0,112,94,concrete,-.12);
@@ -555,6 +560,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     }
     for(const z of [-38,-8,22,40]){
       const poleX=side*43;
+      const importedPole=importedModels.place('transformer_utility_pole',{name:'WG2 imported wooden utility pole with transformer '+side+' '+z,x:poleX,y:0,z,rotationY:0,targetHeight:10.2});
+      if(importedPole){importedPoleCount++;continue;}
       cylinder('Detroit tapered creosote utility pole',poleX,5.1,z,.34,10.2,wood,14);
       cylinder('Detroit pole ground shoe',poleX,.28,z,.43,.56,iron,12);
       addBox('Detroit primary utility crossarm',poleX,9.15,z,.2,.18,2.15,wood,false);
@@ -726,10 +733,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
     if(!mobile&&shadowGen)for(const mesh of root.getChildMeshes())shadowGen.addShadowCaster(mesh);
   };
   // Park vehicles in recessed curb bays, not in the middle of the combat lane.
-  const importedCar=importedModels.place('covered_car',{name:'WG2 imported Poly Haven covered parked car',x:-10.35,y:0,z:-27,rotationY:Math.PI/2,targetSpan:4.45});
-  if(importedCar)importedCarCount++;
+  const importedSedan=importedModels.place('family_sedan',{name:'WG2 imported Tevy Family Sedan',x:-10.35,y:0,z:-27,rotationY:0,targetSpan:4.85});
+  if(importedSedan)importedCarCount++;
   else car('WG2 parked dark teal saloon',-10.35,-27,-.04,'#29414a');
-  car('WG2 parked graphite estate',10.35,24,Math.PI+.03,'#3a3d42');
+  const importedEstate=importedModels.place('estate_car',{name:'WG2 imported Tevy Family Estate Car',x:10.35,y:0,z:24,rotationY:Math.PI,targetSpan:4.7});
+  if(importedEstate)importedCarCount++;
+  else car('WG2 parked graphite estate',10.35,24,Math.PI+.03,'#3a3d42');
 
   // Slatted park benches with separate timber boards and cast-iron side frames.
   for(const [x,z] of [[-9.1,-19],[9.1,18]]){
@@ -748,8 +757,12 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   for(const [x,z] of [[-9.4,-33],[9.4,32],[-9.2,8],[9.2,-7]]){
     cylinder('WG2 stone bollard',x,.47,z,.36,.94,stone,10);
     addBox('WG2 bollard bronze cap',x,.96,z,.42,.1,.42,bronze,false);
-    addBox('WG2 street waste bin',x,.62,z+1.3,.72,1.24,.72,iron,false);
-    addBox('WG2 bin rain lid',x,1.27,z+1.3,.82,.12,.82,trim,false);
+    const importedBin=importedModels.place('waste_bin',{name:'WG2 imported Tevy public waste bin '+x+' '+z,x,y:0,z:z+1.3,rotationY:x<0?0:Math.PI,targetHeight:1.24});
+    if(importedBin)importedWasteBinCount++;
+    else{
+      addBox('WG2 street waste bin',x,.62,z+1.3,.72,1.24,.72,iron,false);
+      addBox('WG2 bin rain lid',x,1.27,z+1.3,.82,.12,.82,trim,false);
+    }
   }
   for(const [x,z] of [[-24,-24],[24,25]]){
     addBox('WG2 utility cabinet',x,.86,z,1.25,1.72,.78,concrete,false);
@@ -789,8 +802,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   addBoundaryCollider('Invisible city boundary north',-55,55,boundaryMinY,boundaryMaxY,-46.25-wallT/2,-46.25+wallT/2);
   addBoundaryCollider('Invisible city boundary south',-55,55,boundaryMinY,boundaryMaxY,46.25-wallT/2,46.25+wallT/2);
 
-  // Detroit street trees: tapered trunks and forked branches carry cut-out leaf cards.
-  // Crossed, irregular cards give a broken natural silhouette without the old sphere-cluster look.
+  // Detroit street trees prefer imported European Beech and Aspen GLBs; crossed leaf cards remain only as a load-failure fallback.
   const leafTexture=new B.DynamicTexture('WG2 individual rain-wet leaf atlas',{width:256,height:256},scene,false);
   const leafCtx=leafTexture.getContext();leafCtx.clearRect(0,0,256,256);
   let leafSeed=58127;const leafRand=()=>((leafSeed=(leafSeed*1664525+1013904223)>>>0)/4294967296);
@@ -818,7 +830,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   for(let treeIndex=0;treeIndex<treeSites.length;treeIndex++){
     const [x,z,s]=treeSites[treeIndex];
     if(treeIndex<treeSites.length){
-      const tree=importedModels.place('shrub_02',{name:'WG2 imported Poly Haven leafy street vegetation '+treeIndex,x,y:0,z,rotationY:(treeIndex%4)*Math.PI/2,targetHeight:4.8*s});
+      const treeId=treeIndex%2===0?'european_beech':'aspen';
+      const tree=importedModels.place(treeId,{name:'WG2 imported Tevy mature Detroit street tree '+treeId+' '+treeIndex,x,y:0,z,rotationY:(treeIndex%4)*Math.PI/2,targetHeight:6.4*s});
       if(tree){importedTreeCount++;continue;}
     }
     const trunk=B.MeshBuilder.CreateCylinder('WG2 tapered rain-dark tree trunk',{height:4.15*s,diameterTop:.11*s,diameterBottom:.42*s,tessellation:14},scene);
@@ -921,7 +934,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   }
   scene.metadata=scene.metadata||{};
   scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'cutout-crossed-leaf-cards',utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount};
+  scene.metadata.wg2={version:'2.0',sourceMeshCount:scene.meshes.length-start,mergedMeshCount:merged.length,collisionCount:colliders.length,buildingFrontages:8,archPortals:0,reflectionEnabled:!!mirror,boundaryColliderCount:4,cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount:cityBackdropBuildingCount+importedCityBuildingCount,detroitSkyline:true,cityBackdropStyle:'detroit-riverfront-industrial',spawnCompounds:2,spawnSurface:'covered-sidewalk-forecourt',roadArcArtifacts:0,puddleRippleMode:'animated-normal-map',waterNormalMap:true,treeCount:treeSites.length,treeFoliageMode:'tevy-european-beech-aspen-glb',utilityPoleDetail:'tevy-transformer-utility-pole-glb',puddleCount:puddleSites.length,importedModelAssets:importedModels.available,importedModelInstances:importedModels.instanceCount(),importedTrees:importedTreeCount,importedLamps:importedLampCount,importedBenches:importedBenchCount,importedFacades:importedFacadeCount,importedCars:importedCarCount,importedDoors:importedDoorCount,importedUtilityPoles:importedPoleCount,importedWasteBins:importedWasteBinCount,importedCityBuildings:importedCityBuildingCount};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   return {name:'WG 2.0',theme:'rainy-blue-hour',version:'2.0',sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,collisionCount:colliders.length,archPortals:0,reflectionEnabled:!!mirror,materialTextureCount:materialCache.size};
 }

@@ -777,8 +777,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-global-imported-models-20261129'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-global-imported-models-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-global-city-models-20261129'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-global-city-models-20261129'));
 });
 
 
@@ -837,7 +837,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-global-imported-models-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-global-city-models-20261129'));
 });
 
 
@@ -860,7 +860,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-global-imported-models-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-global-city-models-20261129'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -890,7 +890,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-global-imported-models-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-global-city-models-20261129'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -898,7 +898,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=wg2-global-imported-models-20261129/);
+  assert.match(html, /engine\.js\?v=wg2-global-city-models-20261129/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -1168,7 +1168,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=wg2-global-imported-models-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-global-city-models-20261129/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1178,7 +1178,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=wg2-global-imported-models-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-global-city-models-20261129/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1189,7 +1189,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=wg2-global-imported-models-20261129/);
+ assert.match(html,/engine\.js\?v=wg2-global-city-models-20261129/);
 });
 
 
@@ -1197,12 +1197,12 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-global-imported-models-20261129')"));
+ assert.ok(html.includes("await import('./engine.js?v=wg2-global-city-models-20261129')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
  assert.ok(engine.includes('low orange setting sun'));
- assert.ok(engine.includes("wg2-map.mjs?v=wg2-global-imported-models-20261129"));
+ assert.ok(engine.includes("wg2-map.mjs?v=wg2-global-city-models-20261129"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
  assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
  assert.ok(map.includes('drawCityLayer(476,3107'));
@@ -1331,7 +1331,7 @@ test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', asyn
   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
   assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /wg2-global-imported-models-20261129/);
+  assert.match(html, /wg2-global-city-models-20261129/);
   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
 });
 
@@ -1360,17 +1360,19 @@ test('WG2 standing water stays visibly distinct and has animated micro-ripple no
   assert.match(map, /puddleRippleMode:'animated-normal-map'/);
 });
 
-test('WG2 Detroit foliage uses textured cutout leaf cards instead of spherical canopy primitives', async () => {
+test('WG2 Detroit trees use imported CC0 Beech and Aspen GLB models', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
-  assert.match(map,/WG2 individual rain-wet leaf atlas/);
-  assert.match(map,/WG2 Detroit cutout foliage leaf card/);
-  assert.match(map,/treeFoliageMode:'cutout-crossed-leaf-cards'/);
-  assert.doesNotMatch(map,/WG2 layered rain-wet leaf cluster/);
+  assert.match(map,/european_beech/);
+  assert.match(map,/aspen/);
+  assert.match(map,/treeFoliageMode:'tevy-european-beech-aspen-glb'/);
+  assert.match(map,/importedTrees:importedTreeCount/);
 });
-test('WG2 Detroit utility poles have transformer hardware, crossarms and insulators', async () => {
+test('WG2 Detroit utility poles use imported transformer pole GLBs', async () => {
   const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
   assert.match(map,/Detroit pole transformer canister/);
   assert.match(map,/Detroit primary utility crossarm/);
   assert.match(map,/Detroit glazed porcelain insulator/);
-  assert.match(map,/utilityPoleDetail:'transformer-crossarm-insulators-climbing-steps'/);
+  assert.match(map,/transformer_utility_pole/);
+  assert.match(map,/importedUtilityPoles:importedPoleCount/);
+  assert.match(map,/utilityPoleDetail:'tevy-transformer-utility-pole-glb'/);
 });
