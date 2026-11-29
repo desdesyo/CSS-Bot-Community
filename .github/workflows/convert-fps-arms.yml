@@ -1,0 +1,69 @@
+name: Inspect and convert FPS arms
+on:
+  push:
+    branches:
+      - feature/rigged-fps-arms-20261130
+    paths:
+      - "logs/fps arms.7z"
+      - ".github/workflows/convert-fps-arms.yml"
+      - "engine/v2/tools/**"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install archive tools and Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full blender
+      - name: Inspect and convert source archive
+        run: |
+          mkdir -p /tmp/fps-arms
+          7z l "logs/fps arms.7z"
+          7z x "logs/fps arms.7z" -o/tmp/fps-arms -y
+          find /tmp/fps-arms -type f -printf '%p (%s bytes)\\n'
+          cat > /tmp/inspect_arms.py <<'PY'
+          import bpy, os, glob
+          root='/tmp/fps-arms'
+          blends=glob.glob(root+'/**/*.blend',recursive=True)
+          fbxs=glob.glob(root+'/**/*.fbx',recursive=True)
+          print('BLEND_FILES', blends)
+          print('FBX_FILES', fbxs)
+          source=blends[0] if blends else None
+          if source:
+              bpy.ops.wm.open_mainfile(filepath=source)
+          elif fbxs:
+              bpy.ops.import_scene.fbx(filepath=fbxs[0], automatic_bone_orientation=True)
+          else:
+              raise RuntimeError('Archive contains no .blend or .fbx')
+          print('SCENES', [s.name for s in bpy.data.scenes])
+          for obj in bpy.data.objects:
+              print('OBJECT',obj.name,obj.type, 'verts='+str(len(obj.data.vertices)) if obj.type=='MESH' else '')
+              if obj.type=='ARMATURE':
+                  print('BONES',obj.name,[b.name for b in obj.data.bones])
+          for action in bpy.data.actions:
+              print('ACTION',action.name,'range',action.frame_range[:])
+          for scene in bpy.data.scenes:
+              scene.render.fps=30
+              scene.frame_start=min([int(a.frame_range[0]) for a in bpy.data.actions] or [1])
+              scene.frame_end=max([int(a.frame_range[1]) for a in bpy.data.actions] or [60])
+          meshes=[o for o in bpy.context.scene.objects if o.type in {'MESH','ARMATURE','EMPTY'}]
+          if not meshes:
+              raise RuntimeError('No exportable armature/mesh objects found')
+          bpy.ops.object.select_all(action='DESELECT')
+          for obj in meshes: obj.select_set(True)
+          bpy.context.view_layer.objects.active=next((o for o in meshes if o.type=='ARMATURE'),meshes[0])
+          out=os.path.join(os.getcwd(),'fps-arms-source.glb')
+          bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_morph=True, export_apply=True)
+          print('EXPORTED',out,os.path.getsize(out))
+          PY
+          blender -b --python /tmp/inspect_arms.py
+      - name: Upload converted model
+        uses: actions/upload-artifact@v4
+        with:
+          name: fps-arms-converted
+          path: fps-arms-source.glb
+          if-no-files-found: error
