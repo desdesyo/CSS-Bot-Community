@@ -30,6 +30,8 @@ export async function buildWG2Map(B, scene, mobile, shadowGen) {
   const plaster = makeMat('WG2 rainwashed blue-grey lime plaster','#465664',.88);
   const stone = makeMat('WG2 cut basalt limestone','#59636b',.82);
   const brick = makeMat('WG2 dark hand-fired brick','#443d3d',.9);
+  const clapboard = makeMat('WG2 weathered Detroit clapboard siding','#697b83',.88);
+  const porchPaint = makeMat('WG2 muted porch enamel','#8b9188',.76);
   const trim = makeMat('WG2 worn pale limestone trim','#7b8588',.76);
   const iron = makeMat('WG2 blackened wrought iron','#18232c',.36,.72);
   const bronze = makeMat('WG2 aged bronze hardware','#66513a',.32,.68);
