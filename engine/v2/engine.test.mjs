@@ -800,8 +800,8 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.match(engine, /create\(engine,viewCamera,\{width:640,height:360\},'image\/jpeg'\)/);
   assert.match(engine, /expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:0/);
   assert.match(engine, /topDownCaptured:false,topDownUploaded:false,excludedByUser:true/);
-  assert.match(engine, /uploadIssueFile\(record\.path,image\.base64/);
-  assert.match(engine, /uploadedSnapshots\+\+/);
+  assert.match(engine, /uploadMapReportBatch\(batchFiles,token/);
+  assert.match(engine, /uploadedSnapshots\+\+/);\n  assert.match(engine, /const GAME_LOG_BRANCH='main'/);\n  assert.match(engine, /atomic-32-file-git-commit/);\n  assert.match(engine, /api+'\/git\/blobs'/);
   assert.match(engine, /report\.pipeline\.complete=true/);
   assert.match(engine, /mapAreaSnapshots:30,uploadedSnapshots:report\.pipeline\.uploadedSnapshots,topDownExcluded:true/);
   const reportStart=engine.indexOf('async function submitMapOverviewReport()');
@@ -810,7 +810,7 @@ test('30-view map report captures separate ground-level images and excludes the 
   assert.ok(reportStart>=0&&reportEnd>reportStart);
   assert.doesNotMatch(report,/captureMapOverviewScreenshot\(/);
   assert.doesNotMatch(report,/overviewPath/);
-  assert.match(engine, /function captureMapOverviewScreenshot\(\)/);
+  assert.doesNotMatch(engine, /captureMapOverviewScreenshot/);
   assert.match(engine, /Wet Ground district foundation/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
   assert.match(engine, /Top-down capture skipped in bug report to keep the live render loop responsive/);
