@@ -1,5 +1,12 @@
 // Deterministic bot-independent map coverage and resilient GitHub report uploads.
 const PLAYABLE_REPORT_BOUNDS=Object.freeze({minX:-51,maxX:51,minZ:-40,maxZ:40});
+const SNAPSHOT_COLUMNS=5,SNAPSHOT_ROWS=6;
+export const MAP_SNAPSHOT_DIRECTIONS=Object.freeze([
+  Object.freeze({x:0,z:1}),
+  Object.freeze({x:1,z:0}),
+  Object.freeze({x:0,z:-1}),
+  Object.freeze({x:-1,z:0})
+]);
 export function resolveMapSnapshotBounds(bounds){
   const values=[bounds?.minX,bounds?.maxX,bounds?.minZ,bounds?.maxZ];
   if(values.every(Number.isFinite)&&bounds.maxX-bounds.minX>=10&&bounds.maxZ-bounds.minZ>=10){
@@ -9,36 +16,64 @@ export function resolveMapSnapshotBounds(bounds){
   }
   return {...PLAYABLE_REPORT_BOUNDS,source:'safe-playable-bounds-fallback'};
 }
+export function getMapSnapshotZoneBounds(point,bounds){
+  bounds=resolveMapSnapshotBounds(bounds);
+  if(!Number.isInteger(point?.index)||point.index<1||point.index>SNAPSHOT_COLUMNS*SNAPSHOT_ROWS)return {...bounds};
+  const column=(point.index-1)%SNAPSHOT_COLUMNS,row=Math.floor((point.index-1)/SNAPSHOT_COLUMNS);
+  const cellWidth=(bounds.maxX-bounds.minX)/SNAPSHOT_COLUMNS,cellDepth=(bounds.maxZ-bounds.minZ)/SNAPSHOT_ROWS;
+  return {
+    minX:bounds.minX+column*cellWidth,maxX:bounds.minX+(column+1)*cellWidth,
+    minZ:bounds.minZ+row*cellDepth,maxZ:bounds.minZ+(row+1)*cellDepth
+  };
+}
 export function buildMapSnapshotGrid(bounds, samples = []) {
   bounds=resolveMapSnapshotBounds(bounds);
-  const columns=5,rows=6,points=[];
-  for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
-    const x=bounds.minX+(column+.5)*(bounds.maxX-bounds.minX)/columns;
-    const z=bounds.minZ+(row+.5)*(bounds.maxZ-bounds.minZ)/rows;
+  const points=[];
+  for(let row=0;row<SNAPSHOT_ROWS;row++)for(let column=0;column<SNAPSHOT_COLUMNS;column++){
+    const x=bounds.minX+(column+.5)*(bounds.maxX-bounds.minX)/SNAPSHOT_COLUMNS;
+    const z=bounds.minZ+(row+.5)*(bounds.maxZ-bounds.minZ)/SNAPSHOT_ROWS;
     let nearby=null,nearest=18;
     for(const sample of samples){if(!Number.isFinite(sample?.x)||!Number.isFinite(sample?.z))continue;const distance=Math.hypot(sample.x-x,sample.z-z);if(distance<nearest){nearest=distance;nearby=sample;}}
-    points.push({x,z,index:points.length+1,source:'map-grid',team:nearby?.team||'map',botId:nearby?.botId??null,t:nearby?.t??null});
+    const point={x,z,index:points.length+1,source:'map-grid',team:nearby?.team||'map',botId:nearby?.botId??null,t:nearby?.t??null};
+    point.zoneBounds=getMapSnapshotZoneBounds(point,bounds);
+    points.push(point);
   }
   return points;
 }
 export function validateMapSnapshotPoints(points,bounds){
   bounds=resolveMapSnapshotBounds(bounds);
-  if(!Array.isArray(points)||points.length!==30)throw new Error('Сетка снимков должна содержать ровно 30 точек');
+  if(!Array.isArray(points)||points.length!==SNAPSHOT_COLUMNS*SNAPSHOT_ROWS)throw new Error('Сетка снимков должна содержать ровно 30 точек');
   const seen=new Set();
   for(let i=0;i<points.length;i++){const p=points[i];if(!Number.isFinite(p?.x)||!Number.isFinite(p?.z))throw new Error('Некорректные координаты зоны '+(i+1));if(p.x<bounds.minX||p.x>bounds.maxX||p.z<bounds.minZ||p.z>bounds.maxZ)throw new Error('Зона '+(i+1)+' находится за границами карты');const key=p.x.toFixed(4)+':'+p.z.toFixed(4);if(seen.has(key))throw new Error('Повтор координат зоны '+(i+1));seen.add(key);if(p.index!==i+1||p.source!=='map-grid')throw new Error('Нарушен порядок или источник зоны '+(i+1));}
   return true;
 }
 
-/** Select a safe camera position without ever escaping its assigned grid zone. */
-export function selectMapSnapshotCameraPosition(point,candidates,bounds,maxOffsetMeters=6){
+/** Select a camera only inside its own 5x6 grid cell; never silently use a blocked origin. */
+export function selectMapSnapshotCameraPosition(point,candidates,bounds,maxOffsetMeters=11.5){
   if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z))throw new Error('Некорректная исходная точка камеры');
+  bounds=resolveMapSnapshotBounds(bounds);
+  const zone=getMapSnapshotZoneBounds(point,bounds),margin=.7;
   const safe=(candidates||[]).filter(candidate=>{
-    if(!Number.isFinite(candidate?.x)||!Number.isFinite(candidate?.z))return false;
-    if(candidate.x<=bounds.minX+1||candidate.x>=bounds.maxX-1||candidate.z<=bounds.minZ+1||candidate.z>=bounds.maxZ-1)return false;
+    if(!Number.isFinite(candidate?.x)||!Number.isFinite(candidate?.z)||candidate.positionClear===false)return false;
+    if(candidate.x<=Math.max(bounds.minX+1,zone.minX+margin)||candidate.x>=Math.min(bounds.maxX-1,zone.maxX-margin)||candidate.z<=Math.max(bounds.minZ+1,zone.minZ+margin)||candidate.z>=Math.min(bounds.maxZ-1,zone.maxZ-margin))return false;
     return Math.hypot(candidate.x-point.x,candidate.z-point.z)<=maxOffsetMeters+1e-6;
   }).map(candidate=>({...candidate,offsetMeters:Math.hypot(candidate.x-point.x,candidate.z-point.z)})).sort((a,b)=>a.offsetMeters-b.offsetMeters);
-  if(safe.length)return {...safe[0],positionClear:true};
-  return {x:point.x,z:point.z,offsetMeters:0,positionClear:false};
+  if(safe.length)return {...safe[0],positionClear:true,zoneBounds:zone};
+  return {x:point.x,z:point.z,offsetMeters:0,positionClear:false,zoneBounds:zone,reason:'no-clear-position-inside-assigned-zone'};
+}
+
+/** Select a street-facing cardinal direction with real forward and lateral clearance. */
+export function chooseMapSnapshotDirection(clearances,preferredIndex=0,minForwardMeters=14,minSideMeters=1.2){
+  if(!Array.isArray(clearances)||clearances.length!==4)return null;
+  let best=null;
+  for(let index=0;index<4;index++){
+    const forward=Number(clearances[index]);
+    const side=Math.min(Number(clearances[(index+1)%4]),Number(clearances[(index+3)%4]));
+    if(!Number.isFinite(forward)||!Number.isFinite(side)||forward<minForwardMeters||side<minSideMeters)continue;
+    const score=forward+Math.min(side,24)*.75+(index===preferredIndex?1.15:0);
+    if(!best||score>best.score)best={index,direction:MAP_SNAPSHOT_DIRECTIONS[index],forwardClearanceMeters:forward,sideClearanceMeters:side,score};
+  }
+  return best;
 }
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
