@@ -1,9 +1,8 @@
 export function adaptiveScale(p95, current, isMobile = false) {
-  // Target 70 FPS on touch devices (14.3 ms/frame). Start at native CSS
-  // resolution; lower resolution only while measured frame time is over budget,
-  // then restore it gradually when the GPU has headroom.
-  const target = isMobile ? 1000 / 70 : 16.7;
-  const min = isMobile ? 0.62 : 0.82;
+  // Redmi 12 acceptance target: sustained 40 FPS (25 ms/frame).
+  // Scale down only under measured frame-time pressure, then recover gradually.
+  const target = isMobile ? 1000 / 40 : 16.7;
+  const min = isMobile ? 0.48 : 0.82;
   const max = isMobile ? 1.0 : 1.35;
   const scale = Math.max(min, Math.min(max, Number.isFinite(current) ? current : 1));
   if (!Number.isFinite(p95) || p95 <= 0) return scale;

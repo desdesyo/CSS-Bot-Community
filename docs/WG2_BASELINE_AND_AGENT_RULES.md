@@ -190,3 +190,41 @@ These HUD readings are individual screenshot samples, not a controlled benchmark
 - Visual quality must not be accepted solely from source tests: inspect a fresh 30-zone report and the four street-level views after deployment.
 
 Status: source changes and regression checks added on this branch; deployment and Redmi 12 visual/performance acceptance remain pending.
+
+
+## 13. Mandatory Redmi 12 performance and quality acceptance — 2026-11-29
+
+This section is binding for every future map, renderer, asset, lighting, weather, UI and gameplay change. Performance is a release requirement, not a deferred optimization.
+
+### Device and target
+- Reference device: Redmi 12, Android 14, landscape, Yandex Browser/Chromium.
+- Required target: **stable 40 FPS across the complete playable map**, including park, dense building facades, intersections, alleys, skyline-facing views and full camera turns.
+- Runtime frame budget: 25 ms. Acceptance requires a 60-second warm-up and a repeatable full-map route with at least 30 seconds of capture per route segment.
+- A single HUD reading or best-position screenshot is never acceptance evidence. Report median FPS, P95/P99 frame time, P95 render time, worst sustained segment and hitch counts.
+- Do not claim 40 FPS is achieved until the published build is tested on the reference phone. Any failing segment remains an open performance defect.
+
+### Non-negotiable visual quality
+- Performance changes must preserve the approved 30-view architecture, street-level readability, building silhouettes, doors/windows depth, park canopy, road/water material separation, lighting and tactical routes.
+- Do not hide, delete or flatten photographed structures merely to raise FPS. Use tested LOD variants, spatial visibility, mesh/material consolidation and distant impostors while preserving close-range geometry.
+- Do not use resolution reduction as the only optimization. Dynamic scale is a safety mechanism; record actual render dimensions and scale for every benchmark.
+- Any reduction in foliage, reflections, texture resolution, draw distance or shadow quality must be distance-aware and visually reviewed against the same camera anchors.
+
+### Required renderer engineering
+- Measure CPU frame/update time separately from scene render time; capture GPU frame time when the browser exposes timer-query support, and explicitly mark GPU timing unavailable otherwise.
+- Record draw calls, active meshes after render, total vertices/triangles, material/texture counts and estimated GPU texture memory, camera position/yaw/pitch, viewport, device pixel ratio, hardware scaling and dynamic scale.
+- Keep static batches spatially bounded. Choose cell size by measured draw-call and culling results; smaller cells are not automatically faster.
+- Add real LOD tiers for imported buildings, trees, vehicles and props. Distant geometry must reduce polygon and submesh/material/draw-call cost; merely hiding a whole model at a distance is insufficient.
+- Audit alpha-tested foliage and transparent overdraw. Keep near-player foliage detailed; use fewer cards/materials and simpler silhouettes at distance.
+- Preserve mobile planar-reflection disablement and lightweight rain; do not add second scene renders to the mobile profile.
+- Keep runtime scaling adaptive to a 40 FPS mobile budget, but do not treat adaptive scaling as a substitute for optimizing scene geometry and draw calls.
+
+### Field atlas and repeatable evidence
+- Gameplay-log recording must map the human player's camera position to visited cells and route points; it must not depend on bots being enabled.
+- Persist the player's route and coverage data when recording stops. A field atlas showing zero visits after a manually recorded route is a release-blocking diagnostics defect.
+- Every performance run must identify the exact deployed source commit/build fingerprint. A static label without a source SHA is insufficient.
+- A build is testable only after engine unit tests, map-report tests, model-library tests, visual-contract tests, release-integrity tests and mobile launch smoke tests pass.
+
+### Release gate
+- Target: median FPS >=40 in every route segment; P95 frame time <=30 ms; no sustained segment below 35 FPS; no repeated >100 ms hitches during normal traversal.
+- Review all 30 current camera images after deployment and compare against the immediately preceding accepted report.
+- If the target is not met, publish exact failing locations and counters; do not label the build stable or complete.

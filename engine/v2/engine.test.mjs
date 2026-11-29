@@ -51,7 +51,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-29-wg2-30-view-remediation-r8'/);
+  assert.match(engine, /build:'2026-11-29-wg2-30-view-remediation-r9'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -90,10 +90,10 @@ test('issue report attaches only the active recording from this page and bounds 
   assert.ok(attachment.durationMs>=5000);
 });
 
-test('mobile render scale stays at native quality instead of dynamically blurring the frame', () => {
-  assert.equal(adaptiveScale(55, .9, true), 1);
-  assert.equal(adaptiveScale(12, .9, true), 1);
-  assert.equal(adaptiveScale(250, .86, true), 1);
+test('mobile adaptive render scale targets 40 FPS and reduces scale only under measured pressure', () => {
+  assert.equal(adaptiveScale(55, .9, true), .85);
+  assert.equal(adaptiveScale(12, .9, true), .92);
+  assert.equal(adaptiveScale(250, .86, true), .78);
   assert.equal(adaptiveScale(12, 1, true), 1);
 });
 test('desktop profile has independent scale bounds', () => {
@@ -318,7 +318,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-29-wg2-30-view-remediation-r8'/);
+  assert.match(engine, /build:'2026-11-29-wg2-30-view-remediation-r9'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -522,7 +522,7 @@ test('night scene treats the external glTF loader as optional and announces the 
 
 test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.25\):Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
+  assert.match(engine, /const renderPixelRatio=mobile\?1:Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.5\)/);
   assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
   assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:!mobile/);
   assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
@@ -797,7 +797,7 @@ test('mobile performance release invalidates cached engine and wet-map modules',
 
 test('WG2 static architecture uses spatial batches and detailed city frontage geometry', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
-  assert.match(map, /staticBatchCellSize=36/);
+  assert.match(map, /staticBatchCellSize=18/);
   assert.match(map, /Math\.floor\(center\.x\/staticBatchCellSize\)/);
   assert.match(map, /Math\.floor\(center\.z\/staticBatchCellSize\)/);
   assert.match(map, /mesh\.freezeWorldMatrix\(\)/);
@@ -1120,7 +1120,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /2026-11-29-wg2-30-view-remediation-r8/);
+  assert.match(engine, /2026-11-29-wg2-30-view-remediation-r9/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1459,7 +1459,7 @@ test('WG2 mobile profile avoids planar reflection and batches static tubes', asy
   assert.match(map, /staticMeshes\.push\(q\);return q;/);
   assert.match(map, /mobile\?36:360/);
   assert.match(engine, /antialias:!mobile/);
-  assert.match(engine, /const renderPixelRatio=mobile\?Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),1\.25\)/);
+  assert.match(engine, /const renderPixelRatio=mobile\?1:/);
   assert.match(engine, /shadowGen=mobile\?null:new B\.ShadowGenerator\(2048,sun\)/);
   assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
 });
@@ -1527,7 +1527,7 @@ test('WG2 screenshot bounds fall back safely when a stale or incomplete engine c
 test('WG2 puddle shorelines have larger multi-frequency asymmetry, not smooth oval discs', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(map, /tessellation:96/);
+  assert.match(map, /tessellation:mobile\?64:96/);
   assert.match(map, /\.19\*Math\.sin\(a\*2\+phase\)/);
   assert.match(map, /\.105\*Math\.sin\(a\*5-phase\*\.7\)/);
   assert.match(engine, /editor natural broken shoreline water patch/);

@@ -31,16 +31,16 @@ test('nine view-cone rays find a facade and add local detail without changing ca
     rayCount++;
     return {hit:true,pickedMesh:wall,pickedPoint:{x:ray.origin.x+rayCount*3,y:1.72,z:ray.origin.z+rayCount*2},distance:5,getNormal:()=>new Vector3(1,0,0)};
   }};
-  const audit=applyWG2ViewRemediation(B,scene,()=>{boxCount++;},{trim:{},stone:{}});
+  const audit=applyWG2ViewRemediation(B,scene,()=>{boxCount++;},{trim:{},stone:{},iron:{},glass:{}});
   assert.equal(wall.isPickable,false,'source meshes must return to non-pickable after the audit');
   assert.equal(rayCount,270);
   assert.equal(audit.expectedViews,30);
   assert.equal(audit.processedViews,30);
   assert.equal(audit.facadeDetails,30);
   assert.equal(audit.localEdits,30);
-  assert.equal(audit.results.every(r=>r.snapshot===null&&r.status==='facade-detail-added'),true);
+  assert.equal(audit.results.every(r=>r.snapshot===null&&r.status==='photo-matched-window-added'),true);
   assert.equal(audit.imageBinding,'pending-current-capture-manifest');
-  assert.equal(boxCount,120);
+  assert.equal(boxCount,240);
 });
 
 test('garage footprints clear both cross-shop halls and each other',()=>{
@@ -80,7 +80,7 @@ test('wet granite is less mirror-like while standing-water puddles stay reflecti
 
 test('all 30 view-cone audits modify local geometry before spatial batching',()=>{
   const applyAt=mapSource.indexOf('const viewRemediationAudit=applyWG2ViewRemediation');
-  const batchAt=mapSource.indexOf('const staticBatchCellSize=36');
+  const batchAt=mapSource.indexOf('const staticBatchCellSize=18');
   assert.ok(applyAt>=0&&batchAt>applyAt);
   assert.match(mapSource,/viewRemediation:viewRemediationAudit/);
 });
