@@ -1004,7 +1004,7 @@ export async function buildWG2Map(B, scene, mobile, shadowGen, onProgress = () =
       [-.28,4.18,.62,.92,.9,.84],[.46,4.12,-.62,.98,.9,.82],[-1.0,3.82,-.42,.8,.82,.72],
       [.98,3.78,.42,.82,.86,.76],[0,4.62,.02,.82,.78,.78]
     ];
-    const count=mobile?4:crowns.length;
+    const count=mobile?6:crowns.length;
     for(let cluster=0;cluster<count;cluster++){
       const [dx,dy,dz,w,h,depth]=crowns[cluster];
       const cx=x+dx*s,cy=dy*s,cz=z+dz*s;
