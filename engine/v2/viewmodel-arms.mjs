@@ -60,9 +60,9 @@ export async function loadTacticalViewmodelArms(B, scene, parent, mobile = false
         if (weight <= 0) continue;
         const joint = skeleton.bones[indices[offset]];
         const name = joint?.name || '';
-        if (/^wrist\\./.test(name)) { gloveWeight += weight; wristWeight += weight; }
-        else if (/^(finger_|socket\\.)/.test(name)) gloveWeight += weight;
-        else if (/^(shoulder\\.|bicep\\.|forearm)/.test(name)) clothWeight += weight;
+        if (/^wrist\./.test(name)) { gloveWeight += weight; wristWeight += weight; }
+        else if (/^(finger_|socket\.)/.test(name)) gloveWeight += weight;
+        else if (/^(shoulder\.|bicep\.|forearm)/.test(name)) clothWeight += weight;
         else otherWeight += weight;
       }
       const total = clothWeight + gloveWeight + otherWeight || 1;
