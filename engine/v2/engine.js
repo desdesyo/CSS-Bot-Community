@@ -1777,6 +1777,7 @@ async function submitMapOverviewReport(trigger='map'){
   const points=chooseMapSnapshotPoints();if(!manualMode)validateMapSnapshotPoints(points,getMapOverviewBounds());
   await paintMapOverviewStatus(btn,'СНИМКИ 0/30…',manualMode?'Этап 2/5: снимаю сохранённые вручную камеры. Пропущенные номера останутся пустыми.':'Этап 2/5: снимаю 30 отдельных кадров с высоты человеческого роста. Вид сверху исключён.');
   const gameplayPerformanceBeforeCapture={...collectPerformanceAudit(),samplePhase:'pre-30-view-capture',captureExcluded:true};
+  state.frameSamples.length=0;state.sampleAt=performance.now();
   mapAuditCapturing=true;
   const mapReportStartedAt=performance.now();
   scene.render();
@@ -1845,7 +1846,7 @@ async function submitMapOverviewReport(trigger='map'){
   setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а). Манифест полноты не опубликован.':''),'error');
   alert('Отчёт не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.length+' файлов.\nНеполный отчёт не помечен как готовый.':''));
  }finally{
-  mapAuditCapturing=false;
+  mapAuditCapturing=false;state.frameSamples.length=0;state.performanceSamples.length=0;state.sampleAt=performance.now();state.performanceTrimAt=state.sampleAt;
   issueReportBusy=false;
   if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}
   if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}
