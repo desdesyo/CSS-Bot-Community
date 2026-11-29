@@ -54,8 +54,9 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       for(let y=4;y<size;y+=9)for(let x=4;x<size;x+=9){ac.fillStyle='rgba(80,80,80,.13)';ac.beginPath();ac.arc(x,y,1.7,0,Math.PI*2);ac.fill();}
     }
     albedo.update(false);albedo.wrapU=albedo.wrapV=B.Texture.WRAP_ADDRESSMODE;
-    albedo.anisotropicFilteringLevel=Math.min(mobile?8:16,scene.getEngine().getCaps().maxAnisotropy||1);
-    const normalSize=mobile?256:512;
+    albedo.anisotropicFilteringLevel=Math.min(mobile?4:16,scene.getEngine().getCaps().maxAnisotropy||1);
+    if(mobile)return {albedo,normal:null};
+    const normalSize=512;
     const normal=new B.DynamicTexture(name+' normal',{width:normalSize,height:normalSize},scene,true);
     const nc=normal.getContext();nc.fillStyle='rgb(128,128,255)';nc.fillRect(0,0,normalSize,normalSize);
     const step=pattern==='fabric'?5:pattern==='rubber'?9:pattern==='metal'?18:7;
@@ -70,7 +71,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     return {albedo,normal};
   };
   const applySurface=(materials,surface,normalLevel)=>{
-    for(const material of materials){material.albedoTexture=surface.albedo;material.bumpTexture=surface.normal;material.bumpTexture.level=normalLevel;}
+    for(const material of materials){material.albedoTexture=surface.albedo;if(!mobile&&surface.normal){material.bumpTexture=surface.normal;material.bumpTexture.level=normalLevel;}else material.bumpTexture=null;}
   };
   applySurface([m.cloth,m.clothDark],makeSurface('woven combat fabric','fabric'),.18);
   applySurface([m.glove,m.gloveRaised,m.rubber],makeSurface('tactical polymer rubber','rubber'),.14);
@@ -93,7 +94,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     return mesh;
   };
   const sphere = (name, parent, pos, scale, mat, segments = 12) => {
-    const mesh = B.MeshBuilder.CreateSphere(name, { diameter:1, segments:Math.max(20,segments) }, scene);
+    const mesh = B.MeshBuilder.CreateSphere(name, { diameter:1, segments:mobile?Math.max(8,Math.min(segments,12)):Math.max(20,segments) }, scene);
     mesh.parent = parent;
     mesh.position.set(...pos);
     mesh.scaling.set(...scale);
@@ -107,7 +108,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const av = new B.Vector3(...a), bv = new B.Vector3(...b);
     const d = bv.subtract(av);
     const mesh = B.MeshBuilder.CreateCylinder(name, {
-      height:d.length(), diameterTop:rA*2, diameterBottom:rB*2, tessellation:sides
+      height:d.length(), diameterTop:rA*2, diameterBottom:rB*2, tessellation:mobile?Math.min(sides,10):sides
     }, scene);
     mesh.parent = parent;
     mesh.position.copyFrom(av.add(bv).scale(.5));
@@ -124,7 +125,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   };
   const capsule = (name, parent, a, b, radius, mat) => {
     const av = new B.Vector3(...a), bv = new B.Vector3(...b), d = bv.subtract(av);
-    const mesh = B.MeshBuilder.CreateCapsule(name, { height:d.length()+radius*2, radius, tessellation:18, subdivisions:2 }, scene);
+    const mesh = B.MeshBuilder.CreateCapsule(name, { height:d.length()+radius*2, radius, tessellation:mobile?12:18, subdivisions:mobile?1:2 }, scene);
     mesh.parent = parent;
     mesh.position.copyFrom(av.add(bv).scale(.5));
     const dir = d.normalize(), axis = B.Vector3.Cross(B.Axis.Y, dir);
@@ -145,7 +146,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     core.parent=parent;core.position.set(...pos);core.material=mat;core.isPickable=false;core.alwaysSelectAsActiveMesh=true;core.renderingGroupId=1;
     for(const sx of [-1,1])for(const sy of [-1,1]){
       const x=pos[0]+sx*(w/2-r),y=pos[1]+sy*(h/2-r);
-      cylinder(name+' radiused edge',parent,[x,y,pos[2]-d/2],[x,y,pos[2]+d/2],r,r,mat,20);
+      cylinder(name+' radiused edge',parent,[x,y,pos[2]-d/2],[x,y,pos[2]+d/2],r,r,mat,mobile?10:20);
     }
     return core;
   };
