@@ -45,6 +45,7 @@ jobs:
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/map-report-pipeline.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
+          node --check engine/v2/wg2-city-v3.mjs
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
@@ -54,5 +55,8 @@ jobs:
 
       - name: Run immutable 30-camera tests
         run: node --test engine/v2/wg2-photo-cameras.test.mjs
+
+      - name: Run city rebuild source tests
+        run: node --test engine/v2/wg2-city-v3.test.mjs
 
 # The main-branch publisher deploys only after these checks pass.
