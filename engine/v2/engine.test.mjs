@@ -1013,7 +1013,7 @@ test('map-authoring mode suspends all live bots but preserves soldier assets and
   assert.match(engine, /if\(MAP_EDIT_MODE\)\{state\.bots\.length=0/);
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\)/);
   assert.match(engine, /modelsRetained:true,assetsLoaded:false,aiDisabled:true/);
-  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)[\s\S]*?buildPlayerWeapon\(\);initInput\(\);drawMinimap\(\)/);
+  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)[\s\S]*?await buildPlayerWeapon\(\);initInput\(\);drawMinimap\(\)/);
   assert.match(engine, /botAIEnabled:!MAP_EDIT_MODE/);
   assert.match(engine, /Set MAP_EDIT_MODE=false to restore the original 6v6 roster/);
   assert.match(engine, /createHumanBot\(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile\)/);
