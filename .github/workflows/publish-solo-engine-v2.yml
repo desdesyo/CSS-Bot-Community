@@ -101,7 +101,7 @@ jobs:
           echo "Prepared WG 2.0 from main commit $GITHUB_SHA."
           node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
 
-          node --input-type=module -e 'import { writeFileSync } from "node:fs"; const base = { product: "SOLO: Wet Ground", engine: "SOLO Engine V2", channel: "stable", source_branch: process.env.GITHUB_REF_NAME, source_commit: process.env.GITHUB_SHA, workflow: "Publish SOLO Engine V2", run_id: process.env.GITHUB_RUN_ID, run_number: Number(process.env.GITHUB_RUN_NUMBER), built_at: new Date().toISOString() }; writeFileSync("dist/version.json", JSON.stringify({ ...base, game_path: "./engine/v2/" }, null, 2) + "\\n"); writeFileSync("dist/engine/v2/version.json", JSON.stringify({ ...base, game_path: "./" }, null, 2) + "\\n"); console.log("Published version manifest for " + base.source_commit);'
+          node --input-type=module -e 'import { writeFileSync } from "node:fs"; const base = { product: "SOLO: Wet Ground", engine: "SOLO Engine V2", channel: "stable", source_branch: process.env.GITHUB_REF_NAME, source_commit: process.env.GITHUB_SHA, workflow: "Publish SOLO Engine V2", run_id: process.env.GITHUB_RUN_ID, run_number: Number(process.env.GITHUB_RUN_NUMBER), built_at: new Date().toISOString() }; writeFileSync("dist/version.json", JSON.stringify({ ...base, game_path: "./engine/v2/" }, null, 2) + "\n"); writeFileSync("dist/engine/v2/version.json", JSON.stringify({ ...base, game_path: "./" }, null, 2) + "\n"); console.log("Published version manifest for " + base.source_commit);'
 
       - name: Smoke-test the actual mobile game launch in Chromium
         shell: bash
