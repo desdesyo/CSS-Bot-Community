@@ -507,12 +507,31 @@ test('night scene treats the external glTF loader as optional and announces the 
 });
 
 
-test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
+test('mobile rendering stays at exact CSS-pixel 1x with MSAA and Babylon DPR adaptation disabled', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /renderPixelRatio=Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),mobile\?1\.25:1\.5\)/);
-  assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
-  assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:true/);
-  assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
+  assert.match(engine, /renderPixelRatio=mobile\?1:/);
+  assert.match(engine, /setHardwareScalingLevel\(1\/\(mobile\?1:state\.scale\*renderPixelRatio\)\)/);
+  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
+  assert.match(engine, /\},false\);/);
+  assert.match(engine, /state\.scale=1;refreshViewportAfterRotation\(\);applyRenderScale\(\)/);
+  assert.match(engine, /if\(!mobile\)\{const next=adaptiveScale\(p95,state\.scale,false\)/);
+  assert.doesNotMatch(engine, /if\(mobile\)[^\n]*adaptiveScale/);
+});
+test('frame telemetry excludes browser suspension gaps from FPS and keeps render CPU time separate', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /frameIntervalMs>0&&frameIntervalMs<=250/);
+  assert.match(engine, /browser-frame-stall/);
+  assert.match(engine, /state\.lastRenderMs\.toFixed\(1\)/);
+  assert.match(engine, /const average=state\.frameSamples\.reduce/);
+});
+test('mobile viewport is resynchronized after visual viewport, orientation and page visibility changes', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /const viewport=window\.visualViewport/);
+  assert.match(engine, /canvas\.style\.width=width\+'px';canvas\.style\.height=height\+'px'/);
+  assert.match(engine, /window\.visualViewport\?\.addEventListener\?\.\('resize'/);
+  assert.match(engine, /window\.visualViewport\?\.addEventListener\?\.\('scroll'/);
+  assert.match(engine, /window\.addEventListener\('pageshow'/);
+  assert.match(engine, /document\.addEventListener\('visibilitychange'/);
 });
 
 test('soldier GLB textures use trilinear filtering and anisotropic sampling with resolution diagnostics', async () => {
@@ -775,7 +794,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=stable-mobile-render-viewport-20261130-1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
@@ -835,7 +854,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=stable-mobile-render-viewport-20261130-1'));
 });
 
 
@@ -858,7 +877,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=stable-mobile-render-viewport-20261130-1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -888,7 +907,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=wg2-city-backdrop-3d-20261129'));
+  assert.ok(html.includes('./engine.js?v=stable-mobile-render-viewport-20261130-1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1195,7 +1214,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=wg2-city-backdrop-3d-20261129')"));
+ assert.ok(html.includes("await import('./engine.js?v=stable-mobile-render-viewport-20261130-1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
