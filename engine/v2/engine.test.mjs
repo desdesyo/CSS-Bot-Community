@@ -777,8 +777,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=wg2-visible-loading-20261129'));
-  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-visible-loading-20261129'));
+  assert.ok(html.includes('./engine.js?v=wg2-1115-visual-fix-20261129'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-1115-visual-fix-20261129'));
 });
 
 
@@ -1388,4 +1388,31 @@ test('WG2 boot exposes loading stages and a visible stall warning', async () => 
   assert.match(engine, /stalled>=20/);
   assert.match(engine, /progress\.index/);
   assert.match(engine, /stopLoadMonitor\('ready'\)/);
+});
+
+
+test('WG2 11:15 visual fixes remove floating facade overlays and join the backdrop to a continuous city apron', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  const library = await readFile(new URL('./wg2-model-library.mjs', import.meta.url), 'utf8');
+  assert.match(map, /WG2 continuous rain-dark foundation',0,0,250,250/);
+  assert.match(map, /WG2 outer city east-west connector/);
+  assert.match(map, /WG2 outer city north-south connector/);
+  assert.match(map, /x:side\*90/);
+  assert.match(map, /z:side\*90/);
+  assert.doesNotMatch(map, /WG2 imported Poly Haven Detroit/);
+  assert.doesNotMatch(map, /WG2 imported industrial roller shutter/);
+  assert.doesNotMatch(library, /modular_urban_apartments_facade/);
+  assert.doesNotMatch(library, /modular_factory_facade/);
+  assert.doesNotMatch(library, /rollershutter_window_03/);
+});
+
+test('WG2 mobile profile avoids planar reflection and batches static tubes', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(map, /if\(B\.MirrorTexture&&!mobile\)/);
+  assert.match(map, /staticMeshes\.push\(q\);return q;/);
+  assert.match(map, /mobile\?36:360/);
+  assert.match(engine, /antialias:!mobile/);
+  assert.match(engine, /const renderPixelRatio=mobile\?1/);
+  assert.match(engine, /fogColor=new B\.Color3\(\.25,\.18,\.15\)/);
 });
