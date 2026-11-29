@@ -1145,12 +1145,12 @@ test('bot visual suppression preserves invisible pickable hitboxes and hides ren
  assert.equal(bodyMesh.isVisible,true);assert.equal(bodyMesh.visibility,1);
 });
 
-test('mobile menu uses modern cool-toned buttons and a taller scrollable card', async () => {
+test('mobile menu keeps modern buttons, a compact bottom-anchored card and no vertical scrolling', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/button\{border:1px solid rgba\(139,184,190/);
  assert.match(html,/#start\{background:linear-gradient\(180deg,#278b91,#17616d\)/);
- assert.match(html,/#card\{max-height:min\(82dvh,760px\)!important/);
- assert.match(html,/#overlay\{align-items:center!important/);
+ assert.match(html,/#card\{width:100%;max-height:min\(72dvh,620px\)!important;overflow:hidden!important;overscroll-behavior:none/);
+ assert.match(html,/#overlay\{align-items:flex-end;justify-content:center/);
 });
 
 test('mobile HUD uses the orange-lit translucent blue sticks and preserves stick hit areas', async () => {
