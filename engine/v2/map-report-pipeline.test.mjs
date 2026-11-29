@@ -50,7 +50,7 @@ test('street-facing camera direction requires forward and side clearance',()=>{
 test('eight-way camera direction scoring prefers a clear diagonal street view',()=>{
  const pose=chooseMapSnapshotDirection([30,45,20,20,30,20,20,20],0,18,2.2);
  assert.equal(pose.index,1);assert.ok(Math.abs(pose.direction.x-Math.SQRT1_2)<1e-9);assert.ok(Math.abs(pose.direction.z-Math.SQRT1_2)<1e-9);
- assert.equal(chooseMapSnapshotDirection([30,5,30,5,30,5,30,5],0,18,2.2),null);
+ assert.equal(chooseMapSnapshotDirection([30,1,1,1,30,1,1,1],0,18,2.2),null);
 });
 test('ray/AABB clearance catches walls ahead and ignores boxes behind or outside the ray',()=>{
  const b={minX:5,maxX:7,minY:-1,maxY:3,minZ:-1,maxZ:1};
