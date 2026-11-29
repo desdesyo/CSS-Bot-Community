@@ -1483,9 +1483,10 @@ test('WG2 gold fullscreen control is visible and functional before district cons
   const buttonAt = html.indexOf('id="startFullscreen"');
   const bootstrapAt = html.indexOf("import('./engine.js?v=");
   assert.ok(buttonAt > 0 && buttonAt < bootstrapAt, 'fullscreen control must exist before engine import');
-  assert.match(html, /#menuUtility\{position:fixed;top:/);
-  assert.match(html, /#startFullscreen svg\{display:block/);
-  assert.match(html, /stroke="#?currentColor"/);
+  assert.match(html, /#card\{position:relative\}/);
+  assert.match(html, /#menuUtility\{position:absolute;top:9px;right:9px/);
+  assert.match(html, /#startFullscreen\{font-family:system-ui,sans-serif;font-size:28px/);
+  assert.match(html, /id="startFullscreen"[^>]*>⛶<\/button>/);
   assert.match(html, /button\.addEventListener\('click',async\(\)=>\{try\{/);
   assert.match(html, /fullscreenchange/);
   assert.match(html, /#overlay\.is-loading #menuUtility\{display:flex!important/);
