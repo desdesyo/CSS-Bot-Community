@@ -320,7 +320,7 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen,/);
+  assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen,\(progress\)=>/);
   assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
   assert.match(map, /WG2 segmented granite curb/);
   assert.match(map, /flat asphalt roof deck/);
@@ -1040,7 +1040,7 @@ test('WG 2.0 uses deterministic local pixel textures and builds before scene act
   assert.match(map, /putImageData\(image,0,0\)/);
   assert.match(map, /pixel albedo/);
   assert.doesNotMatch(map, /dl\.polyhaven\.org/);
-  assert.match(engine, /await buildWG2Map\(B,scene,mobile,shadowGen,/);
+  assert.match(engine, /await buildWG2Map\(B,scene,mobile,shadowGen,\(progress\)=>/);
 });
 
 test('late map batching includes static parented props and reports how many source meshes were absorbed', async () => {
