@@ -396,6 +396,26 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 (()=>{const eye=document.getElementById('eyeToggle');if(eye){eye.addEventListener('click',()=>{const hidden=document.body.classList.toggle('hud-clean');eye.setAttribute('aria-pressed',String(hidden));eye.setAttribute('aria-label',hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки');eye.title=hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки';});}const health=document.getElementById('health'),fill=document.getElementById('hpFill'),value=document.getElementById('hpValue');if(health&&fill&&value){const sync=()=>{const match=health.textContent.match(/(\\d+)/);if(match){const hp=Math.max(0,Math.min(100,Number(match[1])));fill.style.width=hp+'%';value.textContent=String(hp);}else if(/DEAD/i.test(health.textContent)){fill.style.width='0%';value.textContent='0';}};new MutationObserver(sync).observe(health,{childList:true,characterData:true,subtree:true});sync();}})();
 </script>
 <script type="module">
+// Bind the loading-screen fullscreen control before the first network await.
+// The browser only accepts fullscreen requests from this direct user gesture.
+const loadingFullscreenButton=document.getElementById('startFullscreen');
+const syncLoadingFullscreenButton=()=>{
+ const active=!!document.fullscreenElement;
+ if(loadingFullscreenButton){loadingFullscreenButton.textContent=active?'⤢':'⛶';loadingFullscreenButton.setAttribute('aria-label',active?'Выйти из полного экрана':'Включить полноэкранный режим');loadingFullscreenButton.title=active?'Выйти из полного экрана':'Включить полноэкранный режим';}
+};
+loadingFullscreenButton?.addEventListener('click',()=>{
+ if(document.fullscreenElement){document.exitFullscreen?.().catch?.(error=>console.warn('[SOLO] Exit fullscreen blocked',error));return;}
+ try{
+  const request=document.documentElement.requestFullscreen?.({navigationUI:'hide'});
+  if(!request){const status=document.getElementById('loadState');if(status)status.textContent='Полный экран не поддерживается этим браузером.';return;}
+  request.then(async()=>{
+   if(screen.orientation?.lock){try{await screen.orientation.lock('landscape');}catch(error){console.info('[SOLO] Landscape lock unavailable',error);}}
+   syncLoadingFullscreenButton();
+  }).catch(error=>{console.warn('[SOLO] Loading-screen fullscreen blocked',error);const status=document.getElementById('loadState');if(status)status.textContent='Браузер не разрешил полный экран. Попробуй ещё раз.';});
+ }catch(error){console.warn('[SOLO] Loading-screen fullscreen failed',error);}
+});
+document.addEventListener('fullscreenchange',syncLoadingFullscreenButton);
+document.addEventListener('fullscreenerror',syncLoadingFullscreenButton);
 const status=document.getElementById('loadState');
 const quality=document.getElementById('quality');
 const show=(message,detail='')=>{status.textContent=message;if(detail)quality.textContent=detail;};

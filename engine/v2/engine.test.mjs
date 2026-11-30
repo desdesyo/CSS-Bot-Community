@@ -932,6 +932,26 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
+test('minimap projection uses the active playable-world bounds with uniform world X/Z scale', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ assert.match(engine, /function createMinimapProjection\(width,height,pad,bounds\)/);
+ assert.match(engine, /getMapOverviewBounds\(\)/);
+ assert.match(engine, /const projection=createMinimapProjection\(width,height,pad,bounds\)/);
+ assert.match(engine, /px:x=>left\+\(x-minX\)\*scale/);
+ assert.match(engine, /py:z=>top\+\(z-minZ\)\*scale/);
+ assert.match(engine, /Draw only collision geometry from the active world/);
+ assert.match(engine, /forwardDirection=cameraForwardOnMap\(\)/);
+});
+test('loading-screen fullscreen is bound before asynchronous engine/CDN loading begins', async () => {
+ const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+ const bootstrap = html.slice(html.indexOf('const loadingFullscreenButton'), html.indexOf('const loadScript=', html.indexOf('const loadingFullscreenButton')));
+ assert.match(bootstrap, /loadingFullscreenButton\?\.addEventListener\('click'/);
+ assert.match(bootstrap, /document\.documentElement\.requestFullscreen/);
+ assert.ok(bootstrap.indexOf('addEventListener') < bootstrap.indexOf('requestFullscreen'));
+ assert.ok(html.indexOf('const loadingFullscreenButton') < html.indexOf('await loadFirst'));
+ assert.match(bootstrap, /fullscreenchange/);
+});
+
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /function cameraForwardOnMap\(\)/);
