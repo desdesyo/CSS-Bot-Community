@@ -186,3 +186,19 @@ The user requires a dedicated, clearly visible **Checks / Проверки** pan
 ## 11. Non-negotiable interaction rule
 
 Do not ask the user to repeat a report, screenshot, branch, path or project decision that can be recovered from the repository or existing conversation context. Continue from the last confirmed state, make only grounded changes, and distinguish clearly between implemented, tested, deployed and still pending work.
+
+
+### 12.1. Mandatory panel rendering and live-update protocol (clarification)
+
+This subsection resolves any ambiguity about when and how the panel is shown. It is binding for the assistant's behavior in the ChatGPT conversation.
+
+1. **Render first, execute second.** Before the first repository, browser, test, build, deployment or other execution tool call for a substantial task, render the Checks panel in the chat. Do not wait for the user to request it, and do not send a progress explanation in place of the panel.
+2. **Keep it live in the conversation.** After each meaningful batch of tool actions returns, send an updated visible panel in the chat before continuing with another substantial batch whenever a user-visible update is possible. Do not leave the initial panel stale until the final answer.
+3. **Use task-specific checks.** Define the checks that actually apply to the requested task. Do not pad the denominator with irrelevant checks, and do not omit a required check merely to make progress look higher. For a code change, consider source/diff review, syntax/build, automated tests, browser/runtime smoke, device validation, visual/gameplay acceptance and deployment as separate checks when applicable.
+4. **Progress is evidence-based.** Count a check as completed only after its result is returned and inspected. A tool call being issued is not a pass. A queued workflow is not a completed test. A successful build is not proof of browser, device, visual, gameplay or deployment acceptance.
+5. **State transitions must be truthful.** Mark a check `Выполняется` only while it is actually running; `Ожидает` when it has not started but can run; `Заблокировано` when a dependency or missing capability prevents it; `Не запускалось` when it was deliberately not run or is outside the current task; `Ошибка` only for an observed failure; and `Успешно` only for a confirmed pass. Explain blockers briefly.
+6. **Show evidence and exact scope.** Include the tested commit SHA, branch and environment where relevant. Link the exact workflow run, log, report or deployed URL when available. If no evidence/link exists, say so rather than inventing one.
+7. **Never simulate a live dashboard.** Do not use fabricated percentages, elapsed time, completed counts, animated progress or guessed statuses. The panel is a clear chat-rendered status table/card, not an assertion that a background process is running.
+8. **Final state remains visible.** At the end of the task, leave the updated panel in the conversation and state the acceptance result. If any required check is not confirmed successful, the overall result remains **НЕ ПРИНЯТО**. Do not imply that the panel is stored in the game or that the user must navigate elsewhere to view it.
+9. **No unnecessary panel for discussion-only turns.** If the user asks a simple question, gives a preference, or discusses design without requesting execution, do not create a fake task or panel. Once substantial work is requested, the first rule applies.
+
