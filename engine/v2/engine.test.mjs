@@ -814,7 +814,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
@@ -889,7 +889,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
 });
 
 
@@ -912,7 +912,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -946,17 +946,20 @@ test('weapon selector is outside the HUD stacking context so it can receive a se
  assert.ok(hudStart>=0&&hudEnd>hudStart&&bar>hudEnd);
  assert.match(html, /<span id="ammo">24 \/ 168<\/span>/);
 });
-test('mobile weapon selector is available during movement and rifle starts with 24 plus 168 reserve rounds', async () => {
+test('mobile weapon selection uses previous/next controls and keeps the three-button strip hidden', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+ const hud = await readFile(new URL('./hud-v3.css', import.meta.url), 'utf8');
  assert.match(engine, /const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168/);
  assert.match(engine, /weaponAmmo:\{rifle:RIFLE_MAG_SIZE,pistol:12\}, weaponReserve:\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
  assert.match(engine, /const slot=state\.weaponSlot,max=slot==='rifle'\?RIFLE_MAG_SIZE:12/);
  assert.match(engine, /state\.weaponAmmo=\{rifle:RIFLE_MAG_SIZE,pistol:12\};state\.weaponReserve=\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
- assert.match(html, /id="weaponBar" hidden aria-hidden="true" role="group" aria-label="Выбор оружия"/);
- for (const slot of ['rifle','pistol','knife']) assert.match(html,new RegExp('data-weapon="'+slot+'"'));
- assert.match(engine, /\$\('weaponBar'\)\.hidden=false/);
- assert.match(engine, /document\.querySelectorAll\('#weaponBar \[data-weapon\]'\)/);
+ assert.match(html, /id="weaponPrev"/);
+ assert.match(html, /id="weaponNext"/);
+ assert.match(engine, /selectWeapon\(slots\[\(index\+direction\+slots\.length\)%slots\.length\],'touch-arrow'\)/);
+ assert.match(engine, /weaponBar\.hidden=true/);
+ assert.doesNotMatch(engine, /\$\('weaponBar'\)\.hidden=false/);
+ assert.match(hud, /#weaponBar\{display:none!important;visibility:hidden!important/);
 });
 test('mobile HUD buttons activate on a second touch while the movement stick is held', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -981,7 +984,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -989,7 +992,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=20261201-daily-hud-r1/);
+  assert.match(html, /engine\.js\?v=20261201-mobile-reportfix-r1/);
 });
 
 test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
@@ -1289,7 +1292,7 @@ test('HUD v3 eye toggle opens the diagnostic tools panel without hiding its cont
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
+ assert.match(html,/engine\.js\?v=20261201-mobile-reportfix-r1/);
 });
 
 test('HUD v3 keeps the map report controls in the field tools panel', async () => {
@@ -1300,7 +1303,7 @@ test('HUD v3 keeps the map report controls in the field tools panel', async () =
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
  assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
- assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
+ assert.match(html,/engine\.js\?v=20261201-mobile-reportfix-r1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1311,7 +1314,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
+ assert.match(html,/engine\.js\?v=20261201-mobile-reportfix-r1/);
 });
 
 
@@ -1319,7 +1322,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261201-daily-hud-r1')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261201-mobile-reportfix-r1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
@@ -1416,7 +1419,7 @@ test('WG2 game excludes geometry editing but exposes the independent 30-camera Q
    assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(html, /id="cameraToolbarToggle"/);
    assert.match(engine, /function initManualCameraTools\(\)/);
-   assert.match(html, /engine\.js\?v=20261201-daily-hud-r1/);
+   assert.match(html, /engine\.js\?v=20261201-mobile-reportfix-r1/);
    assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
  });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
@@ -1591,4 +1594,30 @@ test('HUD diagnostics toggle has a single owner and does not hide report control
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.doesNotMatch(html,/eye\.addEventListener\(['\"]click['\"],[^)]*hud-clean/);
  assert.match(engine,/actions\.classList\.toggle\('open',open\);eye\.setAttribute\('aria-pressed',String\(open\)\);eye\.setAttribute\('aria-label',open\?/);
+});
+
+
+test('2026-12-01 mobile report, camera panel, weapon strip and HUD regressions stay fixed', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
+ assert.equal(engine.includes('state.performanceSamples.slice'),false);
+ assert.ok(engine.includes('renderSamples:issuePerformanceRing.slice(-240)'));
+ const goTo=engine.slice(engine.indexOf('function goToManualCamera'),engine.indexOf('function exportManualCameraSlots'));
+ assert.ok(goTo.includes("const panel=$('cameraPlacementPanel');if(panel)panel.hidden=true;"));
+ assert.ok(goTo.includes("window.__SOLO_CAMERA_PANEL_OPEN__=false"));
+ assert.ok(engine.includes("weaponBar.hidden=true"));
+ assert.ok(engine.includes("weaponBar.style.setProperty('display','none','important')"));
+ assert.ok(engine.includes('activeMeshes:scene?.getActiveMeshes?.().length'));
+ assert.ok(engine.includes('baselineBeforeCapture:baselinePerformanceSamples'));
+ assert.ok(engine.includes('captureSamples:capturePerformanceSamples'));
+ assert.ok(engine.includes('postCaptureSamples:postCapturePerformanceSamples'));
+ assert.ok(engine.includes('captureDurationMs:+captureDurationMs.toFixed(1)'));
+ assert.ok(engine.includes('lastP95'));
+ assert.ok(html.includes('aria-label="Статус тестовой сцены"'));
+ assert.ok(html.includes('id="hudScoreT">ТЕСТ'));
+ assert.ok(html.includes('id="hudScoreCT">OFF'));
+ assert.ok(hud.includes('#weaponBar{display:none!important;visibility:hidden!important'));
+ assert.ok(html.includes('engine.js?v=20261201-mobile-reportfix-r1'));
+ assert.ok(html.includes('hud-v3.css?v=20261201-mobile-reportfix-r1'));
 });

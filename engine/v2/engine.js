@@ -38,7 +38,7 @@ async function initializeGameAudio(){
 }
 
 const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168;
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -237,7 +237,7 @@ function buildPlayerWeapon(){
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
   const oldWeaponBar=$('weaponBar');
-  if(oldWeaponBar){oldWeaponBar.hidden=true;oldWeaponBar.setAttribute('aria-hidden','true');}
+  if(oldWeaponBar){oldWeaponBar.hidden=true;oldWeaponBar.setAttribute('aria-hidden','true');oldWeaponBar.style.setProperty('display','none','important');oldWeaponBar.style.setProperty('pointer-events','none','important');}
   selectWeapon('rifle','default-loadout');
 }
 function selectWeapon(slot,source='unknown'){
@@ -821,7 +821,7 @@ function initInput() {
   // Bind each weapon button directly. Document-level capture listeners were unreliable
   // on some Android browsers when the look/fire touch surfaces overlapped the HUD.
   const weaponBar=$('weaponBar');
-  weaponBar.hidden=!state.started;weaponBar.setAttribute('aria-hidden',String(!state.started));weaponBar.style.display=mobile?'flex':'none';weaponBar.style.pointerEvents='auto';
+  weaponBar.hidden=true;weaponBar.setAttribute('aria-hidden','true');weaponBar.style.setProperty('display','none','important');weaponBar.style.setProperty('pointer-events','none','important');
   weaponBar.style.zIndex='30';
   for(const button of weaponBar.querySelectorAll('[data-weapon]')){
     button.style.pointerEvents='auto';
@@ -953,10 +953,13 @@ function skipManualCamera(){
 }
 function goToManualCamera(){
  const slot=manualCameraSlots[selectedManualCameraId-1];
- if(!slot||slot.skipped){setManualCameraStatus('Для камеры №'+selectedManualCameraId+' нет сохранённой точки.','warning');return;}
+ if(!slot||slot.skipped){setManualCameraStatus('Для камеры №'+selectedManualCameraId+' нет сохранённой точки.','warning');return false;}
  camera.position.set(slot.x,slot.y,slot.z);camera.rotation.set(slot.pitch,slot.yaw,0);
  if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
- setManualCameraStatus('Переход к камере №'+selectedManualCameraId+'. Направление обзора восстановлено.','success');
+ const panel=$('cameraPlacementPanel');if(panel)panel.hidden=true;
+ $('cameraToolbarToggle')?.setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
+ setManualCameraStatus('Переход к камере №'+selectedManualCameraId+'. Панель закрыта, обзор свободен.','success');
+ drawMinimap();return true;
 }
 function exportManualCameraSlots(){
  const payload={format:3,map:'WG 2.0 City V3',createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,placement:'user-selected-anywhere-inside-playable-map-bounds'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
@@ -1139,8 +1142,8 @@ function installHudV3(){
  });
  $('cameraToolbarToggle')?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
  const round=$('round'),timer=$('timer'),roundOut=$('hudRound'),timerOut=$('hudV3Timer');
- const sync=()=>{if(roundOut)roundOut.textContent=round?.textContent||'РАУНД';if(timerOut)timerOut.textContent=timer?.textContent||'00:00';};
- if(round&&timer){new MutationObserver(sync).observe(round,{childList:true,characterData:true,subtree:true});new MutationObserver(sync).observe(timer,{childList:true,characterData:true,subtree:true});sync();}
+ const sync=()=>{if(roundOut)roundOut.textContent=BOT_SYSTEM_ENABLED?(round?.textContent||'РАУНД'):'СВОБОДНЫЙ ОСМОТР';if(timerOut)timerOut.textContent=BOT_SYSTEM_ENABLED?(timer?.textContent||'00:00'):'БОТЫ ОТКЛЮЧЕНЫ';};
+ if(BOT_SYSTEM_ENABLED&&round&&timer){new MutationObserver(sync).observe(round,{childList:true,characterData:true,subtree:true});new MutationObserver(sync).observe(timer,{childList:true,characterData:true,subtree:true});}sync();
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
@@ -1244,13 +1247,13 @@ function start() {
   const resuming=state.paused&&!state.playerDead;
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
-    state.hp=100;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').style.display='';for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
+    state.hp=100;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
     for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,bot.floorOffset,bot.spawn.z);bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
-  state.paused=false;state.started=true;$('weaponBar').hidden=false;$('weaponBar').setAttribute('aria-hidden','false');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
+  state.paused=false;state.started=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,(playerSpawn.y||0)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;state.jumpVelocity=0;camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
@@ -1342,7 +1345,7 @@ function gameLogEvent(type,detail={}){
 }
 function captureGameplayLog(dt,now){
  const ms=Math.max(0,dt*1000),renderMs=Math.max(0,state.lastRenderMs||0);
- if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,scale:state.scale,playing:state.started,canvas:{width:canvas.width,height:canvas.height}},90);}
+ if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,p95:Number.isFinite(state.lastP95)?+state.lastP95.toFixed(2):null,scale:state.scale,playing:state.started,activeMeshes:scene?.getActiveMeshes?.().length??null,totalMeshes:scene?.meshes?.length??null,materials:scene?.materials?.length??null,textures:scene?.textures?.length??null,canvas:{width:canvas.width,height:canvas.height}},90);}
  if(!gameLogRecording)return;
  gameLogPerf.frames++;
  if(ms>50)gameLogPerf.hitches50++;if(ms>100)gameLogPerf.hitches100++;if(ms>250)gameLogPerf.hitches250++;
@@ -1616,12 +1619,16 @@ async function submitMapOverviewReport(){
   const slots=readManualCameraLayoutForCapture();if(!slots)throw new Error('Пока нет сохранённых камер. Открой панель «КАМЕРЫ» и расставь все 30 точек.');
   validateManualCameraLayout(slots);
   const points=chooseMapSnapshotPoints();
+  const baselinePerformanceSamples=issuePerformanceRing.slice(-15),captureStartedAt=performance.now();
   await paintMapOverviewStatus(btn,'СЪЁМКА 0/30…','Снимаю 30 отдельных ракурсов 960×540 с точных сохранённых позиций. Общий вид сверху не используется.');
   const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{
    if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';
    setMapOverviewStatus('Индивидуальные кадры с уровня глаз: '+done+'/'+total+'.','working');
   });
+  const captureDurationMs=performance.now()-captureStartedAt,capturePerformanceSamples=issuePerformanceRing.slice(-240);
   if(contactSheet.images.length!==30||contactSheet.tiles.length!==30)throw new Error('Съёмка неполная: '+contactSheet.images.length+'/30.');
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  const postCapturePerformanceSamples=issuePerformanceRing.slice(-4);
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Проверяю геометрию, материалы, текстуры, количество объектов и производительность…');
   const viewmodelUrl=await BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,{width:960,height:540},'image/jpeg');
   if(!viewmodelUrl?.startsWith('data:image/jpeg;base64,'))throw new Error('Не удалось снять отдельный кадр активной вьюмодели.');
@@ -1638,7 +1645,7 @@ async function submitMapOverviewReport(){
    runtimeAudit,
    mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
-   visualAudit,performance:{fps:state.fps,frameSamples:state.frameSamples.slice(-240),renderSamples:state.performanceSamples.slice(-240),lastP95:state.lastP95,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
+   visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
   const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:viewmodelPath,base64:viewmodelUrl.split(',')[1]},{path:jsonPath,base64:encodeGameplayLog(JSON.stringify(report))}];
@@ -2063,7 +2070,7 @@ async function boot() {
       if(now-state.sampleAt>=2000){
         if(state.frameSamples.length){
           state.frameSamples.sort((a,b)=>a-b);
-          const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;
+          const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
           if(!mobile){const next=adaptiveScale(p95,state.scale,false);if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();}}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);

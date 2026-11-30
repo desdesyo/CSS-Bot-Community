@@ -824,6 +824,227 @@
       ],
       "successfulResolutions": 0,
       "updatedAt": "2026-12-01T01:05:00+07:00"
+    },
+    {
+      "id": "WEB-REPORT-PERFORMANCE-SAMPLES-001",
+      "category": "web/reporting",
+      "title": "Manual 30-camera report crashes while building performance payload",
+      "signature": [
+        "Cannot read properties of undefined (reading 'slice')",
+        "state.performanceSamples.slice(-240)"
+      ],
+      "severity": "high",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The report builder referenced state.performanceSamples, which is not defined on the runtime state object. The existing bounded performance source is issuePerformanceRing.",
+      "diagnosis": "If the failure occurs after all 30 camera captures but before GitHub upload, inspect report object construction. Verify every telemetry property exists before calling array methods.",
+      "safeNextSteps": [
+        "Use issuePerformanceRing.slice(-240) as the render/performance sample source",
+        "Keep P95 and render/update metrics bounded and JSON-safe",
+        "Add a regression test that rejects state.performanceSamples access",
+        "Run the 30-camera report UI flow and verify a report JSON commit is created"
+      ],
+      "doNotDo": [
+        "Do not suppress the exception or silently omit the entire performance block",
+        "Do not retry the same broken report code without a source change",
+        "Do not mark fixed based on a source assertion alone"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Not_a_function"
+      ],
+      "observedCases": [
+        {
+          "commit": "36593da8cebf362ea0c915704c6e130b5446d6af",
+          "screenshot": "logs/Screenshot_2026-12-01-01-44-25-249_com.yandex.browser.jpg",
+          "error": "Cannot read properties of undefined (reading 'slice')"
+        }
+      ],
+      "verification": "Pending CI and a successful on-device 30-camera report upload.",
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T01:44:25+07:00"
+    },
+    {
+      "id": "WEB-CAMERA-GOTO-PANEL-001",
+      "category": "web/ui",
+      "title": "Manual camera navigation leaves its modal over the viewport",
+      "signature": [
+        "Camera placement panel remains open after Go To action"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "goToManualCamera changed camera position and rotation but did not close cameraPlacementPanel or reset its open-state/ARIA values.",
+      "diagnosis": "Check the end state of cameraPlacementPanel.hidden, cameraToolbarToggle aria-expanded and __SOLO_CAMERA_PANEL_OPEN__ after activating the saved-camera navigation action.",
+      "safeNextSteps": [
+        "Close cameraPlacementPanel after a successful camera move",
+        "Reset aria-expanded to false and __SOLO_CAMERA_PANEL_OPEN__ to false",
+        "Redraw minimap and verify camera view is unobstructed",
+        "Test the action on mobile landscape and desktop"
+      ],
+      "doNotDo": [
+        "Do not move the panel off-screen as a substitute for closing it",
+        "Do not leave stale open-state flags"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/hidden"
+      ],
+      "observedCases": [
+        {
+          "commit": "36593da8cebf362ea0c915704c6e130b5446d6af",
+          "screenshot": "logs/Screenshot_2026-12-01-01-45-08-515_com.yandex.browser.jpg"
+        }
+      ],
+      "verification": "Verified by SOLO UI Acceptance run 46493398273 on desktop and mobile-landscape: camera moved to (0,1.72,0), panel hidden, aria-expanded=false and open flag false.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00"
+    },
+    {
+      "id": "WEB-MOBILE-WEAPON-STRIP-001",
+      "category": "web/ui",
+      "title": "Retired three-button weapon strip becomes visible on mobile start",
+      "signature": [
+        "Three-button M4 / 9MM / KNIFE strip appears over center viewport"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The runtime removed hidden from weaponBar during initInput/start while the mobile CSS forced display:flex!important.",
+      "diagnosis": "Inspect hidden, aria-hidden, computed display and inline !important style after start and after round reset.",
+      "safeNextSteps": [
+        "Keep weaponBar hidden and pointer-inert in initInput and start",
+        "Retain previous/next controls as the mobile switching surface",
+        "Keep loadout selection in the start menu"
+      ],
+      "doNotDo": [
+        "Do not reintroduce the three-button strip as a quick workaround",
+        "Do not remove weapon selection from the start menu"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/hidden"
+      ],
+      "observedCases": [
+        {
+          "commit": "36593da8cebf362ea0c915704c6e130b5446d6af",
+          "screenshot": "logs/Screenshot_2026-12-01-01-44-52-323_com.yandex.browser.jpg"
+        }
+      ],
+      "verification": "Verified by SOLO UI Acceptance run 46493398273: weaponBar display none, hidden=true, aria-hidden=true; previous/next controls switched rifle→pistol→rifle while movement stick was held.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00"
+    },
+    {
+      "id": "PERF-MOBILE-RENDER-001",
+      "category": "performance/webgl",
+      "title": "Redmi 12 frame time spikes to 174 ms in the city scene",
+      "signature": [
+        "8 FPS",
+        "P95 174 ms",
+        "CPU 127.6 ms"
+      ],
+      "severity": "critical",
+      "status": "insufficient-data",
+      "rootCause": null,
+      "diagnosis": "The screenshot proves severe frame-time degradation, but the 8 FPS sample coincides with a 30-view screenshot capture progress screen (10/30). It may reflect render-target capture overhead rather than steady-state gameplay. The cause remains unproven.",
+      "safeNextSteps": [
+        "Compare baselineBeforeCapture, captureSamples and postCaptureSamples from the next 30-view report",
+        "Collect active and total mesh counts, materials, textures, render/update samples and P95 at one-second intervals",
+        "Compare fixed camera directions and yaw sweeps on the same Redmi 12/browser build",
+        "Profile one dense view and one low-load view before changing geometry",
+        "Preserve native render scale and visual quality during diagnosis"
+      ],
+      "doNotDo": [
+        "Do not interpret FPS recorded during 30 sequential render-target captures as steady-state game FPS",
+        "Do not lower render resolution or scale as an unmeasured workaround",
+        "Do not claim a performance fix from source-level tests or CI SwiftShader FPS",
+        "Do not infer the cause from a single screenshot"
+      ],
+      "sources": [
+        "https://doc.babylonjs.com/features/featuresDeepDive/scene/optimize_your_scene/"
+      ],
+      "observedCases": [
+        {
+          "commit": "36593da8cebf362ea0c915704c6e130b5446d6af",
+          "screenshot": "logs/Screenshot_2026-12-01-01-44-52-323_com.yandex.browser.jpg",
+          "device": "Redmi 12",
+          "captureProgress": "10/30"
+        }
+      ],
+      "verification": "Awaiting instrumented report and device comparison.",
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T02:10:00+07:00"
+    },
+    {
+      "id": "CI-ENGINE-MOBILE-WEAPON-STRIP-001",
+      "category": "ci/test-contract",
+      "title": "Engine unit test expects the retired three-button mobile weapon strip",
+      "signature": [
+        "mobile weapon selector is available during movement",
+        "$('weaponBar').hidden=false"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The test still required the old in-round weaponBar to be unhidden after the new UI requirement retired that three-button strip.",
+      "diagnosis": "Inspect the failing subtest's exact assertion. Preserve ammo and weapon switching coverage, but update the UI contract to previous/next controls and a hidden weaponBar.",
+      "safeNextSteps": [
+        "Assert weaponPrev and weaponNext remain wired to selectWeapon",
+        "Assert weaponBar stays hidden and pointer-inert after init/start/reset",
+        "Retain rifle/pistol/knife loadout and ammo assertions",
+        "Run the complete engine suite and UI Acceptance"
+      ],
+      "doNotDo": [
+        "Do not restore weaponBar just to satisfy the stale test",
+        "Do not delete the weapon-switching tests or ammo assertions"
+      ],
+      "sources": [
+        "https://nodejs.org/api/test.html"
+      ],
+      "observedCases": [
+        {
+          "runId": 46490546194,
+          "jobId": 142101640876,
+          "commit": "ed45dab84473adb01738224fd55defe3381becc2",
+          "error": "Subtest 92 failed on obsolete weaponBar hidden=false assertion."
+        }
+      ],
+      "verification": "Verified by SOLO Engine V2 source checks run 46493398225 and UI Acceptance run 46493398273.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00"
+    },
+    {
+      "id": "WEB-UI-CAMERA-SELECT-HIDDEN-001",
+      "category": "ci/ui-acceptance",
+      "title": "Playwright cannot select a camera through a CSS-hidden native select",
+      "signature": [
+        "locator.selectOption: Timeout 30000ms exceeded",
+        "element is not visible",
+        "cameraPlacementSelect"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The native camera placement select is hidden by the panel's CSS while its value/change event still drives camera selection. Playwright selectOption requires the control to be visible.",
+      "diagnosis": "Check the select's computed visibility and surrounding custom camera controls. The element may intentionally be visually hidden while remaining wired.",
+      "safeNextSteps": [
+        "Use the visible camera step controls to select a saved slot",
+        "Verify the hidden native select value changes after the visible control is used",
+        "Click Go To and verify camera position, panel hidden state, aria-expanded and panel-open flag"
+      ],
+      "doNotDo": [
+        "Do not unhide the native select only to satisfy Playwright",
+        "Do not skip the camera navigation acceptance assertion",
+        "Do not infer a product failure from the selectOption timeout alone"
+      ],
+      "sources": [
+        "https://playwright.dev/docs/input#select-options"
+      ],
+      "observedCases": [
+        {
+          "runId": 46492657364,
+          "jobId": 142109150452,
+          "commit": "17f2f195ea01b572c93ca326e6c9f44eae2dcf74",
+          "error": "selectOption timed out because the native select was not visible"
+        }
+      ],
+      "verification": "Verified by SOLO UI Acceptance run 46493398273: visible cameraStepLeft selected saved slot 1 and Go To completed with panel closed on desktop and mobile-landscape.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00",
+      "resolution": "The UI acceptance flow now uses the visible #cameraStepLeft control to select the saved slot, verifies the hidden select's value changed to 1, then clicks Go To and checks the resulting camera position and panel state. This exercises the actual visible interface instead of trying to interact with the hidden native select."
     }
   ]
 }
