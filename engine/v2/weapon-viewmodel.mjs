@@ -156,8 +156,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const armPart=(name,parent,a,b,r,mat)=>capsule(name,parent,a,b,r,mat);
   const leftArm = node('left-arm-pivot', arms);
   const rightArm = node('right-arm-pivot', arms);
-  leftArm.position.set(-.24,-.20,-.02);
-  rightArm.position.set(.26,-.28,.35);
+  leftArm.position.set(-.20,-.18,-.015);
+  rightArm.position.set(.18,-.24,.25);
   const leftElbow=node('left-elbow-joint',leftArm);
   leftElbow.position.set(.08,.015,-.035);
   const rightElbow=node('right-elbow-joint',rightArm);
@@ -192,60 +192,17 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     rightFingers.push(capsule('right glove finger '+i,rightWrist,[x,.004,-.04],[x-.006,-.018,-.095],.012,m.glove));
   }
   const rightThumb=capsule('right thumb',rightWrist,[.055,.018,-.005],[.085,-.005,-.06],.017,m.glove);
-  // Production rigged FPS arms asset. The procedural hands remain as a guaranteed
-  // offline fallback until the local CC0 GLB and its skeleton finish loading.
-  const riggedArmsRoot=node('CC0 rigged FPS arms');
+  // Keep the calibrated procedural arms visible and animated in the live build.
+  // The imported GLB is intentionally not allowed to replace them until its
+  // coordinate system, grip alignment and animation clips pass an in-game check.
+  // Previously the loader hid these working arms as soon as the GLB parsed, even
+  // when the imported model was offset/out of the camera view: rifle remained, hands vanished.
+  const riggedArmsRoot=node('CC0 rigged FPS arms (calibration pending)');
   riggedArmsRoot.setEnabled(false);
-  let riggedArmsLoaded=false;
-  let riggedArmAnimationGroups=[];
-  const riggedArmsReady=(async()=>{
-    try{
-      if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader unavailable');
-      const asset=await B.SceneLoader.ImportMeshAsync(null,'./assets/','fps-arms-rigged.glb',scene);
-      const imported=[...new Set([...(asset.transformNodes||[]),...(asset.meshes||[])])];
-      for(const item of imported.filter(object=>!object.parent))item.parent=riggedArmsRoot;
-      const parts=(asset.meshes||[]).filter(mesh=>mesh.getTotalVertices?.()>0);
-      const skeletons=asset.skeletons||[];
-      if(!parts.length||!skeletons.length)throw new Error('Rigged arms GLB must contain skinned meshes and a skeleton');
-      for(const mesh of parts){
-        mesh.isPickable=false;
-        mesh.alwaysSelectAsActiveMesh=true;
-        mesh.renderingGroupId=1;
-        mesh.receiveShadows=false;
-      }
-      let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
-      for(const mesh of parts){
-        mesh.computeWorldMatrix(true);
-        const bounds=mesh.getBoundingInfo().boundingBox;
-        minX=Math.min(minX,bounds.minimumWorld.x);minY=Math.min(minY,bounds.minimumWorld.y);minZ=Math.min(minZ,bounds.minimumWorld.z);
-        maxX=Math.max(maxX,bounds.maximumWorld.x);maxY=Math.max(maxY,bounds.maximumWorld.y);maxZ=Math.max(maxZ,bounds.maximumWorld.z);
-      }
-      const sizeX=maxX-minX,sizeY=maxY-minY,sizeZ=maxZ-minZ;
-      const longest=Math.max(sizeX,sizeY,sizeZ);
-      if(!Number.isFinite(longest)||longest<.1)throw new Error('Rigged arms GLB has invalid dimensions');
-      const cx=(minX+maxX)/2,cy=(minY+maxY)/2,cz=(minZ+maxZ)/2;
-      const modelScale=.72/Math.max(sizeX,.001);
-      riggedArmsRoot.scaling.setAll(modelScale);
-      riggedArmsRoot.position.set(-cx*modelScale,-cy*modelScale-.205,-cz*modelScale+.12);
-      riggedArmAnimationGroups=asset.animationGroups||[];
-      for(const group of riggedArmAnimationGroups)group.stop();
-      // The source archive contains a 55-frame rig test action plus a static T-pose.
-      // Prefer the animated action as the base pose; firearm recoil/bob remain layered
-      // on the common camera parent so they stay synchronized with the weapon.
-      const basePose=riggedArmAnimationGroups.find(group=>!/t.?pose/i.test(group.name)&&group.to>group.from);
-      if(basePose)basePose.start(true,1,basePose.from,basePose.to);
-      riggedArmsLoaded=true;
-      arms.setEnabled(false);
-      riggedArmsRoot.setEnabled(true);
-      console.info('Loaded CC0 rigged FPS arms:',{meshes:parts.length,skeletons:skeletons.length,animations:riggedArmAnimationGroups.map(group=>group.name),size:[sizeX,sizeY,sizeZ]});
-      return 'loaded';
-    }catch(error){
-      riggedArmsRoot.setEnabled(false);
-      arms.setEnabled(true);
-      console.warn('Rigged FPS arms unavailable; procedural fallback remains active.',error);
-      return 'fallback';
-    }
-  })();
+  const riggedArmsLoaded=false;
+  const riggedArmAnimationGroups=[];
+  arms.setEnabled(true);
+  const riggedArmsReady=Promise.resolve('procedural-arms-active');
 
   // Carbine assembly. The weapon is split into receiver, bolt, magazine and handguard
   // so its moving parts can be animated independently during reload and firing.
@@ -531,7 +488,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const reloadDip=Math.sin(r*Math.PI);
     const lift=Math.sin(switchT*Math.PI);
     const gait=Math.sin(walking),crossGait=Math.cos(walking*.5);
-    const breathing=Math.sin(time*1.35);
+    const breathing=Math.sin(time*1.35);\n    const idlePulse=Math.sin(time*1.8);
     const weaponBob=(.004+moving*.012+sprintT*.009)*gait;
     const sideSway=(.002+moving*.009+sprintT*.012)*crossGait;
 
@@ -570,17 +527,17 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const reloadWave=reloadActive?Math.sin(r*Math.PI):0;
     const slash=Math.sin((1-meleeT)*Math.PI);
     const knifeActive=selected==='knife';
-    leftArm.rotation.x=-.025+gait*.018*moving-sprintT*.11+reloadWave*.22+(knifeActive?-.12:0);
+    leftArm.rotation.x=-.035+idlePulse*.012+gait*.035*moving-sprintT*.11+reloadWave*.42+(knifeActive?-.12:0);
     leftArm.rotation.y=-.025+crossGait*.018*moving;
     leftArm.rotation.z=-.035+sideSway*.8;
-    rightArm.rotation.x=-.018-gait*.015*moving-sprintT*.09+reloadWave*.12+(knifeActive?-.18*slash:0);
+    rightArm.rotation.x=-.025-idlePulse*.01-gait*.03*moving-sprintT*.09+reloadWave*.24+(knifeActive?-.18*slash:0);
     rightArm.rotation.y=.015-sideSway*.6+(knifeActive?.12*slash:0);
     rightArm.rotation.z=-.025-sprintT*.035+(knifeActive?-.24*slash:0);
-    leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48: -.08+moving*.08);
+    leftElbow.rotation.x=reloadActive?-1.05*reloadWave:(knifeActive?.48: -.10+moving*.12);
     leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30: .04);
     leftWrist.rotation.x=reloadActive?-.45*reloadWave:(knifeActive?-.55*slash: .025+gait*.025*moving);
     leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:sideSway);
-    rightElbow.rotation.x=reloadActive?-.42*reloadWave:(knifeActive?-.8*slash:-.06+moving*.04);
+    rightElbow.rotation.x=reloadActive?-.62*reloadWave:(knifeActive?-.8*slash:-.08+moving*.08);
     rightElbow.rotation.y=knifeActive?.18*slash:0;
     rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.3*reloadWave:gait*.018*moving;
     rightWrist.rotation.z=knifeActive?-.32*slash:0;
