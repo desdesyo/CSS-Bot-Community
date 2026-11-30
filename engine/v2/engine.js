@@ -706,6 +706,25 @@ function reload(){
   },1250);
 }
 function initInput() {
+  // A held movement touch must not prevent a second finger from activating HUD buttons.
+  // Fire and weapon selection already own dedicated pointer handlers.
+  const touchActionTimes=new WeakMap();
+  document.addEventListener('pointerdown',e=>{
+    if(!mobile||e.pointerType!=='touch')return;
+    const button=e.target.closest?.('button');
+    if(!button||button.disabled||button.id==='fire'||button.matches('[data-weapon]')||button.closest('#touch'))return;
+    touchActionTimes.set(button,performance.now());
+    button.click();
+  },{capture:true,passive:true});
+  document.addEventListener('click',e=>{
+    if(!mobile||e.detail===0)return;
+    const button=e.target.closest?.('button');
+    const activatedAt=button&&touchActionTimes.get(button);
+    if(activatedAt!==undefined&&performance.now()-activatedAt<900){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  },true);
   window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();});
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   canvas.addEventListener('click',()=>{if(!MAP_EDIT_MODE&&!mobile&&state.started)canvas.requestPointerLock?.()});
