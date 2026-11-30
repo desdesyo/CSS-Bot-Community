@@ -24,7 +24,7 @@ test('layout validator reports missing required geometry instead of passing sile
 
 test('prototype contains forests, intact and ruined structures, lab props and server support van',async()=>{
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- for(const feature of ['PR forest ' + label + ' trunk','PR forest ' + label + ' canopy','PR ruined building west','PR intact building east','PR laboratory chemical tank','PR laboratory chemical barrel','PR server rack','PR Gazelle service truck cargo body'])assert.ok(source.includes(feature),feature);
+ for(const feature of ["trees('west'", "trees('east'", "' trunk'", "' canopy'",'PR ruined building west','PR intact building east','PR laboratory chemical tank','PR laboratory chemical barrel','PR server rack','PR Gazelle service truck cargo body'])assert.ok(source.includes(feature),feature);
 });
 
 test('all three river crossing geometries are represented and oriented across the channel',async()=>{
