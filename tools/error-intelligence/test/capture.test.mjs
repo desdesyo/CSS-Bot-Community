@@ -8,3 +8,5 @@ test("generic exit summary is not a diagnosis",()=>{assert.equal(extractErrorLin
 test("deprecation warnings are not errors",()=>{assert.equal(extractErrorLines("Warning: deprecated API\nDeprecationWarning: use another method").length,0);});
 
 test("distinct actionable errors in one log are retained without duplicates",()=>{const lines=extractErrorLines("Error: missing module A\nError: missing module A\nError: missing config B");assert.equal(uniqueErrorLines(lines).length,2);});
+
+test("URL query parameters are redacted before storing or searching logs",()=>{const x=redact("failed https://example.test/callback?token=secret123&state=private");assert.doesNotMatch(x,/secret123|private/);assert.match(x,/REDACTED_QUERY/);});
