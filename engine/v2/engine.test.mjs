@@ -809,19 +809,18 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-user-camera-audit1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
 
 
-test('30-camera report keeps the original approved 30 views as defaults and lets manual slots override them', async () => {
+test('30-camera audit uses only user-placed points on the new map; no legacy camera coordinates are prefilled', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
- const cameras = await readFile(new URL('./wg2-photo-cameras.mjs', import.meta.url), 'utf8');
- assert.match(engine, /for\(const view of WG2_APPROVED_VIEWS\)[\s\S]*source:'approved'/);
- assert.match(engine, /if\(slot\.source==='approved'\)continue/);
- assert.match(engine, /source:item\.source\|\|'manual'/);
- assert.match(cameras, /export const WG2_APPROVED_VIEWS = Object\.freeze\(\[/);
+ assert.doesNotMatch(engine, /WG2_APPROVED_VIEWS|applyWG2ApprovedView|source:'approved'/);
+ assert.match(engine, /const next=manualCameraSlots\.findIndex\(slot=>slot===null\)/);
+ assert.match(engine, /layout:'user-audited-30-camera-points'/);
+ assert.match(engine, /function validateManualCameraLayout\(slots\)/);
 });
 test('projectiles use correctly proportioned silver metal rounds and metal impacts emit short-lived sparks', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -846,7 +845,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(html, /id="cameraReport"/);
   assert.match(html, /id="mapOverviewQuick"/);
   assert.match(engine, /MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1'/);
-  assert.match(engine, /MANUAL_CAMERA_ZONE_RADIUS=6/);
+  assert.match(engine, /layout:'user-audited-30-camera-points'/);
   assert.match(engine, /function initManualCameraTools\(\)/);
   assert.match(engine, /function saveCurrentManualCamera\(\)/);
   assert.ok(engine.includes('setTimeout(()=>URL.revokeObjectURL(url),1500)'));
@@ -885,7 +884,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-user-camera-audit1'));
 });
 
 
@@ -908,7 +907,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-user-camera-audit1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -938,7 +937,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-user-camera-audit1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -946,7 +945,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras2/);
+  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-user-camera-audit1/);
 });
 
 test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
@@ -955,11 +954,11 @@ test('manual camera save keeps the success confirmation after advancing to the n
  assert.ok(save.indexOf('updateManualCameraSelection();') < save.indexOf("setManualCameraStatus('✓ Камера №"));
  assert.doesNotMatch(save, /button\.dataset\.saved/);
 });
-test('manual camera placement accepts any valid point inside its assigned grid cell', async () => {
+test('manual camera placement accepts any valid user-selected point on the playable map without grid ownership', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const validation = engine.slice(engine.indexOf('function getManualCameraZoneError'), engine.indexOf('function setManualCameraStatus'));
- assert.match(validation, /inside its 5×6 grid cell|slot owns its complete 5×6 grid cell/);
- assert.doesNotMatch(validation, /MANUAL_CAMERA_ZONE_RADIUS|too far from the zone centre|слишком далеко от центра/);
+ assert.match(validation, /inside the playable map bounds/);
+ assert.doesNotMatch(validation, /getManualCameraZone\(|5×6 grid cell|MANUAL_CAMERA_ZONE_RADIUS/);
  const save = engine.slice(engine.indexOf('function saveCurrentManualCamera'), engine.indexOf('function skipManualCamera'));
  assert.match(save, /manualCameraSlots\[id-1\]=slot/);
  assert.match(save, /manual-camera-saved/);
@@ -967,10 +966,11 @@ test('manual camera placement accepts any valid point inside its assigned grid c
  assert.match(save, /return true/);
  assert.match(engine, /save\.dataset\.saved=slot&&!slot\.skipped\?'true':'false'/);
 });
-test('manual camera placement button is explicitly labelled and explains zone-based placement', async () => {
+test('manual camera placement button is explicitly labelled and describes user-selected audit points', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>● 01<\/button>/);
- assert.match(html, /в любом месте внутри своей ячейки/);
+ assert.match(html, /сам выбери проблемное место и направление камеры/);
+ assert.match(html, /ПОЛНЫЙ АУДИТ · 30 КАМЕР/);
 });
 test('minimap projection uses the active playable-world bounds with uniform world X/Z scale', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1241,7 +1241,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-cameras2/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-user-camera-audit1/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1251,7 +1251,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-cameras2/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-user-camera-audit1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1262,7 +1262,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-cameras2/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-user-camera-audit1/);
 });
 
 
@@ -1270,7 +1270,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=city-rebuild-v3-20261130-cameras2')"));
+ assert.ok(html.includes("await import('./engine.js?v=city-rebuild-v3-20261130-user-camera-audit1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
@@ -1367,7 +1367,7 @@ test('WG2 game excludes geometry editing but exposes the independent 30-camera Q
    assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(html, /id="cameraToolbarToggle"/);
    assert.match(engine, /function initManualCameraTools\(\)/);
-   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras2/);
+   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-user-camera-audit1/);
    assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
  });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
