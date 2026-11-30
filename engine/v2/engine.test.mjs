@@ -1582,3 +1582,11 @@ test('standalone map workbench loads Babylon UMD as a global and exposes the UV 
  assert.doesNotMatch(workbench,/import \* as BABYLON from 'https:\/\/cdn\.babylonjs\.com\/babylon\.js'/);
  assert.match(workbench,/analyzeTextureOverlaps/);
 });
+
+
+test('HUD diagnostics toggle has a single owner and does not hide report controls',async()=>{
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/eye\.addEventListener\(['\"]click['\"],[^)]*hud-clean/);
+ assert.match(engine,/actions\.classList\.toggle\('open',open\);eye\.setAttribute\('aria-pressed',String\(open\)\);eye\.setAttribute\('aria-label',open\?/);
+});
