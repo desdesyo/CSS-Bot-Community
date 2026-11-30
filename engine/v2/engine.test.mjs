@@ -946,17 +946,20 @@ test('weapon selector is outside the HUD stacking context so it can receive a se
  assert.ok(hudStart>=0&&hudEnd>hudStart&&bar>hudEnd);
  assert.match(html, /<span id="ammo">24 \/ 168<\/span>/);
 });
-test('mobile weapon selector is available during movement and rifle starts with 24 plus 168 reserve rounds', async () => {
+test('mobile weapon selection uses previous/next controls and keeps the three-button strip hidden', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+ const hud = await readFile(new URL('./hud-v3.css', import.meta.url), 'utf8');
  assert.match(engine, /const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168/);
  assert.match(engine, /weaponAmmo:\{rifle:RIFLE_MAG_SIZE,pistol:12\}, weaponReserve:\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
  assert.match(engine, /const slot=state\.weaponSlot,max=slot==='rifle'\?RIFLE_MAG_SIZE:12/);
  assert.match(engine, /state\.weaponAmmo=\{rifle:RIFLE_MAG_SIZE,pistol:12\};state\.weaponReserve=\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
- assert.match(html, /id="weaponBar" hidden aria-hidden="true" role="group" aria-label="Выбор оружия"/);
- for (const slot of ['rifle','pistol','knife']) assert.match(html,new RegExp('data-weapon="'+slot+'"'));
- assert.match(engine, /\$\('weaponBar'\)\.hidden=false/);
- assert.match(engine, /document\.querySelectorAll\('#weaponBar \[data-weapon\]'\)/);
+ assert.match(html, /id="weaponPrev"/);
+ assert.match(html, /id="weaponNext"/);
+ assert.match(engine, /selectWeapon\(slots\[\(index\+direction\+slots\.length\)%slots\.length\],'touch-arrow'\)/);
+ assert.match(engine, /weaponBar\.hidden=true/);
+ assert.doesNotMatch(engine, /\$\('weaponBar'\)\.hidden=false/);
+ assert.match(hud, /#weaponBar\{display:none!important;visibility:hidden!important/);
 });
 test('mobile HUD buttons activate on a second touch while the movement stick is held', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
