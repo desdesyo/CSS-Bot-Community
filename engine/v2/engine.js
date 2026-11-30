@@ -19,24 +19,26 @@ audioEngine.registerMany([
   {id:'ak-shot',url:'./audio/assets/weapons/rifle_762.mp3',category:'weapon',volume:.84,priority:100,maxDistance:48,dedupeMs:55},
   {id:'smg-shot',url:'./audio/assets/weapons/smg_9mm.mp3',category:'weapon',volume:.80,priority:100,maxDistance:44,dedupeMs:55}
 ]);
-let gameAudioReady=false,gameAudioLoading=false;
+const GAME_AUDIO_ASSETS=['rifle-shot','pistol-shot','ak-shot','smg-shot'];
+const loadedGameAudio=new Set();
+let gameAudioLoading=false;
 async function initializeGameAudio(){
-  if(gameAudioReady||gameAudioLoading||MAP_EDIT_MODE)return;
+  if(gameAudioLoading||MAP_EDIT_MODE||GAME_AUDIO_ASSETS.every(id=>loadedGameAudio.has(id)))return;
   gameAudioLoading=true;
   try{
     const unlocked=await audioEngine.unlock();
     if(!unlocked)return;
-    const loaded=await audioEngine.preloadMany(['rifle-shot','pistol-shot']);
-    gameAudioReady=loaded.some(item=>item.ok);
-    window.__SOLO_AUDIO_DIAGNOSTICS__=audioEngine.getDiagnostics();
-    gameLogEvent('audio-initialized',{ready:gameAudioReady,assets:loaded.map(item=>({id:item.id,ok:item.ok,error:item.error}))});
+    const loaded=await audioEngine.preloadMany(GAME_AUDIO_ASSETS);
+    for(const item of loaded)if(item.ok)loadedGameAudio.add(item.id);
+    window.__SOLO_AUDIO_DIAGNOSTICS__={...audioEngine.getDiagnostics(),assets:loaded};
+    gameLogEvent('audio-initialized',{ready:loadedGameAudio.size,expected:GAME_AUDIO_ASSETS.length,assets:loaded});
   }catch(error){
     gameLogEvent('audio-initialize-error',{message:String(error?.message||error).slice(0,180)});
   }finally{gameAudioLoading=false;}
 }
 const MAP_EDIT_MODE=new URLSearchParams(location.search).get('mode')==='edit'; // Explicit ?mode=edit: no bot assets, entities, movement or AI.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], performanceSamples:[], performanceTrimAt:0, lastP95:0, sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], performanceSamples:[], performanceTrimAt:0, lastP95:0, sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12,ak:30,smg:32}, weaponReserve:{rifle:90,pistol:48,ak:90,smg:128}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 const loadMonitor=$('loadMonitor'),loadFill=$('loadFill'),loadDetail=$('loadDetail');
 let loadStartedAt=performance.now(),loadLastProgressAt=loadStartedAt,loadProgressValue=2,loadHeartbeat=null;
@@ -536,6 +538,27 @@ function buildBots() {
   // All allied bots remain ordinary combatants; no developer/observer bot role exists.
 }
 let weaponRoot, muzzleFlash, weaponViewmodel;
+function installWeaponButtons(){
+  const bar=$('weaponBar');
+  if(!bar||bar.dataset.extended==='true')return;
+  const template=bar.querySelector('[data-weapon]');
+  if(!template)return;
+  const extras=[
+    ['ak','AK-47'],['smg','SMG'],['knife-karambit','KARAMBIT'],['knife-bayonet','BAYONET']
+  ];
+  for(const [slot,label] of extras){
+    const button=template.cloneNode(true);
+    button.dataset.weapon=slot;button.textContent=label;button.setAttribute('aria-label',label);
+    button.classList.remove('selected');button.setAttribute('aria-pressed','false');
+    button.addEventListener('click',()=>selectWeapon(slot,'weapon-bar'));
+    bar.append(button);
+  }
+  for(const button of bar.querySelectorAll('[data-weapon]')){
+    if(button.dataset.weapon==='ak'||button.dataset.weapon==='smg'||button.dataset.weapon.startsWith('knife-'))continue;
+    button.addEventListener('click',()=>selectWeapon(button.dataset.weapon,'weapon-bar'));
+  }
+  bar.dataset.extended='true';
+}
 function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
   weaponRoot=weaponViewmodel.root;
@@ -543,30 +566,24 @@ function buildPlayerWeapon(){
   rifleRoot=weaponViewmodel.rifle;
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
+  installWeaponButtons();
   selectWeapon('rifle');
 }
 function selectWeapon(slot,source='unknown'){
   const previous=state.weaponSlot;
-  if(!['rifle','pistol','knife'].includes(slot)){gameLogEvent('weapon-select-rejected',{requested:slot,source,hasWeaponRoot:!!weaponRoot});return false;}
-  // Weapon selection is gameplay/HUD state, not dependent on successful viewmodel creation.
-  // This keeps the touch selector functional even if a 3D weapon asset fails to initialize.
+  const allowed=['rifle','pistol','ak','smg','knife','knife-karambit','knife-bayonet'];
+  if(!allowed.includes(slot)){gameLogEvent('weapon-select-rejected',{requested:slot,source,hasWeaponRoot:!!weaponRoot});return false;}
   state.weaponSlot=slot;
   for(const button of document.querySelectorAll('#weaponBar [data-weapon]')){
     const active=button.dataset.weapon===slot;
-    button.classList.toggle('selected',active);
-    button.setAttribute('aria-pressed',String(active));
+    button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));
   }
-  $('ammo').textContent=slot==='knife'?'MELEE':state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
-  $('weaponName').textContent=slot==='rifle'?'M4 CARBINE':slot==='pistol'?'9MM PISTOL':'COMBAT KNIFE';
-  try{
-    weaponViewmodel?.select(slot);
-    rifleRoot?.setEnabled(slot==='rifle');
-    pistolRoot?.setEnabled(slot==='pistol');
-    knifeRoot?.setEnabled(slot==='knife');
-  }catch(error){
-    gameLogEvent('weapon-viewmodel-error',{slot,message:String(error?.message||error)});
-    console.error('Weapon viewmodel switch failed',error);
-  }
+  const melee=slot.startsWith('knife-')||slot==='knife';
+  const names={rifle:'M4 CARBINE',pistol:'9MM PISTOL',ak:'AK-47',smg:'SMG',knife:'COMBAT KNIFE','knife-karambit':'KARAMBIT','knife-bayonet':'BAYONET'};
+  $('ammo').textContent=melee?'MELEE':state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
+  $('weaponName').textContent=names[slot];
+  try{weaponViewmodel?.select(slot);}
+  catch(error){gameLogEvent('weapon-viewmodel-error',{slot,message:String(error?.message||error)});console.error('Weapon viewmodel switch failed',error);}
   gameLogEvent('weapon-select',{from:previous,to:slot,source,changed:previous!==slot,confirmed:state.weaponSlot===slot});
   return true;
 }
@@ -940,24 +957,29 @@ function updateBulletPhysics(dt) {
 function fire() {
   if(MAP_EDIT_MODE)return;
   const now=performance.now();if(!state.started||state.playerDead||state.reloading){gameLogEvent('fire-blocked',{source:state.fireInputSource||'loop',started:state.started,playerDead:state.playerDead,reloading:state.reloading,slot:state.weaponSlot});return;}
-  const slot=state.weaponSlot,rate=slot==='rifle'?105:slot==='pistol'?240:520;
-  if(now-state.lastShot<rate)return;
-  if(slot==='knife'){
+  const slot=state.weaponSlot,melee=slot.startsWith('knife');
+  const profiles={
+    rifle:{rate:105,sound:'rifle-shot',speed:125},
+    ak:{rate:115,sound:'ak-shot',speed:128},
+    smg:{rate:72,sound:'smg-shot',speed:118},
+    pistol:{rate:240,sound:'pistol-shot',speed:105}
+  };
+  if(now-state.lastShot<(profiles[slot]?.rate||520))return;
+  if(melee){
     if(!weaponViewmodel?.fire())return;
-    state.lastShot=now;
-    gameLogEvent('melee-swing-start',{source:state.fireInputSource||'loop',slot,range:2.8});
-    return;
+    state.lastShot=now;gameLogEvent('melee-swing-start',{source:state.fireInputSource||'loop',slot,range:2.8});return;
   }
+  const profile=profiles[slot];
+  if(!profile)return;
   if(state.weaponAmmo[slot]<=0){if(state.weaponReserve[slot]>0)reload();return;}
   state.lastShot=now;state.weaponAmmo[slot]--;
-  if(gameAudioReady)audioEngine.play(slot==='rifle'?'rifle-shot':'pistol-shot');
+  if(loadedGameAudio.has(profile.sound))audioEngine.play(profile.sound);
   gameLogEvent('shot-fired',{source:state.fireInputSource||'loop',slot,ammo:state.weaponAmmo[slot],yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)});
   const ray=camera.getForwardRay(1);
-  const muzzleNode=slot==='rifle'?weaponViewmodel?.muzzleFlash:weaponViewmodel?.pistolFlash;
+  const muzzleNode=slot==='pistol'?weaponViewmodel?.pistolFlash:weaponViewmodel?.muzzleFlash;
   const origin=muzzleNode?.getAbsolutePosition().clone()||camera.position.add(ray.direction.scale(.7));
   resolvePlayerHitscan(slot);
-  // Tracer only: damage is applied once by the center-screen hitscan above.
-  spawnProjectile(origin,ray.direction,'ally',slot==='rifle'?125:105,'player',0);
+  spawnProjectile(origin,ray.direction,'ally',profile.speed,'player',0);
   weaponViewmodel?.fire();
   $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
 }
@@ -973,18 +995,19 @@ function resolvePlayerMeleeImpact(){
 }
 function reload(){
   if(MAP_EDIT_MODE)return;
-  const slot=state.weaponSlot,max=slot==='rifle'?30:12;
-  if(!state.started||state.reloading||slot==='knife'||state.weaponAmmo[slot]===max||state.weaponReserve[slot]===0||state.playerDead)return;
-  state.reloading=true;weaponViewmodel?.beginReload(1.25);$('reload').disabled=true;$('reload').textContent='RELOADING…';
+  const slot=state.weaponSlot,melee=slot.startsWith('knife');
+  const capacities={rifle:30,pistol:12,ak:30,smg:32},max=capacities[slot];
+  if(!state.started||state.reloading||melee||!max||state.weaponAmmo[slot]===max||state.weaponReserve[slot]===0||state.playerDead)return;
+  state.reloading=true;weaponViewmodel?.beginReload(slot==='pistol'?1.05:1.45);$('reload').disabled=true;$('reload').textContent='RELOADING…';
   window.setTimeout(()=>{
     if(!state.started){state.reloading=false;weaponViewmodel?.completeReload();$('reload').disabled=false;$('reload').textContent='RELOAD · R';return;}
-    const max=slot==='rifle'?30:12,n=Math.min(max-state.weaponAmmo[slot],state.weaponReserve[slot]);
+    const n=Math.min(max-state.weaponAmmo[slot],state.weaponReserve[slot]);
     state.weaponAmmo[slot]+=n;state.weaponReserve[slot]-=n;state.reloading=false;weaponViewmodel?.completeReload();
     $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];$('reload').disabled=false;$('reload').textContent='RELOAD · R';
-  },1250);
+  },slot==='pistol'?1050:1450);
 }
 function initInput() {
-  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(e.code==='Digit1')selectWeapon('rifle');if(e.code==='Digit2')selectWeapon('pistol');if(e.code==='Digit3')selectWeapon('knife');});
+  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(e.code==='Digit1')selectWeapon('rifle','keyboard');if(e.code==='Digit2')selectWeapon('pistol','keyboard');if(e.code==='Digit3')selectWeapon('ak','keyboard');if(e.code==='Digit4')selectWeapon('smg','keyboard');if(e.code==='Digit5')selectWeapon('knife','keyboard');if(e.code==='Digit6')selectWeapon('knife-karambit','keyboard');if(e.code==='Digit7')selectWeapon('knife-bayonet','keyboard');});
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   canvas.addEventListener('click',()=>{if(!mobile&&state.started)canvas.requestPointerLock?.()});
   window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
