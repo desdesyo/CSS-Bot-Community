@@ -832,6 +832,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(engine, /MANUAL_CAMERA_ZONE_RADIUS=6/);
   assert.match(engine, /function initManualCameraTools\(\)/);
   assert.match(engine, /function saveCurrentManualCamera\(\)/);
+  assert.ok(engine.includes('setTimeout(()=>URL.revokeObjectURL(url),1500)'));
   assert.match(engine, /function validateManualCameraLayout\(slots\)/);
   assert.match(engine, /function readManualCameraLayoutForCapture\(\)/);
   assert.match(engine, /function getManualCameraZoneError\(id,x,z,y=1\.72\)/);
