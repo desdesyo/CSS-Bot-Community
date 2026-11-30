@@ -1276,28 +1276,30 @@ test('compact HUD has a single-line stat row, minimap above health and armor bar
  assert.match(html,/id="hpFill"/);
  assert.match(html,/id="armorFill"/);
 });
-test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pause available', async () => {
+test('HUD v3 eye toggle opens the diagnostic tools panel without hiding its controls', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(html,/id="eyeToggle"/);
- assert.match(html,/body\.hud-clean #logsQuick/);
- assert.match(html,/body\.hud-clean #issueQuick/);
- assert.match(html,/body\.hud-clean #mapOverviewQuick/);
+ assert.match(html,/id="logsQuick"/);
+ assert.match(html,/id="issueQuick"/);
  assert.match(html,/id="fullScreen"/);
  assert.match(html,/id="pause"/);
- assert.match(html,/classList\.toggle\('hud-clean'\)/);
+ assert.doesNotMatch(html,/hud-clean/);
+ assert.match(engine,/actions\.classList\.toggle\('open',open\)/);
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
 });
 
-test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
+test('HUD v3 keeps the map report controls in the field tools panel', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/body\.hud-clean #quality/);
- assert.match(html,/body\.hud-clean #pane-logs/);
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/hud-clean/);
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
+ assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
  assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
 });
 
