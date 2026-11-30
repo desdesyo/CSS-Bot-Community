@@ -302,6 +302,24 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const muzzleFlash = sphere('rifle-muzzle-flash', rifle, [0,.018,-.84], [.18,.15,.26], m.flash, 8);
   muzzleFlash.isVisible = false;
   // Detailed compact 9mm service pistol: frame, moving slide, controls and magazine.
+  const ak=node('AK-47-realistic-viewmodel');ak.rotation.y=Math.PI;ak.setEnabled(false);
+  box('AK stamped receiver',ak,[0,.018,0],[.145,.112,.39],m.metalDark);box('AK receiver cover',ak,[0,.083,.015],[.13,.022,.34],m.metal);
+  box('AK wooden handguard',ak,[0,.015,-.285],[.13,.09,.31],m.rubber);box('AK wood upper handguard',ak,[0,.073,-.285],[.115,.025,.28],m.rubber);
+  cylinder('AK barrel',ak,[0,.018,-.43],[0,.018,-.79],.018,.018,m.metal,18);cylinder('AK front sight',ak,[0,.018,-.73],[0,.095,-.73],.012,.012,m.metalDark,10);
+  box('AK rear stock',ak,[0,.015,.31],[.105,.09,.34],m.rubber);box('AK stock buttplate',ak,[0,.015,.48],[.12,.105,.035],m.metalDark);
+  box('AK pistol grip',ak,[0,-.105,.13],[.085,.18,.11],m.rubber);box('AK trigger guard',ak,[0,-.085,.035],[.075,.018,.105],m.metalDark);
+  const akMagPivot=node('AK detachable curved magazine',ak);akMagPivot.position.set(0,-.10,-.045);
+  for(let i=0;i<4;i++)box('AK curved magazine segment '+i,akMagPivot,[0,-i*.035,-i*.012],[.105,.052,.115],m.metalDark);
+  const akFlash=sphere('ak-muzzle-flash',ak,[0,.018,-.82],[.15,.13,.22],m.flash,8);akFlash.isVisible=false;
+  const smg=node('compact-SMG-viewmodel');smg.rotation.y=Math.PI;smg.setEnabled(false);
+  box('SMG receiver',smg,[0,.02,0],[.135,.105,.32],m.polymer);box('SMG upper rail',smg,[0,.083,-.035],[.075,.018,.29],m.metalDark);
+  box('SMG handguard',smg,[0,.012,-.22],[.12,.085,.22],m.polymerEdge);cylinder('SMG short barrel',smg,[0,.018,-.34],[0,.018,-.58],.016,.016,m.metal,16);
+  cylinder('SMG muzzle',smg,[0,.018,-.59],[0,.018,-.64],.023,.021,m.metalDark,14);box('SMG folding stock',smg,[0,.015,.25],[.085,.075,.20],m.metalDark);
+  box('SMG grip',smg,[0,-.105,.09],[.075,.16,.095],m.rubber);
+  const smgMagPivot=node('SMG detachable magazine',smg);smgMagPivot.position.set(0,-.055,-.035);
+  box('SMG magazine',smgMagPivot,[0,-.06,0],[.075,.21,.07],m.metalDark);
+  box('SMG trigger guard',smg,[0,-.085,.015],[.07,.018,.09],m.metal);const smgFlash=sphere('smg-muzzle-flash',smg,[0,.018,-.65],[.13,.11,.19],m.flash,8);smgFlash.isVisible=false;
+
   const pistol = node('9mm-service-pistol');
   pistol.rotation.y=Math.PI;
   pistol.setEnabled(false);
@@ -364,6 +382,17 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   box('knife edge highlight',blade,[.015,-.101,-.205],[.012,.006,.28],m.metal);
   const tip=B.MeshBuilder.CreateCylinder('knife-point',{height:.12,diameterTop:0,diameterBottom:.055,tessellation:4},scene);
   tip.parent=blade;tip.position.set(.015,-.075,-.43);tip.rotation.x=Math.PI/2;tip.material=m.metal;tip.isPickable=false;tip.renderingGroupId=1;
+  const karambit=node('karambit-knife');karambit.rotation.y=Math.PI;karambit.setEnabled(false);
+  box('karambit curved grip',karambit,[.015,-.12,.075],[.075,.075,.19],m.rubber);box('karambit pommel ring',karambit,[.015,-.12,.18],[.085,.085,.045],m.metalDark);
+  box('karambit guard',karambit,[.015,-.085,-.025],[.13,.025,.035],m.metalDark);
+  for(let i=0;i<6;i++){const segment=box('karambit curved blade '+i,karambit,[.015+Math.sin(i*.23)*.045,-.075,-.095-i*.055],[.045,.022,.09],m.metal);segment.rotation.y=-.16-i*.075;}
+  const bayonet=node('bayonet-knife');bayonet.rotation.y=Math.PI;bayonet.setEnabled(false);
+  box('bayonet grip',bayonet,[.015,-.12,.075],[.075,.07,.19],m.rubber);box('bayonet pommel',bayonet,[.015,-.12,.18],[.075,.075,.035],m.metal);
+  box('bayonet guard',bayonet,[.015,-.085,-.025],[.13,.025,.035],m.metalDark);box('bayonet long blade',bayonet,[.015,-.075,-.25],[.052,.024,.43],m.metal);
+  box('bayonet fuller',bayonet,[.015,-.059,-.25],[.012,.004,.34],m.metalDark);
+  const bayonetTip=B.MeshBuilder.CreateCylinder('bayonet point',{height:.16,diameterTop:0,diameterBottom:.052,tessellation:4},scene);
+  bayonetTip.parent=bayonet;bayonetTip.position.set(.015,-.075,-.53);bayonetTip.rotation.x=Math.PI/2;bayonetTip.material=m.metal;bayonetTip.isPickable=false;bayonetTip.renderingGroupId=1;
+
 
   // Replace the block-built rifle with a real CC0 game-ready GLB when the asset CDN is reachable.
   // Keep the local detailed procedural rifle as a safe fallback for offline/blocked-CDN sessions.
@@ -420,7 +449,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const clamp01 = v => Math.max(0,Math.min(1,v));
   const smooth = v => {v=clamp01(v);return v*v*(3-2*v)};
   function fire() {
-    if (selected === 'knife') {
+    if (selected.startsWith('knife')) {
       if (meleeT > 0) return false;
       // A knife swing is a dedicated melee animation, never a leftover firearm recoil.
       recoil = 0; fireT = 0; shotFlash = 0;
@@ -435,6 +464,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     bolt.position.y = .045;
     muzzleFlash.isVisible = selected === 'rifle';
     pistolFlash.isVisible = selected === 'pistol';
+    akFlash.isVisible = selected === 'ak';
+    smgFlash.isVisible = selected === 'smg';
     pistolSlide.position.z = -.035;
     return true;
   }
@@ -444,6 +475,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     reloadWeapon = selected;
     magPivot.setEnabled(true);
     if(selected==='pistol')pistolMag.setEnabled(true);
+    if(selected==='ak')akMagPivot.setEnabled(true);
+    if(selected==='smg')smgMagPivot.setEnabled(true);
   }
   function completeReload() {
     reloadT = 0;
@@ -452,6 +485,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     magPivot.rotation.set(0,0,0);
     pistolMag.position.set(.015,-.14,.085);
     pistolMag.rotation.set(0,0,0);
+    akMagPivot.position.set(0,-.10,-.045);akMagPivot.rotation.set(0,0,0);
+    smgMagPivot.position.set(0,-.055,-.035);smgMagPivot.rotation.set(0,0,0);
     pistolSlide.position.set(0,0,0);
     bolt.position.set(-.02,.045,-.02);
     rightArm.rotation.set(0,0,0);
@@ -466,7 +501,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     recoil=Math.max(0,recoil-d*(selected==='pistol'?8.5:7.2));
     fireT=Math.max(0,fireT-d*10);
     shotFlash=Math.max(0,shotFlash-d);
-    if(shotFlash===0){muzzleFlash.isVisible=false;pistolFlash.isVisible=false;}
+    if(shotFlash===0){muzzleFlash.isVisible=false;pistolFlash.isVisible=false;akFlash.isVisible=false;smgFlash.isVisible=false;}
     const prevMelee=meleeT;
     meleeT=Math.max(0,meleeT-d*4.25);
     if(meleeHitPending&&prevMelee>.66&&meleeT<=.66){meleeHitPending=false;meleeHitReady=true;}
@@ -512,13 +547,21 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       pistolMag.position.z=.085+magOut*.035-magIn*.035;
       pistolMag.rotation.x=magOut*.42-magIn*.42;
       pistolSlide.position.z=progress>.82?-.035*(1-smooth((progress-.82)/.18)):pistolSlide.position.z;
+    }else if(reloadWeapon==='ak'){
+      akMagPivot.position.y=-.10-magOut*.19+magIn*.19;
+      akMagPivot.position.z=-.045+magOut*.035-magIn*.035;
+      akMagPivot.rotation.x=magOut*.48-magIn*.48;
+    }else if(reloadWeapon==='smg'){
+      smgMagPivot.position.y=-.055-magOut*.16+magIn*.16;
+      smgMagPivot.position.z=-.035+magOut*.025-magIn*.025;
+      smgMagPivot.rotation.x=magOut*.35-magIn*.35;
     }
 
     // Articulated elbows and wrists: support hand tracks the magazine, trigger
     // hand stays on the grip, and the knife uses a fast diagonal cut/recovery.
     const reloadWave=reloadActive?Math.sin(r*Math.PI):0;
     const slash=Math.sin((1-meleeT)*Math.PI);
-    const knifeActive=selected==='knife';
+    const knifeActive=selected.startsWith('knife');
     leftArm.rotation.x=-.025+gait*.018*moving-sprintT*.11+reloadWave*.22+(knifeActive?-.12:0);
     leftArm.rotation.y=-.025+crossGait*.018*moving;
     leftArm.rotation.z=-.035+sideSway*.8;
@@ -543,15 +586,24 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
 
     rifle.position.y=selected==='rifle'?lift*.05+weaponBob*.4:0;
     pistol.position.y=selected==='pistol'?lift*.05+weaponBob*.4:0;
-    knife.position.y=selected==='knife'?lift*.05+weaponBob*.4:0;
-    knife.rotation.x=knifeActive?-.12-slash*.92:0;
-    knife.rotation.y=knifeActive?-.08+slash*.2:0;
-    knife.rotation.z=knifeActive?-.08-slash*.32:0;
+    ak.position.y=selected==='ak'?lift*.05+weaponBob*.4:0;
+    smg.position.y=selected==='smg'?lift*.05+weaponBob*.4:0;
+    ak.rotation.x=selected==='ak'?recoil*.065+fireT*.012:0;
+    smg.rotation.x=selected==='smg'?recoil*.055+fireT*.01:0;
+    const activeKnife=selected==='knife-karambit'?karambit:selected==='knife-bayonet'?bayonet:knife;
+    for(const blade of [knife,karambit,bayonet]){
+      blade.position.y=blade===activeKnife?lift*.05+weaponBob*.4:0;
+      blade.rotation.x=blade===activeKnife&&knifeActive?-.12-slash*.92:0;
+      blade.rotation.y=blade===activeKnife&&knifeActive?-.08+slash*.2:Math.PI;
+      blade.rotation.z=blade===activeKnife&&knifeActive?-.08-slash*.32:0;
+    }
     stock.rotation.x=recoil*.025;
 
     if(reloadT===0&&reloadWeapon!==null){
       if(reloadWeapon==='rifle'){magPivot.position.set(0,-.12,.005);magPivot.rotation.set(0,0,0);}
       if(reloadWeapon==='pistol'){pistolMag.position.set(.015,-.14,.085);pistolMag.rotation.set(0,0,0);}
+      if(reloadWeapon==='ak'){akMagPivot.position.set(0,-.10,-.045);akMagPivot.rotation.set(0,0,0);}
+      if(reloadWeapon==='smg'){smgMagPivot.position.set(0,-.055,-.035);smgMagPivot.rotation.set(0,0,0);}
     }
   }
   function consumeMeleeHit() { const ready = meleeHitReady; meleeHitReady = false; return ready; }
@@ -565,7 +617,11 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     knife.setEnabled(slot === 'knife');
     if (slot !== 'rifle') muzzleFlash.isVisible = false;
     if (slot !== 'pistol') pistolFlash.isVisible = false;
-    if (slot==='knife') {
+    if (slot !== 'ak') akFlash.isVisible = false;
+    if (slot !== 'smg') smgFlash.isVisible = false;
+    ak.setEnabled(slot==='ak');smg.setEnabled(slot==='smg');
+    knife.setEnabled(slot==='knife');karambit.setEnabled(slot==='knife-karambit');bayonet.setEnabled(slot==='knife-bayonet');
+    if (slot.startsWith('knife')) {
       recoil=0;fireT=0;shotFlash=0;
       bolt.position.z=-.02;bolt.position.y=.045;
       pistolSlide.position.z=0;
@@ -573,5 +629,6 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, realisticRifleReady };
+  function getMuzzleFlash(slot){return slot==='pistol'?pistolFlash:slot==='ak'?akFlash:slot==='smg'?smgFlash:muzzleFlash;}
+  return { root, rifle:realRifle, pistol, ak, smg, knife, knives:{standard:knife,karambit,bayonet}, muzzleFlash, pistolFlash, akFlash, smgFlash, getMuzzleFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, realisticRifleReady };
 }
