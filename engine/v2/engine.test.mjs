@@ -956,6 +956,16 @@ test('mobile weapon selector is available during movement and rifle starts with 
  assert.match(engine, /\$\('weaponBar'\)\.hidden=false/);
  assert.match(engine, /document\.querySelectorAll\('#weaponBar \[data-weapon\]'\)/);
 });
+test('mobile HUD buttons activate on a second touch while the movement stick is held', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ assert.match(engine, /document\.addEventListener\('pointerdown',e=>\{[\s\S]*?e\.pointerType!=='touch'/);
+ assert.match(engine, /const button=e\.target\.closest\?\.\('button'\)/);
+ assert.match(engine, /touchActionTimes\.set\(button,performance\.now\(\)\)/);
+ assert.match(engine, /touchActionTimes\.get\(button\)/);
+ assert.match(engine, /button\.click\(\)/);
+ assert.match(engine, /e\.stopImmediatePropagation\(\)/);
+ assert.match(engine, /button\.id==='fire'\|\|button\.matches\('\[data-weapon\]'\)/);
+});
 test('FIRE touch pointer starts camera tracking at the finger, not button center', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /fireLast=\{x:e\.clientX,y:e\.clientY\}/);
