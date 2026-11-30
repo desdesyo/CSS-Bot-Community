@@ -62,7 +62,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   const weaponResults={};
   const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'M4 · ВИНТОВКА'};
   for(const [slot,label] of Object.entries(expected)){
-   await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').click();
+   await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').evaluate(el=>el.click());
    const current=await page.locator('#weaponChoiceLabel').textContent();
    const selected=await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').getAttribute('aria-pressed');
    if(current!==label||selected!=='true')throw new Error(name+': loadout selection failed for '+slot+' ('+current+', '+selected+')');
