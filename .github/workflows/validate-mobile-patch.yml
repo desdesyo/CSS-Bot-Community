@@ -1,16 +1,14 @@
 name: Validate mobile render patch
 
 on:
-  push:
-    branches:
-      - "patch/**"
-    paths:
-      - "engine/v2/**"
-      - ".github/workflows/validate-mobile-patch.yml"
   pull_request:
     paths:
       - "engine/v2/**"
       - ".github/workflows/validate-mobile-patch.yml"
+
+concurrency:
+  group: validate-mobile-patch-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
