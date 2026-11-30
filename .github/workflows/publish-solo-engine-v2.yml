@@ -68,7 +68,9 @@ jobs:
           node --check engine/v2/audio/audio-assets.mjs
 
       - name: Run all engine unit tests
-        run: node --test engine/v2/engine.test.mjs
+        run: |
+          set -euo pipefail
+          node --test engine/v2/engine.test.mjs
           node --check engine/v2/texture-overlap-audit.mjs
           node --test engine/v2/texture-overlap-audit.test.mjs
 
