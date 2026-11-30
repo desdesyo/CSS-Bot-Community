@@ -905,19 +905,38 @@ function initManualCameraTools(){
  updateManualCameraSelection();
 }
 
+function createMinimapProjection(width,height,pad,bounds){
+  const minX=Number(bounds?.minX),maxX=Number(bounds?.maxX),minZ=Number(bounds?.minZ),maxZ=Number(bounds?.maxZ);
+  const spanX=Math.max(1,maxX-minX),spanZ=Math.max(1,maxZ-minZ);
+  const scale=Math.min((width-pad*2)/spanX,(height-pad*2)/spanZ);
+  const mapWidth=spanX*scale,mapHeight=spanZ*scale,left=(width-mapWidth)/2,top=(height-mapHeight)/2;
+  return {scale,left,top,width:mapWidth,height:mapHeight,
+    px:x=>left+(x-minX)*scale,
+    py:z=>top+(z-minZ)*scale};
+}
 function drawMinimap(){
-  const canvas=$('minimap'),ctx=canvas?.getContext('2d');if(!ctx||!scene)return;
-  const size=canvas.width,pad=8,spanX=112,spanZ=92,scale=(size-pad*2)/spanX;
-  const px=x=>pad+(x+56)*scale,py=z=>pad+(z+46)*scale;
-  ctx.clearRect(0,0,size,size);ctx.fillStyle='#101a20e8';ctx.fillRect(0,0,size,size);
-  ctx.strokeStyle='#8b9a91';ctx.lineWidth=1;ctx.strokeRect(pad,pad,spanX*scale,spanZ*scale);
-  ctx.fillStyle='#071b2c';ctx.fillRect(px(-53),py(-4.8),106*scale,9.6*scale);ctx.fillStyle='#5b6670';for(const bx of [-20,20])ctx.fillRect(px(bx-4),py(-7.5),8*scale,15*scale);ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),pad);ctx.lineTo(px(0),size-pad);ctx.moveTo(pad,py(0));ctx.lineTo(size-pad,py(0));ctx.stroke();
-  // Collision silhouettes give the player an actual top-down map, not just radar dots.
-  ctx.fillStyle='#9aa69b55';
-  for(const b of collisionBoxes){const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);ctx.fillRect(x,y,w,h);}
-  ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;ctx.strokeRect(px(-11.5),py(13),23*scale,22*scale);ctx.fillStyle='#45d4df';ctx.fillStyle='#e6b44f';ctx.fillRect(px(-1.8),py(22.2),3.6*scale,3.6*scale);
-  ctx.fillStyle='#a75c4d';ctx.fillRect(px(-11),py(-41),22*scale,1.5*scale);
-  ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);
+  const canvas=$('minimap'),ctx=canvas?.getContext('2d');if(!ctx||!scene||!camera)return;
+  const width=canvas.width,height=canvas.height,pad=8,bounds=getMapOverviewBounds();
+  const projection=createMinimapProjection(width,height,pad,bounds),{px,py,scale}=projection;
+  ctx.clearRect(0,0,width,height);ctx.fillStyle='#101a20e8';ctx.fillRect(0,0,width,height);
+  // The projection uses the playable foundation bounds, exactly the same world X/Z
+  // coordinates as movement, collision geometry and the 30-camera zone grid.
+  ctx.strokeStyle='#8b9a91';ctx.lineWidth=1;ctx.strokeRect(projection.left,projection.top,projection.width,projection.height);
+  ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),projection.top);ctx.lineTo(px(0),projection.top+projection.height);ctx.moveTo(projection.left,py(0));ctx.lineTo(projection.left+projection.width,py(0));ctx.stroke();
+  // Draw only collision geometry from the active world; stale hand-drawn map
+  // coordinates made the old radar disagree with City V3's actual streets.
+  ctx.fillStyle='#9aa69b88';
+  for(const b of collisionBoxes){
+    const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);
+    ctx.fillRect(x,y,w,h);
+  }
+  const site=BOMB_SITE;
+  ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;
+  if(site&&Number.isFinite(site.x+site.z)){ctx.strokeRect(px(site.x-7),py(site.z-7),14*scale,14*scale);ctx.fillStyle='#e6b44f';ctx.fillRect(px(site.x-1.8),py(site.z-1.8),3.6*scale,3.6*scale);}
+  for(const [team,color] of [['T','#a75c4d'],['CT','#527b9c']]){
+    const spawn=getPlayerSpawn(team);
+    if(spawn&&Number.isFinite(spawn.x+spawn.z)){ctx.fillStyle=color;ctx.beginPath();ctx.arc(px(spawn.x),py(spawn.z),3.2,0,Math.PI*2);ctx.fill();}
+  }
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
   if(window.__SOLO_CAMERA_PANEL_OPEN__){
     const bounds=getMapOverviewBounds(),cellW=(bounds.maxX-bounds.minX)/5,cellD=(bounds.maxZ-bounds.minZ)/6;
