@@ -5,6 +5,7 @@ on:
     paths:
       - 'engine/v2/audio/**'
       - 'engine/v2/engine.js'
+      - 'engine/v2/weapon-viewmodel.mjs'
       - '.github/workflows/audio-tests.yml'
   push:
     branches:
@@ -18,4 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --input-type=module --check < engine/v2/engine.js
+      - run: node --check engine/v2/weapon-viewmodel.mjs
       - run: node --test engine/v2/audio/audio-engine.test.mjs
