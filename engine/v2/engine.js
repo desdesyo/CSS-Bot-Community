@@ -1146,9 +1146,8 @@ function updatePlayer(dt) {
 async function restoreFullscreenLandscapeAfterReport(){
   if(!mobile)return;
   try{
-    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
-      await document.documentElement.requestFullscreen({navigationUI:'hide'});
-    }
+    // Do not attempt a delayed fullscreen re-entry: browsers require a fresh user gesture.
+    if(!document.fullscreenElement)gameLogEvent('report-fullscreen-needs-user-gesture',{reason:'browser-or-system-ui-exited-fullscreen'});
     if(document.fullscreenElement&&screen.orientation?.lock){
       try{await screen.orientation.lock('landscape');gameLogEvent('report-orientation-restored',{orientation:screen.orientation.type||'landscape'});}
       catch(error){gameLogEvent('report-orientation-restore-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
@@ -1156,7 +1155,7 @@ async function restoreFullscreenLandscapeAfterReport(){
     if(engine){engine.resize();applyRenderScale();}
     refreshViewportAfterRotation();
     const button=$('fullScreen');
-    if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
+    if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Полноэкранный режим активен':'Включить полный экран');}
     gameLogEvent('report-fullscreen-restored',{active:!!document.fullscreenElement,orientation:screen.orientation?.type||null});
   }catch(error){
     gameLogEvent('report-fullscreen-restore-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,160)});
@@ -1175,7 +1174,7 @@ async function toggleFullscreen(){
     }
     if(document.fullscreenElement&&screen.orientation?.lock){
       try{await screen.orientation.lock('landscape');gameLogEvent('orientation-locked',{orientation:screen.orientation.type||'landscape'});}      catch(error){gameLogEvent('orientation-lock-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
-    }else{try{screen.orientation?.unlock?.();}catch(error){}}
+    }
     if(engine){engine.resize();applyRenderScale();}
     const button=$('fullScreen');
     if(button){const active=!!document.fullscreenElement;button.textContent=active?'⤢':'⛶';button.setAttribute('aria-label',active?'Выйти из полного экрана':'Полноэкранный режим');}
