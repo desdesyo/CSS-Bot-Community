@@ -96,14 +96,14 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
-   await page.locator('#cameraToolbarToggle').click();
+   if(isMobile)await page.locator('#cameraToolbarToggle').click();else await page.keyboard.press('F6');
    cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
    await page.locator('#cameraExport').click();
    const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
    if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
-   await page.locator('#cameraToolbarToggle').click();
+   if(isMobile)await page.locator('#cameraToolbarToggle').click();else await page.locator('#cameraToolbarToggle').click();
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
    if(gameScreenshot){
     const renderedSkySample=await page.evaluate(async base64=>{
