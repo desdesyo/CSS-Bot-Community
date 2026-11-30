@@ -138,6 +138,11 @@ async function auditSettingsLogsAndMapEditor(){
   const tools=await page.locator('#mapEditorTool option').evaluateAll(items=>items.map(x=>x.value));
   if(tools.join(',')!=='wall,door,lamp,bench,puddle')throw new Error('Map editor tools are incomplete: '+tools.join(','));
   await page.locator('#mapEditorTool').selectOption('lamp');
+  const editorLayer=await page.locator('#mapEditorPanel').evaluate(panel=>({
+    popoverOpen:panel.matches(':popover-open'),
+    hitTarget:(()=>{const r=document.querySelector('#mapEditorPlace').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorPlace')?.id||null;})()
+  }));
+  if(!editorLayer.popoverOpen||editorLayer.hitTarget!=='mapEditorPlace')throw new Error('Map editor is not promoted above the render canvas: '+JSON.stringify(editorLayer));
   await page.locator('#mapEditorPlace').click();
   const editorStatus=await page.locator('#mapEditorStatus').textContent();
   if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
