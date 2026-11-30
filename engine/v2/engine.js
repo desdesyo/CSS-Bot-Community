@@ -231,7 +231,7 @@ function buildPlayerWeapon(){
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
   const oldWeaponBar=$('weaponBar');
-  if(oldWeaponBar){oldWeaponBar.hidden=false;oldWeaponBar.setAttribute('aria-hidden','false');}
+  if(oldWeaponBar){oldWeaponBar.hidden=true;oldWeaponBar.setAttribute('aria-hidden','true');}
   selectWeapon('rifle','default-loadout');
 }
 function selectWeapon(slot,source='unknown'){
@@ -750,7 +750,7 @@ function initInput() {
   // Bind each weapon button directly. Document-level capture listeners were unreliable
   // on some Android browsers when the look/fire touch surfaces overlapped the HUD.
   const weaponBar=$('weaponBar');
-  weaponBar.hidden=false;weaponBar.setAttribute('aria-hidden','false');weaponBar.style.display=mobile?'flex':'none';weaponBar.style.pointerEvents='auto';
+  weaponBar.hidden=!state.started;weaponBar.setAttribute('aria-hidden',String(!state.started));weaponBar.style.display=mobile?'flex':'none';weaponBar.style.pointerEvents='auto';
   weaponBar.style.zIndex='30';
   for(const button of weaponBar.querySelectorAll('[data-weapon]')){
     button.style.pointerEvents='auto';
@@ -777,7 +777,7 @@ function initInput() {
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
-    state.started=false;state.paused=true;state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
+    state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=true;state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
@@ -1127,7 +1127,7 @@ function refreshViewportAfterRotation(){
 }
 function endRound(won,reason='ROUND COMPLETE'){
   if(state.roundEnding)return;
-  state.roundEnding=true;state.roundEndAt=performance.now()+5200;state.playerDead=true;state.started=false;state.paused=false;state.firing=false;state.reloading=false;
+  state.roundEnding=true;state.roundEndAt=performance.now()+5200;state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
   $('spectatorHud').hidden=true;$('weaponBar').style.display='none';
   const winnerTeam=won?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
   $('roundWinner').textContent=winnerTeam==='CT'?'COUNTER-TERRORISTS WIN':'TERRORISTS WIN';
@@ -1156,7 +1156,7 @@ function start() {
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
-  state.paused=false;state.started=true;overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
+  state.paused=false;state.started=true;$('weaponBar').hidden=false;$('weaponBar').setAttribute('aria-hidden','false');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
