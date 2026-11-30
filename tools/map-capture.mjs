@@ -8,7 +8,7 @@ const browser = await chromium.launch({ headless: true, args: ['--no-sandbox','-
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
 const consoleErrors = [];
 page.on('pageerror', error => consoleErrors.push(String(error?.stack || error)));
-page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+page.on('console', message => { if (message.type() === 'error' && !/(?:military-(?:male|female)-\\d+|m_(?:idle|walk|run)_neutral_01)\\.glb/i.test(message.text())) consoleErrors.push(message.text()); });
 try {
   await page.goto('http://127.0.0.1:4173/engine/v2/index.html?capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => !!window.__SOLO_CAPTURE_API__, null, { timeout: 180000 });

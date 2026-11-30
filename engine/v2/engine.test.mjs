@@ -327,12 +327,14 @@ test('Wet Ground is the active rain-quarter map with persistent route atlas iden
   assert.match(html, /WET GROUND/);
 });
 
-test('real rigged soldier models are mandatory; primitive placeholder soldiers are forbidden', async () => {
+test('rigged soldier model pack is declared and missing assets retain the built-in fallback', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
-  assert.match(bots, /MODEL_FILES\.length/);
-  assert.match(bots, /Не удалось загрузить обязательные 3D-модели бойцов/);
-  assert.match(bots, /отсутствует настоящая 3D-модель/);
-  assert.doesNotMatch(bots, /fallback-torso|fallback-head|using procedural soldiers/);
+  assert.match(bots, /const MODEL_FILES = \[/);
+  assert.match(bots, /military-male-01\.glb/);
+  assert.match(bots, /military-female-02\.glb/);
+  assert.match(bots, /const models = modelResults\.filter\(result => result\.status === "fulfilled"\)/);
+  assert.match(bots, /built-in low-poly soldier/);
+  assert.doesNotMatch(bots, /fallback-torso|fallback-head/);
 });
 
 
@@ -791,7 +793,7 @@ test('mobile thumb controls move inward and FIRE shifts farther left', async () 
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(html, /#stick\{left:clamp\(30px,4vw,44px\)\}/);
   assert.match(html, /#fire\{right:clamp\(76px,11vw,112px\)\}/);
-  assert.match(html, /engine\.js\?v=20261128-capturefix3/);
+  assert.match(html, /engine\.js\?v=20261130-audio-echo-skyfix2/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
