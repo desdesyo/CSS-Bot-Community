@@ -540,10 +540,10 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
 const loadingFullscreenButton=document.getElementById('startFullscreen');
 const syncLoadingFullscreenButton=()=>{
  const active=!!document.fullscreenElement;
- if(loadingFullscreenButton){loadingFullscreenButton.textContent=active?'⤢':'⛶';loadingFullscreenButton.setAttribute('aria-label',active?'Выйти из полного экрана':'Включить полноэкранный режим');loadingFullscreenButton.title=active?'Выйти из полного экрана':'Включить полноэкранный режим';}
+ if(loadingFullscreenButton){loadingFullscreenButton.textContent=active?'⤢':'⛶';loadingFullscreenButton.setAttribute('aria-label',active?'Полноэкранный режим активен':'Включить полноэкранный режим');loadingFullscreenButton.title=active?'Полноэкранный режим активен':'Включить полноэкранный режим';}
 };
 loadingFullscreenButton?.addEventListener('click',()=>{
- if(document.fullscreenElement){document.exitFullscreen?.().catch?.(error=>console.warn('[SOLO] Exit fullscreen blocked',error));return;}
+ if(document.fullscreenElement){if(screen.orientation?.lock){screen.orientation.lock('landscape').catch?.(error=>console.info('[SOLO] Landscape lock unavailable',error));}syncLoadingFullscreenButton();return;}
  try{
   const request=document.documentElement.requestFullscreen?.({navigationUI:'hide'});
   if(!request){const status=document.getElementById('loadState');if(status)status.textContent='Полный экран не поддерживается этим браузером.';return;}
