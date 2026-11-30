@@ -488,7 +488,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const reloadDip=Math.sin(r*Math.PI);
     const lift=Math.sin(switchT*Math.PI);
     const gait=Math.sin(walking),crossGait=Math.cos(walking*.5);
-    const breathing=Math.sin(time*1.35);\n    const idlePulse=Math.sin(time*1.8);
+    const breathing=Math.sin(time*1.35);
+    const idlePulse=Math.sin(time*1.8);
     const weaponBob=(.004+moving*.012+sprintT*.009)*gait;
     const sideSway=(.002+moving*.009+sprintT*.012)*crossGait;
 

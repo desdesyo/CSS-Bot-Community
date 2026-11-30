@@ -24,6 +24,7 @@ class FakeContext {
     this.sources = []; this.decodeCalls = 0;
   }
   createGain() { return new Node(); }
+  createDelay() { const node = new Node(); node.delayTime = new Param(); return node; }
   createBiquadFilter() { return new Node(); }
   createStereoPanner() { return new Node(); }
   createBufferSource() { const source = new Source(); this.sources.push(source); return source; }
@@ -142,4 +143,20 @@ test('listener movement fades voices that leave their audible radius', async () 
   assert.equal(engine.play('distant-shot', { position: { x: 1, y: 0, z: 0 } }), true);
   engine.setListener({ x: 10, y: 0, z: 0 });
   assert.equal(context.sources[0].stoppedAt, 10.02);
+});
+
+
+test('weapon voices preserve the dry path and feed a quiet decaying delay tail', async () => {
+  const { engine } = makeEngine({ echoDelaySeconds: 0.115, echoFeedback: 0.20, echoWet: 0.17 });
+  engine.register({ id: 'shot', url: '/shot.ogg', category: 'weapon' });
+  await engine.unlock();
+  await engine.preload('shot');
+  const slot = engine.slots[0];
+  assert.equal(slot.delay.delayTime.value, 0.115);
+  assert.equal(slot.feedback.gain.value, 0.20);
+  assert.equal(slot.wetGain.gain.value, 0.17);
+  assert.ok(slot.gain.connections.includes(engine.masterGain), 'dry signal remains unchanged');
+  assert.ok(slot.gain.connections.includes(slot.delay), 'dry signal also feeds the echo');
+  assert.ok(slot.wetGain.connections.includes(engine.masterGain), 'wet tail reaches master output');
+  assert.ok(slot.feedback.connections.includes(slot.delay), 'feedback loop creates diminishing repeats');
 });

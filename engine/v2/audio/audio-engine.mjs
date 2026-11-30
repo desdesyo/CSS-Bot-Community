@@ -19,7 +19,11 @@ export const DEFAULT_AUDIO_CONFIG = Object.freeze({
   rolloff: 1.4,
   dedupeMs: 35,
   maxCacheBytes: 24 * 1024 * 1024,
-  defaultZone: 'outdoor'
+  defaultZone: 'outdoor',
+  echoDelaySeconds: 0.115,
+  echoFeedback: 0.20,
+  echoWet: 0.17,
+  echoCutoffHz: 4600
 });
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -134,7 +138,23 @@ export class AudioEngine {
       }
       filter.connect(gain);
       gain.connect(this.masterGain);
-      this.slots.push({ index: i, gain, filter, pan, voice: null });
+      // Parallel low-level feedback delay: keep the dry weapon transient untouched and add a short, fading report.
+      const delay = this.context.createDelay(0.5);
+      const feedback = this.context.createGain();
+      const wetFilter = this.context.createBiquadFilter();
+      const wetGain = this.context.createGain();
+      delay.delayTime.value = clamp(Number(this.config.echoDelaySeconds) || 0.115, 0.04, 0.28);
+      feedback.gain.value = clamp(Number(this.config.echoFeedback) || 0.20, 0, 0.42);
+      wetFilter.type = 'lowpass';
+      wetFilter.frequency.value = clamp(Number(this.config.echoCutoffHz) || 4600, 1200, 10000);
+      wetGain.gain.value = clamp(Number(this.config.echoWet) || 0.17, 0, 0.35);
+      gain.connect(delay);
+      delay.connect(wetFilter);
+      wetFilter.connect(wetGain);
+      wetGain.connect(this.masterGain);
+      wetFilter.connect(feedback);
+      feedback.connect(delay);
+      this.slots.push({ index: i, gain, filter, pan, delay, feedback, wetFilter, wetGain, voice: null });
     }
   }
 

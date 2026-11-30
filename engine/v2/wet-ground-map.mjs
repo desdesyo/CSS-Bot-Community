@@ -1,5 +1,3 @@
-import { partitionSurfaceRects } from './surface-grid.mjs?v=20261128-texturefix2';
-
 /**
  * WET GROUND — playable rain-soaked old-quarter level for SOLO Engine V2.
  * Geometry stays inside the existing navigation bounds (-53..53, -42..42).
@@ -226,9 +224,16 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
     material.useAmbientInGrayScale=true;
     material.ambientTextureStrength=mobile?0:.72;
   };
-  plaster.albedoColor=new C(.72,.82,.92);
-  brick.albedoColor=new C(.78,.82,.88);
-  stone.albedoColor=new C(.78,.84,.9);
+  // Keep masonry subdued under the blue-hour ambient fill; lamp pools and wet
+  // specular response should provide the readable highlights, not a bright base albedo.
+  plaster.albedoColor=new C(.46,.54,.64);
+  brick.albedoColor=new C(.48,.53,.61);
+  stone.albedoColor=new C(.52,.58,.66);
+  for(const facadeMaterial of [plaster,brick,stone]){
+    facadeMaterial.roughness=.76;
+    facadeMaterial.environmentIntensity=mobile?.52:.72;
+    if(facadeMaterial.clearCoat){facadeMaterial.clearCoat.isEnabled=true;facadeMaterial.clearCoat.intensity=.24;facadeMaterial.clearCoat.roughness=.34;}
+  }
   // A compact second PBR layer gives the spawn quarter real surface relief:
   // mortar recesses, chipped stone edges, plaster pores, mineral streaks and
   // material-specific roughness. Mobile maps are deliberately capped at 512px.
@@ -287,12 +292,11 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   if(water.albedoColor) water.albedoColor=new C(.035,.11,.18);
   if(water.emissiveColor) water.emissiveColor=new C(.008,.025,.05);
   const cobble=mat('Wet Ground wet cobblestone PBR','#43596b',.13,.16);
-  const cobbleRows=mobile?26:42,cobbleCols=mobile?18:28;
   const makeCobbleTexture = () => {
     const size=mobile?1024:2048, tex=new B.DynamicTexture('photographic irregular wet cobblestone albedo', {width:size,height:size}, scene, true, B.Texture.TRILINEAR_SAMPLINGMODE);
     const ctx=tex.getContext(),rand=(()=>{let s=81357;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296);})();
     ctx.fillStyle='#101923';ctx.fillRect(0,0,size,size);
-    const rows=cobbleRows,cols=cobbleCols,cw=size/cols,ch=size/rows;
+    const rows=mobile?26:42,cols=mobile?18:28,cw=size/cols,ch=size/rows;
     for(let y=0;y<rows;y++) for(let x=0;x<cols;x++){
       const ox=(y%2)*cw*.48,px=x*cw+ox,py=y*ch;
       const inset=2+rand()*3,shade=31+Math.floor(rand()*26),points=[];
@@ -343,7 +347,7 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   const cobbleRough=new B.DynamicTexture('cobblestone variable roughness map',{width:mobile?512:1024,height:mobile?512:1024},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   const roughCtx=cobbleRough.getContext();roughCtx.fillStyle='rgb(235,235,235)';roughCtx.fillRect(0,0,mobile?512:1024,mobile?512:1024);
   let roughSeed=77123;const roughRand=()=>((roughSeed=(roughSeed*1664525+1013904223)>>>0)/4294967296);
-  const roughW=mobile?512:1024,roughRows=cobbleRows,roughCols=cobbleCols,rw=roughW/roughCols,rh=roughW/roughRows;
+  const roughW=mobile?512:1024,roughRows=mobile?18:28,roughCols=mobile?13:20,rw=roughW/roughCols,rh=roughW/roughRows;
   for(let y=0;y<roughRows;y++)for(let x=0;x<roughCols;x++){
     const px=x*rw+(y%2)*rw*.46,py=y*rh,val=Math.floor(125+roughRand()*90);
     roughCtx.fillStyle='rgb('+val+','+val+','+val+')';roughCtx.fillRect(px+2,py+2,rw-4,rh-4);
@@ -354,26 +358,59 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   cobbleRough.uScale=1;cobbleRough.vScale=1;
   cobbleRough.anisotropicFilteringLevel=mobile?8:16;cobble.roughnessTexture=cobbleRough;
   cobbleTex.uScale=1;cobbleTex.vScale=1;cobbleTex.anisotropicFilteringLevel=mobile?8:16;
+
+  // Natural rain-darkened asphalt: fine aggregate, worn repair patches, hairline
+  // cracks and subtle tyre-polished tracks. Baked once; no per-frame shader cost.
+  const asphalt=mat('rain-darkened natural road asphalt','#252d35',.9,.12);
+  const makeAsphaltTexture=()=>{
+    const size=mobile?512:1024,tex=new B.DynamicTexture('fine-grain patched road asphalt albedo',{width:size,height:size},scene,false);
+    const ctx=tex.getContext(),rand=(()=>{let seed=294817;return()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);})();
+    ctx.fillStyle='#303840';ctx.fillRect(0,0,size,size);
+    for(let i=0;i<(mobile?5200:15000);i++){
+      const v=Math.floor(24+rand()*45),a=.12+rand()*.28,r=.35+rand()*1.1;
+      ctx.fillStyle='rgba('+v+','+(v+3)+','+(v+6)+','+a+')';
+      ctx.fillRect(rand()*size,rand()*size,r,r);
+    }
+    for(let i=0;i<34;i++){
+      const x=rand()*size,y=rand()*size,w=size*(.035+rand()*.12),h=size*(.018+rand()*.07);
+      ctx.fillStyle='rgba(8,13,18,'+(.08+rand()*.12)+')';ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle='rgba(91,99,103,.12)';ctx.lineWidth=1+rand()*2;ctx.strokeRect(x+2,y+2,w-4,h-4);
+    }
+    for(let i=0;i<18;i++){
+      let x=rand()*size,y=rand()*size;ctx.beginPath();ctx.moveTo(x,y);
+      for(let n=0;n<4;n++){x+=(rand()-.5)*size*.035;y+=size*(.008+rand()*.018);ctx.lineTo(x,y);}
+      ctx.strokeStyle='rgba(8,12,16,'+(.22+rand()*.22)+')';ctx.lineWidth=.7+rand()*1.3;ctx.stroke();
+    }
+    // Slightly smoother wheel paths, not bright painted lane markings.
+    for(const x of [.32,.68]){
+      const g=ctx.createLinearGradient((x-.035)*size,0,(x+.035)*size,0);
+      g.addColorStop(0,'rgba(115,127,133,0)');g.addColorStop(.5,'rgba(115,127,133,.09)');g.addColorStop(1,'rgba(115,127,133,0)');
+      ctx.fillStyle=g;ctx.fillRect((x-.035)*size,0,size*.07,size);
+    }
+    tex.update(false);tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+    tex.anisotropicFilteringLevel=mobile?8:16;return tex;
+  };
+  asphalt.albedoTexture=makeAsphaltTexture();
+  asphalt.albedoColor=new C(.78,.84,.9);
+  asphalt.roughness=.72;
+  if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=.32;asphalt.clearCoat.roughness=.24;}
   // A dedicated tangent-space normal texture gives individual cobbles raised edges and worn centers.
   const normalSize=mobile?256:512,normalTex=new B.DynamicTexture('cobblestone micro normal',{width:normalSize,height:normalSize},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   const normalCtx=normalTex.getContext();normalCtx.fillStyle='rgb(128,128,255)';normalCtx.fillRect(0,0,normalSize,normalSize);
-  const normalRows=cobbleRows,normalCols=cobbleCols,nw=normalSize/normalCols,nh=normalSize/normalRows;
-  let normalSeed=93471;const normalRand=()=>((normalSeed=(normalSeed*1664525+1013904223)>>>0)/4294967296);
+  const normalRows=mobile?18:28,normalCols=mobile?13:20,nw=normalSize/normalCols,nh=normalSize/normalRows;
   for(let y=0;y<normalRows;y++)for(let x=0;x<normalCols;x++){
     const px=x*nw+(y%2)*nw*.46,py=y*nh;
     normalCtx.fillStyle='rgb(91,112,239)';normalCtx.fillRect(px+1,py+1,nw-2,nh-2);
     normalCtx.strokeStyle='rgb(91,112,239)';normalCtx.lineWidth=2;normalCtx.strokeRect(px+2,py+2,nw-4,nh-4);
     normalCtx.strokeStyle='rgb(164,144,250)';normalCtx.lineWidth=1.2;normalCtx.beginPath();normalCtx.moveTo(px+4,py+4);normalCtx.lineTo(px+nw*.7,py+4);normalCtx.stroke();
     for(let pit=0;pit<9;pit++){
-      const px2=px+4+normalRand()*(nw-8),py2=py+4+normalRand()*(nh-8);
+      const px2=px+4+Math.random()*(nw-8),py2=py+4+Math.random()*(nh-8);
       normalCtx.fillStyle='rgba(116,128,250,.28)';normalCtx.fillRect(px2,py2,1.2,1.2);
     }
   }
   normalTex.update(false);normalTex.wrapU=normalTex.wrapV=B.Texture.WRAP_ADDRESSMODE;normalTex.uScale=1;normalTex.vScale=1;normalTex.gammaSpace=false;
   normalTex.anisotropicFilteringLevel=mobile?8:16;cobble.bumpTexture=normalTex;cobble.bumpTexture.level=mobile?.22:.42;cobble.useParallax=false;
-  // Keep cobblestone_pavement albedo, roughness and normal as one coherent procedural set.
-  // Do not load cobblestone_pavement channels independently: a partial download could misalign the relief.
-
+  loadScannedPbr(cobble,'cobblestone_pavement',1,mobile?.68:.9);
   if(cobble.metallic!==undefined)cobble.metallic=.08;
 
   // Photo-oriented wet-surface pass: stronger clear coat, fine rain pitting,
@@ -404,81 +441,16 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   water.bumpTexture=waterNormal;water.bumpTexture.level=mobile?.12:.2;
   if(water.clearCoat){water.clearCoat.isEnabled=true;water.clearCoat.intensity=.72;water.clearCoat.roughness=.055;}
   water.roughness=mobile?.095:.065;
-  // Wet asphalt is a distinct road material; sidewalks retain the irregular cobblestone PBR.
-  // Generate the texture once at map load: aggregate, repaired seams, tire-worn tracks and rain sheen.
-  const asphalt=mat('rain-darkened fine aggregate road asphalt','#263440',.28,.035);
-  const asphaltSize=mobile?1024:2048;
-  const asphaltTex=new B.DynamicTexture('wet asphalt aggregate albedo',{width:asphaltSize,height:asphaltSize},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
-  const asphaltCtx=asphaltTex.getContext();
-  asphaltCtx.fillStyle='#202b35';asphaltCtx.fillRect(0,0,asphaltSize,asphaltSize);
-  let asphaltSeed=51829;
-  const asphaltRand=()=>((asphaltSeed=(asphaltSeed*1664525+1013904223)>>>0)/4294967296);
-  // Fine and medium aggregate gives the road a granular, non-plastic surface.
-  for(let i=0;i<(mobile?42000:115000);i++){
-    const x=asphaltRand()*asphaltSize,y=asphaltRand()*asphaltSize;
-    const v=asphaltRand()>.52?118:7,a=.025+asphaltRand()*.16,r=.35+asphaltRand()*1.65;
-    asphaltCtx.fillStyle='rgba('+v+','+(v+5)+','+(v+9)+','+a+')';
-    asphaltCtx.fillRect(x,y,r,r);
-  }
-  // Subtle patch repairs and worn longitudinal wheel paths; no painted lane markings.
-  for(let i=0;i<18;i++){
-    const x=asphaltRand()*asphaltSize,y=asphaltRand()*asphaltSize,w=asphaltSize*(.035+asphaltRand()*.12),h=asphaltSize*(.018+asphaltRand()*.065);
-    asphaltCtx.fillStyle='rgba(7,13,19,'+(.08+asphaltRand()*.12)+')';
-    asphaltCtx.fillRect(x,y,w,h);
-    asphaltCtx.strokeStyle='rgba(125,145,157,.10)';asphaltCtx.lineWidth=1+asphaltRand()*2;asphaltCtx.strokeRect(x+2,y+2,w-4,h-4);
-  }
-  for(const laneX of [.28,.72]){
-    const sheen=asphaltCtx.createLinearGradient(laneX*asphaltSize-asphaltSize*.055,0,laneX*asphaltSize+asphaltSize*.055,0);
-    sheen.addColorStop(0,'rgba(110,143,164,0)');
-    sheen.addColorStop(.5,'rgba(125,158,178,.105)');
-    sheen.addColorStop(1,'rgba(110,143,164,0)');
-    asphaltCtx.fillStyle=sheen;asphaltCtx.fillRect(laneX*asphaltSize-asphaltSize*.055,0,asphaltSize*.11,asphaltSize);
-  }
-  asphaltTex.update(false);asphaltTex.wrapU=asphaltTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
-  asphaltTex.uScale=asphaltTex.vScale=1;asphaltTex.anisotropicFilteringLevel=mobile?8:16;
-  asphalt.albedoTexture=asphaltTex;asphalt.albedoColor=new C(.82,.9,.98);
-  const asphaltRough=new B.DynamicTexture('wet asphalt spatial roughness',{width:mobile?512:1024,height:mobile?512:1024},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
-  const asphaltRoughSize=mobile?512:1024,asphaltRoughCtx=asphaltRough.getContext();
-  asphaltRoughCtx.fillStyle='rgb(118,118,118)';asphaltRoughCtx.fillRect(0,0,asphaltRoughSize,asphaltRoughSize);
-  for(let i=0;i<(mobile?1800:5200);i++){
-    const x=asphaltRand()*asphaltRoughSize,y=asphaltRand()*asphaltRoughSize,v=Math.floor(72+asphaltRand()*145);
-    asphaltRoughCtx.fillStyle='rgba('+v+','+v+','+v+','+(.12+asphaltRand()*.35)+')';
-    asphaltRoughCtx.fillRect(x,y,1+asphaltRand()*5,1+asphaltRand()*4);
-  }
-  asphaltRough.update(false);asphaltRough.gammaSpace=false;
-  asphaltRough.wrapU=asphaltRough.wrapV=B.Texture.WRAP_ADDRESSMODE;
-  asphaltRough.uScale=asphaltRough.vScale=1;asphalt.roughnessTexture=asphaltRough;
-  asphalt.roughness=.27;
-  if(asphalt.clearCoat){asphalt.clearCoat.isEnabled=true;asphalt.clearCoat.intensity=mobile?.28:.46;asphalt.clearCoat.roughness=.16;}
   const ground=B.MeshBuilder.CreateGround('Wet Ground district foundation',{width:106,height:84,subdivisions:1},scene);
   ground.position.y=-.08;ground.material=mat('night asphalt base','#111d2a',.96);ground.receiveShadows=true;
-  const asphaltRects=[],sidewalkRects=[];
   const floor=(name,x,z,w,d,y=.025,material=cobble)=>{
-    if(material===asphalt){asphaltRects.push({name,x,z,w,d,y});return null;}
-    if(material===cobble&&/pedestrian sidewalk/i.test(name)){sidewalkRects.push({name,x,z,w,d,y});return null;}
     const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);
-    const tileSize=material===cobble?2.4:material===stone?3.2:0;
+    const tileSize=material===cobble?2.4:material===stone?3.2:material===asphalt?8:0;
     if(tileSize>0){
       const uv=m.getVerticesData(B.VertexBuffer.UVKind);
       if(uv){for(let i=0;i<uv.length;i+=2){uv[i]*=w/tileSize;uv[i+1]*=d/tileSize;}m.updateVerticesData(B.VertexBuffer.UVKind,uv);}
     }
-    m.position.set(x,y,z);m.material=material;m.receiveShadows=true;return m;
-  };
-  const buildSurfaceMesh=(name,rectangles,material,cutouts,tileSize)=>{
-    const cells=partitionSurfaceRects(rectangles,cutouts);
-    if(!cells.length)return null;
-    const positions=[],indices=[],uvs=[],normals=[];
-    for(const cell of cells){
-      const base=positions.length/3,{x0,x1,z0,z1,y}=cell;
-      positions.push(x0,y,z0,x1,y,z0,x1,y,z1,x0,y,z1);
-      indices.push(base,base+2,base+1,base,base+3,base+2);
-      uvs.push(x0/tileSize,z0/tileSize,x1/tileSize,z0/tileSize,x1/tileSize,z1/tileSize,x0/tileSize,z1/tileSize);
-      normals.push(0,1,0,0,1,0,0,1,0,0,1,0);
-    }
-    const mesh=new B.Mesh(name,scene),data=new B.VertexData();
-    data.positions=positions;data.indices=indices;data.uvs=uvs;data.normals=normals;data.applyToMesh(mesh);
-    mesh.material=material;mesh.receiveShadows=true;mesh.isPickable=false;mesh.checkCollisions=false;
-    return mesh;
+     m.position.set(x,y,z);m.material=material;m.receiveShadows=true;return m;
   };
   const box=(name,x,y,z,w,h,d,material,collide=true,cast=true)=>{
     const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
@@ -489,13 +461,13 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
     const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:8},scene);
     m.position.set(x,y,z);m.material=material;return m;
   };
-  // Asphalt carriageways are clearly separated from raised cobblestone pedestrian walks.
-  floor('main rain-darkened asphalt street',0,0,10.4,82,.025,asphalt);
-  floor('west rain-darkened asphalt lane',-23,0,9,82,.03,asphalt);
-  floor('east rain-darkened asphalt lane',23,0,9,82,.03,asphalt);
-  for(const z of [-27,-12,13,28]) floor('cross alley asphalt carriageway',0,z,52,5,.035,asphalt);
-  for(const x of [-5.8,5.8]) floor('raised irregular cobblestone pedestrian sidewalk',x,0,1.35,82,.07,cobble);
-  for(const x of [-28.5,28.5]) floor('outer wet cobblestone pedestrian sidewalk',x,0,2.1,82,.07,cobble);
+  // Main cobbled street, short cross streets, and narrow side passages.
+  floor('main wet asphalt road',0,0,10.4,82,.025,asphalt);
+  floor('west lane wet asphalt',-23,0,9,82,.03,asphalt);
+  floor('east lane wet asphalt',23,0,9,82,.03,asphalt);
+  for(const z of [-27,-12,13,28]) floor('cross alley wet asphalt',0,z,52,5,.035,asphalt);
+  for(const x of [-5.8,5.8]) floor('narrow old-quarter cobblestone sidewalk',x,0,1.35,82,.07,cobble);
+  for(const x of [-28.5,28.5]) floor('outer wet cobblestone sidewalk',x,0,2.1,82,.07,cobble);
   // Canal runs across the old quarter. Two stone bridges are the only crossings.
   floor('canal bed',0,0,106,10,-.12,water);
   const waterPlane=B.MeshBuilder.CreateGround('dark canal water',{width:106,height:9.4,subdivisions:1},scene);
@@ -541,8 +513,8 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
     // Broad level landings and cobbled road aprons visibly connect both banks.
     floor(label+' north bridge landing',x,-8.2,15.2,3.2,.17,stone);
     floor(label+' south bridge landing',x,8.2,15.2,3.2,.17,stone);
-    floor(label+' north bridge road approach',x,-13.2,16,7.2,.13,asphalt);
-    floor(label+' south bridge road approach',x,13.2,16,7.2,.13,asphalt);
+    floor(label+' north bridge asphalt road approach',x,-13.2,16,7.2,.13,asphalt);
+    floor(label+' south bridge asphalt road approach',x,13.2,16,7.2,.13,asphalt);
     for(const z of [-16.4,16.4]){
       for(const side of [-1,1]){
         const edge=box(label+' approach edge stone',x+side*7.45,.13,z,.22,.18,1.2,trim,false);
@@ -721,10 +693,10 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   };
   // Two continuous cross-streets plus short bank-side connectors form a legible
   // street grid. The canal remains a genuine barrier except at the three bridges.
-  floor('south district cross street',0,-20,72,6.2,.032,asphalt);
-  floor('north district cross street',0,27,72,6.2,.032,asphalt);
+  floor('south district cross street asphalt',0,-20,72,6.2,.032,asphalt);
+  floor('north district cross street asphalt',0,27,72,6.2,.032,asphalt);
   for(const side of [-1,1]){
-    floor('canal bank east-west market connector',side*20,5.2,18,5.2,.034,asphalt);
+    floor('canal bank east-west market connector asphalt',side*20,5.2,18,5.2,.034,asphalt);
     for(const z of [-23.5,-16.5,23.5,30.5]){
       floor('cross street granite pedestrian edge',side*20,z,18,.42,.072,stone);
     }
@@ -839,17 +811,39 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   if(glow.emissiveColor)glow.emissiveColor=new C(1,.48,.16);
   let lightCount=0;
   function lamp(x,z,wallMount=false){
+    const detail=(name,px,py,pz,w,h,d,material)=>box(name,px,py,pz,w,h,d,material,false);
     if(wallMount){
-      box('wall lamp bracket',x,.0,z,.65,.12,.12,lampMat,false);
-      box('wall lantern housing',x,3.45,z,.38,.66,.38,lampMat,false);
-      const bulb=box('warm lantern glass',x,3.45,z-.22,.2,.4,.08,glow,false);
-      if(lightCount++<(mobile?4:10)){const l=new B.PointLight('warm wall lantern',new B.Vector3(x,3.45,z-.25),scene);l.diffuse=new C(1,.67,.38);l.intensity=mobile?.34:.55;l.range=mobile?7:9;}
+      detail('forged wall lantern mounting plate',x,3.45,z,.52,.78,.09,lampMat);
+      detail('wall lamp projecting bracket',x,3.12,z-.24,.09,.12,.58,lampMat);
+      detail('wall lamp bracket scroll',x,3.0,z-.43,.07,.07,.32,lampMat);
+      detail('wall lantern upper cap',x,3.86,z-.25,.48,.1,.48,lampMat);
+      detail('wall lantern lower cap',x,3.04,z-.25,.4,.09,.4,lampMat);
+      detail('wall lantern rear frame',x,3.45,z-.25,.34,.62,.09,lampMat);
+      detail('wall lantern glowing glass',x,3.45,z-.31,.22,.43,.035,glow);
+      for(const side of [-1,1]){
+        detail('wall lantern vertical frame bar',x+side*.19,3.45,z-.31,.045,.65,.045,lampMat);
+        detail('wall lantern side glass',x+side*.205,3.45,z-.25,.025,.38,.18,glow);
+      }
+      if(lightCount++<(mobile?4:10)){const l=new B.PointLight('warm wall lantern',new B.Vector3(x,3.45,z-.38),scene);l.diffuse=new C(1,.67,.38);l.intensity=mobile?.38:.58;l.range=mobile?7.5:9.5;}
     }else{
-      cylinder('cast iron lamp post',x,2.4,z,.16,4.8,lampMat);
-      box('lantern cross arm',x,4.7,z,.85,.12,.12,lampMat,false);
-      box('lantern hood',x,5.05,z,.65,.18,.65,lampMat,false);
-      box('lantern glowing pane',x,4.88,z,.32,.48,.32,glow,false);
-      if(lightCount++<(mobile?4:10)){const l=new B.PointLight('warm street lantern',new B.Vector3(x,4.6,z),scene);l.diffuse=new C(1,.64,.34);l.intensity=mobile?.42:.68;l.range=mobile?8:12;}
+      const pole=B.MeshBuilder.CreateCylinder('tapered cast iron lamp post',{height:4.8,diameterTop:.085,diameterBottom:.19,tessellation:12},scene);
+      pole.position.set(x,2.4,z);pole.material=lampMat;pole.isPickable=false;
+      const base=B.MeshBuilder.CreateCylinder('lamp post cast footing',{height:.28,diameterTop:.27,diameterBottom:.34,tessellation:12},scene);
+      base.position.set(x,.14,z);base.material=lampMat;base.isPickable=false;
+      for(const y of [.34,4.62]){const collar=B.MeshBuilder.CreateCylinder('lamp post turned collar',{height:.09,diameterTop:.21,diameterBottom:.21,tessellation:12},scene);collar.position.set(x,y,z);collar.material=trim;collar.isPickable=false;}
+      detail('lantern curved support arm',x,4.76,z,.11,.11,.78,lampMat);
+      detail('lantern arm elbow',x,4.86,z-.34,.14,.14,.14,lampMat);
+      detail('lantern upper roof',x,5.23,z-.42,.72,.13,.72,lampMat);
+      detail('lantern roof crown',x,5.32,z-.42,.24,.08,.24,trim);
+      detail('lantern lower tray',x,4.65,z-.42,.58,.09,.58,lampMat);
+      detail('lantern glowing central glass',x,4.94,z-.42,.34,.48,.34,glow);
+      for(const side of [-1,1]){
+        detail('lantern glass frame side',x+side*.22,4.94,z-.42,.055,.58,.055,lampMat);
+        detail('lantern glass frame front',x,4.94,z-.64,.48,.58,.045,lampMat);
+        detail('lantern glass frame rear',x,4.94,z-.20,.48,.58,.045,lampMat);
+        detail('lantern roof brace',x+side*.27,5.12,z-.42,.045,.16,.045,lampMat);
+      }
+      if(lightCount++<(mobile?4:10)){const l=new B.PointLight('warm street lantern',new B.Vector3(x,4.9,z-.42),scene);l.diffuse=new C(1,.64,.34);l.intensity=mobile?.46:.72;l.range=mobile?8.5:12.5;}
     }
   }
   for(const z of [-34,-20,16,31]){lamp(-5.65,z);lamp(5.65,z);}
@@ -1366,6 +1360,34 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
     part(name+' front chrome bumper',0,.42,-2.17,1.8,.13,.16,chrome);
     part(name+' rear chrome bumper',0,.42,2.17,1.8,.13,.16,chrome);
     part(name+' number plate',0,.65,-2.205,.62,.18,.025,trim);
+    // Fine exterior detailing: recessed grille, lamps, body seams, wheel arches and alloy rims.
+    part(name+' front grille surround',0,.77,-2.145,.92,.31,.045,spawnIron);
+    part(name+' front grille mesh',0,.77,-2.174,.76,.19,.018,rubber);
+    for(let slat=0;slat<5;slat++)part(name+' grille chrome slat',0,.695+slat*.037,-2.19,.72,.012,.012,chrome);
+    for(const side of [-1,1]){
+      part(name+' headlamp bezel',side*.62,.86,-2.17,.43,.27,.055,chrome);
+      part(name+' headlamp lens',side*.62,.86,-2.205,.34,.18,.025,spawnLamp);
+      part(name+' rear lamp housing',side*.64,.84,2.17,.37,.28,.055,spawnIron);
+      part(name+' rear lamp lens',side*.64,.84,2.205,.28,.19,.025,neonAmber);
+      part(name+' front wheel arch lip',side*.94,.39,-1.38,.07,.9,1.05,chrome);
+      part(name+' rear wheel arch lip',side*.94,.39,1.38,.07,.9,1.05,chrome);
+      for(const zz of [-1.38,1.38]){
+        const rim=B.MeshBuilder.CreateCylinder(name+' detailed alloy rim',{diameter:.245,height:.23,tessellation:20},scene);
+        rim.parent=root;rim.rotation.z=Math.PI/2;rim.position.set(side*1.105,.38,zz);rim.material=chrome;rim.isPickable=false;
+        const cap=B.MeshBuilder.CreateCylinder(name+' alloy centre cap',{diameter:.105,height:.24,tessellation:16},scene);
+        cap.parent=root;cap.rotation.z=Math.PI/2;cap.position.set(side*1.115,.38,zz);cap.material=trim;cap.isPickable=false;
+        for(let bolt=0;bolt<5;bolt++){
+          const a=bolt*Math.PI*2/5;
+          const lug=B.MeshBuilder.CreateSphere(name+' wheel lug nut',{diameter:.035,segments:6},scene);
+          lug.parent=root;lug.position.set(side*1.125,.38+Math.sin(a)*.075,zz+Math.cos(a)*.075);lug.material=spawnStone;lug.isPickable=false;
+        }
+      }
+      part(name+' side body rubbing strip',side*.974,.69,0,.025,.07,2.35,spawnIron);
+      for(const zMark of [-.88,.88])part(name+' door panel seam',side*.978,.94,zMark,.012,.42,.014,spawnIron);
+      part(name+' rearview mirror glass',side*1.065,1.62,-1.12,.018,.09,.19,chrome);
+    }
+    part(name+' front registration plate inset',0,.65,-2.224,.48,.105,.012,spawnStone);
+    part(name+' rear registration plate',0,.65,2.205,.62,.18,.025,trim);
     const collider=part(name+' invisible collision hull',0,.9,0,2.12,1.85,4.5,invisible);
     collider.checkCollisions=true;collider.isPickable=true;collider.visibility=0;collider.isVisible=true;
     root.computeWorldMatrix(true);
@@ -1412,13 +1434,20 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
     }
     for(const [side,distance] of [[-1,3.0],[1,7.2]]){
       const x=side*6.9,lampZ=at(distance);
-      cylinder(label+' tapered streetlamp pole',x,3.0,lampZ,.13,6.0,spawnIron);
-      box(label+' streetlamp arm',x-side*.48,5.85,lampZ,.95,.09,.09,spawnIron,false);
-      box(label+' streetlamp head',x-side*.92,5.72,lampZ,.72,.18,.32,spawnIron,false);
-      box(label+' streetlamp diffuser',x-side*.92,5.61,lampZ,.54,.035,.23,spawnLamp,false);
-      if(!mobile){
+      const post=B.MeshBuilder.CreateCylinder(label+' tapered cast streetlamp pole',{height:6,diameterTop:.075,diameterBottom:.17,tessellation:12},scene);
+      post.position.set(x,3,lampZ);post.material=spawnIron;post.isPickable=false;
+      const footing=B.MeshBuilder.CreateCylinder(label+' streetlamp cast base',{height:.32,diameterTop:.25,diameterBottom:.38,tessellation:12},scene);
+      footing.position.set(x,.16,lampZ);footing.material=spawnIron;footing.isPickable=false;
+      for(const y of [.38,5.55]){const ring=B.MeshBuilder.CreateCylinder(label+' streetlamp turned collar',{height:.08,diameter:.21,tessellation:12},scene);ring.position.set(x,y,lampZ);ring.material=spawnStone;ring.isPickable=false;}
+      box(label+' curved streetlamp arm',x-side*.48,5.85,lampZ,.95,.09,.09,spawnIron,false);
+      box(label+' streetlamp head housing',x-side*.92,5.72,lampZ,.72,.18,.32,spawnIron,false);
+      box(label+' streetlamp roof cap',x-side*.92,5.83,lampZ,.78,.07,.38,spawnIron,false);
+      box(label+' streetlamp glass lens',x-side*.92,5.61,lampZ,.54,.035,.23,spawnLamp,false);
+      for(const dx of [-.29,.29])box(label+' streetlamp housing rim',x-side*.92+dx,5.69,lampZ,.035,.17,.36,spawnIron,false);
+      // A small, fixed light budget keeps the storefront facades readable on phones too.
+      if(!mobile || (distance===3.0 && side===-1)){
         const light=new B.PointLight(label+' warm spawn streetlight',new B.Vector3(x-side*.92,5.5,lampZ),scene);
-        light.diffuse=new C(.95,.62,.36);light.intensity=.32;light.range=12;
+        light.diffuse=new C(.95,.62,.36);light.intensity=mobile?.24:.32;light.range=mobile?8:12;
       }
     }
     const bikeX=-4.35;
@@ -1468,11 +1497,6 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   buildSpawnFragment('T',-21,-8.43,8.43,'ЦВЕТЫ','МАГАЗИН');
 
   // Audit horizontal surfaces before merging so overlapping coplanar floors remain diagnosable.
-  // Build each connected ground material as one non-overlapping mesh. World-space UVs
-  // keep the pattern continuous through intersections instead of stacking coplanar planes.
-  buildSurfaceMesh('Wet Ground unified asphalt road network',asphaltRects,asphalt,[],4.2);
-  buildSurfaceMesh('Wet Ground unified cobblestone sidewalk network',sidewalkRects,cobble,asphaltRects,2.4);
-
   const surfaceCandidates=[];
   for(const mesh of scene.meshes.slice(mapStart)){
     if(!mesh||mesh.isDisposed?.()||!/(ground|floor|pavement|road|street|canal bed|sidewalk|market cut-through|moss growth|terrain)/i.test(mesh.name||''))continue;
@@ -1519,52 +1543,37 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   // Spherical lat-long sky: a cube stretched a 2:1 gradient over six faces,
   // producing the hard seams and giant angular "ceiling" seen in the user's report.
   // A true inward-facing sphere gives one continuous horizon and no visible corners.
-  const skyTexture=new B.DynamicTexture('wet quarter vivid orange sunset atmosphere',{width:1024,height:512},scene,false);
+  const skyTexture=new B.DynamicTexture('wet quarter blue-hour atmosphere',{width:1024,height:512},scene,false);
   const skyCtx=skyTexture.getContext(),skyGradient=skyCtx.createLinearGradient(0,0,0,512);
-  skyGradient.addColorStop(0,'#101a31');skyGradient.addColorStop(.25,'#26364f');skyGradient.addColorStop(.46,'#4d4b63');skyGradient.addColorStop(.62,'#875363');skyGradient.addColorStop(.78,'#c96c4b');skyGradient.addColorStop(.91,'#f08b4d');skyGradient.addColorStop(1,'#e9a875');
+  skyGradient.addColorStop(0,'#071321');skyGradient.addColorStop(.34,'#10263b');skyGradient.addColorStop(.63,'#29445b');skyGradient.addColorStop(.82,'#607485');skyGradient.addColorStop(1,'#b1aaa0');
   skyCtx.fillStyle=skyGradient;skyCtx.fillRect(0,0,1024,512);
-  // Layered dusk cloud banks: cool blue-violet above, copper and apricot at the horizon.
+  // Soft cloud banks are painted into the sky texture (no extra draw calls).
   let cloudSeed=9137;const skyRand=()=>((cloudSeed=(cloudSeed*1664525+1013904223)>>>0)/4294967296);
-  for(let i=0;i<42;i++){
-    const x=skyRand()*1024,y=145+skyRand()*220,w=60+skyRand()*235,h=6+skyRand()*20;
-    const warm=y>265;
+  for(let i=0;i<34;i++){
+    const x=skyRand()*1024,y=170+skyRand()*185,w=55+skyRand()*210,h=5+skyRand()*18;
     const cloud=skyCtx.createRadialGradient(x,y,1,x,y,w);
-    cloud.addColorStop(0,warm?'rgba(255,166,112,'+(.15+skyRand()*.12)+')':'rgba(137,166,196,'+(.10+skyRand()*.10)+')');
-    cloud.addColorStop(.52,warm?'rgba(190,112,105,.10)':'rgba(104,133,170,.07)');
-    cloud.addColorStop(1,'rgba(90,112,145,0)');
+    cloud.addColorStop(0,'rgba(151,174,190,'+(.10+skyRand()*.10)+')');
+    cloud.addColorStop(1,'rgba(151,174,190,0)');
     skyCtx.fillStyle=cloud;skyCtx.save();skyCtx.translate(x,y);skyCtx.scale(1,h/Math.max(1,w));skyCtx.beginPath();skyCtx.arc(0,0,w,0,Math.PI*2);skyCtx.fill();skyCtx.restore();
   }
-  // Broad low-angle haze gives the skyline a warm atmospheric falloff.
-  const horizonHaze=skyCtx.createLinearGradient(0,205,0,420);
-  horizonHaze.addColorStop(0,'rgba(255,154,104,0)');
-  horizonHaze.addColorStop(.58,'rgba(255,135,82,.12)');
-  horizonHaze.addColorStop(1,'rgba(255,174,113,.22)');
-  skyCtx.fillStyle=horizonHaze;skyCtx.fillRect(0,205,1024,215);
-  // Small, centered solar disc: no giant off-axis halo or circular band at the map edge.
-  // The center of the equirectangular texture faces the default +Z street view.
-  const sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7;
-  const sunGlow=skyCtx.createRadialGradient(sunCenterX,sunCenterY,1,sunCenterX,sunCenterY,sunGlowRadius);
-  sunGlow.addColorStop(0,'rgba(255,226,174,.58)');
-  sunGlow.addColorStop(.22,'rgba(255,174,112,.34)');
-  sunGlow.addColorStop(.58,'rgba(255,126,74,.12)');
-  sunGlow.addColorStop(1,'rgba(235,112,76,0)');
-  skyCtx.fillStyle=sunGlow;skyCtx.fillRect(sunCenterX-sunGlowRadius,sunCenterY-sunGlowRadius,sunGlowRadius*2,sunGlowRadius*2);
-  const sunDisc=skyCtx.createRadialGradient(sunCenterX-2,sunCenterY-2,1,sunCenterX,sunCenterY,sunDiscRadius);
-  sunDisc.addColorStop(0,'#fff1d1');sunDisc.addColorStop(.42,'#ffd18a');sunDisc.addColorStop(1,'#f38b4d');
-  skyCtx.fillStyle=sunDisc;skyCtx.beginPath();skyCtx.arc(sunCenterX,sunCenterY,sunDiscRadius,0,Math.PI*2);skyCtx.fill();
-  // Only a few faint high-altitude stars remain as the blue hour begins.
-  for(let i=0;i<42;i++){
-    const x=skyRand()*1024,y=skyRand()*92,r=.3+skyRand()*.7;
-    skyCtx.fillStyle='rgba(218,226,241,'+(.08+skyRand()*.18)+')';skyCtx.beginPath();skyCtx.arc(x,y,r,0,Math.PI*2);skyCtx.fill();
+  // A restrained moon glow gives the horizon a real light source without a flat white disc.
+  const moonGlow=skyCtx.createRadialGradient(760,150,2,760,150,92);
+  moonGlow.addColorStop(0,'rgba(218,226,231,.42)');moonGlow.addColorStop(.16,'rgba(174,198,213,.16)');moonGlow.addColorStop(1,'rgba(174,198,213,0)');
+  skyCtx.fillStyle=moonGlow;skyCtx.fillRect(660,50,200,200);
+  skyCtx.fillStyle='rgba(222,229,231,.72)';skyCtx.beginPath();skyCtx.arc(760,150,7,0,Math.PI*2);skyCtx.fill();
+  for(let i=0;i<105;i++){
+    const x=skyRand()*1024,y=skyRand()*205,r=.35+skyRand()*.9;
+    skyCtx.fillStyle='rgba(218,230,241,'+(.16+skyRand()*.38)+')';skyCtx.beginPath();skyCtx.arc(x,y,r,0,Math.PI*2);skyCtx.fill();
   }
   skyTexture.update(false);skyTexture.coordinatesMode=B.Texture.SPHERICAL_MODE;
   skyTexture.wrapU=skyTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;
-  const skyMaterial=new B.StandardMaterial('continuous spherical orange sunset sky material',scene);
+  const skyMaterial=new B.StandardMaterial('continuous spherical blue-hour sky material',scene);
   skyMaterial.backFaceCulling=false;skyMaterial.disableLighting=true;skyMaterial.emissiveTexture=skyTexture;
   skyMaterial.diffuseColor=new C(0,0,0);skyMaterial.specularColor=new C(0,0,0);
-  const skybox=B.MeshBuilder.CreateSphere('continuous orange sunset sky atmosphere',{diameter:180,segments:mobile?20:32},scene);
+  const skybox=B.MeshBuilder.CreateSphere('continuous blue-hour sky atmosphere',{diameter:180,segments:mobile?20:32},scene);
   skybox.material=skyMaterial;skybox.infiniteDistance=true;skybox.isPickable=false;skybox.checkCollisions=false;skybox.applyFog=false;skybox.renderingGroupId=0;
-  skybox.computeWorldMatrix(true);skybox.freezeWorldMatrix();
+  skybox.computeWorldMatrix(true);
+  // Keep the infiniteDistance sky dome camera-relative; freezing its world matrix can reveal a circular boundary while aiming upward.
 
 
   // Beyond the playable quarter, a layered real-city silhouette replaces the
@@ -1851,9 +1860,9 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   for(const mesh of staticMeshes){
     if(!mesh||mesh.isDisposed?.())continue;
     mesh.computeWorldMatrix(true);
-    if(!authoringMode)mesh.freezeWorldMatrix();
+    if(!authoringMode&&!mesh.infiniteDistance)mesh.freezeWorldMatrix();
     if(!authoringMode&&mesh.material&&!materials.has(mesh.material)){materials.add(mesh.material);mesh.material.freeze?.();}
-    if(!mobile)shadowGen.addShadowCaster(mesh);
+    if(!mobile&&!mesh.infiniteDistance)shadowGen.addShadowCaster(mesh);
   }
   if(authoringMode){scene.metadata=scene.metadata||{};scene.metadata.mapAuthoringObjects=staticMeshes.filter(mesh=>mesh&&!mesh.isDisposed?.()).map(mesh=>({name:mesh.name,position:mesh.position.asArray(),rotation:mesh.rotation.asArray(),scaling:mesh.scaling.asArray()}));}
   return {name:'Wet Ground',theme:'rainy-blue-hour',authoringMode,riverCrossings:[-20,0,20],sourceMeshCount,staticMeshCount:staticMeshes.length,mergedMaterialGroups:authoringMode?0:groups.size+lateGroups.size,lateMergedGroups:lateMerged.length,lateMergedSourceMeshCount,textureAudit,signAtlas:{gpuAtlasTextures:1,slots:signAtlasLabels.length,materials:signAtlasMaterials.size,width:signAtlasWidth,height:signAtlasHeight},surfaceAudit:{horizontalSurfaceCount:surfaceCandidates.length,potentialZFightPairCount:potentialZFightPairs.length,potentialZFightPairs:potentialZFightPairs.slice(0,80)}};
