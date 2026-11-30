@@ -35,6 +35,7 @@ on:
 permissions:
   actions: read
   contents: write
+  issues: read
 
 concurrency:
   group: solo-error-capture-${{ github.event.workflow_run.id || inputs.run_id }}
