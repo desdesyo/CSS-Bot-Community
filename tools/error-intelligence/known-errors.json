@@ -1021,10 +1021,9 @@
       "rootCause": "The native camera placement select is hidden by the panel's CSS while its value/change event still drives camera selection. Playwright selectOption requires the control to be visible.",
       "diagnosis": "Check the select's computed visibility and surrounding custom camera controls. The element may intentionally be visually hidden while remaining wired.",
       "safeNextSteps": [
-        "Set the hidden native select value in page.evaluate",
-        "Dispatch a bubbling change event",
-        "Verify the Go To action moves the camera to the selected saved slot",
-        "Assert panel hidden state, aria-expanded=false and panel-open flag false"
+        "Use the visible camera step controls to select a saved slot",
+        "Verify the hidden native select value changes after the visible control is used",
+        "Click Go To and verify camera position, panel hidden state, aria-expanded and panel-open flag"
       ],
       "doNotDo": [
         "Do not unhide the native select only to satisfy Playwright",
@@ -1044,7 +1043,8 @@
       ],
       "verification": "Pending browser audit rerun.",
       "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T02:14:15+07:00"
+      "updatedAt": "2026-12-01T02:20:00+07:00",
+      "resolution": "The UI acceptance flow now uses the visible #cameraStepLeft control to select the saved slot, verifies the hidden select's value changed to 1, then clicks Go To and checks the resulting camera position and panel state. This exercises the actual visible interface instead of trying to interact with the hidden native select."
     }
   ]
 }
