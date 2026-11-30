@@ -80,8 +80,10 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
    if(hud.weaponBarDisplay!=='none'||hud.weaponBarChildren!==0)throw new Error(name+': old in-round weapon bar is still active');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
-   await page.setViewportSize({width:1024,height:640});
-   runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.({captureScale:2})||null);
+   // Keep the viewport fixed for this browser context. Chromium may report
+   // its headless window as maximized/fullscreen after WebGL starts, making
+   // Browser.setWindowBounds (used by setViewportSize) fail on CI runners.
+   runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.({captureScale:1})||null);
    // Do not await requestAnimationFrame here: a stalled headless compositor can
    // suspend RAF indefinitely even while the DOM and diagnostics remain usable.
    await page.waitForTimeout(200);
