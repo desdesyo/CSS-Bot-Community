@@ -767,6 +767,11 @@ function initInput() {
   $('fullScreen').addEventListener('click',toggleFullscreen);
   $('logsQuick').addEventListener('click',handleGameplayLogs);
   $('issueQuick').addEventListener('click',submitIssueReport);
+  $('manualScreensQuick').addEventListener('click',openManualScreensPanel);
+  $('manualScreensClose').addEventListener('click',closeManualScreensPanel);
+  $('manualScreensChoose').addEventListener('click',()=>$('manualScreensInput').click());
+  $('manualScreensInput').addEventListener('change',handleManualScreensSelection);
+  $('manualScreensSend').addEventListener('click',sendManualScreenshots);
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
@@ -1622,6 +1627,110 @@ async function submitIssueReport(){
   alert('Отчёт отправлен в GitHub.\n'+jsonPath+(imagePath?'\n'+imagePath:'\nСнимок экрана не удалось получить; отправлен контекст сцены.')+'\nCommit: '+(jsonResult.commit?.sha||'ok'));await restoreFullscreenLandscapeAfterReport();
  }catch(error){console.error('Issue report upload failed',error);btn.textContent='↻ ПОВТОРИТЬ ОТЧЁТ';alert('Не удалось отправить отчёт: '+error.message)}
  finally{issueReportBusy=false;btn.disabled=false;if(mapBtn){mapBtn.disabled=false;mapBtn.title='Сделать снимок всей карты сверху и отправить визуальный отчёт';setMapOverviewStatus('Готов к сбору: общий вид, 30 зон и до 3 POV ботов.','info');}}
+}
+
+
+let manualScreenshotFiles=[],manualScreensBusy=false;
+const MANUAL_SCREEN_MAX_FILES=10,MANUAL_SCREEN_MAX_BYTES=30*1024*1024,MANUAL_SCREEN_FILE_MAX=8*1024*1024;
+function openManualScreensPanel(){
+ const panel=$('manualScreensPanel');if(!panel)return;
+ panel.hidden=false;renderManualScreensList();
+}
+function closeManualScreensPanel(){
+ if(manualScreensBusy)return;
+ const panel=$('manualScreensPanel');if(panel)panel.hidden=true;
+}
+function formatManualScreenSize(bytes){
+ return bytes>=1024*1024?(bytes/1024/1024).toFixed(1)+' МБ':Math.max(1,Math.round(bytes/1024))+' КБ';
+}
+function renderManualScreensList(){
+ const list=$('manualScreensList'),send=$('manualScreensSend'),status=$('manualScreensStatus');
+ if(!list||!send||!status)return;
+ list.replaceChildren();
+ if(!manualScreenshotFiles.length){const empty=document.createElement('p');empty.textContent='Файлы ещё не выбраны.';list.append(empty);}
+ manualScreenshotFiles.forEach((file,index)=>{
+  const row=document.createElement('div');row.className='manual-screen-file';
+  const label=document.createElement('span');label.textContent=(index+1)+'. '+file.name+' · '+formatManualScreenSize(file.size);
+  const remove=document.createElement('button');remove.type='button';remove.textContent='УБРАТЬ';remove.setAttribute('aria-label','Убрать '+file.name);
+  remove.addEventListener('click',()=>{if(manualScreensBusy)return;manualScreenshotFiles.splice(index,1);renderManualScreensList();});
+  row.append(label,remove);list.append(row);
+ });
+ send.disabled=manualScreensBusy||manualScreenshotFiles.length===0;
+ if(!manualScreensBusy)status.textContent=manualScreenshotFiles.length
+  ?'Прикреплено: '+manualScreenshotFiles.length+'/10 · '+formatManualScreenSize(manualScreenshotFiles.reduce((n,f)=>n+f.size,0))+'. Кнопка отправки активна.'
+  :'Можно прикрепить до 10 изображений, общий размер — до 30 МБ.';
+}
+function handleManualScreensSelection(event){
+ const incoming=Array.from(event.target.files||[]);event.target.value='';
+ if(!incoming.length)return;
+ const accepted=[],rejected=[];
+ for(const file of incoming){
+  if(!file.type||!file.type.startsWith('image/')){rejected.push(file.name+': не изображение');continue;}
+  if(file.size>MANUAL_SCREEN_FILE_MAX){rejected.push(file.name+': больше 8 МБ');continue;}
+  if(manualScreenshotFiles.some(old=>old.name===file.name&&old.size===file.size&&old.lastModified===file.lastModified))continue;
+  if(manualScreenshotFiles.length+accepted.length>=MANUAL_SCREEN_MAX_FILES){rejected.push(file.name+': лимит 10 файлов');continue;}
+  const total=manualScreenshotFiles.reduce((n,f)=>n+f.size,0)+accepted.reduce((n,f)=>n+f.size,0)+file.size;
+  if(total>MANUAL_SCREEN_MAX_BYTES){rejected.push(file.name+': превышен общий лимит 30 МБ');continue;}
+  accepted.push(file);
+ }
+ manualScreenshotFiles.push(...accepted);renderManualScreensList();
+ if(rejected.length)$('manualScreensStatus').textContent='Не добавлены: '+rejected.join('; ');
+}
+function readManualScreenshotBase64(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error('Не удалось прочитать файл '+file.name));
+  reader.onload=()=>{const value=String(reader.result||''),comma=value.indexOf(',');if(comma<0)reject(new Error('Не удалось преобразовать '+file.name));else resolve(value.slice(comma+1));};
+  reader.readAsDataURL(file);
+ });
+}
+function safeManualScreenshotName(name,index){
+ const extension=(String(name).match(/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i)||[])[1]?.toLowerCase()||'img';
+ const stem=String(name).replace(/\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'screenshot';
+ return String(index+1).padStart(2,'0')+'-'+stem+'.'+extension;
+}
+async function sendManualScreenshots(){
+ if(manualScreensBusy||!manualScreenshotFiles.length)return;
+ const files=manualScreenshotFiles.slice(),note=$('manualScreensNote').value.trim();
+ let token=savedGameplayToken();
+ if(!token){
+  token=prompt('Для отправки нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write. Токен сохранится только в этом браузере.');
+  if(!token)return;
+  token=token.trim();if(!token)return;
+  try{localStorage.setItem('solo_github_log_token',token)}catch(error){alert('Не удалось сохранить токен в браузере.');return;}
+ }
+ manualScreensBusy=true;const send=$('manualScreensSend'),choose=$('manualScreensChoose'),status=$('manualScreensStatus');
+ send.disabled=true;choose.disabled=true;send.textContent='ПОДГОТОВКА…';status.textContent='Читаю '+files.length+' изображений…';
+ try{
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='manual-'+Date.now().toString(36);
+  const imageFiles=[];
+  for(let i=0;i<files.length;i++){
+   const file=files[i];
+   if(!file.type.startsWith('image/')||file.size>MANUAL_SCREEN_FILE_MAX)throw new Error('Файл больше не соответствует ограничениям: '+file.name);
+   const base64=await readManualScreenshotBase64(file);
+   imageFiles.push({path:'logs/manual-screenshots/'+stamp+'-'+id+'/'+safeManualScreenshotName(file.name,i),base64});
+   status.textContent='Подготовлено '+(i+1)+'/'+files.length+' изображений…';
+  }
+  const manifest={app:'SOLO: Wet Ground',type:'user-selected-screenshots',format:1,id,createdAt:new Date().toISOString(),note,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,position:camera?{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}:null},files:imageFiles.map((file,index)=>({path:file.path,name:files[index].name,type:files[index].type,size:files[index].size}))};
+  const manifestPath='logs/manual-screenshots/'+stamp+'-'+id+'/manifest.json';
+  const batch=[...imageFiles,{path:manifestPath,base64:encodeGameplayLog(JSON.stringify(manifest))}];
+  send.textContent='ОТПРАВКА 0/'+batch.length;
+  const result=await uploadMapReportBatch(batch,token,'Add user-selected screenshots '+id,(done,total,path)=>{
+   send.textContent='ОТПРАВКА '+done+'/'+total;
+   status.textContent='Загружено '+done+'/'+total+' · '+path.split('/').pop();
+  });
+  manualScreenshotFiles=[];$('manualScreensNote').value='';renderManualScreensList();
+  status.textContent='Успешно отправлено: '+files.length+' изображений и манифест. Commit '+String(result.commit||'').slice(0,10)+'.';
+  send.textContent='✓ ОТПРАВЛЕНО';await restoreFullscreenLandscapeAfterReport();
+ }catch(error){
+  console.error('Manual screenshot upload failed',error);
+  if(/отклонил токен|права \((401|403)\)/i.test(String(error?.message)))try{localStorage.removeItem('solo_github_log_token')}catch{}
+  status.textContent='Ошибка отправки: '+String(error?.message||error)+' Файлы оставлены для повтора.';
+  send.textContent='ПОВТОРИТЬ ОТПРАВКУ';
+ }finally{
+  manualScreensBusy=false;choose.disabled=false;send.disabled=manualScreenshotFiles.length===0;
+  if(manualScreenshotFiles.length&&send.textContent!=='ПОВТОРИТЬ ОТПРАВКУ')send.textContent='ОТПРАВИТЬ';
+ }
 }
 
 function toggleGameplayRecording(){if(gameLogUploading)return;if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();$('logsQuick').textContent='● ЛОГИ';$('logsQuick').title='Запись остановлена. Используй «Отправить в GitHub» для загрузки.';updateLogStatus();}else startGameplayLog();}
