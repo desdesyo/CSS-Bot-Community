@@ -1558,7 +1558,7 @@ async function boot() {
     } catch(environmentError) {
       console.warn('SOLO environment reflections unavailable; direct lighting remains active.',environmentError);
     }
-    camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=180;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
+    camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=650;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
     // Mobile edge smoothing without increasing the render resolution or enabling MSAA.
     let mobileFxaa=null;
     if(mobile&&B.FxaaPostProcess){
@@ -1598,7 +1598,8 @@ async function boot() {
       humanBotAssets=null;state.bots.length=0;
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
-    buildPlayerWeapon();initInput();drawMinimap();setLoadProgress(92,'Почти готово…');
+    buildPlayerWeapon();initInput();drawMinimap();
+    window.__SOLO_RUNTIME_AUDIT__=()=>{const sky=scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),maxZ:camera.maxZ},sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance},viewmodel:vm,mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:WG2_APPROVED_VIEWS.length,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};setLoadProgress(92,'Почти готово…');
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',()=>requestAnimationFrame(()=>requestAnimationFrame(refreshViewportAfterRotation)),{passive:true});
     window.visualViewport?.addEventListener?.('resize',refreshViewportAfterRotation,{passive:true});
