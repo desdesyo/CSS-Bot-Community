@@ -12,9 +12,11 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, fi
 test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const CITY_V3_MODE=new URLSearchParams\(location\.search\)\.get\('map'\)!=='stable-wg2'/);
+  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+  assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
   assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
-  assert.match(engine, /window\.__SOLO_MAP_MODE__=CITY_V3_MODE\?'city-v3':'stable-wg2'/);
+  assert.match(engine, /window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
+  assert.match(engine, /solo_selected_map_v1/);
 });
 
 test('City V3 sunset sky cannot be clipped by the camera far plane', async () => {
@@ -812,7 +814,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=mobile-multitouch-actions-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
@@ -887,7 +889,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=mobile-multitouch-actions-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
 });
 
 
@@ -910,7 +912,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=mobile-multitouch-actions-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -979,7 +981,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=mobile-multitouch-actions-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -1315,7 +1317,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=mobile-multitouch-actions-20261130-r1')"));
+ assert.ok(html.includes("await import('./engine.js?v=menu-map-browser-20261130-r1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
