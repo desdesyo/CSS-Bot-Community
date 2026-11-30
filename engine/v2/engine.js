@@ -1007,7 +1007,7 @@ function reload(){
   },slot==='pistol'?1050:1450);
 }
 function initInput() {
-  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(e.code==='Digit1')selectWeapon('rifle','keyboard');if(e.code==='Digit2')selectWeapon('pistol','keyboard');if(e.code==='Digit3')selectWeapon('ak','keyboard');if(e.code==='Digit4')selectWeapon('smg','keyboard');if(e.code==='Digit5')selectWeapon('knife','keyboard');if(e.code==='Digit6')selectWeapon('knife-karambit','keyboard');if(e.code==='Digit7')selectWeapon('knife-bayonet','keyboard');});
+  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(e.code==='Digit1')selectWeapon('rifle','keyboard');if(e.code==='Digit2')selectWeapon('pistol','keyboard');if(e.code==='Digit3')selectWeapon('knife','keyboard');if(e.code==='Digit4')selectWeapon('ak','keyboard');if(e.code==='Digit5')selectWeapon('smg','keyboard');if(e.code==='Digit6')selectWeapon('knife-karambit','keyboard');if(e.code==='Digit7')selectWeapon('knife-bayonet','keyboard');});
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   canvas.addEventListener('click',()=>{if(!mobile&&state.started)canvas.requestPointerLock?.()});
   window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
