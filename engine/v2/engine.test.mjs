@@ -1479,6 +1479,8 @@ test('problem points are independent of manual cameras, numbered 1–5, and requ
  assert.match(engine, /initManualCameraTools\(\);initProblemPointTools\(\)/);
  assert.match(html, /id="problemPointQuick"/);
  assert.match(html, /ПРОБЛЕМНЫЕ ЗОНЫ · МАКСИМУМ 5/);
+ assert.match(html, /#renderCanvas\{z-index:0!important\}/);
+ assert.match(html, /#actions\{z-index:15!important;pointer-events:auto!important\}/);
 });
 test('problem point numbers are drawn on the minimap and do not depend on camera panel slots', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
