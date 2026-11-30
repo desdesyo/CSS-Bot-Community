@@ -851,7 +851,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(engine.includes('setTimeout(()=>URL.revokeObjectURL(url),1500)'));
   assert.match(engine, /function validateManualCameraLayout\(slots\)/);
   assert.match(engine, /function readManualCameraLayoutForCapture\(\)/);
-  assert.match(engine, /function getManualCameraZoneError\(id,x,z,y=1\.72\)/);
+  assert.match(engine, /function getManualCameraPlacementError\(id,x,z,y\)/);
   assert.match(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
   assert.match(engine, /capture:'independent-user-positioned-eye-level-render'/);
   assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
@@ -956,7 +956,7 @@ test('manual camera save keeps the success confirmation after advancing to the n
 });
 test('manual camera placement accepts any valid user-selected point on the playable map without grid ownership', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
- const validation = engine.slice(engine.indexOf('function getManualCameraZoneError'), engine.indexOf('function setManualCameraStatus'));
+ const validation = engine.slice(engine.indexOf('function getManualCameraPlacementError'), engine.indexOf('function setManualCameraStatus'));
  assert.match(validation, /внутри доступной области новой карты/);
  assert.doesNotMatch(validation, /getManualCameraZone\(|5×6 grid cell|MANUAL_CAMERA_ZONE_RADIUS/);
  const save = engine.slice(engine.indexOf('function saveCurrentManualCamera'), engine.indexOf('function skipManualCamera'));
@@ -1424,7 +1424,7 @@ test('minimap heading arrow follows world left/right without horizontal mirrorin
 });
 test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
- const validation=engine.slice(engine.indexOf('function getManualCameraZoneError'),engine.indexOf('function setManualCameraStatus'));
+ const validation=engine.slice(engine.indexOf('function getManualCameraPlacementError'),engine.indexOf('function setManualCameraStatus'));
  assert.match(validation,/Number\(id\)<1/);
  assert.doesNotMatch(validation,/getMapOverviewBounds|zone|bounds\.min|1\.72/);
  const draw=engine.slice(engine.indexOf('function drawMinimap'),engine.indexOf('function gamepadAxis'));
@@ -1434,7 +1434,7 @@ test('camera save records actual eye height and no longer enforces per-camera ow
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const save=engine.slice(engine.indexOf('function saveCurrentManualCamera'),engine.indexOf('function skipManualCamera'));
  assert.match(save,/y=\+camera\.position\.y\.toFixed\(3\)/);
- assert.match(save,/getManualCameraZoneError\(id,x,z,y\)/);
+ assert.match(save,/getManualCameraPlacementError\(id,x,z,y\)/);
  assert.match(save,/selectedManualCameraId=next\+1/);
 });
 test('walking does not alter the weapon grip pose', async () => {
