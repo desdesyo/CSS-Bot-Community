@@ -303,11 +303,51 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
   #pane-play .menuHint{display:none!important}
 }
 </style>
+<style>
+#cameraToolbarToggle{position:fixed;right:12px;top:108px;z-index:22;min-height:40px;padding:8px 12px!important;background:linear-gradient(110deg,#8c421a,#d96d22)!important;border:1px solid #ffc078!important;border-radius:8px!important;color:#fff!important;font-size:11px!important;letter-spacing:.4px;box-shadow:0 3px 14px #0008;pointer-events:auto;touch-action:manipulation}
+#cameraToolbarToggle[aria-expanded=true]{outline:2px solid #ffe0a3}
+#cameraPlacementPanel{position:fixed;right:12px;top:154px;z-index:23;width:min(292px,calc(100vw - 24px));max-height:min(58vh,560px);overflow:auto;padding:11px;background:#0c1920f2;border:1px solid #83a99f;border-radius:10px;box-shadow:0 8px 28px #000b;color:#e6eeee;pointer-events:auto}
+#cameraPlacementPanel[hidden]{display:none!important}
+#cameraPlacementPanel strong{display:block;color:#e8c58c;font:800 11px/1.4 system-ui;letter-spacing:.7px;margin-bottom:7px}
+#cameraPlacementPanel .camera-select-row,#cameraPlacementPanel .camera-step-row,#cameraPlacementPanel .camera-action-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:7px 0}
+#cameraPlacementPanel select,#cameraPlacementPanel button{min-width:0;width:100%;padding:9px 6px;border:1px solid #66877e;border-radius:6px;background:#1b3035;color:#e9f3ee;font:700 10px system-ui;letter-spacing:0;touch-action:manipulation}
+#cameraPlacementPanel .camera-save{background:linear-gradient(#236f55,#124a38);border:2px solid #9af0bb;font-size:16px}
+#cameraPlacementPanel .camera-action-row{grid-template-columns:1fr 1fr}
+#cameraPlacementPanel #cameraPlacementProgress{font:10px ui-monospace,monospace;color:#a8f0b5;text-align:right;padding:4px 0}
+#cameraPlacementPanel #cameraPlacementStatus{min-height:34px;padding:7px 8px;border-radius:6px;background:#14252c;color:#c6d7d0;font:10px/1.4 system-ui;overflow-wrap:anywhere}
+#cameraPlacementPanel #cameraPlacementStatus[data-state="warning"]{color:#ffd18a}
+#cameraPlacementPanel #cameraPlacementStatus[data-state="error"]{color:#ffaaa0}
+#cameraPlacementPanel .camera-help{margin:7px 0 0;color:#aebfc1;font:10px/1.45 system-ui}
+@media(pointer:coarse){#cameraToolbarToggle{top:108px;min-height:44px;font-size:10px!important}#cameraPlacementPanel{top:158px;max-height:48vh}#cameraPlacementPanel select,#cameraPlacementPanel button{min-height:42px}}
+</style>
 </head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
 <div id="hud"><div id="top"><div id="stats"><span id="round">ROUND 01</span><span id="timer">03:00</span><span id="kills">KILLS 0</span><span id="team">TEAM CT</span><span id="safeStatus" style="display:none">SAFE 10</span><span id="health">HP 100</span><span id="ammo">30 / 90</span><span id="fps">-- FPS</span></div></div><div id="cross"></div><canvas id="minimap" width="160" height="160" aria-label="Мини-карта"></canvas><div id="playerBars" aria-label="Здоровье и броня"><div class="barLabel"><span>ЗДОРОВЬЕ</span><span id="hpValue">100</span></div><div class="playerBar"><i id="hpFill"></i></div><div class="barLabel"><span>БРОНЯ</span><span id="armorValue">0</span></div><div class="playerBar"><i id="armorFill"></i></div></div><div id="weaponName">M4 CARBINE</div><div id="weaponBar" hidden aria-hidden="true"></div><div id="bottom">WASD — движение · Shift — бег · мышь — обзор · ЛКМ — огонь · R — перезарядка · F — полный экран · ESC — курсор</div><div id="gamepadHint" hidden aria-live="polite">ГЕЙМПАД · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР · RT — ОГОНЬ · X — ПЕРЕЗАРЯДКА · LB/RB — БЕГ</div><div id="quality">INITIALIZING RENDERER…</div></div>
-<button id="mapOverviewQuick" type="button" title="Сделать снимок всей карты сверху и отправить визуальный отчёт">▦ ОБЗОР КАРТЫ</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к сбору общего вида и 30 снимков секторов карты</div><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
+<button id="mapOverviewQuick" type="button" title="Снять 30 отдельных ракурсов из сохранённых камер и отправить визуальный отчёт">▦ ОТЧЁТ 30 КАМЕР</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к съёмке 30 индивидуальных ракурсов с уровня глаз</div>
+<button id="cameraToolbarToggle" type="button" aria-expanded="false" aria-controls="cameraPlacementPanel">📷 РАССТАНОВКА 30 КАМЕР</button>
+<section id="cameraPlacementPanel" hidden aria-label="Ручная расстановка 30 камер">
+ <strong>РУЧНАЯ РАССТАНОВКА 30 КАМЕР</strong>
+ <div class="camera-select-row">
+  <select id="cameraPlacementSelect" aria-label="Выбрать номер камеры"></select>
+  <div id="cameraPlacementProgress">0/30</div>
+ </div>
+ <div class="camera-step-row">
+  <button id="cameraStepLeft" type="button" aria-label="Предыдущая камера">← НАЗАД</button>
+  <button id="cameraPlaceHere" class="camera-save" type="button" aria-label="Сохранить или заменить положение камеры">01</button>
+  <button id="cameraStepRight" type="button" aria-label="Следующая камера">ДАЛЕЕ →</button>
+ </div>
+ <div class="camera-action-row">
+  <button id="cameraGoTo" type="button">ПЕРЕЙТИ</button>
+  <button id="cameraSkip" type="button">ПРОПУСТИТЬ / СБРОСИТЬ</button>
+ </div>
+ <div class="camera-action-row">
+  <button id="cameraExport" type="button">ЭКСПОРТ JSON</button>
+  <button id="cameraReport" type="button">СОБРАТЬ ОТЧЁТ</button>
+ </div>
+ <div id="cameraPlacementStatus" role="status" aria-live="polite">Выбери номер, займи его участок карты, направь обзор и нажми зелёную кнопку с номером.</div>
+ <p class="camera-help">Сетка 5×6: каждая камера закреплена за своей зоной. Допуск от центра зоны — 6 м. Высота съёмки — 1,72 м. Зелёная точка на мини-карте показывает сохранённую позицию.</p>
+</section><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
