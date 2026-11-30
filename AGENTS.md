@@ -21,6 +21,11 @@ These rules govern every automated or assistant-driven change in this repository
 - First-person weapons must use a real detailed model asset where available, with PBR materials and correct first-person scale/orientation. Keep a local/procedural fallback so model hosting failure does not prevent the scene from loading.
 - Record third-party asset source and license in `engine/v2/ASSET_CREDITS.md`.
 
+## 4.1. Failure register — mandatory
+- Before diagnosing a repeated CI/UI failure or any `Process completed with exit code 1`, consult `docs/SOLO_ERROR_REGISTER.md`.
+- After diagnosing a new failure, append a dated incident card with run/job URL, branch, commit SHA, exact failing step and error, observed circumstances, proven cause versus hypotheses, reusable fix, and rerun/deployment result.
+- Never mark an incident resolved until the relevant regression check passes again. Do not disable or weaken the failing test to obtain a green run.
+
 ## 4. GitHub execution protocol
 1. Create a focused feature branch from the latest verified `main`.
 2. Make the smallest coherent set of changes and add regression tests for each reported defect.
