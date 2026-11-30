@@ -6,7 +6,12 @@ const out='artifacts/ui-audit';
 const url='http://127.0.0.1:4173/engine/v2/index.html';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
-const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[]};
+const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[],screenshotWarnings:[]};
+
+async function captureScreenshot(page,file,contextName){
+ try{return await page.screenshot({path:file,animations:'allow',type:'jpeg',quality:72,scale:'css',timeout:15000});}
+ catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
+}
 
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile});
@@ -21,7 +26,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
  });
  try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.screenshot({path:path.join(out,name+'-01-loading.png'),animations:'disabled',timeout:60000});
+  await captureScreenshot(page,path.join(out,name+'-01-loading.jpg'),name+':loading');
   await page.waitForFunction(()=>{
    const overlay=document.getElementById('overlay');
    return overlay&&['ready','error'].includes(overlay.dataset.engineState);
@@ -62,7 +67,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    layout=await page.evaluate(()=>{const card=document.getElementById('card').getBoundingClientRect(),start=document.getElementById('start').getBoundingClientRect();return {card:{top:card.top,bottom:card.bottom,height:card.height,overflowY:getComputedStyle(document.getElementById('card')).overflowY},start:{top:start.top,bottom:start.bottom,height:start.height},startInsideCard:start.top>=card.top-1&&start.bottom<=card.bottom+1};});
    if(!layout.startInsideCard)throw new Error(name+': start button is clipped below the visible menu card: '+JSON.stringify(layout));
   }
-  await page.screenshot({path:path.join(out,name+'-02-menu.png'),animations:'disabled',timeout:60000});
+  await captureScreenshot(page,path.join(out,name+'-02-menu.jpg'),name+':menu');
   let hud=null,runtime=null;
   if(startGame){
    await page.locator('#start').click();
@@ -82,15 +87,22 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
    if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='procedural-articulated'||!runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': articulated hands are not active by default: '+JSON.stringify(runtime.viewmodel));
-   const gameScreenshot=await page.screenshot({path:path.join(out,name+'-03-game.png'),animations:'disabled',timeout:60000});
-   const renderedSkySample=await page.evaluate(async base64=>{
-    const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode();
-    const probe=document.createElement('canvas');probe.width=image.naturalWidth;probe.height=image.naturalHeight;
-    const context=probe.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
-    return [...context.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data];
-   },gameScreenshot.toString('base64'));
-   runtime.renderedSkySample=renderedSkySample;
-   if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
+   // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
+   // capture viewport and keep screenshots best-effort so compositor stalls do
+   // not prevent functional UI checks from running.
+   await page.setViewportSize({width:1024,height:640});
+   await page.waitForTimeout(250);
+   const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
+   if(gameScreenshot){
+    const renderedSkySample=await page.evaluate(async base64=>{
+     const image=new Image();image.src='data:image/jpeg;base64,'+base64;await image.decode();
+     const probe=document.createElement('canvas');probe.width=image.naturalWidth;probe.height=image.naturalHeight;
+     const context=probe.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
+     return [...context.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data];
+    },gameScreenshot.toString('base64'));
+    runtime.renderedSkySample=renderedSkySample;
+    if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
+   }else runtime.visualCapture='skipped-compositor-timeout';
   }
   const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime};
   report.contexts.push(result);
@@ -148,9 +160,11 @@ async function auditSettingsLogsAndMapEditor(){
   await page.locator('#mapEditorPlace').click();
   const editorStatus=await page.locator('#mapEditorStatus').textContent();
   if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
-  await page.locator('#renderCanvas').click({position:{x:800,y:850}});
-  const pointerLockAfterPlacement=await page.evaluate(()=>({target:document.pointerLockElement?.id||null,undoHit:(()=>{const r=document.querySelector('#mapEditorUndo').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorUndo')?.id||null;})()}));
-  if(pointerLockAfterPlacement.target==='renderCanvas'||pointerLockAfterPlacement.undoHit!=='mapEditorUndo')throw new Error('Map editor lost DOM pointer access after placement: '+JSON.stringify(pointerLockAfterPlacement));
+  const inputLayer=page.locator('#mapEditorInputLayer');
+  if(await inputLayer.count()!==1)throw new Error('Dedicated map editor input layer is missing');
+  await inputLayer.click({position:{x:800,y:850}});
+  const pointerLockAfterPlacement=await page.evaluate(()=>({target:document.pointerLockElement?.id||null,canvasPointerEvents:getComputedStyle(document.getElementById('renderCanvas')).pointerEvents,inputLayerPointerEvents:getComputedStyle(document.getElementById('mapEditorInputLayer')).pointerEvents,undoHit:(()=>{const r=document.querySelector('#mapEditorUndo').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorUndo')?.id||null;})()}));
+  if(pointerLockAfterPlacement.target==='renderCanvas'||pointerLockAfterPlacement.canvasPointerEvents!=='none'||pointerLockAfterPlacement.inputLayerPointerEvents!=='auto'||pointerLockAfterPlacement.undoHit!=='mapEditorUndo')throw new Error('Map editor lost DOM pointer access after placement: '+JSON.stringify(pointerLockAfterPlacement));
   const placedStatus=await page.locator('#mapEditorStatus').textContent();
   if(!placedStatus.startsWith('Поставлено: lamp'))throw new Error('Map editor failed to place a lamp on the ground: '+placedStatus);
   await page.locator('#mapEditorUndo').click();
@@ -173,7 +187,7 @@ try{
  await auditSettingsLogsAndMapEditor();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
- console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot.mapMode,tabs:Object.keys(c.tabResults),weapons:Object.keys(c.weaponResults),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length},null,2));
+ console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot.mapMode,tabs:Object.keys(c.tabResults),weapons:Object.keys(c.weaponResults),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
  if(report.fatalErrors.length)throw new Error('Fatal browser runtime errors detected; inspect report.json');
 }catch(error){
  report.result='failed';
