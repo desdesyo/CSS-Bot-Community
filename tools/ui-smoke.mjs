@@ -186,11 +186,33 @@ async function auditSettingsLogsAndMapEditor(){
  }finally{await context.close();}
 }
 
+
+async function auditWorldForgeWorkbench(){
+ for(const profile of [{name:'worldforge-desktop',viewport:{width:1600,height:1000},isMobile:false},{name:'worldforge-mobile',viewport:{width:390,height:844},isMobile:true}]){
+  const context=await browser.newContext({viewport:profile.viewport,deviceScaleFactor:1,isMobile:profile.isMobile,hasTouch:profile.isMobile});
+  const page=await context.newPage();
+  page.on('pageerror',error=>report.fatalErrors.push({context:profile.name,source:'pageerror',message:String(error?.stack||error)}));
+  try{
+   await page.goto('http://127.0.0.1:4173/engine/v2/map-workbench.html',{waitUntil:'domcontentloaded',timeout:60000});
+   await page.waitForFunction(()=>document.getElementById('loading')?.hidden||document.getElementById('error')?.style.display==='block',null,{timeout:180000});
+   const boot=await page.evaluate(()=>({error:document.getElementById('error')?.textContent||'',objects:window.__WET_GROUND_WORKBENCH__?.objects?.length??0,stats:document.getElementById('stats')?.textContent||''}));
+   if(boot.error||!boot.objects||!boot.stats)throw new Error(profile.name+': Map Workbench did not initialize: '+JSON.stringify(boot));
+   await page.locator('#textureAudit').click();
+   await page.waitForFunction(()=>document.getElementById('auditReport')?.textContent.includes('UV TEXTURE AUDIT'),null,{timeout:30000});
+   const audit=await page.locator('#auditReport').textContent();
+   if(!audit.includes('Meshes:')||!audit.includes('triangles:'))throw new Error(profile.name+': UV audit report is incomplete: '+audit.slice(0,500));
+   await captureScreenshot(page,path.join(out,profile.name+'-workbench.jpg'),profile.name);
+   report.contexts.push({name:profile.name,workbenchObjects:boot.objects,stats:boot.stats,uvAudit:audit.slice(0,1000)});
+  }finally{await context.close();}
+ }
+}
+
 try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
  await auditSettingsLogsAndMapEditor();
+ await auditWorldForgeWorkbench();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
