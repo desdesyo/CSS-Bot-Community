@@ -1,8 +1,11 @@
+// Full gameplay, mobile HUD and surface-overlap regression suite.
 import test from 'node:test';
+// Regression coverage for the wet-asphalt carriageway / cobblestone sidewalk split.
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { partitionSurfaceRects } from './surface-grid.mjs';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 
 
 
@@ -14,7 +17,7 @@ test('issue report keeps a bounded always-on diagnostic ring without requiring r
   assert.match(engine, /recentEvents:issueEventRing\.slice\(-100\)/);
   assert.match(engine, /runtimeErrors:issueRuntimeErrors\.slice\(-20\)/);
   assert.match(engine, /recentPerformance/);
-  assert.match(engine, /installInputDiagnostics\(\);document\.querySelectorAll/);
+  assert.match(engine, /installInputDiagnostics\(\);const editButton=\$\('mapEditLaunch'\);[\s\S]*?document\.querySelectorAll/);
 });
 
 test('issue report prioritizes nearby collision geometry and captures AI/gamepad diagnostics', async () => {
@@ -38,7 +41,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /build:'2026-11-28-capturefix3'/);
+  assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -238,9 +241,9 @@ test('renderer explicitly binds the FPS camera and initializes the minimap befor
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF'));
   assert.ok(engine.includes('buildPlayerWeapon();initInput();drawMinimap();'));
-  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)/);
+  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+  assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
 });
-
 test('mobile HUD controls stay above the look touch surface', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const mapModule = await import('./wet-ground-map.mjs');
@@ -256,8 +259,22 @@ test('mobile HUD controls stay above the look touch surface', async () => {
   assert.match(touch, /z-index:5/);
   assert.match(look, /top:84px/);
   assert.match(look, /bottom:102px/);
-  assert.match(weaponBar, /z-index:13/);
+  assert.match(weaponBar, /display:none/);
   assert.match(overlay, /z-index:20/);
+});
+
+test('start menu owns exactly three compact weapon categories; in-round weapon cycling is disabled', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(html, /id="weaponLoadout"/);
+  assert.match(html, /data-menu-weapon="knife"/);
+  assert.match(html, /data-menu-weapon="pistol"/);
+  assert.match(html, /data-menu-weapon="rifle"/);
+  assert.equal((html.match(/data-menu-weapon=/g) || []).length, 3);
+  assert.match(html, /#weaponBar\{display:none!important\}/);
+  assert.match(engine, /#weaponLoadout \[data-menu-weapon\]/);
+  assert.doesNotMatch(engine, /Digit1'\)selectWeapon/);
+  assert.doesNotMatch(engine, /gamepad-a|gamepad-b|gamepad-y/);
 });
 
 test('player bullets use center-screen hitscan and tracer projectiles cannot double-damage', async () => {
@@ -305,7 +322,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(\)/);
-  assert.match(engine, /build:'2026-11-28-capturefix3'/);
+  assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -313,27 +330,107 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.doesNotMatch(engine, /fieldDeveloper\.developerRole='field-developer'/);
 });
 
-test('Wet Ground is the active rain-quarter map with persistent route atlas identity', async () => {
+test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(engine, /buildWetGroundMap\(B,scene,mobile,shadowGen\)/);
-  assert.match(engine, /wet-ground-street-panorama-v2/);
-  assert.match(map, /canal deep water/);
-  assert.match(map, /arched stone bridge deck/);
-  assert.match(map, /photographic irregular wet cobblestone albedo/);
-  assert.match(map, /warm street lantern/);
-  assert.match(map, /alley low stone divider/);
-  assert.match(html, /WET GROUND/);
+  assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
+  assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
+  assert.match(map, /WG2 segmented granite curb/);
+  assert.match(map, /flat asphalt roof deck/);
+  assert.match(map, /low parapet front/);
+  assert.match(map, /Detroit detached garage masonry shell/);
+  assert.match(map, /Detroit rear service alley pavement/);
+  assert.match(map, /Detroit weathered picket fence/);
+  assert.match(map, /Detroit horizontal clapboard siding albedo/);
+  assert.match(map, /const clapboard = makeMat\(/);
+  assert.match(map, /const porchPaint = makeMat\(/);
+  assert.match(map, /kind==='siding'/);
+  assert.match(map, /radial voussoir/);
+  assert.match(map, /WG2 wet district planar reflections/);
+  assert.match(map, /WG2 dusk sky dome/);
+  assert.match(map, /WG2 wet granite setts/);
+  assert.match(map, /WG2 rain-polished asphalt/);
+  assert.match(html, /WG 2\.0/);
 });
 
-test('rigged soldier model pack is declared and missing assets retain the built-in fallback', async () => {
+test('WG2 runtime globally disables bot assets, entities, movement and AI; map edit is an explicit mode', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
+  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+  assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
+  assert.match(engine, /humanBotAssets=null;state\.bots\.length=0/);
+  assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
+  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
+  assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+  assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
+  assert.match(engine, /if\(BOT_SYSTEM_ENABLED\)\{await paintMapOverviewStatus/);
+  assert.match(engine, /disabled-by-design; bot roster is empty/);
+  assert.match(html, /id="mapEditLaunch"/);
+  assert.match(html, /id="mapEditorPanel"/);
+  assert.match(html, /id="mapEditorTool"/);
+  assert.match(html, /id="mapEditorPlace"/);
+  assert.match(engine, /function initMapEditor\(\)/);
+  assert.match(engine, /function createMapEditorObject\(record\)/);
+  assert.match(engine, /function persistMapEditorObjects\(\)/);
+  assert.match(engine, /function exportMapEditorObjects\(\)/);
+  assert.match(engine, /localStorage\.setItem\(MAP_EDITOR_STORAGE_KEY/);
+  assert.match(engine, /engine\.getRenderWidth\(\)\/Math\.max\(1,rect\.width\)/);
+  assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
+});
+test('latest WG2 photo report requirements are implemented in the active map source', async () => {
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ const docs=await readFile(new URL('../../docs/WG2_BASELINE_AND_AGENT_RULES.md',import.meta.url),'utf8');
+ assert.match(map,/WG2 real water ripple albedo/);
+ assert.match(map,/WG2 water micro-ripple normal/);
+ assert.match(map,/edge=1\+\.105\*Math\.sin/);
+ assert.match(map,/WG2 six-sided lantern glass globe/);
+ assert.match(map,/carved arched window drip moulding/);
+ assert.match(map,/carved stone door arch/);
+ assert.match(map,/flat asphalt roof deck/);
+  assert.match(map,/Detroit detached garage masonry shell/);
+  assert.match(map,/Detroit rear service alley pavement/);
+ assert.match(map,/WG2 layered rain-wet leaf cluster/);
+ assert.match(map,/boundaryColliderCount:4/);
+ assert.match(map,/drawCityLayer\(432/);
+ assert.match(docs,/latest GitHub report \(2026-11-29\)/);
+ assert.match(docs,/Never rely on the sky dome itself to stop movement/);
+ assert.match(docs,/Procedural geometry is an acceptable interim fallback/);
+});
+
+test('WG 2.0 module parses and exports its independent builder', async () => {
+  const module = await import('./wg2-map.mjs');
+  assert.equal(typeof module.buildWG2Map, 'function');
+});
+
+test('WG 2.0 builds real wall openings and preserves the CT/T approach corridor', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /opening lintel/);
+  assert.match(map, /recessed timber door/);
+  assert.match(map, /deep rain glass/);
+  assert.doesNotMatch(map, /archPortal\('WG2 west lane arched gateway'/);
+  assert.doesNotMatch(map, /archPortal\('WG2 east lane arched gateway'/);
+  assert.match(map, /archPortals:0/);
+  assert.match(map, /soloCollisionBoxes=colliders/);
+  assert.match(map, /Invisible city boundary west/);
+  assert.match(map, /Invisible city boundary north/);
+  assert.match(map, /addBoundaryCollider/);
+  assert.doesNotMatch(map, /WG2 distant perimeter masonry/);
+  assert.doesNotMatch(map, /WG2 far perimeter masonry/);
+  assert.match(map, /puddleSites/);
+  assert.match(map, /WG2 fine blue-hour rain/);
+});
+
+test('missing soldier GLBs never block startup and each missing model gets a local fallback', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
   assert.match(bots, /const MODEL_FILES = \[/);
-  assert.match(bots, /military-male-01\.glb/);
-  assert.match(bots, /military-female-02\.glb/);
   assert.match(bots, /const models = modelResults\.filter\(result => result\.status === "fulfilled"\)/);
-  assert.match(bots, /built-in low-poly soldier/);
+  assert.match(bots, /Partial model packs are valid/);
+  assert.match(bots, /if \(!source\)/);
+  assert.match(bots, /fallback-torso|fallback-head/);
+  assert.doesNotMatch(bots, /Не удалось загрузить обязательные 3D-модели бойцов/);
+  assert.doesNotMatch(bots, /models\.length !== MODEL_FILES\.length/);
 });
 
 
@@ -414,19 +511,41 @@ test('Wet Ground uses physical PBR materials and real planar wet-surface reflect
   assert.match(engine, /distant city sky bounce/);
 });
 
-test('night scene has required glTF support and never silently skips real soldier models', async () => {
+test('night scene treats the external glTF loader as optional and announces the local soldier fallback', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(html, /LOADING REQUIRED GLTF SUPPORT/);
-  assert.doesNotMatch(html, /procedural soldiers will be used|OPTIONAL MODEL SUPPORT/);
+  const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
+  assert.match(html, /OPTIONAL GLTF SUPPORT/);
+  assert.match(html, /glTF loader unavailable; built-in soldier models will be used/);
+  assert.match(bots, /Babylon glTF loader unavailable; using built-in soldier models/);
+  assert.match(bots, /if \(!source\)/);
 });
 
 
-test('mobile rendering uses physical device pixels and antialiasing instead of CSS-pixel upscaling', async () => {
+test('mobile rendering stays at exact CSS-pixel 1x with MSAA and Babylon DPR adaptation disabled', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /renderPixelRatio=Math\.min\(Math\.max\(1,window\.devicePixelRatio\|\|1\),mobile\?1\.25:1\.5\)/);
-  assert.match(engine, /function applyRenderScale\(\)\{if\(engine\)engine\.setHardwareScalingLevel\(1\/\(state\.scale\*renderPixelRatio\)\);\}/);
-  assert.match(engine, /new B\.Engine\(canvas,true,\{preserveDrawingBuffer:false,stencil:false,antialias:true/);
-  assert.match(engine, /state\.scale=next;applyRenderScale\(\)/);
+  assert.match(engine, /renderPixelRatio=mobile\?1:/);
+  assert.match(engine, /setHardwareScalingLevel\(1\/\(mobile\?1:state\.scale\*renderPixelRatio\)\)/);
+  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
+  assert.match(engine, /\},false\);/);
+  assert.match(engine, /state\.scale=1;refreshViewportAfterRotation\(\);applyRenderScale\(\)/);
+  assert.match(engine, /if\(!mobile\)\{const next=adaptiveScale\(p95,state\.scale,false\)/);
+  assert.doesNotMatch(engine, /if\(mobile\)[^\n]*adaptiveScale/);
+});
+test('frame telemetry excludes browser suspension gaps from FPS and keeps render CPU time separate', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /frameIntervalMs>0&&frameIntervalMs<=250/);
+  assert.match(engine, /browser-frame-stall/);
+  assert.match(engine, /state\.lastRenderMs\.toFixed\(1\)/);
+  assert.match(engine, /const average=state\.frameSamples\.reduce/);
+});
+test('mobile viewport is resynchronized after visual viewport, orientation and page visibility changes', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /const viewport=window\.visualViewport/);
+  assert.match(engine, /canvas\.style\.width=width\+'px';canvas\.style\.height=height\+'px'/);
+  assert.match(engine, /window\.visualViewport\?\.addEventListener\?\.\('resize'/);
+  assert.match(engine, /window\.visualViewport\?\.addEventListener\?\.\('scroll'/);
+  assert.match(engine, /window\.addEventListener\('pageshow'/);
+  assert.match(engine, /document\.addEventListener\('visibilitychange'/);
 });
 
 test('soldier GLB textures use trilinear filtering and anisotropic sampling with resolution diagnostics', async () => {
@@ -437,6 +556,16 @@ test('soldier GLB textures use trilinear filtering and anisotropic sampling with
   assert.match(bots, /width:size\.width\|\|0,height:size\.height\|\|0/);
 });
 
+test('first-person carbine loads a pinned CC0 detailed GLB with a procedural fallback', async () => {
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(weapon,/https:\/\/tevy\.dev\/models\/assault-rifle\/v1\//);
+ assert.match(weapon,/lod1\.glb/);
+ assert.match(weapon,/SceneLoader\.ImportMeshAsync/);
+ assert.match(weapon,/realisticRifleLoaded/);
+ assert.match(weapon,/return \{ root, rifle:realRifle/);
+ assert.match(weapon,/procedural fallback remains active/);
+});
+
 test('first-person weapons have detailed PBR microtextures rather than flat untextured materials', async () => {
   const weapon = await readFile(new URL('./weapon-viewmodel.mjs', import.meta.url), 'utf8');
   assert.match(weapon, /makeSurface\('woven combat fabric','fabric'\)/);
@@ -445,6 +574,13 @@ test('first-person weapons have detailed PBR microtextures rather than flat unte
   assert.match(weapon, /material\.albedoTexture=surface\.albedo/);
   assert.match(weapon, /material\.bumpTexture=surface\.normal/);
   assert.match(weapon, /anisotropicFilteringLevel=Math\.min\(mobile\?8:16/);
+});
+
+test('sun disc stays small and centered in the street-facing sky', async () => {
+ const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7/);
+ assert.match(map,/arc\(sunCenterX,sunCenterY,sunDiscRadius/);
+ assert.doesNotMatch(map,/arc\(760,286,35/);
 });
 
 test('Wet Ground has visibly distinct asymmetric routes and reflection settings tuned for wet surfaces', async () => {
@@ -488,8 +624,8 @@ test('field atlas persistence is deferred while gameplay diagnostics are recordi
 test('Wet Ground bridge mouths are wide, visible, and have continuous road approaches', async () => {
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /low pale stone bridge parapet/);
-  assert.match(map, /north bridge asphalt road approach/);
-  assert.match(map, /south bridge asphalt road approach/);
+  assert.match(map, /north bridge road approach/);
+  assert.match(map, /south bridge road approach/);
   assert.match(map, /\[\[-40\.5,25\],\[-10,4\],\[10,4\],\[40\.5,25\]\]/);
   assert.match(map, /barrier\.isVisible=true/);
   assert.doesNotMatch(map, /bridge side parapet',railX,\.72,0,\.32,\.82/);
@@ -517,8 +653,8 @@ test('Wet Ground central avenue continues over the canal on a real bridge', asyn
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /\[\[-20,'west'\],\[0,'main'\],\[20,'east'\]\]/);
   assert.match(map, /\[\[-40\.5,25\],\[-10,4\],\[10,4\],\[40\.5,25\]\]/);
-  assert.match(map, /label\+' north bridge asphalt road approach'/);
-  assert.match(map, /label\+' south bridge asphalt road approach'/);
+  assert.match(map, /label\+' north bridge road approach'/);
+  assert.match(map, /label\+' south bridge road approach'/);
   assert.match(map, /riverCrossings:\[-20,0,20\]/);
 });
 
@@ -581,7 +717,7 @@ test('mobile scene batches late-authored static map details without dropping dyn
 });
 test('bot movement passes eye height to the collision solver', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /moveWithAabbCollisions\(\{x:bot\.root\.position\.x,y:1\.72,z:bot\.root\.position\.z\}/);
+  assert.match(source, /moveWithAabbCollisions\(\{x:startX,y:1\.72,z:startZ\}/);
 });
 test('spectator and timed round result UI exists in the shipped page', async () => {
   const source = await readFile(new URL('./index.html', import.meta.url), 'utf8');
@@ -672,8 +808,8 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261130-audio-echo-skyfix2'));
-  assert.ok(engine.includes('./wet-ground-map.mjs?v=20261130-sky-camera-fix2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
+  assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
 
@@ -692,16 +828,16 @@ test('map overview button captures a top-down orthographic scene and uploads a p
   assert.match(engine, /2026-11-28-mapoverview11/);
   assert.match(engine, /mapOverviewQuick.*submitMapOverviewReport/);
   assert.match(engine, /function captureMapOverviewScreenshot\(\)/);
-  assert.match(engine, /function captureMapAreaContactSheet\(overviewCapture,points,onProgress=\(\)=>\{\}\)/);
-  assert.match(engine, /ctx\.drawImage\(image,sourceLeft,sourceTop/);
-  assert.match(engine, /captureSource:'independent-world-crop-from-shared-topdown-render'/);
+  assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\},overviewBase64\)/);
+  assert.match(engine, /ctx\.drawImage\(source,col\*tileWidth,row\*tileHeight,tileWidth,tileHeight,x,y,tileWidth,tileHeight\)/);
+  assert.match(engine, /capture:'crop-from-single-top-down-render'/);
   assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
   assert.match(engine, /Wet Ground district foundation/);
   assert.doesNotMatch(engine, /scene\.activeCamera=overviewCamera/);
   assert.doesNotMatch(engine, /scene\.activeCamera=localCamera/);
   assert.match(engine, /create\(engine,overviewCamera/);
   assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
-  assert.match(engine, /2026-11-28-capturefix3/);
+  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
   assert.match(engine, /function renderWithoutSkyAtmosphere\(render\)/);
   assert.match(engine, /mesh\.infiniteDistance\|\|\/sky\|atmosphere\/i/);
   assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
@@ -710,9 +846,9 @@ test('map overview button captures a top-down orthographic scene and uploads a p
   assert.match(engine, /function collectMapVisualAudit\(\)/);
   assert.match(engine, /materialUsage/);
   assert.match(engine, /type:'map-overview-visual-audit'/);
-  assert.match(engine, /const jsonPath='logs\/30\//);
-  assert.match(engine, /const overviewPath='logs\/30\//);
-  assert.match(engine, /const atlasPath='logs\/30\//);
+  assert.match(engine, /jsonPath='logs\/30\//);
+  assert.match(engine, /overviewPath='logs\/30\//);
+  assert.match(engine, /atlasPath='logs\/30\//);
 });
 
 test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two-at-a-time loading', async () => {
@@ -726,13 +862,13 @@ test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two
 
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261130-audio-echo-skyfix2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
 });
 
 
@@ -755,8 +891,8 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261130-audio-echo-skyfix2'));
-  assert.ok(engine.includes('./human-bots.mjs?v=20261128-touchfix2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
 
@@ -785,14 +921,15 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261130-audio-echo-skyfix2'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
 });
 
-test('mobile thumb controls move inward and FIRE shifts farther left', async () => {
+test('mobile thumb controls remain anchored to the lower corners', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(html, /#stick\{left:clamp\(30px,4vw,44px\)\}/);
-  assert.match(html, /#fire\{right:clamp\(76px,11vw,112px\)\}/);
-  assert.match(html, /engine\.js\?v=20261130-audio-echo-skyfix2/);
+  assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
+  assert.match(html, /#fire\{right:18px!important\}/);
+  assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
+  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -811,11 +948,21 @@ test('reflection pass draws only merged static world batches, not animated actor
   assert.match(map, /if\(!isStaticBatch\)return false/);
 });
 
+test('wet asphalt carriageways and cobblestone pedestrian sidewalks use distinct materials', async () => {
+  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /rain-darkened fine aggregate road asphalt/);
+  assert.match(map, /main rain-darkened asphalt street',0,0,10\.4,82,\.025,asphalt/);
+  assert.match(map, /raised irregular cobblestone pedestrian sidewalk',x,0,1\.35,82,\.07,cobble/);
+  assert.match(map, /outer wet cobblestone pedestrian sidewalk',x,0,2\.1,82,\.07,cobble/);
+  assert.match(map, /asphalt\.roughnessTexture=asphaltRough/);
+  assert.match(map, /asphalt\.clearCoat\.intensity=mobile\?\.28:\.46/);
+});
+
 test('cobblestone floor UVs preserve world-scale stone proportions and avoid stretched plank-like roads', async () => {
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
-  assert.match(map, /const tileSize=material===cobble\?2\.4:material===stone\?3\.2:material===asphalt\?8:0/);
+  assert.match(map, /const tileSize=material===cobble\?2\.4:material===stone\?3\.2:0/);
   assert.match(map, /uv\[i\]\*=w\/tileSize;uv\[i\+1\]\*=d\/tileSize/);
-  assert.match(map, /loadScannedPbr\(cobble,'cobblestone_pavement',1/);
+  assert.match(map, /cobblestone_pavement channels independently/);
   assert.match(map, /cobbleTex\.uScale=1;cobbleTex\.vScale=1/);
 });
 
@@ -823,7 +970,7 @@ test('CT allies spawn outside the south biosecure wall and use its aligned entra
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   const core = await readFile(new URL('./engine-core.mjs', import.meta.url), 'utf8');
   assert.match(core, /CT: Object\.freeze\(\[\[-8,38\],\[-4,38\],\[0,39\],\[4,38\],\[8,38\],\[0,36\]\]\)/);
-  assert.match(engine, /\[\[-8,38\],\[-6,36\],\[-4,34\],\[0,32\],\[0,27\],\[0,23\]\]/);
+  assert.match(engine, /\[\[-8,38\],\[-5,36\],\[-2\.8,34\],\[-1\.2,32\],\[-1\.2,27\],\[-1\.2,23\]\]/);
 });
 
 test('CT parked sedan no longer intersects the biosecure exterior wall', async () => {
@@ -838,27 +985,6 @@ test('main street arcades stay on side lanes rather than the main avenue', async
   assert.doesNotMatch(map, /const arcadeSites=\[\[-11,5/);
 });
 
-test('map visual report creates 30 independent world-grid snapshots without bots or movement samples', async () => {
-  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(!engine.includes('sampleBotWalkLocations'));
-  assert.ok(!engine.includes('mapWalkSamples'));
-  assert.match(engine, /function chooseMapSnapshotPoints\(bounds=getMapOverviewBounds\(\)\)/);
-  assert.match(engine, /const columns=5,rows=6,points=\[\]/);
-  assert.match(engine, /source:'independent-map-grid'/);
-  assert.match(engine, /team:'MAP'/);
-  const selector = engine.slice(engine.indexOf('function chooseMapSnapshotPoints'), engine.indexOf('async function captureMapAreaContactSheet'));
-  assert.ok(!selector.includes('state.bots'));
-  assert.ok(!selector.includes('mapWalkSamples'));
-  assert.ok(!selector.includes('waypoints'));
-  assert.ok(engine.includes('mapAreaSnapshots:contactSheet.tiles.length'));
-  assert.ok(html.includes('engine.js?v=20261130-audio-echo-skyfix2'));
-  assert.match(engine, /function captureMapAreaContactSheet\(overviewCapture,points,onProgress=\(\)=>\{\}\)/);
-  assert.match(engine, /kind:'30-independent-map-grid-crops-from-top-down-overview'/);
-  assert.match(engine, /mapAreaSnapshots:contactSheet\.tiles\.length/);
-  assert.match(engine, /2026-11-28-capturefix3/);
-});
-
 test('SOLO:WG launcher icon is based on the actual loading-screen cover, not the abstract S mark', async () => {
   const icon = await readFile(new URL('./icons/solo-wg.svg', import.meta.url), 'utf8');
   const manifest = await readFile(new URL('./manifest.webmanifest', import.meta.url), 'utf8');
@@ -867,18 +993,6 @@ test('SOLO:WG launcher icon is based on the actual loading-screen cover, not the
   assert.match(manifest, /"short_name": "SOLO:WG"/);
 });
 
-
-test('map overview point selection never depends on bot actors, movement history or authored routes', async () => {
-  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const selector = engine.slice(engine.indexOf('function chooseMapSnapshotPoints'), engine.indexOf('async function captureMapAreaContactSheet'));
-  assert.match(selector, /const columns=5,rows=6,points=\[\]/);
-  assert.match(selector, /source:'independent-map-grid'/);
-  assert.ok(!selector.includes('state.bots'));
-  assert.ok(!selector.includes('mapWalkSamples'));
-  assert.ok(!selector.includes('waypoints'));
-  assert.match(engine, /fixed 5x6 stratified grid over full world bounds; independent of bots, AI, patrol routes, movement samples and player activity/);
-  assert.match(engine, /Number\.isFinite\(point\.t\)&&point\.t>1e12\?new Date\(point\.t\)\.toISOString\(\):null/);
-});
 
 test('mobile wet reflections preserve texture resolution while reducing refresh work', async () => {
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
@@ -929,19 +1043,14 @@ test('mobile landscape report controls never occupy the movement-stick safe zone
   assert.ok(html.includes('mobile-report-controls-safezone-v2'));
   assert.ok(html.includes('#mapOverviewQuick{top:72px!important;right:8px!important;left:auto!important;bottom:auto!important'));
   assert.ok(html.includes('#mapOverviewStatus{top:101px!important;right:8px!important;left:auto!important;bottom:auto!important'));
-  assert.ok(html.includes('#stick{left:clamp(24px,4vw,40px)!important'));
+  assert.ok(html.includes('#stick{left:22px!important;bottom:max(22px,env(safe-area-inset-bottom))!important'));
 });
-test('mobile START and fullscreen-change handling request landscape orientation', async () => {
+test('mobile START requests fullscreen and attempts landscape orientation', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const start = engine.slice(engine.indexOf('function start()'), engine.indexOf('function start()') + 1800);
-  assert.ok(engine.includes('function requestGameFullscreen()'));
-  assert.ok(start.includes('requestGameFullscreen()'));
-  assert.ok(engine.includes("screen.orientation.lock('landscape')"));
-  assert.ok(engine.includes('orientationchange'));
-  assert.ok(engine.includes('fullscreenchange'));
-  assert.match(engine, /function lockGameLandscape\(reason='user-action'\)/);
-  assert.match(engine, /lockGameLandscape\('orientation-change'\)/);
-  assert.match(engine, /fullscreen-recovery-button/);
+  const start = engine.slice(engine.indexOf('function start()'), engine.indexOf('function start()') + 2200);
+  assert.ok(start.includes('document.documentElement.requestFullscreen'));
+  assert.ok(start.includes("screen.orientation.lock('landscape')"));
+  assert.ok(start.includes('refreshViewportAfterRotation()'));
 });
 
 test('mobile game requests landscape orientation after entering fullscreen and has no portrait-only HUD layout', async () => {
@@ -953,16 +1062,15 @@ test('mobile game requests landscape orientation after entering fullscreen and h
   assert.doesNotMatch(html, /@media\s*\([^)]*orientation:\s*portrait\)/);
 });
 
-test('scanned PBR textures finish before static materials freeze, avoiding runtime shader swaps', async () => {
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+test('WG 2.0 uses deterministic local pixel textures and builds before scene activation', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(map, /export async function buildWetGroundMap/);
-  assert.match(map, /pendingTextureLoads\.push\(task\)/);
-  assert.match(map, /await Promise\.all\(pendingTextureLoads\)/);
-  assert.ok(map.indexOf('await Promise.all(pendingTextureLoads)') < map.indexOf('for(const mesh of staticMeshes)'));
-  assert.doesNotMatch(map, /material\.unfreeze\?\.\(\)/);
-  assert.doesNotMatch(map, /material\.markAsDirty\?\.\(B\.Material\.TextureDirtyFlag\)/);
-  assert.match(engine, /await buildWetGroundMap\(B,scene,mobile,shadowGen\)/);
+  assert.match(map, /export async function buildWG2Map/);
+  assert.match(map, /createImageData\(size,size\)/);
+  assert.match(map, /putImageData\(image,0,0\)/);
+  assert.match(map, /pixel albedo/);
+  assert.doesNotMatch(map, /dl\.polyhaven\.org/);
+  assert.match(engine, /await buildWG2Map\(B,scene,mobile,shadowGen\)/);
 });
 
 test('late map batching includes static parented props and reports how many source meshes were absorbed', async () => {
@@ -991,22 +1099,14 @@ test('runtime diagnostics include complete texture inventory, duplicate URLs and
 test('engine boot is guarded so duplicate module imports cannot create a second scene', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /if\(!window\.__SOLO_BOOT_PROMISE__\)window\.__SOLO_BOOT_PROMISE__=boot\(\)/);
-  assert.match(engine, /await buildWetGroundMap/);
+  assert.match(engine, /await buildWG2Map/);
 });
 
-test('map-authoring mode suspends all live bots but preserves soldier assets and reversible AI code', async () => {
+test('player-provided screenshots are the visual review path; no capture mode is required', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /const MAP_CAPTURE_MODE=new URLSearchParams\(location\.search\)\.get\('capture'\)==='1'/);
-  assert.match(engine, /const MAP_EDIT_MODE=!MAP_CAPTURE_MODE/);
-  assert.match(engine, /window\.__SOLO_CAPTURE_API__=/);
-  assert.match(engine, /setBotView:\(id\)=>/);
-  assert.match(engine, /if\(MAP_EDIT_MODE\)\{state\.bots\.length=0/);
-  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\)/);
-  assert.match(engine, /modelsRetained:true,assetsLoaded:false,aiDisabled:true/);
-  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)[\s\S]*?buildPlayerWeapon\(\);initInput\(\);drawMinimap\(\)/);
-  assert.match(engine, /botAIEnabled:!MAP_EDIT_MODE/);
-  assert.match(engine, /Set MAP_EDIT_MODE=false to restore the original 6v6 roster/);
-  assert.match(engine, /createHumanBot\(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile\)/);
+  assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
+  assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
+  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1031,32 +1131,231 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/if\(rising\(2\)\)reload\(\)/);
  assert.match(engine,/if\(rising\(0\)\)selectWeapon\('rifle'/);
  assert.match(engine,/buttons\[7\].value/);
- assert.match(engine,/pollGamepadInput\(dt\);updatePlayer\(dt\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
  assert.match(engine,/state\.gamepadMove\.y/);
  assert.match(engine,/gamepad-input-active/);
 });
 
-test('map-authoring mode cannot auto-win or auto-restart from an empty bot roster', async () => {
+test('WG 2.0 fully disables bot assets, entities, movement, AI and spectator gameplay', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/if\(!MAP_EDIT_MODE\)state\.roundTime-=dt/);
- assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?const enemyBots=state\.bots\.filter\(b=>b\.team==='enemy'\);[\s\S]*?enemyBots\.length>0&&enemyBots\.every\(b=>!b\.alive\)/);
- assert.match(engine,/if\(!MAP_EDIT_MODE\)\{[\s\S]*?if\(state\.roundTime<=0\)endRound/);
- assert.doesNotMatch(engine,/state\.bots\.every\(b=>b\.team!=='enemy'\|\|!b\.alive\)/);
+ assert.match(engine,/const BOT_SYSTEM_ENABLED=false/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
+ assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=null;state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{updateBotMotion\(dt\);state\.aiAccumulator\+=dt;state\.roundTime-=dt;\}/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
+ assert.match(engine,/activeBotCount:state\.bots\.length,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED,botAIEnabled:BOT_SYSTEM_ENABLED/);
+});
+test('bot visual suppression preserves invisible pickable hitboxes and hides render meshes', () => {
+ const body={isVisible:true,visibility:0,isPickable:true};
+ const head={isVisible:true,visibility:0,isPickable:true};
+ const bodyMesh={isVisible:true,visibility:1,isPickable:false,receiveShadows:true};
+ const weaponMesh={isVisible:true,visibility:1,isPickable:false,receiveShadows:true};
+ const result=configureBotVisuals([body,head,bodyMesh,weaponMesh],[body,head],false);
+ assert.deepEqual(result,{visible:0,hidden:2});
+ for(const hitbox of [body,head]){assert.equal(hitbox.isVisible,true);assert.equal(hitbox.visibility,0);assert.equal(hitbox.isPickable,true);}
+ for(const mesh of [bodyMesh,weaponMesh]){assert.equal(mesh.isVisible,false);assert.equal(mesh.visibility,0);assert.equal(mesh.isPickable,false);assert.equal(mesh.receiveShadows,false);}
+ const visible=configureBotVisuals([bodyMesh],[body,head],true);
+ assert.deepEqual(visible,{visible:1,hidden:0});
+ assert.equal(bodyMesh.isVisible,true);assert.equal(bodyMesh.visibility,1);
 });
 
-test('mobile menu uses modern cool-toned buttons and a taller scrollable card', async () => {
+test('mobile menu keeps modern buttons, a compact bottom-anchored card and no vertical scrolling', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/button\{border:1px solid rgba\(139,184,190/);
  assert.match(html,/#start\{background:linear-gradient\(180deg,#278b91,#17616d\)/);
- assert.match(html,/#card\{max-height:min\(82dvh,760px\)!important/);
- assert.match(html,/#overlay\{align-items:center!important/);
+ assert.match(html,/#card\{width:100%;max-height:min\(72dvh,620px\)!important;overflow:hidden!important;overscroll-behavior:none/);
+ assert.match(html,/#overlay\{align-items:flex-end;justify-content:center/);
+});
+
+test('mobile HUD uses the orange-lit translucent blue sticks and preserves stick hit areas', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/#stick\{border:1\.5px solid rgba\(255,145,48,.98\)!important;background:rgba\(112,151,173,.22\)!important/);
+ assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
+ assert.match(html,/#fire\{background:rgba\(91,126,148,.25\)!important/);
+ assert.match(html,/--hud-orange:#ff861f/);
+ assert.match(html,/width:118px;height:118px/);
+ assert.match(html,/width:46px;height:46px/);
+});
+test('compact HUD has a single-line stat row, minimap above health and armor bars, and no top-left game title', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/<div id="brand">/);
+ assert.match(html,/#stats\{display:flex!important;flex-wrap:nowrap!important/);
+ assert.match(html,/#minimap\{top:39px!important/);
+ assert.match(html,/<div id="playerBars"/);
+ assert.match(html,/<span>ЗДОРОВЬЕ<\/span>/);
+ assert.match(html,/<span>БРОНЯ<\/span>/);
+ assert.match(html,/id="hpFill"/);
+ assert.match(html,/id="armorFill"/);
+});
+test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pause available', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/id="eyeToggle"/);
+ assert.match(html,/body\.hud-clean #logsQuick/);
+ assert.match(html,/body\.hud-clean #issueQuick/);
+ assert.match(html,/body\.hud-clean #mapOverviewQuick/);
+ assert.match(html,/id="fullScreen"/);
+ assert.match(html,/id="pause"/);
+ assert.match(html,/classList\.toggle\('hud-clean'\)/);
+});
+test('HUD engine cache key invalidates the prior mobile page module', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-1/);
+});
+
+test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/body\.hud-clean #quality/);
+ assert.match(html,/body\.hud-clean #pane-logs/);
+ assert.match(html,/data-menu-tab="logs"/);
+ assert.match(html,/#mapOverviewQuick\{top:70px!important/);
+ assert.match(html,/#mapOverviewStatus\{top:100px!important/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-1/);
+});
+
+test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/#stick::before,#fire::before\{content:"";position:absolute;z-index:0/);
+ assert.match(html,/radial-gradient\(circle,rgba\(255,151,48,.98\) 0%,rgba\(255,126,24,.84\)/);
+ assert.match(html,/#stick,#fire\{isolation:isolate;overflow:hidden\}/);
+ assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
+ assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
+ assert.match(html,/@keyframes hud-ember-pulse/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-1/);
 });
 
 
-test('infinite-distance sky dome remains camera-relative and is excluded from static freezing and shadows', async () => {
+test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner touch controls', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ assert.ok(html.includes("await import('./engine.js?v=city-rebuild-v3-20261130-1')"));
+ assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
+ assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
+ assert.ok(engine.includes('colorCurvesEnabled=true'));
+ assert.ok(engine.includes('low orange setting sun'));
+ assert.ok(engine.includes("wg2-map.mjs?v=wg2-city-backdrop-3d-20261129"));
+ assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
+ assert.ok(map.includes("skyGradient.addColorStop(.93,'#ffb36d')"));
+ assert.ok(map.includes('drawCityLayer(476,3107'));
+ assert.ok(map.includes('WG2 dusk sky dome'));
+});
+
+test('WG2 city continuation uses real 3D background geometry beyond the playable block', async () => {
+ const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/WG2 3D surrounding city district building/);
+ assert.match(map,/WG2 distant industrial warehouse/);
+ assert.match(map,/const cityBackdropBuildingCount=cityBlocks\.length/);
+ assert.match(map,/cityPanorama:true,cityBackdrop3D:true,cityBackdropBuildingCount/);
+ assert.match(map,/CreateSphere\('WG2 dusk sky dome',\{diameter:260/);
+ assert.match(map,/WG2 distant city lit window/);
+});
+
+// Keep the published sunset scene and touch-layout checks in the standard engine CI path.
+
+
+test('road and sidewalk surfaces are partitioned without overlapping texture layers', async () => {
  const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
- assert.ok(map.includes('skybox.infiniteDistance=true'));
- assert.ok(!map.includes('skybox.computeWorldMatrix(true);skybox.freezeWorldMatrix()'));
- assert.ok(map.includes('if(!authoringMode&&!mesh.infiniteDistance)mesh.freezeWorldMatrix()'));
- assert.ok(map.includes('if(!mobile&&!mesh.infiniteDistance)shadowGen.addShadowCaster(mesh)'));
+ assert.match(map,/partitionSurfaceRects/);
+ assert.match(map,/Wet Ground unified asphalt road network/);
+ assert.match(map,/Wet Ground unified cobblestone sidewalk network/);
+ assert.match(map,/buildSurfaceMesh\('Wet Ground unified cobblestone sidewalk network',sidewalkRects,cobble,asphaltRects/);
+ assert.match(map,/surfaceAudit:\{horizontalSurfaceCount/);
+});
+
+test('cobblestone albedo, roughness and normal maps share the same stone grid', async () => {
+ const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
+ assert.match(map,/const cobbleRows=mobile\?26:42,cobbleCols=mobile\?18:28/);
+ assert.match(map,/const rows=cobbleRows,cols=cobbleCols/);
+ assert.match(map,/roughRows=cobbleRows,roughCols=cobbleCols/);
+ assert.match(map,/normalRows=cobbleRows,normalCols=cobbleCols/);
+ assert.match(map,/let normalSeed=/);
+ assert.doesNotMatch(map,/loadScannedPbr\(cobble,/);
+});
+
+test('surface grid removes overlapping road cells and cuts sidewalk crossings', () => {
+ const roads=[{x:0,z:0,w:10,d:10,y:.03},{x:0,z:0,w:4,d:4,y:.04}];
+ const roadCells=partitionSurfaceRects(roads);
+ const area=roadCells.reduce((sum,c)=>sum+(c.x1-c.x0)*(c.z1-c.z0),0);
+ assert.equal(area,100);
+ assert.ok(roadCells.some(c=>c.x0<0&&c.x1>0&&c.z0<0&&c.z1>0&&c.y===.04));
+ for(let i=0;i<roadCells.length;i++)for(let j=i+1;j<roadCells.length;j++){
+  const a=roadCells[i],b=roadCells[j];
+  assert.ok(Math.min(a.x1,b.x1)<=Math.max(a.x0,b.x0)+1e-8 || Math.min(a.z1,b.z1)<=Math.max(a.z0,b.z0)+1e-8);
+ }
+ const sidewalk=partitionSurfaceRects([{x:0,z:0,w:2,d:10,y:.07}],[{x:0,z:0,w:2,d:2,y:.03}]);
+ assert.equal(sidewalk.reduce((sum,c)=>sum+(c.x1-c.x0)*(c.z1-c.z0),0),16);
+});
+
+test('mobile controls retain absolute lower-corner placement and orange glow', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/#stick,#fire\{isolation:isolate;overflow:hidden\}/);
+ assert.doesNotMatch(html,/#stick,#fire\{position:relative/);
+ assert.match(html,/#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
+ assert.match(html,/#fire\{right:18px!important\}/);
+ assert.match(html,/#stick::before,#fire::before/);
+});
+
+test('bot round reset preserves the model-derived floor offset', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/spawn:\{x,z\},floorOffset:human\.floorOffset/);
+ assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,bot\.floorOffset,bot\.spawn\.z\)/);
+});
+
+
+test('bots do not walk in place when a wall blocks movement and CT lanes fit the portal', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/const actualMove=Math\.hypot\(resolved\.x-startX,resolved\.z-startZ\)/);
+ assert.match(engine,/animateHumanBot\(bot\.rig,actualMove>\.02,bot\.speed>2\.7&&actualMove>\.02\)/);
+ assert.match(engine,/if\(\(resolved\.blockedX\|\|resolved\.blockedZ\)&&avoidLength>\.001\)/);
+ assert.match(engine,/\[-1\.2,32\],\[-1\.2,27\],\[-1\.2,23\]/);
+ assert.match(engine,/\[1\.2,32\],\[1\.2,27\],\[1\.2,23\]/);
+});
+
+
+test('gamepad connection swaps touch controls for an on-screen control legend', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(html,/body\.gamepad-connected #touch\{display:none!important\}/);
+ assert.match(html,/id="gamepadHint" hidden/);
+ assert.match(engine,/function setGamepadHudActive\(active\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)/);
+ assert.match(engine,/setGamepadHudActive\(true\)/);
+ assert.match(engine,/setGamepadHudActive\(false\)/);
+});
+
+test('health and armor bars sit below the minimap and the map has no decorative text labels', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(html,/#playerBars\{top:160px;width:88px\}/);
+ assert.match(html,/<span id="armorValue">0<\/span>/);
+ assert.doesNotMatch(engine,/fillText\('(WET GROUND|BIOSECURE \/ SERVER|MAP)'/);
+});
+
+
+test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+  assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
+  assert.match(engine, /if\(MAP_EDIT_MODE\)return;/);
+  assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
+  assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+  assert.match(html, /id="mapEditLaunch"/);
+  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-1/);
+  assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
+});
+
+test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
+  const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /rain-polished asphalt','#27333d',\.42,\.025,\{coat:\.28/);
+  assert.match(map, /standing rain water','#385366',\.055,\.035,\{coat:1/);
+  assert.match(map, /waterGrad\.addColorStop\(\.5,'#526b7a'\)/);
+  assert.match(map, /puddleMat\.bumpTexture\.level=mobile\?\.2:\.3/);
+  assert.match(map, /sunCenterX=512,sunCenterY=250,sunGlowRadius=142/);
+  assert.match(map, /drawCityLayer\(432/);
+  assert.match(map, /smooth rounded body shell.*tessellation:32/);
+  assert.match(map, /rounded roof cabin.*tessellation:28/);
+  assert.match(map, /rounded tire.*tessellation:32/);
+  assert.match(map, /rounded timber bench seat slat/);
+  assert.match(map, /rounded timber bench back slat/);
 });
