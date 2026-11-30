@@ -203,10 +203,10 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   }
   // Bases at opposite ends. Their spawn aprons remain outside the objective compounds.
   ground('PR T base apron', 0, -59, 24, 12, materials.rust, .04);
-  ground('PR CT base apron', 0, 59, 24, 12, materials.lab, 5.12);
+  ground('PR CT base apron', 0, 59, 24, 12, materials.lab, .04);
   for (const x of [-10, 10]) {
     box('PR T base barricade', x, .1, -59, .5, 2.2, 10, materials.steel, true);
-    box('PR CT base barricade', x, 5.2, 59, .5, 2.2, 10, materials.steel, true);
+    box('PR CT base barricade', x, .1, 59, .5, 2.2, 10, materials.steel, true);
   }
   // Deterministic geometry markers help the next phase audit all routes and vertical bands.
   const markers = [
