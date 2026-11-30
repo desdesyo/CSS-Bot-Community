@@ -53,6 +53,11 @@ function setLoadProgress(percent,label){
   if(label&&status)status.textContent=label;
 }
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
+const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const MANUAL_CAMERA_ZONE_RADIUS=6;
+const manualCameraSlots=Array(30).fill(null);
+let selectedManualCameraId=1;
+
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
 function buildMap() {
   const asphalt=mat('district asphalt','#343c3b',.96),road=mat('road worn tar','#252d2d',.98),sidewalk=mat('aged sidewalk','#777b73',.92),brick=mat('weathered brick','#75665a',.92),plaster=mat('aged plaster','#aaa18d',.94),concrete=mat('site concrete','#777c78',.9),metal=mat('industrial steel','#343d3d',.52,.58),roof=mat('roof tar','#3c4240',.96),glass=mat('dark window glass','#263b40',.28,.25),yellow=mat('site safety yellow','#d2ad4d',.55,.18),white=mat('road paint','#c8c6b5',.75);
@@ -767,6 +772,139 @@ function cameraForwardOnMap(){
   const length=Math.hypot(direction.x,direction.z);
   return length>1e-5?{x:direction.x/length,z:direction.z/length}:{x:Math.sin(camera.rotation.y),z:Math.cos(camera.rotation.y)};
 }
+function getManualCameraZone(id){
+ const bounds=getMapOverviewBounds(),index=Number(id)-1;
+ if(!Number.isInteger(index)||index<0||index>=30)return null;
+ const column=index%5,row=Math.floor(index/5),cellWidth=(bounds.maxX-bounds.minX)/5,cellDepth=(bounds.maxZ-bounds.minZ)/6;
+ const minX=bounds.minX+column*cellWidth,maxX=minX+cellWidth,minZ=bounds.minZ+row*cellDepth,maxZ=minZ+cellDepth;
+ return {id:Number(id),column:column+1,row:row+1,minX,maxX,minZ,maxZ,centerX:(minX+maxX)/2,centerZ:(minZ+maxZ)/2};
+}
+function getManualCameraZoneError(id,x,z,y=1.72){
+ const zone=getManualCameraZone(id);
+ if(!zone)return 'Неверный номер камеры.';
+ if(![x,z,y].every(Number.isFinite))return 'Положение камеры не определено.';
+ if(x<zone.minX||x>zone.maxX||z<zone.minZ||z>zone.maxZ)return 'Камера №'+id+' должна оставаться внутри своей зоны '+zone.column+'×'+zone.row+'.';
+ const offset=Math.hypot(x-zone.centerX,z-zone.centerZ);
+ if(offset>MANUAL_CAMERA_ZONE_RADIUS)return 'Камера №'+id+' слишком далеко от центра своей зоны: '+offset.toFixed(1)+' м. Допуск — '+MANUAL_CAMERA_ZONE_RADIUS+' м.';
+ if(Math.abs(y-1.72)>.18)return 'Высота камеры должна быть на уровне глаз (1,72 м).';
+ return null;
+}
+function setManualCameraStatus(message,stateName='info'){
+ const el=$('cameraPlacementStatus');
+ if(el){el.textContent=message;el.dataset.state=stateName;}
+}
+function persistManualCameraSlots(){
+ try{
+  const payload=manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null);
+  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:2,map:'WG 2.0 City V3',zoneRadiusMeters:MANUAL_CAMERA_ZONE_RADIUS,slots:payload}));
+  drawMinimap();return true;
+ }catch(error){setManualCameraStatus('Не удалось сохранить камеры в этом браузере: '+String(error?.message||error),'error');return false;}
+}
+function restoreManualCameraSlots(){
+ let data=null;try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+ const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
+ for(const item of slots){
+  const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
+  if(item.skipped){manualCameraSlots[id-1]={skipped:true};continue;}
+  if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
+  manualCameraSlots[id-1]={x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,updatedAt:item.updatedAt||null};
+ }
+ const next=manualCameraSlots.findIndex(slot=>slot===null);if(next>=0)selectedManualCameraId=next+1;
+}
+function updateManualCameraSelection(){
+ const select=$('cameraPlacementSelect');if(select)select.value=String(selectedManualCameraId);
+ const save=$('cameraPlaceHere');if(save)save.textContent=String(selectedManualCameraId).padStart(2,'0');
+ const slot=manualCameraSlots[selectedManualCameraId-1],zone=getManualCameraZone(selectedManualCameraId);
+ const configured=manualCameraSlots.filter(item=>item&&!item.skipped).length,skipped=manualCameraSlots.filter(item=>item?.skipped).length;
+ const progress=$('cameraPlacementProgress');if(progress)progress.textContent=configured+'/30 · пропущено '+skipped;
+ if(slot?.skipped)setManualCameraStatus('Камера №'+selectedManualCameraId+' пропущена. Её можно выбрать снова и сохранить.','warning');
+ else if(slot)setManualCameraStatus('Камера №'+selectedManualCameraId+' сохранена · зона '+zone.column+'×'+zone.row+'. Можно перейти к ней или заменить текущим положением.','success');
+ else setManualCameraStatus('Камера №'+selectedManualCameraId+' не установлена. Займи её зону '+zone.column+'×'+zone.row+' и сохрани точку с направлением.','info');
+ drawMinimap();
+}
+function saveCurrentManualCamera(){
+ if(!camera)return;
+ const id=selectedManualCameraId,x=+camera.position.x.toFixed(3),z=+camera.position.z.toFixed(3),y=1.72;
+ const error=getManualCameraZoneError(id,x,z,camera.position.y);
+ if(error){setManualCameraStatus(error,'warning');return;}
+ manualCameraSlots[id-1]={x,y,z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),updatedAt:new Date().toISOString()};
+ if(!persistManualCameraSlots())return;
+ setManualCameraStatus('Камера №'+id+' сохранена. Позиция, высота 1,72 м и направление записаны.','success');
+ const next=manualCameraSlots.findIndex((slot,index)=>index>=id&&slot===null);
+ if(next>=0)selectedManualCameraId=next+1;
+ updateManualCameraSelection();
+}
+function skipManualCamera(){
+ const id=selectedManualCameraId;manualCameraSlots[id-1]={skipped:true};
+ if(!persistManualCameraSlots())return;
+ setManualCameraStatus('Номер №'+id+' помечен как пропущенный. Полный фотоотчёт потребует 30 установленных камер.','warning');
+ const next=manualCameraSlots.findIndex((slot,index)=>index>=id&&slot===null);if(next>=0)selectedManualCameraId=next+1;
+ updateManualCameraSelection();
+}
+function goToManualCamera(){
+ const slot=manualCameraSlots[selectedManualCameraId-1];
+ if(!slot||slot.skipped){setManualCameraStatus('Для камеры №'+selectedManualCameraId+' нет сохранённой точки.','warning');return;}
+ camera.position.set(slot.x,slot.y,slot.z);camera.rotation.set(slot.pitch,slot.yaw,0);
+ if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
+ setManualCameraStatus('Переход к камере №'+selectedManualCameraId+'. Направление обзора восстановлено.','success');
+}
+function exportManualCameraSlots(){
+ const payload={format:2,map:'WG 2.0 City V3',createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,maxDistanceFromZoneCenterMeters:MANUAL_CAMERA_ZONE_RADIUS,zoneGrid:'5 columns × 6 rows'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
+ anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+ setManualCameraStatus('Экспортированы 30 номеров: '+manualCameraSlots.filter(Boolean).length+' заполнено/пропущено.','success');
+}
+function readManualCameraLayoutForCapture(){
+ let data=null;try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+ const raw=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]),slots=Array(30).fill(null);
+ for(const item of raw){
+  const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
+  if(item.skipped){slots[id-1]={id,skipped:true};continue;}
+  if([item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))slots[id-1]={id,x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,updatedAt:item.updatedAt||null};
+ }
+ return slots.some(Boolean)?slots:null;
+}
+function validateManualCameraLayout(slots){
+ if(!Array.isArray(slots)||slots.length!==30)throw new Error('Нужны ровно 30 пронумерованных камер.');
+ const missing=slots.map((slot,index)=>!slot||slot.skipped?index+1:null).filter(Boolean);
+ if(missing.length)throw new Error('Не установлены камеры: '+missing.map(id=>'№'+id).join(', ')+'. Для полного отчёта нужны 30 реальных позиций.');
+ for(const slot of slots){
+  const error=getManualCameraZoneError(slot.id,slot.x,slot.z,slot.y);
+  if(error)throw new Error('Камера №'+slot.id+': '+error);
+ }
+ return true;
+}
+function chooseMapSnapshotPoints(){
+ const slots=readManualCameraLayoutForCapture();
+ if(!slots)throw new Error('Сначала расставь 30 камер в панели «Камеры».');
+ validateManualCameraLayout(slots);
+ return slots.map(slot=>({x:slot.x,z:slot.z,index:slot.id,source:'manual-camera',manualCamera:true}));
+}
+function initManualCameraTools(){
+ restoreManualCameraSlots();
+ const select=$('cameraPlacementSelect');
+ if(select){
+  select.innerHTML=Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'">КАМЕРА №'+String(i+1).padStart(2,'0')+'</option>').join('');
+  select.value=String(selectedManualCameraId);
+  select.addEventListener('change',()=>{selectedManualCameraId=Math.max(1,Math.min(30,Number(select.value)||1));updateManualCameraSelection();});
+ }
+ $('cameraPlaceHere')?.addEventListener('click',saveCurrentManualCamera);
+ $('cameraStepLeft')?.addEventListener('click',()=>{selectedManualCameraId=Math.max(1,selectedManualCameraId-1);updateManualCameraSelection();});
+ $('cameraStepRight')?.addEventListener('click',()=>{selectedManualCameraId=Math.min(30,selectedManualCameraId+1);updateManualCameraSelection();});
+ $('cameraToolbarToggle')?.addEventListener('click',()=>{
+  const panel=$('cameraPlacementPanel'),open=panel.hidden;
+  panel.hidden=!open;$('cameraToolbarToggle').setAttribute('aria-expanded',String(open));
+  window.__SOLO_CAMERA_PANEL_OPEN__=open;
+  setManualCameraStatus(open?'Выбрана камера №'+selectedManualCameraId+'. Стрелками меняй номер, центральной кнопкой сохраняй точку и направление.':'Панель расстановки камер скрыта.','info');
+  drawMinimap();
+ });
+ $('cameraSkip')?.addEventListener('click',skipManualCamera);
+ $('cameraGoTo')?.addEventListener('click',goToManualCamera);
+ $('cameraExport')?.addEventListener('click',exportManualCameraSlots);
+ $('cameraReport')?.addEventListener('click',submitMapOverviewReport);
+ updateManualCameraSelection();
+}
+
 function drawMinimap(){
   const canvas=$('minimap'),ctx=canvas?.getContext('2d');if(!ctx||!scene)return;
   const size=canvas.width,pad=8,spanX=112,spanZ=92,scale=(size-pad*2)/spanX;
@@ -781,6 +919,20 @@ function drawMinimap(){
   ctx.fillStyle='#a75c4d';ctx.fillRect(px(-11),py(-41),22*scale,1.5*scale);
   ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
+  if(window.__SOLO_CAMERA_PANEL_OPEN__){
+    const bounds=getMapOverviewBounds(),cellW=(bounds.maxX-bounds.minX)/5,cellD=(bounds.maxZ-bounds.minZ)/6;
+    for(let index=0;index<30;index++){
+      const column=index%5,row=Math.floor(index/5),cx=bounds.minX+(column+.5)*cellW,cz=bounds.minZ+(row+.5)*cellD;
+      ctx.strokeStyle='#79e89b66';ctx.lineWidth=1;ctx.strokeRect(px(cx)-cellW*scale*.5,py(cz)-cellD*scale*.5,cellW*scale,cellD*scale);
+      ctx.fillStyle='#a8f0b5aa';ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1).padStart(2,'0'),px(cx),py(cz));
+    }
+  }
+  for(let index=0;index<manualCameraSlots.length;index++){
+    const slot=manualCameraSlots[index];if(!slot||slot.skipped)continue;
+    const sx=px(slot.x),sy=py(slot.z);ctx.beginPath();ctx.fillStyle='#18f078';ctx.strokeStyle='#062b19';ctx.lineWidth=1.4;ctx.arc(sx,sy,4.1,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#eaffef';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1),sx,sy);
+    if(index+1===selectedManualCameraId){ctx.beginPath();ctx.strokeStyle='#f6ff9b';ctx.lineWidth=1.4;ctx.arc(sx,sy,6.5,0,Math.PI*2);ctx.stroke();}
+  }
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,-forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
@@ -1221,58 +1373,36 @@ function chooseMapSnapshotPoints(){
  const bounds=getMapOverviewBounds();
  return buildMapSnapshotGrid(bounds,mapWalkSamples);
 }
-async function captureMapAreaContactSheet(points,onProgress=()=>{},overviewBase64){
- const tileWidth=256,tileHeight=160,columns=5,rows=6;
- validateMapSnapshotPoints(points,getMapOverviewBounds());
- if(!overviewBase64)throw new Error('Нет общего снимка карты: невозможно безопасно сформировать 30 зон.');
- const source=new Image();
- const sourceReady=new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(new Error('Не удалось декодировать общий снимок для 30 зон.'));});
- source.src='data:image/png;base64,'+overviewBase64;
- await sourceReady;
- if(source.naturalWidth<columns*tileWidth||source.naturalHeight<rows*tileHeight)throw new Error('Общий снимок слишком мал для 30 отдельных зон.');
- const sheet=document.createElement('canvas');sheet.width=tileWidth*columns;sheet.height=tileHeight*rows;
- const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать холст контактного листа');
- const tiles=[];
- for(let i=0;i<points.length;i++){
-  const point=points[i],col=i%columns,row=Math.floor(i/columns),x=col*tileWidth,y=row*tileHeight;
-  // One GPU readback for the full map; each zone is then cropped on CPU.
-  // This avoids 30 sequential render-target readbacks that time out on mobile GPUs.
-  ctx.drawImage(source,col*tileWidth,row*tileHeight,tileWidth,tileHeight,x,y,tileWidth,tileHeight);
-  ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,104,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('#'+String(i+1).padStart(2,'0')+'  MAP AREA',x+10,y+21);
-  tiles.push({index:i+1,world:{x:+point.x.toFixed(2),z:+point.z.toFixed(2)},source:point.source,nearbyBotObservation:point.botId!==null?{botId:point.botId,team:point.team,observedAt:Number.isFinite(point.t)&&point.t>1e12?new Date(point.t).toISOString():null}:null,tile:{x,y,width:tileWidth,height:tileHeight},capture:'crop-from-single-top-down-render'});
-  onProgress(i+1,points.length);
-  if(i%5===4)await new Promise(resolve=>requestAnimationFrame(resolve));
- }
- const data=sheet.toDataURL('image/png');if(!data.startsWith('data:image/png;base64,')||data.length<10000)throw new Error('Контактный лист снимков пуст');
- return {base64:data.split(',')[1],width:sheet.width,height:sheet.height,columns,rows,tileWidth,tileHeight,tiles,method:'single-render-cpu-crops'};
-}
-async function captureBotCameraViews(maxViews=3){
- const candidates=state.bots.filter(bot=>bot?.alive&&bot.root&&!bot.root.isDisposed?.()&&bot.root.position);
- if(!candidates.length)return [];
- const selected=[];
- for(let i=0;i<Math.min(maxViews,candidates.length);i++){
-  const index=Math.round(i*(candidates.length-1)/Math.max(1,Math.min(maxViews,candidates.length)-1));
-  const bot=candidates[index];if(bot&&!selected.some(x=>x.id===bot.id))selected.push(bot);
- }
- const results=[];
- for(const bot of selected){
-  const root=bot.root,pos=root.position,yaw=Number(root.rotation?.y)||0;
-  const origin=new BABYLON.Vector3(pos.x,pos.y+1.55,pos.z);
-  const forward=new BABYLON.Vector3(Math.sin(yaw),0,Math.cos(yaw));
-  const viewCamera=new BABYLON.FreeCamera('bot-view-capture-'+bot.id,origin,scene);
-  viewCamera.fov=0.95;viewCamera.minZ=.08;viewCamera.maxZ=110;
-  viewCamera.setTarget(origin.add(forward.scale(12)).add(new BABYLON.Vector3(0,.05,0)));
-  viewCamera.computeWorldMatrix(true);
+async function captureMapAreaContactSheet(points,onProgress=()=>{}){
+ const slots=readManualCameraLayoutForCapture();validateManualCameraLayout(slots);
+ const tileWidth=320,tileHeight=180,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
+ const sheet=document.createElement('canvas');sheet.width=width;sheet.height=height;
+ const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать контактный лист камер.');
+ const tiles=[],images=[];
+ for(let i=0;i<30;i++){
+  const slot=slots[i],x=(i%columns)*tileWidth,y=Math.floor(i/columns)*tileHeight;
+  const viewCamera=new BABYLON.FreeCamera('manual-map-camera-'+String(i+1).padStart(2,'0'),new BABYLON.Vector3(slot.x,slot.y,slot.z),scene);
+  viewCamera.rotation.set(slot.pitch,slot.yaw,0);viewCamera.fov=camera.fov;viewCamera.minZ=.08;viewCamera.maxZ=650;viewCamera.layerMask=camera.layerMask;viewCamera.computeWorldMatrix(true);
   try{
-   const render=renderWithoutSkyAtmosphere(()=>BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(engine,viewCamera,{width:640,height:360},'image/png'));
-   let timer;const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Тайм-аут POV-снимка бота '+bot.id)),6000);});
-   let url;try{url=await Promise.race([render,timeout]);}finally{clearTimeout(timer);}
-   if(!url?.startsWith('data:image/png;base64,'))throw new Error('Пустой POV-снимок бота '+bot.id);
-   results.push({botId:bot.id,team:bot.team,world:{x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2)},yaw:+yaw.toFixed(3),width:640,height:360,base64:url.split(',')[1]});
-  }catch(error){console.warn('Bot POV capture skipped; map report continues',error);try{gameLogEvent('bot-camera-capture-skipped',{botId:bot.id,reason:String(error?.message||error)});}catch{}}
-  finally{try{viewCamera.dispose()}catch{}}
+   const render=BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(engine,viewCamera,{width:960,height:540},'image/jpeg');
+   let timer;let url;try{url=await Promise.race([render,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Тайм-аут съёмки камеры №'+(i+1))),12000);})]);}finally{clearTimeout(timer);}
+   if(!url?.startsWith('data:image/jpeg;base64,'))throw new Error('Камера №'+(i+1)+' вернула пустой JPEG.');
+   const image=new Image(),ready=new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Не удалось декодировать кадр камеры №'+(i+1)+'.'));});
+   image.src=url;await ready;
+   ctx.drawImage(image,x,y,tileWidth,tileHeight);
+   ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,92,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('КАМЕРА '+String(i+1).padStart(2,'0'),x+10,y+21);
+   const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)};
+   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:slot.y};
+   images.push({index:i+1,world,camera:pose,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
+   tiles.push({index:i+1,world,camera:pose,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
+  }finally{viewCamera.dispose();}
+  onProgress(i+1,30);
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
  }
- return results;
+ const data=sheet.toDataURL('image/jpeg',.9);
+ if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
+ const cameraAudit={total:30,captured:images.length,manual:true,zoneRadiusMeters:MANUAL_CAMERA_ZONE_RADIUS,eyeHeightMeters:1.72,zoneValidation:'each camera constrained to its numbered 5x6 map cell and <=6m from cell center',individualResolution:'960x540',topDownCaptured:false};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-eye-level-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
  const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
@@ -1296,46 +1426,109 @@ async function verifyMapReportGitHubAccess(token){
 async function submitMapOverviewReport(){
  const btn=$('mapOverviewQuick'),issueBtn=$('issueQuick');
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
- issueReportBusy=true;
- if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
- if(issueBtn){issueBtn.disabled=true;issueBtn.title='Обзор карты формируется.';}
- let uploaded=[],token=savedGameplayToken();
+ issueReportBusy=true;if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
+ if(issueBtn){issueBtn.disabled=true;issueBtn.title='Формируется отчёт 30 камер.';}
+ let token=savedGameplayToken();
  try{
   if(!token){token=prompt('Для отправки визуального отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();if(!token)throw new Error('GitHub token пуст.');try{localStorage.setItem('solo_github_log_token',token)}catch{throw new Error('Не удалось сохранить GitHub token.');}}
-  await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю доступ к репозиторию до запуска тяжёлого захвата карты…');
+  await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю доступ к ветке отчётов до начала съёмки…');
   await verifyMapReportGitHubAccess(token);
-  await paintMapOverviewStatus(btn,'ОБЩИЙ ВИД…','Этап 1/6: снимаю общий вид карты сверху (1280×960)…');
-  const capture=await captureMapOverviewScreenshot();
-  await paintMapOverviewStatus(btn,'СЕТКА 5×6…','Этап 2/6: рассчитываю и проверяю 30 независимых зон…');
-  const points=chooseMapSnapshotPoints();validateMapSnapshotPoints(points,getMapOverviewBounds());
-  await paintMapOverviewStatus(btn,'СНИМКИ 0/30…','Этап 3/6: снимаю 30 зон карты. Прогресс обновляется после каждой зоны.');
-  const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';setMapOverviewStatus('Этап 3/6: формирую зоны из одного общего снимка — '+done+' из '+total+'.','working');},capture.base64);
-  if(contactSheet.tiles.length!==30)throw new Error('Контактный лист неполный: '+contactSheet.tiles.length+'/30 зон.');
-  let botCameraViews=[];
-  if(BOT_SYSTEM_ENABLED){await paintMapOverviewStatus(btn,'КАМЕРЫ БОТОВ…','Дополнительно снимаю до 3 точечных кадров с камер живых ботов…');botCameraViews=await captureBotCameraViews(3);}
-  else{await paintMapOverviewStatus(btn,'РОСТЕР 0/0…','Проверка пройдена: боты и их камеры полностью отключены.');}
-  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-overview-'+Date.now().toString(36);
-  await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Этап 4/6: проверяю геометрию, материалы, текстуры и объекты карты…');
-  const visualAudit=collectMapVisualAudit(),overviewPath='logs/30/'+stamp+'-'+id+'.png',atlasPath='logs/30/'+stamp+'-'+id+'-map-areas.png',jsonPath='logs/30/'+stamp+'-'+id+'.json';
-  const report={app:'SOLO: Wet Ground',build:'2026-11-28-map-report-pipeline2',format:4,type:'map-overview-visual-audit',id,createdAt:new Date().toISOString(),purpose:'Review full-map composition and 30 separate map-zone crops from one high-resolution top-down render, including bot-free sessions, for accurate local environment generation.',pipeline:{version:1,expectedSnapshots:30,capturedSnapshots:30,stages:['github-preflight','overview-capture','grid-selection','30-zone-cpu-crops','visual-audit','image-upload','manifest-upload'],complete:false},capture:{kind:'top-down-orthographic-render-target',width:capture.width,height:capture.height,worldBounds:capture.bounds,includesHud:false,captured:!!capture.base64,error:capture.error},mapAreaAtlas:{kind:'30-grid-crops-from-single-high-resolution-top-down-render',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,selection:'fixed 5x6 grid; 30 separate local crops from one high-resolution top-down GPU render; does not require bots or bot movement',sampleHistoryCount:mapWalkSamples.length,tiles:contactSheet.tiles,imagePath:atlasPath},botCameraViews:{kind:'live-bot-first-person-camera',requested:3,captured:botCameraViews.length,selection:BOT_SYSTEM_ENABLED?'up to three living bots spread across the available bot roster':'disabled-by-design; bot roster is empty',items:botCameraViews.map((view,index)=>({botId:view.botId,team:view.team,world:view.world,yaw:view.yaw,width:view.width,height:view.height,path:'logs/bot-views/'+stamp+'-'+id+'-bot-'+(index+1)+'.png'}))},game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},visualAudit,render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio},screenshot:{captured:!!capture.base64,format:'image/png',path:capture.base64?overviewPath:null,error:capture.error}};
-  if(capture.base64){await paintMapOverviewStatus(btn,'ОТПРАВКА 1/3…','Этап 5/6: загружаю общий снимок с автоматическими повторами…');const result=await uploadIssueFile(overviewPath,capture.base64,'Add full map overview screenshot '+id,token);uploaded.push(overviewPath);report.capture.uploaded=true;report.capture.commit=result.commit?.sha||null;}else report.capture.uploaded=false;
-  await paintMapOverviewStatus(btn,'ОТПРАВКА 2/3…','Этап 5/6: загружаю контактный лист 30 зон…');
-  const atlasResult=await uploadIssueFile(atlasPath,contactSheet.base64,'Add 30 independent map-area snapshots '+id,token);uploaded.push(atlasPath);report.mapAreaAtlas.uploaded=true;report.mapAreaAtlas.commit=atlasResult.commit?.sha||null;
-  report.pipeline.complete=true;report.pipeline.completedAt=new Date().toISOString();
-  for(let i=0;i<botCameraViews.length;i++){
-   const view=botCameraViews[i],path='logs/bot-views/'+stamp+'-'+id+'-bot-'+(i+1)+'.png';
-   await paintMapOverviewStatus(btn,'POV БОТА '+(i+1)+'/'+botCameraViews.length+'…','Загружаю точечные снимки с камер ботов в отдельный каталог…');
-   await uploadIssueFile(path,view.base64,'Add bot POV visual sample '+id+' #'+(i+1),token);uploaded.push(path);
-  }
-  await paintMapOverviewStatus(btn,'МАНИФЕСТ…','Этап 6/6: публикую JSON-манифест последним — подтверждение полноты отчёта…');
-  report.pipeline.uploadedFiles=[...uploaded,jsonPath];const jsonResult=await uploadIssueFile(jsonPath,encodeGameplayLog(JSON.stringify(report)),'Add complete map and independent map-area visual audit '+id,token);uploaded.push(jsonPath);
-  if(gameLogRecording)gameLogEvent('map-overview-report',{id,jsonPath,overviewPath:capture.base64?overviewPath:null,atlasPath,mapAreaSnapshots:30,botCameraSnapshots:botCameraViews.length,meshCount:visualAudit.scene.meshCount,materialCount:visualAudit.scene.materialCount,complete:true});
-  const commit=jsonResult.commit?.sha||'ok';if(btn){btn.textContent='✓ ОТЧЁТ ОТПРАВЛЕН';btn.title='30 зон, общий вид, POV ботов (если боты живы) и манифест загружены в GitHub';}
-  setMapOverviewStatus((capture.base64?'Общий вид загружен. ':'Общий вид пропущен. ')+'30/30 зон; POV ботов: '+botCameraViews.length+'. Commit '+String(commit).slice(0,10)+'.','success');
-  alert('Визуальный отчёт отправлен в GitHub.\n30/30 зон\nPOV ботов: '+botCameraViews.length+'\n'+jsonPath+'\n'+atlasPath+'\n'+(capture.base64?overviewPath:'Общий снимок пропущен: '+capture.error)+'\nCommit: '+commit);
+  await paintMapOverviewStatus(btn,'ПРОВЕРКА 30 КАМЕР…','Проверяю номера, зоны, высоту 1,72 м и сохранённые направления…');
+  const slots=readManualCameraLayoutForCapture();if(!slots)throw new Error('Пока нет сохранённых камер. Открой панель «КАМЕРЫ» и расставь все 30 точек.');
+  validateManualCameraLayout(slots);
+  const points=chooseMapSnapshotPoints();
+  await paintMapOverviewStatus(btn,'СЪЁМКА 0/30…','Снимаю 30 отдельных ракурсов 960×540 с точных сохранённых позиций. Общий вид сверху не используется.');
+  const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{
+   if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';
+   setMapOverviewStatus('Индивидуальные кадры с уровня глаз: '+done+'/'+total+'.','working');
+  });
+  if(contactSheet.images.length!==30||contactSheet.tiles.length!==30)throw new Error('Съёмка неполная: '+contactSheet.images.length+'/30.');
+  await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Проверяю геометрию, материалы, текстуры, количество объектов и производительность…');
+  const visualAudit=collectMapVisualAudit(),stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
+  const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
+  const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
+  const report={
+   app:'SOLO: WG 2.0',build:'2026-11-30-manual-camera-audit-r1',format:6,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
+   purpose:'Inspect the exact 30 user-positioned first-person street-level camera views on City V3. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.',
+   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
+   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,zoneGrid:'5 columns × 6 rows',maxZoneCenterOffsetMeters:MANUAL_CAMERA_ZONE_RADIUS,cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
+   game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
+   visualAudit,performance:{fps:state.fps,frameSamples:state.frameSamples.slice(-240),renderSamples:state.performanceSamples.slice(-240),lastP95:state.lastP95,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
+   render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
+  };
+  const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:jsonPath,base64:encodeGameplayLog(JSON.stringify(report))}];
+  await paintMapOverviewStatus(btn,'ОТПРАВКА 0/'+batchFiles.length+'…','Отправляю 30 JPEG, контактный лист и JSON-манифест одним Git commit.');
+  const batchResult=await uploadMapReportBatch(batchFiles,token,'Add complete 30-view manual camera audit '+id,(done,total,path)=>{
+   if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
+   setMapOverviewStatus('Подготовка файлов '+done+'/'+total+' — '+path.split('/').pop()+'.','working');
+  });
+  if(gameLogRecording)gameLogEvent('manual-camera-ground-report',{id,jsonPath,atlasPath,capturedSnapshots:30,zoneRadiusMeters:MANUAL_CAMERA_ZONE_RADIUS,eyeHeightMeters:1.72,complete:true});
+  const commit=batchResult.commit;
+  if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных JPEG 960×540, контактный лист и JSON-манифест отправлены.';}
+  setMapOverviewStatus('ГОТОВО: 30/30 отдельных ракурсов отправлены. Commit '+String(commit).slice(0,10)+'.','success');
+  alert('Отчёт отправлен в GitHub.\n30 отдельных JPG 960×540\nКонтактный лист 5×6\nJSON с координатами и проверками\n'+jsonPath+'\n'+atlasPath+'\nCommit: '+commit);
   await restoreFullscreenLandscapeAfterReport();
- }catch(error){console.error('Map overview report failed',error);if(btn){btn.textContent='↻ ПОВТОРИТЬ ОБЗОР';btn.title='Ошибка: '+error.message;}setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,160)+(uploaded.length?' Уже загружено: '+uploaded.length+' файл(а).':''),'error');alert('Отчёт карты не завершён: '+error.message+(uploaded.length?'\nУже загружено: '+uploaded.join('\n'):''));}
- finally{issueReportBusy=false;if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}}
+ }catch(error){
+  console.error('Manual camera report failed',error);
+  if(btn){btn.textContent='↻ ПОВТОРИТЬ ОТЧЁТ 30 КАМЕР';btn.title='Ошибка: '+error.message;}
+  setMapOverviewStatus('НЕ ЗАВЕРШЕНО: '+String(error?.message||error).slice(0,180),'error');
+  alert('Отчёт не завершён: '+error.message);
+ }finally{
+  issueReportBusy=false;if(btn){btn.disabled=false;btn.setAttribute('aria-busy','false');}
+  if(issueBtn){issueBtn.disabled=false;issueBtn.title='Отметить баг';}
+ }
+}
+async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
+ if(!Array.isArray(files)||!files.length)throw new Error('Пакет визуального отчёта пуст.');
+ const api='https://api.github.com/repos/desdesyo/CSS-Bot-Community';
+ const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+ const request=async(url,method='GET',body=null)=>{
+  let lastError;
+  for(let attempt=0;attempt<4;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+   try{
+    const response=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+    const result=await response.json().catch(()=>({}));
+    if(response.ok)return result;
+    if(response.status===401||response.status===403)throw new Error('GitHub отклонил токен или права ('+response.status+'). Требуется Contents: Read and write.');
+    if(response.status!==408&&response.status!==429&&response.status<500)throw new Error('GitHub API HTTP '+response.status+': '+(result.message||'request rejected'));
+    lastError=new Error(result.message||('GitHub временно недоступен: HTTP '+response.status));
+   }catch(error){
+    if(/отклонил токен|Contents: Read and write|GitHub API HTTP 4/.test(String(error?.message)))throw error;
+    lastError=error;
+   }finally{clearTimeout(timer);}
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,500*(2**attempt)));
+  }
+  throw lastError||new Error('GitHub API request failed');
+ };
+ const blobs=new Array(files.length);let cursor=0,done=0;
+ async function worker(){
+  while(true){
+   const index=cursor++;if(index>=files.length)return;
+   const file=files[index];if(!file.path||typeof file.base64!=='string'||!file.base64.length)throw new Error('Пустой файл отчёта: '+(file.path||index));
+   const blob=await request(api+'/git/blobs','POST',{content:file.base64,encoding:'base64'});
+   if(!blob.sha)throw new Error('GitHub не вернул SHA для '+file.path);
+   blobs[index]={path:file.path,mode:'100644',type:'blob',sha:blob.sha};done++;onProgress(done,files.length,file.path);
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(3,files.length)},worker));
+ for(let attempt=0;attempt<3;attempt++){
+  const ref=await request(api+'/git/ref/heads/'+GAME_LOG_BRANCH),parentSha=ref.object?.sha;
+  if(!parentSha)throw new Error('Не удалось получить HEAD ветки '+GAME_LOG_BRANCH+'.');
+  const parent=await request(api+'/git/commits/'+parentSha);
+  if(!parent.tree?.sha)throw new Error('У HEAD ветки отчётов отсутствует Git tree.');
+  const tree=await request(api+'/git/trees','POST',{base_tree:parent.tree.sha,tree:blobs});
+  if(!tree.sha)throw new Error('GitHub не создал Git tree отчёта.');
+  const commit=await request(api+'/git/commits','POST',{message,tree:tree.sha,parents:[parentSha]});
+  if(!commit.sha)throw new Error('GitHub не создал commit отчёта.');
+  try{
+   const updated=await request(api+'/git/refs/heads/'+GAME_LOG_BRANCH,'PATCH',{sha:commit.sha,force:false});
+   if(updated.object?.sha&&updated.object.sha!==commit.sha)throw new Error('GitHub обновил ветку на неожиданный commit.');
+   return {commit:commit.sha,files:files.length};
+  }catch(error){if(attempt===2||!/HTTP 409|HTTP 422|fast forward|reference update/i.test(String(error?.message)))throw error;}
+ }
+ throw new Error('Не удалось безопасно опубликовать отчёт после трёх попыток.');
 }
 async function uploadIssueFile(path,content,message,token){
  try{return await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content,message,branch:GAME_LOG_BRANCH,retries:3,timeoutMs:20000});}
@@ -1492,7 +1685,7 @@ async function boot() {
       requestAnimationFrame(refreshViewportAfterRotation);
     });
     setLoadProgress(100,'Загрузка завершена.');
-    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=(mobile?'MOBILE PROFILE · NATIVE CSS 1× · ':'DESKTOP PROFILE · ')+(window.__SOLO_AA__?.mode==='FXAA'?'FXAA · ':'MSAA OFF · ')+(CITY_V3_MODE?'CITY REBUILD V3':'STABLE WG2');installMenuControls();
+    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=(mobile?'MOBILE PROFILE · NATIVE CSS 1× · ':'DESKTOP PROFILE · ')+(window.__SOLO_AA__?.mode==='FXAA'?'FXAA · ':'MSAA OFF · ')+(CITY_V3_MODE?'CITY REBUILD V3':'STABLE WG2');installMenuControls();initManualCameraTools();
     const approvedViewSelect=$('approvedViewSelect'),approvedViewGo=$('approvedViewGo'),approvedViewStatus=$('approvedViewStatus');
     if(approvedViewSelect&&approvedViewGo){
       approvedViewGo.addEventListener('click',()=>{
