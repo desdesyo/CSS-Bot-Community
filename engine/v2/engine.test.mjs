@@ -815,6 +815,23 @@ test('mobile performance release invalidates cached engine and wet-map modules',
 
 
 
+test('30-camera report keeps the original approved 30 views as defaults and lets manual slots override them', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const cameras = await readFile(new URL('./wg2-photo-cameras.mjs', import.meta.url), 'utf8');
+ assert.match(engine, /for\(const view of WG2_APPROVED_VIEWS\)[\s\S]*source:'approved'/);
+ assert.match(engine, /if\(slot\.source==='approved'\)continue/);
+ assert.match(engine, /source:item\.source\|\|'manual'/);
+ assert.match(cameras, /export const WG2_APPROVED_VIEWS = Object\.freeze\(\[/);
+});
+test('projectiles use correctly proportioned silver metal rounds and metal impacts emit short-lived sparks', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ assert.match(engine, /silver-combat-projectile-material/);
+ assert.match(engine, /height:\.023,diameterTop:\.0057,diameterBottom:\.0057/);
+ assert.match(engine, /function isMetalImpactSurface\(mesh\)/);
+ assert.match(engine, /function spawnMetalImpactSparks\(point,normal,velocity\)/);
+ assert.match(engine, /isMetalImpactSurface\(hit\.pickedMesh\)\)spawnMetalImpactSparks/);
+ assert.match(engine, /metalImpactSparks\[i\]/);
+});
 test('30-camera report captures exact user-placed eye-level views instead of cropping a top-down image', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
