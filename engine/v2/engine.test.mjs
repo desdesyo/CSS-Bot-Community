@@ -819,8 +819,8 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(html, /id="cameraToolbarToggle"/);
   assert.match(html, /id="cameraToolbarToggle" hidden/);
   assert.match(html, /z-index:9999!important/);
-  assert.match(engine, /cameraToolbarToggle'\)\$\('cameraToolbarToggle'\)\.hidden=false/);
-  assert.match(engine, /cameraToolbarToggle'\)\.hidden=true/);
+  assert.ok(engine.includes("if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;"));
+  assert.ok(engine.includes("$('cameraToolbarToggle').hidden=true;"));
   assert.match(html, /id="cameraPlacementPanel"/);
   assert.match(html, /id="cameraPlacementSelect"/);
   assert.match(html, /id="cameraPlaceHere"/);
