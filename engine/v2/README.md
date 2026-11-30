@@ -21,6 +21,11 @@ The previous client is a 150 KB monolithic Three.js page with coupled rendering,
 - Adaptive resolution uses 2-second frame-time windows and a 95th-percentile frame-time target. Mobile scale is bounded to 72–100%; desktop 78–135%.
 - Minimal HUD telemetry: FPS, render scale and p95 frame time.
 
+
+## Surface relief
+
+The four outer landscape shoulders now use deterministic displaced heightfields instead of near-flat sinusoidal noise: paired broad ridges, a shallow drainage swale and smooth edge falloff. Peak relief is approximately 1.3–1.5 m above the shoulder base, with a lower secondary ridge and a shallow depression. The urban carriageways, bridge decks, sidewalks and combat lanes remain level for predictable movement and the existing AABB navigation/collision model. The relief is decorative perimeter terrain (non-colliding) and does not add per-frame work or extra terrain meshes.
+
 ## Deployment
 
 The default-branch workflow publishes the exact V2 revision only after `SOLO Engine V2 source checks` succeeds. It downloads the six licensed soldier GLBs and three matching Biped clips into the Pages artifact, then deploys through the `github-pages` environment. The publisher workflow lives on `main` so GitHub Pages branch/environment policy is evaluated against the default branch while the tested game source remains isolated on `feature/solo-engine-v2`.
