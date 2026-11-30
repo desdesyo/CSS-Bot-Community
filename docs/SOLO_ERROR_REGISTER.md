@@ -47,6 +47,16 @@
 - Не обходить сбой, не отключать тест, не считать один успешный Core CI достаточным для публикации.
 - После фактического исправления дополнить эту карточку commit исправления, новым run ID, результатами desktop/mobile и статусом публикации. До этого первопричина считается не закрытой.
 
+### ERR-001 — контрольное расследование 2026-12-01
+
+**Дополнение по полному логу:** повторно проверен job log run [46444808859](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46444808859), job browser-audit (141939313183). Подтверждён точный отказ: tools/ui-smoke.mjs:51, desktop: eye button did not open the report menu. До отказа Chromium/Playwright установились, сервер ответил, движок достиг ready; следовательно, сбой локализован в проверке перехода UI после нажатия, а не в старте движка/сервера. Artifact solo-ui-acceptance-48 был загружен.
+
+**Улучшенный протокол и текущая повторная проверка:**
+- В AGENTS.md добавлен обязательный протокол UI Acceptance: сверка DOM с тестом на точном commit, реальное нажатие, проверка конечного состояния и ARIA, цикл открыть/закрыть, снятие pointer lock, desktop + mobile portrait + mobile landscape, отдельный учёт screenshot timeout и запрет ослаблять assertions.
+- На PR [#211](https://github.com/desdesyo/CSS-Bot-Community/pull/211), ветка integration/daily-game-update-20261201, commit fb9ce379aa2186a119fec5a6537ebbcd25334202, запущен обновлённый [SOLO UI Acceptance run 46482186778](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46482186778), job browser-audit ID 142072191796.
+- Новая проверка расширена до трёх контекстов и проверяет фактическое состояние HUD/панели, доступность инструментов, закрытие popup, camera panel, Poison River CT spawn и standalone workbench.
+- На момент записи job ещё выполняется. Это не доказательство исправления: ERR-001 остаётся открытым до получения итогового статуса и анализа отчёта/artifact. Если run упадёт, добавить точную новую ошибку и доказанную причину; если пройдёт — проверить report/artifact и отметить, какие именно сценарии подтверждены.
+
 ## Правило применения реестра
 
 При каждом `Process completed with exit code 1`:
