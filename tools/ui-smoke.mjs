@@ -219,7 +219,10 @@ async function auditPoisonRiverSelection(){
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
   await page.locator('[data-menu-tab="maps"]').click();
-  await page.locator('[data-map-choice="poison-river"]').click();
+  await Promise.all([
+   page.waitForNavigation({waitUntil:'domcontentloaded',timeout:60000}),
+   page.locator('[data-map-choice="poison-river"]').click()
+  ]);
   await page.waitForFunction(()=>new URL(location.href).searchParams.get('map')==='poison-river',null,{timeout:10000});
   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
   const selected=await page.evaluate(()=>({
