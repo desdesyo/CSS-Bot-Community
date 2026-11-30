@@ -39,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s engine/v2/index.html
+          test -s engine/v2/hud-v3.css
           test -s engine/v2/engine.js
           test -s engine/v2/engine-core.mjs
           test -s engine/v2/wg2-map.mjs

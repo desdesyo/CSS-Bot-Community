@@ -1552,3 +1552,23 @@ test('manual screenshot sharing is separate from bug reports and sends only user
  assert.ok(manualSend.length>0);
  assert.doesNotMatch(manualSend,/captureIssueScreenshot/);
 });
+
+
+test('daily mobile HUD, camera controls and grounded Poison River spawns are wired', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
+ assert.match(engine,/team==='CT'\?\{x:0,z:59,y:\.04\}:\{x:0,z:-59,y:\.04\}/);
+ assert.doesNotMatch(engine,/z:59,y:5\.12/);
+ assert.match(engine,/function installHudV3\(\)/);
+ assert.match(engine,/installHudV3\(\)/);
+ assert.match(engine,/event\.code==='KeyJ'/);
+ assert.doesNotMatch(engine,/findIndex\(\(item,index\)=>index>=id&&item===null\)/);
+ assert.match(html,/id="hudV3Top"/);
+ assert.match(html,/id="hudV3Tools"/);
+ assert.match(html,/id="weaponPrev"/);
+ assert.match(html,/id="weaponNext"/);
+ assert.match(html,/id="jumpButton"/);
+ assert.match(html,/id="issueReportPanel"/);
+ assert.match(hud,/#actions\.open\{display:grid!important\}/);
+});

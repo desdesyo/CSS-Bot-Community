@@ -231,6 +231,23 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 .manual-screen-file button{flex:0 0 auto;padding:5px 8px;color:#ffd0c5;border-color:#9c665c}
 #manualScreensNote{width:100%;min-height:62px;resize:vertical;padding:9px;border:1px solid #526e6b;border-radius:7px;background:#0b171b;color:#e5eeee;font:12px system-ui}
 #manualScreensStatus{min-height:20px;margin-top:9px;color:#b9d9cb;font:11px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+/* Reports stay inside the fullscreen game surface; portrait phones get a landscape-shaped panel. */
+#issueReportPanel[hidden]{display:none!important}
+#issueReportPanel{position:fixed;z-index:2147483000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:18px;border:1px solid #d0a66a;border-radius:12px;background:linear-gradient(145deg,rgba(24,35,39,.99),rgba(7,15,20,.99));box-shadow:0 22px 80px #000e;color:#edf0e9;pointer-events:auto}
+#issueReportPanel h2{margin:0 0 12px;color:#f1d5a5;font-size:17px;letter-spacing:1px}
+#issueReportPanel label{display:block;margin:10px 0 5px;color:#c5d2ce;font-size:11px;font-weight:800;letter-spacing:.5px}
+#issueReportPanel textarea,#issueReportPanel input{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #60736d;border-radius:7px;background:#0b171c;color:#f2f4ed;font:13px system-ui}
+#issueReportPanel textarea{min-height:90px;resize:vertical}
+#issueReportPanel .issue-report-actions{display:flex;gap:9px;margin-top:14px}
+#issueReportPanel .issue-report-actions button{flex:1;min-height:42px}
+#issueReportPanel .issue-report-hint{color:#aebfba;font-size:10px;line-height:1.4}
+@media(pointer:coarse) and (max-aspect-ratio:1/1){
+ #manualScreensPanel,#issueReportPanel{width:min(92dvh,760px)!important;height:min(86dvw,540px)!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center;padding:12px!important}
+ #manualScreensPanel #manualScreensList{max-height:24dvw!important}
+ #manualScreensPanel #manualScreensNote{min-height:42px}
+ #issueReportPanel textarea{min-height:54px}
+ #issueReportPanel{overflow:auto}
+}
 @media(pointer:coarse){#manualScreensPanel{padding:14px;max-height:84dvh}#manualScreensList{max-height:26dvh}}
 
 /* User-adjustable mobile control layout */
@@ -398,24 +415,26 @@ body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;
 
 /* Touch devices show a rotate prompt in portrait; gameplay remains landscape-only. */
 body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:auto}
-</style></head>
+</style><link rel="stylesheet" href="./hud-v3.css?v=20261130-hud3"></head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
+<div id="hudV3Top" aria-label="Счёт матча"><div class="teamScore t"><small>ТЕРРОРИСТЫ</small><span id="hudScoreT">3</span></div><div class="roundInfo"><span id="hudRound">РАУНД 01</span><span id="hudV3Timer">03:00</span></div><div class="teamScore ct"><small>КТ</small><span id="hudScoreCT">2</span></div></div>
+<div id="hudV3Tools" aria-label="Системные кнопки"></div>
 <div id="hud"><div id="top"><div id="stats"><span id="round">ROUND 01</span><span id="timer">03:00</span><span id="kills">KILLS 0</span><span id="team">TEAM CT</span><span id="safeStatus" style="display:none">SAFE 10</span><span id="health">HP 100</span><span id="ammo">24 / 168</span><span id="fps">-- FPS</span></div></div><div id="cross"></div><canvas id="minimap" width="160" height="160" aria-label="Мини-карта"></canvas><div id="playerBars" aria-label="Здоровье и броня"><div class="barLabel"><span>ЗДОРОВЬЕ</span><span id="hpValue">100</span></div><div class="playerBar"><i id="hpFill"></i></div><div class="barLabel"><span>БРОНЯ</span><span id="armorValue">0</span></div><div class="playerBar"><i id="armorFill"></i></div></div><div id="weaponName">M4 CARBINE</div><div id="bottom">WASD — движение · Shift — бег · мышь — обзор · ЛКМ — огонь · R — перезарядка · F — полный экран · ESC — курсор</div><div id="gamepadHint" hidden aria-live="polite">ГЕЙМПАД · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР · RT — ОГОНЬ · X — ПЕРЕЗАРЯДКА · LB/RB — БЕГ</div><div id="quality">INITIALIZING RENDERER…</div></div>
 <div id="weaponBar" hidden aria-hidden="true" role="group" aria-label="Выбор оружия"><button type="button" data-weapon="rifle" aria-label="Карабин" aria-pressed="true">1 · M4</button><button type="button" data-weapon="pistol" aria-label="Пистолет" aria-pressed="false">2 · 9MM</button><button type="button" data-weapon="knife" aria-label="Нож" aria-pressed="false">3 · НОЖ</button></div>
-<button id="mapOverviewQuick" type="button" title="Снять 30 отдельных ракурсов из сохранённых камер и отправить визуальный отчёт">▦ ОТЧЁТ 30 КАМЕР</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к съёмке 30 индивидуальных ракурсов с уровня глаз</div>
-<button id="problemPointQuick" type="button" title="Сохранить в GitHub проблемную зону: текущие координаты, направление взгляда и обязательное описание">⚑ СОХРАНИТЬ</button><button id="cameraToolbarToggle" hidden type="button" aria-expanded="false" aria-controls="cameraPlacementPanel">📷 30 КАМЕР · F6</button>
-<section id="cameraPlacementPanel" hidden aria-label="Ручная расстановка 30 камер">
+<button id="mapOverviewQuick" type="button" title="Снять 30 отдельных ракурсов из сохранённых камер и отправить визуальный отчёт">30</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к съёмке 30 индивидуальных ракурсов с уровня глаз</div>
+<button id="problemPointQuick" type="button" title="Сохранить в GitHub проблемную зону: текущие координаты, направление взгляда и обязательное описание">ТОЧКА</button><button id="cameraToolbarToggle" hidden type="button" aria-expanded="false" aria-controls="cameraPlacementPanel">РТ · РАССТАВИТЬ 30</button>
+<section id="cameraPlacementPanel" hidden aria-label="Ручная расстановка 30 камер"><div class="hud-modal-head"><strong>РАССТАНОВКА 30 КАМЕР</strong><button id="cameraPanelClose" type="button" aria-label="Закрыть">×</button></div>
  <strong>ПОЛНЫЙ АУДИТ · 30 КАМЕР</strong>
- <div id="cameraPlacementStatus" role="status" aria-live="polite">Центральная зелёная кнопка: первое нажатие сохраняет точку, затем выбирается следующий свободный номер. Стрелки позволяют вручную сменить номер. Никаких зон для камер нет.</div>
+ <div id="cameraPlacementStatus" role="status" aria-live="polite">Стрелки выбирают номер камеры. Центральная кнопка сохраняет координаты и направление; повторное нажатие обновляет выбранную камеру.</div>
  <div class="camera-select-row">
   <select id="cameraPlacementSelect" aria-label="Выбрать номер камеры"></select>
   <div id="cameraPlacementProgress">0/30</div>
  </div>
  <div class="camera-step-row">
-  <button id="cameraStepLeft" type="button" aria-label="Предыдущая камера">← НАЗАД</button>
+  <button id="cameraStepLeft" type="button" aria-label="Предыдущая камера">←</button>
   <button id="cameraPlaceHere" class="camera-save" type="button" aria-label="Установить камеру в текущем месте">● 01</button>
-  <button id="cameraStepRight" type="button" aria-label="Следующая камера">ДАЛЕЕ →</button>
+  <button id="cameraStepRight" type="button" aria-label="Следующая камера">→</button>
  </div>
  <div class="camera-action-row">
   <button id="cameraGoTo" type="button" title="Переместиться к сохранённой точке и восстановить её направление">К ТОЧКЕ</button>
@@ -432,7 +451,7 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
  </div>
 
  <p class="camera-help">Все 30 номеров — только метки. Никаких закреплённых зон: ставь камеру в любом доступном месте карты. Ориентиры и сохранённые точки показываются только при открытой панели.</p>
-</section><section id="problemPointsPanel" hidden aria-label="Проблемные точки карты"><header><span>ПРОБЛЕМНЫЕ ЗОНЫ · МАКСИМУМ 5</span><button id="problemPointsClose" type="button" aria-label="Закрыть">×</button></header><div id="problemPointsStatus" role="status">Номера точек совпадают с миникартой.</div><div id="problemPointsList"></div><p style="font-size:10px">После исправления ты принимаешь результат кнопкой «ПРИНЯТЬ И УДАЛИТЬ». До приёмки точка остаётся активной.</p></section><div id="actions"><button id="problemPointsOpen" type="button" title="Показать пять активных проблемных зон">⚑ СПИСОК</button><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="manualScreensQuick" type="button" aria-label="Прикрепить несколько скриншотов" title="Открыть отправку выбранных изображений">▧ ФОТО</button><button id="controlLayoutQuick" type="button" aria-label="Изменить расположение кнопок" title="Перетащить игровые кнопки">↔ РАСПОЛОЖЕНИЕ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><section id="controlLayoutPanel" hidden role="dialog" aria-label="Настройка расположения кнопок"><strong>РАСПОЛОЖЕНИЕ КНОПОК</strong><p>Перетаскивай подсвеченные элементы пальцем. Положение сохранится на этом устройстве.</p><div><button id="controlLayoutReset" type="button">СБРОСИТЬ</button><button id="controlLayoutDone" type="button">ГОТОВО</button></div></section>
+</section><section id="problemPointsPanel" hidden aria-label="Проблемные точки карты"><header><span>ПРОБЛЕМНЫЕ ЗОНЫ · МАКСИМУМ 5</span><button id="problemPointsClose" type="button" aria-label="Закрыть">×</button></header><div id="problemPointsStatus" role="status">Номера точек совпадают с миникартой.</div><div id="problemPointsList"></div><p style="font-size:10px">После исправления ты принимаешь результат кнопкой «ПРИНЯТЬ И УДАЛИТЬ». До приёмки точка остаётся активной.</p></section><div id="actions" role="dialog" aria-label="Полевой инструментарий"><div class="hud-modal-head"><span>ПОЛЕВОЙ ИНСТРУМЕНТАРИЙ</span><button id="reportsClose" type="button" aria-label="Закрыть">×</button></div><button id="problemPointsOpen" type="button" title="Показать пять активных проблемных зон">⚑ СПИСОК</button><button id="logsQuick" type="button" aria-label="Отправить игровой лог">ЛОГИ</button><button id="issueQuick" type="button" aria-label="Отметить баг">БАГ</button><button id="manualScreensQuick" type="button" aria-label="Прикрепить несколько скриншотов" title="Открыть отправку выбранных изображений">СКРИН</button><button id="controlLayoutQuick" type="button" aria-label="Изменить расположение кнопок" title="Перетащить игровые кнопки">↔ РАСПОЛОЖЕНИЕ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><section id="controlLayoutPanel" hidden role="dialog" aria-label="Настройка расположения кнопок"><strong>РАСПОЛОЖЕНИЕ КНОПОК</strong><p>Перетаскивай подсвеченные элементы пальцем. Положение сохранится на этом устройстве.</p><div><button id="controlLayoutReset" type="button">СБРОСИТЬ</button><button id="controlLayoutDone" type="button">ГОТОВО</button></div></section>
 <section id="manualScreensPanel" role="dialog" aria-modal="true" aria-labelledby="manualScreensTitle" hidden>
  <div class="manual-screens-head"><div><h2 id="manualScreensTitle">ОТПРАВИТЬ СКРИНШОТЫ</h2><p>Выбери несколько изображений из галереи или файлов. Это отдельная отправка — без баг-репорта и автоматических снимков.</p></div><button id="manualScreensClose" type="button" aria-label="Закрыть">×</button></div>
  <input id="manualScreensInput" type="file" accept="image/*" multiple hidden>
@@ -440,7 +459,20 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
  <div id="manualScreensList" aria-live="polite"><p>Файлы ещё не выбраны.</p></div>
  <textarea id="manualScreensNote" placeholder="Комментарий к изображениям (необязательно)"></textarea>
  <div id="manualScreensStatus" role="status">Можно прикрепить до 10 изображений, общий размер — до 30 МБ.</div>
-</section><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
+</section>
+<section id="issueReportPanel" hidden role="dialog" aria-modal="true" aria-labelledby="issueReportTitle">
+ <h2 id="issueReportTitle">ОТПРАВИТЬ ОТЧЁТ О ПРОБЛЕМЕ</h2>
+ <form id="issueReportForm">
+  <label id="issueReportDescriptionLabel" for="issueReportDescription">Что именно не так?</label>
+  <textarea id="issueReportDescription" placeholder="Например: невидимая стена, ошибка текстуры, непроходимый проход…"></textarea>
+  <div id="issueReportTokenWrap" hidden>
+   <label for="issueReportToken">GitHub token · Contents: Read and write</label>
+   <input id="issueReportToken" type="password" autocomplete="off" placeholder="Fine-grained token">
+   <p class="issue-report-hint">Токен сохранится только в этом браузере. Не отправляй его в описание.</p>
+  </div>
+  <div class="issue-report-actions"><button id="issueReportCancel" type="button">ОТМЕНА</button><button id="issueReportSubmit" type="submit">СОБРАТЬ И ОТПРАВИТЬ</button></div>
+ </form>
+</section><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div><button id="weaponPrev" type="button" aria-label="Предыдущее оружие">↑</button><button id="weaponNext" type="button" aria-label="Следующее оружие">↓</button><button id="jumpButton" type="button" aria-label="Прыжок">J</button>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
@@ -510,10 +542,10 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
 const loadingFullscreenButton=document.getElementById('startFullscreen');
 const syncLoadingFullscreenButton=()=>{
  const active=!!document.fullscreenElement;
- if(loadingFullscreenButton){loadingFullscreenButton.textContent=active?'⤢':'⛶';loadingFullscreenButton.setAttribute('aria-label',active?'Выйти из полного экрана':'Включить полноэкранный режим');loadingFullscreenButton.title=active?'Выйти из полного экрана':'Включить полноэкранный режим';}
+ if(loadingFullscreenButton){loadingFullscreenButton.textContent=active?'⤢':'⛶';loadingFullscreenButton.setAttribute('aria-label',active?'Полноэкранный режим активен':'Включить полноэкранный режим');loadingFullscreenButton.title=active?'Полноэкранный режим активен':'Включить полноэкранный режим';}
 };
 loadingFullscreenButton?.addEventListener('click',()=>{
- if(document.fullscreenElement){document.exitFullscreen?.().catch?.(error=>console.warn('[SOLO] Exit fullscreen blocked',error));return;}
+ if(document.fullscreenElement){if(screen.orientation?.lock){screen.orientation.lock('landscape').catch?.(error=>console.info('[SOLO] Landscape lock unavailable',error));}syncLoadingFullscreenButton();return;}
  try{
   const request=document.documentElement.requestFullscreen?.({navigationUI:'hide'});
   if(!request){const status=document.getElementById('loadState');if(status)status.textContent='Полный экран не поддерживается этим браузером.';return;}
@@ -556,7 +588,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=menu-map-browser-20261130-r1');
+ await import('./engine.js?v=20261201-daily-hud-r1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');

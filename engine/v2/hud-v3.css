@@ -1,0 +1,66 @@
+/* HUD v3 — clean mobile combat layout and two-level diagnostics */
+#top{display:none!important}
+#stats{display:none!important}
+#hudV3Top{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 7px);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(110px,1fr) auto;align-items:center;gap:8px;width:min(420px,calc(100vw - 132px));pointer-events:none;text-align:center}
+#hudV3Top .teamScore,#hudV3Top .roundInfo{background:rgba(8,16,22,.82);border:1px solid rgba(166,190,195,.48);border-radius:8px;padding:6px 9px;box-shadow:0 3px 12px #0007}
+#hudV3Top .teamScore{font:800 13px/1.15 ui-monospace,monospace;white-space:nowrap}
+#hudV3Top .teamScore small{display:block;font:700 8px/1.2 system-ui;letter-spacing:.7px;opacity:.8}
+#hudV3Top .teamScore.t{color:#ffc18c;border-color:#b87552}
+#hudV3Top .teamScore.ct{color:#b9d9ef;border-color:#6489a6}
+#hudV3Top .roundInfo{display:grid;gap:2px;color:#f2f1e8;font:800 11px/1.2 system-ui;letter-spacing:.7px}
+#hudV3Top #hudV3Timer{font:700 10px ui-monospace,monospace;color:#d1dadd}
+#hudV3Tools{position:fixed;z-index:34;top:calc(env(safe-area-inset-top,0px) + 7px);right:8px;display:flex;align-items:center;gap:5px;pointer-events:auto}
+#hudV3Tools #fps{display:block!important;position:static!important;padding:6px 7px;background:rgba(8,16,22,.82);border:1px solid #64736d;border-radius:7px;color:#d6e9e5;font:800 10px ui-monospace,monospace;white-space:nowrap}
+#hudV3Tools button{width:30px;height:30px;min-height:30px;padding:0!important;border:1px solid #71878d;border-radius:7px;background:#101a20e8;color:#edf4f1;font:800 16px system-ui;pointer-events:auto!important;touch-action:manipulation}
+#hudV3Tools #eyeToggle{display:flex!important;align-items:center;justify-content:center;color:#ffad59;border-color:#bd7d43!important}
+#hudV3Tools #eyeToggle svg{width:21px;height:16px}
+#actions{display:none!important;position:fixed!important;z-index:10020!important;left:50%!important;top:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;width:min(310px,calc(100vw - 34px));padding:14px!important;border:1px solid #78918d;border-radius:13px;background:rgba(8,19,25,.97);box-shadow:0 12px 40px #000c;grid-template-columns:1fr 1fr;gap:8px!important;pointer-events:auto!important}
+#actions.open{display:grid!important}
+#actions .hud-modal-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:#e7c99a;font:800 12px system-ui;letter-spacing:1px}
+#actions .hud-modal-head button,#cameraPlacementPanel .hud-modal-head button{width:30px;height:30px;min-height:30px;padding:0!important;font-size:20px!important;line-height:1}
+#actions button{min-height:42px;padding:9px!important;font:800 11px/1.2 system-ui!important;letter-spacing:.3px!important;border:1px solid #647f84!important;border-radius:8px!important;background:#1a2c33!important;color:#e8f0ed!important}
+#actions #logsQuick{color:#f2d39d!important;border-color:#b18b55!important}
+#actions #issueQuick{color:#ffd0c5!important;border-color:#b86b5d!important}
+#actions #mapOverviewQuick{position:static!important;display:block!important;inset:auto!important;width:auto!important;max-width:none!important;margin:0!important;font-size:11px!important}
+#actions #mapOverviewStatus{display:none!important}
+#actions #problemPointQuick{position:static!important;display:block!important;inset:auto!important;width:auto!important;margin:0!important}
+#actions #cameraToolbarToggle{position:static!important;display:block!important;inset:auto!important;width:auto!important;margin:0!important}
+#actions #cameraToolbarToggle[hidden]{display:block!important}
+#actions #manualScreensQuick{display:block!important}
+#actions #problemPointsOpen,#actions #controlLayoutQuick{display:none!important}
+#actions #fullScreen,#actions #pause{display:none!important}
+#eyeToggle{pointer-events:auto!important}
+#cameraPlacementPanel{position:fixed!important;z-index:10030!important;left:50%!important;top:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;width:min(310px,calc(100vw - 34px))!important;max-height:min(68vh,560px)!important;overflow:auto!important;padding:14px!important;border:1px solid #78918d!important;border-radius:13px!important;background:rgba(8,19,25,.98)!important;box-shadow:0 12px 40px #000c!important}
+#cameraPlacementPanel .hud-modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#cameraPlacementPanel .camera-select-row{display:none!important}
+#cameraPlacementPanel .camera-step-row{grid-template-columns:1fr 1.1fr 1fr!important}
+#cameraPlacementPanel .camera-step-row button{min-height:48px;font-size:12px!important}
+#cameraPlacementPanel .camera-save{font-size:17px!important}
+#cameraPlacementPanel .camera-action-row button{min-height:42px;font-size:11px!important}
+#cameraPlacementPanel .camera-action-help{display:none!important}
+#cameraPlacementPanel #cameraExport,#cameraPlacementPanel #cameraReport{display:none!important}
+#cameraPlacementPanel #cameraGoTo:after{content:""}
+#cameraPlacementPanel #cameraGoTo{font-size:0!important}
+#cameraPlacementPanel #cameraGoTo:before{content:"КТ";font-size:12px}
+#cameraPlacementPanel #cameraSkip{font-size:0!important}
+#cameraPlacementPanel #cameraSkip:before{content:"ОС";font-size:12px}
+#cameraPlacementPanel #cameraReplace{display:block}
+#touch{z-index:15!important}
+#stick{left:22px!important;bottom:max(22px,env(safe-area-inset-bottom))!important}
+#fire{right:18px!important;bottom:max(24px,env(safe-area-inset-bottom))!important}
+#reload{right:35px!important;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 105px)!important;width:46px;height:46px;min-height:46px;padding:0!important;border-radius:50%!important;background:#243d49!important;border:1px solid #9ab7c2!important;font-size:0!important}
+#reload:after{content:"R";font-size:17px;font-weight:900}
+#jumpButton{position:fixed;right:126px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 8px);z-index:18;width:48px;height:48px;border-radius:50%;border:1px solid #a5b8c0;background:#203742e8;color:#eef5f3;font:900 17px system-ui;touch-action:manipulation}
+#weaponPrev,#weaponNext{position:fixed;z-index:18;left:16px;width:34px;height:34px;border-radius:50%;border:1px solid #b5c5c5;background:#14262fdc;color:#fff;font:900 17px system-ui;touch-action:manipulation}
+#weaponPrev{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px)}
+#weaponNext{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 86px)}
+#weaponName{display:none!important}
+#bottom{display:none!important}
+#quality{left:calc(22px + 118px + 10px)!important;right:auto!important;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 5px)!important;top:auto!important;max-width:90px;font-size:8px!important;opacity:.8}
+#mapOverviewStatus{display:none!important}
+#cameraToolbarToggle[hidden]{display:block!important}
+@media(min-width:700px){
+ #hudV3Top{width:min(500px,calc(100vw - 210px))}
+ #stick{left:26px!important}
+ #weaponPrev,#weaponNext{left:20px}
+}
