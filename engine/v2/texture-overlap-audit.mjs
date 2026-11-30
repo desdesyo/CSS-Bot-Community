@@ -5,6 +5,7 @@ const EPS=1e-8;
 function area(poly){let s=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];s+=a[0]*b[1]-b[0]*a[1]}return Math.abs(s)*.5}
 function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])}
 function clip(subject,clipper){
+ if(cross(clipper[0],clipper[1],clipper[2])<0)clipper=[...clipper].reverse();
  let out=subject;
  for(let e=0;e<clipper.length;e++){
   const a=clipper[e],b=clipper[(e+1)%clipper.length],input=out;out=[];if(!input.length)break;
