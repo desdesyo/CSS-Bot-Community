@@ -43,7 +43,20 @@
   ],
   "legacyBranchPolicy": "feature, fix, backup, rollback, deploy, preview and intermediate release branches are preserved for history and excluded from publication",
   "integratedFrom": "release/solo-wg2-stable-20261130",
-  "excludedLegacyFiles": [
+  "mapAuthoring": {
+    "location": "separate-tool",
+    "gameRuntime": false,
+    "entry": "map-workbench.html",
+    "note": "The standalone workbench is not embedded in the game menu or runtime."
+  },
+  "excludedFromGameRuntime": [
     "wet-ground-map.mjs"
+  ],
+  "standaloneTools": [
+    {
+      "path": "map-workbench.html",
+      "sourceMap": "wet-ground-map.mjs",
+      "includedInGameRuntime": false
+    }
   ]
 }
