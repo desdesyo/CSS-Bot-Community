@@ -13,3 +13,10 @@ test("distinct actionable errors in one log are retained without duplicates",()=
 test("URL query parameters are redacted before storing or searching logs",()=>{const x=redact("failed https://example.test/callback?token=secret123&state=private");assert.doesNotMatch(x,/secret123|private/);assert.match(x,/REDACTED_QUERY/);});
 
 test("known Bash find-expression failure has a verified reusable fix",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="CI-BASH-FIND-EXPR-001");assert.ok(item);assert.equal(item.status,"verified-fixed");assert.match(item.rootCause,/two literal backslashes/);});
+
+
+test("camera export controls are hidden only for coarse touch pointers",async()=>{
+ const css=await readFile(new URL("../../engine/v2/hud-v3.css",import.meta.url),"utf8");
+ assert.match(css,/@media\s*\(pointer:\s*coarse\)\s*\{[^}]*#cameraPlacementPanel\s+#cameraExport,[^}]*display:none!important/s);
+ assert.doesNotMatch(css,/^#cameraPlacementPanel\s+#cameraExport,#cameraPlacementPanel\s+#cameraReport\s*\{\s*display:none!important\s*\}/m);
+});
