@@ -47,7 +47,7 @@
     "location": "separate-tool",
     "gameRuntime": false,
     "entry": "map-workbench.html",
-    "note": "The standalone workbench is not embedded in the game menu or runtime."
+    "note": "Geometry editing remains a standalone utility; manual QA camera placement is a separate in-game tool."
   },
   "excludedFromGameRuntime": [
     "wet-ground-map.mjs"
@@ -58,5 +58,21 @@
       "sourceMap": "wet-ground-map.mjs",
       "includedInGameRuntime": false
     }
-  ]
+  ],
+  "manualCameraQA": {
+    "availableInGame": true,
+    "slots": 30,
+    "grid": "5x6",
+    "eyeHeightMeters": 1.72,
+    "maxDistanceFromZoneCenterMeters": 6,
+    "storage": "localStorage",
+    "export": "wg2-manual-cameras-30.json",
+    "report": {
+      "individualImages": 30,
+      "resolution": "960x540",
+      "contactSheet": "5x6",
+      "topDownCapture": false,
+      "includesViewmodelReference": true
+    }
+  }
 }
