@@ -149,6 +149,8 @@ async function auditSettingsLogsAndMapEditor(){
   const editorStatus=await page.locator('#mapEditorStatus').textContent();
   if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
   await page.locator('#renderCanvas').click({position:{x:800,y:850}});
+  const pointerLockAfterPlacement=await page.evaluate(()=>({target:document.pointerLockElement?.id||null,undoHit:(()=>{const r=document.querySelector('#mapEditorUndo').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorUndo')?.id||null;})()}));
+  if(pointerLockAfterPlacement.target==='renderCanvas'||pointerLockAfterPlacement.undoHit!=='mapEditorUndo')throw new Error('Map editor lost DOM pointer access after placement: '+JSON.stringify(pointerLockAfterPlacement));
   const placedStatus=await page.locator('#mapEditorStatus').textContent();
   if(!placedStatus.startsWith('Поставлено: lamp'))throw new Error('Map editor failed to place a lamp on the ground: '+placedStatus);
   await page.locator('#mapEditorUndo').click();
