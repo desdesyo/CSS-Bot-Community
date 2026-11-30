@@ -114,10 +114,10 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
  }finally{await context.close();}
 }
 
-async function auditSettingsLogsAndMapEditor(){
+async function auditSettingsLogsAndToolSeparation(){
  const context=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:1});
  const page=await context.newPage();
- page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-map-editor',source:'pageerror',message:String(error?.stack||error)}));
+ page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-tool-separation',source:'pageerror',message:String(error?.stack||error)}));
  try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
@@ -128,7 +128,6 @@ async function auditSettingsLogsAndMapEditor(){
   const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
   if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
   await page.locator('#showMinimap').check();
-
   await page.locator('[data-menu-tab="logs"]').click();
   const cameraCount=await page.locator('#approvedViewSelect option').count();
   if(cameraCount!==30)throw new Error('Expected 30 camera selector options, got '+cameraCount);
@@ -144,45 +143,13 @@ async function auditSettingsLogsAndMapEditor(){
   const logDownload=await logDownloadPromise;
   await page.locator('#logsStart').click();
   if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
-
-  await page.goto(url+'?mode=edit',{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
-  const mode=await page.evaluate(()=>({mapMode:window.__SOLO_MAP_MODE__||null,button:document.getElementById('start')?.textContent||null}));
-  if(mode.button!=='НАЧАТЬ ОСМОТР')throw new Error('Map editor route did not switch to inspection mode: '+JSON.stringify(mode));
-  await page.locator('#start').click();
-  await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none'&&!document.getElementById('mapEditorPanel').hidden,null,{timeout:20000});
-  const tools=await page.locator('#mapEditorTool option').evaluateAll(items=>items.map(x=>x.value));
-  if(tools.join(',')!=='wall,door,lamp,bench,puddle')throw new Error('Map editor tools are incomplete: '+tools.join(','));
-  await page.locator('#mapEditorTool').selectOption('lamp');
-  const editorLayer=await page.locator('#mapEditorPanel').evaluate(panel=>({
-    popoverOpen:panel.matches(':popover-open'),
-    pointerLockTarget:document.pointerLockElement?.id||null,
-    canvasPointerEvents:getComputedStyle(document.getElementById('renderCanvas')).pointerEvents,
-    inputLayerPointerEvents:getComputedStyle(document.getElementById('mapEditorInputLayer')).pointerEvents,
-    hitTarget:(()=>{const r=document.querySelector('#mapEditorPlace').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorPlace')?.id||null;})()
-  }));
-  if(editorLayer.pointerLockTarget==='renderCanvas')throw new Error('Map editor incorrectly retained pointer lock on the render canvas: '+JSON.stringify(editorLayer));
-  if(!editorLayer.popoverOpen||editorLayer.hitTarget!=='mapEditorPlace'||editorLayer.canvasPointerEvents!=='none'||editorLayer.inputLayerPointerEvents!=='auto')throw new Error('Map editor controls/input layer are not isolated from the render canvas: '+JSON.stringify(editorLayer));
-  await page.locator('#mapEditorPlace').click();
-  const editorStatus=await page.locator('#mapEditorStatus').textContent();
-  if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
-  const inputLayer=page.locator('#mapEditorInputLayer');
-  if(await inputLayer.count()!==1)throw new Error('Dedicated map editor input layer is missing');
-  await inputLayer.click({position:{x:800,y:850}});
-  const pointerLockAfterPlacement=await page.evaluate(()=>({target:document.pointerLockElement?.id||null,canvasPointerEvents:getComputedStyle(document.getElementById('renderCanvas')).pointerEvents,inputLayerPointerEvents:getComputedStyle(document.getElementById('mapEditorInputLayer')).pointerEvents,undoHit:(()=>{const r=document.querySelector('#mapEditorUndo').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorUndo')?.id||null;})()}));
-  if(pointerLockAfterPlacement.target==='renderCanvas'||pointerLockAfterPlacement.canvasPointerEvents!=='none'||pointerLockAfterPlacement.inputLayerPointerEvents!=='auto'||pointerLockAfterPlacement.undoHit!=='mapEditorUndo')throw new Error('Map editor lost DOM pointer access after placement: '+JSON.stringify(pointerLockAfterPlacement));
-  const placedStatus=await page.locator('#mapEditorStatus').textContent();
-  if(!placedStatus.startsWith('Поставлено: lamp'))throw new Error('Map editor failed to place a lamp on the ground: '+placedStatus);
-  await page.locator('#mapEditorUndo').click();
-  const undoStatus=await page.locator('#mapEditorStatus').textContent();
-  if(!undoStatus.includes('Удалён последний объект: lamp'))throw new Error('Map editor undo failed: '+undoStatus);
-  await page.locator('#mapEditorSave').click();
-  const saveStatus=await page.locator('#mapEditorStatus').textContent();
-  const exportPromise=page.waitForEvent('download',{timeout:10000});
-  await page.locator('#mapEditorExport').click();
-  const exported=await exportPromise;
-  if(!exported.suggestedFilename().endsWith('.json'))throw new Error('Map editor export did not produce JSON: '+exported.suggestedFilename());
-  report.contexts.push({name:'settings-logs-map-editor',settings,approvedCamera,logging,logDownload:logDownload.suggestedFilename(),mapMode:mode.mapMode,tools,editorStatus,placedStatus,undoStatus,saveStatus,exported:exported.suggestedFilename()});
+  const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
+  if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
+  const workbenchUrl=url.replace(/index\.html(?:\?.*)?$/,'map-workbench.html');
+  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
+  const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
+  if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
+  report.contexts.push({name:'settings-logs-tool-separation',settings,approvedCamera,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench});
  }finally{await context.close();}
 }
 
@@ -190,7 +157,7 @@ try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
- await auditSettingsLogsAndMapEditor();
+ await auditSettingsLogsAndToolSeparation();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
