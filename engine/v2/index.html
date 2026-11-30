@@ -343,6 +343,16 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <style>#problemPointsPanel{position:fixed;left:12px;top:260px;z-index:10001;width:min(340px,calc(100vw - 24px));max-height:52vh;overflow:auto;padding:11px;background:#101c22f5;border:1px solid #b18e59;border-radius:9px;box-shadow:0 8px 26px #000b;color:#e8edf2}#problemPointsPanel[hidden]{display:none!important}#problemPointsPanel header{display:flex;justify-content:space-between;align-items:center;color:#f2d39d;font-weight:800;font-size:11px}#problemPointsPanel button{padding:7px 9px;font-size:9px;letter-spacing:0}#problemPointsStatus{margin:8px 0;padding:7px;background:#1a2a30;border-radius:5px;font:10px/1.4 system-ui;overflow-wrap:anywhere}#problemPointsStatus[data-state=warning]{color:#ffd18a}#problemPointsStatus[data-state=error]{color:#ffaaa0}#problemPointsStatus[data-state=success]{color:#a9edbf}.problem-point-row{padding:8px;margin:7px 0;background:#1b2a2e;border:1px solid #52645f;border-radius:6px}.problem-point-row strong{font-size:11px;color:#ffd27b}.problem-point-row p{margin:5px 0;font-size:11px}.problem-point-row small{font:9px ui-monospace;color:#b7c8c4}.problem-point-actions{display:flex;gap:6px;margin-top:7px}.problem-point-actions button:last-child{background:#31563e;border-color:#82c99a}#renderCanvas{z-index:0!important}#actions{position:fixed!important;z-index:20!important;isolation:isolate!important;transform:translateZ(0);pointer-events:auto!important}#actions button{position:relative;z-index:1;pointer-events:auto!important}#problemPointQuick{position:fixed;left:12px;top:260px;z-index:20;min-height:40px;padding:9px 12px;background:#101a20ed;color:#ffd27b!important;border-color:#b18e59!important;box-shadow:0 3px 12px #0008;pointer-events:auto;touch-action:manipulation}
 /* Gameplay-only action: never render reload over the loading screen or menu. */
 body:has(#overlay:not([style*="display: none"])) #reload{display:none!important}
+
+/* Mobile HUD correction: move problem-point SAVE away from the left movement stick. */
+@media(pointer:coarse){
+  #problemPointQuick{left:auto!important;right:12px!important;top:154px!important;z-index:18!important}
+  #cameraToolbarToggle{top:202px!important;right:12px!important}
+  #cameraPlacementPanel{top:248px!important;right:12px!important;max-height:min(48dvh,440px)!important}
+}
+/* Reload is a gameplay control only; it must never sit above the loading/menu overlay. */
+body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
 </style></head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
