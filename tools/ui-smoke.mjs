@@ -141,13 +141,19 @@ async function auditSettingsLogsAndMapEditor(){
   await page.locator('#mapEditorPlace').click();
   const editorStatus=await page.locator('#mapEditorStatus').textContent();
   if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
+  await page.locator('#renderCanvas').click({position:{x:800,y:850}});
+  const placedStatus=await page.locator('#mapEditorStatus').textContent();
+  if(!placedStatus.startsWith('Поставлено: lamp'))throw new Error('Map editor failed to place a lamp on the ground: '+placedStatus);
+  await page.locator('#mapEditorUndo').click();
+  const undoStatus=await page.locator('#mapEditorStatus').textContent();
+  if(!undoStatus.includes('Удалён последний объект: lamp'))throw new Error('Map editor undo failed: '+undoStatus);
   await page.locator('#mapEditorSave').click();
   const saveStatus=await page.locator('#mapEditorStatus').textContent();
   const exportPromise=page.waitForEvent('download',{timeout:10000});
   await page.locator('#mapEditorExport').click();
   const exported=await exportPromise;
   if(!exported.suggestedFilename().endsWith('.json'))throw new Error('Map editor export did not produce JSON: '+exported.suggestedFilename());
-  report.contexts.push({name:'settings-logs-map-editor',settings,approvedCamera,logging,logDownload:logDownload.suggestedFilename(),mapMode:mode.mapMode,tools,editorStatus,saveStatus,exported:exported.suggestedFilename()});
+  report.contexts.push({name:'settings-logs-map-editor',settings,approvedCamera,logging,logDownload:logDownload.suggestedFilename(),mapMode:mode.mapMode,tools,editorStatus,placedStatus,undoStatus,saveStatus,exported:exported.suggestedFilename()});
  }finally{await context.close();}
 }
 
