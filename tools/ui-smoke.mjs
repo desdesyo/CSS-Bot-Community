@@ -93,7 +93,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
      rifle.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true,cancelable:true}));
      const returnedToRifle=rifle.getAttribute('aria-pressed')==='true';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
-     const fire=document.getElementById('fire');
+     const fire=document.getElementById('fire');fire.setPointerCapture=()=>{};
      fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
      fire.dispatchEvent(new PointerEvent('pointerup',{pointerId:504,pointerType:'touch',bubbles:true}));
      document.getElementById('reload').click();
