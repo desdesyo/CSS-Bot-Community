@@ -724,6 +724,50 @@
         }
       ],
       "updatedAt": "2026-11-30T17:41:04Z"
+    },
+    {
+      "id": "WEB-HUD-CAMERA-EXPORT-HIDDEN-001",
+      "category": "web/browser-audit/responsive-ui",
+      "title": "Browser audit waits for camera export download while compact HUD hides the export button",
+      "signature": [
+        "page.waitForEvent('download',{timeout:10000})",
+        "TimeoutError: page.waitForEvent: Timeout 10000ms exceeded while waiting for event \"download\"",
+        "cameraExport.click()"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The HUD v3 stylesheet hid #cameraExport and #cameraReport unconditionally. The desktop Playwright audit still waited for a download from #cameraExport, so the wait timed out. The compact action is appropriate for coarse touch pointers, but not for desktop mouse/trackpad users.",
+      "diagnosis": "Compare computed display state of #cameraExport with the audit branch that waits for the download. This is a responsive CSS/test contract mismatch, not a broken Blob download handler.",
+      "safeNextSteps": [
+        "Scope the hide rule for camera export/report to @media (pointer: coarse)",
+        "Keep the controls visible for fine-pointer desktop contexts",
+        "Assert hidden controls on touch and visible controls on desktop",
+        "Wait for and assert the JSON download only in the desktop context",
+        "Run the full desktop/mobile Playwright audit"
+      ],
+      "doNotDo": [
+        "Do not remove or disable camera export to silence the test",
+        "Do not force-click a display:none element",
+        "Do not wait for a download in mobile contexts where the compact HUD intentionally hides the action"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/pointer",
+        "https://playwright.dev/docs/api/class-page#page-wait-for-event"
+      ],
+      "observedCases": [
+        {
+          "runId": 46478552962,
+          "jobId": 142059372391,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46478552962",
+          "commit": "eb992f6294c3181b23a1d8cb1d2df729782f78fd",
+          "workflow": "SOLO UI Acceptance",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "page.waitForEvent: Timeout 10000ms exceeded while waiting for event \"download\" at tools/ui-smoke.mjs:138",
+          "resolution": "Pending CI verification: scope hide rule to coarse pointer and assert/export only in desktop audit."
+        }
+      ],
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T00:57:00+07:00"
     }
   ]
 }
