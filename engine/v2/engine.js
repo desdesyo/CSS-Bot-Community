@@ -1165,7 +1165,7 @@ function updatePlayer(dt) {
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  camera.position.x=Math.max(-53,Math.min(53,camera.position.x));camera.position.z=Math.max(-42,Math.min(42,camera.position.z));
+  camera.position.x=Math.max(-53,Math.min(53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-64:-42,mapMaxZ=POISON_RIVER_MODE?64:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 async function restoreFullscreenLandscapeAfterReport(){
