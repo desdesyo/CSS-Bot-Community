@@ -874,12 +874,6 @@ function validateManualCameraLayout(slots){
  }
  return true;
 }
-function chooseMapSnapshotPoints(){
- const slots=readManualCameraLayoutForCapture();
- if(!slots)throw new Error('Сначала расставь 30 камер в панели «Камеры».');
- validateManualCameraLayout(slots);
- return slots.map(slot=>({x:slot.x,z:slot.z,index:slot.id,source:'manual-camera',manualCamera:true}));
-}
 function initManualCameraTools(){
  restoreManualCameraSlots();
  const select=$('cameraPlacementSelect');
@@ -1370,8 +1364,10 @@ function sampleBotWalkLocations(now){
  if(mapWalkSamples.length>900)mapWalkSamples=mapWalkSamples.slice(-900);
 }
 function chooseMapSnapshotPoints(){
- const bounds=getMapOverviewBounds();
- return buildMapSnapshotGrid(bounds,mapWalkSamples);
+ const slots=readManualCameraLayoutForCapture();
+ if(!slots)throw new Error('Сначала расставь 30 камер в панели «Камеры».');
+ validateManualCameraLayout(slots);
+ return slots.map(slot=>({x:slot.x,z:slot.z,index:slot.id,source:'manual-camera',manualCamera:true}));
 }
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const slots=readManualCameraLayoutForCapture();validateManualCameraLayout(slots);
