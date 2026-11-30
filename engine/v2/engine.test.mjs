@@ -1089,7 +1089,8 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   assert.ok(arms.includes('setVerticesData'));
   assert.ok(arms.includes('new B.BoneIKController'));
   assert.ok(arms.includes('rightIK?.update()'));
-  assert.ok(arms.includes('leftIK?.update()'));
+  assert.ok(arms.includes('if (leftIK) {'));
+  assert.ok(arms.includes('leftIK.update()'));
   assert.ok(arms.includes('gripAnchors?.leftMag'));
   assert.ok(arms.includes('reloadProgress'));
   assert.ok(arms.includes('magGrip'));
