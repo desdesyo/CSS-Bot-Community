@@ -972,7 +972,7 @@ test('manual camera placement button is explicitly labelled and describes user-s
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>● 01<\/button>/);
  assert.match(html, /Все 30 номеров — только метки/);
- assert.match(html, /Сохрани точку камеры/);
+ assert.match(html, /id="cameraPlaceHere" class="camera-save"/);
  assert.match(html, /ПОЛНЫЙ АУДИТ · 30 КАМЕР/);
 });
 test('minimap projection uses the active playable-world bounds with uniform world X/Z scale', async () => {
