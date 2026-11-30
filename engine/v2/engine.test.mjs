@@ -948,7 +948,7 @@ test('mobile weapon selector is available during movement and rifle starts with 
  assert.match(html, /id="weaponBar" role="group" aria-label="Выбор оружия"/);
  for (const slot of ['rifle','pistol','knife']) assert.match(html,new RegExp('data-weapon="'+slot+'"'));
  assert.match(engine, /weaponBar\.hidden=false/);
- assert.match(engine, /document\.querySelectorAll\('#weaponBar \\[data-weapon\\]'\)/);
+ assert.match(engine, /document\.querySelectorAll\('#weaponBar \[data-weapon\]'\)/);
 });
 test('FIRE touch pointer starts camera tracking at the finger, not button center', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
