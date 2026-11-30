@@ -87,20 +87,20 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     m.position.set(x, y + height / 2, z); m.material = material; m.isPickable = true; return m;
   };
   const roof = (name, x, z, w, d, material = materials.roof) => box(name, x, 0, z, w, .45, d, material);
-  const building = (name, x, z, w, d, h, material, ruined = false) => {
-    const wall = .55, y = h / 2;
-    box(name + ' north wall', x, 0, z - d / 2, w, h, wall, material, true);
-    box(name + ' south wall', x, 0, z + d / 2, w, h, wall, material, true);
-    box(name + ' west wall', x - w / 2, 0, z, wall, h, d, material, true);
-    if (!ruined) box(name + ' east wall', x + w / 2, 0, z, wall, h, d, material, true);
+  const building = (name, x, z, w, d, h, material, ruined = false, baseY = 0) => {
+    const wall = .55;
+    box(name + ' north wall', x, baseY, z - d / 2, w, h, wall, material, true);
+    box(name + ' south wall', x, baseY, z + d / 2, w, h, wall, material, true);
+    box(name + ' west wall', x - w / 2, baseY, z, wall, h, d, material, true);
+    if (!ruined) box(name + ' east wall', x + w / 2, baseY, z, wall, h, d, material, true);
     else {
-      box(name + ' broken east pier north', x + w / 2, 0, z - d * .32, wall, h * .72, d * .22, materials.concreteDark, true);
-      box(name + ' broken east pier south', x + w / 2, 0, z + d * .31, wall, h * .45, d * .18, materials.concreteDark, true);
+      box(name + ' broken east pier north', x + w / 2, baseY, z - d * .32, wall, h * .72, d * .22, materials.concreteDark, true);
+      box(name + ' broken east pier south', x + w / 2, baseY, z + d * .31, wall, h * .45, d * .18, materials.concreteDark, true);
     }
-    if (!ruined) roof(name + ' roof', x, z, w + .8, d + .8);
+    if (!ruined) box(name + ' roof', x, baseY + h, z, w + .8, .45, d + .8, materials.roof);
     for (const offset of [-w * .25, w * .25]) {
-      box(name + ' facade window frame', x + offset, h * .52, z + d / 2 + .29, 1.9, 1.45, .12, materials.steel);
-      box(name + ' facade glass', x + offset, h * .52 + .12, z + d / 2 + .36, 1.45, 1.05, .04, materials.glass);
+      box(name + ' facade window frame', x + offset, baseY + h * .52, z + d / 2 + .29, 1.9, 1.45, .12, materials.steel);
+      box(name + ' facade glass', x + offset, baseY + h * .52 + .12, z + d / 2 + .36, 1.45, 1.05, .04, materials.glass);
     }
     return { x, z, width: w, depth: d, height: h, ruined };
   };
@@ -135,25 +135,27 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     for (const side of [-1, 1]) box('PR river bank retaining edge', side * 9.3, -.25, z, .7, .55, .9, materials.concreteDark);
   }
   // Left-bank crossing: elevated steel bridge with open approaches and guard rails.
-  box('PR left bridge deck', -0, .1, -44, 5.6, .48, 12, materials.steel, true);
-  for (const x of [-2.55, 2.55]) box('PR left bridge rail', x, .58, -44, .16, .65, 12, materials.yellow);
-  for (const x of [-2.3, 2.3]) for (const z of [-49, -39]) cylinder('PR bridge support', x, -2.3, z, .38, 2.5, materials.steel, 10);
+  box('PR left bridge deck', 0, .1, -44, 19.2, .48, 5.6, materials.steel, true);
+  for (const z of [-46.55, -41.45]) box('PR left bridge rail', 0, .58, z, 19.2, .65, .16, materials.yellow);
+  for (const x of [-7, 7]) for (const z of [-46, -42]) cylinder('PR bridge support', x, -2.3, z, .38, 2.5, materials.steel, 10);
   // Right-bank tunnel is a submerged concrete passage with a raised walkable floor.
-  const tunnel = box('PR right tunnel shell', 0, -3.15, 43, 5.2, 3.3, 13, materials.concrete, true);
-  tunnel.metadata = { crossing: 'underwater-tunnel', sealedInterior: true };
-  box('PR right tunnel floor', 0, -1.65, 43, 4.4, .28, 12, materials.concrete, true);
-  box('PR tunnel warning lights', 0, -.2, 36.8, 3.8, .16, .16, materials.yellow);
+  const tunnel = box('PR right tunnel shell', 0, -3.15, 43, 19.2, .38, 5.2, materials.concrete, true);
+  tunnel.metadata = { crossing: 'underwater-tunnel', sealedInterior: false };
+  for (const z of [40.45, 45.55]) box('PR tunnel side wall', 0, -3.15, z, 19.2, 3.3, .38, materials.concrete, true);
+  box('PR right tunnel floor', 0, -3.15, 43, 18.6, .28, 4.6, materials.concrete, true);
+  for (const x of [-7, 0, 7]) box('PR tunnel warning light', x, -1.05, 43, .7, .12, .12, materials.yellow);
   // Mid crossing: stacked freight containers form a narrow, high-risk jump line.
-  box('PR container jump stack', 0, .35, 0, 4.2, 2.8, 5.5, materials.rust, true);
-  box('PR jump container upper', 0, 3.2, 0, 4.2, 2.8, 5.5, materials.steel, true);
-  box('PR jump launch west', -6.5, .1, 0, 4.2, .7, 4.8, materials.yellow, true);
-  box('PR jump landing east', 6.5, .1, 0, 4.2, .7, 4.8, materials.yellow, true);
+  box('PR container jump stack', -4.8, .35, 0, 5.2, 2.8, 5.5, materials.rust, true);
+  box('PR jump container upper', 0, 3.2, 0, 5.2, 2.8, 5.5, materials.steel, true);
+  box('PR jump container east', 4.8, .35, 0, 5.2, 2.8, 5.5, materials.rust, true);
+  box('PR jump launch west', -8.5, .1, 0, 3.2, .7, 4.8, materials.yellow, true);
+  box('PR jump landing east', 8.5, .1, 0, 3.2, .7, 4.8, materials.yellow, true);
   // Forests flank the whole play space, with open sightline gaps near the crossings.
   trees('west', -65, 0, 54, 46, 118, 1337);
   trees('east', 65, 0, 54, 46, 118, 7331);
   // Laboratory A: raised on the west bank, near CT approach elevation.
   ground('PR laboratory apron', -39, 34, 28, 25, materials.concrete, 5.15);
-  building('PR laboratory main', -42, 35, 17, 13, 6.2, materials.lab);
+  building('PR laboratory main', -42, 35, 17, 13, 6.2, materials.lab, false, 5.15);
   for (const [x, z] of [[-53, 28], [-53, 35], [-53, 42], [-29, 29], [-29, 38]]) {
     cylinder('PR laboratory chemical tank', x, 5.2, z, 2.8, 4.5, materials.steel, 16);
     cylinder('PR laboratory tank cap', x, 9.7, z, 1.3, .35, materials.yellow, 16);
@@ -162,10 +164,10 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   for (const x of [-54, -28]) box('PR laboratory pipe rack', x, 7.1, 35, .32, 3.8, 12, materials.yellow);
   // Server room B: depressed east-bank compound with data infrastructure and service van.
   ground('PR server lowland', 39, -34, 29, 26, materials.concreteDark, -1.35);
-  building('PR server room main', 42, -35, 17, 13, 5.2, materials.server);
+  building('PR server room main', 42, -35, 17, 13, 5.2, materials.server, false, -1.35);
   for (let i = 0; i < 6; i++) {
-    box('PR server rack', 36 + (i % 3) * 3.1, .35, -38 + Math.floor(i / 3) * 5.1, 1.05, 3.5, 1.2, materials.server);
-    for (let j = 0; j < 5; j++) box('PR server status LED', 35.48 + (i % 3) * 3.1, 1.2 + j * .38, -38 + Math.floor(i / 3) * 5.1, .045, .07, .045, materials.waterGlow);
+    box('PR server rack', 36 + (i % 3) * 3.1, -1.35, -38 + Math.floor(i / 3) * 5.1, 1.05, 3.5, 1.2, materials.server);
+    for (let j = 0; j < 5; j++) box('PR server status LED', 35.48 + (i % 3) * 3.1, -.15 + j * .38, -38 + Math.floor(i / 3) * 5.1, .045, .07, .045, materials.waterGlow);
   }
   // Gazelle-style technical service van, deliberately recognizable by cab + cargo body.
   box('PR Gazelle service truck cargo body', 25, -.8, -19, 5.4, 2.7, 3.1, materials.truck);
@@ -212,10 +214,7 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     marker.position.set(x, y, z); marker.material = materials.yellow; marker.isPickable = true;
   }
   const meshes = scene.meshes.slice(start);
-  for (const mesh of meshes) {
-    mesh.computeWorldMatrix(true);
-    if (!mobile && mesh.material) mesh.material.freeze();
-  }
+  for (const mesh of meshes) mesh.computeWorldMatrix(true);
   scene.metadata = scene.metadata || {};
   scene.metadata.poisonRiver = POISON_RIVER_SPEC;
   return {
