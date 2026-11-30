@@ -158,7 +158,7 @@
 1. `known-errors.json` — упорядоченный каталог паттернов, первопричин и решений.
 2. `incidents.jsonl` — append-only журнал каждого наблюдения с run ID, commit SHA, workflow, первой ошибкой и статусом проверки.
 3. `research/` — отдельные результаты внешнего поиска по каждой новой сигнатуре.
-4. Статусы: `new-needs-research`, `pattern-unverified`, `investigating`, `hypothesis`, `verified-fixed`, `regression`, `handled-not-fixed`, `insufficient-data`.
+4. Статусы: `new-needs-research`, `research-found-unverified`, `research-no-results`, `research-blocked`, `pattern-unverified`, `investigating`, `hypothesis`, `verified-fixed`, `regression`, `handled-not-fixed`, `insufficient-data`.
 5. Успешный workflow без целевого теста не доказывает исправление исходной ошибки.
 6. Поиск без совпадений не означает, что ошибки не существует; API outage отражается как blocked.
 7. Процент решения рассчитывается только по записям с доказательством тестирования и реальной историей инцидентов.
