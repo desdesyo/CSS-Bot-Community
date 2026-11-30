@@ -145,9 +145,6 @@ async function auditSettingsLogsAndToolSeparation(){
    cameraPanel:!!document.getElementById('cameraPlacementPanel')
   }));
   if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
-  await page.locator('#problemPointsOpen').click();
-  if(await page.locator('#problemPointsPanel').evaluate(el=>el.hidden))throw new Error('Problem points list did not open');
-  await page.locator('#problemPointsClose').click();
   if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
   await page.locator('#logsStart').click();
   const logging=await page.locator('#logsStatus').textContent();
@@ -157,6 +154,12 @@ async function auditSettingsLogsAndToolSeparation(){
   const logDownload=await logDownloadPromise;
   await page.locator('#logsStart').click();
   if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
+  await page.locator('[data-menu-tab="play"]').click();
+  await page.locator('#start').click();
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
+  await page.locator('#problemPointsOpen').click();
+  if(await page.locator('#problemPointsPanel').evaluate(el=>el.hidden))throw new Error('Problem points list did not open in-game');
+  await page.locator('#problemPointsClose').click();
   const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
   if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
   const workbenchUrl=url.replace(/index\.html(?:\?.*)?$/,'map-workbench.html');
