@@ -157,20 +157,20 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const leftArm = node('left-arm-pivot', arms);
   const rightArm = node('right-arm-pivot', arms);
   leftArm.position.set(-.24,-.20,-.02);
-  rightArm.position.set(.26,-.28,.35);
+  rightArm.position.set(.26,-.28,.075);
   const leftElbow=node('left-elbow-joint',leftArm);
   leftElbow.position.set(.08,.015,-.035);
   const rightElbow=node('right-elbow-joint',rightArm);
   rightElbow.position.set(-.075,.015,-.035);
   const leftWrist=node('left-wrist-joint',leftElbow);
-  leftWrist.position.set(.22,.13,-.23);
+  leftWrist.position.set(.22,.13,.29);
   const rightWrist=node('right-wrist-joint',rightElbow);
   rightWrist.position.set(-.20,.13,-.19);
   armPart('left upper sleeve',leftArm,[0,-.17,.20],[.075,.015,-.035],.078,m.cloth);
   sphere('left shoulder seam',leftArm,[.005,-.13,.17],[.15,.13,.15],m.clothDark,20);
-  armPart('left forearm sleeve',leftElbow,[0,0,0],[.22,.13,-.23],.054,m.cloth);
+  armPart('left forearm sleeve',leftElbow,[0,0,0],[.22,.13,.29],.054,m.cloth);
   sphere('left elbow pad',leftArm,[.075,.015,-.035],[.125,.105,.12],m.clothDark,20);
-  cylinder('left cuff seam',leftElbow,[.19,.11,-.19],[.235,.14,-.25],.054,.05,m.clothDark,20);
+  cylinder('left cuff seam',leftElbow,[.19,.11,.24],[.235,.14,.32],.054,.05,m.clothDark,20);
   // Anatomical glove construction: shaped palms, raised knuckles, two phalanges
   // per finger and opposing thumbs. The old single capsules read as mittens.
   const leftPalm=roundedBox('left anatomical palm',leftWrist,[.012,.006,-.018],[.112,.052,.128],m.glove,.022);
