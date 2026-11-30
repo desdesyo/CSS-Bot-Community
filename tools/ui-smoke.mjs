@@ -78,7 +78,15 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
    if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='procedural-articulated'||!runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': articulated hands are not active by default: '+JSON.stringify(runtime.viewmodel));
-   await page.screenshot({path:path.join(out,name+'-03-game.png'),animations:'disabled',timeout:60000});
+   const gameScreenshot=await page.screenshot({path:path.join(out,name+'-03-game.png'),animations:'disabled',timeout:60000});
+   const renderedSkySample=await page.evaluate(async base64=>{
+    const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode();
+    const probe=document.createElement('canvas');probe.width=image.naturalWidth;probe.height=image.naturalHeight;
+    const context=probe.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
+    return [...context.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data];
+   },gameScreenshot.toString('base64'));
+   runtime.renderedSkySample=renderedSkySample;
+   if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
   }
   const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime};
   report.contexts.push(result);
