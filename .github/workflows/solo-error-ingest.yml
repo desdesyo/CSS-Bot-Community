@@ -96,7 +96,7 @@ jobs:
           HEAD_SHA: ${{ steps.meta.outputs.head_sha }}
           HEAD_BRANCH: ${{ steps.meta.outputs.head_branch }}
           WORKFLOW_NAME: ${{ steps.meta.outputs.workflow }}
-          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || 'manual-failure' }}
         run: node tools/error-intelligence/capture.mjs capture "$RUNNER_TEMP/failed-logs"
       - name: Validate database and regression tests
         run: |
