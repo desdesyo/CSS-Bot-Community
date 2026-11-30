@@ -1399,7 +1399,7 @@ test('first-person hands use articulated palms, segmented fingers and an opposin
  assert.match(weapon,/rightArm\.position\.set\(\.26,-\.28,\.075\)/);
  assert.match(weapon,/leftWrist\.position\.set\(\.22,\.13,\.29\)/);
  assert.match(weapon,/armPart\('left forearm sleeve',leftElbow,\[0,0,0\],\[\.22,\.13,\.29\]/);
- assert.match(weapon,/const triggerCurl=knifeActive\?-.12\*slash:reloadActive\?\.16\*reloadWave:\.48/);
+ assert.match(weapon,/const triggerCurl=knifeActive\?-.12\*slash:reloadActive\?\.16\*reloadWave:\.62/);
 });
 test('default rifle silhouette follows the classic CSS M4A1 profile and does not auto-load the unreviewed external model', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
