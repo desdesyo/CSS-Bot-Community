@@ -592,7 +592,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const reloadWave=reloadActive?Math.sin(r*Math.PI):0;
     const slash=Math.sin((1-meleeT)*Math.PI);
     const knifeActive=selected==='knife';
-    // Keep both hands locked to the weapon while walking; gait moves the weapon root only.
+    // Keep both hands locked to the weapon while walking; locomotion affects the weapon root only.
     leftArm.rotation.x=-.025+reloadWave*.12+(knifeActive?-.12:0);
     leftArm.rotation.y=-.025;
     leftArm.rotation.z=-.035;
