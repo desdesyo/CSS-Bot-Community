@@ -17,7 +17,7 @@ async function main(){
  const [cmd,arg]=process.argv.slice(2);
  if(cmd==="capture"){
   if(!arg||!fs.existsSync(arg))throw Error("Usage: capture <log-directory>");
-  const kb=read(),files=walk(arg),events=[],ctx={repository:process.env.GITHUB_REPOSITORY||null,runId:process.env.RUN_ID||null,runUrl:process.env.RUN_URL||null,headSha:process.env.HEAD_SHA||null,headBranch:process.env.HEAD_BRANCH||null,workflow:process.env.WORKFLOW_NAME||null,conclusion:"failure"};
+  const kb=read(),files=walk(arg),events=[],ctx={repository:process.env.GITHUB_REPOSITORY||null,runId:process.env.RUN_ID||null,runUrl:process.env.RUN_URL||null,headSha:process.env.HEAD_SHA||null,headBranch:process.env.HEAD_BRANCH||null,workflow:process.env.WORKFLOW_NAME||null,conclusion:process.env.RUN_CONCLUSION||"unknown"};
   for(const f of files){
    const raw=fs.readFileSync(f,"utf8").slice(0,5*1024*1024);
    const lines=extractErrorLines(raw);
