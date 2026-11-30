@@ -1378,7 +1378,9 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const tileWidth=320,tileHeight=180,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
  const sheet=document.createElement('canvas');sheet.width=width;sheet.height=height;
  const ctx=sheet.getContext('2d');if(!ctx)throw new Error('Не удалось создать контактный лист камер.');
- const tiles=[],images=[];
+ const tiles=[],images=[],viewmodelWasEnabled=weaponRoot?.isEnabled?.()??true;
+ weaponRoot?.setEnabled(false);
+ try{
  for(let i=0;i<30;i++){
   const slot=slots[i],x=(i%columns)*tileWidth,y=Math.floor(i/columns)*tileHeight;
   const viewCamera=new BABYLON.FreeCamera('manual-map-camera-'+String(i+1).padStart(2,'0'),new BABYLON.Vector3(slot.x,slot.y,slot.z),scene);
@@ -1399,6 +1401,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
   onProgress(i+1,30);
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
  }
+ }finally{weaponRoot?.setEnabled(viewmodelWasEnabled);}
  const data=sheet.toDataURL('image/jpeg',.9);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
  const cameraAudit={total:30,captured:images.length,manual:true,zoneRadiusMeters:MANUAL_CAMERA_ZONE_RADIUS,eyeHeightMeters:1.72,zoneValidation:'each camera constrained to its numbered 5x6 map cell and <=6m from cell center',individualResolution:'960x540',topDownCaptured:false};
