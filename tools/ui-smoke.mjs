@@ -68,7 +68,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!layout.startInsideCard)throw new Error(name+': start button is clipped below the visible menu card: '+JSON.stringify(layout));
   }
   await captureScreenshot(page,path.join(out,name+'-02-menu.jpg'),name+':menu');
-  let hud=null,runtime=null;
+  let hud=null,runtime=null,cameraPanel=null,cameraExportName=null;
   if(startGame){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
@@ -97,12 +97,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
    await page.locator('#cameraToolbarToggle').click();
-   const cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent}));
+   cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
    await page.locator('#cameraExport').click();
-   const cameraExport=await cameraExportPromise;
-   if(cameraExport.suggestedFilename()!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExport.suggestedFilename());
+   const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
+   if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
    await page.locator('#cameraToolbarToggle').click();
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
    if(gameScreenshot){
@@ -116,7 +116,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
-  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraExportName};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
