@@ -43,6 +43,9 @@ jobs:
           test -s engine/v2/engine-core.mjs
           test -s engine/v2/wg2-map.mjs
           test -s engine/v2/wg2-city-v3.mjs
+          test -s engine/v2/poison-river-map.mjs
+          test -s engine/v2/poison-river-workbench.html
+          test -s engine/v2/poison-river-map.test.mjs
           test -s engine/v2/wg2-photo-cameras.mjs
           test -s engine/v2/audio/audio-engine.mjs
           test -s engine/v2/audio/audio-assets.mjs
@@ -57,6 +60,8 @@ jobs:
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/map-report-pipeline.mjs
           node --check engine/v2/wg2-city-v3.mjs
+          node --check engine/v2/poison-river-map.mjs
+          node --check engine/v2/poison-river-map.test.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
           node --check engine/v2/audio/audio-engine.mjs
           node --check engine/v2/audio/audio-assets.mjs
@@ -72,6 +77,9 @@ jobs:
 
       - name: Run City V3 map tests
         run: node --test engine/v2/wg2-city-v3.test.mjs
+
+      - name: Run Poison River geometry prototype tests
+        run: node --test engine/v2/poison-river-map.test.mjs
 
       - name: Validate rigged FPS arms asset
         run: node --test engine/v2/weapon-viewmodel.test.mjs
@@ -137,6 +145,8 @@ jobs:
           test -s dist/engine/v2/assets/solo-menu-cover.jpeg
           test -s dist/engine/v2/map-workbench.html
           test -s dist/engine/v2/wet-ground-map.mjs
+          test -s dist/engine/v2/poison-river-map.mjs
+          test -s dist/engine/v2/poison-river-workbench.html
           ! grep -qE 'mapEditLaunch|mapEditorPanel|mapEditorPlace|mapEditorTool' dist/engine/v2/index.html
           echo "Prepared WG 2.0 from source commit $GITHUB_SHA."
           node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
