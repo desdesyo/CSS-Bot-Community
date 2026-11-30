@@ -381,7 +381,7 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(html, /WG 2\.0/);
 });
 
-test('WG2 game runtime excludes map authoring; the workbench remains a separate page', async () => {
+test('WG2 game excludes geometry authoring while manual QA cameras remain in-game', async () => {
    const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
    const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
    const workbench = await readFile(new URL('./map-workbench.html', import.meta.url), 'utf8');
@@ -393,7 +393,9 @@ test('WG2 game runtime excludes map authoring; the workbench remains a separate 
    assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
    assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
    assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
-   assert.match(engine, /if\(BOT_SYSTEM_ENABLED\)\{await paintMapOverviewStatus/);
+   assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
+   assert.match(engine, /function initManualCameraTools\(\)/);
+   assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(engine, /disabled-by-design; bot roster is empty/);
    assert.doesNotMatch(engine, /mapEditor|MAP_EDITOR_STORAGE_KEY|initMapEditor|createMapEditorObject/);
    assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel|mapEditorTool|mapEditorPlace/);
