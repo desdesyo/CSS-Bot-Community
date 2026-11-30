@@ -10,7 +10,13 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-const CITY_V3_MODE=new URLSearchParams(location.search).get('map')!=='stable-wg2'; // City V3 is the default; stable WG2 remains an explicit rollback option.
+import { buildPoisonRiverMap } from './poison-river-map.mjs?v=poison-river-runtime-r1';
+const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
+const requestedMap=new URLSearchParams(location.search).get('map');
+let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
+const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
+const CITY_V3_MODE=MAP_SELECTION==='city-v3';
+const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
@@ -288,10 +294,14 @@ function createBotWeapon(root,id,team){
   pistol.setEnabled(false);knife.setEnabled(false);
   return {rifle,pistol,knife};
 }
+function getSelectedMapSpawn(team) {
+  if(POISON_RIVER_MODE)return team==='CT'?{x:0,z:59,y:5.12}:{x:0,z:-59,y:.04};
+  return {...getPlayerSpawn(team),y:0};
+}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
   state.playerTeam=team;
-  playerSpawn=getPlayerSpawn(team);
+  playerSpawn=getSelectedMapSpawn(team);
   for(const bot of state.bots) bot.root.dispose();
   state.bots.length=0;
   buildBots();
@@ -1217,7 +1227,7 @@ function start() {
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
   state.paused=false;state.started=true;$('weaponBar').hidden=false;$('weaponBar').setAttribute('aria-hidden','false');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
   // Diagnostics are player-controlled from the LOGS button.
-  if(!resuming){camera.position.set(playerSpawn.x,1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
+  if(!resuming){camera.position.set(playerSpawn.x,(playerSpawn.y||0)+1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
   // The map editor must keep the real pointer available for DOM controls and map placement.
   // Pointer Lock retargets every pointer event to the canvas, bypassing even top-layer popovers.
@@ -1821,7 +1831,18 @@ function handleGameplayLogs(){if(gameLogUploading)return;if(gameLogRecording){ga
 function showMenuTab(tab){for(const button of document.querySelectorAll('[data-menu-tab]'))button.classList.toggle('active',button.dataset.menuTab===tab);for(const pane of document.querySelectorAll('.menuPane'))pane.classList.toggle('active',pane.id==='pane-'+tab);if(tab==='logs')updateLogStatus();}
 function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_menu_settings_v1')||'{}');state.lookSensitivity=Math.max(.5,Math.min(2.5,Number(s.sensitivity)||1));const fov=Math.max(65,Math.min(100,Number(s.fov)||80));$('lookSensitivity').value=state.lookSensitivity;$('fieldOfView').value=fov;$('showMinimap').checked=s.minimap!==false;$('lookSensitivityValue').textContent=state.lookSensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=fov+'°';if(camera)camera.fov=fov*Math.PI/180;$('minimap').style.display=s.minimap===false?'none':'';}catch(e){}}
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
-function installMenuControls(){installInputDiagnostics();document.querySelectorAll('#weaponLoadout [data-menu-weapon]').forEach(button=>button.addEventListener('click',()=>selectWeapon(button.dataset.menuWeapon,'menu-loadout')));document.querySelectorAll('[data-menu-tab]').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.menuTab)));$('lookSensitivity').addEventListener('input',saveMenuSettings);$('fieldOfView').addEventListener('input',saveMenuSettings);$('showMinimap').addEventListener('change',saveMenuSettings);$('logsStart').addEventListener('click',toggleGameplayRecording);$('logsDownload').addEventListener('click',downloadGameplayLog);$('logsUpload').addEventListener('click',()=>{if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();}void stopAndUploadGameplayLog();});loadMenuSettings();void restoreGameplayLog();updateLogStatus();}
+function updateMapBrowser(){
+ const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2','poison-river':'POISON RIVER'};
+ document.querySelectorAll('[data-map-choice]').forEach(button=>{const selected=button.dataset.mapChoice===MAP_SELECTION;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));const stateLabel=button.querySelector('.mapChoiceState');if(stateLabel)stateLabel.textContent=selected?'✓ ВЫБРАНА':'ВЫБРАТЬ';});
+ const status=$('mapBrowserStatus');if(status)status.textContent='ТЕКУЩАЯ КАРТА: '+(names[MAP_SELECTION]||'CITY V3')+' · ИЗМЕНЕНИЕ ПРИМЕНИТСЯ ПОСЛЕ ПЕРЕЗАГРУЗКИ';
+}
+function selectMap(mapId){
+ if(!MAP_OPTIONS.includes(mapId))return;
+ if(mapId===MAP_SELECTION){updateMapBrowser();return;}
+ try{localStorage.setItem('solo_selected_map_v1',mapId);}catch{}
+ const url=new URL(location.href);url.searchParams.set('map',mapId);location.assign(url.href);
+}
+function installMenuControls(){installInputDiagnostics();document.querySelectorAll('#weaponLoadout [data-menu-weapon]').forEach(button=>button.addEventListener('click',()=>selectWeapon(button.dataset.menuWeapon,'menu-loadout')));document.querySelectorAll('[data-menu-tab]').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.menuTab)));document.querySelectorAll('[data-map-choice]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.mapChoice)));updateMapBrowser();$('lookSensitivity').addEventListener('input',saveMenuSettings);$('fieldOfView').addEventListener('input',saveMenuSettings);$('showMinimap').addEventListener('change',saveMenuSettings);$('logsStart').addEventListener('click',toggleGameplayRecording);$('logsDownload').addEventListener('click',downloadGameplayLog);$('logsUpload').addEventListener('click',()=>{if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();}void stopAndUploadGameplayLog();});loadMenuSettings();void restoreGameplayLog();updateLogStatus();}
 window.addEventListener('error',e=>{const item={wall:new Date().toISOString(),type:'window-error',message:String(e.message||'').slice(0,500),source:String(e.filename||'').slice(-180),line:e.lineno||0,column:e.colno||0,stack:String(e.error?.stack||'').slice(0,1800)};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('window-error',item)});
 window.addEventListener('unhandledrejection',e=>{const item={wall:new Date().toISOString(),type:'unhandled-rejection',reason:String(e.reason?.stack||e.reason).slice(0,1800)};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('unhandled-rejection',item)});
 window.addEventListener('webglcontextlost',e=>{const item={wall:new Date().toISOString(),type:'webgl-context-lost'};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('webgl-context-lost',{status:'lost'})},true);
@@ -1899,8 +1920,8 @@ async function boot() {
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
-    setLoadProgress(16,'Построение города и улиц WG 2.0…');
-    const mapBuildStats=CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=CITY_V3_MODE?'city-v3':'stable-wg2';
+    setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
+    const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):(CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen));mapBuildStats.qaCameraSlots=MAP_SELECTION==='poison-river'?0:30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
     setLoadProgress(72,'Загрузка освещения и окружения…');
     await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
@@ -1913,8 +1934,10 @@ async function boot() {
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5);
 
-    playerSpawn=findSafePlayerSpawn([getPlayerSpawn(state.playerTeam)],collisionBoxes,.36,1.72,0)||getPlayerSpawn(state.playerTeam);
-    camera.position.set(playerSpawn.x,1.72,playerSpawn.z);
+    const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
+    const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
+    playerSpawn={...safeSpawn,y:spawnFootY};
+    camera.position.set(playerSpawn.x,spawnFootY+1.72,playerSpawn.z);
     if(BOT_SYSTEM_ENABLED){
       $('loadState').textContent='Загрузка 3D-бойцов и анимаций…';
       humanBotAssets=await loadHumanBotAssets(B,scene);
@@ -1938,7 +1961,7 @@ async function boot() {
       requestAnimationFrame(refreshViewportAfterRotation);
     });
     setLoadProgress(100,'Загрузка завершена.');
-    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=(mobile?'MOBILE PROFILE · NATIVE CSS 1× · ':'DESKTOP PROFILE · ')+(window.__SOLO_AA__?.mode==='FXAA'?'FXAA · ':'MSAA OFF · ')+(CITY_V3_MODE?'CITY REBUILD V3':'STABLE WG2');installMenuControls();initManualCameraTools();initProblemPointTools();
+    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=(mobile?'MOBILE PROFILE · NATIVE CSS 1× · ':'DESKTOP PROFILE · ')+(window.__SOLO_AA__?.mode==='FXAA'?'FXAA · ':'MSAA OFF · ')+(POISON_RIVER_MODE?'POISON RIVER':(CITY_V3_MODE?'CITY REBUILD V3':'STABLE WG2'));installMenuControls();initManualCameraTools();initProblemPointTools();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);$('startFullscreen').addEventListener('click',toggleFullscreen);
     let last=performance.now();
     engine.runRenderLoop(()=>{
