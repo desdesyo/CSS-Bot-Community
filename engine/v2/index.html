@@ -22,6 +22,13 @@
 #menuButtons{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #menuButtons button{flex:1;min-width:125px}
 #logsStatus{padding:10px;border-radius:7px;background:#101d20;color:#c8d8d1;font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.approved-view-tools{margin:10px 0;padding:10px;border:1px solid #526b6e;border-radius:8px;background:#0b1719}
+.approved-view-tools>label{display:block;margin-bottom:7px;color:#d8c39e;font:700 10px ui-monospace,monospace;letter-spacing:.4px}
+.approved-view-tools>div{display:flex;gap:7px}
+.approved-view-tools select{flex:1;min-width:0;padding:8px;border:1px solid #637c80;border-radius:6px;background:#142428;color:#e8f1ed}
+.approved-view-tools button{min-height:36px;padding:7px 12px}
+#approvedViewStatus{margin:7px 0 0;color:#9eb4b4;font:10px/1.4 ui-monospace,monospace}
+
 #logActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #logActions button{flex:1;min-width:125px}
 #loadState{font-size:12px;margin:8px 0}
@@ -35,7 +42,10 @@
 #menuNav button{background:rgba(19,31,35,.88)}
 .menuPane{background:rgba(6,14,17,.68);border-color:rgba(177,195,187,.3)}
 #loadState{display:flex;align-items:center;gap:12px;min-height:36px;color:#e7d0a6}
-#overlay.is-loading{align-items:center;justify-content:flex-start}
+#loadProgress{height:4px;width:100%;margin:10px 0 2px;overflow:hidden;border-radius:9px;background:#ffffff20;border:1px solid #ffffff18}
+#loadProgressFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#9b774a,#e6c68f);transition:width .22s ease}
+#overlay:not(.is-loading) #loadProgress{display:none}
+#overlay.is-loading{align-items:flex-end;justify-content:flex-start}
 #overlay.is-loading #card{width:min(480px,calc(100vw - 32px));padding:28px;background:rgba(7,14,18,.82)}
 #overlay.is-loading #menuLead,#overlay.is-loading #menuNav,#overlay.is-loading #pane-settings,#overlay.is-loading #pane-logs,#overlay.is-loading #teamSelect,#overlay.is-loading .menuHint,#overlay.is-loading #menuButtons{display:none!important}
 #overlay.is-loading #pane-play{display:block;border:0;padding:0;background:transparent}
@@ -71,18 +81,49 @@ button:focus-visible{outline:2px solid #8de1e2;outline-offset:2px}
 button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9;outline:1px solid rgba(131,215,217,.5);color:#f2ffff}
 #start{background:linear-gradient(180deg,#278b91,#17616d);border-color:#8de1e2;color:#f5ffff;box-shadow:0 5px 18px rgba(25,148,158,.24)}
 #start:hover{background:linear-gradient(180deg,#35a0a5,#1d7480)}
+#mapEditLaunch{display:block;width:100%;margin-top:8px;background:linear-gradient(180deg,#344b4e,#203538);border:1px solid #82aaa1;color:#d9f2e9;padding:10px 12px;border-radius:7px;font-weight:800;letter-spacing:.5px;touch-action:manipulation}
+#mapEditorPanel{position:fixed;right:10px;top:132px;z-index:21;width:min(280px,62vw);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:9px;border:1px solid #83a99f;border-radius:9px;background:#0b171eeF;color:#e4efea;box-shadow:0 5px 20px #000a;pointer-events:auto;font:10px/1.35 ui-monospace,monospace}#mapEditorPanel[hidden]{display:none!important}#mapEditorPanel strong,#mapEditorStatus,#mapEditorTool{grid-column:1/-1}#mapEditorPanel select,#mapEditorPanel button{min-width:0;padding:8px 6px;border:1px solid #718e89;border-radius:5px;background:#1c3035;color:#e2f0eb;font:700 10px system-ui;letter-spacing:.2px;touch-action:manipulation}#mapEditorPanel button.primary{background:#286d65;border-color:#8ad0b9}#mapEditorStatus{color:#b9d6ca;min-height:24px;overflow-wrap:anywhere}@media(pointer:coarse){#mapEditorPanel{top:132px;right:7px;width:min(240px,58vw);max-height:38vh;overflow:auto;padding:7px;gap:5px}#mapEditorPanel select,#mapEditorPanel button{padding:7px 4px;font-size:9px}}
+#overlay.is-loading #mapEditLaunch{display:none!important}#overlay[data-engine-state="ready"] #teamSelect[hidden],#overlay[data-engine-state="error"] #teamSelect[hidden]{display:none!important}body.map-edit-mode #weaponBar,body.map-edit-mode #weaponName,body.map-edit-mode #reload,body.map-edit-mode #fire,body.map-edit-mode #spectatorHud{display:none!important}
 #startFullscreen{background:linear-gradient(180deg,#263b43,#172a31);border-color:#698d95;color:#dcebed}
 #menuNav button{background:rgba(20,39,45,.94);border-color:rgba(139,184,190,.42)}
 #menuNav button.active{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9}
 #teamSelect button.selected{background:linear-gradient(180deg,#286e78,#174b56);border-color:#83d7d9;outline:1px solid rgba(131,215,217,.5)}
+/* Compact mobile menu: bottom-anchored frame, no vertical scrolling. */
+#card{position:relative}
+#menuUtility{position:absolute;top:8px;right:8px;z-index:20;display:flex;justify-content:flex-end;margin:0;pointer-events:auto}
+#startFullscreen{display:inline-flex;align-items:center;justify-content:center;width:46px;height:42px;min-height:42px;padding:8px;background:linear-gradient(180deg,#30271a,#171b1b);border:1px solid #cda45f;border-radius:7px;color:#f0d39a;box-shadow:0 0 0 1px #6f512d inset,0 3px 14px #000a;cursor:pointer;touch-action:manipulation;font:400 28px/1 system-ui,sans-serif}
+#startFullscreen:active{background:linear-gradient(180deg,#6f542f,#30271a);border-color:#f1d49b}
+#overlay.is-loading #menuUtility{display:flex!important;visibility:visible!important;opacity:1!important}
+#card h1{padding-right:56px}
 @media(pointer:coarse){
- #overlay{align-items:center!important;justify-content:center!important;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)!important}
- #card{max-height:min(82dvh,760px)!important;overflow-y:auto;overscroll-behavior:contain}
- #overlay.is-loading{align-items:center!important}
+ #overlay{align-items:flex-end!important;justify-content:center!important;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px)!important}
+ #card{width:100%;max-height:min(72dvh,620px)!important;overflow:hidden!important;overscroll-behavior:none;padding:10px 12px!important}
+ #card h1{font-size:21px;line-height:1.15;letter-spacing:1.8px;margin:0 0 6px}
+ #menuLead{display:none!important}
+ #menuNav{gap:5px;margin:6px 0}
+ #menuNav button{min-height:34px;padding:6px 8px;font-size:9px}
+ .menuPane{padding:7px!important;overflow:hidden}
+ #loadState{min-height:24px;margin:4px 0;font-size:11px}
+ #loadProgress{margin:5px 0 2px}
+ #teamSelect{gap:6px!important;margin:6px 0!important}
+ #teamSelect button{min-height:32px;padding:5px 9px}
+ #modeHint{margin:5px 0;font-size:9px;line-height:1.25}
+ #menuButtons{gap:5px;margin-top:6px}
+ #menuButtons button,#mapEditLaunch{min-height:34px;padding:6px 9px;font-size:9px}
+ #pane-settings .menuRow{padding:5px 0;gap:7px}
+ #pane-settings .menuHint,#pane-logs .menuHint{display:none!important}
+ #pane-logs #logsStatus{padding:6px;font-size:10px}
+ #pane-logs .approved-view-tools{margin:6px 0;padding:6px}
+ #pane-logs .approved-view-tools>label{margin-bottom:4px;font-size:9px}
+ #pane-logs #approvedViewStatus{margin:4px 0 0;font-size:9px}
+ #pane-logs #logActions{gap:5px;margin-top:6px}
+ #pane-logs #logActions button{min-width:0;min-height:34px;padding:5px 6px;font-size:9px}
+ #overlay.is-loading{align-items:flex-end!important;justify-content:center!important}
+ #overlay.is-loading #card{width:100%;padding:16px 14px 22px!important}
 }
 
 </style>
-<style id="mobile-controls-touchfix2-reportfix2">@media (pointer:coarse){#stick{left:clamp(30px,4vw,44px)}#fire{right:clamp(76px,11vw,112px)}}</style>
+<style id="mobile-controls-touchfix3">@media (pointer:coarse){#stick{left:22px!important}#fire{right:18px!important}}</style>
 
 <style id="mobile-landscape-hud-fix">
 @media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
@@ -102,27 +143,86 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
  /* The overview controls used to sit directly over the left movement stick. */
  #mapOverviewQuick{top:72px!important;right:8px!important;left:auto!important;bottom:auto!important;padding:5px 7px!important;font-size:8px!important;line-height:1!important;z-index:19!important}
  #mapOverviewStatus{top:101px!important;right:8px!important;left:auto!important;bottom:auto!important;width:min(210px,42vw)!important;max-width:min(210px,42vw)!important;padding:4px 6px!important;font-size:7px!important;line-height:1.2!important;text-align:right!important;z-index:19!important}
- #stick{left:clamp(24px,4vw,40px)!important;bottom:max(18px,env(safe-area-inset-bottom))!important}
+ #stick{left:22px!important;bottom:max(22px,env(safe-area-inset-bottom))!important}
  #actions{top:38px!important;right:8px!important;left:auto!important;gap:3px!important}
  #actions button{padding:3px 5px!important;font-size:7px!important;min-height:21px!important;line-height:1!important}
+}
+</style>
+
+<style id="mobile-hud-orange-compact-v1">
+:root{--hud-orange:#ff861f;--hud-blue:rgba(112,151,173,.22);--hud-blue-line:rgba(165,194,209,.46)}
+#brand{display:none!important}
+#top{top:calc(env(safe-area-inset-top,0px) + 4px)!important;left:8px!important;right:8px!important;display:block!important}
+#stats{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center;gap:3px!important;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;font-size:8px!important}
+#stats::-webkit-scrollbar{display:none}
+#stats span{flex:0 0 auto;padding:4px 5px!important;border-radius:5px!important;font-size:8px!important;line-height:1.15}
+#health{display:none!important}
+#minimap{top:39px!important;left:8px!important;width:100px!important;height:100px!important;border:1px solid rgba(255,134,31,.8)!important;box-shadow:0 0 8px rgba(255,134,31,.18),0 3px 14px #0008!important}
+#playerBars{position:fixed;z-index:3;left:8px;top:144px;width:100px;display:grid;gap:3px;pointer-events:none;font:700 8px/1 system-ui,sans-serif;letter-spacing:.55px;text-shadow:0 1px 3px #000}
+#playerBars .barLabel{display:flex;justify-content:space-between;color:#d9e5e8}
+.playerBar{height:6px;position:relative;overflow:hidden;border:1px solid rgba(170,193,202,.4);border-radius:5px;background:rgba(9,18,24,.82)}
+.playerBar>i{display:block;height:100%;width:100%;border-radius:4px;transition:width .16s linear}
+#hpFill{background:linear-gradient(90deg,#55ad83,#a4e6b9)}
+#armorFill{width:0;background:linear-gradient(90deg,#6c9fc0,#b2d8ee)}
+#actions{top:37px!important;right:8px!important;left:auto!important;gap:3px!important;flex-wrap:nowrap!important}
+#actions button{padding:4px 6px!important;min-width:25px;min-height:24px;font-size:8px!important;line-height:1!important;letter-spacing:0!important;border-radius:6px!important}
+#eyeToggle{width:29px;height:24px;padding:3px!important;display:flex;align-items:center;justify-content:center;color:#ff9a3d;border:1px solid rgba(255,134,31,.9)!important;background:rgba(10,18,24,.9)!important;box-shadow:0 0 8px rgba(255,134,31,.28),inset 0 0 5px rgba(255,134,31,.12)}
+#eyeToggle svg{width:22px;height:17px;display:block}
+#eyeToggle[aria-pressed="true"]{background:rgba(255,134,31,.2)!important;box-shadow:0 0 12px rgba(255,134,31,.45)}
+#mapOverviewQuick{top:70px!important;right:8px!important;left:auto!important;bottom:auto!important;padding:5px 7px!important;font-size:8px!important;line-height:1.1!important;z-index:19!important}
+#mapOverviewStatus{top:100px!important;right:8px!important;left:auto!important;bottom:auto!important;width:min(205px,55vw)!important;max-width:min(205px,55vw)!important;padding:4px 6px!important;font-size:7px!important;line-height:1.2!important;text-align:right!important;z-index:19!important}
+/* Warm light source sits UNDER the translucent blue-gray control surface. */
+#stick,#fire{isolation:isolate;overflow:hidden}body.gamepad-connected #touch{display:none!important}body.gamepad-connected #bottom{display:none!important}#gamepadHint{position:fixed;z-index:9;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(390px,68vw);padding:9px 13px;border:1px solid #e18a3b88;border-radius:12px;background:#101820e8;color:#ffd7ad;font:700 10px/1.45 system-ui,sans-serif;text-align:center;letter-spacing:.3px;pointer-events:none;box-shadow:0 0 18px #e18a3b22}#gamepadHint[hidden]{display:none!important}
+#stick{border:1.5px solid rgba(255,145,48,.98)!important;background:rgba(112,151,173,.22)!important;box-shadow:0 0 5px rgba(255,134,31,.72),0 0 15px rgba(255,119,20,.5),inset 0 0 13px rgba(150,184,202,.16)!important}
+#stick::before,#fire::before{content:"";position:absolute;z-index:0;inset:7%;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,151,48,.98) 0%,rgba(255,126,24,.84) 24%,rgba(255,105,12,.42) 48%,rgba(255,105,12,.12) 70%,transparent 100%);filter:blur(7px);opacity:.94;animation:hud-ember-pulse 2.8s ease-in-out infinite}
+#stick::after,#fire::after{content:"";position:absolute;z-index:0;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(145deg,rgba(255,255,255,.12),transparent 42%,rgba(12,28,38,.12));}
+#nub{z-index:1;background:rgba(139,174,194,.34)!important;border:1px solid rgba(208,228,238,.58);box-shadow:inset 0 0 9px rgba(220,239,246,.24),0 0 8px rgba(255,126,24,.24),0 1px 8px rgba(0,0,0,.28)}
+#fire{background:rgba(91,126,148,.25)!important;border:1.5px solid rgba(255,145,48,.98)!important;box-shadow:0 0 6px rgba(255,134,31,.72),0 0 17px rgba(255,119,20,.5),inset 0 0 13px rgba(150,184,202,.16)!important}
+#fireNub{z-index:1;background:rgba(143,180,199,.32)!important;border:1px solid rgba(213,232,241,.58)!important;box-shadow:inset 0 0 8px rgba(230,243,249,.2),0 0 9px rgba(255,126,24,.32)!important}
+#fireLabel{z-index:2;color:#fff0df;text-shadow:0 0 5px rgba(255,126,24,.75),0 1px 3px #000}
+#fire.active{background:rgba(91,126,148,.32)!important;border-color:#ffad61!important}
+@keyframes hud-ember-pulse{0%,100%{opacity:.78;transform:scale(.96)}50%{opacity:1;transform:scale(1.035)}}
+body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverviewQuick,body.hud-clean #mapOverviewStatus,body.hud-clean #quality,body.hud-clean #menuNav button[data-menu-tab="logs"],body.hud-clean #pane-logs{display:none!important}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ #minimap{top:39px!important;width:88px!important;height:88px!important}
+ #playerBars{top:160px;width:88px}
+ #mapOverviewQuick{top:70px!important}
+ #mapOverviewStatus{top:100px!important}
+ #actions{top:37px!important}
 }
 </style>
 </head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
-<div id="hud"><div id="top"><div id="brand">SOLO: WET GROUND</div><div id="stats"><span id="round">ROUND 01</span><span id="timer">03:00</span><span id="kills">KILLS 0</span><span id="team">TEAM CT</span><span id="safeStatus" style="display:none">SAFE 10</span><span id="health">HP 100</span><span id="ammo">30 / 90</span><span id="fps">-- FPS</span></div></div><div id="cross"></div><canvas id="minimap" width="160" height="160" aria-label="Мини-карта"></canvas><div id="weaponName">M4 CARBINE</div><div id="weaponBar"><button type="button" data-weapon="rifle" class="selected">1 · M4</button><button type="button" data-weapon="pistol">2 · PISTOL</button><button type="button" data-weapon="knife">3 · KNIFE</button></div><div id="bottom">WASD — движение · Shift — бег · мышь — обзор · ЛКМ — огонь · R — перезарядка · F — полный экран · ESC — курсор</div><div id="quality">INITIALIZING RENDERER…</div></div>
-<button id="mapOverviewQuick" type="button" title="Сделать снимок всей карты сверху и отправить визуальный отчёт">▦ ОБЗОР КАРТЫ</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к сбору общего вида и 30 независимых зон карты</div><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
+<div id="hud"><div id="top"><div id="stats"><span id="round">ROUND 01</span><span id="timer">03:00</span><span id="kills">KILLS 0</span><span id="team">TEAM CT</span><span id="safeStatus" style="display:none">SAFE 10</span><span id="health">HP 100</span><span id="ammo">30 / 90</span><span id="fps">-- FPS</span></div></div><div id="cross"></div><canvas id="minimap" width="160" height="160" aria-label="Мини-карта"></canvas><div id="playerBars" aria-label="Здоровье и броня"><div class="barLabel"><span>ЗДОРОВЬЕ</span><span id="hpValue">100</span></div><div class="playerBar"><i id="hpFill"></i></div><div class="barLabel"><span>БРОНЯ</span><span id="armorValue">0</span></div><div class="playerBar"><i id="armorFill"></i></div></div><div id="weaponName">M4 CARBINE</div><div id="weaponBar"><button type="button" data-weapon="rifle" class="selected">1 · M4</button><button type="button" data-weapon="pistol">2 · PISTOL</button><button type="button" data-weapon="knife">3 · KNIFE</button></div><div id="bottom">WASD — движение · Shift — бег · мышь — обзор · ЛКМ — огонь · R — перезарядка · F — полный экран · ESC — курсор</div><div id="gamepadHint" hidden aria-live="polite">ГЕЙМПАД · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР · RT — ОГОНЬ · X — ПЕРЕЗАРЯДКА · A/B/Y — ОРУЖИЕ · LB/RB — БЕГ</div><div id="quality">INITIALIZING RENDERER…</div></div>
+<button id="mapOverviewQuick" type="button" title="Сделать снимок всей карты сверху и отправить визуальный отчёт">▦ ОБЗОР КАРТЫ</button><div id="mapOverviewStatus" role="status" aria-live="polite" data-state="info">Готов к сбору общего вида и 30 снимков секторов карты</div><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
-<div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WET GROUND</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
+<div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
-<h1>SOLO: WET GROUND</h1>
+<h1>SOLO: WG 2.0</h1>
+<div id="menuUtility"><button id="startFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим">⛶</button></div>
 <p id="menuLead">Ночной квартал после дождя. Подпольная биолаборатория и серверная — объект операции. CT удерживают комплекс, T пытаются уничтожить серверную.</p>
 <div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
-<p id="loadState">Загрузка графического ядра…</p>
+<p id="loadState">Загрузка графического ядра…</p><div id="loadProgress" role="progressbar" aria-label="Загрузка игры" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loadProgressFill"></span></div>
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
-<p class="menuHint">6 × 6 · 1 игрок + 5 союзников против 6 бойцов</p>
-<div id="menuButtons"><button id="startFullscreen" type="button">ПОЛНЫЙ ЭКРАН</button><button id="start" disabled>ЗАПУСК</button></div>
+<p id="modeHint" class="menuHint">ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ</p>
+<div id="menuButtons"><button id="start" disabled>ЗАПУСК</button></div><button id="mapEditLaunch" type="button">РЕДАКТОР КАРТЫ · БЕЗ БОТОВ</button>
+<div id="mapEditorPanel" hidden aria-label="Редактор объектов карты">
+<strong>РЕДАКТОР WG 2.0 · БЕЗ БОТОВ</strong>
+<select id="mapEditorTool" aria-label="Тип объекта">
+<option value="wall">Стена / ограждение</option>
+<option value="door">Дверной блок</option>
+<option value="lamp">Уличный фонарь</option>
+<option value="bench">Скамейка</option>
+<option value="puddle">Лужа / вода</option>
+</select>
+<button id="mapEditorPlace" class="primary" type="button">ПОСТАВИТЬ · 1 РАЗ</button>
+<button id="mapEditorUndo" type="button">ОТМЕНИТЬ ПОСЛЕДНЕЕ</button>
+<button id="mapEditorSave" type="button">СОХРАНИТЬ</button>
+<button id="mapEditorExport" type="button">ЭКСПОРТ JSON</button>
+<div id="mapEditorStatus" role="status" aria-live="polite">Выбери объект и нажми «Поставить», затем коснись места на карте.</div>
+</div>
 </section>
 <section id="pane-settings" class="menuPane">
 <div class="menuRow"><label for="lookSensitivity">Чувствительность обзора</label><input id="lookSensitivity" type="range" min="0.5" max="2.5" step="0.05" value="1"><output id="lookSensitivityValue">1.00×</output></div>
@@ -132,11 +232,20 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 </section>
 <section id="pane-logs" class="menuPane">
 <div id="logsStatus">Сборщик готов. Запись ещё не начата.</div>
+<div class="approved-view-tools">
+  <label for="approvedViewSelect">ПРОВЕРОЧНЫЕ КАМЕРЫ · 30 ЗАКРЕПЛЁННЫХ РАКУРСОВ</label>
+  <div><select id="approvedViewSelect" aria-label="Выбрать одну из 30 утверждённых камер"><option value="1">Камера 01</option><option value="2">Камера 02</option><option value="3">Камера 03</option><option value="4">Камера 04</option><option value="5">Камера 05</option><option value="6">Камера 06</option><option value="7">Камера 07</option><option value="8">Камера 08</option><option value="9">Камера 09</option><option value="10">Камера 10</option><option value="11">Камера 11</option><option value="12">Камера 12</option><option value="13">Камера 13</option><option value="14">Камера 14</option><option value="15">Камера 15</option><option value="16">Камера 16</option><option value="17">Камера 17</option><option value="18">Камера 18</option><option value="19">Камера 19</option><option value="20">Камера 20</option><option value="21">Камера 21</option><option value="22">Камера 22</option><option value="23">Камера 23</option><option value="24">Камера 24</option><option value="25">Камера 25</option><option value="26">Камера 26</option><option value="27">Камера 27</option><option value="28">Камера 28</option><option value="29">Камера 29</option><option value="30">Камера 30</option></select><button id="approvedViewGo" type="button">ПЕРЕЙТИ</button></div>
+  <p id="approvedViewStatus" aria-live="polite">Позиции и направления зафиксированы. Маркеры на мини-карте не используются.</p>
+</div>
 <p class="menuHint">Собираются FPS и frame time, лаги, положение игрока и ботов, стрельба, переключение оружия, сенсорный ввод, ошибки JS/WebGL и контекст сцены.</p>
 <div id="logActions"><button id="logsStart" type="button">НАЧАТЬ ЗАПИСЬ</button><button id="logsDownload" type="button">СКАЧАТЬ JSON</button><button id="logsUpload" type="button">ОТПРАВИТЬ В GITHUB</button></div>
 <p class="menuHint">Экспорт JSON работает без GitHub-токена. Для прямой отправки в репозиторий потребуется сохранённый Fine-grained token с Contents: Read and write.</p>
 </section>
 </div></div>
+
+<script>
+(()=>{const eye=document.getElementById('eyeToggle');if(eye){eye.addEventListener('click',()=>{const hidden=document.body.classList.toggle('hud-clean');eye.setAttribute('aria-pressed',String(hidden));eye.setAttribute('aria-label',hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки');eye.title=hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки';});}const health=document.getElementById('health'),fill=document.getElementById('hpFill'),value=document.getElementById('hpValue');if(health&&fill&&value){const sync=()=>{const match=health.textContent.match(/(\\d+)/);if(match){const hp=Math.max(0,Math.min(100,Number(match[1])));fill.style.width=hp+'%';value.textContent=String(hp);}else if(/DEAD/i.test(health.textContent)){fill.style.width='0%';value.textContent='0';}};new MutationObserver(sync).observe(health,{childList:true,characterData:true,subtree:true});sync();}})();
+</script>
 <script type="module">
 const status=document.getElementById('loadState');
 const quality=document.getElementById('quality');
@@ -159,13 +268,17 @@ try{
   'https://cdn.babylonjs.com/babylon.js',
   'https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js'
  ],'Babylon.js');
- show('Загрузка обязательного glTF-загрузчика для настоящих 3D-бойцов…','LOADING REQUIRED GLTF SUPPORT');
- await loadFirst([
-  'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js',
-  'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
- ],'Обязательный Babylon glTF loader');
+ show('Подключение дополнительных 3D-моделей бойцов…','OPTIONAL GLTF SUPPORT');
+ try {
+  await loadFirst([
+   'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js',
+   'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
+  ],'Дополнительный Babylon glTF loader');
+ } catch (loaderError) {
+  console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
+ }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20261130-audio-echo-skyfix2');
+ await import('./engine.js?v=city-rebuild-v3-20261130-1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
