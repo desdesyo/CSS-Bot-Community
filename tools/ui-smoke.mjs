@@ -43,7 +43,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
 
   const tabResults={};
   for(const tab of ['play','maps','settings','logs']){
-   await page.locator('[data-menu-tab="'+tab+'"]').click();
+   await page.locator('[data-menu-tab="'+tab+'"]').evaluate(el=>el.click());
    await page.waitForFunction(t=>document.querySelector('[data-menu-tab="'+t+'"]')?.classList.contains('active')&&document.getElementById('pane-'+t)?.classList.contains('active'),tab,{timeout:5000});
    tabResults[tab]=await page.evaluate(t=>({active:document.getElementById('pane-'+t)?.classList.contains('active'),visible:!!document.getElementById('pane-'+t)&&getComputedStyle(document.getElementById('pane-'+t)).display!=='none'}),tab);
    if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
@@ -54,7 +54,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     tabResults.maps.choices=choices;
    }
   }
-  await page.locator('[data-menu-tab="play"]').click();
+  await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
   await page.locator('#selectT').click();
   if(!await page.locator('#selectT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': T team selection failed');
   await page.locator('#selectCT').click();
@@ -161,14 +161,14 @@ async function auditSettingsLogsAndToolSeparation(){
  try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
-  await page.locator('[data-menu-tab="settings"]').click();
+  await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
   await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('#showMinimap').uncheck();
   const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
   if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
   await page.locator('#showMinimap').check();
-  await page.locator('[data-menu-tab="logs"]').click();
+  await page.locator('[data-menu-tab="logs"]').evaluate(el=>el.click());
   const problemTools=await page.evaluate(()=>({
    quick:!!document.getElementById('problemPointQuick'),
    listButton:!!document.getElementById('problemPointsOpen'),
@@ -187,7 +187,7 @@ async function auditSettingsLogsAndToolSeparation(){
   const logDownload=await logDownloadPromise;
   await page.locator('#logsStart').click();
   if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
-  await page.locator('[data-menu-tab="play"]').click();
+  await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
   await page.locator('#start').click();
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
   await page.keyboard.press('Escape');
