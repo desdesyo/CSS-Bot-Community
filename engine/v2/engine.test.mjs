@@ -297,7 +297,7 @@ test('start menu and in-round HUD expose the three compact weapon categories', a
   assert.match(html, /data-menu-weapon="pistol"/);
   assert.match(html, /data-menu-weapon="rifle"/);
   assert.equal((html.match(/data-menu-weapon=/g) || []).length, 3);
-  assert.match(html, /id="weaponBar" role="group" aria-label="Выбор оружия"/);
+  assert.match(html, /id="weaponBar" hidden aria-hidden="true" role="group" aria-label="Выбор оружия"/);
   assert.match(html, /data-weapon="rifle"/);
   assert.match(html, /data-weapon="pistol"/);
   assert.match(html, /data-weapon="knife"/);
