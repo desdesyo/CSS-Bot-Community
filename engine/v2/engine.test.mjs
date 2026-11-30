@@ -957,7 +957,7 @@ test('manual camera save keeps the success confirmation after advancing to the n
 test('manual camera placement accepts any valid user-selected point on the playable map without grid ownership', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const validation = engine.slice(engine.indexOf('function getManualCameraZoneError'), engine.indexOf('function setManualCameraStatus'));
- assert.match(validation, /inside the playable map bounds/);
+ assert.match(validation, /внутри доступной области новой карты/);
  assert.doesNotMatch(validation, /getManualCameraZone\(|5×6 grid cell|MANUAL_CAMERA_ZONE_RADIUS/);
  const save = engine.slice(engine.indexOf('function saveCurrentManualCamera'), engine.indexOf('function skipManualCamera'));
  assert.match(save, /manualCameraSlots\[id-1\]=slot/);
@@ -969,7 +969,7 @@ test('manual camera placement accepts any valid user-selected point on the playa
 test('manual camera placement button is explicitly labelled and describes user-selected audit points', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>● 01<\/button>/);
- assert.match(html, /сам выбери проблемное место и направление камеры/);
+ assert.match(html, /Сам выбери проблемное место и направление камеры/);
  assert.match(html, /ПОЛНЫЙ АУДИТ · 30 КАМЕР/);
 });
 test('minimap projection uses the active playable-world bounds with uniform world X/Z scale', async () => {
