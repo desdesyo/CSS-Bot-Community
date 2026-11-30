@@ -142,6 +142,35 @@
         "https://docs.github.com/en/actions"
       ],
       "validation": "The exact deployed URL must return the expected content and MIME type."
+    },
+    {
+      "id": "CI-OSV-NO-LOCK-001",
+      "category": "ci/security-audit",
+      "fingerprint": "osv:no-supported-lockfiles",
+      "title": "No supported lockfiles available for dependency audit",
+      "signature": [
+        "no supported package-lock.json files with exact package versions were found",
+        "no supported lockfile"
+      ],
+      "severity": "medium",
+      "status": "reference-pattern",
+      "rootCause": "The repository contains no supported package lockfile with exact resolved dependency versions. A live vulnerability database can be reached, but the project's dependency inventory cannot be inferred reliably.",
+      "safeNextSteps": [
+        "Inspect repository manifests and build system to determine whether third-party dependencies exist",
+        "If a package manager is used, commit its supported lockfile with exact resolved versions",
+        "If dependencies are vendored or managed outside a package manager, add an explicit SBOM or inventory with version and source metadata",
+        "Keep database connectivity and dependency coverage as separate report statuses"
+      ],
+      "doNotDo": [
+        "Do not query unrelated sample packages and call that a project dependency audit",
+        "Do not report zero findings as proof that the repository is vulnerability-free",
+        "Do not invent package versions from version ranges"
+      ],
+      "sources": [
+        "https://google.github.io/osv.dev/post-v1-query/",
+        "https://google.github.io/osv.dev/post-v1-querybatch/"
+      ],
+      "validation": "A dependency audit is complete only when every in-scope dependency has a defensible package identity and exact version, or the report explicitly marks coverage incomplete."
     }
   ]
 }
