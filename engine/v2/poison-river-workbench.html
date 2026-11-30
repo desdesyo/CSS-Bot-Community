@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>POISON RIVER — Geometry Workbench</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1218;color:#e6eeee;font:13px system-ui,sans-serif}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}#bar{position:fixed;z-index:5;top:10px;left:10px;right:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}#bar>*{pointer-events:auto}button{border:1px solid #526d73;border-radius:7px;background:#14252c;color:#e6eeee;padding:8px 10px;font:inherit}button.active{border-color:#d4b77f;background:#39402f}#brand,#stats,#help,#audit{background:#0c1920ed;border:1px solid #526d73;border-radius:7px;padding:8px 10px;backdrop-filter:blur(8px)}#brand{color:#d9bd89;font-weight:800;letter-spacing:1.2px}#stats{margin-left:auto;font:11px ui-monospace,monospace}#help{position:fixed;bottom:10px;left:10px;max-width:min(560px,calc(100vw - 20px));color:#b7c8c9;font-size:11px;line-height:1.4;z-index:4}#audit{position:fixed;right:10px;bottom:10px;z-index:5;max-width:min(390px,calc(100vw - 20px));font:10px/1.5 ui-monospace,monospace;color:#c7ddd4}#error{position:fixed;inset:auto 12px 76px;padding:12px;background:#351b20;border:1px solid #b96767;border-radius:8px;color:#ffe1df;display:none;white-space:pre-wrap;z-index:10}#loading{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#0c1920e8;padding:18px 22px;border:1px solid #526d73;border-radius:9px;z-index:9}#loading[hidden]{display:none}@media(max-width:620px){#brand{font-size:10px}#bar button{padding:7px;font-size:10px}#stats{order:9;margin-left:0;width:100%}#help{font-size:9px;max-width:calc(100vw - 20px);bottom:62px}#audit{bottom:10px;max-width:calc(100vw - 20px)}}
+</style></head><body>
+<canvas id="view"></canvas><div id="bar"><span id="brand">POISON RIVER / GEOMETRY PROTOTYPE</span><button id="top">ВИД СВЕРХУ</button><button id="orbit">ОРБИТА</button><button id="fit">ВСЯ КАРТА</button><button id="wire">КАРКАС</button></div>
+<div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Первая поставка: геометрия, высоты, точки A/B, лес и три варианта переправы. Урон воды и бот-навигация ещё не подключены.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
+<script type="module">
+import * as BABYLON from 'https://cdn.babylonjs.com/babylon.js';
+import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-map.mjs?v=poison-river-geometry-r1';
+const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
+try{
+ const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+ const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});
+ const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.035,.055,.06,1);
+ const camera=new BABYLON.ArcRotateCamera('poison-river-camera',-Math.PI/2,1.08,145,new BABYLON.Vector3(0,1,0),scene);
+ camera.attachControl(canvas,true);camera.lowerRadiusLimit=12;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;camera.panningSensibility=55;camera.inertia=.78;scene.activeCamera=camera;
+ const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.86;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
+ const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=1.1;
+ const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
+ const result=buildPoisonRiverMap(BABYLON,scene,mobile);
+ loading.hidden=true;
+ const wire=document.getElementById('wire');let wireMode=false,topMode=false;
+ document.getElementById('top').onclick=()=>{topMode=!topMode;camera.alpha=-Math.PI/2;camera.beta=topMode?.02:1.08;camera.radius=topMode?155:145;camera.target.set(0,0,0);document.getElementById('top').textContent=topMode?'ПЕРСПЕКТИВА':'ВИД СВЕРХУ'};
+ document.getElementById('orbit').onclick=()=>{camera.useAutoRotationBehavior=!camera.useAutoRotationBehavior;if(camera.useAutoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.12;camera.autoRotationBehavior.idleRotationWaitTime=0;camera.autoRotationBehavior.idleRotationSpinupTime=0}document.getElementById('orbit').textContent=camera.useAutoRotationBehavior?'СТОП ОРБИТА':'ОРБИТА'};
+ document.getElementById('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=145;camera.alpha=-Math.PI/2;camera.beta=1.08};
+ wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
+ stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
+ audit.textContent='A: лаборатория · возвышенность +5.2 м\nB: серверная · низина −1.35 м\nMID: токсичная река · мост / тоннель / прыжок\nЛес: 2 массива · целые и разрушенные здания\nУрон воды: ожидает балансировки';
+ engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+ window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene)};
+}catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}
+</script></body></html>
