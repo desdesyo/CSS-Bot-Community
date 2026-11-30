@@ -170,6 +170,30 @@
       "coverage": "Bash shell behavior",
       "license": "GNU FDL",
       "requiredFor": "shell-diagnostics"
+    },
+    {
+      "id": "babylon-cdn-docs",
+      "name": "Babylon.js CDN and module-format documentation",
+      "kind": "official-documentation",
+      "url": "https://doc.babylonjs.com/setup/frameworkPackages/CDN",
+      "api": null,
+      "method": "reference",
+      "purpose": "Distinguish UMD script-tag distribution from ES module packages",
+      "coverage": "Babylon.js browser module loading and CDN guidance",
+      "license": "Babylon.js documentation terms",
+      "requiredFor": "babylonjs-diagnostics"
+    },
+    {
+      "id": "babylon-forum",
+      "name": "Babylon.js official forum",
+      "kind": "maintainer-community",
+      "url": "https://forum.babylonjs.com/",
+      "api": null,
+      "method": "reference/search",
+      "purpose": "Research real Babylon.js initialization and API errors",
+      "coverage": "Community and maintainer discussion; verify against official docs and exact version",
+      "license": "Forum terms",
+      "requiredFor": "babylonjs-diagnostics"
     }
   ]
 }
