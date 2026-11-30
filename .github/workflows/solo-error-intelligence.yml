@@ -48,6 +48,10 @@ jobs:
           node-version: 22
       - name: Syntax-check diagnostic tool
         run: node --check tools/error-intelligence/cli.mjs
+      - name: Validate incident and knowledge databases
+        run: node tools/error-intelligence/capture.mjs validate
+      - name: Run error-intelligence unit tests
+        run: node --test tools/error-intelligence/test/*.test.mjs
       - name: Query OSV.dev using locked versions or run an explicitly limited connectivity probe
         run: node tools/error-intelligence/cli.mjs audit
       - name: Upload machine-readable audit report
