@@ -41,3 +41,29 @@ Districts connect as a loop, not a straight corridor: A↔B↔D↔C↔A, plus tw
 5. 10-minute traversal/search playtest has no stuck bots and stable frame rate on legacy hardware
 
 **Status:** layout expanded 4× and escape/search behavior specified. This is not yet a `.vmf`, `.bsp`, or `.nav` file.
+
+
+## Surface topography — mandatory map requirement
+
+The current flat-ground blockout is not an acceptable final surface. The playable map must have readable, intentional terrain relief that changes both the silhouette and traversal:
+
+- Broad natural height transitions: low hills, shallow valleys, gentle ridgelines and raised shoulders; avoid a uniformly flat ground plane.
+- Distinct local forms: drainage cuts, shallow ravines, embankments, berms, eroded edges and low depressions. Use the green belt/drainage district for the strongest natural relief.
+- Man-made transitions: road cuts, raised roadbeds, sloped shoulders, retaining walls, ramps and graded industrial yards. Keep building entrances and main routes accessible.
+- Use continuous, walkable slopes for primary routes. Avoid abrupt height steps on player/bot paths; reserve steep faces for deliberate boundaries and cover.
+- Terrain must create tactical variation: crest lines and depressions break sightlines; elevated positions offer limited overwatch; low ground provides concealment but must retain multiple exits.
+- Keep the objective and essential navigation landmarks readable from normal player height. Do not hide spawn points or critical routes behind accidental terrain occlusion.
+- Build the ground as a deliberate Source-compatible terrain solution (displacement surfaces where supported by the target v34 toolchain, otherwise validated brush-based terraces/ramps). Do not fake relief with normal maps or texture-only shading.
+- Every terrain transition must be represented in navigation: rebuild/validate .nav, connect ramps and walkable slopes, and test bot hull clearance and path selection.
+- Optimize geometry: use larger smooth forms and controlled displacement power; avoid dense tiny triangles, excessive unique materials, and expensive decorative clutter.
+
+### Topography acceptance checks
+
+1. A top-down height/layout pass identifies at least three distinct elevation bands across the playable footprint.
+2. Ground-level screenshots show a varied skyline and visible slopes/valleys, not a flat plane with textured noise.
+3. All primary routes remain continuously traversable by player and bot.
+4. Bots can use high/low cover, cross slopes, and navigate around steep or blocked terrain without path oscillation.
+5. Compile and test the map in the actual CS:S v34 target; verify displacement/tool compatibility rather than assuming newer Source SDK support.
+6. Re-run the legacy-hardware performance pass after terrain and nav changes.
+
+**Implementation status:** requirement added; no terrain geometry or compiled BSP is claimed by this document update.
