@@ -15,7 +15,7 @@ Community tactical AI and support systems for a Counter-Strike: Source-compatibl
 - Six individually damageable armor plates (core/design stage; not wired to CS:S player entities).
 - Tactical decision brain (bomb retake, trade, escort, retreat, objective push/rotate) with squad role orders.
 - Personality traits and probabilistic callout trust.
-- Emergent captaincy, directional teammate relationships, voluntary order-following and socially driven tactical distribution (specified target; implementation and in-game validation pending — see [TEAM_SOCIAL_HIERARCHY_SPEC.md](docs/TEAM_SOCIAL_HIERARCHY_SPEC.md)).
+- **Mandatory for the bot-AI development phase:** emergent captaincy, directional teammate relationships, voluntary order-following and socially driven tactical distribution. The specification is a required implementation milestone, not an optional enhancement; implementation and in-game validation are pending — see [TEAM_SOCIAL_HIERARCHY_SPEC.md](docs/TEAM_SOCIAL_HIERARCHY_SPEC.md).
 - Evidence-weighted weak-plate selection (no omniscient knowledge).
 - Retreat probability, cover reward and MVP event scoring.
 
