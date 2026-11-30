@@ -150,4 +150,19 @@ For every weapon, track these separately:
 - [ ] Automated and in-game tests
 - [ ] Performance and compatibility sign-off
 
-Current status: specification only. No weapon implementation or asset integration is implied by this document.
+## 10. Implementation status (2026-11-30)
+
+Implemented in the portable core:
+- [x] Stable typed arsenal registry for 15 entries (sidearms, SMGs, rifles, shotguns, precision, support, melee).
+- [x] Weapon stat metadata: price, damage, RPM, magazine, reload, effective range, mobility, accuracy, armor effectiveness and preferred bot role.
+- [x] Context-aware bot weapon scoring using role, engagement distance, available money, reserve ammunition, exposure during reload and objective mobility.
+- [x] Regression tests for registry lookup, invalid input, economy constraints and role/range selection.
+- [x] Balance configuration entries for the added firearms.
+
+Not yet implemented / not verified in-game:
+- [ ] Native CS:S v34 weapon entities, buy-menu registration, ammo, server-authoritative firing, damage and replication.
+- [ ] Compiled Source .mdl view/world models, rigged hands, animations, materials and final sound assets.
+- [ ] Live bot inventory integration and in-game purchase/selection tests.
+- [ ] Win32 v34 GameDLL build and runtime smoke test.
+
+The current change is a real portable gameplay implementation, not a finished in-game arsenal. Do not expose the new entries in live buy menus until the native v34 weapon path and complete assets exist. The repository's documented architecture currently lacks the custom v34 GameDLL provider required to own native player weapon lifecycle; do not fake that integration through VSP or SourceMod.
