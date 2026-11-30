@@ -402,6 +402,90 @@
         "https://docs.npmjs.com/cli/commands/npm-ci",
         "https://docs.npmjs.com/cli/configuring-npm/package-lock-json"
       ]
+    },
+    {
+      "id": "CI-STALE-ENGINE-PATH-001",
+      "category": "ci/github-actions/stale-path",
+      "title": "CI references deleted Engine paths",
+      "signature": [
+        "Cannot find module '/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/client/game.js'",
+        "ENOENT: no such file or directory, open 'engine/play.html'"
+      ],
+      "severity": "high",
+      "status": "investigating",
+      "rootCause": "The workflow still referenced the pre-V2 engine/client/game.js and engine/play.html paths, while the checked-out repository contains engine/v2/index.html and engine/v2/engine.js. The obsolete server job also targeted a nonexistent engine/server directory.",
+      "diagnosis": "Confirmed by comparing failed job logs with the recursive Git tree for the exact commit.",
+      "safeNextSteps": [
+        "Read the repository tree at the failing commit, not a stale local assumption",
+        "Update workflow path filters and syntax checks to engine/v2/**",
+        "Run the current Engine V2 test suite rather than legacy inline checks against deleted files",
+        "Keep the nonexistent server job removed until a real server package exists"
+      ],
+      "doNotDo": [
+        "Do not recreate obsolete files solely to satisfy stale CI",
+        "Do not mark the workflow successful by skipping all engine tests"
+      ],
+      "sources": [
+        "https://nodejs.org/api/errors.html",
+        "https://nodejs.org/api/cli.html#--check"
+      ],
+      "observedCases": [
+        {
+          "runId": 46368655552,
+          "jobId": 141680135021,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368655552",
+          "commit": "405aeb37b3adbe652c48049c591e954b3616c161",
+          "error": "Cannot find module .../engine/client/game.js",
+          "resolutionChange": "Removed obsolete syntax-check path and stale server job; later run exposed a second stale path engine/play.html."
+        },
+        {
+          "runId": 46368797579,
+          "jobId": 141680580157,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368797579",
+          "commit": "4bbbe00e4971535b7a60ee8a7394fe4709b69368",
+          "error": "ENOENT opening engine/play.html",
+          "resolutionChange": "Replaced stale workflow with current engine/v2 entrypoints, syntax checks and all Engine V2 regression tests."
+        }
+      ],
+      "verification": "pending"
+    },
+    {
+      "id": "CI-SETUP-NODE-CACHE-PATH-001",
+      "category": "ci/github-actions/dependency-cache",
+      "title": "actions/setup-node fails because cache-dependency-path matches no file",
+      "signature": [
+        "Some specified paths were not resolved, unable to cache dependencies."
+      ],
+      "severity": "high",
+      "status": "pattern-unverified",
+      "rootCause": "The workflow set cache-dependency-path to engine/server/package.json, but the repository contains no engine/server directory or package.json. setup-node hashes the specified path and fails when it matches nothing.",
+      "diagnosis": "Confirmed from job log and repository tree. The error is raised when setup-node cannot hash any matched dependency file.",
+      "safeNextSteps": [
+        "Inspect the actual repository tree and identify a committed lockfile",
+        "Point cache-dependency-path to a real lockfile, or disable cache if no dependency lockfile exists",
+        "Do not point cache-dependency-path at package.json when the action expects a dependency lockfile hash"
+      ],
+      "doNotDo": [
+        "Do not create a fake lockfile solely to make caching pass",
+        "Do not silently ignore the setup-node error"
+      ],
+      "sources": [
+        "https://github.com/actions/setup-node/blob/main/src/cache-restore.ts",
+        "https://github.com/actions/setup-node/issues/694",
+        "https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows"
+      ],
+      "observedCases": [
+        {
+          "runId": 46368655552,
+          "jobId": 141680135386,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368655552",
+          "commit": "405aeb37b3adbe652c48049c591e954b3616c161",
+          "error": "Some specified paths were not resolved, unable to cache dependencies.",
+          "configuredPath": "engine/server/package.json",
+          "resolutionChange": "Removed nonexistent server job and disabled automatic package-manager cache in the actual browser-engine job."
+        }
+      ],
+      "verification": "pending"
     }
   ]
 }
