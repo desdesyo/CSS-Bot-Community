@@ -940,7 +940,7 @@ test('movement stick does not pointer-capture the first touch and keeps independ
 });
 test('weapon selector is outside the HUD stacking context so it can receive a second touch above look', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
- const hudStart=html.indexOf('<div id="hud">'),hudEnd=html.indexOf('</div>\\n<div id="weaponBar"',hudStart),bar=html.indexOf('<div id="weaponBar"');
+ const hudStart=html.indexOf('<div id="hud">'),hudEnd=html.indexOf('</div>'+String.fromCharCode(10)+'<div id="weaponBar"',hudStart),bar=html.indexOf('<div id="weaponBar"');
  assert.ok(hudStart>=0&&hudEnd>hudStart&&bar>hudEnd);
  assert.match(html, /<span id="ammo">24 \/ 168<\\/span>/);
 });
