@@ -38,7 +38,7 @@ async function main(){
   record.status="verified-fixed";record.successfulResolutions=(record.successfulResolutions||0)+1;record.updatedAt=new Date().toISOString();
   record.verifiedSolutions=record.verifiedSolutions||[];
   record.verifiedSolutions.push({runId:Number(runId),runUrl:run.html_url,commit:run.head_sha,workflow:run.name,verifiedAt:new Date().toISOString(),successfulTestSteps:testSteps});
-  fs.writeFileSync(KB,JSON.stringify(kb,null,2)+"\\n");
+  fs.writeFileSync(KB,JSON.stringify(kb,null,2)+"\n");
   console.log(JSON.stringify({status:"verified-fixed",recordId,runUrl:run.html_url,commit:run.head_sha,testSteps},null,2));return;
  }
  if(cmd==="validate"){const kb=read(),errors=[],ids=new Set();for(const r of kb.records){if(!r.id||!r.title||!r.signature?.length)errors.push("Malformed "+(r.id||"?"));if(ids.has(r.id))errors.push("Duplicate "+r.id);ids.add(r.id);}if(fs.existsSync(INCIDENTS))for(const [i,l] of fs.readFileSync(INCIDENTS,"utf8").split(/\r?\n/).entries())if(l)try{JSON.parse(l)}catch{errors.push("Invalid incident line "+(i+1));}console.log(JSON.stringify({status:errors.length?"failed":"passed",records:kb.records.length,errors},null,2));if(errors.length)process.exitCode=1;return;}
