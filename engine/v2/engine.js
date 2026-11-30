@@ -763,6 +763,8 @@ function initInput() {
     if(!mobile||e.pointerType!=='touch')return;
     const button=e.target.closest?.('button');
     if(!button||button.disabled||button.id==='fire'||button.matches('[data-weapon]')||button.closest('#touch'))return;
+    // Unlock Web Audio directly inside the trusted touch gesture before the synthetic click.
+    if(button.id==='start')initializeGameAudio();
     touchActionTimes.set(button,performance.now());
     button.click();
   },{capture:true,passive:true});
