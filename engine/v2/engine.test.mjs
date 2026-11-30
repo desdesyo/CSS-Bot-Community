@@ -1572,3 +1572,13 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  assert.match(html,/id="issueReportPanel"/);
  assert.match(hud,/#actions\.open\{display:grid!important\}/);
 });
+
+
+test('standalone map workbench loads Babylon UMD as a global and exposes the UV texture audit', async () => {
+ const workbench=await readFile(new URL('./map-workbench.html',import.meta.url),'utf8');
+ assert.match(workbench,/<script src="https:\/\/cdn\.babylonjs\.com\/babylon\.js"><\/script>/);
+ assert.match(workbench,/const BABYLON=window\.BABYLON/);
+ assert.match(workbench,/typeof BABYLON\?\.Engine!=='function'/);
+ assert.doesNotMatch(workbench,/import \* as BABYLON from 'https:\/\/cdn\.babylonjs\.com\/babylon\.js'/);
+ assert.match(workbench,/analyzeTextureOverlaps/);
+});

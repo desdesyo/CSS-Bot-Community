@@ -69,6 +69,8 @@ jobs:
 
       - name: Run all engine unit tests
         run: node --test engine/v2/engine.test.mjs
+          node --check engine/v2/texture-overlap-audit.mjs
+          node --test engine/v2/texture-overlap-audit.test.mjs
 
       - name: Run weapon audio and fading echo tests
         run: node --test engine/v2/audio/audio-engine.test.mjs
