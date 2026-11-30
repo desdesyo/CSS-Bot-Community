@@ -1609,6 +1609,10 @@ test('2026-12-01 mobile report, camera panel, weapon strip and HUD regressions s
  assert.ok(engine.includes("weaponBar.hidden=true"));
  assert.ok(engine.includes("weaponBar.style.setProperty('display','none','important')"));
  assert.ok(engine.includes('activeMeshes:scene?.getActiveMeshes?.().length'));
+ assert.ok(engine.includes('baselineBeforeCapture:baselinePerformanceSamples'));
+ assert.ok(engine.includes('captureSamples:capturePerformanceSamples'));
+ assert.ok(engine.includes('postCaptureSamples:postCapturePerformanceSamples'));
+ assert.ok(engine.includes('captureDurationMs:+captureDurationMs.toFixed(1)'));
  assert.ok(engine.includes('lastP95'));
  assert.ok(html.includes('aria-label="Статус тестовой сцены"'));
  assert.ok(html.includes('id="hudScoreT">ТЕСТ'));
