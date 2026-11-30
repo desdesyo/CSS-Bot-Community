@@ -245,6 +245,35 @@ body.control-layout-editing #stick,body.control-layout-editing #fire,body.contro
 body.control-layout-editing #look{pointer-events:none!important}
 body.control-layout-editing #controlLayoutQuick{background:#24614a!important}
 
+
+/* CSS-style map browser */
+#pane-maps{max-height:min(56vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.mapBrowserHeading{display:flex;justify-content:space-between;align-items:center;color:#e6c68f;font-size:11px;font-weight:900;letter-spacing:1.2px;margin:1px 0 8px}
+.mapBrowserHeading small{color:#83999a;font:10px ui-monospace,monospace;letter-spacing:.5px}
+#mapBrowser{display:grid;gap:8px;margin-top:10px}
+#card button.mapChoice{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:11px;width:100%;min-width:0;min-height:76px;padding:8px;text-align:left;letter-spacing:0;border:1px solid rgba(163,181,177,.28);background:linear-gradient(110deg,rgba(25,39,43,.96),rgba(11,20,25,.98));}
+#card button.mapChoice.selected{border-color:#e4bd7d;outline:1px solid rgba(228,189,125,.45);background:linear-gradient(110deg,rgba(75,59,39,.82),rgba(17,28,31,.98))}
+.mapChoiceArt{position:relative;display:block;height:58px;overflow:hidden;border-radius:4px;background:#273b39;border:1px solid #66736b}
+.mapChoiceArt:before,.mapChoiceArt:after,.mapChoiceArt i,.mapChoiceArt b,.mapChoiceArt em{content:"";position:absolute;display:block}
+.mapChoiceArt.cityArt{background:linear-gradient(135deg,#18282f,#52605b 48%,#1a2428)}
+.mapChoiceArt.cityArt:before{left:0;right:0;top:26px;height:8px;background:#161d20;transform:rotate(-17deg)}
+.mapChoiceArt.cityArt i{width:18px;height:22px;left:9px;top:4px;background:#9a8d78;box-shadow:25px 3px #6d7772,49px -1px #a08d72}
+.mapChoiceArt.cityArt b{width:13px;height:18px;right:8px;bottom:4px;background:#b08a60;box-shadow:-22px -3px #6c7b77}
+.mapChoiceArt.stableArt{background:linear-gradient(135deg,#18252a,#6b6a5b 52%,#202d31)}
+.mapChoiceArt.stableArt:before{left:0;right:0;top:29px;height:7px;background:#171e20;transform:rotate(12deg)}
+.mapChoiceArt.stableArt i{left:8px;top:7px;width:19px;height:20px;background:#7b8177;box-shadow:27px -2px #a18d6b,51px 3px #626e6b}
+.mapChoiceArt.stableArt b{right:9px;bottom:4px;width:17px;height:16px;background:#8b775d}
+.mapChoiceArt.poisonArt{background:linear-gradient(90deg,#314334 0 39%,#397c6d 40% 60%,#344634 61%);}
+.mapChoiceArt.poisonArt:before{left:0;right:0;top:27px;height:5px;background:#1b2b2d;opacity:.8}
+.mapChoiceArt.poisonArt i{left:7px;top:6px;width:18px;height:18px;background:#889080;box-shadow:22px 2px #657468}
+.mapChoiceArt.poisonArt b{right:7px;bottom:6px;width:22px;height:18px;background:#a1a08a;box-shadow:-24px -4px #5f6f64}
+.mapChoiceCopy{display:flex;min-width:0;flex-direction:column;gap:5px}
+.mapChoiceCopy strong{font-size:12px;color:#e5ece9;letter-spacing:1px}
+.mapChoiceCopy small{font-size:10px;line-height:1.35;color:#a9b9b6;font-weight:500}
+.mapChoiceState{font-size:9px;color:#9aa9a5;white-space:nowrap}
+.mapChoice.selected .mapChoiceState{color:#f0cb8c;font-weight:900}
+.mapBrowserStatus{margin:10px 0 0;padding:8px 10px;border:1px solid rgba(210,185,143,.25);border-radius:6px;background:#0b171bd9;color:#d7c29e;font:10px ui-monospace,monospace}
+@media(pointer:coarse){#pane-maps{max-height:45vh}#card button.mapChoice{grid-template-columns:68px minmax(0,1fr) auto;gap:8px;min-height:68px;padding:6px}.mapChoiceArt{height:52px}.mapChoiceCopy strong{font-size:11px}.mapChoiceCopy small{font-size:9px}.mapChoiceState{font-size:8px}}
 </style>
 <style id="mobile-multitouch-weapon-controls-v1">@media(pointer:coarse){#weaponBar{position:fixed!important;left:50%!important;bottom:clamp(142px,22vh,174px)!important;transform:translateX(-50%)!important;z-index:40!important;display:flex!important;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);padding:5px;background:rgba(8,17,22,.78);border:1px solid rgba(145,169,174,.55);border-radius:9px;pointer-events:auto!important;touch-action:manipulation!important}#weaponBar button{display:inline-flex!important;align-items:center;justify-content:center;min-width:58px;min-height:38px;padding:7px 9px!important;border:1px solid #82949a!important;border-radius:6px;background:#17262c!important;color:#e8efec!important;font:800 10px/1 system-ui,sans-serif;letter-spacing:.3px;pointer-events:auto!important;touch-action:manipulation!important}#weaponBar button.selected,#weaponBar button[aria-pressed=true]{background:#80613b!important;border-color:#f0cc91!important;color:#fff1d5!important;outline:1px solid #f0cc91}}@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){#weaponBar{bottom:clamp(112px,24vh,132px)!important;padding:3px;gap:4px}#weaponBar button{min-height:32px;min-width:54px;padding:5px 7px!important}}</style><style id="weapon-bar-hidden-state-v1">#weaponBar[hidden]{display:none!important}</style><style id="gameplay-controls-hit-layer-v1">#actions{z-index:40!important;pointer-events:auto!important}#actions button,#reload,#weaponBar,#weaponBar button{pointer-events:auto!important;touch-action:manipulation}#reload{z-index:40!important}</style><style id="mobile-controls-touchfix3">@media (pointer:coarse){#stick{left:22px!important}#fire{right:18px!important}}</style>
 
@@ -418,7 +447,7 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
 <h1>SOLO: WG 2.0</h1>
 <div id="menuUtility"><button id="startFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим">⛶</button></div>
 <p id="menuLead">Ночной квартал после дождя. Подпольная биолаборатория и серверная — объект операции. CT удерживают комплекс, T пытаются уничтожить серверную.</p>
-<div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
+<div id="menuNav"><button type="button" class="active" data-menu-tab="play">ИГРАТЬ</button><button type="button" data-menu-tab="maps">КАРТЫ</button><button type="button" data-menu-tab="settings">НАСТРОЙКИ</button><button type="button" data-menu-tab="logs">ДИАГНОСТИКА</button></div>
 <section id="pane-play" class="menuPane active">
 <p id="loadState">Загрузка графического ядра…</p><div id="loadProgress" role="progressbar" aria-label="Загрузка игры" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loadProgressFill"></span></div>
 <div id="weaponLoadout" aria-label="Выбор стартового оружия">
@@ -433,6 +462,28 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
 <p id="modeHint" class="menuHint">ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ</p>
 <div id="menuButtons"><button id="start" disabled>ЗАПУСК</button></div>
 
+</section>
+<section id="pane-maps" class="menuPane">
+  <div class="mapBrowserHeading"><span>ВЫБОР КАРТЫ</span><small>MAP SELECT</small></div>
+  <p class="menuHint">Выбери карту для следующего запуска. Текущая игра не прерывается до подтверждения.</p>
+  <div id="mapBrowser" role="list" aria-label="Доступные карты">
+    <button type="button" class="mapChoice" data-map-choice="city-v3" role="listitem" aria-pressed="false">
+      <span class="mapChoiceArt cityArt" aria-hidden="true"><i></i><b></b><em></em></span>
+      <span class="mapChoiceCopy"><strong>CITY V3</strong><small>Основная городская карта · WG 2.2</small></span>
+      <span class="mapChoiceState">ВЫБРАТЬ</span>
+    </button>
+    <button type="button" class="mapChoice" data-map-choice="stable-wg2" role="listitem" aria-pressed="false">
+      <span class="mapChoiceArt stableArt" aria-hidden="true"><i></i><b></b><em></em></span>
+      <span class="mapChoiceCopy"><strong>STABLE WG2</strong><small>Предыдущая версия городской карты</small></span>
+      <span class="mapChoiceState">ВЫБРАТЬ</span>
+    </button>
+    <button type="button" class="mapChoice" data-map-choice="poison-river" role="listitem" aria-pressed="false">
+      <span class="mapChoiceArt poisonArt" aria-hidden="true"><i></i><b></b><em></em></span>
+      <span class="mapChoiceCopy"><strong>POISON RIVER</strong><small>Лаборатория · серверная · токсичная река</small></span>
+      <span class="mapChoiceState">ВЫБРАТЬ</span>
+    </button>
+  </div>
+  <p id="mapBrowserStatus" class="mapBrowserStatus" aria-live="polite">Выбрана карта: CITY V3</p>
 </section>
 <section id="pane-settings" class="menuPane">
 <div class="menuRow"><label for="lookSensitivity">Чувствительность обзора</label><input id="lookSensitivity" type="range" min="0.5" max="2.5" step="0.05" value="1"><output id="lookSensitivityValue">1.00×</output></div>
