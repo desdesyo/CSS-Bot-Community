@@ -522,6 +522,54 @@
           "verifiedAt": "2026-11-30T06:48:00Z"
         }
       ]
+    },
+    {
+      "id": "CI-BASH-FIND-EXPR-001",
+      "category": "ci/github-actions/shell",
+      "title": "Bash syntax error near unexpected token '(' in find expression",
+      "signature": [
+        "syntax error near unexpected token `('"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The YAML run block contained two literal backslashes before the escaped find grouping parenthesis (\\\\(). Bash received \\\\( instead of \\( and parsed the parenthesis as shell syntax.",
+      "diagnosis": "Confirmed in the job log: the shell failed before find executed. The subsequent workflow corrected the expression to a single escaped parenthesis.",
+      "safeNextSteps": [
+        "Inspect the exact shell command as rendered in the Actions log",
+        "Use one backslash to escape find expression grouping: find ... \\( ... \\)",
+        "Prefer a simple tested shell command or use a script file to avoid YAML/template escaping layers"
+      ],
+      "doNotDo": [
+        "Do not diagnose this as a find utility runtime or missing-file problem"
+      ],
+      "sources": [
+        "https://www.gnu.org/software/findutils/manual/html_mono/find.html",
+        "https://www.gnu.org/software/bash/manual/bash.html"
+      ],
+      "observedCases": [
+        {
+          "runId": 46368881605,
+          "jobId": 141680851730,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368881605",
+          "commit": "22510baec92a473610df326d7c68885b1ed7b4e5",
+          "error": "/home/runner/...sh: line 1: syntax error near unexpected token `('",
+          "resolution": "Changed the YAML shell command to a single escaped find grouping expression."
+        }
+      ],
+      "successfulResolutions": 1,
+      "verifiedSolutions": [
+        {
+          "runId": 46368899678,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368899678",
+          "commit": "82b61f8da5e6acd8db64df055a0fd91242394dc2",
+          "workflow": "SOLO Engine prototype checks",
+          "testSteps": [
+            "Syntax-check all Engine V2 JavaScript modules",
+            "Run all Engine V2 regression tests"
+          ],
+          "result": "success"
+        }
+      ]
     }
   ]
 }
