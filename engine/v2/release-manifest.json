@@ -73,6 +73,7 @@
       "contactSheet": "5x6",
       "topDownCapture": false,
       "includesViewmodelReference": true
-    }
+    },
+    "desktopShortcut": "F6"
   }
 }
