@@ -924,6 +924,29 @@ test('soldier GLB roots are grounded from measured mesh bounds', async () => {
   assert.match(engine, /root\.position\.set\(x,human\.floorOffset,z\)/);
 });
 
+test('movement stick does not pointer-capture the first touch and keeps independent multi-touch controls reachable', async () => {
+ const engine = await read('engine.js');
+ const html = await read('index.html');
+ assert.match(engine, /stick\.addEventListener\('pointerdown',[\s\S]*?e\.preventDefault\(\);\}\);/);
+ assert.doesNotMatch(engine, /stick\.setPointerCapture/);
+ assert.match(engine, /window\.addEventListener\('pointermove',e=>\{if\(e\.pointerId!==stickId\)/);
+ assert.match(engine, /window\.addEventListener\('pointerup',resetStick\)/);
+ assert.match(engine, /window\.addEventListener\('pointermove',e=>\{if\(state\.playerDead\|\|e\.pointerId!==lookId\)/);
+ assert.match(html, /#actions\{z-index:40!important;pointer-events:auto!important\}/);
+ assert.match(html, /#reload\{z-index:40!important\}/);
+});
+test('mobile weapon selector is available during movement and rifle starts with 24 plus 168 reserve rounds', async () => {
+ const engine = await read('engine.js');
+ const html = await read('index.html');
+ assert.match(engine, /const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168/);
+ assert.match(engine, /weaponAmmo:\{rifle:RIFLE_MAG_SIZE,pistol:12\}, weaponReserve:\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
+ assert.match(engine, /const slot=state\.weaponSlot,max=slot==='rifle'\?RIFLE_MAG_SIZE:12/);
+ assert.match(engine, /state\.weaponAmmo=\{rifle:RIFLE_MAG_SIZE,pistol:12\};state\.weaponReserve=\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
+ assert.match(html, /id="weaponBar" role="group" aria-label="Выбор оружия"/);
+ for (const slot of ['rifle','pistol','knife']) assert.match(html,new RegExp('data-weapon="'+slot+'"'));
+ assert.match(engine, /weaponBar\.hidden=false/);
+ assert.match(engine, /document\.querySelectorAll\('#weaponBar \\[data-weapon\\]'\)/);
+});
 test('FIRE touch pointer starts camera tracking at the finger, not button center', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /fireLast=\{x:e\.clientX,y:e\.clientY\}/);
