@@ -503,6 +503,20 @@ test('Wet Ground adds grounded street interiors and outer rainy landscape withou
   assert.match(map, /rain-worn roadside boulder/);
 });
 
+
+test('Wet Ground perimeter terrain has real ridges and drainage relief while fading cleanly at its edges', async () => {
+  const { sampleOuterTerrainHeight } = await import('./wet-ground-map.mjs');
+  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+  const ridge = sampleOuterTerrainHeight(-.42 * 75, .05 * 13, 150, 26, 7, true);
+  const swale = sampleOuterTerrainHeight(.02 * 75, .08 * 13, 150, 26, 7, true);
+  const edge = sampleOuterTerrainHeight(75, 0, 150, 26, 7, true);
+  assert.ok(ridge > 1.0, 'perimeter ridge should rise visibly above the base terrain');
+  assert.ok(swale < -.2, 'drainage swale should create a visible shallow depression');
+  assert.ok(Math.abs(edge) < 1e-9, 'terrain must blend to zero at its outer edge');
+  assert.match(map, /Two broad ridgelines and a shallow drainage swale/);
+  assert.match(map, /terrain\.checkCollisions=false/);
+});
+
 test('Wet Ground primary facades face into the playable street and contain real window/door openings', async () => {
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /front==='west'\?1:-1/);
