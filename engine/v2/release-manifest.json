@@ -1,23 +1,35 @@
 {
   "product": "SOLO: WG 2.0",
   "releaseChannel": "main",
-  "publishBranches": ["main"],
-  "candidateBranch": "release/solo-wg2-stable-20261130",
+  "publishBranches": [
+    "main"
+  ],
+  "candidateBranch": null,
   "defaultMap": "city-v3",
   "rollbackMapQuery": "?map=stable-wg2",
   "approvedStreetViews": 30,
   "weaponSelection": {
     "location": "main-menu",
-    "categories": ["knife", "pistol", "rifle"],
+    "categories": [
+      "knife",
+      "pistol",
+      "rifle"
+    ],
     "inRoundQuickSwitch": false
   },
   "audio": {
-    "weaponProfiles": ["rifle-shot", "pistol-shot"],
+    "weaponProfiles": [
+      "rifle-shot",
+      "pistol-shot"
+    ],
     "fadingEcho": true,
     "indoorAcoustics": "future-work-only"
   },
   "viewmodel": {
     "armsAsset": "assets/fps-arms-rigged.glb",
+    "activeDefault": "procedural-articulated",
+    "riggedPreviewQuery": "?viewmodel=rigged",
+    "riggedStatus": "staged-until-first-person-visual-calibration",
     "proceduralFallback": true
   },
   "releaseGates": [
@@ -26,7 +38,12 @@
     "map-report-tests",
     "city-v3-tests",
     "30-approved-camera-tests",
-    "rigged-fps-arms-asset-tests"
+    "rigged-fps-arms-asset-tests",
+    "desktop-mobile-ui-smoke"
   ],
-  "legacyBranchPolicy": "feature, fix, backup, rollback, deploy, preview and intermediate release branches are preserved for history and excluded from publication"
+  "legacyBranchPolicy": "feature, fix, backup, rollback, deploy, preview and intermediate release branches are preserved for history and excluded from publication",
+  "integratedFrom": "release/solo-wg2-stable-20261130",
+  "excludedLegacyFiles": [
+    "wet-ground-map.mjs"
+  ]
 }
