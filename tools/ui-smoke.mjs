@@ -74,6 +74,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
    if(!runtime)throw new Error(name+': runtime visual diagnostics are missing');
    if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the City V3 sky dome');
+   if(!isMobile&&Math.abs(runtime.camera.rotation.x)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(runtime.camera.rotation));
    if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='procedural-articulated'||!runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': articulated hands are not active by default: '+JSON.stringify(runtime.viewmodel));
    await page.screenshot({path:path.join(out,name+'-03-game.png'),animations:'disabled',timeout:60000});
