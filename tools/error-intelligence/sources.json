@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-30",
+  "policy": "Use official APIs and documentation. Search results are evidence leads, not proof. Do not download or redistribute full third-party databases without checking license and terms.",
+  "sources": [
+    {
+      "id": "osv",
+      "name": "OSV.dev",
+      "kind": "vulnerability-database",
+      "url": "https://osv.dev/",
+      "api": "https://api.osv.dev/v1/querybatch",
+      "method": "POST",
+      "purpose": "Version-aware open-source package vulnerability records",
+      "coverage": "Package vulnerabilities only; not a general compiler/runtime error database",
+      "license": "Check OSV dataset/source licenses before mirroring",
+      "requiredFor": "dependency-audit"
+    },
+    {
+      "id": "nvd",
+      "name": "NIST National Vulnerability Database",
+      "kind": "vulnerability-database",
+      "url": "https://nvd.nist.gov/",
+      "api": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+      "method": "GET",
+      "purpose": "CVE and CPE vulnerability data",
+      "coverage": "Security vulnerabilities; API rate limits apply",
+      "license": "Check NVD terms and attribution",
+      "requiredFor": "security-enrichment"
+    },
+    {
+      "id": "github-advisories",
+      "name": "GitHub Security Advisories",
+      "kind": "advisory-database",
+      "url": "https://github.com/advisories",
+      "api": "https://api.github.com/advisories",
+      "method": "GET",
+      "purpose": "Package and ecosystem security advisories",
+      "coverage": "Advisories, not arbitrary build errors",
+      "license": "Respect GitHub API terms and rate limits",
+      "requiredFor": "security-enrichment"
+    },
+    {
+      "id": "cwe",
+      "name": "MITRE CWE",
+      "kind": "weakness-taxonomy",
+      "url": "https://cwe.mitre.org/",
+      "api": null,
+      "method": "reference",
+      "purpose": "Standardized weakness classification",
+      "coverage": "Weakness taxonomy, not a ready-made fix database",
+      "license": "See MITRE CWE usage terms",
+      "requiredFor": "classification"
+    },
+    {
+      "id": "github-issues",
+      "name": "GitHub Issues and Discussions",
+      "kind": "community-cases",
+      "url": "https://github.com/search",
+      "api": "https://api.github.com/search/issues",
+      "method": "GET",
+      "purpose": "Real-world reports, reproduction details and maintainer-confirmed fixes",
+      "coverage": "Repository/version-specific; community content is untrusted",
+      "license": "GitHub API terms; retain source attribution",
+      "requiredFor": "error-research"
+    },
+    {
+      "id": "stackoverflow",
+      "name": "Stack Exchange API",
+      "kind": "community-cases",
+      "url": "https://stackoverflow.com/",
+      "api": "https://api.stackexchange.com/2.3/search/advanced",
+      "method": "GET",
+      "purpose": "Technical questions and answers with score and timestamps",
+      "coverage": "Community suggestions; verify against official docs and current versions",
+      "license": "CC BY-SA attribution requirements",
+      "requiredFor": "error-research"
+    },
+    {
+      "id": "github-actions-docs",
+      "name": "GitHub Actions documentation",
+      "kind": "official-documentation",
+      "url": "https://docs.github.com/actions",
+      "api": null,
+      "method": "reference",
+      "purpose": "Workflow syntax, permissions, runners, artifacts and logs",
+      "coverage": "GitHub Actions platform behavior",
+      "license": "GitHub documentation terms",
+      "requiredFor": "ci-diagnostics"
+    },
+    {
+      "id": "node-docs",
+      "name": "Node.js documentation",
+      "kind": "official-documentation",
+      "url": "https://nodejs.org/docs/latest/api/",
+      "api": null,
+      "method": "reference",
+      "purpose": "Node runtime, modules, fetch, test runner and diagnostics",
+      "coverage": "Node.js version-specific behavior",
+      "license": "Node.js project license",
+      "requiredFor": "runtime-diagnostics"
+    },
+    {
+      "id": "npm-docs",
+      "name": "npm documentation",
+      "kind": "official-documentation",
+      "url": "https://docs.npmjs.com/",
+      "api": null,
+      "method": "reference",
+      "purpose": "Lockfiles, dependency resolution and npm scripts",
+      "coverage": "npm version-specific behavior",
+      "license": "Documentation terms",
+      "requiredFor": "dependency-diagnostics"
+    },
+    {
+      "id": "cmake-docs",
+      "name": "CMake documentation",
+      "kind": "official-documentation",
+      "url": "https://cmake.org/cmake/help/latest/",
+      "api": null,
+      "method": "reference",
+      "purpose": "CMake configure, build and test diagnostics",
+      "coverage": "CMake version-specific behavior",
+      "license": "CMake project terms",
+      "requiredFor": "native-build-diagnostics"
+    }
+  ]
+}

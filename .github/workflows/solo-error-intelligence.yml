@@ -1,0 +1,60 @@
+name: SOLO Error Intelligence Audit
+
+on:
+  push:
+    branches:
+      - feature/solo-error-intelligence-2026-11-30
+    paths:
+      - "tools/error-intelligence/**"
+      - ".github/workflows/solo-error-intelligence.yml"
+      - "**/package-lock.json"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/error-intelligence/**"
+      - ".github/workflows/solo-error-intelligence.yml"
+      - "**/package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solo-error-intelligence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  knowledge-base-validation:
+    name: Validate diagnostic knowledge base
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate source registry and known-error records
+        run: node tools/error-intelligence/cli.mjs validate
+
+  live-osv-audit:
+    name: Live OSV database and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check diagnostic tool
+        run: node --check tools/error-intelligence/cli.mjs
+      - name: Query OSV.dev using locked versions or run an explicitly limited connectivity probe
+        run: node tools/error-intelligence/cli.mjs audit
+      - name: Upload machine-readable audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solo-error-intelligence-${{ github.run_id }}
+          path: artifacts/error-intelligence/
+          if-no-files-found: warn
+          retention-days: 30

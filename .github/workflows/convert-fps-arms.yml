@@ -1,0 +1,140 @@
+name: Inspect and convert FPS arms
+on:
+  push:
+    branches:
+      - feature/rigged-fps-arms-20261130
+    paths:
+      - "logs/fps arms.7z"
+      - ".github/workflows/convert-fps-arms.yml"
+      - "engine/v2/tools/**"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install archive tools and Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full blender python3-numpy
+      - name: Inspect and convert source archive
+        run: |
+          mkdir -p /tmp/fps-arms
+          7z l "logs/fps arms.7z"
+          7z x "logs/fps arms.7z" -o/tmp/fps-arms -y
+          find /tmp/fps-arms -type f -printf '%p (%s bytes)\\n'
+          cat > /tmp/inspect_arms.py <<'PY'
+          import bpy, os, glob
+          root='/tmp/fps-arms'
+          blends=glob.glob(root+'/**/*.blend',recursive=True)
+          fbxs=glob.glob(root+'/**/*.fbx',recursive=True)
+          print('BLEND_FILES', blends)
+          print('FBX_FILES', fbxs)
+          source=blends[0] if blends else None
+          if source:
+              bpy.ops.wm.open_mainfile(filepath=source)
+          elif fbxs:
+              bpy.ops.import_scene.fbx(filepath=fbxs[0], automatic_bone_orientation=True)
+          else:
+              raise RuntimeError('Archive contains no .blend or .fbx')
+          print('SCENES', [s.name for s in bpy.data.scenes])
+          for obj in bpy.data.objects:
+              print('OBJECT',obj.name,obj.type, 'verts='+str(len(obj.data.vertices)) if obj.type=='MESH' else '')
+              if obj.type=='ARMATURE':
+                  print('BONES',obj.name,[b.name for b in obj.data.bones])
+          for action in bpy.data.actions:
+              print('ACTION',action.name,'range',action.frame_range[:])
+          def tactical_material(name, dark, light, roughness):
+              material=bpy.data.materials.new(name)
+              material.diffuse_color=(*dark,1)
+              material.use_nodes=True
+              nodes=material.node_tree.nodes
+              links=material.node_tree.links
+              shader=nodes.get('Principled BSDF')
+              shader.inputs['Roughness'].default_value=roughness
+              noise=nodes.new('ShaderNodeTexNoise')
+              noise.inputs['Scale'].default_value=145
+              noise.inputs['Detail'].default_value=2.0
+              ramp=nodes.new('ShaderNodeValToRGB')
+              ramp.color_ramp.elements[0].position=.18
+              ramp.color_ramp.elements[0].color=(*dark,1)
+              ramp.color_ramp.elements[1].position=.82
+              ramp.color_ramp.elements[1].color=(*light,1)
+              bump=nodes.new('ShaderNodeBump')
+              bump.inputs['Strength'].default_value=.12
+              bump.inputs['Distance'].default_value=.018
+              links.new(noise.outputs['Fac'],ramp.inputs['Fac'])
+              links.new(ramp.outputs['Color'],shader.inputs['Base Color'])
+              links.new(noise.outputs['Fac'],bump.inputs['Height'])
+              links.new(bump.outputs['Normal'],shader.inputs['Normal'])
+              return material
+          fabric=tactical_material('SOLO olive combat sleeve fabric',(.035,.052,.032),(.12,.15,.095),.91)
+          glove=tactical_material('SOLO black tactical gloves',(.012,.018,.015),(.075,.09,.07),.94)
+          cuff=tactical_material('SOLO reinforced glove cuff',(.025,.035,.028),(.09,.11,.08),.82)
+          for obj in bpy.context.scene.objects:
+              if obj.type!='MESH':
+                  continue
+              print('VERTEX_GROUPS',obj.name,[g.name for g in obj.vertex_groups])
+              obj.data.materials.clear()
+              obj.data.materials.append(fabric)
+              obj.data.materials.append(glove)
+              obj.data.materials.append(cuff)
+              for poly in obj.data.polygons:
+                  sleeve_score=0.0
+                  glove_score=0.0
+                  for vertex_index in poly.vertices:
+                      vertex=obj.data.vertices[vertex_index]
+                      for assignment in vertex.groups:
+                          group_name=obj.vertex_groups[assignment.group].name.lower()
+                          weight=assignment.weight/len(poly.vertices)
+                          if any(token in group_name for token in ('clavicle','deltoid','upper_arm','forearm')):
+                              sleeve_score+=weight
+                          if any(token in group_name for token in ('hand','palm','finger','pinky','middle','ring','index','thumb')):
+                              glove_score+=weight
+                  if glove_score>sleeve_score:
+                      poly.material_index=1
+                  elif glove_score>.08 and sleeve_score>.12:
+                      poly.material_index=2
+                  else:
+                      poly.material_index=0
+          print('TACTICAL_MATERIALS_APPLIED')
+          for scene in bpy.data.scenes:
+              scene.render.fps=30
+              scene.frame_start=min([int(a.frame_range[0]) for a in bpy.data.actions] or [1])
+              scene.frame_end=max([int(a.frame_range[1]) for a in bpy.data.actions] or [60])
+          meshes=[o for o in bpy.context.scene.objects if o.type in {'MESH','ARMATURE','EMPTY'}]
+          if not meshes:
+              raise RuntimeError('No exportable armature/mesh objects found')
+          for obj in bpy.context.scene.objects: obj.select_set(False)
+          for obj in meshes: obj.select_set(True)
+          bpy.context.view_layer.objects.active=next((o for o in meshes if o.type=='ARMATURE'),meshes[0])
+          bpy.context.scene.frame_set(1)
+          for obj in meshes:
+              if obj.type=='ARMATURE' and obj.animation_data:
+                  print('ACTIVE_ACTION',obj.animation_data.action.name if obj.animation_data.action else None)
+          out=os.path.join(os.getcwd(),'fps-arms-source.glb')
+          bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_morph=True, export_apply=True)
+          print('EXPORTED',out,os.path.getsize(out))
+          PY
+          blender -b --python /tmp/inspect_arms.py
+      - name: Commit converted GLB to feature branch
+        run: |
+          mkdir -p engine/v2/assets
+          cp fps-arms-source.glb engine/v2/assets/fps-arms-rigged.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash push --include-untracked -m before-generated-arms-commit || true
+          git pull --rebase origin feature/rigged-fps-arms-20261130
+          git stash pop || true
+          git status --short
+          git add engine/v2/assets/fps-arms-rigged.glb
+          git commit -m "Add converted rigged FPS arms GLB"
+          git push
+      - name: Upload converted model
+        uses: actions/upload-artifact@v4
+        with:
+          name: fps-arms-converted
+          path: fps-arms-source.glb
+          if-no-files-found: error

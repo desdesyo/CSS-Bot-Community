@@ -1,0 +1,90 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const out='artifacts/ui-audit';
+const url='http://127.0.0.1:4173/engine/v2/index.html';
+await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[]};
+
+async function auditContext({name,viewport,isMobile=false,startGame=false}){
+ const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile});
+ const page=await context.newPage();
+ page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
+ page.on('console',message=>{
+  if(message.type()==='error'){
+   const item={context:name,message:message.text()};
+   report.consoleErrors.push(item);
+   if(/Uncaught|TypeError|ReferenceError|SyntaxError/.test(message.text()))report.fatalErrors.push(item);
+  }
+ });
+ try{
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.screenshot({path:path.join(out,name+'-01-loading.png'),animations:'disabled',timeout:60000});
+  await page.waitForFunction(()=>{
+   const overlay=document.getElementById('overlay');
+   return overlay&&['ready','error'].includes(overlay.dataset.engineState);
+  },null,{timeout:180000});
+  const boot=await page.evaluate(()=>{
+   const overlay=document.getElementById('overlay');
+   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:window.__SOLO_APPROVED_VIEWS__?.length??null};
+  });
+  if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
+  if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
+  if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
+  if(boot.approvedViews!==30)throw new Error(name+': expected 30 approved camera views, got '+boot.approvedViews);
+
+  const tabResults={};
+  for(const tab of ['play','settings','logs']){
+   await page.locator('[data-menu-tab="'+tab+'"]').click();
+   await page.waitForFunction(t=>document.querySelector('[data-menu-tab="'+t+'"]')?.classList.contains('active')&&document.getElementById('pane-'+t)?.classList.contains('active'),tab,{timeout:5000});
+   tabResults[tab]=await page.evaluate(t=>({active:document.getElementById('pane-'+t)?.classList.contains('active'),visible:!!document.getElementById('pane-'+t)&&getComputedStyle(document.getElementById('pane-'+t)).display!=='none'}),tab);
+   if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
+  }
+  await page.locator('[data-menu-tab="play"]').click();
+  const weaponResults={};
+  const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'M4 · ВИНТОВКА'};
+  for(const [slot,label] of Object.entries(expected)){
+   await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').click();
+   const current=await page.locator('#weaponChoiceLabel').textContent();
+   const selected=await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').getAttribute('aria-pressed');
+   if(current!==label||selected!=='true')throw new Error(name+': loadout selection failed for '+slot+' ('+current+', '+selected+')');
+   weaponResults[slot]={label:current,selected};
+  }
+  await page.screenshot({path:path.join(out,name+'-02-menu.png'),animations:'disabled',timeout:60000});
+  let hud=null;
+  if(startGame){
+   await page.locator('#start').click();
+   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
+   await page.waitForTimeout(1200);
+   hud=await page.evaluate(()=>{
+    const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
+    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height};
+   });
+   if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
+   if(hud.weaponBarDisplay!=='none'||hud.weaponBarChildren!==0)throw new Error(name+': old in-round weapon bar is still active');
+   if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
+   await page.screenshot({path:path.join(out,name+'-03-game.png'),animations:'disabled',timeout:60000});
+  }
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,hud};
+  report.contexts.push(result);
+  return result;
+ }finally{await context.close();}
+}
+
+try{
+ await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
+ await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
+ await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
+ report.result=report.fatalErrors.length?'failed':'passed';
+ await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot.mapMode,tabs:Object.keys(c.tabResults),weapons:Object.keys(c.weaponResults),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length},null,2));
+ if(report.fatalErrors.length)throw new Error('Fatal browser runtime errors detected; inspect report.json');
+}catch(error){
+ report.result='failed';
+ report.failure=String(error?.stack||error);
+ await fs.writeFile(path.join(out,'failure.txt'),report.failure);
+ await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
+ throw error;
+}finally{await browser.close();}
