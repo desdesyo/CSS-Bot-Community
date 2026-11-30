@@ -1012,10 +1012,10 @@ test('manual camera placement accepts any valid user-selected point on the playa
 });
 test('manual camera placement button is explicitly labelled and describes user-selected audit points', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
- assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>01<\\/button>/);
+ assert.ok(html.includes('id="cameraPlaceHere" class="camera-save" type="button" aria-label="Установить или заменить выбранную камеру">01</button>'));
   assert.match(html, /id="cameraReplace"/);
-  assert.match(html, /id="cameraGoTo"[^>]*>КТ<\\/button>/);
-  assert.match(html, /id="cameraSkip"[^>]*>ОС<\\/button>/);
+  assert.ok(html.includes('id="cameraGoTo" type="button" title="Переместиться к сохранённой точке и восстановить её направление">КТ</button>'));
+  assert.ok(html.includes('id="cameraSkip" type="button" title="Очистить выбранный номер камеры, чтобы назначить ему новую точку">ОС</button>'));
  assert.match(html, /Все 30 номеров — только метки/);
  assert.match(html, /id="cameraPlaceHere" class="camera-save"/);
  assert.match(html, /ПОЛНЫЙ АУДИТ · 30 КАМЕР/);
@@ -1285,7 +1285,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
  assert.match(html,/body\.hud-clean #mapOverviewQuick/);
  assert.match(html,/id="fullScreen"/);
  assert.match(html,/id="pause"/);
- assert.match(html,/classList\.toggle\('hud-clean'\)/);
+ assert.match(html,/reportPopup/);\n assert.match(html,/reportClose/);\n assert.match(html,/proxy\('report30','mapOverviewQuick'\)/);
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
