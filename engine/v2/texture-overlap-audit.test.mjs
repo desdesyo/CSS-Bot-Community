@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeTextureOverlaps } from './texture-overlap-audit.mjs';
 function makeScene(uv,indices=[0,1,2,3,4,5],positions=[0,0,0,1,0,0,0,1,0,2,0,0,3,0,0,2,1,0]){
- const mesh={name:'test-mesh',uniqueId:7,material:null,isEnabled:()=>true,isDisposed:()=>false,getVerticesData:k=>k==='uv'?uv:k==='position'?positions:null,getIndices:()=>indices,computeWorldMatrix:()=>true};
+ const mesh={name:'test-mesh',uniqueId:7,material:null,isEnabled:()=>true,isDisposed:()=>false,getVerticesData:k=>k==='uv'?uv:k==='position'?positions:null,getIndices:()=>indices,computeWorldMatrix:()=>({m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]})};
  return {meshes:[mesh]};
 }
 const B={VertexBuffer:{UVKind:'uv'}};
