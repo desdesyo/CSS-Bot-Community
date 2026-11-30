@@ -279,10 +279,12 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   sky.setVerticesData(B.VertexBuffer.ColorKind,skyColors);
   const skyMaterial=new B.StandardMaterial('V3 sunset sky gradient material',scene);
   skyMaterial.diffuseColor=new C(1,1,1);skyMaterial.emissiveColor=new C(1,1,1);
-  skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.fogEnabled=false;
+  skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;
   skyMaterial.useVertexColors=true;skyMaterial.specularColor=new C(0,0,0);
-  sky.material=skyMaterial;sky.infiniteDistance=true;sky.isPickable=false;
+  sky.material=skyMaterial;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
+  const followCamera=()=>{const active=scene.activeCamera;if(active)sky.position.copyFrom(active.position);};
+  scene.onBeforeRenderObservable.add(followCamera);followCamera();
   // Sky is intentionally excluded from static city batching and collision data.
   // Batch static architecture by shared material. Dynamic/interactive objects remain separate. Dynamic/interactive objects remain separate.
   const groups=new Map();
@@ -305,7 +307,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     staticMeshCount:merged.length,collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,
     cityBackdrop3D:true,cityBackdropBuildingCount:backdropCount,treeCount:treeSites.length,
     puddleCount:puddleSites.length,archPortals:2,approvedViewCount:30,reflectionEnabled:false,
-    minimapMarkers:false,perimeterWalls:false};
+    minimapMarkers:false,perimeterWalls:false,skyDome:true,skyFollowsCamera:true};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   onProgress(100);
   return {name:'WG 2.2 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.2-city-v3',
