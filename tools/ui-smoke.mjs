@@ -233,7 +233,7 @@ async function auditPoisonRiverSelection(){
    status:document.getElementById('mapBrowserStatus')?.textContent,
    stats:window.__SOLO_MAP_STATS__?{valid:window.__SOLO_MAP_STATS__.valid,meshCount:window.__SOLO_MAP_STATS__.meshCount}:null
   }));
-  if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true'||selected.mapsTabActive!==true)throw new Error('Poison River selection did not survive reload: '+JSON.stringify(selected));
+  if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true'||selected.mapsTabActive!==true||selected.stats?.valid!==true)throw new Error('Poison River selection or geometry validation failed: '+JSON.stringify(selected));
   await captureScreenshot(page,path.join(out,'poison-river-map-selected.jpg'),'poison-river-selection');
   report.contexts.push({name:'poison-river-selection',selected});
  }finally{await context.close();}
