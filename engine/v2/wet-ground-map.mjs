@@ -1,6 +1,6 @@
 /**
  * WET GROUND — playable rain-soaked old-quarter level for SOLO Engine V2.
- * Geometry stays inside the existing navigation bounds (-53..53, -42..42).
+ * Playable geometry stays inside navigation bounds (-53..53, -42..42); decorative terrain shoulders frame the perimeter.
  */
 /**
  * Deterministic height field for the four non-playable perimeter landscape shoulders.
