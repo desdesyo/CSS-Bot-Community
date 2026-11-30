@@ -1426,7 +1426,7 @@ test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const validation=engine.slice(engine.indexOf('function getManualCameraPlacementError'),engine.indexOf('function setManualCameraStatus'));
  assert.match(validation,/Number\(id\)<1/);
- assert.doesNotMatch(validation,/getMapOverviewBounds|zone|bounds\.min|1\.72/);
+ assert.doesNotMatch(validation,/getMapOverviewBounds|bounds\.min|Math\.abs|1\.72/);
  const draw=engine.slice(engine.indexOf('function drawMinimap'),engine.indexOf('function gamepadAxis'));
  assert.doesNotMatch(draw,/cellW|cellD|column=index%5|row=Math\.floor/);
 });
