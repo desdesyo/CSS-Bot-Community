@@ -211,11 +211,36 @@ async function auditSettingsLogsAndToolSeparation(){
  }finally{await context.close();}
 }
 
+async function auditPoisonRiverSelection(){
+ const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
+ const page=await context.newPage();
+ page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-selection',source:'pageerror',message:String(error?.stack||error)}));
+ try{
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
+  await page.locator('[data-menu-tab="maps"]').click();
+  await page.locator('[data-map-choice="poison-river"]').click();
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('map')==='poison-river',null,{timeout:10000});
+  await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
+  const selected=await page.evaluate(()=>({
+   mode:window.__SOLO_MAP_MODE__||null,
+   stored:localStorage.getItem('solo_selected_map_v1'),
+   poisonSelected:document.querySelector('[data-map-choice="poison-river"]')?.getAttribute('aria-pressed'),
+   status:document.getElementById('mapBrowserStatus')?.textContent,
+   stats:window.__SOLO_MAP_STATS__?{valid:window.__SOLO_MAP_STATS__.valid,meshCount:window.__SOLO_MAP_STATS__.meshCount}:null
+  }));
+  if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true')throw new Error('Poison River selection did not survive reload: '+JSON.stringify(selected));
+  await captureScreenshot(page,path.join(out,'poison-river-map-selected.jpg'),'poison-river-selection');
+  report.contexts.push({name:'poison-river-selection',selected});
+ }finally{await context.close();}
+}
+
 try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
  await auditSettingsLogsAndToolSeparation();
+ await auditPoisonRiverSelection();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
