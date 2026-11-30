@@ -942,7 +942,7 @@ test('manual camera placement accepts any valid point inside its assigned grid c
  assert.match(save, /manual-camera-saved/);
  assert.match(save, /Камера №/);
  assert.match(save, /return true/);
- assert.match(engine, /button\.dataset\.saved=slot&&!slot\.skipped\?'true':'false'/);
+ assert.match(engine, /save\.dataset\.saved=slot&&!slot\.skipped\?'true':'false'/);
 });
 test('manual camera placement button is explicitly labelled and explains zone-based placement', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
