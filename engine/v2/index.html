@@ -353,6 +353,11 @@ body:has(#overlay:not([style*="display: none"])) #reload{display:none!important}
 /* Reload is a gameplay control only; it must never sit above the loading/menu overlay. */
 body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;visibility:hidden!important;pointer-events:none!important}
 
+
+/* The game is landscape-only on touch devices; portrait play is intentionally blocked. */
+@media(pointer:coarse) and (orientation:portrait){
+  body::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:auto}
+}
 </style></head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
