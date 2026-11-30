@@ -30,7 +30,18 @@ These rules govern every automated or assistant-driven change in this repository
 6. After merge, verify the GitHub Pages deployment run and the deployed cache-busting version.
 7. Distinguish automated checks from real-device visual/FPS validation. Never claim the user-facing screenshot, mobile GPU performance, or runtime asset download was verified unless it was actually observed.
 
-## 5. User interaction
+## 5. GitHub screenshot and binary-image retrieval — mandatory
+- The user uploads screenshots and photos directly into this repository, normally under `logs/`. Treat GitHub repository files as the source of truth. Do not ask the user to attach the same image to chat again.
+- Do not rely on `fetch_file` or the generic GitHub `fetch` for large binary files. They may return empty content or reject non-UTF-8 bytes even when the GitHub blob exists. A SHA or file listing is metadata, not image access.
+- Use the existing `Decode GitHub JPG report images` workflow (`.github/workflows/decode-github-jpg.yml`) and `tools/github-image-decoder.mjs`. The decoder reads the recursive Git tree, requests each Git blob as GitHub JSON/Base64, strips Base64 whitespace, decodes bytes without UTF-8 conversion, validates JPEG SOI/EOI markers, and records SHA-256 hashes in `manifest.json`.
+- After a new upload commit, find the matching workflow run by repository, branch, and head SHA. Confirm the decoder job and its `Test decoder`, `Decode GitHub binary JPEG blobs`, and `Verify recovered files and manifest` steps all succeeded. Do not infer success from the presence of the workflow file.
+- Fetch the run's artifact list, download the `cssbc-decoded-jpg-<run_number>` ZIP artifact, extract it in the working runtime, and inspect the actual image bytes. The artifact is temporary (30-day retention); download it promptly.
+- Inspect the newest requested image first, then every other relevant image in the same upload batch. Preserve source filenames and use `manifest.json` to map each decoded file to its repository path and SHA-256.
+- If the automatic run is absent or failed, inspect workflow/job logs and fix or manually rerun the existing workflow. Do not fall back to asking for chat attachments.
+- Rotate images for readability when needed, but preserve the original bytes and report any rotation as a viewing transform. OCR/contact sheets are aids only; visually inspect the original image before making acceptance claims.
+- Distinguish what the image visibly proves from what requires runtime testing. A still image cannot prove control simultaneity, collision behavior, bot AI state, navigation, or FPS stability.
+
+## 6. User interaction
 - Work in the order the user specified. Do not silently expand scope or switch the active project mode.
 - Keep status messages short and factual. State what changed, what passed, what remains unverified, and provide the current test/deploy link.
 - Never say a build is ready before its Pages deployment succeeds.
