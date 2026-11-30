@@ -236,7 +236,22 @@ async function auditPoisonRiverSelection(){
   }));
   if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true'||selected.mapsTabActive!==true||selected.stats?.valid!==true)throw new Error('Poison River selection or geometry validation failed: '+JSON.stringify(selected));
   await captureScreenshot(page,path.join(out,'poison-river-map-selected.jpg'),'poison-river-selection');
-  report.contexts.push({name:'poison-river-selection',selected});
+  await page.locator('[data-menu-tab="play"]').click();
+  await page.locator('#selectCT').click();
+  await page.locator('#start').click();
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
+  await page.waitForTimeout(200);
+  const spawn=await page.evaluate(()=>{
+   const runtime=window.__SOLO_RUNTIME_AUDIT__?.()||null;
+   return {mapMode:runtime?.mapMode||null,team:document.getElementById('team')?.textContent||null,camera:runtime?.camera||null};
+  });
+  if(spawn.mapMode!=='poison-river'||spawn.team!=='TEAM CT'||!spawn.camera||
+     Math.abs(spawn.camera.x)>.5||Math.abs(spawn.camera.z-59)>.5||
+     spawn.camera.y<1.5||spawn.camera.y>2.0){
+   throw new Error('Poison River CT spawn is not grounded at the expected apron: '+JSON.stringify(spawn));
+  }
+  await captureScreenshot(page,path.join(out,'poison-river-ct-spawn.jpg'),'poison-river-ct-spawn');
+  report.contexts.push({name:'poison-river-selection',selected,spawn});
  }finally{await context.close();}
 }
 
