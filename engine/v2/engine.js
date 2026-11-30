@@ -1691,6 +1691,7 @@ function safeManualScreenshotName(name,index){
 }
 async function sendManualScreenshots(){
  if(manualScreensBusy||!manualScreenshotFiles.length)return;
+ if(issueReportBusy){$('manualScreensStatus').textContent='Сейчас отправляется другой отчёт. Повтори после его завершения.';return;}
  const files=manualScreenshotFiles.slice(),note=$('manualScreensNote').value.trim();
  let token=savedGameplayToken();
  if(!token){
@@ -1699,7 +1700,7 @@ async function sendManualScreenshots(){
   token=token.trim();if(!token)return;
   try{localStorage.setItem('solo_github_log_token',token)}catch(error){alert('Не удалось сохранить токен в браузере.');return;}
  }
- manualScreensBusy=true;const send=$('manualScreensSend'),choose=$('manualScreensChoose'),status=$('manualScreensStatus');
+ manualScreensBusy=true;issueReportBusy=true;const send=$('manualScreensSend'),choose=$('manualScreensChoose'),status=$('manualScreensStatus');
  send.disabled=true;choose.disabled=true;send.textContent='ПОДГОТОВКА…';status.textContent='Читаю '+files.length+' изображений…';
  try{
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='manual-'+Date.now().toString(36);
@@ -1728,7 +1729,7 @@ async function sendManualScreenshots(){
   status.textContent='Ошибка отправки: '+String(error?.message||error)+' Файлы оставлены для повтора.';
   send.textContent='ПОВТОРИТЬ ОТПРАВКУ';
  }finally{
-  manualScreensBusy=false;choose.disabled=false;send.disabled=manualScreenshotFiles.length===0;
+  manualScreensBusy=false;issueReportBusy=false;choose.disabled=false;send.disabled=manualScreenshotFiles.length===0;
   if(manualScreenshotFiles.length&&send.textContent!=='ПОВТОРИТЬ ОТПРАВКУ')send.textContent='ОТПРАВИТЬ';
  }
 }
