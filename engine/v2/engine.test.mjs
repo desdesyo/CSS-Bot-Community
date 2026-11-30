@@ -989,7 +989,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=mobile-multitouch-actions-20261130-r1/);
+  assert.match(html, /engine\.js\?v=menu-map-browser-20261130-r1/);
 });
 
 test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
@@ -1288,7 +1288,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=mobile-multitouch-actions-20261130-r1/);
+ assert.match(html,/engine\.js\?v=menu-map-browser-20261130-r1/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1298,7 +1298,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=mobile-multitouch-actions-20261130-r1/);
+ assert.match(html,/engine\.js\?v=menu-map-browser-20261130-r1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1309,7 +1309,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=mobile-multitouch-actions-20261130-r1/);
+ assert.match(html,/engine\.js\?v=menu-map-browser-20261130-r1/);
 });
 
 
@@ -1414,7 +1414,7 @@ test('WG2 game excludes geometry editing but exposes the independent 30-camera Q
    assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(html, /id="cameraToolbarToggle"/);
    assert.match(engine, /function initManualCameraTools\(\)/);
-   assert.match(html, /engine\.js\?v=mobile-multitouch-actions-20261130-r1/);
+   assert.match(html, /engine\.js\?v=menu-map-browser-20261130-r1/);
    assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
  });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
