@@ -259,28 +259,18 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   colliders.push({name:'V3 invisible north limit',minX:-55,maxX:55,minY:-1,maxY:16,minZ:-47.2,maxZ:-46.4});
   colliders.push({name:'V3 invisible south limit',minX:-55,maxX:55,minY:-1,maxY:16,minZ:46.4,maxZ:47.2});
   onProgress(82);
-  // One low-poly vertex-colour dome restores the blue-hour sunset sky on City V3.
-  // It is a single unlit draw call: no sky texture, dynamic lights, or post-process.
-  const sky=B.MeshBuilder.CreateSphere('V3 sunset sky atmosphere',{diameter:420,segments:24},scene);
-  const skyPositions=sky.getVerticesData(B.VertexBuffer.PositionKind);
-  const skyColors=[];
-  const stops=[
-    [0.00,[.035,.045,.12]],[.28,[.075,.10,.23]],[.48,[.19,.20,.37]],
-    [.62,[.43,.25,.38]],[.72,[.78,.36,.29]],[.80,[.36,.22,.32]],[1.00,[.035,.045,.12]]
-  ];
-  for(let i=0;i<skyPositions.length;i+=3){
-    const t=Math.max(0,Math.min(1,(skyPositions[i+1]/210+1)*.5));
-    let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
-    const a=stops[k],b=stops[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));
-    const smooth=u*u*(3-2*u);
-    for(let channel=0;channel<3;channel++)skyColors.push(a[1][channel]+(b[1][channel]-a[1][channel])*smooth);
-    skyColors.push(1);
-  }
-  sky.setVerticesData(B.VertexBuffer.ColorKind,skyColors);
+  // One equirectangular sunset texture on a camera-following dome gives a consistent sky on desktop and mobile GPUs.
+  const sky=B.MeshBuilder.CreateSphere('V3 sunset sky atmosphere',{diameter:420,segments:32},scene);
+  const skyTexture=new B.DynamicTexture('V3 sunset equirectangular atmosphere',{width:1024,height:512},scene,false);
+  const skyContext=skyTexture.getContext();
+  const skyGradient=skyContext.createLinearGradient(0,0,0,512);
+  [[0,'#111b34'],[.18,'#222b49'],[.34,'#51405a'],[.44,'#9b5654'],[.50,'#e18c5e'],[.56,'#a45a55'],[.68,'#59405a'],[.82,'#2b304d'],[1,'#111b34']].forEach(([stop,color])=>skyGradient.addColorStop(stop,color));
+  skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,1024,512);skyTexture.update(false);
+  skyTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;skyTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;skyTexture.gammaSpace=true;
   const skyMaterial=new B.StandardMaterial('V3 sunset sky gradient material',scene);
   skyMaterial.diffuseColor=new C(1,1,1);skyMaterial.emissiveColor=new C(1,1,1);
-  skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;
-  skyMaterial.useVertexColors=true;skyMaterial.specularColor=new C(0,0,0);
+  skyMaterial.emissiveTexture=skyTexture;skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;
+  skyMaterial.useVertexColors=false;skyMaterial.specularColor=new C(0,0,0);
   sky.material=skyMaterial;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
   const followCamera=()=>{const active=scene.activeCamera;if(active)sky.position.copyFrom(active.position);};
@@ -307,7 +297,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     staticMeshCount:merged.length,collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,
     cityBackdrop3D:true,cityBackdropBuildingCount:backdropCount,treeCount:treeSites.length,
     puddleCount:puddleSites.length,archPortals:2,approvedViewCount:30,reflectionEnabled:false,
-    minimapMarkers:false,perimeterWalls:false,skyDome:true,skyFollowsCamera:true};
+    minimapMarkers:false,perimeterWalls:false,skyDome:true,skyFollowsCamera:true,skyTexture:'equirectangular-gradient'};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   onProgress(100);
   return {name:'WG 2.2 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.2-city-v3',
