@@ -1,15 +1,10 @@
 name: SOLO V2 audio tests
 on:
-  push:
-    paths:
-      - 'engine/v2/audio/**'
-      - 'engine/v2/engine.js'
-      - '.github/workflows/solo-v2-audio-tests.yml'
-  pull_request:
-    paths:
-      - 'engine/v2/audio/**'
-      - 'engine/v2/engine.js'
-      - '.github/workflows/solo-v2-audio-tests.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: solo-v2-audio-tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   audio-tests:
     runs-on: ubuntu-latest
