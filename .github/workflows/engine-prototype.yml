@@ -24,7 +24,7 @@ jobs:
           test -s engine/v2/engine.js
       - name: Syntax-check all Engine V2 JavaScript modules
         run: |
-          find engine/v2 -type f \\( -name '*.mjs' -o -name '*.js' \\) -print0 | xargs -0 -n1 node --check
+          find engine/v2 -type f \( -name '*.mjs' -o -name '*.js' \) -print0 | xargs -0 -n1 node --check
       - name: Run all Engine V2 regression tests
         run: |
           find engine/v2 -type f -name '*.test.mjs' -print0 | xargs -0 node --test
