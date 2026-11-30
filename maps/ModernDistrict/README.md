@@ -13,6 +13,10 @@ The expanded map covers a 4096×4096 Source-unit play area with four connected s
 
 A central cross boulevard, sidewalks and outer circulation loop connect the districts. The map includes hollow building shells, loading-yard cover, courtyard garages, crates, a central combat plaza and four T / four CT spawn points.
 
+## Surface topography
+
+The VMF now contains three brush-based, continuously sloped landforms in the greenbelt: two low ridges (72 and 96 units) and one lower berm (48 units). Each has a flat crest and ramps on both ends to preserve traversal. Crest anchors are exposed as `terrain_crest_01` … `terrain_crest_03` and mirrored in map metadata. The shapes are real collision geometry, not texture-only relief. Final material polish, VBSP/VVIS/VRAD compile, nav rebuild and in-game traversal/performance checks remain pending.
+
 ## Search / escape spaces
 
 - 12 L-shaped hide/search pockets distributed across all four districts.
@@ -30,10 +34,10 @@ Structured metadata is stored in `CSSBC_MapMetadata.json`: four landmark anchors
 
 Current geometry inventory:
 
-- 190 world brushes; each has six sides.
-- 27 entities, including 4 T spawns and 4 CT spawns.
+- 199 world brushes; each has six sides (including 3 raised terrain forms built from 9 brush solids).
+- 30 entities, including 4 T spawns, 4 CT spawns and 3 terrain crest markers.
 - 1,358 unique VMF IDs.
-- Four landmark markers and twelve hide-pocket markers, cross-checked against `CSSBC_MapMetadata.json`.
+- Four landmark markers, twelve hide-pocket markers and three terrain crest markers, cross-checked against `CSSBC_MapMetadata.json`.
 - Balanced VMF braces; all brushes belong to worldspawn.
 
 GitHub Actions validation workflow: [Validate Modern District VMF](https://github.com/desdesyo/CSS-Bot-Community/actions/workflows/map-vmf-validation.yml).
