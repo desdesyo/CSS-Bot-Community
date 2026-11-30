@@ -166,3 +166,96 @@ Not yet implemented / not verified in-game:
 - [ ] Win32 v34 GameDLL build and runtime smoke test.
 
 The current change is a real portable gameplay implementation, not a finished in-game arsenal. Do not expose the new entries in live buy menus until the native v34 weapon path and complete assets exist. The repository's documented architecture currently lacks the custom v34 GameDLL provider required to own native player weapon lifecycle; do not fake that integration through VSP or SourceMod.
+
+## 11. Native CS:S v34 implementation and Smart Bots Overhaul logic source
+
+This section is mandatory and extends Sections 4–9. The portable weapon registry is only the decision/data layer; it must be connected to the real CS:S v34 weapon lifecycle before any added weapon is exposed in a live match.
+
+### 11.1 Required native weapon implementation
+
+For every enabled weapon, implement a real server-side CS:S v34 weapon entity/class in the matching custom GameDLL source:
+- Stable classname, weapon ID, slot/position, ammo definition, clip/reserve limits, deploy/holster/drop/pickup/remove lifecycle.
+- Server-authoritative primary/secondary attack, cadence, recoil, spread, reload state machine, empty-clip behavior, damage, hitgroups, armor, penetration, range falloff and kill attribution.
+- Correct prediction/replication boundary: server owns gameplay state; client receives the authoritative weapon state and renders the matching viewmodel/HUD.
+- Precache all models, materials, sounds and effects before use; validate resource existence at map start. Missing required assets fail closed: weapon remains disabled and is not purchasable.
+- Buy menu, team/economy restrictions, weapon limits, HUD/ammo, kill feed, localization and round reset must use the normal CS:S v34 pathways. Preserve all stock weapons and their IDs.
+
+Do not implement native weapons as SourceMod-only weapons, VSP-created fake entities, client-only props or visual-only replacements. No live buy-menu entry until the native class and all required assets pass the acceptance checks.
+
+### 11.2 Source models, first/third person and shared hands rig
+
+Each weapon requires distinct runtime-ready assets:
+- First-person viewmodel (v_*.mdl) with weapon-specific grip/attachments.
+- Third-person/player-held and dropped world model (p_*.mdl / w_*.mdl, according to the pinned v34 conventions); correct attachment points and readable silhouette.
+- Shared first-person arms rig with compatible skeleton, sleeve/glove variants matching CSSBC military art direction, correct skin/material groups and no visible wrist/weapon intersections.
+- QC/SMD source, compiled MDL/VTX/VVD, VMT/VTF materials, documented scale/origin/bones/attachments and source/license attribution.
+- Verify muzzle, shell ejection, magazine, bolt/charging handle and hand alignment in HLMV and in-game at multiple FOV/resolutions.
+
+OBJ/FBX/Blend files are authoring sources only. They are not runtime Source models. Never rename them to .mdl. Compile with the exact pinned CS:S v34-compatible StudioMDL/Crowbar toolchain and record tool versions and hashes.
+
+### 11.3 Animation requirements
+
+The shared hands rig and each weapon must provide compatible sequences:
+- draw/deploy, idle, fire (single and automatic as applicable), reload (including tactical/empty variants where the weapon supports them), holster and optional inspect.
+- Weapon-specific pump, bolt, charging, magazine and fire-selector actions must visibly match the gameplay state machine.
+- Melee weapons require separate draw, idle, slash, stab/alternate attack and recovery sequences; cosmetic inspect must not change hit timing.
+- Animation events must align with authoritative reload/fire timing. No animation may grant extra shots, cancel required reload time or desynchronize ammo.
+- Test transitions, interruption on death/round end/weapon switch, viewmodel FOV and third-person player animation.
+
+### 11.4 Audio requirements
+
+Every weapon must have a complete, mapped and precached sound set:
+- deploy/draw, idle/mechanical handling where applicable, fire, suppressed fire where supported, distant/world fire report, reload, magazine insertion/removal, bolt/pump/slide, empty click, shell/ejection cues where applicable, and impact/material feedback.
+- Separate indoor/outdoor or near/far variants only where the engine sound system supports them without channel spam.
+- Use normalized levels, correct attenuation/channel selection and bounded concurrency. Automatic weapons must not create stuck loops or drown out other weapons.
+- Automated manifest validation must fail on missing files, invalid paths, duplicate event mappings or silent enabled weapons. Add a per-weapon audio smoke-test checklist.
+
+### 11.5 Live bot inventory and weapon choice
+
+The existing portable ChooseArsenalWeapon / weapon registry must be called from the real bot weapon-selection path, not only from tests or an unused adapter:
+1. Build a BotWeaponSnapshot from authoritative live state: current/owned weapon, ammo and reload state, money/buy-zone/freeze-time state, team, role, distance to a visible or remembered threat, cover/exposure, objective task and current squad plan.
+2. Evaluate candidate weapons with the portable scoring logic and a switching hysteresis threshold. Respect purchase rules and actual inventory capacity.
+3. Convert the result to a validated native weapon purchase/switch request. The GameDLL performs the real transaction and reports success/failure; update bot inventory only after success.
+4. During combat, select from owned weapons using range, ammo, reload vulnerability, armor effectiveness and tactical role. Do not attempt purchases outside legal buy conditions.
+5. Preserve native CCSBot navigation, aiming, firing, traces and skill/difficulty. No omniscient enemy coordinates, instant reaction, perfect accuracy or bypass of native weapon rules.
+6. Reset cached selection and inventory state on death, respawn, disconnect, team change, round/map transition and entity-slot reuse.
+
+The live call chain must be documented as: v34 bot update/weapon-selection hook → authoritative snapshot → portable arsenal scorer → validated GameDLL action → observed inventory/weapon state. If the exact GameDLL hook/provider is absent, mark this integration BLOCKED; do not describe the portable scorer as live bot behavior.
+
+### 11.6 Smart Bots Overhaul — source-of-logic traceability
+
+Smart Bots Overhaul is the behavioral reference for the bot-side weapon logic, not a source of runtime CS:S weapon entities or compiled assets. Port its applicable mechanics into the CSSBC portable core and connect them through the native v34 bot hook.
+
+Required source audit and porting record:
+- Pin the exact Smart Bots Overhaul upstream repository/package, version or commit, source files and license before copying or adapting implementation. Record this provenance in docs/SMART_BOTS_OVERHAUL_PORT.md; do not guess an upstream URL or treat the desdesyo/modhaul staging/package workspace as the upstream source.
+- For each adopted mechanic, record: upstream file/function or configuration key → behavior description → CSSBC implementation file/function → tests → in-game verification.
+- Preserve the behavior principles that are applicable to weapon use: role- and situation-aware weapon choice; range/weapon suitability; ammo and reload awareness; sensible purchase/economy decisions; tactical switching rather than random cycling; weapon-specific firing/recoil handling; and bot skill limits.
+- Keep the source mechanics separable from v34 engine calls: portable decision rules in src/CSSBC_WeaponArsenal.*; live state translation and actions in sdk/server and the verified GameDLL provider.
+- Do not copy third-party code/assets until license and redistribution terms are verified. Reimplement behavior from documented observation where licensing does not permit code reuse, and credit the upstream project.
+- Every future change to Smart Bots Overhaul-derived weapon behavior must update this traceability record and the corresponding tests.
+
+Current provenance status (2026-11-30): the repository contains the CSSBC portable arsenal scorer and a separate desdesyo/modhaul@main staging/package workspace. The latter is explicitly not the upstream Smart Bots Overhaul source. An exact upstream source revision/file map has not yet been verified; therefore no third-party source-code reuse is claimed. This is a required audit gate, not permission to invent attribution.
+
+### 11.7 Integration dependency and build gate
+
+The repository's current architecture states that the custom CS:S v34 GameDLL provider is absent and the VSP bridge alone cannot own player/weapon lifecycle. Therefore:
+- Obtain and pin a compatible CS:S v34 GameDLL source fork and matching x86 compiler/toolchain; do not substitute Source SDK 2013, CS:GO or CS2.
+- Implement weapon entities, registration, player inventory and CCSBot weapon-selection hook in that verified GameDLL.
+- Keep VSP as bootstrap/bridge only. Do not fake weapon registration through SourceMod or VSP.
+- Build the exact Win32/x86 GameDLL and verify exports, ABI, dependencies and artifact hash before installing to a disposable game copy.
+- If the required GameDLL source or hook is unavailable, leave native weapon work marked BLOCKED and continue only with portable tests, asset authoring and manifest validation.
+
+### 11.8 Mandatory in-game acceptance suite
+
+A weapon is complete only after a clean v34 client/server test demonstrates:
+- [ ] Correct first-person model, hands, sleeves and grip; correct third-person/player-held and dropped model.
+- [ ] Draw, idle, fire, reload and weapon-specific animations play without clipping or timing mismatch.
+- [ ] All expected sounds are audible and mapped; no silent actions, missing-resource warnings or stuck loops.
+- [ ] Correct ammo, fire cadence, recoil, spread, damage, hitgroups, armor, penetration and kill feed.
+- [ ] Buy, deny, drop, pickup, death, respawn, reconnect and round/map transitions behave correctly.
+- [ ] Bots buy/select/switch/use the weapon according to Smart Bots Overhaul-derived rules and live state; no hidden-information advantage.
+- [ ] Stock weapons, team/economy rules and objective modes remain unchanged.
+- [ ] Server/client logs are clean; entity count, memory, network traffic, sound channels and frame time stay within the project budget.
+- [ ] Attach build ID, map, server/client build, test steps, logs and first-/third-person screenshots or video to the test report.
+
+Portable CI is necessary but is not in-game evidence. Report each stage separately: source implemented, unit-tested, native x86 compiled, packaged, installed, loaded and gameplay-verified.
