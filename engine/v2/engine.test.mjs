@@ -1285,7 +1285,9 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
  assert.match(html,/body\.hud-clean #mapOverviewQuick/);
  assert.match(html,/id="fullScreen"/);
  assert.match(html,/id="pause"/);
- assert.match(html,/reportPopup/);\n assert.match(html,/reportClose/);\n assert.match(html,/proxy\('report30','mapOverviewQuick'\)/);
+ assert.match(html,/reportPopup/);
+ assert.match(html,/reportClose/);
+ assert.match(html,/proxy\('report30','mapOverviewQuick'\)/);
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
