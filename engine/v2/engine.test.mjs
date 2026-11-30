@@ -938,6 +938,12 @@ test('movement stick does not pointer-capture the first touch and keeps independ
  assert.match(html, /#actions\{z-index:40!important;pointer-events:auto!important\}/);
  assert.match(html, /#reload\{z-index:40!important\}/);
 });
+test('weapon selector is outside the HUD stacking context so it can receive a second touch above look', async () => {
+ const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+ const hudStart=html.indexOf('<div id="hud">'),hudEnd=html.indexOf('</div>\\n<div id="weaponBar"',hudStart),bar=html.indexOf('<div id="weaponBar"');
+ assert.ok(hudStart>=0&&hudEnd>hudStart&&bar>hudEnd);
+ assert.match(html, /<span id="ammo">24 \/ 168<\\/span>/);
+});
 test('mobile weapon selector is available during movement and rifle starts with 24 plus 168 reserve rounds', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
