@@ -32,7 +32,7 @@ test('mobile landscape menu keeps the complete start action inside a scroll-safe
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.ok(html.includes('id="mobile-landscape-menu-fit"'));
  assert.ok(html.includes('max-height:calc(100dvh - 8px)!important;overflow-y:auto!important'));
- assert.ok(html.includes('#menuButtons button,#mapEditLaunch{min-height:28px!important'));
+ assert.ok(html.includes('#menuButtons button{min-height:28px!important'));
 });
 
 test('issue report keeps a bounded always-on diagnostic ring without requiring recording', async () => {
@@ -381,31 +381,26 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   assert.match(html, /WG 2\.0/);
 });
 
-test('WG2 runtime globally disables bot assets, entities, movement and AI; map edit is an explicit mode', async () => {
-  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
-  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
-  assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
-  assert.match(engine, /humanBotAssets=null;state\.bots\.length=0/);
-  assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
-  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
-  assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
-  assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
-  assert.match(engine, /if\(BOT_SYSTEM_ENABLED\)\{await paintMapOverviewStatus/);
-  assert.match(engine, /disabled-by-design; bot roster is empty/);
-  assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /id="mapEditorPanel"/);
-  assert.match(html, /id="mapEditorTool"/);
-  assert.match(html, /id="mapEditorPlace"/);
-  assert.match(engine, /function initMapEditor\(\)/);
-  assert.match(engine, /function createMapEditorObject\(record\)/);
-  assert.match(engine, /function persistMapEditorObjects\(\)/);
-  assert.match(engine, /function exportMapEditorObjects\(\)/);
-  assert.match(engine, /localStorage\.setItem\(MAP_EDITOR_STORAGE_KEY/);
-  assert.match(engine, /engine\.getRenderWidth\(\)\/Math\.max\(1,rect\.width\)/);
-  assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
-});
+test('WG2 game runtime excludes map authoring; the workbench remains a separate page', async () => {
+   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+   const workbench = await readFile(new URL('./map-workbench.html', import.meta.url), 'utf8');
+   assert.match(engine, /const MAP_EDIT_MODE=false/);
+   assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+   assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
+   assert.match(engine, /humanBotAssets=null;state\.bots\.length=0/);
+   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
+   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
+   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+   assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
+   assert.match(engine, /if\(BOT_SYSTEM_ENABLED\)\{await paintMapOverviewStatus/);
+   assert.match(engine, /disabled-by-design; bot roster is empty/);
+   assert.doesNotMatch(engine, /mapEditor|MAP_EDITOR_STORAGE_KEY|initMapEditor|createMapEditorObject/);
+   assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel|mapEditorTool|mapEditorPlace/);
+   assert.match(workbench, /WET GROUND \/ MAP WORKBENCH/);
+   assert.match(workbench, /id="editor"/);
+   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
+ });
 test('latest WG2 photo report requirements are implemented in the active map source', async () => {
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
  const docs=await readFile(new URL('../../docs/WG2_BASELINE_AND_AGENT_RULES.md',import.meta.url),'utf8');
@@ -1297,19 +1292,18 @@ test('health and armor bars sit below the minimap and the map has no decorative 
 });
 
 
-test('WG2 runtime is bot-free and exposes a dedicated map-authoring route', async () => {
-  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
-  assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
-  assert.match(engine, /if\(MAP_EDIT_MODE\)return;/);
-  assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
-  assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
-  assert.match(html, /id="mapEditLaunch"/);
-  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-1/);
-  assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
-});
-
+test('WG2 game is bot-free and has no in-game map-authoring entry point', async () => {
+   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+   assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+   assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
+   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
+   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+   assert.match(engine, /const MAP_EDIT_MODE=false/);
+   assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel/);
+   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-1/);
+   assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
+ });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /rain-polished asphalt','#27333d',\.42,\.025,\{coat:\.28/);
