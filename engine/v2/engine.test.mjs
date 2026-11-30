@@ -805,49 +805,40 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
 
 
-test('map overview button captures a top-down orthographic scene and uploads a paired visual audit report', async () => {
+test('30-camera report captures exact user-placed eye-level views instead of cropping a top-down image', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(html, /id="cameraToolbarToggle"/);
+  assert.match(html, /id="cameraPlacementPanel"/);
+  assert.match(html, /id="cameraPlacementSelect"/);
+  assert.match(html, /id="cameraPlaceHere"/);
+  assert.match(html, /id="cameraReport"/);
   assert.match(html, /id="mapOverviewQuick"/);
-  assert.match(html, /id="mapOverviewStatus"/);
-  assert.ok(html.includes('#mapOverviewQuick{position:fixed;left:12px;top:172px'));
-  assert.ok(html.includes('#mapOverviewStatus{position:fixed;left:12px;top:214px'));
-  assert.ok(engine.includes('body|head'));
-  assert.match(engine, /function setMapOverviewStatus\(/);
-  assert.match(engine, /requestAnimationFrame\(\(\)=>resolve\(\)\)/);
-  assert.match(engine, /onProgress\(i\+1,points\.length\)/);
-  assert.match(engine, /2026-11-28-mapoverview11/);
-  assert.match(engine, /mapOverviewQuick.*submitMapOverviewReport/);
-  assert.match(engine, /function captureMapOverviewScreenshot\(\)/);
-  assert.match(engine, /function captureMapAreaContactSheet\(points,onProgress=\(\)=>\{\},overviewBase64\)/);
-  assert.match(engine, /ctx\.drawImage\(source,col\*tileWidth,row\*tileHeight,tileWidth,tileHeight,x,y,tileWidth,tileHeight\)/);
-  assert.match(engine, /capture:'crop-from-single-top-down-render'/);
-  assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
-  assert.match(engine, /Wet Ground district foundation/);
-  assert.doesNotMatch(engine, /scene\.activeCamera=overviewCamera/);
-  assert.doesNotMatch(engine, /scene\.activeCamera=localCamera/);
-  assert.match(engine, /create\(engine,overviewCamera/);
-  assert.doesNotMatch(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,localCamera/);
-  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
-  assert.match(engine, /function renderWithoutSkyAtmosphere\(render\)/);
-  assert.match(engine, /mesh\.infiniteDistance\|\|\/sky\|atmosphere\/i/);
-  assert.match(engine, /topDownMapScreenshot:\{captured:false,format:'image\/png',path:null,error:mapCapture\.error,worldBounds:null\}/);
-  assert.match(engine, /Top-down capture skipped in bug report to keep the live render loop responsive/);
-  assert.match(engine, /top-down-orthographic-render-target/);
-  assert.match(engine, /function collectMapVisualAudit\(\)/);
-  assert.match(engine, /materialUsage/);
-  assert.match(engine, /type:'map-overview-visual-audit'/);
-  assert.match(engine, /jsonPath='logs\/30\//);
-  assert.match(engine, /overviewPath='logs\/30\//);
-  assert.match(engine, /atlasPath='logs\/30\//);
-});
-
+  assert.match(engine, /MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1'/);
+  assert.match(engine, /MANUAL_CAMERA_ZONE_RADIUS=6/);
+  assert.match(engine, /function initManualCameraTools\(\)/);
+  assert.match(engine, /function saveCurrentManualCamera\(\)/);
+  assert.match(engine, /function validateManualCameraLayout\(slots\)/);
+  assert.match(engine, /function readManualCameraLayoutForCapture\(\)/);
+  assert.match(engine, /function getManualCameraZoneError\(id,x,z,y=1\.72\)/);
+  assert.match(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
+  assert.match(engine, /capture:'independent-user-positioned-eye-level-render'/);
+  assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
+  assert.match(engine, /topDownCaptured:false/);
+  assert.match(engine, /async function uploadMapReportBatch\(files,token,message,onProgress=\(\)=>\{\}\)/);
+  const report = engine.slice(engine.indexOf('async function submitMapOverviewReport(){'),engine.indexOf('async function uploadMapReportBatch'));
+  assert.ok(report.includes('validateManualCameraLayout(slots)'));
+  assert.ok(report.includes('captureMapAreaContactSheet(points'));
+  assert.ok(report.includes('individualImages:imageRecords'));
+  assert.ok(!report.includes('captureMapOverviewScreenshot()'));
+  assert.ok(!report.includes('captureBotCameraViews('));
+ });
 test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two-at-a-time loading', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
   assert.ok(bots.includes('new URL("./assets/", import.meta.url).href'));
@@ -865,7 +856,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras1'));
 });
 
 
@@ -888,7 +879,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -918,7 +909,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-1'));
+  assert.ok(html.includes('./engine.js?v=city-rebuild-v3-20261130-cameras1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -926,7 +917,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-1/);
+  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
@@ -1178,7 +1169,7 @@ test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pau
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-1/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
 test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
@@ -1188,7 +1179,7 @@ test('diagnostics eye also hides recording menu and quality overlay, with map re
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-1/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1199,7 +1190,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-1/);
+ assert.match(html,/engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
 
@@ -1207,7 +1198,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=city-rebuild-v3-20261130-1')"));
+ assert.ok(html.includes("await import('./engine.js?v=city-rebuild-v3-20261130-cameras1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
@@ -1292,7 +1283,7 @@ test('health and armor bars sit below the minimap and the map has no decorative 
 });
 
 
-test('WG2 game is bot-free and has no in-game map-authoring entry point', async () => {
+test('WG2 game excludes geometry editing but exposes the independent 30-camera QA tool', async () => {
    const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
    const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
    assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
@@ -1301,7 +1292,10 @@ test('WG2 game is bot-free and has no in-game map-authoring entry point', async 
    assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
    assert.match(engine, /const MAP_EDIT_MODE=false/);
    assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel/);
-   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-1/);
+   assert.match(html, /id="cameraPlacementPanel"/);
+   assert.match(html, /id="cameraToolbarToggle"/);
+   assert.match(engine, /function initManualCameraTools\(\)/);
+   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
    assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
  });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
