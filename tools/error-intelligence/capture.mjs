@@ -8,6 +8,7 @@ const KB=path.join(BASE,"known-errors.json"), INCIDENTS=path.join(BASE,"incident
 export const redact=s=>String(s).replace(/(authorization:\s*(?:bearer|basic)\s+)[^\s]+/gi,"$1[REDACTED]").replace(/((?:token|password|secret|api[_-]?key)\s*[=:]\s*)[^\s,;]+/gi,"$1[REDACTED]").replace(/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g,"[REDACTED_GITHUB_TOKEN]").replace(/\bAKIA[0-9A-Z]{16}\b/g,"[REDACTED_AWS_KEY]").replace(/\x1b\[[0-9;]*m/g,"").replace(/\b\d{4}-\d\d-\d\d[T ][\d:.Z+-]+\b/g,"<TIME>").replace(/\b[0-9a-f]{7,40}\b/gi,"<SHA>");
 export const normalize=s=>redact(s).replace(/https?:\/\/[^\s)]+/g,"<URL>").replace(/\s+/g," ").trim().toLowerCase();
 export const fingerprint=s=>crypto.createHash("sha256").update(normalize(s)).digest("hex").slice(0,24);
+export const uniqueErrorLines=lines=>[...new Map(lines.map(line=>[fingerprint(line.text),line])).values()];
 export const extractErrorLines=raw=>redact(raw).split(/\r?\n/).map((text,i)=>({line:i+1,text:text.trim()})).filter(x=>x.text&&/\b(error|fatal|exception|traceback|failed|failure|denied|not found|cannot|could not|unable to|blocked:|timed out|timeout|exceeded the maximum execution time|ENOENT|EACCES|EPERM|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ERR_[A-Z_]+|TS\d{4}|C\d{4}|LNK\d{4})\b/i.test(x.text)&&!/warning:|deprecated|process completed with exit code 1/i.test(x.text)).slice(0,25);
 const read=()=>JSON.parse(fs.readFileSync(KB,"utf8"));
 const walk=(dir,out=[])=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p,out);else if(/\.(log|txt|out)$/i.test(e.name))out.push(p);}return out;};
@@ -21,7 +22,7 @@ async function main(){
   for(const f of files){
    const raw=fs.readFileSync(f,"utf8").slice(0,5*1024*1024);
    const lines=extractErrorLines(raw);
-   const candidates=[...new Map(lines.map(line=>[fingerprint(line.text),line])).values()].slice(0,10);
+   const candidates=uniqueErrorLines(lines).slice(0,10);
    for(const primary of candidates){
     const fp=fingerprint(primary.text),now=new Date().toISOString();
     let rec=kb.records.find(r=>(r.signature||[]).some(s=>normalize(primary.text).includes(normalize(s))||normalize(s).includes(normalize(primary.text))));
