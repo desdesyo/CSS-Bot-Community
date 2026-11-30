@@ -1384,3 +1384,31 @@ test('WG2 rain materials prioritize visible puddles over broad asphalt glare', a
   assert.match(map, /rounded timber bench seat slat/);
   assert.match(map, /rounded timber bench back slat/);
 });
+
+
+test('first-person hands use articulated palms, segmented fingers and an opposing thumb grip', async () => {
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(weapon,/left anatomical palm/);
+ assert.match(weapon,/right anatomical palm/);
+ assert.match(weapon,/left proximal finger segment/);
+ assert.match(weapon,/right distal finger segment/);
+ assert.match(weapon,/opposing thumb/);
+ assert.match(weapon,/const triggerCurl=knifeActive\?-.12\*slash:reloadActive\?\.16\*reloadWave:\.48/);
+});
+test('default rifle silhouette follows the classic CSS M4A1 profile and does not auto-load the unreviewed external model', async () => {
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(weapon,/classic fixed carry handle/);
+ assert.match(weapon,/classic-ribbed-handguard/);
+ assert.match(weapon,/classic round polymer handguard/);
+ assert.match(weapon,/get\('rifle'\)!=='glb-preview'/);
+ assert.match(weapon,/procedural-css-m4a1/);
+});
+test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){\n    for(let index=0;index<manualCameraSlots.length');
+ const end=engine.indexOf('  const x=px(camera.position.x)',start);
+ assert.ok(start>=0&&end>start);
+ const markers=engine.slice(start,end);
+ assert.match(markers,/Math\.sin\(slot\.yaw\)/);
+ assert.match(markers,/Math\.cos\(slot\.yaw\)/);
+});
