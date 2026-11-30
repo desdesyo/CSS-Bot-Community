@@ -3,7 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261130-rigged-arms1';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261130-css-m4a1-grip2';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
@@ -982,11 +982,16 @@ function drawMinimap(){
       ctx.fillStyle='#a8f0b5aa';ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1).padStart(2,'0'),px(cx),py(cz));
     }
   }
-  for(let index=0;index<manualCameraSlots.length;index++){
-    const slot=manualCameraSlots[index];if(!slot||slot.skipped)continue;
-    const sx=px(slot.x),sy=py(slot.z);ctx.beginPath();ctx.fillStyle='#18f078';ctx.strokeStyle='#062b19';ctx.lineWidth=1.4;ctx.arc(sx,sy,4.1,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#eaffef';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1),sx,sy);
-    if(index+1===selectedManualCameraId){ctx.beginPath();ctx.strokeStyle='#f6ff9b';ctx.lineWidth=1.4;ctx.arc(sx,sy,6.5,0,Math.PI*2);ctx.stroke();}
+  if(window.__SOLO_CAMERA_PANEL_OPEN__){
+    for(let index=0;index<manualCameraSlots.length;index++){
+      const slot=manualCameraSlots[index];if(!slot||slot.skipped)continue;
+      const sx=px(slot.x),sy=py(slot.z),length=7;
+      const ex=px(slot.x+Math.sin(slot.yaw)*length),ey=py(slot.z+Math.cos(slot.yaw)*length);
+      ctx.beginPath();ctx.strokeStyle='#35ed8c';ctx.lineWidth=1.7;ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.beginPath();ctx.fillStyle='#18f078';ctx.strokeStyle='#062b19';ctx.lineWidth=1.4;ctx.arc(sx,sy,4.1,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#eaffef';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1),sx,sy);
+      if(index+1===selectedManualCameraId){ctx.beginPath();ctx.strokeStyle='#f6ff9b';ctx.lineWidth=1.4;ctx.arc(sx,sy,6.5,0,Math.PI*2);ctx.stroke();}
+    }
   }
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,-forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
