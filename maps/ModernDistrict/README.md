@@ -36,7 +36,7 @@ Current geometry inventory:
 
 - 199 world brushes; each has six sides (including 3 raised terrain forms built from 9 brush solids).
 - 30 entities, including 4 T spawns, 4 CT spawns and 3 terrain crest markers.
-- 1,358 unique VMF IDs.
+- 1,424 unique VMF IDs (brush and side IDs plus terrain crest entities).
 - Four landmark markers, twelve hide-pocket markers and three terrain crest markers, cross-checked against `CSSBC_MapMetadata.json`.
 - Balanced VMF braces; all brushes belong to worldspawn.
 
