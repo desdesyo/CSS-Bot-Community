@@ -26,6 +26,16 @@ These rules govern every automated or assistant-driven change in this repository
 - After diagnosing a new failure, append a dated incident card with run/job URL, branch, commit SHA, exact failing step and error, observed circumstances, proven cause versus hypotheses, reusable fix, and rerun/deployment result.
 - Never mark an incident resolved until the relevant regression check passes again. Do not disable or weaken the failing test to obtain a green run.
 
+## 4.2. UI Acceptance — обязательный протокол
+- Перед запуском сверить selectors/IDs и ожидаемые состояния теста с фактическим DOM и обработчиками на проверяемом commit; не переносить ожидания от старого HUD на новый.
+- Проверять интерфейс через реальный Playwright click/tap и наблюдать конечное состояние DOM: видимость панели, классы состояния, ARIA-атрибуты, фактический hit-target и ошибки страницы. Одного наличия элемента или успешного вызова click недостаточно.
+- Для переключателей проверять полный цикл: закрыто → открыть → закрыть; отдельно проверить кнопку закрытия. После pointer lock сначала штатно снять блокировку и дождаться её снятия.
+- Выполнять desktop, mobile portrait и mobile landscape сценарии, когда интерфейс адаптивный; проверять реальные доступные размеры, отсутствие перекрытия/обрезания, доступность кнопок и ключевые действия.
+- Разделять функциональные проверки и скриншоты: таймаут композитора может помешать снимку, но не должен подменять функциональный результат; предупреждение о пропущенном снимке явно отражать в отчёте.
+- При падении читать полный лог failed job и report/artifact, фиксировать точный сценарий и контекст. Не делать повторный запуск без изменения кода/условий или документированного transient-обоснования.
+- После исправления повторять именно упавший сценарий и затем весь UI Acceptance. Не удалять assertion, не подменять пользовательское действие искусственным изменением DOM и не отключать desktop/mobile контекст ради зелёного CI.
+- Итог считать принятым только при зелёном workflow и проверенном отчёте; это не подтверждает физическое устройство, GPU/FPS или опубликованную версию без отдельных проверок.
+
 ## 4. GitHub execution protocol
 1. Create a focused feature branch from the latest verified `main`.
 2. Make the smallest coherent set of changes and add regression tests for each reported defect.

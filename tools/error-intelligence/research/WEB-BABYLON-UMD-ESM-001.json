@@ -1,0 +1,27 @@
+{
+  "recordId": "WEB-BABYLON-UMD-ESM-001",
+  "queriedAt": "2026-11-30",
+  "query": "BABYLON.Engine is not a constructor importing Babylon CDN module",
+  "findings": [
+    {
+      "source": "Babylon.js official CDN documentation",
+      "url": "https://doc.babylonjs.com/setup/frameworkPackages/CDN",
+      "finding": "The official CDN distribution is consumed with classic script tags; module-format choice is distinct from @babylonjs/core ES modules.",
+      "relevance": "direct"
+    },
+    {
+      "source": "Babylon.js official project setup guide",
+      "url": "https://github.com/BabylonJS/Documentation/blob/master/content/setup/createBabylonJS.md",
+      "finding": "The guide distinguishes ES6 imports from the UMD global BABYLON namespace and CDN-only script-tag templates.",
+      "relevance": "direct"
+    },
+    {
+      "source": "Babylon.js forum matching error",
+      "url": "https://forum.babylonjs.com/t/typeerror-babylon-engine-is-not-a-constructor/55662",
+      "finding": "A matching error occurs when attempting to dynamically import the UMD CDN bundle as if it were an ES module.",
+      "relevance": "high"
+    }
+  ],
+  "projectDiagnosis": "The workbench uses `import * as BABYLON from 'https://cdn.babylonjs.com/babylon.js'`; this is the format mismatch.",
+  "candidateFix": "Load UMD as a classic script and use window.BABYLON, or migrate to @babylonjs/core ESM imports. Not yet applied or verified in project."
+}

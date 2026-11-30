@@ -814,7 +814,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
@@ -889,7 +889,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
 });
 
 
@@ -912,7 +912,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -981,7 +981,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-daily-hud-r1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -989,7 +989,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=menu-map-browser-20261130-r1/);
+  assert.match(html, /engine\.js\?v=20261201-daily-hud-r1/);
 });
 
 test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
@@ -1276,29 +1276,31 @@ test('compact HUD has a single-line stat row, minimap above health and armor bar
  assert.match(html,/id="hpFill"/);
  assert.match(html,/id="armorFill"/);
 });
-test('graffiti-eye toggle hides diagnostic controls but keeps fullscreen and pause available', async () => {
+test('HUD v3 eye toggle opens the diagnostic tools panel without hiding its controls', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(html,/id="eyeToggle"/);
- assert.match(html,/body\.hud-clean #logsQuick/);
- assert.match(html,/body\.hud-clean #issueQuick/);
- assert.match(html,/body\.hud-clean #mapOverviewQuick/);
+ assert.match(html,/id="logsQuick"/);
+ assert.match(html,/id="issueQuick"/);
  assert.match(html,/id="fullScreen"/);
  assert.match(html,/id="pause"/);
- assert.match(html,/classList\.toggle\('hud-clean'\)/);
+ assert.doesNotMatch(html,/hud-clean/);
+ assert.match(engine,/actions\.classList\.toggle\('open',open\)/);
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=menu-map-browser-20261130-r1/);
+ assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
 });
 
-test('diagnostics eye also hides recording menu and quality overlay, with map report below action row', async () => {
+test('HUD v3 keeps the map report controls in the field tools panel', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/body\.hud-clean #quality/);
- assert.match(html,/body\.hud-clean #pane-logs/);
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/hud-clean/);
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(html,/engine\.js\?v=menu-map-browser-20261130-r1/);
+ assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
+ assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1309,7 +1311,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=menu-map-browser-20261130-r1/);
+ assert.match(html,/engine\.js\?v=20261201-daily-hud-r1/);
 });
 
 
@@ -1317,7 +1319,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=menu-map-browser-20261130-r1')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261201-daily-hud-r1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
@@ -1414,7 +1416,7 @@ test('WG2 game excludes geometry editing but exposes the independent 30-camera Q
    assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(html, /id="cameraToolbarToggle"/);
    assert.match(engine, /function initManualCameraTools\(\)/);
-   assert.match(html, /engine\.js\?v=menu-map-browser-20261130-r1/);
+   assert.match(html, /engine\.js\?v=20261201-daily-hud-r1/);
    assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
  });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
@@ -1477,12 +1479,12 @@ test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const draw=engine.slice(engine.indexOf('function drawMinimap'),engine.indexOf('function gamepadAxis'));
  assert.doesNotMatch(draw,/cellW|cellD|column=index%5|row=Math\.floor/);
 });
-test('camera save records actual eye height and no longer enforces per-camera ownership', async () => {
+test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const save=engine.slice(engine.indexOf('function saveCurrentManualCamera'),engine.indexOf('function skipManualCamera'));
  assert.match(save,/y=\+camera\.position\.y\.toFixed\(3\)/);
  assert.match(save,/getManualCameraPlacementError\(id,x,z,y\)/);
- assert.match(save,/selectedManualCameraId=next\+1/);
+ assert.doesNotMatch(save,/selectedManualCameraId=next\+1/);
 });
 test('walking does not alter the weapon grip pose', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
@@ -1551,4 +1553,42 @@ test('manual screenshot sharing is separate from bug reports and sends only user
  const manualSend=engine.slice(engine.indexOf('async function sendManualScreenshots'),engine.indexOf('function toggleGameplayRecording'));
  assert.ok(manualSend.length>0);
  assert.doesNotMatch(manualSend,/captureIssueScreenshot/);
+});
+
+
+test('daily mobile HUD, camera controls and grounded Poison River spawns are wired', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
+ assert.match(engine,/team==='CT'\?\{x:0,z:59,y:\.04\}:\{x:0,z:-59,y:\.04\}/);
+ assert.doesNotMatch(engine,/z:59,y:5\.12/);
+ assert.match(engine,/function installHudV3\(\)/);
+ assert.match(engine,/installHudV3\(\)/);
+ assert.match(engine,/event\.code==='KeyJ'/);
+ assert.doesNotMatch(engine,/findIndex\(\(item,index\)=>index>=id&&item===null\)/);
+ assert.match(html,/id="hudV3Top"/);
+ assert.match(html,/id="hudV3Tools"/);
+ assert.match(html,/id="weaponPrev"/);
+ assert.match(html,/id="weaponNext"/);
+ assert.match(html,/id="jumpButton"/);
+ assert.match(html,/id="issueReportPanel"/);
+ assert.match(hud,/#actions\.open\{display:grid!important\}/);
+});
+
+
+test('standalone map workbench loads Babylon UMD as a global and exposes the UV texture audit', async () => {
+ const workbench=await readFile(new URL('./map-workbench.html',import.meta.url),'utf8');
+ assert.match(workbench,/<script src="https:\/\/cdn\.babylonjs\.com\/babylon\.js"><\/script>/);
+ assert.match(workbench,/const BABYLON=window\.BABYLON/);
+ assert.match(workbench,/typeof BABYLON\?\.Engine!=='function'/);
+ assert.doesNotMatch(workbench,/import \* as BABYLON from 'https:\/\/cdn\.babylonjs\.com\/babylon\.js'/);
+ assert.match(workbench,/analyzeTextureOverlaps/);
+});
+
+
+test('HUD diagnostics toggle has a single owner and does not hide report controls',async()=>{
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/eye\.addEventListener\(['\"]click['\"],[^)]*hud-clean/);
+ assert.match(engine,/actions\.classList\.toggle\('open',open\);eye\.setAttribute\('aria-pressed',String\(open\)\);eye\.setAttribute\('aria-label',open\?/);
 });

@@ -1,0 +1,20 @@
+{
+  "recordId": "CI-ENGINE-CACHE-KEY-001",
+  "queriedAt": "2026-11-30",
+  "query": "Engine tests assert obsolete module cache key after intentional cache bust update",
+  "findings": [
+    {
+      "source": "Repository HTML entrypoint",
+      "url": "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/index.html",
+      "finding": "The engine entrypoint moved to the new cache key 20261201-daily-hud-r1.",
+      "relevance": "direct"
+    },
+    {
+      "source": "Repository Engine V2 regression tests",
+      "url": "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.test.mjs",
+      "finding": "Ten assertions still contained the previous cache key and failed together.",
+      "relevance": "direct"
+    }
+  ],
+  "projectEvidence": "The failing source-check logs identify the old query string; updating the ten assertions makes the next source-check run pass."
+}

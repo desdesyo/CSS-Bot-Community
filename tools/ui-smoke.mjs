@@ -82,12 +82,15 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.waitForTimeout(1200);
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
-    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null};
+    const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
+    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null,hudV3Top:getComputedStyle(document.getElementById('hudV3Top')).display!=='none',scores:{t:document.getElementById('hudScoreT')?.textContent,ct:document.getElementById('hudScoreCT')?.textContent},toolIds:[...(tools?.children||[])].map(x=>x.id),actionsInitiallyClosed:!actions?.classList.contains('open'),weaponArrows:!!document.getElementById('weaponPrev')&&!!document.getElementById('weaponNext'),jumpButton:!!document.getElementById('jumpButton')};
    });
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
    if(isMobile&&(hud.weaponBarDisplay!=='flex'||hud.weaponBarChildren!==3))throw new Error(name+': mobile in-round weapon selector is not visible: '+JSON.stringify(hud));
    if(!isMobile&&hud.weaponBarDisplay!=='none')throw new Error(name+': touch weapon selector should stay hidden on desktop');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
+   if(!hud.hudV3Top||hud.scores.t!=='3'||hud.scores.ct!=='2'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile HUD v3 is incomplete: '+JSON.stringify(hud));
+   if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
    if(isMobile){
     const multitouch=await page.evaluate(()=>{
      const stick=document.getElementById('stick'),bar=document.getElementById('weaponBar'),pistol=bar.querySelector('[data-weapon="pistol"]'),rifle=bar.querySelector('[data-weapon="rifle"]');
@@ -129,14 +132,18 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
-   if(isMobile)await page.locator('#cameraToolbarToggle').click();else await page.keyboard.press('F6');
-   cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent}));
+   if(isMobile){await page.locator('#eyeToggle').click();await page.locator('#cameraToolbarToggle').click();}else await page.keyboard.press('F6');
+   cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent,exportVisible:getComputedStyle(document.getElementById('cameraExport')).display!=='none',reportVisible:getComputedStyle(document.getElementById('cameraReport')).display!=='none',primaryPointer:matchMedia('(pointer:coarse)').matches?'coarse':'fine'}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
-   const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
-   await page.locator('#cameraExport').click();
-   const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
-   if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
-   if(isMobile)await page.locator('#cameraToolbarToggle').click();else await page.locator('#cameraToolbarToggle').click();
+   if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
+   if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
+   if(!isMobile){
+    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
+    await page.locator('#cameraExport').click();
+    const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
+    if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
+   }
+   await page.locator('#cameraPanelClose').click();
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
    if(gameScreenshot){
     const renderedSkySample=await page.evaluate(async base64=>{
@@ -176,9 +183,10 @@ async function auditSettingsLogsAndToolSeparation(){
    panel:!!document.getElementById('problemPointsPanel'),
    limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
    cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
-   cameraPanel:!!document.getElementById('cameraPlacementPanel')
+   cameraPanel:!!document.getElementById('cameraPlacementPanel'),
+   reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
   }));
-  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
+  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
   if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
   await page.locator('#logsStart').click();
   const logging=await page.locator('#logsStatus').textContent();
@@ -194,14 +202,16 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
   await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
+  await page.locator('#eyeToggle').click();
   const hudHitTest=await page.evaluate(()=>{
-   const button=document.getElementById('problemPointsOpen'),rect=button.getBoundingClientRect(),hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
-   return {pointerLock:document.pointerLockElement?.id||null,buttonZ:getComputedStyle(button).zIndex,actionsZ:getComputedStyle(document.getElementById('actions')).zIndex,actionsPosition:getComputedStyle(document.getElementById('actions')).position,canvasZ:getComputedStyle(document.getElementById('renderCanvas')).zIndex,hitId:hit?.id||null,hitTag:hit?.tagName||null};
+   const button=document.getElementById('problemPointQuick'),rect=button.getBoundingClientRect(),hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+   const actions=document.getElementById('actions');
+   const toolIds=['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'];
+   return {pointerLock:document.pointerLockElement?.id||null,actionsOpen:actions.classList.contains('open'),hudClean:document.body.classList.contains('hud-clean'),eyePressed:document.getElementById('eyeToggle')?.getAttribute('aria-pressed'),eyeLabel:document.getElementById('eyeToggle')?.getAttribute('aria-label'),visibleTools:toolIds.filter(id=>{const el=document.getElementById(id);return !!el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;}),buttonZ:getComputedStyle(button).zIndex,actionsZ:getComputedStyle(actions).zIndex,actionsPosition:getComputedStyle(actions).position,canvasZ:getComputedStyle(document.getElementById('renderCanvas')).zIndex,hitId:hit?.id||null,hitTag:hit?.tagName||null};
   });
-  if(hudHitTest.hitId!=='problemPointsOpen')throw new Error('HUD button is covered after pointer lock release: '+JSON.stringify(hudHitTest));
-  await page.locator('#problemPointsOpen').click();
-  if(await page.locator('#problemPointsPanel').evaluate(el=>el.hidden))throw new Error('Problem points list did not open in-game');
-  await page.locator('#problemPointsClose').click();
+  if(!hudHitTest.actionsOpen||hudHitTest.hudClean||hudHitTest.eyePressed!=='true'||hudHitTest.eyeLabel!=='Скрыть диагностические кнопки'||hudHitTest.visibleTools.length!==6||hudHitTest.hitId!=='problemPointQuick')throw new Error('HUD report popup controls are hidden or covered after pointer lock release: '+JSON.stringify(hudHitTest));
+  await page.locator('#reportsClose').click();
+  if(!await page.locator('#problemPointsPanel').count())throw new Error('Problem points panel is missing from the runtime');
   const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
   if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
   const workbenchUrl=url.replace(/index\.html(?:\?.*)?$/,'map-workbench.html');
@@ -236,7 +246,22 @@ async function auditPoisonRiverSelection(){
   }));
   if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true'||selected.mapsTabActive!==true||selected.stats?.valid!==true)throw new Error('Poison River selection or geometry validation failed: '+JSON.stringify(selected));
   await captureScreenshot(page,path.join(out,'poison-river-map-selected.jpg'),'poison-river-selection');
-  report.contexts.push({name:'poison-river-selection',selected});
+  await page.locator('[data-menu-tab="play"]').click();
+  await page.locator('#selectCT').click();
+  await page.locator('#start').click();
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
+  await page.waitForTimeout(200);
+  const spawn=await page.evaluate(()=>{
+   const runtime=window.__SOLO_RUNTIME_AUDIT__?.()||null;
+   return {mapMode:runtime?.mapMode||null,team:document.getElementById('team')?.textContent||null,camera:runtime?.camera||null};
+  });
+  if(spawn.mapMode!=='poison-river'||spawn.team!=='TEAM CT'||!spawn.camera||
+     Math.abs(spawn.camera.x)>.5||Math.abs(spawn.camera.z-59)>.5||
+     spawn.camera.y<1.5||spawn.camera.y>2.0){
+   throw new Error('Poison River CT spawn is not grounded at the expected apron: '+JSON.stringify(spawn));
+  }
+  await captureScreenshot(page,path.join(out,'poison-river-ct-spawn.jpg'),'poison-river-ct-spawn');
+  report.contexts.push({name:'poison-river-selection',selected,spawn});
  }finally{await context.close();}
 }
 

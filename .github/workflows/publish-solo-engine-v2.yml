@@ -39,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s engine/v2/index.html
+          test -s engine/v2/hud-v3.css
           test -s engine/v2/engine.js
           test -s engine/v2/engine-core.mjs
           test -s engine/v2/wg2-map.mjs
@@ -67,7 +68,11 @@ jobs:
           node --check engine/v2/audio/audio-assets.mjs
 
       - name: Run all engine unit tests
-        run: node --test engine/v2/engine.test.mjs
+        run: |
+          set -euo pipefail
+          node --test engine/v2/engine.test.mjs
+          node --check engine/v2/texture-overlap-audit.mjs
+          node --test engine/v2/texture-overlap-audit.test.mjs
 
       - name: Run weapon audio and fading echo tests
         run: node --test engine/v2/audio/audio-engine.test.mjs

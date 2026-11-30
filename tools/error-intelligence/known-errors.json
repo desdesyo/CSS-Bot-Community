@@ -1,0 +1,829 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "id": "CI-GHA-EXIT-1-001",
+      "category": "ci/github-actions",
+      "fingerprint": "gha:process-completed-exit-code-1",
+      "title": "Generic GitHub Actions process exit code 1",
+      "signature": [
+        "Process completed with exit code 1"
+      ],
+      "severity": "unknown",
+      "status": "insufficient-data",
+      "rootCause": null,
+      "diagnosis": "The summary line does not identify the failing command or cause. Retrieve the failed job log and locate the first actionable error before classifying.",
+      "safeNextSteps": [
+        "Fetch failed job logs and steps for the exact run ID",
+        "Record workflow file, job, step, commit SHA, runner OS and tool versions",
+        "Locate the earliest non-zero command and surrounding stderr",
+        "Search the exact error text and version-specific official documentation"
+      ],
+      "doNotDo": [
+        "Do not rerun unchanged workflow repeatedly",
+        "Do not infer a cause from exit code alone",
+        "Do not disable the failing step"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/using-workflow-run-logs",
+        "https://docs.github.com/en/rest/actions/workflow-jobs#download-job-logs-for-a-workflow-run"
+      ],
+      "validation": "No fix is verified until the failing command is reproduced and passes after a targeted change."
+    },
+    {
+      "id": "CI-NPM-LOCK-001",
+      "category": "build/npm",
+      "fingerprint": "npm:package-lock-out-of-sync",
+      "title": "npm ci rejects package.json/package-lock.json mismatch",
+      "signature": [
+        "npm ci can only install packages when your package.json and package-lock.json are in sync",
+        "EUSAGE"
+      ],
+      "severity": "high",
+      "status": "reference-pattern",
+      "rootCause": "The lockfile does not describe the dependency tree required by package.json or was generated with incompatible install flags.",
+      "safeNextSteps": [
+        "Inspect the exact npm error and npm version",
+        "Regenerate the lockfile with the intended npm version and flags in an isolated change",
+        "Review the lockfile diff and commit both manifest and lockfile",
+        "Run npm ci from a clean checkout"
+      ],
+      "doNotDo": [
+        "Do not replace npm ci with npm install in CI just to hide the mismatch",
+        "Do not delete the lockfile without reviewing dependency changes"
+      ],
+      "sources": [
+        "https://docs.npmjs.com/cli/commands/npm-ci",
+        "https://docs.npmjs.com/cli/configuring-npm/package-lock-json"
+      ],
+      "validation": "A clean checkout must complete npm ci and the project's tests."
+    },
+    {
+      "id": "CI-NODE-MODULE-001",
+      "category": "runtime/node",
+      "fingerprint": "node:err-module-not-found",
+      "title": "Node.js ERR_MODULE_NOT_FOUND",
+      "signature": [
+        "ERR_MODULE_NOT_FOUND",
+        "Cannot find module",
+        "Cannot find package"
+      ],
+      "severity": "medium",
+      "status": "reference-pattern",
+      "rootCause": null,
+      "safeNextSteps": [
+        "Capture full stack trace and importing file URL",
+        "Check package installation, package exports, exact filename casing and relative extension",
+        "Check ESM/CommonJS mode and Node.js version",
+        "Reproduce from a clean checkout with the same command"
+      ],
+      "doNotDo": [
+        "Do not add arbitrary dependencies before identifying the unresolved specifier"
+      ],
+      "sources": [
+        "https://nodejs.org/api/errors.html",
+        "https://nodejs.org/api/esm.html"
+      ],
+      "validation": "The exact failing import must resolve in the same runtime and CI environment."
+    },
+    {
+      "id": "CI-CMAKE-CONFIG-001",
+      "category": "build/cmake",
+      "fingerprint": "cmake:configure-failed",
+      "title": "CMake configuration failure",
+      "signature": [
+        "CMake Error at",
+        "Could NOT find",
+        "Configuring incomplete, errors occurred"
+      ],
+      "severity": "medium",
+      "status": "reference-pattern",
+      "rootCause": null,
+      "safeNextSteps": [
+        "Capture the first CMake Error and full configure command",
+        "Record CMake version, generator, compiler and platform",
+        "Check required package/config paths and toolchain file",
+        "Re-run configure in a clean build directory after a targeted correction"
+      ],
+      "doNotDo": [
+        "Do not treat a later compiler error as the first cause",
+        "Do not reuse a stale build cache to validate a clean fix"
+      ],
+      "sources": [
+        "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+        "https://cmake.org/cmake/help/latest/command/find_package.html"
+      ],
+      "validation": "Clean configure, build and CTest must pass on the intended generator."
+    },
+    {
+      "id": "CI-ASSET-404-001",
+      "category": "release/assets",
+      "fingerprint": "http:asset-fetch-404",
+      "title": "Required release asset returns HTTP 404",
+      "signature": [
+        "404 (Not Found)",
+        "HTTP 404",
+        "Failed to load resource"
+      ],
+      "severity": "high",
+      "status": "reference-pattern",
+      "rootCause": null,
+      "safeNextSteps": [
+        "Record exact requested URL, branch/commit and deployment base path",
+        "Verify the asset exists in the published artifact and case-sensitive path",
+        "Check workflow upload/download paths and Pages artifact contents",
+        "Test the exact URL against the deployed commit"
+      ],
+      "doNotDo": [
+        "Do not mark an asset optional merely to turn a check green unless product requirements approve a fallback"
+      ],
+      "sources": [
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/troubleshooting-404-errors-for-github-pages-sites",
+        "https://docs.github.com/en/actions"
+      ],
+      "validation": "The exact deployed URL must return the expected content and MIME type."
+    },
+    {
+      "id": "CI-OSV-NO-LOCK-001",
+      "category": "ci/security-audit",
+      "fingerprint": "osv:no-supported-lockfiles",
+      "title": "No supported lockfiles available for dependency audit",
+      "signature": [
+        "no supported package-lock.json files with exact package versions were found",
+        "no supported lockfile"
+      ],
+      "severity": "medium",
+      "status": "known-pattern-handled",
+      "rootCause": "The repository contains no supported package lockfile with exact resolved dependency versions. A live vulnerability database can be reached, but the project's dependency inventory cannot be inferred reliably.",
+      "safeNextSteps": [
+        "Inspect repository manifests and build system to determine whether third-party dependencies exist",
+        "If a package manager is used, commit its supported lockfile with exact resolved versions",
+        "If dependencies are vendored or managed outside a package manager, add an explicit SBOM or inventory with version and source metadata",
+        "Keep database connectivity and dependency coverage as separate report statuses"
+      ],
+      "doNotDo": [
+        "Do not query unrelated sample packages and call that a project dependency audit",
+        "Do not report zero findings as proof that the repository is vulnerability-free",
+        "Do not invent package versions from version ranges"
+      ],
+      "sources": [
+        "https://google.github.io/osv.dev/post-v1-query/",
+        "https://google.github.io/osv.dev/post-v1-querybatch/"
+      ],
+      "validation": "A dependency audit is complete only when every in-scope dependency has a defensible package identity and exact version, or the report explicitly marks coverage incomplete.",
+      "observedCases": [
+        {
+          "runId": 46367868942,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46367868942",
+          "commit": "126f0c14f461bf272c40d6da85cf714406c97448",
+          "evidence": "BLOCKED: no supported package-lock.json files with exact package versions were found; live OSV dependency audit cannot be claimed. Exit code 2.",
+          "diagnosis": "No lockfile was present; the audit correctly refused to invent a dependency inventory, but the initial workflow treated this coverage gap as a hard failure.",
+          "resolution": "Changed the audit to make a real OSV connectivity probe while explicitly reporting dependencyAudit=not-performed-no-lockfiles and status=incomplete-no-lockfiles.",
+          "verification": {
+            "runId": 46368006888,
+            "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368006888",
+            "result": "success",
+            "evidence": "OSV.dev live probe returned 2 advisories for lodash@4.17.21; project dependency audit remained explicitly not performed."
+          },
+          "resolutionStatus": "handled-not-fixed"
+        }
+      ],
+      "lastSeen": "2026-11-30T06:39:24Z"
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-GHA-PERMISSION-001",
+      "category": "ci/github-actions/permissions",
+      "title": "GitHub Actions API returns 403 Resource not accessible by integration",
+      "signature": [
+        "Resource not accessible by integration",
+        "403 Resource not accessible by integration"
+      ],
+      "severity": "high",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Usually the workflow token lacks the required repository permission or the event context restricts write access. Confirm the endpoint and event type before changing permissions.",
+      "safeNextSteps": [
+        "Identify the exact API endpoint and workflow event",
+        "Read the job's GITHUB_TOKEN permissions block and repository Actions policy",
+        "Grant only the minimum required permission at job scope",
+        "For pull_request from forks, use a safe read-only path or an approved pull_request_target design with strict untrusted-code isolation"
+      ],
+      "doNotDo": [
+        "Do not grant write-all globally",
+        "Do not execute fork-controlled code in a privileged context"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication",
+        "https://docs.github.com/en/rest/overview/permissions-required-for-fine-grained-personal-access-tokens"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-GHA-ARTIFACT-001",
+      "category": "ci/github-actions/artifacts",
+      "title": "GitHub Actions artifact missing or not found",
+      "signature": [
+        "Artifact not found for name",
+        "No artifacts were found with the provided path",
+        "Unable to find any artifacts for the associated workflow"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Possible upload path mismatch, no generated files, artifact-name mismatch, retention/expiry, or cross-run lookup issue.",
+      "safeNextSteps": [
+        "Inspect upload output and exact resolved path",
+        "Verify the producing step created files before upload",
+        "Check artifact name, run ID, workflow association and retention",
+        "Use if-no-files-found=error for required artifacts"
+      ],
+      "doNotDo": [
+        "Do not silently downgrade required artifacts to optional"
+      ],
+      "sources": [
+        "https://github.com/actions/upload-artifact",
+        "https://github.com/actions/download-artifact"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-GHA-TIMEOUT-001",
+      "category": "ci/github-actions/timeout",
+      "title": "GitHub Actions job exceeded timeout",
+      "signature": [
+        "exceeded the maximum execution time",
+        "The operation was canceled"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Timeout is a symptom. Determine whether the job is blocked, slow, waiting on network, or repeatedly retrying.",
+      "safeNextSteps": [
+        "Identify the last completed log line and active step",
+        "Measure command duration and network wait separately",
+        "Add bounded timeouts and retry backoff to network operations",
+        "Compare cold-cache and warm-cache execution"
+      ],
+      "doNotDo": [
+        "Do not only increase timeout without locating the stalled operation"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/using-jobs/using-jobs-in-a-workflow#timeout-minutes"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "NODE-ENOENT-001",
+      "category": "runtime/node/filesystem",
+      "title": "Node.js ENOENT no such file or directory",
+      "signature": [
+        "ENOENT: no such file or directory",
+        "Error: ENOENT"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "The requested path does not exist from the process working directory, or path casing/relative-path assumptions differ in CI.",
+      "safeNextSteps": [
+        "Record process.cwd() and the resolved absolute path",
+        "Check whether the file is generated before it is read",
+        "Check case sensitivity on Linux and path separators",
+        "Resolve paths relative to import.meta.url or an explicit project root"
+      ],
+      "doNotDo": [
+        "Do not hardcode a developer-machine absolute path"
+      ],
+      "sources": [
+        "https://nodejs.org/api/errors.html",
+        "https://nodejs.org/api/fs.html"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "WEB-CORS-001",
+      "category": "web/network/cors",
+      "title": "Browser request blocked by CORS policy",
+      "signature": [
+        "blocked by CORS policy",
+        "No 'Access-Control-Allow-Origin' header",
+        "CORS preflight did not succeed"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "The browser rejected the cross-origin response or preflight. This is a server response/header and origin policy issue, not a client-side bypass issue.",
+      "safeNextSteps": [
+        "Capture request URL, Origin, method and OPTIONS preflight response",
+        "Inspect allowed origin, methods, headers and credential behavior",
+        "Fix CORS at the API/worker origin with an explicit allowlist",
+        "Test preflight and actual request from the deployed origin"
+      ],
+      "doNotDo": [
+        "Do not use no-cors as a workaround for readable API responses",
+        "Do not reflect arbitrary Origin values when credentials are enabled"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
+        "https://developers.cloudflare.com/workers/runtime-apis/handlers/fetch/"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "WEB-ASSET-PATH-001",
+      "category": "web/deployment/assets",
+      "title": "Static asset path fails after subpath deployment",
+      "signature": [
+        "Failed to load resource: the server responded with a status of 404",
+        "GET /assets/"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Common causes include incorrect public base path, case-sensitive path mismatch, or an asset missing from the deployment artifact.",
+      "safeNextSteps": [
+        "Inspect the exact deployed URL and base path",
+        "Check build tool public base configuration",
+        "Inspect generated HTML references and uploaded artifact contents",
+        "Verify asset path case and deployment prefix"
+      ],
+      "doNotDo": [
+        "Do not mask missing critical assets with empty placeholders"
+      ],
+      "sources": [
+        "https://vite.dev/guide/static-deploy.html",
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/troubleshooting-404-errors-for-github-pages-sites"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-NPM-EUSAGE-001",
+      "category": "build/npm",
+      "title": "npm EUSAGE or npm ci usage failure",
+      "signature": [
+        "npm error code EUSAGE",
+        "npm ci can only install"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Often caused by package manifest/lockfile mismatch or install flags that differ from those used to create the lockfile.",
+      "safeNextSteps": [
+        "Read the full npm error and npm version",
+        "Compare package.json, package-lock.json and project .npmrc",
+        "Regenerate lockfile with matching flags in a dedicated change",
+        "Run npm ci from a clean checkout"
+      ],
+      "doNotDo": [
+        "Do not replace deterministic npm ci with npm install merely to bypass the error"
+      ],
+      "sources": [
+        "https://docs.npmjs.com/cli/commands/npm-ci",
+        "https://docs.npmjs.com/cli/configuring-npm/package-lock-json"
+      ]
+    },
+    {
+      "id": "CI-STALE-ENGINE-PATH-001",
+      "category": "ci/github-actions/stale-path",
+      "title": "CI references deleted Engine paths",
+      "signature": [
+        "Cannot find module '/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/client/game.js'",
+        "ENOENT: no such file or directory, open 'engine/play.html'"
+      ],
+      "severity": "high",
+      "status": "verified-fixed",
+      "rootCause": "The workflow still referenced the pre-V2 engine/client/game.js and engine/play.html paths, while the checked-out repository contains engine/v2/index.html and engine/v2/engine.js. The obsolete server job also targeted a nonexistent engine/server directory.",
+      "diagnosis": "Confirmed by comparing failed job logs with the recursive Git tree for the exact commit.",
+      "safeNextSteps": [
+        "Read the repository tree at the failing commit, not a stale local assumption",
+        "Update workflow path filters and syntax checks to engine/v2/**",
+        "Run the current Engine V2 test suite rather than legacy inline checks against deleted files",
+        "Keep the nonexistent server job removed until a real server package exists"
+      ],
+      "doNotDo": [
+        "Do not recreate obsolete files solely to satisfy stale CI",
+        "Do not mark the workflow successful by skipping all engine tests"
+      ],
+      "sources": [
+        "https://nodejs.org/api/errors.html",
+        "https://nodejs.org/api/cli.html#--check"
+      ],
+      "observedCases": [
+        {
+          "runId": 46368655552,
+          "jobId": 141680135021,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368655552",
+          "commit": "405aeb37b3adbe652c48049c591e954b3616c161",
+          "error": "Cannot find module .../engine/client/game.js",
+          "resolutionChange": "Removed obsolete syntax-check path and stale server job; later run exposed a second stale path engine/play.html."
+        },
+        {
+          "runId": 46368797579,
+          "jobId": 141680580157,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368797579",
+          "commit": "4bbbe00e4971535b7a60ee8a7394fe4709b69368",
+          "error": "ENOENT opening engine/play.html",
+          "resolutionChange": "Replaced stale workflow with current engine/v2 entrypoints, syntax checks and all Engine V2 regression tests."
+        }
+      ],
+      "verification": "pending",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-11-30T06:48:00Z",
+      "verifiedSolutions": [
+        {
+          "summary": "Repointed CI to current engine/v2/index.html and engine/v2/engine.js, syntax-check all current JS modules, and run all Engine V2 regression tests.",
+          "runId": 46368899678,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368899678",
+          "commit": "82b61f8da5e6acd8db64df055a0fd91242394dc2",
+          "workflow": "SOLO Engine prototype checks",
+          "testSteps": [
+            "Verify current Engine V2 entrypoints",
+            "Syntax-check all Engine V2 JavaScript modules",
+            "Run all Engine V2 regression tests"
+          ],
+          "result": "success",
+          "verifiedAt": "2026-11-30T06:48:00Z"
+        }
+      ]
+    },
+    {
+      "id": "CI-SETUP-NODE-CACHE-PATH-001",
+      "category": "ci/github-actions/dependency-cache",
+      "title": "actions/setup-node fails because cache-dependency-path matches no file",
+      "signature": [
+        "Some specified paths were not resolved, unable to cache dependencies."
+      ],
+      "severity": "high",
+      "status": "verified-fixed",
+      "rootCause": "The workflow set cache-dependency-path to engine/server/package.json, but the repository contains no engine/server directory or package.json. setup-node hashes the specified path and fails when it matches nothing.",
+      "diagnosis": "Confirmed from job log and repository tree. The error is raised when setup-node cannot hash any matched dependency file.",
+      "safeNextSteps": [
+        "Inspect the actual repository tree and identify a committed lockfile",
+        "Point cache-dependency-path to a real lockfile, or disable cache if no dependency lockfile exists",
+        "Do not point cache-dependency-path at package.json when the action expects a dependency lockfile hash"
+      ],
+      "doNotDo": [
+        "Do not create a fake lockfile solely to make caching pass",
+        "Do not silently ignore the setup-node error"
+      ],
+      "sources": [
+        "https://github.com/actions/setup-node/blob/main/src/cache-restore.ts",
+        "https://github.com/actions/setup-node/issues/694",
+        "https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows"
+      ],
+      "observedCases": [
+        {
+          "runId": 46368655552,
+          "jobId": 141680135386,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368655552",
+          "commit": "405aeb37b3adbe652c48049c591e954b3616c161",
+          "error": "Some specified paths were not resolved, unable to cache dependencies.",
+          "configuredPath": "engine/server/package.json",
+          "resolutionChange": "Removed nonexistent server job and disabled automatic package-manager cache in the actual browser-engine job."
+        }
+      ],
+      "verification": "pending",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-11-30T06:48:00Z",
+      "verifiedSolutions": [
+        {
+          "summary": "Removed the obsolete engine/server job and cache path; disabled setup-node package cache for the current browser-only engine test job.",
+          "runId": 46368899678,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368899678",
+          "commit": "82b61f8da5e6acd8db64df055a0fd91242394dc2",
+          "workflow": "SOLO Engine prototype checks",
+          "testSteps": [
+            "Verify current Engine V2 entrypoints",
+            "Syntax-check all Engine V2 JavaScript modules",
+            "Run all Engine V2 regression tests"
+          ],
+          "result": "success",
+          "verifiedAt": "2026-11-30T06:48:00Z"
+        }
+      ]
+    },
+    {
+      "id": "CI-BASH-FIND-EXPR-001",
+      "category": "ci/github-actions/shell",
+      "title": "Bash syntax error near unexpected token '(' in find expression",
+      "signature": [
+        "syntax error near unexpected token `('"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The YAML run block contained two literal backslashes before the escaped find grouping parenthesis (\\\\(). Bash received \\\\( instead of \\( and parsed the parenthesis as shell syntax.",
+      "diagnosis": "Confirmed in the job log: the shell failed before find executed. The subsequent workflow corrected the expression to a single escaped parenthesis.",
+      "safeNextSteps": [
+        "Inspect the exact shell command as rendered in the Actions log",
+        "Use one backslash to escape find expression grouping: find ... \\( ... \\)",
+        "Prefer a simple tested shell command or use a script file to avoid YAML/template escaping layers"
+      ],
+      "doNotDo": [
+        "Do not diagnose this as a find utility runtime or missing-file problem"
+      ],
+      "sources": [
+        "https://www.gnu.org/software/findutils/manual/html_mono/find.html",
+        "https://www.gnu.org/software/bash/manual/bash.html"
+      ],
+      "observedCases": [
+        {
+          "runId": 46368881605,
+          "jobId": 141680851730,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368881605",
+          "commit": "22510baec92a473610df326d7c68885b1ed7b4e5",
+          "error": "/home/runner/...sh: line 1: syntax error near unexpected token `('",
+          "resolution": "Changed the YAML shell command to a single escaped find grouping expression."
+        }
+      ],
+      "successfulResolutions": 1,
+      "verifiedSolutions": [
+        {
+          "runId": 46368899678,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368899678",
+          "commit": "82b61f8da5e6acd8db64df055a0fd91242394dc2",
+          "workflow": "SOLO Engine prototype checks",
+          "testSteps": [
+            "Syntax-check all Engine V2 JavaScript modules",
+            "Run all Engine V2 regression tests"
+          ],
+          "result": "success"
+        }
+      ]
+    },
+    {
+      "id": "WEB-BABYLON-UMD-ESM-001",
+      "category": "webgl/babylonjs/module-loading",
+      "title": "BABYLON.Engine is not a constructor when importing Babylon UMD CDN as an ES module",
+      "signature": [
+        "BABYLON.Engine is not a constructor",
+        "TypeError: BABYLON.Engine is not a constructor"
+      ],
+      "severity": "high",
+      "status": "research-found-unverified",
+      "rootCause": "The page imports https://cdn.babylonjs.com/babylon.js using `import * as BABYLON` inside a module. The Babylon CDN URL is the UMD/global distribution, not an ES module export namespace, so the module namespace does not expose the Engine constructor as expected.",
+      "diagnosis": "Strongly supported by the exact source in map-workbench.html and Babylon's official module-format documentation. Runtime fix remains untested in the project.",
+      "safeNextSteps": [
+        "Choose one module format consistently: UMD global or ES modules",
+        "For standalone HTML, load a pinned Babylon UMD script with a classic script tag before the module, then bind const BABYLON=window.BABYLON and verify Engine exists",
+        "Alternatively use @babylonjs/core ES module imports and a browser-compatible import map/bundler; do not import the UMD babylon.js URL as ESM",
+        "Pin the Babylon version or self-host production assets rather than depending on the rolling CDN",
+        "Add a browser smoke assertion that typeof BABYLON.Engine === 'function' before constructing the engine"
+      ],
+      "doNotDo": [
+        "Do not mix UMD globals and ES module namespace imports",
+        "Do not assume an HTTP 200 CDN response proves the expected export shape"
+      ],
+      "sources": [
+        "https://doc.babylonjs.com/setup/frameworkPackages/CDN",
+        "https://github.com/BabylonJS/Documentation/blob/master/content/setup/createBabylonJS.md",
+        "https://forum.babylonjs.com/t/typeerror-babylon-engine-is-not-a-constructor/55662"
+      ],
+      "researchSummary": {
+        "queriedAt": "2026-11-30",
+        "githubStatus": "not-queried",
+        "webResearch": "official documentation confirms CDN script-tag UMD and ES6 @babylonjs/core are separate module formats; Babylon forum has a directly matching constructor error."
+      },
+      "observedCases": [
+        {
+          "runId": 46368918059,
+          "jobId": 141681087900,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368918059",
+          "branch": "feature/worldforge-professional-workbench-20261130",
+          "commit": "dcbe8cb28eb6422bfe0eeb4ef6a52df0e15be856",
+          "step": "Audit desktop, mobile and map editor interfaces",
+          "error": "worldforge-desktop: Map Workbench did not initialize: TypeError: BABYLON.Engine is not a constructor",
+          "sourceEvidence": "engine/v2/map-workbench.html imports * as BABYLON from https://cdn.babylonjs.com/babylon.js"
+        }
+      ],
+      "attempts": 0,
+      "occurrences": 1,
+      "successfulResolutions": 0
+    },
+    {
+      "id": "CI-ENGINE-CACHE-KEY-001",
+      "category": "ci/engine-tests/cache-invalidation",
+      "title": "Engine regression tests assert an obsolete HTML module cache key",
+      "signature": [
+        "assert.ok(html.includes('./engine.js?v=menu-map-browser-20261130-r1'))",
+        "engine.js?v=menu-map-browser-20261130-r1"
+      ],
+      "severity": "low",
+      "status": "verified-fixed",
+      "rootCause": "The HTML module cache key was intentionally advanced to 20261201-daily-hud-r1 after the daily HUD integration. Ten regression assertions still hard-coded the previous key, so tests failed even though the new cache-busting URL was correct.",
+      "diagnosis": "Compare the current import URL in engine/v2/index.html with every assertion in engine/v2/engine.test.mjs. The mismatch is test fixture drift, not a runtime module-loading failure.",
+      "safeNextSteps": [
+        "Read the exact import URL in engine/v2/index.html at the failing commit",
+        "Search the full test file for the previous cache key",
+        "Update all cache-key assertions to the current URL",
+        "Rerun the Engine V2 unit suite and verify the new URL is still loaded"
+      ],
+      "doNotDo": [
+        "Do not revert the cache-busting key to satisfy stale assertions",
+        "Do not skip or weaken the cache regression tests"
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/index.html",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.test.mjs"
+      ],
+      "observedCases": [
+        {
+          "runId": 46475811044,
+          "jobId": 142049547653,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46475811044",
+          "commit": "282e63091e4721cac59c7f2ee377bb19466ca987",
+          "error": "Ten cache invalidation assertions expected the previous engine.js query string.",
+          "resolution": "Updated all ten assertions to 20261201-daily-hud-r1."
+        }
+      ],
+      "verification": "verified-fixed",
+      "successfulResolutions": 1,
+      "verifiedSolutions": [
+        {
+          "runId": 46476053850,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46476053850",
+          "commit": "385c69b88585fff7c972e71092c9ea4dff96e2bf",
+          "workflow": "SOLO Engine V2 source checks",
+          "testSteps": [
+            "Run Engine V2 unit tests"
+          ],
+          "result": "success",
+          "verifiedAt": "2026-11-30T17:41:04Z"
+        }
+      ],
+      "updatedAt": "2026-11-30T17:41:04Z"
+    },
+    {
+      "id": "CI-ENGINE-CAMERA-SLOT-001",
+      "category": "ci/engine-tests/camera-selection",
+      "title": "Manual camera test expects obsolete automatic slot advance",
+      "signature": [
+        "selectedManualCameraId=next+1"
+      ],
+      "severity": "low",
+      "status": "verified-fixed",
+      "rootCause": "A legacy regression test expected saveCurrentManualCamera() to auto-select the next empty slot. The approved interaction is that left/right arrows choose the slot and the center save button updates that same slot; repeat saves must replace the selected camera.",
+      "diagnosis": "The runtime correctly preserves selectedManualCameraId after saving. The test encoded the previous behavior and needed to be updated to assert that no automatic advance occurs.",
+      "safeNextSteps": [
+        "Inspect saveCurrentManualCamera() and the approved left/right/center control behavior",
+        "Keep selectedManualCameraId unchanged after save",
+        "Update the regression assertion to reject automatic advancement",
+        "Verify that a second save replaces the same selected slot"
+      ],
+      "doNotDo": [
+        "Do not reintroduce auto-advance after save",
+        "Do not treat repeated save to the same selected slot as a duplicate error"
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.js",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.test.mjs"
+      ],
+      "observedCases": [
+        {
+          "runId": 46475811044,
+          "jobId": 142049547653,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46475811044",
+          "commit": "282e63091e4721cac59c7f2ee377bb19466ca987",
+          "error": "Regression assertion expected selectedManualCameraId=next+1 after camera save.",
+          "resolution": "Updated test to assert that save does not auto-advance the selected slot."
+        }
+      ],
+      "verification": "verified-fixed",
+      "successfulResolutions": 1,
+      "verifiedSolutions": [
+        {
+          "runId": 46476053850,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46476053850",
+          "commit": "385c69b88585fff7c972e71092c9ea4dff96e2bf",
+          "workflow": "SOLO Engine V2 source checks",
+          "testSteps": [
+            "Run Engine V2 unit tests"
+          ],
+          "result": "success",
+          "verifiedAt": "2026-11-30T17:41:04Z"
+        }
+      ],
+      "updatedAt": "2026-11-30T17:41:04Z"
+    },
+    {
+      "id": "WEB-HUD-CAMERA-EXPORT-HIDDEN-001",
+      "category": "web/browser-audit/responsive-ui",
+      "title": "Browser audit waits for camera export download while compact HUD hides the export button",
+      "signature": [
+        "page.waitForEvent('download',{timeout:10000})",
+        "TimeoutError: page.waitForEvent: Timeout 10000ms exceeded while waiting for event \"download\"",
+        "cameraExport.click()"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The HUD v3 stylesheet hid #cameraExport and #cameraReport unconditionally. The desktop Playwright audit still waited for a download from #cameraExport, so the wait timed out. The compact action is appropriate for coarse touch pointers, but not for desktop mouse/trackpad users.",
+      "diagnosis": "Compare computed display state of #cameraExport with the audit branch that waits for the download. This is a responsive CSS/test contract mismatch, not a broken Blob download handler.",
+      "safeNextSteps": [
+        "Scope the hide rule for camera export/report to @media (pointer: coarse)",
+        "Keep the controls visible for fine-pointer desktop contexts",
+        "Assert hidden controls on touch and visible controls on desktop",
+        "Wait for and assert the JSON download only in the desktop context",
+        "Run the full desktop/mobile Playwright audit"
+      ],
+      "doNotDo": [
+        "Do not remove or disable camera export to silence the test",
+        "Do not force-click a display:none element",
+        "Do not wait for a download in mobile contexts where the compact HUD intentionally hides the action"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/pointer",
+        "https://playwright.dev/docs/api/class-page#page-wait-for-event"
+      ],
+      "observedCases": [
+        {
+          "runId": 46478552962,
+          "jobId": 142059372391,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46478552962",
+          "commit": "eb992f6294c3181b23a1d8cb1d2df729782f78fd",
+          "workflow": "SOLO UI Acceptance",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "page.waitForEvent: Timeout 10000ms exceeded while waiting for event \"download\" at tools/ui-smoke.mjs:138",
+          "resolution": "Pending CI verification: scope hide rule to coarse pointer and assert/export only in desktop audit."
+        }
+      ],
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T00:57:00+07:00"
+    },
+    {
+      "id": "WEB-HUD-DUPLICATE-EYE-TOGGLE-001",
+      "category": "web/browser-audit/hud-event-listeners",
+      "title": "Opening the HUD diagnostics popup also hides its own log and bug-report buttons",
+      "signature": [
+        "HUD report popup controls are hidden or covered after pointer lock release",
+        "visibleTools:[\"mapOverviewQuick\",\"cameraToolbarToggle\",\"problemPointQuick\",\"manualScreensQuick\"]",
+        "body.hud-clean"
+      ],
+      "severity": "high",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The same #eyeToggle button had two independent click listeners: engine/v2/engine.js opened #actions, while an inline script in index.html simultaneously toggled body.hud-clean. The hud-clean CSS hides #logsQuick and #issueQuick, so opening the report popup made two of its six controls disappear. Both handlers also wrote conflicting aria-pressed/aria-label state.",
+      "diagnosis": "After opening the popup, inspect body.hud-clean, #actions.open, the computed visibility of the six diagnostic controls and #eyeToggle aria state. Search all event listener registrations for the same button before changing z-index or pointer-lock behavior.",
+      "safeNextSteps": [
+        "Remove the duplicate inline eyeToggle listener from index.html",
+        "Keep a single owner for opening/closing #actions in installHudV3()",
+        "Update aria-pressed, aria-label and title from the same open state",
+        "Assert all six tools remain visible and the body does not enter hud-clean when the popup opens",
+        "Run desktop and mobile browser audits",
+        "Update legacy regression tests that still expect body.hud-clean to be toggled by eyeToggle; the HUD v3 eye button now exclusively opens/closes the tools panel"
+      ],
+      "doNotDo": [
+        "Do not use stopImmediatePropagation to mask the duplicate handler",
+        "Do not remove logsQuick or issueQuick from the report panel",
+        "Do not weaken the six-control visibility assertion",
+        "Do not retain stale tests that require the removed duplicate hud-clean listener"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Events"
+      ],
+      "observedCases": [
+        {
+          "runId": 46479388194,
+          "jobId": 142062442533,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46479388194",
+          "commit": "9fb7969b9998659348058e97f785f51c1c3b23a1",
+          "workflow": "SOLO UI Acceptance",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "HUD report popup controls are hidden or covered; visibleTools contains mapOverviewQuick, cameraToolbarToggle, problemPointQuick, manualScreensQuick only.",
+          "resolution": "Pending CI verification: remove duplicate inline click handler; keep open/close and accessible state in installHudV3()."
+        },
+        {
+          "runId": 46480037796,
+          "jobId": 142064587040,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46480037796",
+          "commit": "4c22594db201816bf7b81bcf2496b9a03c2d06eb",
+          "workflow": "SOLO Engine V2 source checks",
+          "step": "Run engine unit tests",
+          "error": "Subtest 129 still expected the removed body.hud-clean eyeToggle listener; 155/156 tests passed.",
+          "resolution": "Pending CI verification: replace stale tests with the single-owner HUD v3 open/close contract and remove dead hud-clean CSS."
+        }
+      ],
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T01:05:00+07:00"
+    }
+  ]
+}

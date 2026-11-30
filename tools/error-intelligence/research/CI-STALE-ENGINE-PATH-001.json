@@ -1,0 +1,36 @@
+{
+  "recordId": "CI-STALE-ENGINE-PATH-001",
+  "queriedAt": "2026-11-30",
+  "query": "Node.js MODULE_NOT_FOUND for a file passed to node --check",
+  "findings": [
+    {
+      "source": "Node.js errors documentation",
+      "url": "https://nodejs.org/api/errors.html",
+      "type": "official-documentation",
+      "finding": "MODULE_NOT_FOUND means Node could not resolve the requested module path.",
+      "relevance": "high",
+      "verifiedAgainstProject": "Yes: the exact path engine/client/game.js did not exist at the failed commit."
+    },
+    {
+      "source": "Node.js CLI documentation",
+      "url": "https://nodejs.org/api/cli.html#--check",
+      "type": "official-documentation",
+      "finding": "--check parses the supplied script without executing it; the supplied file path must still be resolvable.",
+      "relevance": "high"
+    }
+  ],
+  "projectEvidence": {
+    "missingPaths": [
+      "engine/client/game.js",
+      "engine/play.html",
+      "engine/server/package.json"
+    ],
+    "actualEntryPoints": [
+      "engine/v2/index.html",
+      "engine/v2/engine.js"
+    ],
+    "treeCommit": "405aeb37b3adbe652c48049c591e954b3616c161"
+  },
+  "proposedFix": "Rewrite stale prototype workflow to validate current engine/v2 entrypoints, syntax-check current JS modules and execute actual Engine V2 regression tests.",
+  "verification": "Pending Engine V2 workflow run."
+}
