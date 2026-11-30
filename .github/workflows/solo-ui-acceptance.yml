@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - fix/visual-acceptance-20261130
     paths:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
