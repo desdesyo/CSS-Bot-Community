@@ -37,10 +37,19 @@ test('all three river crossing geometries are represented and oriented across th
  assert.match(source,/doorway left frame/);
 });
 
-test('Poison River remains a standalone prototype and does not replace City V3 runtime',async()=>{
+test('Poison River is selectable in the game runtime and retains its standalone workbench',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const page=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
- assert.doesNotMatch(engine,/poison-river-map/);
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(engine,/buildPoisonRiverMap/);
+ assert.match(engine,/POISON_RIVER_MODE/);
+ assert.match(engine,/function selectMap/);
+ assert.match(engine,/solo_selected_map_v1/);
+ assert.match(engine,/getSelectedMapSpawn/);
  assert.match(page,/buildPoisonRiverMap/);
  assert.match(page,/poison-river-geometry-r2/);
+ assert.match(html,/data-menu-tab=\"maps\"/);
+ assert.match(html,/data-map-choice=\"city-v3\"/);
+ assert.match(html,/data-map-choice=\"stable-wg2\"/);
+ assert.match(html,/data-map-choice=\"poison-river\"/);
 });
