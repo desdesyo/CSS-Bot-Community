@@ -43,32 +43,6 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    tabResults[tab]=await page.evaluate(t=>({active:document.getElementById('pane-'+t)?.classList.contains('active'),visible:!!document.getElementById('pane-'+t)&&getComputedStyle(document.getElementById('pane-'+t)).display!=='none'}),tab);
    if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
   }
-  const controlAudit={};
-  if(name==='desktop'){
-   await page.locator('[data-menu-tab="settings"]').click();
-   await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
-   await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
-   await page.locator('#showMinimap').uncheck();
-   controlAudit.settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
-   if(controlAudit.settings.sensitivity!=='1.50×'||controlAudit.settings.fov!=='90°'||controlAudit.settings.minimapDisplay!=='none')throw new Error(name+': settings controls did not apply: '+JSON.stringify(controlAudit.settings));
-   await page.locator('#showMinimap').check();
-   await page.locator('[data-menu-tab="logs"]').click();
-   const cameraCount=await page.locator('#approvedViewSelect option').count();
-   if(cameraCount!==30)throw new Error(name+': expected 30 camera selector options, got '+cameraCount);
-   await page.locator('#approvedViewSelect').selectOption('2');
-   await page.locator('#approvedViewGo').click();
-   controlAudit.approvedCamera=await page.locator('#approvedViewStatus').textContent();
-   if(!controlAudit.approvedCamera.includes('КАМЕРА 02 / 30'))throw new Error(name+': approved camera selector failed: '+controlAudit.approvedCamera);
-   await page.locator('#logsStart').click();
-   controlAudit.logging=await page.locator('#logsStatus').textContent();
-   if(!controlAudit.logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error(name+': log recording did not start');
-   const downloadPromise=page.waitForEvent('download',{timeout:10000});
-   await page.locator('#logsDownload').click();
-   const logDownload=await downloadPromise;
-   controlAudit.logDownload=logDownload.suggestedFilename();
-   await page.locator('#logsStart').click();
-   if(!controlAudit.logDownload.endsWith('.json'))throw new Error(name+': log export did not produce JSON');
-  }
   await page.locator('[data-menu-tab="play"]').click();
   await page.locator('#selectT').click();
   if(!await page.locator('#selectT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': T team selection failed');
@@ -118,17 +92,43 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    runtime.renderedSkySample=renderedSkySample;
    if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
   }
-  const result={name,viewport,isMobile,boot,tabResults,controlAudit,weaponResults,layout,hud,runtime};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
 }
 
-async function auditMapEditor(){
+async function auditSettingsLogsAndMapEditor(){
  const context=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:1});
  const page=await context.newPage();
- page.on('pageerror',error=>report.fatalErrors.push({context:'map-editor',source:'pageerror',message:String(error?.stack||error)}));
+ page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-map-editor',source:'pageerror',message:String(error?.stack||error)}));
  try{
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
+  await page.locator('[data-menu-tab="settings"]').click();
+  await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('#showMinimap').uncheck();
+  const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
+  if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
+  await page.locator('#showMinimap').check();
+
+  await page.locator('[data-menu-tab="logs"]').click();
+  const cameraCount=await page.locator('#approvedViewSelect option').count();
+  if(cameraCount!==30)throw new Error('Expected 30 camera selector options, got '+cameraCount);
+  await page.locator('#approvedViewSelect').selectOption('2');
+  await page.locator('#approvedViewGo').click();
+  const approvedCamera=await page.locator('#approvedViewStatus').textContent();
+  if(!approvedCamera.includes('КАМЕРА 02 / 30'))throw new Error('Approved camera selector failed: '+approvedCamera);
+  await page.locator('#logsStart').click();
+  const logging=await page.locator('#logsStatus').textContent();
+  if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
+  const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
+  await page.locator('#logsDownload').click();
+  const logDownload=await logDownloadPromise;
+  await page.locator('#logsStart').click();
+  if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
+
   await page.goto(url+'?mode=edit',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
   const mode=await page.evaluate(()=>({mapMode:window.__SOLO_MAP_MODE__||null,button:document.getElementById('start')?.textContent||null}));
@@ -139,17 +139,15 @@ async function auditMapEditor(){
   if(tools.join(',')!=='wall,door,lamp,bench,puddle')throw new Error('Map editor tools are incomplete: '+tools.join(','));
   await page.locator('#mapEditorTool').selectOption('lamp');
   await page.locator('#mapEditorPlace').click();
-  const status=await page.locator('#mapEditorStatus').textContent();
-  if(!status.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+status);
+  const editorStatus=await page.locator('#mapEditorStatus').textContent();
+  if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
   await page.locator('#mapEditorSave').click();
   const saveStatus=await page.locator('#mapEditorStatus').textContent();
-  const downloadPromise=page.waitForEvent('download',{timeout:10000});
+  const exportPromise=page.waitForEvent('download',{timeout:10000});
   await page.locator('#mapEditorExport').click();
-  const exported=await downloadPromise;
-  const result={name:'map-editor',mapMode:mode.mapMode,tools,saveStatus,exported:exported.suggestedFilename()};
-  if(!result.exported.endsWith('.json'))throw new Error('Map editor export did not produce JSON: '+result.exported);
-  report.contexts.push(result);
-  await page.screenshot({path:path.join(out,'map-editor-01-game.png'),animations:'disabled',timeout:60000});
+  const exported=await exportPromise;
+  if(!exported.suggestedFilename().endsWith('.json'))throw new Error('Map editor export did not produce JSON: '+exported.suggestedFilename());
+  report.contexts.push({name:'settings-logs-map-editor',settings,approvedCamera,logging,logDownload:logDownload.suggestedFilename(),mapMode:mode.mapMode,tools,editorStatus,saveStatus,exported:exported.suggestedFilename()});
  }finally{await context.close();}
 }
 
@@ -157,7 +155,7 @@ try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
- await auditMapEditor();
+ await auditSettingsLogsAndMapEditor();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot.mapMode,tabs:Object.keys(c.tabResults),weapons:Object.keys(c.weaponResults),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length},null,2));
