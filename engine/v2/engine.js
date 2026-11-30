@@ -1835,6 +1835,7 @@ function updateMapBrowser(){
  const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2','poison-river':'POISON RIVER'};
  document.querySelectorAll('[data-map-choice]').forEach(button=>{const selected=button.dataset.mapChoice===MAP_SELECTION;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));const stateLabel=button.querySelector('.mapChoiceState');if(stateLabel)stateLabel.textContent=selected?'✓ ВЫБРАНА':'ВЫБРАТЬ';});
  const status=$('mapBrowserStatus');if(status)status.textContent='ТЕКУЩАЯ КАРТА: '+(names[MAP_SELECTION]||'CITY V3')+' · ИЗМЕНЕНИЕ ПРИМЕНИТСЯ ПОСЛЕ ПЕРЕЗАГРУЗКИ';
+ const lead=$('menuLead');if(lead&&POISON_RIVER_MODE)lead.textContent='Лесная промышленная зона. CT удерживают лабораторию на возвышенности, T пытаются захватить серверную в низине. Токсичная река разделяет территорию.';
 }
 function selectMap(mapId){
  if(!MAP_OPTIONS.includes(mapId))return;
