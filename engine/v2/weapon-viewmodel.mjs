@@ -196,10 +196,13 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   // offline fallback until the local CC0 GLB and its skeleton finish loading.
   const riggedArmsRoot=node('CC0 rigged FPS arms');
   riggedArmsRoot.setEnabled(false);
+  const useRiggedArms=new URLSearchParams(location.search).get('viewmodel')==='rigged';
+  window.__SOLO_VIEWMODEL_MODE__=useRiggedArms?'rigged-preview':'procedural-articulated';
   let riggedArmsLoaded=false;
   let riggedArmAnimationGroups=[];
   const riggedArmsReady=(async()=>{
-    try{
+     if(!useRiggedArms){arms.setEnabled(true);return 'procedural-articulated';}
+     try{
       if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader unavailable');
       const asset=await B.SceneLoader.ImportMeshAsync(null,'./assets/','fps-arms-rigged.glb',scene);
       const imported=[...new Set([...(asset.transformNodes||[]),...(asset.meshes||[])])];
@@ -624,5 +627,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady };
+  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged-preview':'procedural-articulated',proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded}) };
 }
