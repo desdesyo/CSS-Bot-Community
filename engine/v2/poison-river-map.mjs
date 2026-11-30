@@ -27,15 +27,15 @@ export const POISON_RIVER_SPEC = Object.freeze({
 });
 
 export function validatePoisonRiverLayout(scene) {
-  const names = new Set(scene.meshes.map(mesh => mesh.name));
+  const names = scene.meshes.map(mesh => mesh.name);
   const required = [
     'PR terrain', 'PR toxic river', 'PR left bridge deck',
     'PR right tunnel shell', 'PR container jump stack',
     'PR laboratory main', 'PR server room main',
     'PR Gazelle service truck', 'PR west sniper perch', 'PR east sniper perch',
-    'PR forest west', 'PR forest east', 'PR ruined building west', 'PR intact building east'
+    'PR forest west trunk', 'PR forest east trunk', 'PR ruined building west', 'PR intact building east'
   ];
-  const missing = required.filter(name => !names.has(name));
+  const missing = required.filter(prefix => !names.some(name => name === prefix || name.startsWith(prefix + ' ')));
   return {
     valid: missing.length === 0,
     missing,
