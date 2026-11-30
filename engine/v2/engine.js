@@ -976,7 +976,7 @@ function fire() {
   if(loadedGameAudio.has(profile.sound))audioEngine.play(profile.sound);
   gameLogEvent('shot-fired',{source:state.fireInputSource||'loop',slot,ammo:state.weaponAmmo[slot],yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)});
   const ray=camera.getForwardRay(1);
-  const muzzleNode=slot==='pistol'?weaponViewmodel?.pistolFlash:weaponViewmodel?.muzzleFlash;
+  const muzzleNode=weaponViewmodel?.getMuzzleFlash?.(slot)|| (slot==='pistol'?weaponViewmodel?.pistolFlash:weaponViewmodel?.muzzleFlash);
   const origin=muzzleNode?.getAbsolutePosition().clone()||camera.position.add(ray.direction.scale(.7));
   resolvePlayerHitscan(slot);
   spawnProjectile(origin,ray.direction,'ally',profile.speed,'player',0);
@@ -1281,7 +1281,7 @@ function start() {
   const resuming=state.paused&&!state.playerDead;
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
-    state.hp=100;state.weaponAmmo={rifle:30,pistol:12};state.weaponReserve={rifle:90,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').style.display='';for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
+    state.hp=100;state.weaponAmmo={rifle:30,pistol:12,ak:30,smg:32};state.weaponReserve={rifle:90,pistol:48,ak:90,smg:128};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').style.display='';for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
     for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,bot.floorOffset,bot.spawn.z);bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
