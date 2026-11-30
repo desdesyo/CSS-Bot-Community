@@ -687,7 +687,7 @@ test('mobile performance release invalidates cached engine and wet-map modules',
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(html.includes('./engine.js?v=20261130-audio-echo-skyfix1'));
-  assert.ok(engine.includes('./wet-ground-map.mjs?v=20261130-terrain-relief1'));
+  assert.ok(engine.includes('./wet-ground-map.mjs?v=20261130-sky-camera-fix1'));
 });
 
 
@@ -806,7 +806,7 @@ test('mobile thumb controls move inward and FIRE shifts farther left', async () 
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(html, /#stick\{left:clamp\(30px,4vw,44px\)\}/);
   assert.match(html, /#fire\{right:clamp\(76px,11vw,112px\)\}/);
-  assert.match(html, /engine\.js\?v=20261128-capturefix3/);
+  assert.match(html, /engine\.js\?v=20261130-audio-echo-skyfix1/);
 });
 
 test('player movement and minimap arrow share the camera world-forward vector', async () => {
