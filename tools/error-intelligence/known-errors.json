@@ -570,6 +570,55 @@
           "result": "success"
         }
       ]
+    },
+    {
+      "id": "WEB-BABYLON-UMD-ESM-001",
+      "category": "webgl/babylonjs/module-loading",
+      "title": "BABYLON.Engine is not a constructor when importing Babylon UMD CDN as an ES module",
+      "signature": [
+        "BABYLON.Engine is not a constructor",
+        "TypeError: BABYLON.Engine is not a constructor"
+      ],
+      "severity": "high",
+      "status": "research-found-unverified",
+      "rootCause": "The page imports https://cdn.babylonjs.com/babylon.js using `import * as BABYLON` inside a module. The Babylon CDN URL is the UMD/global distribution, not an ES module export namespace, so the module namespace does not expose the Engine constructor as expected.",
+      "diagnosis": "Strongly supported by the exact source in map-workbench.html and Babylon's official module-format documentation. Runtime fix remains untested in the project.",
+      "safeNextSteps": [
+        "Choose one module format consistently: UMD global or ES modules",
+        "For standalone HTML, load a pinned Babylon UMD script with a classic script tag before the module, then bind const BABYLON=window.BABYLON and verify Engine exists",
+        "Alternatively use @babylonjs/core ES module imports and a browser-compatible import map/bundler; do not import the UMD babylon.js URL as ESM",
+        "Pin the Babylon version or self-host production assets rather than depending on the rolling CDN",
+        "Add a browser smoke assertion that typeof BABYLON.Engine === 'function' before constructing the engine"
+      ],
+      "doNotDo": [
+        "Do not mix UMD globals and ES module namespace imports",
+        "Do not assume an HTTP 200 CDN response proves the expected export shape"
+      ],
+      "sources": [
+        "https://doc.babylonjs.com/setup/frameworkPackages/CDN",
+        "https://github.com/BabylonJS/Documentation/blob/master/content/setup/createBabylonJS.md",
+        "https://forum.babylonjs.com/t/typeerror-babylon-engine-is-not-a-constructor/55662"
+      ],
+      "researchSummary": {
+        "queriedAt": "2026-11-30",
+        "githubStatus": "not-queried",
+        "webResearch": "official documentation confirms CDN script-tag UMD and ES6 @babylonjs/core are separate module formats; Babylon forum has a directly matching constructor error."
+      },
+      "observedCases": [
+        {
+          "runId": 46368918059,
+          "jobId": 141681087900,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368918059",
+          "branch": "feature/worldforge-professional-workbench-20261130",
+          "commit": "dcbe8cb28eb6422bfe0eeb4ef6a52df0e15be856",
+          "step": "Audit desktop, mobile and map editor interfaces",
+          "error": "worldforge-desktop: Map Workbench did not initialize: TypeError: BABYLON.Engine is not a constructor",
+          "sourceEvidence": "engine/v2/map-workbench.html imports * as BABYLON from https://cdn.babylonjs.com/babylon.js"
+        }
+      ],
+      "attempts": 0,
+      "occurrences": 1,
+      "successfulResolutions": 0
     }
   ]
 }
