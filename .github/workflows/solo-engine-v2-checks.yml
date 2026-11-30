@@ -40,4 +40,10 @@ jobs:
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
 
+      - name: Verify weapon audio engine and fading echo
+        run: |
+          node --check engine/v2/audio/audio-engine.mjs
+          node --check engine/v2/audio/audio-assets.mjs
+          node --test engine/v2/audio/audio-engine.test.mjs
+
 # The main-branch publisher deploys only after these checks pass.
