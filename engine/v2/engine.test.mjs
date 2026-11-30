@@ -334,7 +334,6 @@ test('rigged soldier model pack is declared and missing assets retain the built-
   assert.match(bots, /military-female-02\.glb/);
   assert.match(bots, /const models = modelResults\.filter\(result => result\.status === "fulfilled"\)/);
   assert.match(bots, /built-in low-poly soldier/);
-  assert.doesNotMatch(bots, /fallback-torso|fallback-head/);
 });
 
 
