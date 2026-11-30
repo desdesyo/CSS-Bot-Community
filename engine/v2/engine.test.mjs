@@ -25,7 +25,7 @@ test('issue report keeps a bounded always-on diagnostic ring without requiring r
   assert.match(engine, /recentEvents:issueEventRing\.slice\(-100\)/);
   assert.match(engine, /runtimeErrors:issueRuntimeErrors\.slice\(-20\)/);
   assert.match(engine, /recentPerformance/);
-  assert.match(engine, /installInputDiagnostics\(\);document\.querySelectorAll\('#weaponLoadout \\[data-menu-weapon\\]'\)/);
+  assert.match(engine, /function installMenuControls\(\)\{installInputDiagnostics\(\);document\.querySelectorAll/);
 });
 
 test('issue report prioritizes nearby collision geometry and captures AI/gamepad diagnostics', async () => {
@@ -1094,7 +1094,7 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/state\.gamepadMove\.x=read\(0\);state\.gamepadMove\.y=read\(1\)/);
  assert.match(engine,/state\.gamepadLook\.x=read\(2\);state\.gamepadLook\.y=read\(3\)/);
  assert.match(engine,/if\(rising\(2\)\)reload\(\)/);
- assert.match(engine,/if\(rising\(0\)\)selectWeapon\('rifle'/);
+ assert.doesNotMatch(engine,/if\(rising\(0\)\)selectWeapon/);
  assert.match(engine,/buttons\[7\].value/);
  assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
  assert.match(engine,/state\.gamepadMove\.y/);
