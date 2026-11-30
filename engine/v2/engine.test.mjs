@@ -957,7 +957,9 @@ test('manual camera save keeps the success confirmation after advancing to the n
 test('manual camera placement accepts any valid user-selected point on the playable map without grid ownership', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const validation = engine.slice(engine.indexOf('function getManualCameraPlacementError'), engine.indexOf('function setManualCameraStatus'));
- assert.match(validation, /внутри доступной области новой карты/);
+ assert.match(validation, /Number\.isFinite/);
+ assert.match(validation, /Camera IDs are labels only/);
+ assert.match(validation, /return null/);
  assert.doesNotMatch(validation, /getManualCameraZone\(|5×6 grid cell|MANUAL_CAMERA_ZONE_RADIUS/);
  const save = engine.slice(engine.indexOf('function saveCurrentManualCamera'), engine.indexOf('function skipManualCamera'));
  assert.match(save, /manualCameraSlots\[id-1\]=slot/);
@@ -969,7 +971,8 @@ test('manual camera placement accepts any valid user-selected point on the playa
 test('manual camera placement button is explicitly labelled and describes user-selected audit points', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>● 01<\/button>/);
- assert.match(html, /Сам выбери проблемное место и направление камеры/);
+ assert.match(html, /Все 30 номеров — только метки/);
+ assert.match(html, /Сохрани точку камеры/);
  assert.match(html, /ПОЛНЫЙ АУДИТ · 30 КАМЕР/);
 });
 test('minimap projection uses the active playable-world bounds with uniform world X/Z scale', async () => {
@@ -996,7 +999,7 @@ test('player movement and minimap arrow share the camera world-forward vector', 
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /function cameraForwardOnMap\(\)/);
   assert.match(engine, /camera\.getDirection\(BABYLON\.Axis\.Z\)/);
-  assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,-forward\.z\)\)/);
+  assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
   assert.match(engine, /forwardDirection=cameraForwardOnMap\(\),rightDirection=/);
 });
 
@@ -1457,6 +1460,32 @@ test('camera panel explains navigation, JSON export and the 30-view report', asy
 });
 
 
+test('problem points are independent of manual cameras, numbered 1–5, and require a description', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+ const points = engine.slice(engine.indexOf("const PROBLEM_POINTS_KEY"), engine.indexOf("function createMinimapProjection"));
+ assert.match(points, /Array\(5\)\.fill\(null\)/);
+ assert.match(points, /findIndex\(p=>!p\)/);
+ assert.match(points, /if\(!description\.trim\(\)\)/);
+ assert.match(points, /x:\+camera\.position\.x/);
+ assert.match(points, /y:\+camera\.position\.y/);
+ assert.match(points, /z:\+camera\.position\.z/);
+ assert.match(points, /yaw:\+camera\.rotation\.y/);
+ assert.match(points, /pitch:\+camera\.rotation\.x/);
+ assert.match(points, /PROBLEM_POINTS_PATH='logs\/map-problem-points\/active\.json'/);
+ assert.match(points, /loadProblemPointsFromGitHub/);
+ assert.match(points, /ПРИНЯТЬ И УДАЛИТЬ/);
+ assert.match(html, /id="problemPointQuick"/);
+ assert.match(html, /ПРОБЛЕМНЫЕ ЗОНЫ · МАКСИМУМ 5/);
+});
+test('problem point numbers are drawn on the minimap and do not depend on camera panel slots', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const marker = engine.slice(engine.indexOf('function drawProblemPointMarkers'), engine.indexOf('function setProblemPointsStatus'));
+ const minimap = engine.slice(engine.indexOf('function drawMinimap'), engine.indexOf('function gamepadAxis'));
+ assert.match(marker, /ctx\.fillText\(String\(p\.id\),x,y\)/);
+ assert.match(minimap, /drawProblemPointMarkers\(ctx,px,py\)/);
+ assert.match(engine, /problemPoints\[p\.id-1\]=null/);
+});
 test('manual screenshot sharing is separate from bug reports and sends only user-selected images', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
