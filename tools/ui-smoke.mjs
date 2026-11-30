@@ -28,12 +28,13 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   },null,{timeout:180000});
   const boot=await page.evaluate(()=>{
    const overlay=document.getElementById('overlay');
-   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:window.__SOLO_APPROVED_VIEWS__?.length??null};
+   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),legacyWeaponButtons:document.querySelectorAll('#weaponBar button').length,mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:window.__SOLO_APPROVED_VIEWS__?.length??null};
   });
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
   if(boot.approvedViews!==30)throw new Error(name+': expected 30 approved camera views, got '+boot.approvedViews);
+  if(boot.legacyWeaponButtons!==0)throw new Error(name+': legacy in-round weapon buttons remain in the HTML');
 
   const tabResults={};
   for(const tab of ['play','settings','logs']){
@@ -52,8 +53,13 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(current!==label||selected!=='true')throw new Error(name+': loadout selection failed for '+slot+' ('+current+', '+selected+')');
    weaponResults[slot]={label:current,selected};
   }
+  let layout=null;
+  if(name==='mobile-landscape'){
+   layout=await page.evaluate(()=>{const card=document.getElementById('card').getBoundingClientRect(),start=document.getElementById('start').getBoundingClientRect();return {card:{top:card.top,bottom:card.bottom,height:card.height,overflowY:getComputedStyle(document.getElementById('card')).overflowY},start:{top:start.top,bottom:start.bottom,height:start.height},startInsideCard:start.top>=card.top-1&&start.bottom<=card.bottom+1};});
+   if(!layout.startInsideCard)throw new Error(name+': start button is clipped below the visible menu card: '+JSON.stringify(layout));
+  }
   await page.screenshot({path:path.join(out,name+'-02-menu.png'),animations:'disabled',timeout:60000});
-  let hud=null;
+  let hud=null,runtime=null;
   if(startGame){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
@@ -65,9 +71,14 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
    if(hud.weaponBarDisplay!=='none'||hud.weaponBarChildren!==0)throw new Error(name+': old in-round weapon bar is still active');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
+   runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+   if(!runtime)throw new Error(name+': runtime visual diagnostics are missing');
+   if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the City V3 sky dome');
+   if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
+   if(runtime.viewmodel?.mode!=='procedural-articulated'||!runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': articulated hands are not active by default: '+JSON.stringify(runtime.viewmodel));
    await page.screenshot({path:path.join(out,name+'-03-game.png'),animations:'disabled',timeout:60000});
   }
-  const result={name,viewport,isMobile,boot,tabResults,weaponResults,hud};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
