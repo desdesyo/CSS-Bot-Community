@@ -354,10 +354,8 @@ body:has(#overlay:not([style*="display: none"])) #reload{display:none!important}
 body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;visibility:hidden!important;pointer-events:none!important}
 
 
-/* The game is landscape-only on touch devices; portrait play is intentionally blocked. */
-@media(pointer:coarse) and (orientation:portrait){
-  body::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:auto}
-}
+/* Touch devices show a rotate prompt in portrait; gameplay remains landscape-only. */
+body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:auto}
 </style></head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
@@ -500,5 +498,8 @@ try{
  if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}
  show('Не удалось загрузить графическое ядро: '+(error?.message||error),'BOOT ERROR · проверь интернет/CDN');
 }
+</script>
+<script>
+(()=>{const update=()=>document.body.classList.toggle('is-portrait-touch',matchMedia('(pointer:coarse)').matches&&window.innerHeight>window.innerWidth);update();window.addEventListener('resize',update,{passive:true});window.addEventListener('orientationchange',update,{passive:true});})();
 </script>
 </body></html>
