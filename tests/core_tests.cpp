@@ -13,6 +13,7 @@
 #include "CSSBC_MeleeCombat.h"
 #include "CSSBC_MVP.h"
 #include "CSSBC_Awards.h"
+#include "CSSBC_WeaponArsenal.h"
 #include <cassert>
 #include <limits>
 #include <cmath>
@@ -90,6 +91,19 @@ int main(){
  auto nanTrace=fighter.ResolveImpact({4,std::numeric_limits<float>::quiet_NaN(),true,false},22.5f);assert(!nanTrace.hit&&!fighter.IsAttacking());
  auto cannotRetry=fighter.ResolveImpact({4,10.f,true,false},22.5f);assert(!cannotRetry.hit);
 
+ // Tactical Overhaul arsenal registry and context-aware bot selection.
+ assert(ArsenalSize()==15);
+ assert(GetWeaponSpec(ArsenalWeapon::G36C)->magazine==30);
+ assert(FindWeaponSpec("Barrett M82")!=nullptr);
+ assert(FindWeaponSpec("not-a-weapon")==nullptr);
+ WeaponChoiceContext wc;wc.role=ArsenalRole::Sniper;wc.distanceM=70.f;wc.money=6000;wc.reserveAmmo=30;
+ auto sniperChoice=ChooseArsenalWeapon(wc);assert(sniperChoice.valid);
+ assert(sniperChoice.weapon==ArsenalWeapon::SteyrScout||sniperChoice.weapon==ArsenalWeapon::BarrettM82);
+ wc.role=ArsenalRole::CloseQuarters;wc.distanceM=5.f;wc.money=3000;wc.currentlyExposed=true;
+ auto closeChoice=ChooseArsenalWeapon(wc);assert(closeChoice.valid);
+ assert(closeChoice.weapon==ArsenalWeapon::BenelliM3||closeChoice.weapon==ArsenalWeapon::SPAS12||closeChoice.weapon==ArsenalWeapon::UMP45);
+ wc.money=100;assert(!ChooseArsenalWeapon(wc).valid);
+ wc.money=5000;wc.distanceM=-1.f;assert(!ChooseArsenalWeapon(wc).valid);
  // Per-weapon recoil is deterministic and differs between guns; recovery resets a burst.
  SprayState akSpray{},m4Spray{};auto ak1=FireSpray(WeaponId::AK12,akSpray,1.f,false,false);
  auto ak2=FireSpray(WeaponId::AK12,akSpray,1.08f,false,false);
