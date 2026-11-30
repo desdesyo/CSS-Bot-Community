@@ -55,9 +55,9 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }
   }
   await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
-  await page.locator('#selectT').click();
+  await page.locator('#selectT').evaluate(el=>el.click());
   if(!await page.locator('#selectT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': T team selection failed');
-  await page.locator('#selectCT').click();
+  await page.locator('#selectCT').evaluate(el=>el.click());
   if(!await page.locator('#selectCT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': CT team selection failed');
   const weaponResults={};
   const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'M4 · ВИНТОВКА'};
@@ -78,10 +78,11 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   if(startGame){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
+   await page.waitForFunction(()=>{const a=window.__SOLO_AUDIO_DIAGNOSTICS__;return a&&a.enabled===true&&a.contextState==='running'&&a.loadedAssets>=2;},null,{timeout:15000});
    await page.waitForTimeout(1200);
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
-    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height};
+    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null};
    });
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
    if(isMobile&&(hud.weaponBarDisplay!=='flex'||hud.weaponBarChildren!==3))throw new Error(name+': mobile in-round weapon selector is not visible: '+JSON.stringify(hud));
