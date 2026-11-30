@@ -808,7 +808,7 @@ function reload(){
 function initInput() {
   window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();});
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
-  canvas.addEventListener('click',()=>{if(!mobile&&state.started)canvas.requestPointerLock?.()});
+  canvas.addEventListener('click',()=>{if(!MAP_EDIT_MODE&&!mobile&&state.started)canvas.requestPointerLock?.()});
   let ignoreNextPointerLockMove=false,initialPointerLockPending=true;
   document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===canvas&&initialPointerLockPending){initialPointerLockPending=false;ignoreNextPointerLockMove=true;camera.rotation.x=0;}});
   window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){if(ignoreNextPointerLockMove){ignoreNextPointerLockMove=false;return;}camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
