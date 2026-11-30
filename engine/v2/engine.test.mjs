@@ -831,6 +831,9 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(engine, /capture:'independent-user-positioned-eye-level-render'/);
   assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
   assert.match(engine, /topDownCaptured:false/);
+  assert.match(engine, /viewmodelReference:\{path:viewmodelPath/);
+  assert.match(engine, /lightingAudit:runtimeAudit\?\.lighting/);
+  assert.match(engine, /lighting:scene\.lights\.map/);
   assert.match(engine, /async function uploadMapReportBatch\(files,token,message,onProgress=\(\)=>\{\}\)/);
   const report = engine.slice(engine.indexOf('async function submitMapOverviewReport(){'),engine.indexOf('async function uploadMapReportBatch'));
   assert.ok(report.includes('validateManualCameraLayout(slots)'));
