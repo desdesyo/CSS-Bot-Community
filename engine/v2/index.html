@@ -329,6 +329,7 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
 <button id="cameraToolbarToggle" hidden type="button" aria-expanded="false" aria-controls="cameraPlacementPanel">📷 30 КАМЕР · F6</button>
 <section id="cameraPlacementPanel" hidden aria-label="Ручная расстановка 30 камер">
  <strong>ПОЛНЫЙ АУДИТ · 30 КАМЕР</strong>
+ <div id="cameraPlacementStatus" role="status" aria-live="polite">Центральная зелёная кнопка: первое нажатие сохраняет точку, затем выбирается следующий свободный номер. Стрелки позволяют вручную сменить номер. Никаких зон для камер нет.</div>
  <div class="camera-select-row">
   <select id="cameraPlacementSelect" aria-label="Выбрать номер камеры"></select>
   <div id="cameraPlacementProgress">0/30</div>
@@ -351,7 +352,7 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
   <b>СКАЧАТЬ ТОЧКИ</b> — сохранить файл с координатами и направлениями (это не снимки).<br>
   <b>ФОТООТЧЁТ · 30</b> — сделать и отправить полный набор из 30 снимков. Для одной срочной проблемы используй отдельную кнопку баг-отчёта.
  </div>
- <div id="cameraPlacementStatus" role="status" aria-live="polite">Выбери проблемное место, наведи обзор и нажми центральную кнопку — точка сохранится. После сохранения выберется следующий свободный номер.</div>
+
  <p class="camera-help">Все 30 номеров — только метки. Никаких закреплённых зон: ставь камеру в любом доступном месте карты. Ориентиры и сохранённые точки показываются только при открытой панели.</p>
 </section><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
