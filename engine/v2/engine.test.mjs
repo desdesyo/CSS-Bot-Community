@@ -395,6 +395,8 @@ test('WG2 game excludes geometry authoring while manual QA cameras remain in-gam
    assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
    assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
    assert.match(engine, /function initManualCameraTools\(\)/);
+  assert.match(engine, /event\.code==='F6'/);
+  assert.match(engine, /document\.exitPointerLock\?\.\(\)/);
    assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
    assert.doesNotMatch(engine, /mapEditor|MAP_EDITOR_STORAGE_KEY|initMapEditor|createMapEditorObject/);
