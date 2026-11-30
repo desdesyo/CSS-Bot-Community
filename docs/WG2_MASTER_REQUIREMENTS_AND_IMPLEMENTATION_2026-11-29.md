@@ -79,3 +79,37 @@ The target mood is a quiet blue-hour district immediately after rain: deep blue/
 8. Attach FPS/p95 frame-time and collision/route diagnostics; repeat on Redmi 12.
 
 A source commit or green CI run is not a substitute for these visual and on-device acceptance checks.
+
+## Future gameplay requirement — Blast Reaction
+
+**Status:** approved design requirement; not implemented or runtime-verified. This section describes a future gameplay system and does not change the current bot-free map-preview/editor acceptance scope above.
+
+Blast Reaction applies consistently to the player and AI-controlled bots when an HE grenade or Flashbang detonates nearby and the character has not escaped the effective blast area or reached sufficient cover.
+
+### HE grenade
+- Causes the primary explosive damage, with the strongest damage and impulse of the two grenade types.
+- Applies a noticeable but controlled backward knockback.
+- Can cause a sharp, briefly disorienting camera turn of up to approximately 140° in a severe close-range exposure.
+- Adds a short shock/concussion response and temporary loss of precise movement and combat control.
+- Damage and reaction strength scale with distance, line of sight, intervening walls/solid cover, blast direction, stance and movement at detonation.
+
+### Flashbang
+- Also causes **a small amount of health damage**, substantially lower than HE damage. This represents pain/physical impact from the flashbang's close-range detonation; it is not merely a visual flash effect.
+- Must not normally kill a healthy character by itself.
+- Applies a lighter knockback than HE, alongside the bright flash, ringing ears and temporary disorientation.
+- In a severe close-range exposure, the camera may turn by up to approximately 140°; the actual direction and angle must be derived from the blast position and character orientation, not a fixed identical turn every time.
+- Damage, knockback and disorientation are reduced by distance and effective solid cover.
+
+### Shared reaction and recovery
+- A character who successfully retreats, turns away or gets behind effective cover before detonation receives reduced effects; evasion must be evaluated from actual position and timing, not a random chance.
+- The camera response should feel forceful but remain smooth and recoverable. Avoid permanently or uncontrollably changing the player's view direction.
+- Temporary movement impairment and weapon-aim disruption must recover progressively.
+- Bots receive the same physical and sensory effects as the player. During severe disorientation they should interrupt accurate fire, lose precision and awareness temporarily, then reorient and resume combat or seek cover.
+- Avoid stacking repeated blast reactions into unbounded camera rotation, velocity or control lock. Define sensible recovery and stacking rules.
+
+### Required diagnostics and acceptance tests
+Record grenade type, detonation position, affected character, distance, line-of-sight/cover result, health damage, knockback vector/strength, camera-turn angle, impairment duration and recovery time, plus the reason an expected effect was reduced or absent.
+
+Test HE and Flashbang at close, medium and distant ranges; with and without solid cover; while standing, moving, retreating and turning away; for both player and bots. Verify that Flashbang damage is always substantially below HE damage and that a single Flashbang does not normally kill a healthy character.
+
+This remains a specification only. Do not mark Blast Reaction as implemented until the gameplay logic, player and bot behavior, diagnostics and acceptance tests are actually completed.
