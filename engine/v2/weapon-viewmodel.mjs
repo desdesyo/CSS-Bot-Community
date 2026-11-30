@@ -592,25 +592,26 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const reloadWave=reloadActive?Math.sin(r*Math.PI):0;
     const slash=Math.sin((1-meleeT)*Math.PI);
     const knifeActive=selected==='knife';
-    leftArm.rotation.x=-.025+gait*.018*moving-sprintT*.11+reloadWave*.22+(knifeActive?-.12:0);
-    leftArm.rotation.y=-.025+crossGait*.018*moving;
-    leftArm.rotation.z=-.035+sideSway*.8;
-    rightArm.rotation.x=-.018-gait*.015*moving-sprintT*.09+reloadWave*.12+(knifeActive?-.18*slash:0);
-    rightArm.rotation.y=.015-sideSway*.6+(knifeActive?.12*slash:0);
-    rightArm.rotation.z=-.025-sprintT*.035+(knifeActive?-.24*slash:0);
-    leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48: -.08+moving*.08);
-    leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30: .04);
-    leftWrist.rotation.x=reloadActive?-.58*reloadWave:(knifeActive?-.55*slash:.12+gait*.025*moving);
+    // Keep both hands locked to the weapon while walking; gait moves the weapon root only.
+    leftArm.rotation.x=-.025+reloadWave*.12+(knifeActive?-.12:0);
+    leftArm.rotation.y=-.025;
+    leftArm.rotation.z=-.035;
+    rightArm.rotation.x=-.018+reloadWave*.08+(knifeActive?-.18*slash:0);
+    rightArm.rotation.y=.015+(knifeActive?.12*slash:0);
+    rightArm.rotation.z=-.025+(knifeActive?-.24*slash:0);
+    leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48:-.08);
+    leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30:.04);
+    leftWrist.rotation.x=reloadActive?-.58*reloadWave:(knifeActive?-.55*slash:.12);
     leftWrist.rotation.y=reloadActive?-.12*reloadWave:(knifeActive?-.08*slash:-.10);
-    leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:sideSway*.65);
-    rightElbow.rotation.x=reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10+moving*.04);
+    leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:0);
+    rightElbow.rotation.x=reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10);
     rightElbow.rotation.y=knifeActive?.18*slash:0;
-    rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.38*reloadWave:.10+gait*.018*moving;
+    rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.38*reloadWave:.10;
     rightWrist.rotation.y=reloadActive?.08*reloadWave:0;
     rightWrist.rotation.z=knifeActive?-.32*slash:-.04;
     for(let i=0;i<4;i++){
-      const supportCurl=knifeActive?.22*slash:reloadActive?.28*reloadWave:.16;
-      const triggerCurl=knifeActive?-.12*slash:reloadActive?.16*reloadWave:.48;
+      const supportCurl=knifeActive?.22*slash:reloadActive?.28*reloadWave:.30;
+      const triggerCurl=knifeActive?-.12*slash:reloadActive?.16*reloadWave:.62;
       leftFingers[i].rotation.x=supportCurl+(i===3?-.06:0);
       rightFingers[i].rotation.x=triggerCurl+(i===0?-.08:0);
     }
