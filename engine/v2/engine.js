@@ -56,7 +56,7 @@ let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAsset
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
 const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
 const mapEditorObjects=[];
-let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0;
+let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0,mapEditorInputLayer=null;
 const mapEditorMaterials=new Map();
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
   const m = BABYLON.MeshBuilder.CreateBox(name,{width:sx,height:sy,depth:sz},scene);
@@ -150,6 +150,7 @@ function exportMapEditorObjects(){
 function setMapEditorPanelVisible(visible){
   const panel=$('mapEditorPanel');
   if(!panel)return;
+  if(mapEditorInputLayer)mapEditorInputLayer.style.pointerEvents=visible?'auto':'none';
   if(visible){
     panel.hidden=false;
     // Popovers are promoted to the browser top layer, above Babylon's canvas
@@ -171,12 +172,21 @@ function initMapEditor(){
   const editorPanel=$('mapEditorPanel');
   if(editorPanel){
     if(editorPanel.parentElement!==document.body)document.body.appendChild(editorPanel);
-    // Keep a CSS fallback for browsers without the Popover API. Modern browsers
-    // use the top layer, so canvas stacking can never intercept editor controls.
+    // The controls sit above a dedicated transparent map-input layer. Do not rely
+    // on canvas stacking or pointer-lock retargeting for editor interactions.
     editorPanel.style.position='fixed';
     editorPanel.style.zIndex='2147483647';
     editorPanel.style.pointerEvents='auto';
   }
+  if(!mapEditorInputLayer){
+    mapEditorInputLayer=document.createElement('div');
+    mapEditorInputLayer.id='mapEditorInputLayer';
+    Object.assign(mapEditorInputLayer.style,{position:'fixed',inset:'0',zIndex:'2147483646',background:'transparent',pointerEvents:'auto',touchAction:'none',cursor:'crosshair'});
+    document.body.appendChild(mapEditorInputLayer);
+  }
+  // Babylon's canvas must never be the hit target in edit mode. The transparent
+  // layer forwards placement coordinates to scene.pick while DOM controls stay clickable.
+  canvas.style.pointerEvents='none';
   mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
   mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
   restoreMapEditorObjects();
@@ -184,7 +194,7 @@ function initMapEditor(){
   $('mapEditorUndo').addEventListener('click',undoMapEditorObject);
   $('mapEditorSave').addEventListener('click',persistMapEditorObjects);
   $('mapEditorExport').addEventListener('click',exportMapEditorObjects);
-  canvas.addEventListener('pointerdown',event=>{
+  mapEditorInputLayer.addEventListener('pointerdown',event=>{
     if(!mapEditorPlaceArmed||event.button!==0)return;
     event.preventDefault();event.stopImmediatePropagation();
     const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*engine.getRenderWidth()/Math.max(1,rect.width),py=(event.clientY-rect.top)*engine.getRenderHeight()/Math.max(1,rect.height),pick=scene.pick(px,py,mesh=>mesh===mapEditorPickPlane);
