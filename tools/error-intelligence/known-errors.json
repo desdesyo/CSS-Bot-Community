@@ -1006,6 +1006,45 @@
       "verification": "Pending rerun after test contract update.",
       "successfulResolutions": 0,
       "updatedAt": "2026-12-01T02:00:59+07:00"
+    },
+    {
+      "id": "WEB-UI-CAMERA-SELECT-HIDDEN-001",
+      "category": "ci/ui-acceptance",
+      "title": "Playwright cannot select a camera through a CSS-hidden native select",
+      "signature": [
+        "locator.selectOption: Timeout 30000ms exceeded",
+        "element is not visible",
+        "cameraPlacementSelect"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The native camera placement select is hidden by the panel's CSS while its value/change event still drives camera selection. Playwright selectOption requires the control to be visible.",
+      "diagnosis": "Check the select's computed visibility and surrounding custom camera controls. The element may intentionally be visually hidden while remaining wired.",
+      "safeNextSteps": [
+        "Set the hidden native select value in page.evaluate",
+        "Dispatch a bubbling change event",
+        "Verify the Go To action moves the camera to the selected saved slot",
+        "Assert panel hidden state, aria-expanded=false and panel-open flag false"
+      ],
+      "doNotDo": [
+        "Do not unhide the native select only to satisfy Playwright",
+        "Do not skip the camera navigation acceptance assertion",
+        "Do not infer a product failure from the selectOption timeout alone"
+      ],
+      "sources": [
+        "https://playwright.dev/docs/input#select-options"
+      ],
+      "observedCases": [
+        {
+          "runId": 46492657364,
+          "jobId": 142109150452,
+          "commit": "17f2f195ea01b572c93ca326e6c9f44eae2dcf74",
+          "error": "selectOption timed out because the native select was not visible"
+        }
+      ],
+      "verification": "Pending browser audit rerun.",
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T02:14:15+07:00"
     }
   ]
 }
