@@ -1076,7 +1076,10 @@ function start() {
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
-  if(!mobile)canvas.requestPointerLock?.();
+  // The map editor must keep the real pointer available for DOM controls and map placement.
+  // Pointer Lock retargets every pointer event to the canvas, bypassing even top-layer popovers.
+  if(MAP_EDIT_MODE){if(document.pointerLockElement)document.exitPointerLock?.();}
+  else if(!mobile)canvas.requestPointerLock?.();
 }
 
 const GAME_LOG_KEY='solo_engine_v2_gameplay_logs_v1';
