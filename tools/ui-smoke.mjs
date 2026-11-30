@@ -157,7 +157,14 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.locator('[data-menu-tab="play"]').click();
   await page.locator('#start').click();
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
-  await page.keyboard.press('Escape'); // Release gameplay pointer lock before interacting with HUD buttons.
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
+  await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
+  const hudHitTest=await page.evaluate(()=>{
+   const button=document.getElementById('problemPointsOpen'),rect=button.getBoundingClientRect(),hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+   return {pointerLock:document.pointerLockElement?.id||null,buttonZ:getComputedStyle(button).zIndex,actionsZ:getComputedStyle(document.getElementById('actions')).zIndex,actionsPosition:getComputedStyle(document.getElementById('actions')).position,canvasZ:getComputedStyle(document.getElementById('renderCanvas')).zIndex,hitId:hit?.id||null,hitTag:hit?.tagName||null};
+  });
+  if(hudHitTest.hitId!=='problemPointsOpen')throw new Error('HUD button is covered after pointer lock release: '+JSON.stringify(hudHitTest));
   await page.locator('#problemPointsOpen').click();
   if(await page.locator('#problemPointsPanel').evaluate(el=>el.hidden))throw new Error('Problem points list did not open in-game');
   await page.locator('#problemPointsClose').click();
