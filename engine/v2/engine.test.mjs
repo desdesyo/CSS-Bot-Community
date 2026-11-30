@@ -1106,3 +1106,11 @@ test('first-person viewmodel uses the pinned rigged CC0 arms and drives military
   assert.ok(assetNotes.includes('CC0 1.0 Universal'));
   assert.ok(assetNotes.includes('CC0 1.0 Universal'));
 });
+
+
+test('infinite-distance sky dome is never frozen in world space', async () => {
+  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
+  assert.match(map, /skybox\.infiniteDistance=true/);
+  assert.match(map, /Keep the infiniteDistance dome's world matrix live/);
+  assert.doesNotMatch(map, /skybox\.computeWorldMatrix\(true\);skybox\.freezeWorldMatrix\(\)/);
+});

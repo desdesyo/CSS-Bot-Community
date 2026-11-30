@@ -1540,7 +1540,9 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   skyMaterial.diffuseColor=new C(0,0,0);skyMaterial.specularColor=new C(0,0,0);
   const skybox=B.MeshBuilder.CreateSphere('continuous blue-hour sky atmosphere',{diameter:180,segments:mobile?20:32},scene);
   skybox.material=skyMaterial;skybox.infiniteDistance=true;skybox.isPickable=false;skybox.checkCollisions=false;skybox.applyFog=false;skybox.renderingGroupId=0;
-  skybox.computeWorldMatrix(true);skybox.freezeWorldMatrix();
+  skybox.computeWorldMatrix(true);
+  // Keep the infiniteDistance dome's world matrix live so Babylon can recenter it against the active camera every frame.
+  // Freezing it pins the sphere in world space and can expose a circular dome boundary when aiming upward.
 
 
   // Beyond the playable quarter, a layered real-city silhouette replaces the
