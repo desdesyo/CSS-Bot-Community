@@ -89,7 +89,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&(hud.weaponBarDisplay!=='flex'||hud.weaponBarChildren!==3))throw new Error(name+': mobile in-round weapon selector is not visible: '+JSON.stringify(hud));
    if(!isMobile&&hud.weaponBarDisplay!=='none')throw new Error(name+': touch weapon selector should stay hidden on desktop');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
-   if(!hud.hudV3Top||hud.scores.t!=='3'||hud.scores.ct!=='2'||!hud.weaponArrows||!hud.jumpButton)throw new Error(name+': mobile HUD v3 is incomplete: '+JSON.stringify(hud));
+   if(!hud.hudV3Top||hud.scores.t!=='3'||hud.scores.ct!=='2'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile HUD v3 is incomplete: '+JSON.stringify(hud));
    if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
    if(isMobile){
     const multitouch=await page.evaluate(()=>{
@@ -182,7 +182,7 @@ async function auditSettingsLogsAndToolSeparation(){
    cameraPanel:!!document.getElementById('cameraPlacementPanel'),
    reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
   }));
-  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
+  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
   if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
   await page.locator('#logsStart').click();
   const logging=await page.locator('#logsStatus').textContent();
