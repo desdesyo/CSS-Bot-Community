@@ -157,6 +157,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.locator('[data-menu-tab="play"]').click();
   await page.locator('#start').click();
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
+  await page.keyboard.press('Escape'); // Release gameplay pointer lock before interacting with HUD buttons.
   await page.locator('#problemPointsOpen').click();
   if(await page.locator('#problemPointsPanel').evaluate(el=>el.hidden))throw new Error('Problem points list did not open in-game');
   await page.locator('#problemPointsClose').click();
