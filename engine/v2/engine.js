@@ -885,12 +885,18 @@ function initManualCameraTools(){
  $('cameraPlaceHere')?.addEventListener('click',saveCurrentManualCamera);
  $('cameraStepLeft')?.addEventListener('click',()=>{selectedManualCameraId=Math.max(1,selectedManualCameraId-1);updateManualCameraSelection();});
  $('cameraStepRight')?.addEventListener('click',()=>{selectedManualCameraId=Math.min(30,selectedManualCameraId+1);updateManualCameraSelection();});
- $('cameraToolbarToggle')?.addEventListener('click',()=>{
-  const panel=$('cameraPlacementPanel'),open=panel.hidden;
+ const toggleCameraPanel=forceOpen=>{
+  const panel=$('cameraPlacementPanel'),open=typeof forceOpen==='boolean'?forceOpen:panel.hidden;
   panel.hidden=!open;$('cameraToolbarToggle').setAttribute('aria-expanded',String(open));
   window.__SOLO_CAMERA_PANEL_OPEN__=open;
-  setManualCameraStatus(open?'Выбрана камера №'+selectedManualCameraId+'. Стрелками меняй номер, центральной кнопкой сохраняй точку и направление.':'Панель расстановки камер скрыта.','info');
+  if(open){if(document.pointerLockElement===canvas)document.exitPointerLock?.();}
+  else if(state.started&&!mobile&&canvas.requestPointerLock){try{canvas.requestPointerLock();}catch{}}
+  setManualCameraStatus(open?'Выбрана камера №'+selectedManualCameraId+'. На ПК F6 открывает эту панель; курсор освобождён для кнопок.':'Панель закрыта. Управление обзором снова активно.','info');
   drawMinimap();
+ };
+ $('cameraToolbarToggle')?.addEventListener('click',()=>toggleCameraPanel());
+ window.addEventListener('keydown',event=>{
+  if(event.code==='F6'&&state.started&&!state.paused){event.preventDefault();toggleCameraPanel();}
  });
  $('cameraSkip')?.addEventListener('click',skipManualCamera);
  $('cameraGoTo')?.addEventListener('click',goToManualCamera);
