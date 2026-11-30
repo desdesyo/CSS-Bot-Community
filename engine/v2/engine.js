@@ -1489,7 +1489,7 @@ async function submitMapOverviewReport(){
   if(!token){token=prompt('Для отправки визуального отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();if(!token)throw new Error('GitHub token пуст.');try{localStorage.setItem('solo_github_log_token',token)}catch{throw new Error('Не удалось сохранить GitHub token.');}}
   await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю доступ к ветке отчётов до начала съёмки…');
   await verifyMapReportGitHubAccess(token);
-  await paintMapOverviewStatus(btn,'ПРОВЕРКА 30 КАМЕР…','Проверяю номера, зоны, высоту 1,72 м и сохранённые направления…');
+  await paintMapOverviewStatus(btn,'ПРОВЕРКА 30 КАМЕР…','Проверяю 30 выбранных точек, координаты и сохранённые направления…');
   const slots=readManualCameraLayoutForCapture();if(!slots)throw new Error('Пока нет сохранённых камер. Открой панель «КАМЕРЫ» и расставь все 30 точек.');
   validateManualCameraLayout(slots);
   const points=chooseMapSnapshotPoints();
