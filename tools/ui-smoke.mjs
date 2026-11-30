@@ -143,7 +143,11 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
     if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
    }
-   await page.locator('#cameraPlacementSelect').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('change',{bubbles:true}));});
+   const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
+   if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
+   await page.locator('#cameraStepLeft').click();
+   const selectedCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
+   if(selectedCamera!=='1')throw new Error(name+': left camera selector did not choose saved slot 1: '+selectedCamera);
    await page.locator('#cameraGoTo').click();
    await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:3000});
    cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
