@@ -162,3 +162,16 @@ Implement this as an engine-independent social/command decision layer in the por
 Integrate with the existing tactical decision brain and probabilistic callout-trust concepts without replacing them with a second competing command system. Reuse shared evidence and decision diagnostics where possible.
 
 This is a target design. Do not mark any item complete until code exists, automated tests pass, and the relevant behaviour is verified in-game in the CS:S v34 integration.
+
+## 12. Mandatory development requirement and scheduling
+
+**This system is a mandatory part of the planned bot-AI work, not an optional enhancement or a deferred nice-to-have.** When development reaches the stage of implementing or substantially revising bots' team behaviour, tactical command, coordination, leadership, or group movement, this specification must be brought into the active implementation plan and implemented as part of that work.
+
+Before declaring the relevant bot-AI milestone complete:
+- implement the social relationship, emergent captain selection, directional trust and voluntary command-response foundations described here;
+- connect those foundations to the bots' tactical decisions so that leadership and trust have observable gameplay effects;
+- implement the diagnostics and automated scenarios in Section 10 to the extent supported by the engine-independent core;
+- verify the behaviour in the game integration, including cases of partial obedience, disagreement and multiple informal leaders;
+- update this specification with actual implementation status and evidence. Do not mark design-only items as complete.
+
+Do not attempt to implement this prematurely while the project is working on unrelated systems. Preserve it as a required dependency for the appropriate bot-AI development phase. If the bot architecture changes, adapt the integration details without dropping the design principles or acceptance criteria in this document.
