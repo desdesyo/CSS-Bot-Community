@@ -1134,7 +1134,7 @@ function installHudV3(){
  const legacyClose=$('reportsClose');legacyClose?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
  eye?.addEventListener('click',()=>{
   const open=!actions.classList.contains('open');
-  actions.classList.toggle('open',open);eye.setAttribute('aria-pressed',String(open));
+  actions.classList.toggle('open',open);eye.setAttribute('aria-pressed',String(open));eye.setAttribute('aria-label',open?'Скрыть диагностические кнопки':'Показать диагностические кнопки');eye.title=open?'Скрыть диагностические кнопки':'Показать диагностические кнопки';
   if(open&&document.pointerLockElement===canvas)document.exitPointerLock?.();
  });
  $('cameraToolbarToggle')?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
