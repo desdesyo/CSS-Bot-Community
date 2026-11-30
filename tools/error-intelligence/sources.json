@@ -122,6 +122,54 @@
       "coverage": "CMake version-specific behavior",
       "license": "CMake project terms",
       "requiredFor": "native-build-diagnostics"
+    },
+    {
+      "id": "setup-node-source",
+      "name": "actions/setup-node source code",
+      "kind": "upstream-source-code",
+      "url": "https://github.com/actions/setup-node/blob/main/src/cache-restore.ts",
+      "api": null,
+      "method": "reference",
+      "purpose": "Trace exact cache dependency path and lockfile matching errors",
+      "coverage": "Implementation details; verify against the exact action version used in the workflow",
+      "license": "MIT; retain upstream attribution",
+      "requiredFor": "github-actions-cache-diagnostics"
+    },
+    {
+      "id": "setup-node-issue-694",
+      "name": "actions/setup-node issue #694",
+      "kind": "maintainer-repository-issue",
+      "url": "https://github.com/actions/setup-node/issues/694",
+      "api": null,
+      "method": "reference",
+      "purpose": "Real reports of cache-dependency-path matching no files",
+      "coverage": "Issue discussion; treat comments as evidence leads, not universal fixes",
+      "license": "GitHub content terms",
+      "requiredFor": "github-actions-cache-diagnostics"
+    },
+    {
+      "id": "gnu-findutils",
+      "name": "GNU Findutils manual",
+      "kind": "official-documentation",
+      "url": "https://www.gnu.org/software/findutils/manual/html_mono/find.html",
+      "api": null,
+      "method": "reference",
+      "purpose": "find expression syntax and escaped grouping",
+      "coverage": "GNU find syntax",
+      "license": "GNU FDL",
+      "requiredFor": "shell-diagnostics"
+    },
+    {
+      "id": "bash-manual",
+      "name": "GNU Bash Reference Manual",
+      "kind": "official-documentation",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "api": null,
+      "method": "reference",
+      "purpose": "Shell parsing, quoting and escaping",
+      "coverage": "Bash shell behavior",
+      "license": "GNU FDL",
+      "requiredFor": "shell-diagnostics"
     }
   ]
 }
