@@ -231,6 +231,23 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 .manual-screen-file button{flex:0 0 auto;padding:5px 8px;color:#ffd0c5;border-color:#9c665c}
 #manualScreensNote{width:100%;min-height:62px;resize:vertical;padding:9px;border:1px solid #526e6b;border-radius:7px;background:#0b171b;color:#e5eeee;font:12px system-ui}
 #manualScreensStatus{min-height:20px;margin-top:9px;color:#b9d9cb;font:11px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+/* Reports stay inside the fullscreen game surface; portrait phones get a landscape-shaped panel. */
+#issueReportPanel[hidden]{display:none!important}
+#issueReportPanel{position:fixed;z-index:2147483000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:18px;border:1px solid #d0a66a;border-radius:12px;background:linear-gradient(145deg,rgba(24,35,39,.99),rgba(7,15,20,.99));box-shadow:0 22px 80px #000e;color:#edf0e9;pointer-events:auto}
+#issueReportPanel h2{margin:0 0 12px;color:#f1d5a5;font-size:17px;letter-spacing:1px}
+#issueReportPanel label{display:block;margin:10px 0 5px;color:#c5d2ce;font-size:11px;font-weight:800;letter-spacing:.5px}
+#issueReportPanel textarea,#issueReportPanel input{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #60736d;border-radius:7px;background:#0b171c;color:#f2f4ed;font:13px system-ui}
+#issueReportPanel textarea{min-height:90px;resize:vertical}
+#issueReportPanel .issue-report-actions{display:flex;gap:9px;margin-top:14px}
+#issueReportPanel .issue-report-actions button{flex:1;min-height:42px}
+#issueReportPanel .issue-report-hint{color:#aebfba;font-size:10px;line-height:1.4}
+@media(pointer:coarse) and (orientation:portrait){
+ #manualScreensPanel,#issueReportPanel{width:min(92dvh,760px)!important;height:min(86dvw,540px)!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center;padding:12px!important}
+ #manualScreensPanel #manualScreensList{max-height:24dvw!important}
+ #manualScreensPanel #manualScreensNote{min-height:42px}
+ #issueReportPanel textarea{min-height:54px}
+ #issueReportPanel{overflow:auto}
+}
 @media(pointer:coarse){#manualScreensPanel{padding:14px;max-height:84dvh}#manualScreensList{max-height:26dvh}}
 
 /* User-adjustable mobile control layout */
@@ -440,6 +457,19 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
  <div id="manualScreensList" aria-live="polite"><p>Файлы ещё не выбраны.</p></div>
  <textarea id="manualScreensNote" placeholder="Комментарий к изображениям (необязательно)"></textarea>
  <div id="manualScreensStatus" role="status">Можно прикрепить до 10 изображений, общий размер — до 30 МБ.</div>
+</section>
+<section id="issueReportPanel" hidden role="dialog" aria-modal="true" aria-labelledby="issueReportTitle">
+ <h2 id="issueReportTitle">ОТПРАВИТЬ ОТЧЁТ О ПРОБЛЕМЕ</h2>
+ <form id="issueReportForm">
+  <label for="issueReportDescription">Что именно не так?</label>
+  <textarea id="issueReportDescription" placeholder="Например: невидимая стена, ошибка текстуры, непроходимый проход…"></textarea>
+  <div id="issueReportTokenWrap" hidden>
+   <label for="issueReportToken">GitHub token · Contents: Read and write</label>
+   <input id="issueReportToken" type="password" autocomplete="off" placeholder="Fine-grained token">
+   <p class="issue-report-hint">Токен сохранится только в этом браузере. Не отправляй его в описание.</p>
+  </div>
+  <div class="issue-report-actions"><button id="issueReportCancel" type="button">ОТМЕНА</button><button id="issueReportSubmit" type="submit">СОБРАТЬ И ОТПРАВИТЬ</button></div>
+ </form>
 </section><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
