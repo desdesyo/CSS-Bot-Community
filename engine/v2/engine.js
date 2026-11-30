@@ -58,7 +58,8 @@ const MANUAL_CAMERA_ZONE_RADIUS=6;
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
 
-let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
+let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial, metalSparkMaterial;
+const metalImpactSparks=[];
 function buildMap() {
   const asphalt=mat('district asphalt','#343c3b',.96),road=mat('road worn tar','#252d2d',.98),sidewalk=mat('aged sidewalk','#777b73',.92),brick=mat('weathered brick','#75665a',.92),plaster=mat('aged plaster','#aaa18d',.94),concrete=mat('site concrete','#777c78',.9),metal=mat('industrial steel','#343d3d',.52,.58),roof=mat('roof tar','#3c4240',.96),glass=mat('dark window glass','#263b40',.28,.25),yellow=mat('site safety yellow','#d2ad4d',.55,.18),white=mat('road paint','#c8c6b5',.75);
   const mapMeshStart=scene.meshes.length;
@@ -540,13 +541,47 @@ function updateBotMotion(dt) {
 }
 function spawnProjectile(origin,direction,ownerTeam,speed,ownerId=null,damage=34) {
   if(!projectileMaterial){
-    projectileMaterial=new BABYLON.StandardMaterial('shared-projectile-material',scene);
-    projectileMaterial.diffuseColor=new BABYLON.Color3(.95,.78,.38);
-    projectileMaterial.emissiveColor=new BABYLON.Color3(.8,.48,.12);
+    projectileMaterial=new BABYLON.StandardMaterial('silver-combat-projectile-material',scene);
+    projectileMaterial.diffuseColor=new BABYLON.Color3(.72,.76,.82);
+    projectileMaterial.specularColor=new BABYLON.Color3(.96,.98,1);
+    projectileMaterial.emissiveColor=new BABYLON.Color3(.055,.06,.075);
   }
-  const mesh=BABYLON.MeshBuilder.CreateSphere('combat-projectile',{diameter:.055,segments:6},scene);
+  // 5.56 mm-class projectile proportions: about 23 mm long and 5.7 mm wide.
+  const mesh=BABYLON.MeshBuilder.CreateCylinder('combat-projectile',{height:.023,diameterTop:.0057,diameterBottom:.0057,tessellation:10},scene);
+  const dir=direction.clone().normalize(),axis=BABYLON.Vector3.Cross(BABYLON.Axis.Y,dir);
+  if(axis.lengthSquared()>1e-8){
+    axis.normalize();
+    mesh.rotationQuaternion=BABYLON.Quaternion.RotationAxis(axis,Math.acos(BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(BABYLON.Axis.Y,dir),-1,1)));
+  }else if(dir.y<0)mesh.rotation.x=Math.PI;
   mesh.material=projectileMaterial;mesh.position.copyFrom(origin);mesh.isPickable=false;
-  state.projectiles.push({mesh,velocity:direction.scale(speed),life:1.7,ownerTeam,ownerId,damage,gravity:ownerId==='player'?0:(speed<60?1.35:9.81)});
+  state.projectiles.push({mesh,velocity:dir.scale(speed),life:1.7,ownerTeam,ownerId,damage,gravity:ownerId==='player'?0:(speed<60?1.35:9.81)});
+}
+function isMetalImpactSurface(mesh){
+  if(!mesh)return false;
+  const material=mesh.material,materials=[material,...(material?.subMaterials||[])];
+  const labels=((mesh.name||'')+' '+materials.map(item=>item?.name||'').join(' ')).toLowerCase();
+  return materials.some(item=>Number(item?.metallic)>=.42)||/metal|steel|iron|rail|pipe|grate|fence|chain.?link/.test(labels);
+}
+function spawnMetalImpactSparks(point,normal,velocity){
+  if(!point)return;
+  if(!metalSparkMaterial){
+    metalSparkMaterial=new BABYLON.StandardMaterial('hot-metal-impact-spark-material',scene);
+    metalSparkMaterial.emissiveColor=new BABYLON.Color3(1,.48,.12);
+    metalSparkMaterial.diffuseColor=new BABYLON.Color3(1,.72,.34);
+    metalSparkMaterial.disableLighting=true;
+  }
+  const n=normal?.clone?.()||velocity.scale(-1).normalize();
+  if(n.lengthSquared()<1e-6)n.set(0,1,0);else n.normalize();
+  const tangent=BABYLON.Vector3.Cross(n,Math.abs(n.y)<.9?BABYLON.Axis.Y:BABYLON.Axis.X).normalize();
+  const bitangent=BABYLON.Vector3.Cross(n,tangent).normalize();
+  for(let i=0;i<6;i++){
+    const a=Math.random()*Math.PI*2,spread=.25+Math.random()*.75;
+    const dir=n.scale(.45+Math.random()*.75).addInPlace(tangent.scale(Math.cos(a)*spread)).addInPlace(bitangent.scale(Math.sin(a)*spread)).normalize();
+    const length=.045+Math.random()*.075,start=point.add(n.scale(.006)),end=start.add(dir.scale(length));
+    const line=BABYLON.MeshBuilder.CreateLines('metal-impact-spark',{points:[start,end]},scene);
+    line.color=new BABYLON.Color3(1,.48+Math.random()*.38,.12);line.alpha=1;line.isPickable=false;
+    metalImpactSparks.push({mesh:line,velocity:dir.scale(1.2+Math.random()*2.1),life:.09+Math.random()*.09,maxLife:.18});
+  }
 }
 function killBot(bot,credit=false) {
   if(!bot||!bot.alive)return;
@@ -604,6 +639,7 @@ function updateBulletPhysics(dt) {
       });
     }
     if(hit?.hit&&hit.pickedMesh){
+      if(isMetalImpactSurface(hit.pickedMesh))spawnMetalImpactSparks(hit.pickedPoint,hit.getNormal?.(true),p.velocity);
       const bot=state.bots.find(b=>hit.pickedMesh.parent===b.root);
       if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0)damageBot(bot,hit.pickedMesh.name.startsWith('head-')?Math.max(85,p.damage*2):p.damage,p.ownerId==='player');
       if(hit.pickedMesh.name==='player-hitbox'&&p.ownerTeam==='enemy'&&performance.now()>=state.spawnProtectedUntil){
@@ -616,6 +652,12 @@ function updateBulletPhysics(dt) {
       if(p.mesh.position.y<.12)p.life=0;
     }
     if(p.life<=0){p.mesh.dispose();state.projectiles.splice(i,1);}
+  }
+  for(let i=metalImpactSparks.length-1;i>=0;i--){
+    const spark=metalImpactSparks[i];spark.life-=dt;
+    spark.mesh.position.addInPlace(spark.velocity.scale(dt));
+    spark.mesh.alpha=Math.max(0,spark.life/spark.maxLife);
+    if(spark.life<=0){spark.mesh.dispose();metalImpactSparks.splice(i,1);}
   }
 }
 function fire() {
@@ -808,9 +850,17 @@ function restoreManualCameraSlots(){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
   if(item.skipped){manualCameraSlots[id-1]={skipped:true};continue;}
   if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
-  manualCameraSlots[id-1]={x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,updatedAt:item.updatedAt||null};
+  manualCameraSlots[id-1]={x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,source:item.source||'manual',updatedAt:item.updatedAt||null};
  }
- const next=manualCameraSlots.findIndex(slot=>slot===null);if(next>=0)selectedManualCameraId=next+1;
+ // Preserve the original player-approved 30-view route as the default layout.
+ // Manual placements override individual slots; the old cameras remain available
+ // for every untouched slot and the 30-view report never requires rebuilding them.
+ for(const view of WG2_APPROVED_VIEWS){
+  if(manualCameraSlots[view.id-1]===null){
+   manualCameraSlots[view.id-1]={x:view.x,y:view.y,z:view.z,yaw:view.yaw,pitch:view.pitch,source:'approved'};
+  }
+ }
+ const next=manualCameraSlots.findIndex(slot=>slot===null);selectedManualCameraId=next>=0?next+1:1;
 }
 function updateManualCameraSelection(){
  const select=$('cameraPlacementSelect');if(select)select.value=String(selectedManualCameraId);
@@ -819,6 +869,7 @@ function updateManualCameraSelection(){
  const configured=manualCameraSlots.filter(item=>item&&!item.skipped).length,skipped=manualCameraSlots.filter(item=>item?.skipped).length;
  const progress=$('cameraPlacementProgress');if(progress)progress.textContent=configured+'/30 · пропущено '+skipped;
  if(slot?.skipped)setManualCameraStatus('Камера №'+selectedManualCameraId+' пропущена. Её можно выбрать снова и сохранить.','warning');
+ else if(slot?.source==='approved')setManualCameraStatus('Камера №'+selectedManualCameraId+' — утверждённый ракурс старой системы 30 камер. Можно перейти к нему или заменить ручной точкой.','success');
  else if(slot)setManualCameraStatus('Камера №'+selectedManualCameraId+' сохранена · зона '+zone.column+'×'+zone.row+'. Можно перейти к ней или заменить текущим положением.','success');
  else setManualCameraStatus('Камера №'+selectedManualCameraId+' не установлена. Займи её зону '+zone.column+'×'+zone.row+' и сохрани точку с направлением.','info');
  drawMinimap();
@@ -865,15 +916,21 @@ function readManualCameraLayoutForCapture(){
  for(const item of raw){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
   if(item.skipped){slots[id-1]={id,skipped:true};continue;}
-  if([item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))slots[id-1]={id,x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,updatedAt:item.updatedAt||null};
+  if([item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))slots[id-1]={id,x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,source:item.source||'manual',updatedAt:item.updatedAt||null};
  }
- return slots.some(Boolean)?slots:null;
+ // A partial manual layout is completed with the immutable, previously approved
+ // views. Explicitly skipped slots stay skipped and are still reported as missing.
+ for(const view of WG2_APPROVED_VIEWS){
+  if(slots[view.id-1]===null)slots[view.id-1]={id:view.id,x:view.x,y:view.y,z:view.z,yaw:view.yaw,pitch:view.pitch,source:'approved'};
+ }
+ return slots;
 }
 function validateManualCameraLayout(slots){
  if(!Array.isArray(slots)||slots.length!==30)throw new Error('Нужны ровно 30 пронумерованных камер.');
  const missing=slots.map((slot,index)=>!slot||slot.skipped?index+1:null).filter(Boolean);
  if(missing.length)throw new Error('Не установлены камеры: '+missing.map(id=>'№'+id).join(', ')+'. Для полного отчёта нужны 30 реальных позиций.');
  for(const slot of slots){
+  if(slot.source==='approved')continue;
   const error=getManualCameraZoneError(slot.id,slot.x,slot.z,slot.y);
   if(error)throw new Error('Камера №'+slot.id+': '+error);
  }
@@ -1395,7 +1452,7 @@ function sampleBotWalkLocations(now){
 }
 function chooseMapSnapshotPoints(){
  const slots=readManualCameraLayoutForCapture();
- if(!slots)throw new Error('Сначала расставь 30 камер в панели «Камеры».');
+ if(!slots)throw new Error('Не удалось загрузить ни утверждённые, ни пользовательские 30 камер.');
  validateManualCameraLayout(slots);
  return slots.map(slot=>({x:slot.x,z:slot.z,index:slot.id,source:'manual-camera',manualCamera:true}));
 }
