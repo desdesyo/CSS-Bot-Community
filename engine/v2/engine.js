@@ -149,6 +149,7 @@ function exportMapEditorObjects(){
 }
 function initMapEditor(){
   if(!MAP_EDIT_MODE)return;
+  const editorPanel=$('mapEditorPanel');if(editorPanel&&editorPanel.parentElement!==document.body)document.body.appendChild(editorPanel);
   mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
   mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
   restoreMapEditorObjects();
