@@ -22,6 +22,9 @@ test('City V3 sunset sky cannot be clipped by the camera far plane', async () =>
  const map=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
  assert.ok(engine.includes('camera.maxZ=650'));
  assert.ok(engine.includes('window.__SOLO_RUNTIME_AUDIT__'));
+ assert.ok(engine.includes('initialPointerLockPending=true'));
+ assert.ok(engine.includes('ignoreNextPointerLockMove=true'));
+ assert.ok(engine.includes('camera.rotation.x=0'));
  assert.ok(map.includes('skyMaterial.disableDepthWrite=true'));
  assert.ok(map.includes('scene.onBeforeRenderObservable.add(followCamera);followCamera()'));
 });
