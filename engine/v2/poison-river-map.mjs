@@ -90,7 +90,13 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   const building = (name, x, z, w, d, h, material, ruined = false, baseY = 0) => {
     const wall = .55;
     box(name + ' north wall', x, baseY, z - d / 2, w, h, wall, material, true);
-    box(name + ' south wall', x, baseY, z + d / 2, w, h, wall, material, true);
+    const doorWidth = 2.8, doorHeight = 2.35, sideWidth = (w - doorWidth) / 2;
+    box(name + ' south wall west segment', x - (doorWidth + sideWidth) / 2, baseY, z + d / 2, sideWidth, h, wall, material, true);
+    box(name + ' south wall east segment', x + (doorWidth + sideWidth) / 2, baseY, z + d / 2, sideWidth, h, wall, material, true);
+    box(name + ' south wall door lintel', x, baseY + doorHeight, z + d / 2, doorWidth, h - doorHeight, wall, material, true);
+    box(name + ' doorway left frame', x - doorWidth / 2, baseY, z + d / 2 + .12, .16, doorHeight, .18, materials.yellow);
+    box(name + ' doorway right frame', x + doorWidth / 2, baseY, z + d / 2 + .12, .16, doorHeight, .18, materials.yellow);
+    box(name + ' doorway header', x, baseY + doorHeight, z + d / 2 + .12, doorWidth + .16, .16, .18, materials.yellow);
     box(name + ' west wall', x - w / 2, baseY, z, wall, h, d, material, true);
     if (!ruined) box(name + ' east wall', x + w / 2, baseY, z, wall, h, d, material, true);
     else {
