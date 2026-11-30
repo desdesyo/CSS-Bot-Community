@@ -75,5 +75,22 @@
       "includesViewmodelReference": true
     },
     "desktopShortcut": "F6"
+  },
+  "mapSelection": {
+    "location": "main-menu",
+    "tab": "maps",
+    "options": [
+      "city-v3",
+      "stable-wg2",
+      "poison-river"
+    ],
+    "storage": "localStorage:solo_selected_map_v1",
+    "reloadRequired": true,
+    "default": "city-v3"
+  },
+  "mapRuntime": {
+    "poisonRiver": "selectable-prototype",
+    "toxicWaterDamage": "not-yet-implemented",
+    "botRiskNavigation": "not-yet-implemented"
   }
 }
