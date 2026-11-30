@@ -295,7 +295,7 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE)return team==='CT'?{x:0,z:59,y:5.12}:{x:0,z:-59,y:.04};
+  if(POISON_RIVER_MODE)return team==='CT'?{x:0,z:59,y:.04}:{x:0,z:-59,y:.04};
   return {...getPlayerSpawn(team),y:0};
 }
 function setPlayerTeam(team) {
