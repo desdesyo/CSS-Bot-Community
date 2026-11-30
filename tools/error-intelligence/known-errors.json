@@ -153,7 +153,7 @@
         "no supported lockfile"
       ],
       "severity": "medium",
-      "status": "reference-pattern",
+      "status": "known-pattern-handled",
       "rootCause": "The repository contains no supported package lockfile with exact resolved dependency versions. A live vulnerability database can be reached, but the project's dependency inventory cannot be inferred reliably.",
       "safeNextSteps": [
         "Inspect repository manifests and build system to determine whether third-party dependencies exist",
@@ -170,7 +170,238 @@
         "https://google.github.io/osv.dev/post-v1-query/",
         "https://google.github.io/osv.dev/post-v1-querybatch/"
       ],
-      "validation": "A dependency audit is complete only when every in-scope dependency has a defensible package identity and exact version, or the report explicitly marks coverage incomplete."
+      "validation": "A dependency audit is complete only when every in-scope dependency has a defensible package identity and exact version, or the report explicitly marks coverage incomplete.",
+      "observedCases": [
+        {
+          "runId": 46367868942,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46367868942",
+          "commit": "126f0c14f461bf272c40d6da85cf714406c97448",
+          "evidence": "BLOCKED: no supported package-lock.json files with exact package versions were found; live OSV dependency audit cannot be claimed. Exit code 2.",
+          "diagnosis": "No lockfile was present; the audit correctly refused to invent a dependency inventory, but the initial workflow treated this coverage gap as a hard failure.",
+          "resolution": "Changed the audit to make a real OSV connectivity probe while explicitly reporting dependencyAudit=not-performed-no-lockfiles and status=incomplete-no-lockfiles.",
+          "verification": {
+            "runId": 46368006888,
+            "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46368006888",
+            "result": "success",
+            "evidence": "OSV.dev live probe returned 2 advisories for lodash@4.17.21; project dependency audit remained explicitly not performed."
+          },
+          "resolutionStatus": "handled-not-fixed"
+        }
+      ],
+      "lastSeen": "2026-11-30T06:39:24Z"
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-GHA-PERMISSION-001",
+      "category": "ci/github-actions/permissions",
+      "title": "GitHub Actions API returns 403 Resource not accessible by integration",
+      "signature": [
+        "Resource not accessible by integration",
+        "403 Resource not accessible by integration"
+      ],
+      "severity": "high",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Usually the workflow token lacks the required repository permission or the event context restricts write access. Confirm the endpoint and event type before changing permissions.",
+      "safeNextSteps": [
+        "Identify the exact API endpoint and workflow event",
+        "Read the job's GITHUB_TOKEN permissions block and repository Actions policy",
+        "Grant only the minimum required permission at job scope",
+        "For pull_request from forks, use a safe read-only path or an approved pull_request_target design with strict untrusted-code isolation"
+      ],
+      "doNotDo": [
+        "Do not grant write-all globally",
+        "Do not execute fork-controlled code in a privileged context"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication",
+        "https://docs.github.com/en/rest/overview/permissions-required-for-fine-grained-personal-access-tokens"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-GHA-ARTIFACT-001",
+      "category": "ci/github-actions/artifacts",
+      "title": "GitHub Actions artifact missing or not found",
+      "signature": [
+        "Artifact not found for name",
+        "No artifacts were found with the provided path",
+        "Unable to find any artifacts for the associated workflow"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Possible upload path mismatch, no generated files, artifact-name mismatch, retention/expiry, or cross-run lookup issue.",
+      "safeNextSteps": [
+        "Inspect upload output and exact resolved path",
+        "Verify the producing step created files before upload",
+        "Check artifact name, run ID, workflow association and retention",
+        "Use if-no-files-found=error for required artifacts"
+      ],
+      "doNotDo": [
+        "Do not silently downgrade required artifacts to optional"
+      ],
+      "sources": [
+        "https://github.com/actions/upload-artifact",
+        "https://github.com/actions/download-artifact"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-GHA-TIMEOUT-001",
+      "category": "ci/github-actions/timeout",
+      "title": "GitHub Actions job exceeded timeout",
+      "signature": [
+        "exceeded the maximum execution time",
+        "The operation was canceled"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Timeout is a symptom. Determine whether the job is blocked, slow, waiting on network, or repeatedly retrying.",
+      "safeNextSteps": [
+        "Identify the last completed log line and active step",
+        "Measure command duration and network wait separately",
+        "Add bounded timeouts and retry backoff to network operations",
+        "Compare cold-cache and warm-cache execution"
+      ],
+      "doNotDo": [
+        "Do not only increase timeout without locating the stalled operation"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/using-jobs/using-jobs-in-a-workflow#timeout-minutes"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "NODE-ENOENT-001",
+      "category": "runtime/node/filesystem",
+      "title": "Node.js ENOENT no such file or directory",
+      "signature": [
+        "ENOENT: no such file or directory",
+        "Error: ENOENT"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "The requested path does not exist from the process working directory, or path casing/relative-path assumptions differ in CI.",
+      "safeNextSteps": [
+        "Record process.cwd() and the resolved absolute path",
+        "Check whether the file is generated before it is read",
+        "Check case sensitivity on Linux and path separators",
+        "Resolve paths relative to import.meta.url or an explicit project root"
+      ],
+      "doNotDo": [
+        "Do not hardcode a developer-machine absolute path"
+      ],
+      "sources": [
+        "https://nodejs.org/api/errors.html",
+        "https://nodejs.org/api/fs.html"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "WEB-CORS-001",
+      "category": "web/network/cors",
+      "title": "Browser request blocked by CORS policy",
+      "signature": [
+        "blocked by CORS policy",
+        "No 'Access-Control-Allow-Origin' header",
+        "CORS preflight did not succeed"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "The browser rejected the cross-origin response or preflight. This is a server response/header and origin policy issue, not a client-side bypass issue.",
+      "safeNextSteps": [
+        "Capture request URL, Origin, method and OPTIONS preflight response",
+        "Inspect allowed origin, methods, headers and credential behavior",
+        "Fix CORS at the API/worker origin with an explicit allowlist",
+        "Test preflight and actual request from the deployed origin"
+      ],
+      "doNotDo": [
+        "Do not use no-cors as a workaround for readable API responses",
+        "Do not reflect arbitrary Origin values when credentials are enabled"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
+        "https://developers.cloudflare.com/workers/runtime-apis/handlers/fetch/"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "WEB-ASSET-PATH-001",
+      "category": "web/deployment/assets",
+      "title": "Static asset path fails after subpath deployment",
+      "signature": [
+        "Failed to load resource: the server responded with a status of 404",
+        "GET /assets/"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Common causes include incorrect public base path, case-sensitive path mismatch, or an asset missing from the deployment artifact.",
+      "safeNextSteps": [
+        "Inspect the exact deployed URL and base path",
+        "Check build tool public base configuration",
+        "Inspect generated HTML references and uploaded artifact contents",
+        "Verify asset path case and deployment prefix"
+      ],
+      "doNotDo": [
+        "Do not mask missing critical assets with empty placeholders"
+      ],
+      "sources": [
+        "https://vite.dev/guide/static-deploy.html",
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/troubleshooting-404-errors-for-github-pages-sites"
+      ]
+    },
+    {
+      "fingerprint": null,
+      "attempts": 0,
+      "occurrences": 0,
+      "successfulResolutions": 0,
+      "id": "CI-NPM-EUSAGE-001",
+      "category": "build/npm",
+      "title": "npm EUSAGE or npm ci usage failure",
+      "signature": [
+        "npm error code EUSAGE",
+        "npm ci can only install"
+      ],
+      "severity": "medium",
+      "status": "pattern-unverified",
+      "rootCause": null,
+      "diagnosis": "Often caused by package manifest/lockfile mismatch or install flags that differ from those used to create the lockfile.",
+      "safeNextSteps": [
+        "Read the full npm error and npm version",
+        "Compare package.json, package-lock.json and project .npmrc",
+        "Regenerate lockfile with matching flags in a dedicated change",
+        "Run npm ci from a clean checkout"
+      ],
+      "doNotDo": [
+        "Do not replace deterministic npm ci with npm install merely to bypass the error"
+      ],
+      "sources": [
+        "https://docs.npmjs.com/cli/commands/npm-ci",
+        "https://docs.npmjs.com/cli/configuring-npm/package-lock-json"
+      ]
     }
   ]
 }
