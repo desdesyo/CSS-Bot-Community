@@ -34,3 +34,14 @@ These rules govern every automated or assistant-driven change in this repository
 - Work in the order the user specified. Do not silently expand scope or switch the active project mode.
 - Keep status messages short and factual. State what changed, what passed, what remains unverified, and provide the current test/deploy link.
 - Never say a build is ready before its Pages deployment succeeds.
+
+
+## 6. Mandatory SOLO Error Intelligence protocol
+- For every failed CI/build/test/deploy step, retrieve the complete job log and identify the first actionable error; never diagnose from a generic exit code alone.
+- Before proposing a fix, search `tools/error-intelligence/known-errors.json` and `tools/error-intelligence/incidents.jsonl` by exact signature and fingerprint. Reuse known fixes and inspect prior failed attempts.
+- If the error is unknown, add a new ordered knowledge record, search GitHub Issues and Stack Exchange, consult version-matched official documentation, and save source URLs and timestamps under `tools/error-intelligence/research/`.
+- Treat search results as hypotheses, not fixes. Never run copied forum scripts or change unrelated code to silence a failure.
+- Reproduce the failure, apply one targeted change, run the exact failing test and regression suite, and retain failed attempts in the incident history.
+- Mark a fix `verified-fixed` only when a successful GitHub Actions run contains a successful test/regression/verify step. Record the run URL, commit SHA and test-step names.
+- Every new failure and every regression must be added to the database. If the same fingerprint reappears after a verified fix, change the record to `regression` and investigate instead of repeating the old fix blindly.
+- Use `node tools/error-intelligence/capture.mjs validate` and `node --test tools/error-intelligence/test/*.test.mjs` before accepting database changes.
