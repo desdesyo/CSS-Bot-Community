@@ -1471,5 +1471,7 @@ test('manual screenshot sharing is separate from bug reports and sends only user
  assert.match(engine,/async function sendManualScreenshots\(\)/);
  assert.match(engine,/uploadMapReportBatch\(batch,token,'Add user-selected screenshots '/);
  assert.match(engine,/type:'user-selected-screenshots'/);
- assert.doesNotMatch(engine,/captureIssueScreenshot\(\).*manualScreens/s);
+ const manualSend=engine.slice(engine.indexOf('async function sendManualScreenshots'),engine.indexOf('function toggleGameplayRecording'));
+ assert.ok(manualSend.length>0);
+ assert.doesNotMatch(manualSend,/captureIssueScreenshot/);
 });
