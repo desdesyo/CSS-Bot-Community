@@ -784,7 +784,9 @@ function initInput() {
   window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();});
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
   canvas.addEventListener('click',()=>{if(!mobile&&state.started)canvas.requestPointerLock?.()});
-  window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
+  let ignoreNextPointerLockMove=false,initialPointerLockPending=true;
+  document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===canvas&&initialPointerLockPending){initialPointerLockPending=false;ignoreNextPointerLockMove=true;camera.rotation.x=0;}});
+  window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){if(ignoreNextPointerLockMove){ignoreNextPointerLockMove=false;return;}camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
   // Desktop firing is canvas-only. Mobile taps must never synthesize a shot; the FIRE pointer control owns touch shooting.
   canvas.addEventListener('mousedown',e=>{if(!mobile&&e.button===0&&state.started){state.fireInputSource='desktop-mousedown';state.firing=true;fire()}});
   window.addEventListener('mouseup',e=>{if(e.button===0)state.firing=false});
@@ -1599,7 +1601,7 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
-    window.__SOLO_RUNTIME_AUDIT__=()=>{const sky=scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),maxZ:camera.maxZ},sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance},viewmodel:vm,mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:WG2_APPROVED_VIEWS.length,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};setLoadProgress(92,'Почти готово…');
+    window.__SOLO_RUNTIME_AUDIT__=()=>{const sky=scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance},viewmodel:vm,mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:WG2_APPROVED_VIEWS.length,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};setLoadProgress(92,'Почти готово…');
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',()=>requestAnimationFrame(()=>requestAnimationFrame(refreshViewportAfterRotation)),{passive:true});
     window.visualViewport?.addEventListener?.('resize',refreshViewportAfterRotation,{passive:true});
