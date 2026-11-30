@@ -1694,14 +1694,47 @@ async function uploadIssueFile(path,content,message,token){
  try{return await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content,message,branch:GAME_LOG_BRANCH,retries:3,timeoutMs:20000});}
  catch(error){if(/отклонил токен|Contents: Read and write/.test(String(error?.message))){try{localStorage.removeItem('solo_github_log_token')}catch{}}throw error;}
 }
+function activateReportPresentation(){
+  // Called directly from the report button gesture. Never exit fullscreen to show a report.
+  try{
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+      const request=document.documentElement.requestFullscreen({navigationUI:'hide'});
+      request?.then(()=>screen.orientation?.lock?.('landscape').catch?.(()=>{})).catch(error=>gameLogEvent('report-fullscreen-request-blocked',{name:error?.name||'Error'}));
+    }else if(document.fullscreenElement&&screen.orientation?.lock){
+      const lock=screen.orientation.lock('landscape');
+      lock?.catch?.(error=>gameLogEvent('report-orientation-lock-blocked',{name:error?.name||'Error'}));
+    }
+  }catch(error){gameLogEvent('report-presentation-unavailable',{name:error?.name||'Error',message:String(error?.message||error).slice(0,120)});}
+}
+function requestIssueReportDetails(){
+  activateReportPresentation();
+  const panel=$('issueReportPanel'),form=$('issueReportForm'),tokenWrap=$('issueReportTokenWrap'),tokenInput=$('issueReportToken'),descriptionInput=$('issueReportDescription');
+  if(!panel||!form)return Promise.resolve(null);
+  const hasToken=!!savedGameplayToken();
+  tokenWrap.hidden=hasToken;
+  tokenInput.required=!hasToken;
+  tokenInput.value='';
+  descriptionInput.value='';
+  panel.hidden=false;
+  descriptionInput.focus({preventScroll:true});
+  return new Promise(resolve=>{
+    const finish=value=>{panel.hidden=true;form.removeEventListener('submit',submit);$('issueReportCancel').removeEventListener('click',cancel);resolve(value);};
+    const cancel=()=>finish(null);
+    const submit=event=>{
+      event.preventDefault();
+      let token=savedGameplayToken();
+      if(!token){token=tokenInput.value.trim();if(!token)return;try{localStorage.setItem('solo_github_log_token',token)}catch(error){alert('Не удалось сохранить токен в браузере.');return;}}
+      finish({description:descriptionInput.value.trim(),token});
+    };
+    form.addEventListener('submit',submit);
+    $('issueReportCancel').addEventListener('click',cancel);
+  });
+}
 async function submitIssueReport(){
  if(issueReportBusy){alert('Сейчас формируется другой отчёт. Дождись завершения обзора или отправки.');return;}
- const description=prompt('Что именно здесь не так? Например: невидимая стена, текстура, прозрачная стена, непроходимый проход. Можно оставить пустым.');
- if(description===null)return;
- // Request credentials while the click still has user activation. Mobile browsers may
- // suppress prompt() after an awaited screenshot operation.
- let token=savedGameplayToken();
- if(!token){token=prompt('Для отправки отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)return;token=token.trim();if(!token)return;try{localStorage.setItem('solo_github_log_token',token)}catch(e){alert('Не удалось сохранить токен');return}}
+ const details=await requestIssueReportDetails();
+ if(!details)return;
+ const description=details.description,token=details.token;
  const context=collectIssueSceneContext(),screenshot=await captureIssueScreenshot();
   // A bug marker must not trigger a second 1280x960 GPU render. Top-down and 30-zone
   // captures belong to the dedicated map-overview action, not the lightweight bug report.
@@ -1727,6 +1760,7 @@ async function submitIssueReport(){
 let manualScreenshotFiles=[],manualScreensBusy=false;
 const MANUAL_SCREEN_MAX_FILES=10,MANUAL_SCREEN_MAX_BYTES=30*1024*1024,MANUAL_SCREEN_FILE_MAX=8*1024*1024;
 function openManualScreensPanel(){
+ activateReportPresentation();
  const panel=$('manualScreensPanel');if(!panel)return;
  panel.hidden=false;renderManualScreensList();
 }
