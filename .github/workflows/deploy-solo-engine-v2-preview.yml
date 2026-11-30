@@ -1,98 +1,22 @@
-name: Deploy SOLO Engine V2 preview
+name: Legacy SOLO Engine V2 preview (non-publishing)
+
+# Retired: this workflow used the production GitHub Pages environment and could
+# overwrite the stable game with a feature-branch artifact. Use the main-only
+# publish-solo-engine-v2.yml workflow for releases. This stub intentionally has
+# no Pages permissions, artifact upload, or deploy step.
 
 on:
-  push:
-    branches:
-      - main
-      - feature/solo-engine-v2
-    paths:
-      - ".github/workflows/deploy-solo-engine-v2-preview.yml"
-      - "engine/v2/**"
-      - "docs/MASTER_TZ.md"
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: solo-engine-v2-pages
-  cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  retired:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out the exact V2 source revision
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-
-      - name: Verify V2 entry points and tests
+      - name: Explain retired preview channel
         run: |
-          test -s engine/v2/index.html
-          test -s engine/v2/engine.js
-          test -s engine/v2/engine-core.mjs
-          test -s engine/v2/human-bots.mjs
-          test -s engine/v2/viewmodel-arms.mjs
-          test -s engine/v2/assets/viewmodel/README.md
-          node --check engine/v2/engine.js
-          node --check engine/v2/human-bots.mjs
-          node --check engine/v2/weapon-viewmodel.mjs
-          node --check engine/v2/viewmodel-arms.mjs
-          node --test engine/v2/engine.test.mjs
-
-      - name: Build Pages artifact and fetch licensed 3D assets
-        run: |
-          mkdir -p _site/engine/v2/assets
-          cp -R engine/v2/. _site/engine/v2/
-
-          models=(
-            military-male-01.glb
-            military-male-02.glb
-            military-male-03.glb
-            military-male-04.glb
-            military-female-01.glb
-            military-female-02.glb
-          )
-          for file in "${models[@]}"; do
-            curl --fail --location --retry 3 --retry-delay 2 \
-              "https://models.codelove.in/models/$file" \
-              --output "_site/engine/v2/assets/$file"
-            test "$(wc -c < "_site/engine/v2/assets/$file")" -gt 100000
-          done
-
-          animations=(
-            m_idle_neutral_01.glb
-            m_walk_neutral_01.glb
-            m_run_neutral_01.glb
-          )
-          for file in "${animations[@]}"; do
-            curl --fail --location --retry 3 --retry-delay 2 \
-              "https://models.codelove.in/animations/$file" \
-              --output "_site/engine/v2/assets/$file"
-            test "$(wc -c < "_site/engine/v2/assets/$file")" -gt 10000
-          done
-
-          mkdir -p _site/engine/v2/assets/viewmodel
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://raw.githubusercontent.com/wwwriks/wrad-arms/f3987244176c33d2c20d4f9e139980af12684d87/arms.glb" \
-            --output "_site/engine/v2/assets/viewmodel/wrad-arms.glb"
-          test "$(wc -c < "_site/engine/v2/assets/viewmodel/wrad-arms.glb")" -gt 400000
-          test "$(head -c 4 "_site/engine/v2/assets/viewmodel/wrad-arms.glb")" = "glTF"
-          touch _site/.nojekyll
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
-
-      - name: Deploy preview
-        id: deployment
-        uses: actions/deploy-pages@v4
+          echo "This legacy preview publisher is disabled."
+          echo "Only .github/workflows/publish-solo-engine-v2.yml on main can publish the game."
+          echo "Feature, fix, backup, rollback and preview branches are not release sources."
