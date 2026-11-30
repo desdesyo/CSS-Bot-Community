@@ -16,6 +16,7 @@ async function captureScreenshot(page,file,contextName){
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
+  await context.addInitScript(()=>localStorage.setItem('solo_wg2_manual_camera_layout_v1',JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2026-12-01T00:00:00.000Z'}]})));
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{
   if(message.type()==='error'){
@@ -74,7 +75,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!layout.startInsideCard)throw new Error(name+': start button is clipped below the visible menu card: '+JSON.stringify(layout));
   }
   await captureScreenshot(page,path.join(out,name+'-02-menu.jpg'),name+':menu');
-  let hud=null,runtime=null,cameraPanel=null,cameraExportName=null;
+  let hud=null,runtime=null,cameraPanel=null,cameraGoto=null,cameraExportName=null;
   if(startGame){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
@@ -83,26 +84,25 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
     const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
-    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null,hudV3Top:getComputedStyle(document.getElementById('hudV3Top')).display!=='none',scores:{t:document.getElementById('hudScoreT')?.textContent,ct:document.getElementById('hudScoreCT')?.textContent},toolIds:[...(tools?.children||[])].map(x=>x.id),actionsInitiallyClosed:!actions?.classList.contains('open'),weaponArrows:!!document.getElementById('weaponPrev')&&!!document.getElementById('weaponNext'),jumpButton:!!document.getElementById('jumpButton')};
+    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarHidden:bar.hidden,weaponBarAriaHidden:bar.getAttribute('aria-hidden'),weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null,hudV3Top:getComputedStyle(document.getElementById('hudV3Top')).display!=='none',scores:{t:document.getElementById('hudScoreT')?.textContent,ct:document.getElementById('hudScoreCT')?.textContent},toolIds:[...(tools?.children||[])].map(x=>x.id),actionsInitiallyClosed:!actions?.classList.contains('open'),weaponArrows:!!document.getElementById('weaponPrev')&&!!document.getElementById('weaponNext'),jumpButton:!!document.getElementById('jumpButton')};
    });
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
-   if(isMobile&&(hud.weaponBarDisplay!=='flex'||hud.weaponBarChildren!==3))throw new Error(name+': mobile in-round weapon selector is not visible: '+JSON.stringify(hud));
+   if(hud.weaponBarDisplay!=='none'||!hud.weaponBarHidden||hud.weaponBarAriaHidden!=='true')throw new Error(name+': retired three-button weapon strip is visible or interactive: '+JSON.stringify(hud));
    if(!isMobile&&hud.weaponBarDisplay!=='none')throw new Error(name+': touch weapon selector should stay hidden on desktop');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
-   if(!hud.hudV3Top||hud.scores.t!=='3'||hud.scores.ct!=='2'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile HUD v3 is incomplete: '+JSON.stringify(hud));
+   if(!hud.hudV3Top||hud.scores.t!=='ТЕСТ'||hud.scores.ct!=='OFF'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile test-scene HUD state is inaccurate or incomplete: '+JSON.stringify(hud));
    if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
    if(isMobile){
     const multitouch=await page.evaluate(()=>{
-     const stick=document.getElementById('stick'),bar=document.getElementById('weaponBar'),pistol=bar.querySelector('[data-weapon="pistol"]'),rifle=bar.querySelector('[data-weapon="rifle"]');
-     const sr=stick.getBoundingClientRect(),pr=pistol.getBoundingClientRect();
-     const hit=document.elementFromPoint(pr.left+pr.width/2,pr.top+pr.height/2);
+     const stick=document.getElementById('stick'),next=document.getElementById('weaponNext'),prev=document.getElementById('weaponPrev');
+     const sr=stick.getBoundingClientRect(),nr=next.getBoundingClientRect(),pr=prev.getBoundingClientRect();
      stick.dispatchEvent(new PointerEvent('pointerdown',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2,clientY:sr.top+sr.height/2,bubbles:true,cancelable:true}));
      window.dispatchEvent(new PointerEvent('pointermove',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2+20,clientY:sr.top+sr.height/2,bubbles:true}));
-     pistol.dispatchEvent(new PointerEvent('pointerdown',{pointerId:502,pointerType:'touch',isPrimary:false,clientX:pr.left+pr.width/2,clientY:pr.top+pr.height/2,bubbles:true,cancelable:true}));
-     const switched=pistol.getAttribute('aria-pressed')==='true';
+     next.dispatchEvent(new PointerEvent('pointerdown',{pointerId:502,pointerType:'touch',isPrimary:false,clientX:nr.left+nr.width/2,clientY:nr.top+nr.height/2,bubbles:true,cancelable:true}));
+     const switched=window.__SOLO_RUNTIME_AUDIT__().player.weapon==='pistol';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:502,pointerType:'touch',isPrimary:false,bubbles:true}));
-     rifle.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true,cancelable:true}));
-     const returnedToRifle=rifle.getAttribute('aria-pressed')==='true';
+     prev.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,clientX:pr.left+pr.width/2,clientY:pr.top+pr.height/2,bubbles:true,cancelable:true}));
+     const returnedToRifle=window.__SOLO_RUNTIME_AUDIT__().player.weapon==='rifle';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
      const fire=document.getElementById('fire');fire.setPointerCapture=()=>{};
      fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
@@ -110,9 +110,9 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
      document.getElementById('reload').click();
      const reloadStarted=document.getElementById('reload').textContent==='RELOADING…';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:501,pointerType:'touch',isPrimary:true,bubbles:true}));
-     return {hitId:hit?.closest?.('button')?.dataset.weapon||hit?.id||hit?.tagName,switched,returnedToRifle,reloadStarted,stickCapture:stick.hasPointerCapture?.(501)||false};
+     return {switched,returnedToRifle,reloadStarted,stickCapture:stick.hasPointerCapture?.(501)||false};
     });
-    if(multitouch.hitId!=='pistol'||!multitouch.switched||!multitouch.returnedToRifle||!multitouch.reloadStarted||multitouch.stickCapture)throw new Error(name+': second-finger weapon/reload controls failed while movement stick was held: '+JSON.stringify(multitouch));
+    if(!multitouch.switched||!multitouch.returnedToRifle||!multitouch.reloadStarted||multitouch.stickCapture)throw new Error(name+': previous/next weapon and reload controls failed while movement stick was held: '+JSON.stringify(multitouch));
     await page.waitForTimeout(1350);
    }
 
@@ -143,7 +143,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
     if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
    }
-   await page.locator('#cameraPanelClose').click();
+   await page.locator('#cameraPlacementSelect').selectOption('1');
+   await page.locator('#cameraGoTo').click();
+   await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:3000});
+   cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera?.position||null}));
+   if(!cameraGoto.hidden||cameraGoto.aria!=='false'||cameraGoto.open!==false||!cameraGoto.position||Math.abs(cameraGoto.position.z)>.1)throw new Error(name+': Go To did not close the camera panel and restore the selected view: '+JSON.stringify(cameraGoto));
+   if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').click();
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
    if(gameScreenshot){
     const renderedSkySample=await page.evaluate(async base64=>{
@@ -156,7 +161,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
-  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraExportName};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
