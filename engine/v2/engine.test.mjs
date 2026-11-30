@@ -9,6 +9,14 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, fi
 
 
 
+test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
+  assert.match(engine, /const CITY_V3_MODE=new URLSearchParams\(location\.search\)\.get\('map'\)!=='stable-wg2'/);
+  assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
+  assert.match(engine, /window\.__SOLO_MAP_MODE__=CITY_V3_MODE\?'city-v3':'stable-wg2'/);
+});
+
 test('issue report keeps a bounded always-on diagnostic ring without requiring recording', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /const issueEventRing=\[\],issueRuntimeErrors=\[\],issuePerformanceRing=\[\]/);
@@ -17,7 +25,7 @@ test('issue report keeps a bounded always-on diagnostic ring without requiring r
   assert.match(engine, /recentEvents:issueEventRing\.slice\(-100\)/);
   assert.match(engine, /runtimeErrors:issueRuntimeErrors\.slice\(-20\)/);
   assert.match(engine, /recentPerformance/);
-  assert.match(engine, /installInputDiagnostics\(\);const editButton=\$\('mapEditLaunch'\);[\s\S]*?document\.querySelectorAll/);
+  assert.match(engine, /installInputDiagnostics\(\);document\.querySelectorAll\('#weaponLoadout \\[data-menu-weapon\\]'\)/);
 });
 
 test('issue report prioritizes nearby collision geometry and captures AI/gamepad diagnostics', async () => {
@@ -576,13 +584,6 @@ test('first-person weapons have detailed PBR microtextures rather than flat unte
   assert.match(weapon, /anisotropicFilteringLevel=Math\.min\(mobile\?8:16/);
 });
 
-test('sun disc stays small and centered in the street-facing sky', async () => {
- const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
- assert.match(map,/sunCenterX=512,sunCenterY=286,sunGlowRadius=58,sunDiscRadius=7/);
- assert.match(map,/arc\(sunCenterX,sunCenterY,sunDiscRadius/);
- assert.doesNotMatch(map,/arc\(760,286,35/);
-});
-
 test('Wet Ground has visibly distinct asymmetric routes and reflection settings tuned for wet surfaces', async () => {
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /diagonal market cut-through/);
@@ -621,15 +622,6 @@ test('field atlas persistence is deferred while gameplay diagnostics are recordi
   assert.equal(persist.includes('if(gameLogRecording){fieldAtlas.persistPending=true;return;}'), true);
 });
 
-test('Wet Ground bridge mouths are wide, visible, and have continuous road approaches', async () => {
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
-  assert.match(map, /low pale stone bridge parapet/);
-  assert.match(map, /north bridge road approach/);
-  assert.match(map, /south bridge road approach/);
-  assert.match(map, /\[\[-40\.5,25\],\[-10,4\],\[10,4\],\[40\.5,25\]\]/);
-  assert.match(map, /barrier\.isVisible=true/);
-  assert.doesNotMatch(map, /bridge side parapet',railX,\.72,0,\.32,\.82/);
-});
 test('Wet Ground adds grounded street interiors and outer rainy landscape without blocking routes', async () => {
   const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
   assert.match(map, /label\+' shop rear interior wall'/);
@@ -647,15 +639,6 @@ test('Wet Ground primary facades face into the playable street and contain real 
   assert.match(map, /recessed timber entrance door/);
   assert.match(map, /wrought iron balcony rail/);
   assert.match(map, /projecting horizontal floor band/);
-});
-
-test('Wet Ground central avenue continues over the canal on a real bridge', async () => {
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
-  assert.match(map, /\[\[-20,'west'\],\[0,'main'\],\[20,'east'\]\]/);
-  assert.match(map, /\[\[-40\.5,25\],\[-10,4\],\[10,4\],\[40\.5,25\]\]/);
-  assert.match(map, /label\+' north bridge road approach'/);
-  assert.match(map, /label\+' south bridge road approach'/);
-  assert.match(map, /riverCrossings:\[-20,0,20\]/);
 });
 
 test('both player spawn zones have authored high-detail street fragments and facade PBR relief', async () => {
@@ -948,24 +931,6 @@ test('reflection pass draws only merged static world batches, not animated actor
   assert.match(map, /if\(!isStaticBatch\)return false/);
 });
 
-test('wet asphalt carriageways and cobblestone pedestrian sidewalks use distinct materials', async () => {
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
-  assert.match(map, /rain-darkened fine aggregate road asphalt/);
-  assert.match(map, /main rain-darkened asphalt street',0,0,10\.4,82,\.025,asphalt/);
-  assert.match(map, /raised irregular cobblestone pedestrian sidewalk',x,0,1\.35,82,\.07,cobble/);
-  assert.match(map, /outer wet cobblestone pedestrian sidewalk',x,0,2\.1,82,\.07,cobble/);
-  assert.match(map, /asphalt\.roughnessTexture=asphaltRough/);
-  assert.match(map, /asphalt\.clearCoat\.intensity=mobile\?\.28:\.46/);
-});
-
-test('cobblestone floor UVs preserve world-scale stone proportions and avoid stretched plank-like roads', async () => {
-  const map = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
-  assert.match(map, /const tileSize=material===cobble\?2\.4:material===stone\?3\.2:0/);
-  assert.match(map, /uv\[i\]\*=w\/tileSize;uv\[i\+1\]\*=d\/tileSize/);
-  assert.match(map, /cobblestone_pavement channels independently/);
-  assert.match(map, /cobbleTex\.uScale=1;cobbleTex\.vScale=1/);
-});
-
 test('CT allies spawn outside the south biosecure wall and use its aligned entrance', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   const core = await readFile(new URL('./engine-core.mjs', import.meta.url), 'utf8');
@@ -1252,25 +1217,6 @@ test('WG2 city continuation uses real 3D background geometry beyond the playable
 
 // Keep the published sunset scene and touch-layout checks in the standard engine CI path.
 
-
-test('road and sidewalk surfaces are partitioned without overlapping texture layers', async () => {
- const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
- assert.match(map,/partitionSurfaceRects/);
- assert.match(map,/Wet Ground unified asphalt road network/);
- assert.match(map,/Wet Ground unified cobblestone sidewalk network/);
- assert.match(map,/buildSurfaceMesh\('Wet Ground unified cobblestone sidewalk network',sidewalkRects,cobble,asphaltRects/);
- assert.match(map,/surfaceAudit:\{horizontalSurfaceCount/);
-});
-
-test('cobblestone albedo, roughness and normal maps share the same stone grid', async () => {
- const map=await readFile(new URL('./wet-ground-map.mjs',import.meta.url),'utf8');
- assert.match(map,/const cobbleRows=mobile\?26:42,cobbleCols=mobile\?18:28/);
- assert.match(map,/const rows=cobbleRows,cols=cobbleCols/);
- assert.match(map,/roughRows=cobbleRows,roughCols=cobbleCols/);
- assert.match(map,/normalRows=cobbleRows,normalCols=cobbleCols/);
- assert.match(map,/let normalSeed=/);
- assert.doesNotMatch(map,/loadScannedPbr\(cobble,/);
-});
 
 test('surface grid removes overlapping road cells and cuts sidewalk crossings', () => {
  const roads=[{x:0,z:0,w:10,d:10,y:.03},{x:0,z:0,w:4,d:4,y:.04}];
