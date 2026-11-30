@@ -1475,6 +1475,7 @@ test('problem points are independent of manual cameras, numbered 1–5, and requ
  assert.match(points, /PROBLEM_POINTS_PATH='logs\/map-problem-points\/active\.json'/);
  assert.match(points, /loadProblemPointsFromGitHub/);
  assert.match(points, /ПРИНЯТЬ И УДАЛИТЬ/);
+ assert.match(engine, /initManualCameraTools\(\);initProblemPointTools\(\)/);
  assert.match(html, /id="problemPointQuick"/);
  assert.match(html, /ПРОБЛЕМНЫЕ ЗОНЫ · МАКСИМУМ 5/);
 });
