@@ -234,7 +234,7 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 @media(pointer:coarse){#manualScreensPanel{padding:14px;max-height:84dvh}#manualScreensList{max-height:26dvh}}
 
 /* User-adjustable mobile control layout */
-#controlLayoutQuick{border-color:#8bb9a7!important;color:#c9f3df!important}
+#controlLayoutQuick{border-color:#8bb9a7!important;color:#c9f3df!important}#controlLayoutQuick{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:80;white-space:nowrap}
 #controlLayoutPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;width:min(340px,calc(100vw - 28px));padding:14px;border:1px solid #8bb9a7;border-radius:10px;background:#101d20f2;box-shadow:0 12px 40px #000b;color:#e5eee9;pointer-events:auto}
 #controlLayoutPanel[hidden]{display:none}
 #controlLayoutPanel strong{display:block;color:#c9f3df;margin-bottom:7px}
