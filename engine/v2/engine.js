@@ -181,7 +181,7 @@ function initMapEditor(){
   if(!mapEditorInputLayer){
     mapEditorInputLayer=document.createElement('div');
     mapEditorInputLayer.id='mapEditorInputLayer';
-    Object.assign(mapEditorInputLayer.style,{position:'fixed',inset:'0',zIndex:'2147483646',background:'transparent',pointerEvents:'auto',touchAction:'none',cursor:'crosshair'});
+    Object.assign(mapEditorInputLayer.style,{position:'fixed',inset:'0',zIndex:'2147483646',background:'transparent',pointerEvents:'none',touchAction:'none',cursor:'crosshair'});
     document.body.appendChild(mapEditorInputLayer);
   }
   // Babylon's canvas must never be the hit target in edit mode. The transparent
