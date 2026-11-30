@@ -33,6 +33,8 @@ test('all three river crossing geometries are represented and oriented across th
  assert.match(source,/PR right tunnel shell',[^\n]*19\.2, \.38, 5\.2/);
  assert.match(source,/PR jump container upper/);
  assert.match(source,/PR jump container east/);
+ assert.match(source,/south wall west segment/);
+ assert.match(source,/doorway left frame/);
 });
 
 test('Poison River remains a standalone prototype and does not replace City V3 runtime',async()=>{
