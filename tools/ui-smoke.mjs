@@ -229,10 +229,11 @@ async function auditPoisonRiverSelection(){
    mode:window.__SOLO_MAP_MODE__||null,
    stored:localStorage.getItem('solo_selected_map_v1'),
    poisonSelected:document.querySelector('[data-map-choice="poison-river"]')?.getAttribute('aria-pressed'),
+   mapsTabActive:document.querySelector('[data-menu-tab="maps"]')?.classList.contains('active'),
    status:document.getElementById('mapBrowserStatus')?.textContent,
    stats:window.__SOLO_MAP_STATS__?{valid:window.__SOLO_MAP_STATS__.valid,meshCount:window.__SOLO_MAP_STATS__.meshCount}:null
   }));
-  if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true')throw new Error('Poison River selection did not survive reload: '+JSON.stringify(selected));
+  if(selected.mode!=='poison-river'||selected.stored!=='poison-river'||selected.poisonSelected!=='true'||selected.mapsTabActive!==true)throw new Error('Poison River selection did not survive reload: '+JSON.stringify(selected));
   await captureScreenshot(page,path.join(out,'poison-river-map-selected.jpg'),'poison-river-selection');
   report.contexts.push({name:'poison-river-selection',selected});
  }finally{await context.close();}
