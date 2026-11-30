@@ -154,6 +154,39 @@ Every map review must distinguish:
 
 Never mark a task complete based only on a source-code string check or a successful deployment.
 
+## 12. Mandatory visible verification window and acceptance workflow
+
+This is a user-facing requirement, not merely an internal agent checklist. After any code, map, UI, control, report-pipeline or release change, the user must be able to see the verification process and its outcome in a dedicated **Checks / Приёмка** window in the game UI (or, before the game UI is available, in a clearly visible live progress panel in the current working interface). Do not silently run checks and only summarize them in chat.
+
+### Window behavior
+
+- Open the Checks window automatically when a verification run starts. Keep it visible while checks are running; allow collapse only if progress remains visible and the window can be reopened.
+- Show each check as its own row with a human-readable name, current state, start/end time and concise result. Required states: **Ожидает**, **Выполняется**, **Успешно**, **Ошибка**, **Заблокировано**, **Не запускалось**.
+- Show overall progress (completed / total), current step, elapsed time, target branch and exact commit SHA. Never show a green overall success state while any required check is failed, blocked or not run.
+- On failure, show the failing test/check name, actual error or assertion, relevant log excerpt and a direct route to the full log. Do not hide failures behind a generic "build failed".
+- Keep the final report visible after completion until the user closes it. Preserve the latest run so it can be reopened; starting a new run must not erase the previous result.
+- Distinguish automated CI from checks that require an actual browser/device/user session. Never label a manual or device check as passed without performing it.
+- A GitHub Actions page or a chat message alone does not satisfy the in-game visible-window requirement.
+
+### Required verification groups
+
+1. **Source and build:** syntax/module checks, lint/type checks if configured, all relevant unit/regression tests, build result.
+2. **Map and spawn:** selected map loaded; spawn point coordinates and ground height; player capsule grounded; no spawn in sky/inside geometry/void/water hazard; collision and walkable approach checks. For Poison River, test both CT and T spawn positions independently.
+3. **Geometry and navigation:** required landmarks/objects present; collision boundaries, openings, bridges, tunnel, river banks and route connectivity; player movement and navigation audit. Do not infer collision correctness from screenshots.
+4. **Visual acceptance:** required camera audit **30/30** where applicable; show each frame as an individual JPG with pass/fail/not-reviewed status; include first-person, overhead, panoramas and focused close-ups. Record resolution, texture/material issues and missing/incorrect geometry.
+5. **Gameplay/UI:** menu, mode/map selection, controls, fullscreen persistence, landscape report form, screenshots/log upload and relevant game interactions.
+6. **Performance:** FPS, P95 frame time, load time, draw/mesh counts and available memory metrics; identify device/browser and test conditions. Do not invent measurements.
+7. **Publication:** deployment result for the exact verified commit; verify the published URL actually serves that commit; perform a fresh live smoke test. A successful build alone is not publication or acceptance.
+
+### Acceptance and communication rules
+
+- Report every item as **Implemented**, **Automated-tested**, **Live-tested**, **Deployed**, **Visually accepted**, or **Pending**. These statuses are not interchangeable.
+- The run is accepted only when all required checks for the task are successful and any explicitly required on-device/visual acceptance is completed. Otherwise show **НЕ ПРИНЯТО** with the outstanding items.
+- Do not claim that checks are running unless a real run has been started and its current status can be retrieved. Do not fabricate a progress bar or simulated statuses.
+- Before editing, show the user the planned acceptance criteria in the Checks window; after editing, execute them and populate actual results. Keep the user informed of failures and corrective reruns.
+- For map/camera review, retain the established three equal reporting directions: (1) visual control, (2) gameplay/collision/navigation diagnostics, and (3) performance.
+- The user should not need to ask "where are the checks?" or request the test window again. It is a default part of every implementation and release workflow.
+
 ## 11. Non-negotiable interaction rule
 
 Do not ask the user to repeat a report, screenshot, branch, path or project decision that can be recovered from the repository or existing conversation context. Continue from the last confirmed state, make only grounded changes, and distinguish clearly between implemented, tested, deployed and still pending work.
