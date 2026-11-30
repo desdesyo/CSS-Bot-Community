@@ -38,7 +38,7 @@
 #cameraPlacementPanel .camera-save{font-size:17px!important}
 #cameraPlacementPanel .camera-action-row button{min-height:42px;font-size:11px!important}
 #cameraPlacementPanel .camera-action-help{display:none!important}
-#cameraPlacementPanel #cameraExport,#cameraPlacementPanel #cameraReport{display:none!important}
+@media(pointer:coarse){#cameraPlacementPanel #cameraExport,#cameraPlacementPanel #cameraReport{display:none!important}}
 #cameraPlacementPanel #cameraGoTo:after{content:""}
 #cameraPlacementPanel #cameraGoTo{font-size:0!important}
 #cameraPlacementPanel #cameraGoTo:before{content:"КТ";font-size:12px}
