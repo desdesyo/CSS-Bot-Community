@@ -942,7 +942,7 @@ test('weapon selector is outside the HUD stacking context so it can receive a se
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  const hudStart=html.indexOf('<div id="hud">'),hudEnd=html.indexOf('</div>'+String.fromCharCode(10)+'<div id="weaponBar"',hudStart),bar=html.indexOf('<div id="weaponBar"');
  assert.ok(hudStart>=0&&hudEnd>hudStart&&bar>hudEnd);
- assert.match(html, /<span id="ammo">24 \/ 168<\\/span>/);
+ assert.match(html, /<span id="ammo">24 \/ 168<\/span>/);
 });
 test('mobile weapon selector is available during movement and rifle starts with 24 plus 168 reserve rounds', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
