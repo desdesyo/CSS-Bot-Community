@@ -814,8 +814,8 @@ function restoreManualCameraSlots(){
 }
 function updateManualCameraSelection(){
  const select=$('cameraPlacementSelect');if(select)select.value=String(selectedManualCameraId);
- const save=$('cameraPlaceHere');if(save){save.textContent='● '+String(selectedManualCameraId).padStart(2,'0');save.dataset.saved=slot&&!slot.skipped?'true':'false';save.setAttribute('aria-label',(slot&&!slot.skipped?'Заменить камеру ':'Установить камеру ')+String(selectedManualCameraId).padStart(2,'0')+' в текущем месте');}
  const slot=manualCameraSlots[selectedManualCameraId-1],zone=getManualCameraZone(selectedManualCameraId);
+ const save=$('cameraPlaceHere');if(save){save.textContent='● '+String(selectedManualCameraId).padStart(2,'0');save.dataset.saved=slot&&!slot.skipped?'true':'false';save.setAttribute('aria-label',(slot&&!slot.skipped?'Заменить камеру ':'Установить камеру ')+String(selectedManualCameraId).padStart(2,'0')+' в текущем месте');}
  const configured=manualCameraSlots.filter(item=>item&&!item.skipped).length,skipped=manualCameraSlots.filter(item=>item?.skipped).length;
  const progress=$('cameraPlacementProgress');if(progress)progress.textContent=configured+'/30 · пропущено '+skipped;
  if(slot?.skipped)setManualCameraStatus('Камера №'+selectedManualCameraId+' пропущена. Её можно выбрать снова и сохранить.','warning');
@@ -830,8 +830,9 @@ function saveCurrentManualCamera(){
  const error=getManualCameraZoneError(id,x,z,camera.position.y);
  if(error){setManualCameraStatus(error,'warning');gameLogEvent('manual-camera-save-rejected',{id,x,y:camera.position.y,z,reason:error});return false;}
  const slot={x,y,z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),updatedAt:new Date().toISOString()};
+ const previous=manualCameraSlots[id-1];
  manualCameraSlots[id-1]=slot;
- if(!persistManualCameraSlots()){manualCameraSlots[id-1]=null;updateManualCameraSelection();return false;}
+ if(!persistManualCameraSlots()){manualCameraSlots[id-1]=previous;updateManualCameraSelection();return false;}
  gameLogEvent('manual-camera-saved',{id,x,y,z,yaw:slot.yaw,pitch:slot.pitch});
  setManualCameraStatus('✓ Камера №'+String(id).padStart(2,'0')+' установлена в текущей точке. Координаты и направление сохранены.','success');
  const next=manualCameraSlots.findIndex((item,index)=>index>=id&&item===null);
