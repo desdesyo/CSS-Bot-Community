@@ -1,6 +1,6 @@
 # SOLO Engine V2 — Audio Engine
 
-The audio subsystem is isolated from the renderer and simulation loop. It is enabled only after the player presses START, when the browser permits Web Audio playback. The rifle and pistol blast layers are bundled locally under `audio/assets/weapons/`.
+The audio subsystem is isolated from the renderer and simulation loop. It is enabled only after the player presses START, when the browser permits Web Audio playback. Four locally bundled CC0 blast layers now map to the M4, 9 mm pistol, AK-47 and SMG. The first-person arsenal also includes a standard combat knife, karambit and bayonet.
 
 ## Runtime contract
 
@@ -63,7 +63,7 @@ console.table(audio.getDiagnostics());
 
 ## Important integration boundary
 
-The feature branch imports the module from `engine.js`, unlocks it from the START gesture, preloads the rifle and pistol sounds asynchronously, and triggers one-shot playback from the existing `fire()` event. The stable rollback branch is unchanged; this work remains isolated in the feature PR. Weapon files are CC0 blast layers; reload mechanics, tails, footsteps, impacts and environment audio are not yet integrated.
+The feature branch imports the module from `engine.js`, unlocks it from the START gesture, preloads all four firearm sounds asynchronously, and triggers the matching one-shot from the existing `fire()` event. A failed asset remains isolated: successfully loaded weapon sounds can still play and failed assets are retried on a later START. The stable rollback branch is unchanged; this work remains isolated in the feature PR. Weapon files are CC0 blast layers; reload mechanics, tails, footsteps, impacts and environment audio are not yet integrated.
 
 ## Tests
 
