@@ -13327,6 +13327,8 @@ world
   }
  }
 
+
+
  // CSSBC_TERRAIN_V1_BEGIN — brush-based walkable relief
  solid
  {
@@ -13389,7 +13391,7 @@ world
   side
   {
    "id" "3028"
-   "plane" "(450 -920 0) (450 -920 72) (450 -720 72)"
+   "plane" "(450 -720 0) (450 -720 72) (450 -920 72)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13404,7 +13406,7 @@ world
   side
   {
    "id" "3030"
-   "plane" "(450 -920 0) (450 -720 0) (450 -720 72)"
+   "plane" "(450 -720 72) (450 -720 0) (450 -920 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13415,7 +13417,7 @@ world
   side
   {
    "id" "3031"
-   "plane" "(530 -720 72) (530 -720 0) (530 -920 0)"
+   "plane" "(530 -920 0) (530 -720 0) (530 -720 72)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13437,7 +13439,7 @@ world
   side
   {
    "id" "3033"
-   "plane" "(530 -720 72) (450 -720 72) (450 -720 0)"
+   "plane" "(450 -720 0) (450 -720 72) (530 -720 72)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13448,7 +13450,7 @@ world
   side
   {
    "id" "3034"
-   "plane" "(450 -720 0) (530 -720 0) (530 -720 72)"
+   "plane" "(530 -720 72) (530 -720 0) (450 -720 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13507,7 +13509,7 @@ world
   side
   {
    "id" "3040"
-   "plane" "(530 -920 0) (530 -920 72) (660 -920 0)"
+   "plane" "(660 -920 0) (530 -920 72) (530 -920 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13518,7 +13520,7 @@ world
   side
   {
    "id" "3041"
-   "plane" "(530 -720 0) (660 -720 0) (530 -720 72)"
+   "plane" "(530 -720 72) (660 -720 0) (530 -720 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13599,7 +13601,7 @@ world
   side
   {
    "id" "3049"
-   "plane" "(1420 -920 0) (1420 -920 96) (1420 -720 96)"
+   "plane" "(1420 -720 0) (1420 -720 96) (1420 -920 96)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13614,7 +13616,7 @@ world
   side
   {
    "id" "3051"
-   "plane" "(1420 -920 0) (1420 -720 0) (1420 -720 96)"
+   "plane" "(1420 -720 96) (1420 -720 0) (1420 -920 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13625,7 +13627,7 @@ world
   side
   {
    "id" "3052"
-   "plane" "(1500 -720 96) (1500 -720 0) (1500 -920 0)"
+   "plane" "(1500 -920 0) (1500 -720 0) (1500 -720 96)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13647,7 +13649,7 @@ world
   side
   {
    "id" "3054"
-   "plane" "(1500 -720 96) (1420 -720 96) (1420 -720 0)"
+   "plane" "(1420 -720 0) (1420 -720 96) (1500 -720 96)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13658,7 +13660,7 @@ world
   side
   {
    "id" "3055"
-   "plane" "(1420 -720 0) (1500 -720 0) (1500 -720 96)"
+   "plane" "(1500 -720 96) (1500 -720 0) (1420 -720 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13717,7 +13719,7 @@ world
   side
   {
    "id" "3061"
-   "plane" "(1500 -920 0) (1500 -920 96) (1640 -920 0)"
+   "plane" "(1640 -920 0) (1500 -920 96) (1500 -920 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13728,7 +13730,7 @@ world
   side
   {
    "id" "3062"
-   "plane" "(1500 -720 0) (1640 -720 0) (1500 -720 96)"
+   "plane" "(1500 -720 96) (1640 -720 0) (1500 -720 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13809,7 +13811,7 @@ world
   side
   {
    "id" "3070"
-   "plane" "(400 -1460 0) (400 -1460 48) (400 -1280 48)"
+   "plane" "(400 -1280 0) (400 -1280 48) (400 -1460 48)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13824,7 +13826,7 @@ world
   side
   {
    "id" "3072"
-   "plane" "(400 -1460 0) (400 -1280 0) (400 -1280 48)"
+   "plane" "(400 -1280 48) (400 -1280 0) (400 -1460 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13835,7 +13837,7 @@ world
   side
   {
    "id" "3073"
-   "plane" "(480 -1280 48) (480 -1280 0) (480 -1460 0)"
+   "plane" "(480 -1460 0) (480 -1280 0) (480 -1280 48)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13857,7 +13859,7 @@ world
   side
   {
    "id" "3075"
-   "plane" "(480 -1280 48) (400 -1280 48) (400 -1280 0)"
+   "plane" "(400 -1280 0) (400 -1280 48) (480 -1280 48)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13868,7 +13870,7 @@ world
   side
   {
    "id" "3076"
-   "plane" "(400 -1280 0) (480 -1280 0) (480 -1280 48)"
+   "plane" "(480 -1280 48) (480 -1280 0) (400 -1280 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13927,7 +13929,7 @@ world
   side
   {
    "id" "3082"
-   "plane" "(480 -1460 0) (480 -1460 48) (580 -1460 0)"
+   "plane" "(580 -1460 0) (480 -1460 48) (480 -1460 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -13938,7 +13940,7 @@ world
   side
   {
    "id" "3083"
-   "plane" "(480 -1280 0) (580 -1280 0) (480 -1280 48)"
+   "plane" "(480 -1280 48) (580 -1280 0) (480 -1280 0)"
    "material" "CONCRETE/CONCRETE_FLOOR"
    "uaxis" "[1 0 0 0] 0.25"
    "vaxis" "[0 -1 0 0] 0.25"
@@ -14157,6 +14159,10 @@ world
   "targetname" "hide_pocket_12"
   "origin" "808 -640 72"
  }
+
+
+
+
 
 entity
 {
