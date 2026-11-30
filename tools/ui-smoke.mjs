@@ -140,8 +140,10 @@ async function auditSettingsLogsAndMapEditor(){
   await page.locator('#mapEditorTool').selectOption('lamp');
   const editorLayer=await page.locator('#mapEditorPanel').evaluate(panel=>({
     popoverOpen:panel.matches(':popover-open'),
+    pointerLockTarget:document.pointerLockElement?.id||null,
     hitTarget:(()=>{const r=document.querySelector('#mapEditorPlace').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorPlace')?.id||null;})()
   }));
+  if(editorLayer.pointerLockTarget==='renderCanvas')throw new Error('Map editor incorrectly retained pointer lock on the render canvas: '+JSON.stringify(editorLayer));
   if(!editorLayer.popoverOpen||editorLayer.hitTarget!=='mapEditorPlace')throw new Error('Map editor is not promoted above the render canvas: '+JSON.stringify(editorLayer));
   await page.locator('#mapEditorPlace').click();
   const editorStatus=await page.locator('#mapEditorStatus').textContent();
