@@ -1,63 +1,61 @@
-# SOLO: Wet Ground
+# SOLO: WG 2.0 — актуальная сборка
 
-Game title: **SOLO: Wet Ground**. Engine: SOLO Engine V2.
+Обновлено: 2026-11-30.
 
-A parallel browser-FPS engine track. The legacy client remains untouched except for a separately committed adaptive-rendering correction. The active V2 map is a connected old-quarter district with perpendicular cross streets, corner tenements, a market court and canal crossings, rather than a single spawn alley.
+## Единственный источник релиза
 
-## Why a separate engine
-The previous client is a 150 KB monolithic Three.js page with coupled rendering, AI, physics, HUD and input. V2 starts from a clean runtime boundary using Babylon.js' WebGL renderer, PBR materials, explicit shadow budget, isolated AI cadence and measured dynamic resolution.
+- Публикуемая ветка: `main`.
+- Игровая точка входа: `engine/v2/index.html`.
+- Карта по умолчанию: City V3.
+- Возврат к предыдущей карте WG2: параметр `?map=stable-wg2`.
+- Старые ветки `feature/**`, `fix/**`, `backup/**`, `rollback/**`, `deploy/**`, `preview/**` и промежуточные `release/**` сохраняются для истории, но не являются источниками публикации.
+- Старый preview-публикатор отключён. Единственный Pages-публикатор — `.github/workflows/publish-solo-engine-v2.yml`.
 
-## Current vertical slice
-- WebGL rendering with device-aware antialiasing and shadow-map budgets.
-- Image-based PBR lighting from a real CC0 night-street HDR panorama (with a compact environment fallback); scanned albedo, OpenGL normal, roughness and ambient-occlusion maps for wet cobblestone and facade masonry, generated fallback relief, individually layered slate roof courses, reflected-sky glazing, a bounded continuous rain particle field, and animated raindrop impact rings.
-- PBR material pipeline and the Wet Ground rain-soaked old-quarter map with low-rise blue-gray buildings, a multi-street block layout, cross-street corner tenements, a market court fountain, narrow alleys, a canal, three stone bridges, wet cobblestone, puddles and warm lanterns. Both CT and T player deployment points now have bespoke 26m spawn-quarter street fragments with illuminated shopfronts, awnings, deep glazing, street furniture, parked vehicle/bicycle dressing, crosswalks, overhead cables and additional facade normal/roughness maps.
-- Real third-party skinned soldier meshes (roughly 13k–15.5k triangles each, 80-bone rigs, embedded PBR textures), bundled locally in the Pages artifact; no primitive body-part stand-ins.
-- First-person desktop input and mobile dual-stick/fire input.
-- Procedural high-detail first-person M4-style rifle, detailed 9mm service pistol and full-tang combat knife, with separate moving parts, controls, magazines, sights and materials.
-- First-person forearms and tactical gloves built as a rigged viewmodel, with rifle/pistol recoil, muzzle flashes, knife swing, weapon-switch sway, breathing/locomotion sway and magazine/arm reload animations. Weapon mechanics remain connected to the existing projectile, ammo and reload systems. Bots use rifle/pistol/knife loadouts, manage ammunition and reloads, switch to pistol when rifle ammunition is exhausted, and use melee at contact distance.
-- Eleven humanoid NPCs using six rigged, textured soldier GLB variants (male and female), with shared idle / walk / run Biped animation clips: five teammates and six opponents around the human player (6v6 total).
-- CT/T team selection; both choices preserve the same five-ally/six-opponent roster. Player deployment is faction-correct, five allies hold the spawn compound during a 10-second protection window, and enemy spawn is kept across the full map approach.
-- AI decisions are stepped at 8 Hz; rendering remains independent.
-- Adaptive resolution uses 2-second frame-time windows and a 95th-percentile frame-time target. Mobile scale is bounded to 72–100%; desktop 78–135%.
-- Minimal HUD telemetry: FPS, render scale and p95 frame time.
+## Что входит в текущую сборку
 
-## Deployment
+### Карта City V3
+- Новая городская карта с кварталами, улицами, фасадами, уличными объектами и дальним городским силуэтом.
+- Камера и дальность отсечения настроены так, чтобы небо и дальний горизонт не обрезались.
+- Камера-закат следует за игроком; градиент неба от тёмно-фиолетового к розово-оранжевому отображается на ПК и мобильных устройствах.
+- 30 закреплённых обзорных ракурсов для повторяемой проверки карты.
+- Обзор сверху, 30 секторных снимков и конвейер отчёта карты.
 
-The default-branch workflow publishes the exact V2 revision only after `SOLO Engine V2 source checks` succeeds. It downloads the six licensed soldier GLBs and three matching Biped clips into the Pages artifact, then deploys through the `github-pages` environment. The publisher workflow lives on `main` so GitHub Pages branch/environment policy is evaluated against the default branch while the tested game source remains isolated on `feature/solo-engine-v2`.
+### Меню и интерфейсы
+- Кинематографичный экран загрузки с обложкой и индикатором прогресса.
+- Компактное меню с вкладками «Играть», «Настройки», «Диагностика».
+- Отдельная проверка портретной и альбомной ориентации телефона; элементы меню не должны обрезаться.
+- Настройки чувствительности обзора, FOV и мини-карты.
+- Диагностика: запись игрового лога, JSON-экспорт, подготовка отчёта об ошибке и обзор карты.
+- Редактор карты без ботов: стены, дверные блоки, фонари, скамейки и лужи; сохранение и экспорт JSON.
 
-## Map workbench
+### Арсенал и вид от первого лица
+- Выбор стартового оружия только в главном меню: нож, пистолет, винтовка.
+- Старые кнопки переключения оружия внутри раунда удалены.
+- Вьюмодели M4, 9-мм пистолета и боевого ножа подключены к системе выбора оружия.
+- По умолчанию включены процедурные анимированные руки. Rigged GLB рук включён в пакет, но оставлен в отдельном preview-режиме до калибровки правильной позы удержания оружия.
 
-A standalone 3D authoring viewer/editor is available at [`map-workbench.html`](./map-workbench.html). It loads the same `buildWetGroundMap` function as the game in an unbatched authoring mode, with orbit/top-down views, wireframe mode, category isolation, object picking, position/rotation/scale gizmos, precise XYZ fields, undo/reset and JSON transform import/export. It does not start gameplay, spawn bots or modify the game HUD. Exported transforms are a separate JSON patch and are not yet automatically baked into the game map source.
+### Звук
+- Подключены звуковые профили выстрелов винтовки и пистолета.
+- После выстрела работает затухающее эхо с задержкой и фильтрацией.
+- Отдельная акустика помещений пока не включена: она запланирована после появления игровых интерьеров.
 
-## Run
-Open `/engine/v2/` on the published Pages site or serve the repository root over HTTP. The engine loads Babylon.js from its official CDN; an internet connection is required.
+## Текущие ограничения — не выдавать за готовые функции
 
-## Explicit limitations
-This is a new engine foundation and greybox vertical slice, not yet a CSS:S content port. It does not yet have final custom-made studio character assets, networking, full collision/physics or verified Redmi 12 performance. The rifle viewmodel is a procedural Babylon.js asset, not a scanned or externally authored photorealistic mesh. See `ASSET_CREDITS.md` for model and animation licenses. The mobile hardware must be measured before setting acceptance targets.
+- В текущем City V3 режиме боты, их модели, AI, бой и раунды намеренно отключены. Это сборка проверки карты и интерфейсов, а не готовый режим 6×6. Старые маршруты ботов не следует переносить на City V3 без адаптации навигации.
+- Rigged GLB рук пока не является моделью по умолчанию; используются процедурные руки.
+- Автоматический браузерный прогон использует программный WebGL-рендерер. Его FPS не является замером производительности на реальном телефоне.
+- Звуки выстрелов в помещениях не реализуются до появления помещений.
 
+## Проверки перед публикацией
 
-## Active level: Wet Ground
-- Main reference: user-saved visual reference named “Wet Ground”.
-- Nighttime blue-hour rain atmosphere, a deliberately asymmetric old-quarter district with a central avenue, cross streets, market court, tram stop, loading yard, inner alleys, a walkable west service tunnel, four curved stone arcades, three masonry arch bridges, low-rise blue-gray buildings with pitched slate roofs, deep-set mullioned windows, curtains, carved doorways, iron balconies, rooftop ventilation, rain tanks, pipes, reflective wet cobblestone, puddles, drainage, overhead cables and layered skyline. Both faction spawn areas receive authored storefronts and street furniture. The target is a coherent lived-in street-level city panorama, not a modular abstract arena.
-- A cross-quarter canal divides the map; three stone bridges connect both banks, including a direct continuation of the main avenue. Collision barriers prevent shortcutting across the water, and bridge approaches remain open to players and bots.
-- The central objective is now a detailed biosecure facility: a fully enclosed server chamber with eight equipment racks, access portals, airlocks, a control bay, decontamination storage, emergency power, cable trays, HVAC and two opposing approaches. The bomb/interaction pad is centered in the server room; the tactical minimap marks the complex.
-- Multiple side streets, short cross alleys, recessed entrances and low cover create alternate routes and sightlines. The walkable atlas uses a new map identity so old industrial-district route data is not mixed into this level.
-- CC0 photogrammetry PBR maps load at 1K on mobile and 2K on desktop, including ambient occlusion; procedural albedo/normal/roughness maps remain as a fallback if a remote texture fails. Asynchronous map swaps explicitly invalidate frozen PBR materials. Static level transforms/materials are frozen after build. Dynamic point-light count is capped and disabled on mobile.
+Публикация блокируется при любой ошибке. Обязательные проверки:
 
+1. Синтаксис и unit-тесты движка.
+2. Звуковой движок и затухающее эхо.
+3. Отчётный конвейер карты.
+4. City V3 и 30 утверждённых камер.
+5. Наличие и тестирование GLB-ресурса рук.
+6. Браузерная проверка ПК, мобильного портрета и мобильного альбомного режима.
+7. Проверка загрузочного экрана, меню, выбора оружия, настроек, логов, редактора карты и видимого неба по пикселям игрового кадра.
 
-## Photographic PBR texture credits
-The environment uses CC0 scanned PBR material sets from Poly Haven, loaded at 1K on mobile and 2K on desktop with procedural fallbacks:
-- [Cobblestone Pavement](https://polyhaven.com/a/cobblestone_pavement) — street paving albedo, OpenGL normal and roughness.
-- [Stone Wall](https://polyhaven.com/a/stone_wall) — aged masonry albedo, OpenGL normal and roughness.
-- [Worn Brick Wall](https://polyhaven.com/a/worn_brick_wall) — weathered brickwork albedo, OpenGL normal and roughness.
-- [Plastered Wall 05](https://polyhaven.com/a/plastered_wall_05) — worn exterior plaster albedo, OpenGL normal and roughness.
-
-All four materials are released under the Poly Haven CC0 license.
-- Night environment panorama: [Cobblestone Street Night](https://polyhaven.com/a/cobblestone_street_night), Poly Haven, CC0; used for lighting/reflections, not as a flat scene background.
-
-
-## Release update — 2026-11-30
-- Restored event-driven rifle and pistol firing audio, unlocked only by the START gesture.
-- Added a subtle short decaying delay on a parallel wet path; the dry shot remains unchanged.
-- Kept the infinite-distance sky dome camera-relative and excluded it from static matrix freezing and shadow registration.
-- Release CI now runs audio-engine syntax and unit tests plus sky-dome regression coverage.
+Успешный CI не заменяет отдельную визуальную приёмку карты и замер производительности на реальном устройстве.

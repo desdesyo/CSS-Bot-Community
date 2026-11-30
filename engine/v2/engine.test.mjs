@@ -17,6 +17,24 @@ test('City V3 is the release default and the legacy Wet Ground map is not loaded
   assert.match(engine, /window\.__SOLO_MAP_MODE__=CITY_V3_MODE\?'city-v3':'stable-wg2'/);
 });
 
+test('City V3 sunset sky cannot be clipped by the camera far plane', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const map=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
+ assert.ok(engine.includes('camera.maxZ=650'));
+ assert.ok(engine.includes('window.__SOLO_RUNTIME_AUDIT__'));
+ assert.ok(engine.includes('initialPointerLockPending=true'));
+ assert.ok(engine.includes('ignoreNextPointerLockMove=true'));
+ assert.ok(engine.includes('camera.rotation.x=0'));
+ assert.ok(map.includes('skyMaterial.disableDepthWrite=true'));
+ assert.ok(map.includes('scene.onBeforeRenderObservable.add(followCamera);followCamera()'));
+});
+test('mobile landscape menu keeps the complete start action inside a scroll-safe viewport', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.ok(html.includes('id="mobile-landscape-menu-fit"'));
+ assert.ok(html.includes('max-height:calc(100dvh - 8px)!important;overflow-y:auto!important'));
+ assert.ok(html.includes('#menuButtons button,#mapEditLaunch{min-height:28px!important'));
+});
+
 test('issue report keeps a bounded always-on diagnostic ring without requiring recording', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /const issueEventRing=\[\],issueRuntimeErrors=\[\],issuePerformanceRing=\[\]/);
@@ -279,6 +297,7 @@ test('start menu owns exactly three compact weapon categories; in-round weapon c
   assert.match(html, /data-menu-weapon="pistol"/);
   assert.match(html, /data-menu-weapon="rifle"/);
   assert.equal((html.match(/data-menu-weapon=/g) || []).length, 3);
+  assert.ok(html.includes('<div id="weaponBar" hidden aria-hidden="true"></div>'));
   assert.match(html, /#weaponBar\{display:none!important\}/);
   assert.match(engine, /#weaponLoadout \[data-menu-weapon\]/);
   assert.doesNotMatch(engine, /Digit1'\)selectWeapon/);
@@ -1124,7 +1143,7 @@ test('bot visual suppression preserves invisible pickable hitboxes and hides ren
  assert.equal(bodyMesh.isVisible,true);assert.equal(bodyMesh.visibility,1);
 });
 
-test('mobile menu keeps modern buttons, a compact bottom-anchored card and no vertical scrolling', async () => {
+test('mobile portrait menu keeps modern buttons and a compact bottom-anchored card', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/button\{border:1px solid rgba\(139,184,190/);
  assert.match(html,/#start\{background:linear-gradient\(180deg,#278b91,#17616d\)/);

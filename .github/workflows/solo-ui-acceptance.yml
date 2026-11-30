@@ -1,0 +1,63 @@
+name: SOLO UI Acceptance
+
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/visual-acceptance-20261130
+    paths:
+      - "engine/v2/**"
+      - "tools/ui-smoke.mjs"
+      - ".github/workflows/solo-ui-acceptance.yml"
+      - ".github/workflows/publish-solo-engine-v2.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solo-ui-acceptance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out pull request merge result
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser automation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Serve repository for browser audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/solo-ui-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/solo-ui-server.log
+          exit 1
+
+      - name: Audit desktop, mobile and map editor interfaces
+        run: node tools/ui-smoke.mjs
+
+      - name: Upload browser screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solo-ui-acceptance-${{ github.run_number }}
+          path: artifacts/ui-audit/
+          if-no-files-found: warn
+          retention-days: 14

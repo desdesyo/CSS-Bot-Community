@@ -56,7 +56,7 @@ let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAsset
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial;
 const MAP_EDITOR_STORAGE_KEY='solo_wg2_map_editor_v1';
 const mapEditorObjects=[];
-let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0;
+let mapEditorPickPlane=null,mapEditorPlaceArmed=false,mapEditorSequence=0,mapEditorInputLayer=null;
 const mapEditorMaterials=new Map();
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
   const m = BABYLON.MeshBuilder.CreateBox(name,{width:sx,height:sy,depth:sz},scene);
@@ -147,8 +147,46 @@ function exportMapEditorObjects(){
   const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download='wg2-map-editor-objects.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
   setMapEditorStatus('Экспортировано '+payload.objects.length+' объектов в JSON.','success');
 }
+function setMapEditorPanelVisible(visible){
+  const panel=$('mapEditorPanel');
+  if(!panel)return;
+  if(mapEditorInputLayer)mapEditorInputLayer.style.pointerEvents=visible?'auto':'none';
+  if(visible){
+    panel.hidden=false;
+    // Popovers are promoted to the browser top layer, above Babylon's canvas
+    // regardless of DOM order, stacking contexts or renderer resize operations.
+    if(typeof panel.showPopover==='function'&&!panel.matches(':popover-open')){
+      try{panel.showPopover();}catch(error){panel.dataset.layerFallback='true';}
+    }
+    panel.style.pointerEvents='auto';
+    panel.style.zIndex='2147483647';
+  }else{
+    if(typeof panel.hidePopover==='function'&&panel.matches(':popover-open')){
+      try{panel.hidePopover();}catch(error){}
+    }
+    panel.hidden=true;
+  }
+}
 function initMapEditor(){
   if(!MAP_EDIT_MODE)return;
+  const editorPanel=$('mapEditorPanel');
+  if(editorPanel){
+    if(editorPanel.parentElement!==document.body)document.body.appendChild(editorPanel);
+    // The controls sit above a dedicated transparent map-input layer. Do not rely
+    // on canvas stacking or pointer-lock retargeting for editor interactions.
+    editorPanel.style.position='fixed';
+    editorPanel.style.zIndex='2147483647';
+    editorPanel.style.pointerEvents='auto';
+  }
+  if(!mapEditorInputLayer){
+    mapEditorInputLayer=document.createElement('div');
+    mapEditorInputLayer.id='mapEditorInputLayer';
+    Object.assign(mapEditorInputLayer.style,{position:'fixed',inset:'0',zIndex:'2147483646',background:'transparent',pointerEvents:'none',touchAction:'none',cursor:'crosshair'});
+    document.body.appendChild(mapEditorInputLayer);
+  }
+  // Babylon's canvas must never be the hit target in edit mode. The transparent
+  // layer forwards placement coordinates to scene.pick while DOM controls stay clickable.
+  canvas.style.pointerEvents='none';
   mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
   mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
   restoreMapEditorObjects();
@@ -156,7 +194,7 @@ function initMapEditor(){
   $('mapEditorUndo').addEventListener('click',undoMapEditorObject);
   $('mapEditorSave').addEventListener('click',persistMapEditorObjects);
   $('mapEditorExport').addEventListener('click',exportMapEditorObjects);
-  canvas.addEventListener('pointerdown',event=>{
+  mapEditorInputLayer.addEventListener('pointerdown',event=>{
     if(!mapEditorPlaceArmed||event.button!==0)return;
     event.preventDefault();event.stopImmediatePropagation();
     const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*engine.getRenderWidth()/Math.max(1,rect.width),py=(event.clientY-rect.top)*engine.getRenderHeight()/Math.max(1,rect.height),pick=scene.pick(px,py,mesh=>mesh===mapEditorPickPlane);
@@ -196,8 +234,7 @@ function buildMap() {
       wall(name+' east jamb south',cx+w/2,y,cz+offset,t,h,segment,m);
     }else if(door==='inward'&&cx>0){
       wall(name+' east wall',cx+w/2,y,cz,t,h,d,m);
-      const segment=(d-3.4)/2,offset=(d+3.4)/4;
-      wall(name+' west jamb north',cx-w/2,y,cz-offset,t,h,segment,m);
+      const segment=(d-3.4)/2,offset=(d+3.4)/4;      wall(name+' west jamb north',cx-w/2,y,cz-offset,t,h,segment,m);
       wall(name+' west jamb south',cx-w/2,y,cz+offset,t,h,segment,m);
     }else{
       wall(name+' west wall',cx-w/2,y,cz,t,h,d,m);
@@ -396,8 +433,7 @@ function createBotWeapon(root,id,team){
   make(pistol,'bot pistol frame',[0,-.04,.10],[.07,.07,.17],botWeaponMaterials.body);
   make(pistol,'bot pistol grip',[0,-.12,.16],[.065,.15,.08],botWeaponMaterials.grip);
   make(pistol,'bot pistol magazine',[0,-.13,.12],[.045,.12,.045],botWeaponMaterials.metal);
-  const knife=build('bot-knife',{x:.16,y:1.18,z:.20});
-  make(knife,'bot knife handle',[0,0,.08],[.045,.045,.16],botWeaponMaterials.grip);
+  const knife=build('bot-knife',{x:.16,y:1.18,z:.20});  make(knife,'bot knife handle',[0,0,.08],[.045,.045,.16],botWeaponMaterials.grip);
   make(knife,'bot knife guard',[0,.025,-.005],[.095,.018,.025],botWeaponMaterials.metal);
   make(knife,'bot knife blade',[0,.025,-.16],[.045,.018,.27],botWeaponMaterials.knife);
   pistol.setEnabled(false);knife.setEnabled(false);
@@ -596,8 +632,7 @@ function updateBotMotion(dt) {
       }
       const avoidLength=Math.hypot(avoidX,avoidZ);
       const steer=avoidLength>.001?Math.min(2.2,avoidLength*2.1)*dt:0;
-      const startX=bot.root.position.x,startZ=bot.root.position.z;
-      const baseMoveX=next.x-startX,baseMoveZ=next.z-startZ;
+      const startX=bot.root.position.x,startZ=bot.root.position.z;      const baseMoveX=next.x-startX,baseMoveZ=next.z-startZ;
       const moveX=baseMoveX+(avoidX/Math.max(.001,avoidLength))*steer;
       const moveZ=baseMoveZ+(avoidZ/Math.max(.001,avoidLength))*steer;
       // Try the separation steer first, then retry the clean route step if the
@@ -783,8 +818,10 @@ function reload(){
 function initInput() {
   window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();});
   window.addEventListener('keyup',e=>state.keys.delete(e.code));
-  canvas.addEventListener('click',()=>{if(!mobile&&state.started)canvas.requestPointerLock?.()});
-  window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
+  canvas.addEventListener('click',()=>{if(!MAP_EDIT_MODE&&!mobile&&state.started)canvas.requestPointerLock?.()});
+  let ignoreNextPointerLockMove=false,initialPointerLockPending=true;
+  document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===canvas&&initialPointerLockPending){initialPointerLockPending=false;ignoreNextPointerLockMove=true;camera.rotation.x=0;}});
+  window.addEventListener('mousemove',e=>{if(!state.playerDead&&document.pointerLockElement===canvas){if(ignoreNextPointerLockMove){ignoreNextPointerLockMove=false;return;}camera.rotation.y+=e.movementX*.0022*state.lookSensitivity;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x+e.movementY*.0022*state.lookSensitivity))}});
   // Desktop firing is canvas-only. Mobile taps must never synthesize a shot; the FIRE pointer control owns touch shooting.
   canvas.addEventListener('mousedown',e=>{if(!mobile&&e.button===0&&state.started){state.fireInputSource='desktop-mousedown';state.firing=true;fire()}});
   window.addEventListener('mouseup',e=>{if(e.button===0)state.firing=false});
@@ -794,8 +831,7 @@ function initInput() {
   stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;const dx=e.clientX-origin.x,dy=e.clientY-origin.y,len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,48/len);state.joy.x=dx/48*k;state.joy.y=dy/48*k;nub.style.transform='translate('+state.joy.x*38+'px,'+state.joy.y*38+'px)';const now=performance.now();if(now-lastStickTrace>120){lastStickTrace=now;gameLogEvent('movement-stick',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),axisX:+state.joy.x.toFixed(2),axisY:+state.joy.y.toFixed(2)})}});
   const reset=()=>{stickId=null;state.joy.x=state.joy.y=0;nub.style.transform=''};
   stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);
-  const look=$('look');let lookId=null,last=null,lastLookTrace=0;
-  look.addEventListener('pointerdown',e=>{lookId=e.pointerId;last={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});
+  const look=$('look');let lookId=null,last=null,lastLookTrace=0;  look.addEventListener('pointerdown',e=>{lookId=e.pointerId;last={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});
   look.addEventListener('pointermove',e=>{if(state.playerDead||e.pointerId!==lookId)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};camera.rotation.y+=dx*.0095*state.lookSensitivity;camera.rotation.x=Math.max(-1.3,Math.min(1.3,camera.rotation.x+dy*.0095*state.lookSensitivity));const now=performance.now();if(now-lastLookTrace>120){lastLookTrace=now;gameLogEvent('look-swipe',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3),sensitivity:state.lookSensitivity})}});
   const stopLook=()=>{lookId=null};look.addEventListener('pointerup',stopLook);look.addEventListener('pointercancel',stopLook);
   const fireButton=$('fire'),fireNub=$('fireNub');let fireId=null,fireLast=null;
@@ -846,7 +882,7 @@ function initInput() {
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
-    state.started=false;state.paused=true;state.firing=false;if(MAP_EDIT_MODE)$('mapEditorPanel').hidden=true;
+    state.started=false;state.paused=true;state.firing=false;if(MAP_EDIT_MODE)setMapEditorPanelVisible(false);
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
@@ -994,8 +1030,7 @@ async function toggleFullscreen(){
       await document.exitFullscreen();
     }
     if(document.fullscreenElement&&screen.orientation?.lock){
-      try{await screen.orientation.lock('landscape');gameLogEvent('orientation-locked',{orientation:screen.orientation.type||'landscape'});}
-      catch(error){gameLogEvent('orientation-lock-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
+      try{await screen.orientation.lock('landscape');gameLogEvent('orientation-locked',{orientation:screen.orientation.type||'landscape'});}      catch(error){gameLogEvent('orientation-lock-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
     }else{try{screen.orientation?.unlock?.();}catch(error){}}
     if(engine){engine.resize();applyRenderScale();}
     const button=$('fullScreen');
@@ -1047,11 +1082,14 @@ function start() {
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
-  state.paused=false;state.started=true;if(MAP_EDIT_MODE)$('mapEditorPanel').hidden=false;overlay.style.display='none';
+  state.paused=false;state.started=true;if(MAP_EDIT_MODE)setMapEditorPanelVisible(true);overlay.style.display='none';
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
-  if(!mobile)canvas.requestPointerLock?.();
+  // The map editor must keep the real pointer available for DOM controls and map placement.
+  // Pointer Lock retargets every pointer event to the canvas, bypassing even top-layer popovers.
+  if(MAP_EDIT_MODE){if(document.pointerLockElement)document.exitPointerLock?.();}
+  else if(!mobile)canvas.requestPointerLock?.();
 }
 
 const GAME_LOG_KEY='solo_engine_v2_gameplay_logs_v1';
@@ -1194,8 +1232,7 @@ async function stopAndUploadGameplayLog(){
 let issueReportBusy=false;
 function collectRuntimeTextureAudit(){
  const inventory=scene.textures.map(t=>{
-  const size=t.getSize?.()||{},url=String(t.url||t._texture?.url||t.name||'').slice(0,220);
-  return {name:String(t.name||'').split('/').pop().slice(0,120),url,width:size.width||0,height:size.height||0,ready:!!t.isReady?.(),hasAlpha:!!t.hasAlpha};
+  const size=t.getSize?.()||{},url=String(t.url||t._texture?.url||t.name||'').slice(0,220);  return {name:String(t.name||'').split('/').pop().slice(0,120),url,width:size.width||0,height:size.height||0,ready:!!t.isReady?.(),hasAlpha:!!t.hasAlpha};
  });
  const urls=new Map();
  for(const item of inventory)if(/^https?:/i.test(item.url))urls.set(item.url,(urls.get(item.url)||0)+1);
@@ -1394,8 +1431,7 @@ async function captureBotCameraViews(maxViews=3){
  return results;
 }
 function setMapOverviewStatus(message,state='info'){
- const status=$('mapOverviewStatus');
- if(status){status.textContent=message;status.dataset.state=state;}
+ const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
  const btn=$('mapOverviewQuick');
  if(btn)btn.setAttribute('aria-busy',state==='working'?'true':'false');
 }
@@ -1515,7 +1551,7 @@ async function boot() {
     scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
-    scene.imageProcessingConfiguration.exposure=1.08;scene.imageProcessingConfiguration.contrast=1.16;
+    scene.imageProcessingConfiguration.exposure=mobile?1.02:.94;scene.imageProcessingConfiguration.contrast=1.16;
     const sunsetCurves=new B.ColorCurves();
     sunsetCurves.globalHue=20;sunsetCurves.globalDensity=8;sunsetCurves.globalSaturation=8;sunsetCurves.globalExposure=0;
     sunsetCurves.highlightsHue=28;sunsetCurves.highlightsDensity=34;sunsetCurves.highlightsSaturation=22;sunsetCurves.highlightsExposure=8;
@@ -1523,7 +1559,7 @@ async function boot() {
     sunsetCurves.shadowsHue=220;sunsetCurves.shadowsDensity=22;sunsetCurves.shadowsSaturation=18;sunsetCurves.shadowsExposure=-4;
     scene.imageProcessingConfiguration.colorCurves=sunsetCurves;scene.imageProcessingConfiguration.colorCurvesEnabled=true;
     scene.imageProcessingConfiguration.vignetteEnabled=true;scene.imageProcessingConfiguration.vignetteWeight=.16;scene.imageProcessingConfiguration.vignetteColor=new B.Color4(.015,.02,.055,0);
-    scene.environmentIntensity=mobile?.9:1.15;
+    scene.environmentIntensity=.92;
     // Real image-based lighting supplies physically plausible highlights to wet stone,
     // glazing and metal while the hand-authored sky remains the visible atmosphere.
     let environmentReady=Promise.resolve('fallback');
@@ -1558,7 +1594,7 @@ async function boot() {
     } catch(environmentError) {
       console.warn('SOLO environment reflections unavailable; direct lighting remains active.',environmentError);
     }
-    camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=180;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
+    camera=new B.UniversalCamera('fps-camera',new B.Vector3(0,1.72,-41),scene);scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF;camera.minZ=.08;camera.maxZ=650;camera.fov=1.04;camera.inertia=0;camera.angularSensibility=2400;camera.speed=0;camera.inputs.clear();
     // Mobile edge smoothing without increasing the render resolution or enabling MSAA.
     let mobileFxaa=null;
     if(mobile&&B.FxaaPostProcess){
@@ -1594,11 +1630,11 @@ async function boot() {
       humanBotAssets=await loadHumanBotAssets(B,scene);
       buildBots();
     }else{
-      // Full bot shutdown: do not download models or create bot entities.
-      humanBotAssets=null;state.bots.length=0;
+      // Full bot shutdown: do not download models or create bot entities.      humanBotAssets=null;state.bots.length=0;
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
-    buildPlayerWeapon();initInput();drawMinimap();setLoadProgress(92,'Почти готово…');
+    buildPlayerWeapon();initInput();drawMinimap();
+    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:WG2_APPROVED_VIEWS.length,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};setLoadProgress(92,'Почти готово…');
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',()=>requestAnimationFrame(()=>requestAnimationFrame(refreshViewportAfterRotation)),{passive:true});
     window.visualViewport?.addEventListener?.('resize',refreshViewportAfterRotation,{passive:true});
