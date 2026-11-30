@@ -105,6 +105,15 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: node tools/ui-smoke.mjs
 
+      - name: Upload desktop and mobile visual audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solo-ui-audit-${{ github.run_number }}
+          path: artifacts/ui-audit/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Prepare clean static game site
         shell: bash
         run: |
