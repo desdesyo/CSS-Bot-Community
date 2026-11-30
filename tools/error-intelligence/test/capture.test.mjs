@@ -16,7 +16,7 @@ test("known Bash find-expression failure has a verified reusable fix",async()=>{
 
 
 test("camera export controls are hidden only for coarse touch pointers",async()=>{
- const css=await readFile(new URL("../../engine/v2/hud-v3.css",import.meta.url),"utf8");
+ const css=await readFile(new URL("../../../engine/v2/hud-v3.css",import.meta.url),"utf8");
  assert.match(css,/@media\s*\(pointer:\s*coarse\)\s*\{[^}]*#cameraPlacementPanel\s+#cameraExport,[^}]*display:none!important/s);
  assert.doesNotMatch(css,/^#cameraPlacementPanel\s+#cameraExport,#cameraPlacementPanel\s+#cameraReport\s*\{\s*display:none!important\s*\}/m);
 });
