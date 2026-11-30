@@ -1,0 +1,25 @@
+name: WorldForge texture audit tests
+
+on:
+  pull_request:
+    branches:
+      - fix/visual-acceptance-20261130
+    paths:
+      - 'engine/v2/texture-overlap-audit.mjs'
+      - 'engine/v2/texture-overlap-audit.test.mjs'
+      - '.github/workflows/worldforge-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uv-overlap-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run UV overlap regression tests
+        run: node --test engine/v2/texture-overlap-audit.test.mjs
