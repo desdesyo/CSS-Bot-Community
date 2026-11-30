@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import {pathToFileURL} from "node:url";
 const BASE=path.join(process.cwd(),"tools/error-intelligence");
 const KB=path.join(BASE,"known-errors.json"), INCIDENTS=path.join(BASE,"incidents.jsonl"), RESEARCH=path.join(BASE,"research");
-export const redact=s=>String(s).replace(/(authorization:\s*(?:bearer|basic)\s+)[^\s]+/gi,"$1[REDACTED]").replace(/((?:token|password|secret|api[_-]?key)\s*[=:]\s*)[^\s,;]+/gi,"$1[REDACTED]").replace(/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g,"[REDACTED_GITHUB_TOKEN]").replace(/\bAKIA[0-9A-Z]{16}\b/g,"[REDACTED_AWS_KEY]").replace(/\x1b\[[0-9;]*m/g,"").replace(/\b\d{4}-\d\d-\d\d[T ][\d:.Z+-]+\b/g,"<TIME>").replace(/\b[0-9a-f]{7,40}\b/gi,"<SHA>");
+export const redact=s=>String(s).replace(/(authorization:\s*(?:bearer|basic)\s+)[^\s]+/gi,"$1[REDACTED]").replace(/((?:token|password|secret|api[_-]?key)\s*[=:]\s*)[^\s,;]+/gi,"$1[REDACTED]").replace(/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g,"[REDACTED_GITHUB_TOKEN]").replace(/\bAKIA[0-9A-Z]{16}\b/g,"[REDACTED_AWS_KEY]").replace(/(https?:\/\/[^?\s]+)\?[^\s)]+/g,"$1?[REDACTED_QUERY]").replace(/\x1b\[[0-9;]*m/g,"").replace(/\b\d{4}-\d\d-\d\d[T ][\d:.Z+-]+\b/g,"<TIME>").replace(/\b[0-9a-f]{7,40}\b/gi,"<SHA>");
 export const normalize=s=>redact(s).replace(/https?:\/\/[^\s)]+/g,"<URL>").replace(/\s+/g," ").trim().toLowerCase();
 export const fingerprint=s=>crypto.createHash("sha256").update(normalize(s)).digest("hex").slice(0,24);
 export const uniqueErrorLines=lines=>[...new Map(lines.map(line=>[fingerprint(line.text),line])).values()];
