@@ -33,12 +33,11 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   },null,{timeout:180000});
   const boot=await page.evaluate(()=>{
    const overlay=document.getElementById('overlay');
-   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),legacyWeaponButtons:document.querySelectorAll('#weaponBar button').length,mapMode:window.__SOLO_MAP_MODE__||null,approvedViews:window.__SOLO_APPROVED_VIEWS__?.length??null};
+   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),legacyWeaponButtons:document.querySelectorAll('#weaponBar button').length,mapMode:window.__SOLO_MAP_MODE__||null};
   });
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
-  if(boot.approvedViews!==30)throw new Error(name+': expected 30 approved camera views, got '+boot.approvedViews);
   if(boot.legacyWeaponButtons!==0)throw new Error(name+': legacy in-round weapon buttons remain in the HTML');
 
   const tabResults={};
@@ -137,12 +136,19 @@ async function auditSettingsLogsAndToolSeparation(){
   if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
   await page.locator('#showMinimap').check();
   await page.locator('[data-menu-tab="logs"]').click();
-  const cameraCount=await page.locator('#approvedViewSelect option').count();
-  if(cameraCount!==30)throw new Error('Expected 30 camera selector options, got '+cameraCount);
-  await page.locator('#approvedViewSelect').selectOption('2');
-  await page.locator('#approvedViewGo').click();
-  const approvedCamera=await page.locator('#approvedViewStatus').textContent();
-  if(!approvedCamera.includes('КАМЕРА 02 / 30'))throw new Error('Approved camera selector failed: '+approvedCamera);
+  const problemTools=await page.evaluate(()=>({
+   quick:!!document.getElementById('problemPointQuick'),
+   listButton:!!document.getElementById('problemPointsOpen'),
+   panel:!!document.getElementById('problemPointsPanel'),
+   limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
+   cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
+   cameraPanel:!!document.getElementById('cameraPlacementPanel')
+  }));
+  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
+  await page.locator('#problemPointsOpen').click();
+  if(await page.locator('#problemPointsPanel').evaluate(el=>el.hidden))throw new Error('Problem points list did not open');
+  await page.locator('#problemPointsClose').click();
+  if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
   await page.locator('#logsStart').click();
   const logging=await page.locator('#logsStatus').textContent();
   if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
@@ -157,7 +163,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
   if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
-  report.contexts.push({name:'settings-logs-tool-separation',settings,approvedCamera,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench});
+  report.contexts.push({name:'settings-logs-tool-separation',settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench});
  }finally{await context.close();}
 }
 
