@@ -705,7 +705,47 @@ function reload(){
     $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];$('reload').disabled=false;$('reload').textContent='RELOAD · R';
   },1250);
 }
+
+const CONTROL_LAYOUT_KEY='solo_control_layout_v1';
+const CONTROL_LAYOUT_IDS=['stick','fire','reload','weaponBar','actions','mapOverviewQuick','problemPointQuick','cameraToolbarToggle'];
+let controlLayoutEditing=false;
+function controlLayoutTargets(){return CONTROL_LAYOUT_IDS.map(id=>$(id)).filter(el=>el&&!el.hidden&&getComputedStyle(el).display!=='none');}
+function saveControlLayout(){
+ const data={};for(const el of controlLayoutTargets()){const r=el.getBoundingClientRect();data[el.id]={x:Math.max(0,Math.min(1,r.left/innerWidth)),y:Math.max(0,Math.min(1,r.top/innerHeight))};}
+ try{localStorage.setItem(CONTROL_LAYOUT_KEY,JSON.stringify(data));}catch{}
+}
+function restoreControlLayout(){
+ try{const data=JSON.parse(localStorage.getItem(CONTROL_LAYOUT_KEY)||'{}');for(const [id,pos] of Object.entries(data)){const el=$(id);if(!el||!Number.isFinite(pos?.x)||!Number.isFinite(pos?.y))continue;el.style.left=Math.round(pos.x*innerWidth)+'px';el.style.top=Math.round(pos.y*innerHeight)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform='none';}}catch{}
+}
+function setControlLayoutEditing(enabled){
+ controlLayoutEditing=!!enabled;document.body.classList.toggle('control-layout-editing',controlLayoutEditing);
+ const panel=$('controlLayoutPanel');if(panel)panel.hidden=!controlLayoutEditing;
+ const button=$('controlLayoutQuick');if(button){button.textContent=controlLayoutEditing?'↔ РЕЖИМ ПЕРЕНОСА':'↔ РАСПОЛОЖЕНИЕ';button.setAttribute('aria-pressed',String(controlLayoutEditing));}
+ if(controlLayoutEditing)restoreControlLayout();else saveControlLayout();
+}
+function installControlLayoutEditor(){
+ const open=$('controlLayoutQuick'),done=$('controlLayoutDone'),reset=$('controlLayoutReset');
+ if(!open||open.dataset.bound)return;open.dataset.bound='1';
+ open.addEventListener('click',()=>setControlLayoutEditing(!controlLayoutEditing));
+ done?.addEventListener('click',()=>setControlLayoutEditing(false));
+ reset?.addEventListener('click',()=>{try{localStorage.removeItem(CONTROL_LAYOUT_KEY);}catch{}for(const el of CONTROL_LAYOUT_IDS.map(id=>$(id)).filter(Boolean)){el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform='';}setControlLayoutEditing(true);});
+ document.addEventListener('pointerdown',event=>{
+  if(!controlLayoutEditing)return;
+  const target=event.target.closest?.('#stick,#fire,#reload,#weaponBar,#actions,#mapOverviewQuick,#problemPointQuick,#cameraToolbarToggle');
+  if(!target||target.hidden)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const rect=target.getBoundingClientRect(),startX=event.clientX,startY=event.clientY,left=rect.left,top=rect.top;
+  target.setPointerCapture?.(event.pointerId);
+  const move=e=>{if(e.pointerId!==event.pointerId)return;const x=Math.max(0,Math.min(innerWidth-rect.width,left+e.clientX-startX)),y=Math.max(0,Math.min(innerHeight-rect.height,top+e.clientY-startY));target.style.left=Math.round(x)+'px';target.style.top=Math.round(y)+'px';target.style.right='auto';target.style.bottom='auto';target.style.transform='none';};
+  const end=e=>{if(e.pointerId!==event.pointerId)return;target.removeEventListener('pointermove',move);target.removeEventListener('pointerup',end);target.removeEventListener('pointercancel',end);saveControlLayout();};
+  target.addEventListener('pointermove',move);target.addEventListener('pointerup',end);target.addEventListener('pointercancel',end);
+ },true);
+ restoreControlLayout();
+ window.addEventListener('resize',restoreControlLayout);
+}
+
 function initInput() {
+  installControlLayoutEditor();
   // A held movement touch must not prevent a second finger from activating HUD buttons.
   // Fire and weapon selection already own dedicated pointer handlers.
   const touchActionTimes=new WeakMap();
@@ -1777,7 +1817,7 @@ async function sendManualScreenshots(){
 }
 
 function toggleGameplayRecording(){if(gameLogUploading)return;if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();$('logsQuick').textContent='● ЛОГИ';$('logsQuick').title='Запись остановлена. Используй «Отправить в GitHub» для загрузки.';updateLogStatus();}else startGameplayLog();}
-function handleGameplayLogs(){if(gameLogUploading)return;if(gameLogRecording||gameLogRecords.length||gameLogEvents.length){void stopAndUploadGameplayLog();return;}startGameplayLog();$('logsQuick').title='Запись идёт. Нажми ещё раз, чтобы остановить и отправить логи в GitHub.';}
+function handleGameplayLogs(){if(gameLogUploading)return;if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();$('logsQuick').textContent='● ЛОГИ';$('logsQuick').title='Запись остановлена. Для отправки нажми отдельную кнопку «ОТПРАВИТЬ В GITHUB» в диагностике.';updateLogStatus();return;}startGameplayLog();$('logsQuick').title='Запись идёт. Нажми ещё раз, чтобы только остановить запись.';}
 function showMenuTab(tab){for(const button of document.querySelectorAll('[data-menu-tab]'))button.classList.toggle('active',button.dataset.menuTab===tab);for(const pane of document.querySelectorAll('.menuPane'))pane.classList.toggle('active',pane.id==='pane-'+tab);if(tab==='logs')updateLogStatus();}
 function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_menu_settings_v1')||'{}');state.lookSensitivity=Math.max(.5,Math.min(2.5,Number(s.sensitivity)||1));const fov=Math.max(65,Math.min(100,Number(s.fov)||80));$('lookSensitivity').value=state.lookSensitivity;$('fieldOfView').value=fov;$('showMinimap').checked=s.minimap!==false;$('lookSensitivityValue').textContent=state.lookSensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=fov+'°';if(camera)camera.fov=fov*Math.PI/180;$('minimap').style.display=s.minimap===false?'none':'';}catch(e){}}
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
