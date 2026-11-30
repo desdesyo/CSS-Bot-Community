@@ -999,7 +999,7 @@ function initManualCameraTools(){
  });
  $('cameraSkip')?.addEventListener('click',skipManualCamera);
  $('cameraGoTo')?.addEventListener('click',goToManualCamera);
- $('cameraExport')?.addEventListener('click',exportManualCameraSlots);
+ $('cameraExport')?.addEventListener('click',saveCurrentManualCamera);
  $('cameraReport')?.addEventListener('click',submitMapOverviewReport);
  updateManualCameraSelection();
 }
