@@ -153,10 +153,12 @@ async function auditSettingsLogsAndMapEditor(){
   const editorLayer=await page.locator('#mapEditorPanel').evaluate(panel=>({
     popoverOpen:panel.matches(':popover-open'),
     pointerLockTarget:document.pointerLockElement?.id||null,
+    canvasPointerEvents:getComputedStyle(document.getElementById('renderCanvas')).pointerEvents,
+    inputLayerPointerEvents:getComputedStyle(document.getElementById('mapEditorInputLayer')).pointerEvents,
     hitTarget:(()=>{const r=document.querySelector('#mapEditorPlace').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('#mapEditorPlace')?.id||null;})()
   }));
   if(editorLayer.pointerLockTarget==='renderCanvas')throw new Error('Map editor incorrectly retained pointer lock on the render canvas: '+JSON.stringify(editorLayer));
-  if(!editorLayer.popoverOpen||editorLayer.hitTarget!=='mapEditorPlace')throw new Error('Map editor is not promoted above the render canvas: '+JSON.stringify(editorLayer));
+  if(!editorLayer.popoverOpen||editorLayer.hitTarget!=='mapEditorPlace'||editorLayer.canvasPointerEvents!=='none'||editorLayer.inputLayerPointerEvents!=='auto')throw new Error('Map editor controls/input layer are not isolated from the render canvas: '+JSON.stringify(editorLayer));
   await page.locator('#mapEditorPlace').click();
   const editorStatus=await page.locator('#mapEditorStatus').textContent();
   if(!editorStatus.includes('Коснись свободного места'))throw new Error('Map editor placement control did not arm: '+editorStatus);
