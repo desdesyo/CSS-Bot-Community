@@ -2,6 +2,24 @@
  * WET GROUND — playable rain-soaked old-quarter level for SOLO Engine V2.
  * Geometry stays inside the existing navigation bounds (-53..53, -42..42).
  */
+/**
+ * Deterministic height field for the four non-playable perimeter landscape shoulders.
+ * The urban street grid stays level; these outer banks supply visible natural relief
+ * without changing player/bot collision or the cached navigation grid.
+ */
+export function sampleOuterTerrainHeight(localX,localZ,width,depth,seed=0,alongX=width>=depth) {
+  const u=(alongX?localX:localZ)/(alongX?width:depth)*2;
+  const v=(alongX?localZ:localX)/(alongX?depth:width)*2;
+  const edge=Math.min(1-Math.abs(u),1-Math.abs(v));
+  const t=Math.max(0,Math.min(1,edge/.22));
+  const fade=t*t*(3-2*t);
+  const ridgeWest=1.35*Math.exp(-(((u+.42)/.24)**2)-(((v-.05)/.46)**2));
+  const ridgeEast=.92*Math.exp(-(((u-.38)/.21)**2)-(((v+.12)/.34)**2));
+  const drainageSwale=-.52*Math.exp(-(((u-.02)/.13)**2)-(((v-.08)/.70)**2));
+  const surfaceVariation=.08*Math.sin((u*6.1+seed)*1.3)*Math.cos((v*4.4-seed)*1.7);
+  return (ridgeWest+ridgeEast+drainageSwale+surfaceVariation)*fade;
+}
+
 export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={}) {
   const authoringMode=options.authoringMode===true;
   const mapStart=scene.meshes.length;
@@ -1264,9 +1282,13 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
     const positions=terrain.getVerticesData(B.VertexBuffer.PositionKind);
     for(let i=0;i<positions.length;i+=3){
       const px=positions[i],pz=positions[i+2];
-      positions[i+1]=.12*Math.sin((px+seed)*.11)+.08*Math.cos((pz-seed)*.17)+.035*Math.sin(px*pz*.025);
+      // Two broad ridgelines and a shallow drainage swale replace the old almost-flat noise.
+      // Fade every edge into the level boundary so the banks do not form a hard mesh lip.
+      positions[i+1]=sampleOuterTerrainHeight(px,pz,w,d,seed,w>=d);
     }
-    terrain.updateVerticesData(B.VertexBuffer.PositionKind,positions);terrain.convertToFlatShadedMesh();terrain.isPickable=false;
+    terrain.updateVerticesData(B.VertexBuffer.PositionKind,positions);
+    terrain.convertToFlatShadedMesh();
+    terrain.isPickable=false;terrain.checkCollisions=false;
     return terrain;
   };
   terrainStrip('north rain-soaked terrain shoulder',0,-56,150,26,7);
