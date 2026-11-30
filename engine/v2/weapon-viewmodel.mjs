@@ -571,6 +571,10 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
 
     rifle.position.y=selected==='rifle'?lift*.05+weaponBob*.4:0;
     pistol.position.y=selected==='pistol'?lift*.05+weaponBob*.4:0;
+    ak.position.y=selected==='ak'?lift*.05+weaponBob*.4:0;
+    smg.position.y=selected==='smg'?lift*.05+weaponBob*.4:0;
+    ak.rotation.x=selected==='ak'?recoil*.065+fireT*.012:0;
+    smg.rotation.x=selected==='smg'?recoil*.055+fireT*.01:0;
     const activeKnife=selected==='knife-karambit'?karambit:selected==='knife-bayonet'?bayonet:knife;
     for(const blade of [knife,karambit,bayonet]){
       blade.position.y=blade===activeKnife?lift*.05+weaponBob*.4:0;
