@@ -983,6 +983,7 @@ function initManualCameraTools(){
   select.addEventListener('change',()=>{selectedManualCameraId=Math.max(1,Math.min(30,Number(select.value)||1));updateManualCameraSelection();});
  }
  $('cameraPlaceHere')?.addEventListener('click',saveCurrentManualCamera);
+  $('cameraReplace')?.addEventListener('click',saveCurrentManualCamera);
  $('cameraStepLeft')?.addEventListener('click',()=>{selectedManualCameraId=Math.max(1,selectedManualCameraId-1);updateManualCameraSelection();});
  $('cameraStepRight')?.addEventListener('click',()=>{selectedManualCameraId=Math.min(30,selectedManualCameraId+1);updateManualCameraSelection();});
  const toggleCameraPanel=forceOpen=>{

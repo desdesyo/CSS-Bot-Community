@@ -37,6 +37,20 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   });
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
+   const tacticalHud=await page.evaluate(()=>({
+    popup:!!document.getElementById('reportPopup'),
+    popupHidden:document.getElementById('reportPopup')?.hidden,
+    reportActions:['report30','reportLogs','reportBug','reportRT','reportPoint','reportScreen'].every(id=>!!document.getElementById(id)),
+    scores:!!document.getElementById('teamScores'),
+    cameraReplace:!!document.getElementById('cameraReplace'),
+    weaponArrows:!!document.getElementById('weaponPrev')&&!!document.getElementById('weaponNext'),
+    jumpButton:!!document.getElementById('jump')
+   }));
+   if(!tacticalHud.popup||!tacticalHud.popupHidden||!tacticalHud.reportActions||!tacticalHud.scores||!tacticalHud.cameraReplace||!tacticalHud.weaponArrows||!tacticalHud.jumpButton)throw new Error(name+': tactical HUD/report menu structure is incomplete: '+JSON.stringify(tacticalHud));
+   await page.locator('#eyeToggle').click();
+   if(await page.locator('#reportPopup').evaluate(el=>el.hidden))throw new Error(name+': eye button did not open the report menu');
+   await page.locator('#reportClose').click();
+   if(!(await page.locator('#reportPopup').evaluate(el=>el.hidden)))throw new Error(name+': report menu close button failed');
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
   if(boot.weaponButtons.join(',')!=='rifle,pistol,knife')throw new Error(name+': expected in-round rifle/pistol/knife controls, got '+boot.weaponButtons.join(','));
 
