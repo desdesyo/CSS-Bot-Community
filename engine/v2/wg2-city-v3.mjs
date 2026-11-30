@@ -269,7 +269,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   skyTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;skyTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;skyTexture.gammaSpace=true;
   const skyMaterial=new B.StandardMaterial('V3 sunset sky gradient material',scene);
   skyMaterial.diffuseColor=new C(1,1,1);skyMaterial.emissiveColor=new C(1,1,1);
-  skyMaterial.emissiveTexture=skyTexture;skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;
+  skyMaterial.diffuseTexture=skyTexture;skyMaterial.emissiveTexture=skyTexture;skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;skyMaterial.useAlphaFromDiffuseTexture=false;
   skyMaterial.useVertexColors=false;skyMaterial.specularColor=new C(0,0,0);
   sky.material=skyMaterial;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
