@@ -127,7 +127,6 @@ jobs:
           </html>
           HTML
           cp -a engine/v2/. dist/engine/v2/
-          rm -f dist/engine/v2/wet-ground-map.mjs
           test -s dist/index.html
           test -s dist/engine/v2/index.html
           test -s dist/engine/v2/engine.js
@@ -135,6 +134,9 @@ jobs:
           test -s dist/engine/v2/wg2-city-v3.mjs
           test -s dist/engine/v2/assets/fps-arms-rigged.glb
           test -s dist/engine/v2/assets/solo-menu-cover.jpeg
+          test -s dist/engine/v2/map-workbench.html
+          test -s dist/engine/v2/wet-ground-map.mjs
+          ! grep -qE 'mapEditLaunch|mapEditorPanel|mapEditorPlace|mapEditorTool' dist/engine/v2/index.html
           echo "Prepared WG 2.0 from source commit $GITHUB_SHA."
           node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
 
