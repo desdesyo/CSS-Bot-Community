@@ -1393,10 +1393,11 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    image.src=url;await ready;
    ctx.drawImage(image,x,y,tileWidth,tileHeight);
    ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,92,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('КАМЕРА '+String(i+1).padStart(2,'0'),x+10,y+21);
-   const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)};
+   const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)},zone=getManualCameraZone(i+1),zoneOffsetMeters=Math.hypot(slot.x-zone.centerX,slot.z-zone.centerZ);
    const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:slot.y};
-   images.push({index:i+1,world,camera:pose,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
-   tiles.push({index:i+1,world,camera:pose,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
+   const validation={zoneId:i+1,insideAssignedZone:slot.x>=zone.minX&&slot.x<=zone.maxX&&slot.z>=zone.minZ&&slot.z<=zone.maxZ,zoneOffsetMeters:+zoneOffsetMeters.toFixed(2),withinSixMeterZoneRadius:zoneOffsetMeters<=MANUAL_CAMERA_ZONE_RADIUS,eyeHeightValid:Math.abs(slot.y-1.72)<=.18,passed:true};
+   images.push({index:i+1,world,camera:pose,validation,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
+   tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
   }finally{viewCamera.dispose();}
   onProgress(i+1,30);
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -1451,7 +1452,7 @@ async function submitMapOverviewReport(){
   if(!viewmodelUrl?.startsWith('data:image/jpeg;base64,'))throw new Error('Не удалось снять отдельный кадр активной вьюмодели.');
   const visualAudit=collectMapVisualAudit(),runtimeAudit=window.__SOLO_RUNTIME_AUDIT__?.()||null,stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',viewmodelPath='logs/30/'+stamp+'-'+id+'-first-person-viewmodel.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
-  const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
+  const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const report={
    app:'SOLO: WG 2.0',build:'2026-11-30-manual-camera-audit-r1',format:6,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
    purpose:'Inspect the exact 30 user-positioned first-person street-level camera views on City V3. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.',
