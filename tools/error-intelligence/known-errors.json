@@ -787,12 +787,14 @@
         "Keep a single owner for opening/closing #actions in installHudV3()",
         "Update aria-pressed, aria-label and title from the same open state",
         "Assert all six tools remain visible and the body does not enter hud-clean when the popup opens",
-        "Run desktop and mobile browser audits"
+        "Run desktop and mobile browser audits",
+        "Update legacy regression tests that still expect body.hud-clean to be toggled by eyeToggle; the HUD v3 eye button now exclusively opens/closes the tools panel"
       ],
       "doNotDo": [
         "Do not use stopImmediatePropagation to mask the duplicate handler",
         "Do not remove logsQuick or issueQuick from the report panel",
-        "Do not weaken the six-control visibility assertion"
+        "Do not weaken the six-control visibility assertion",
+        "Do not retain stale tests that require the removed duplicate hud-clean listener"
       ],
       "sources": [
         "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
@@ -808,10 +810,20 @@
           "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
           "error": "HUD report popup controls are hidden or covered; visibleTools contains mapOverviewQuick, cameraToolbarToggle, problemPointQuick, manualScreensQuick only.",
           "resolution": "Pending CI verification: remove duplicate inline click handler; keep open/close and accessible state in installHudV3()."
+        },
+        {
+          "runId": 46480037796,
+          "jobId": 142064587040,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46480037796",
+          "commit": "4c22594db201816bf7b81bcf2496b9a03c2d06eb",
+          "workflow": "SOLO Engine V2 source checks",
+          "step": "Run engine unit tests",
+          "error": "Subtest 129 still expected the removed body.hud-clean eyeToggle listener; 155/156 tests passed.",
+          "resolution": "Pending CI verification: replace stale tests with the single-owner HUD v3 open/close contract and remove dead hud-clean CSS."
         }
       ],
       "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T01:02:00+07:00"
+      "updatedAt": "2026-12-01T01:05:00+07:00"
     }
   ]
 }
