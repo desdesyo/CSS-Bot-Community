@@ -7,7 +7,7 @@
 <div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Первая поставка: геометрия, высоты, точки A/B, лес и три варианта переправы. Урон воды и бот-навигация ещё не подключены.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
 <script type="module">
 import * as BABYLON from 'https://cdn.babylonjs.com/babylon.js';
-import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-map.mjs?v=poison-river-geometry-r1';
+import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-map.mjs?v=poison-river-geometry-r2';
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
 try{
  const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
