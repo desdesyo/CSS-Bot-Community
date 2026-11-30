@@ -32,7 +32,7 @@ async function initializeGameAudio(){
 }
 
 const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168;
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, jumpVelocity:0, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -927,8 +927,6 @@ function saveCurrentManualCamera(){
  manualCameraSlots[id-1]=slot;
  if(!persistManualCameraSlots()){manualCameraSlots[id-1]=previous;updateManualCameraSelection();return false;}
  gameLogEvent('manual-camera-saved',{id,x,y,z,yaw:slot.yaw,pitch:slot.pitch});
- const next=manualCameraSlots.findIndex((item,index)=>index>=id&&item===null);
- if(next>=0)selectedManualCameraId=next+1;
  updateManualCameraSelection();
  setManualCameraStatus('✓ Камера №'+String(id).padStart(2,'0')+' установлена в текущей точке. Координаты и направление сохранены.','success');
  return true;
@@ -987,7 +985,7 @@ function initManualCameraTools(){
  $('cameraStepRight')?.addEventListener('click',()=>{selectedManualCameraId=Math.min(30,selectedManualCameraId+1);updateManualCameraSelection();});
  const toggleCameraPanel=forceOpen=>{
   const panel=$('cameraPlacementPanel'),open=typeof forceOpen==='boolean'?forceOpen:panel.hidden;
-  panel.hidden=!open;$('cameraToolbarToggle').setAttribute('aria-expanded',String(open));
+  panel.hidden=!open;$('actions')?.classList.remove('open');$('cameraToolbarToggle').setAttribute('aria-expanded',String(open));
   window.__SOLO_CAMERA_PANEL_OPEN__=open;
   if(open){if(document.pointerLockElement===canvas)document.exitPointerLock?.();}
   else if(state.started&&!mobile&&canvas.requestPointerLock){try{canvas.requestPointerLock();}catch{}}
@@ -995,6 +993,7 @@ function initManualCameraTools(){
   drawMinimap();
  };
  $('cameraToolbarToggle')?.addEventListener('click',()=>toggleCameraPanel());
+ $('cameraPanelClose')?.addEventListener('click',()=>toggleCameraPanel(false));
  window.addEventListener('keydown',event=>{
   if(event.code==='F6'&&state.started&&!state.paused){event.preventDefault();toggleCameraPanel();}
  });
@@ -1114,8 +1113,33 @@ function pollGamepadInput(dt){
  }
  state.gamepadButtons=buttons.map(b=>!!b&&(!!b.pressed||(b.value||0)>.5));
 }
+
+function installHudV3(){
+ const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
+ const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause');
+ if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);
+ for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
+  const el=$(id);if(el)actions.append(el);
+ }
+ const legacyClose=$('reportsClose');legacyClose?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
+ eye?.addEventListener('click',()=>{
+  const open=!actions.classList.contains('open');
+  actions.classList.toggle('open',open);eye.setAttribute('aria-pressed',String(open));
+  if(open&&document.pointerLockElement===canvas)document.exitPointerLock?.();
+ });
+ $('cameraToolbarToggle')?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
+ const round=$('round'),timer=$('timer'),roundOut=$('hudRound'),timerOut=$('hudV3Timer');
+ const sync=()=>{if(roundOut)roundOut.textContent=round?.textContent||'РАУНД';if(timerOut)timerOut.textContent=timer?.textContent||'00:00';};
+ if(round&&timer){new MutationObserver(sync).observe(round,{childList:true,characterData:true,subtree:true});new MutationObserver(sync).observe(timer,{childList:true,characterData:true,subtree:true});sync();}
+ const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
+ const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
+ prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
+ $('jumpButton')?.addEventListener('pointerdown',event=>{event.preventDefault();if(state.started&&!state.playerDead&&camera.position.y<=1.721){state.jumpVelocity=6.2;gameLogEvent('player-jump',{source:'touch-button'});}});
+}
+
 function updatePlayer(dt) {
   if(state.playerDead||!state.started)return;
+  if(state.jumpVelocity!==0||camera.position.y>1.72){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=1.72){camera.position.y=1.72;state.jumpVelocity=0;}}
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
   const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
