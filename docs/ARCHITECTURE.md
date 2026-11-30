@@ -1,7 +1,7 @@
 # Architecture / engine boundary
 
 ## Portable gameplay core
-Rules and decisions only: support eligibility, six armor plates, probabilistic callout trust, evidence-weighted plate targeting, retreat probability, cover reward and MVP events. No Source engine headers are required.
+Rules and decisions only: support eligibility, six armor plates, probabilistic callout trust, evidence-weighted plate targeting, retreat probability, cover reward and MVP events. The portable core is also the target location for the engine-independent social/command decision layer defined in [TEAM_SOCIAL_HIERARCHY_SPEC.md](TEAM_SOCIAL_HIERARCHY_SPEC.md): directional relationships, emergent captaincy and voluntary order evaluation. This social-command layer is a specification target, not a completed implementation. No Source engine headers are required.
 
 ## Required game adapter (not yet implemented)
 - Bind purchase to team economy/dead count; deduct money exactly once.
