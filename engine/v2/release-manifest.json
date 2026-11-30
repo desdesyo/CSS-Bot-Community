@@ -45,5 +45,11 @@
   "integratedFrom": "release/solo-wg2-stable-20261130",
   "excludedLegacyFiles": [
     "wet-ground-map.mjs"
-  ]
+  ],
+  "mapAuthoring": {
+    "location": "separate-tool",
+    "gameRuntime": false,
+    "entry": "map-workbench.html",
+    "note": "The standalone workbench is not embedded in the game menu or runtime."
+  }
 }
