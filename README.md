@@ -63,3 +63,7 @@ Binary JPG files in GitHub are stored as Git blobs. The GitHub connector's text 
 - Workflow: [Decode GitHub JPG report images](.github/workflows/decode-github-jpg.yml)
 
 The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs API (JSON/Base64), decodes bytes with Node.js, validates JPEG SOI/EOI markers, and writes the images plus `manifest.json`. It fails on truncated trees or invalid images instead of silently skipping them. The workflow runs the unit tests, decodes `logs/*.jpg`, and uploads a 14-day Actions artifact. It can also be started manually with a different ref or folder prefix.
+
+## Current browser game release
+
+The separate SOLO: WG 2.0 browser prototype is maintained in [`engine/v2/`](engine/v2/). Its release contract, default City V3 map, menu-only three-category weapon selection, 30 approved street views, rigged FPS arms fallback and audio echo requirements are recorded in [`docs/RELEASE_CHANNELS.md`](docs/RELEASE_CHANNELS.md) and [`engine/v2/release-manifest.json`](engine/v2/release-manifest.json). Only `main` is a publishing branch; feature, fix, backup, rollback and preview branches are not release sources.
