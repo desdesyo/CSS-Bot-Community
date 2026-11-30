@@ -64,3 +64,6 @@
  #stick{left:26px!important}
  #weaponPrev,#weaponNext{left:20px}
 }
+
+/* The three-button weapon strip is retired; use the compact previous/next controls. */
+#weaponBar{display:none!important;visibility:hidden!important;pointer-events:none!important}
