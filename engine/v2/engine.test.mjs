@@ -1474,7 +1474,7 @@ test('problem points are independent of manual cameras, numbered 1–5, and requ
  assert.match(points, /pitch:\+camera\.rotation\.x/);
  assert.match(points, /PROBLEM_POINTS_PATH='logs\/map-problem-points\/active\.json'/);
  assert.match(points, /loadProblemPointsFromGitHub/);
- assert.match(points, /PROBLEM_POINTS_PATH\+'\\?ref='\+encodeURIComponent\(GAME_LOG_BRANCH\)/);
+ assert.match(points, /PROBLEM_POINTS_PATH\+'\?ref='\+encodeURIComponent\(GAME_LOG_BRANCH\)/);
  assert.match(points, /ПРИНЯТЬ И УДАЛИТЬ/);
  assert.match(engine, /initManualCameraTools\(\);initProblemPointTools\(\)/);
  assert.match(html, /id="problemPointQuick"/);
