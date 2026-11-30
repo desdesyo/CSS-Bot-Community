@@ -362,7 +362,7 @@ test('WG 2.0 is the active clean-sheet rainy city map', async () => {
   const map = await readFile(new URL('./wg2-map.mjs', import.meta.url), 'utf8');
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   assert.match(engine, /buildWG2Map\(B,scene,mobile,shadowGen\)/);
-  assert.match(engine, /MAP_EDIT_MODE=new URLSearchParams\(location\.search\)\.get\('mode'\)==='edit'/);
+  assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(map, /WG2 segmented granite curb/);
   assert.match(map, /flat asphalt roof deck/);
   assert.match(map, /low parapet front/);
