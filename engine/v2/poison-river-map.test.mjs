@@ -53,3 +53,11 @@ test('Poison River is selectable in the game runtime and retains its standalone 
  assert.match(html,/data-map-choice=\"stable-wg2\"/);
  assert.match(html,/data-map-choice=\"poison-river\"/);
 });
+
+
+test('Poison River CT spawn apron and barricades share the ground-level elevation',async()=>{
+ const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.match(source,/ground\('PR CT base apron', 0, 59, 24, 12, materials\.lab, \.04\)/);
+ assert.match(source,/box\('PR CT base barricade', x, \.1, 59, \.5, 2\.2, 10, materials\.steel, true\)/);
+ assert.doesNotMatch(source,/PR CT base apron[^\n]*5\.12/);
+});
