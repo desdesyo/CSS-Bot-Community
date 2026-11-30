@@ -298,6 +298,91 @@
     "hide_pocket_entity_markers": "passed",
     "bsp_compile": "pending_cs_source_game_content",
     "nav_mesh": "pending",
-    "in_game_playtest": "pending"
-  }
+    "in_game_playtest": "pending",
+    "topography_geometry": "source_vmf_added_pending_compile",
+    "terrain_markers": "passed"
+  },
+  "terrain_features": [
+    {
+      "id": "ridge_greenbelt_west",
+      "kind": "low_ridge",
+      "bounds": {
+        "min": [
+          320,
+          -920,
+          0
+        ],
+        "max": [
+          660,
+          -720,
+          72
+        ]
+      },
+      "crest": [
+        490,
+        -820,
+        72
+      ],
+      "height": 72,
+      "walkable_slope": "continuous ramps",
+      "targetname": "terrain_crest_01",
+      "district": "greenbelt",
+      "nav_validation": "pending",
+      "visibility_validation": "pending"
+    },
+    {
+      "id": "ridge_greenbelt_east",
+      "kind": "low_ridge",
+      "bounds": {
+        "min": [
+          1280,
+          -920,
+          0
+        ],
+        "max": [
+          1640,
+          -720,
+          96
+        ]
+      },
+      "crest": [
+        1460,
+        -820,
+        96
+      ],
+      "height": 96,
+      "walkable_slope": "continuous ramps",
+      "targetname": "terrain_crest_02",
+      "district": "greenbelt",
+      "nav_validation": "pending",
+      "visibility_validation": "pending"
+    },
+    {
+      "id": "berm_greenbelt_south",
+      "kind": "low_ridge",
+      "bounds": {
+        "min": [
+          300,
+          -1460,
+          0
+        ],
+        "max": [
+          580,
+          -1280,
+          48
+        ]
+      },
+      "crest": [
+        440,
+        -1370,
+        48
+      ],
+      "height": 48,
+      "walkable_slope": "continuous ramps",
+      "targetname": "terrain_crest_03",
+      "district": "greenbelt",
+      "nav_validation": "pending",
+      "visibility_validation": "pending"
+    }
+  ]
 }
