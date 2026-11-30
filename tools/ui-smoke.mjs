@@ -99,10 +99,10 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
      stick.dispatchEvent(new PointerEvent('pointerdown',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2,clientY:sr.top+sr.height/2,bubbles:true,cancelable:true}));
      window.dispatchEvent(new PointerEvent('pointermove',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2+20,clientY:sr.top+sr.height/2,bubbles:true}));
      next.dispatchEvent(new PointerEvent('pointerdown',{pointerId:502,pointerType:'touch',isPrimary:false,clientX:nr.left+nr.width/2,clientY:nr.top+nr.height/2,bubbles:true,cancelable:true}));
-     const switched=window.__SOLO_RUNTIME_AUDIT__().player.weapon==='pistol';
+     const switched=document.getElementById('weaponName').textContent==='9MM PISTOL';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:502,pointerType:'touch',isPrimary:false,bubbles:true}));
      prev.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,clientX:pr.left+pr.width/2,clientY:pr.top+pr.height/2,bubbles:true,cancelable:true}));
-     const returnedToRifle=window.__SOLO_RUNTIME_AUDIT__().player.weapon==='rifle';
+     const returnedToRifle=document.getElementById('weaponName').textContent==='M4 CARBINE';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
      const fire=document.getElementById('fire');fire.setPointerCapture=()=>{};
      fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
@@ -146,7 +146,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.locator('#cameraPlacementSelect').selectOption('1');
    await page.locator('#cameraGoTo').click();
    await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:3000});
-   cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera?.position||null}));
+   cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
    if(!cameraGoto.hidden||cameraGoto.aria!=='false'||cameraGoto.open!==false||!cameraGoto.position||Math.abs(cameraGoto.position.z)>.1)throw new Error(name+': Go To did not close the camera panel and restore the selected view: '+JSON.stringify(cameraGoto));
    if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').click();
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
