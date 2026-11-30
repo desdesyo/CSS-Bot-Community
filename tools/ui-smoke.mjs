@@ -38,14 +38,21 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
+  if(!boot.menuTabs.includes('maps'))throw new Error(name+': main menu is missing the MAPS tab');
   if(boot.weaponButtons.join(',')!=='rifle,pistol,knife')throw new Error(name+': expected in-round rifle/pistol/knife controls, got '+boot.weaponButtons.join(','));
 
   const tabResults={};
-  for(const tab of ['play','settings','logs']){
+  for(const tab of ['play','maps','settings','logs']){
    await page.locator('[data-menu-tab="'+tab+'"]').click();
    await page.waitForFunction(t=>document.querySelector('[data-menu-tab="'+t+'"]')?.classList.contains('active')&&document.getElementById('pane-'+t)?.classList.contains('active'),tab,{timeout:5000});
    tabResults[tab]=await page.evaluate(t=>({active:document.getElementById('pane-'+t)?.classList.contains('active'),visible:!!document.getElementById('pane-'+t)&&getComputedStyle(document.getElementById('pane-'+t)).display!=='none'}),tab);
    if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
+   if(tab==='maps'){
+    const choices=await page.locator('[data-map-choice]').evaluateAll(nodes=>nodes.map(x=>({id:x.dataset.mapChoice,pressed:x.getAttribute('aria-pressed'),title:x.querySelector('.mapChoiceCopy strong')?.textContent})));
+    if(choices.map(x=>x.id).join(',')!=='city-v3,stable-wg2,poison-river')throw new Error(name+': map browser does not list all supported maps: '+JSON.stringify(choices));
+    if(choices[0].pressed!=='true'||choices.slice(1).some(x=>x.pressed==='true'))throw new Error(name+': default City V3 selection is not reflected in map browser: '+JSON.stringify(choices));
+    tabResults.maps.choices=choices;
+   }
   }
   await page.locator('[data-menu-tab="play"]').click();
   await page.locator('#selectT').click();
