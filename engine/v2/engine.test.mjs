@@ -932,6 +932,12 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
+test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const save = engine.slice(engine.indexOf('function saveCurrentManualCamera'), engine.indexOf('function skipManualCamera'));
+ assert.ok(save.indexOf('updateManualCameraSelection();') < save.indexOf("setManualCameraStatus('✓ Камера №"));
+ assert.doesNotMatch(save, /button\.dataset\.saved/);
+});
 test('manual camera placement accepts any valid point inside its assigned grid cell', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const validation = engine.slice(engine.indexOf('function getManualCameraZoneError'), engine.indexOf('function setManualCameraStatus'));

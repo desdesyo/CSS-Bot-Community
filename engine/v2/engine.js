@@ -824,7 +824,6 @@ function updateManualCameraSelection(){
  drawMinimap();
 }
 function saveCurrentManualCamera(){
- const button=$('cameraPlaceHere');
  if(!camera){setManualCameraStatus('Игровая камера ещё не создана. Начни игровой осмотр и повтори сохранение.','error');return false;}
  const id=selectedManualCameraId,x=+camera.position.x.toFixed(3),z=+camera.position.z.toFixed(3),y=1.72;
  const error=getManualCameraZoneError(id,x,z,camera.position.y);
@@ -834,11 +833,10 @@ function saveCurrentManualCamera(){
  manualCameraSlots[id-1]=slot;
  if(!persistManualCameraSlots()){manualCameraSlots[id-1]=previous;updateManualCameraSelection();return false;}
  gameLogEvent('manual-camera-saved',{id,x,y,z,yaw:slot.yaw,pitch:slot.pitch});
- setManualCameraStatus('✓ Камера №'+String(id).padStart(2,'0')+' установлена в текущей точке. Координаты и направление сохранены.','success');
  const next=manualCameraSlots.findIndex((item,index)=>index>=id&&item===null);
  if(next>=0)selectedManualCameraId=next+1;
  updateManualCameraSelection();
- if(button){button.dataset.saved='true';button.setAttribute('aria-label','Камера '+id+' сохранена. Нажми, чтобы заменить её.');}
+ setManualCameraStatus('✓ Камера №'+String(id).padStart(2,'0')+' установлена в текущей точке. Координаты и направление сохранены.','success');
  return true;
 }
 function skipManualCamera(){
