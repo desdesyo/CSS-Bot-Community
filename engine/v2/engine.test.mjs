@@ -289,7 +289,7 @@ test('mobile HUD controls stay above the look touch surface', async () => {
   assert.match(overlay, /z-index:20/);
 });
 
-test('start menu owns exactly three compact weapon categories; in-round weapon cycling is disabled', async () => {
+test('start menu and in-round HUD expose the three compact weapon categories', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /id="weaponLoadout"/);
@@ -297,7 +297,10 @@ test('start menu owns exactly three compact weapon categories; in-round weapon c
   assert.match(html, /data-menu-weapon="pistol"/);
   assert.match(html, /data-menu-weapon="rifle"/);
   assert.equal((html.match(/data-menu-weapon=/g) || []).length, 3);
-  assert.ok(html.includes('<div id="weaponBar" hidden aria-hidden="true"></div>'));
+  assert.match(html, /id="weaponBar" role="group" aria-label="Выбор оружия"/);
+  assert.match(html, /data-weapon="rifle"/);
+  assert.match(html, /data-weapon="pistol"/);
+  assert.match(html, /data-weapon="knife"/);
   assert.match(html, /#weaponBar\{display:none!important\}/);
   assert.match(engine, /#weaponLoadout \[data-menu-weapon\]/);
   assert.doesNotMatch(engine, /Digit1'\)selectWeapon/);
@@ -936,8 +939,8 @@ test('movement stick does not pointer-capture the first touch and keeps independ
  assert.match(html, /#reload\{z-index:40!important\}/);
 });
 test('mobile weapon selector is available during movement and rifle starts with 24 plus 168 reserve rounds', async () => {
- const engine = await read('engine.js');
- const html = await read('index.html');
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  assert.match(engine, /const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168/);
  assert.match(engine, /weaponAmmo:\{rifle:RIFLE_MAG_SIZE,pistol:12\}, weaponReserve:\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
  assert.match(engine, /const slot=state\.weaponSlot,max=slot==='rifle'\?RIFLE_MAG_SIZE:12/);
