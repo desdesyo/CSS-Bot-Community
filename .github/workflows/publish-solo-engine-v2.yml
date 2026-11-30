@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/**"
+      - "README.md"
   pull_request:
     branches:
       - main
