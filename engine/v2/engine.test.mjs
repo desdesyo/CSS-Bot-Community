@@ -951,7 +951,7 @@ test('mobile weapon selector is available during movement and rifle starts with 
  assert.match(engine, /weaponAmmo:\{rifle:RIFLE_MAG_SIZE,pistol:12\}, weaponReserve:\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
  assert.match(engine, /const slot=state\.weaponSlot,max=slot==='rifle'\?RIFLE_MAG_SIZE:12/);
  assert.match(engine, /state\.weaponAmmo=\{rifle:RIFLE_MAG_SIZE,pistol:12\};state\.weaponReserve=\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
- assert.match(html, /id="weaponBar" role="group" aria-label="Выбор оружия"/);
+ assert.match(html, /id="weaponBar" hidden aria-hidden="true" role="group" aria-label="Выбор оружия"/);
  for (const slot of ['rifle','pistol','knife']) assert.match(html,new RegExp('data-weapon="'+slot+'"'));
  assert.match(engine, /weaponBar\.hidden=false/);
  assert.match(engine, /document\.querySelectorAll\('#weaponBar \[data-weapon\]'\)/);
