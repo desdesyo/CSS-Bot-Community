@@ -38,7 +38,7 @@ jobs:
         run: node tools/error-intelligence/cli.mjs validate
 
   live-osv-audit:
-    name: Live OSV dependency database audit
+    name: Live OSV database and dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,7 +46,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Query OSV.dev using exact locked npm versions
+      - name: Syntax-check diagnostic tool
+        run: node --check tools/error-intelligence/cli.mjs
+      - name: Query OSV.dev using locked versions or run an explicitly limited connectivity probe
         run: node tools/error-intelligence/cli.mjs audit
       - name: Upload machine-readable audit report
         if: always()
