@@ -1415,3 +1415,43 @@ test('camera position and heading markers are visible only while the manual came
  assert.match(markers,/Math\.sin\(slot\.yaw\)/);
  assert.match(markers,/Math\.cos\(slot\.yaw\)/);
 });
+
+
+test('minimap heading arrow follows world left/right without horizontal mirroring', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
+ assert.doesNotMatch(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,-forward\.z\)\)/);
+});
+test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const validation=engine.slice(engine.indexOf('function getManualCameraZoneError'),engine.indexOf('function setManualCameraStatus'));
+ assert.match(validation,/Number\(id\)<1/);
+ assert.doesNotMatch(validation,/getMapOverviewBounds|zone|bounds\.min|1\.72/);
+ const draw=engine.slice(engine.indexOf('function drawMinimap'),engine.indexOf('function gamepadAxis'));
+ assert.doesNotMatch(draw,/cellW|cellD|column=index%5|row=Math\.floor/);
+});
+test('camera save records actual eye height and no longer enforces per-camera ownership', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const save=engine.slice(engine.indexOf('function saveCurrentManualCamera'),engine.indexOf('function skipManualCamera'));
+ assert.match(save,/y=\+camera\.position\.y\.toFixed\(3\)/);
+ assert.match(save,/getManualCameraZoneError\(id,x,z,y\)/);
+ assert.match(save,/selectedManualCameraId=next\+1/);
+});
+test('walking does not alter the weapon grip pose', async () => {
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ const start=weapon.indexOf('// Keep both hands locked to the weapon while walking');
+ const end=weapon.indexOf('for(let i=0;i<4;i++){',start);
+ const pose=weapon.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.doesNotMatch(pose,/moving|gait|crossGait|sideSway|sprintT/);
+ assert.match(pose,/leftWrist\.rotation\.x=reloadActive/);
+ assert.match(pose,/rightWrist\.rotation\.x=knifeActive/);
+});
+test('camera panel explains navigation, JSON export and the 30-view report', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/К ТОЧКЕ/);
+ assert.match(html,/СКАЧАТЬ ТОЧКИ/);
+ assert.match(html,/ФОТООТЧЁТ · 30/);
+ assert.match(html,/одной срочной проблемы используй отдельную кнопку баг-отчёта/);
+ assert.match(html,/camera-action-help/);
+});
