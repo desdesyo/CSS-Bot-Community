@@ -50,7 +50,7 @@ jobs:
           cat /tmp/solo-ui-server.log
           exit 1
 
-      - name: Audit desktop/mobile game and standalone workbench separation
+      - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
       - name: Upload browser screenshots and report
