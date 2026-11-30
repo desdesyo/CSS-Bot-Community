@@ -9,6 +9,12 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-solo-engine-v2.yml"
+      - "engine/v2/**"
   workflow_dispatch:
 
 permissions:
@@ -27,7 +33,7 @@ jobs:
       - name: Check out published main source
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -103,7 +109,7 @@ jobs:
           test -s dist/engine/v2/wg2-city-v3.mjs
           test -s dist/engine/v2/assets/fps-arms-rigged.glb
           test -s dist/engine/v2/assets/solo-menu-cover.jpeg
-          echo "Prepared WG 2.0 from main commit $GITHUB_SHA."
+          echo "Prepared WG 2.0 from source commit $GITHUB_SHA."
           node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
 
       - name: Upload Pages artifact
@@ -112,6 +118,7 @@ jobs:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
