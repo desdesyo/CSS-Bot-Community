@@ -811,7 +811,7 @@ function cameraForwardOnMap(){
   const length=Math.hypot(direction.x,direction.z);
   return length>1e-5?{x:direction.x/length,z:direction.z/length}:{x:Math.sin(camera.rotation.y),z:Math.cos(camera.rotation.y)};
 }
-function getManualCameraZoneError(id,x,z,y=1.72){
+function getManualCameraPlacementError(id,x,z,y){
  if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>30)return 'Неверный номер камеры.';
  if(![x,z,y].every(Number.isFinite))return 'Положение камеры не определено.';
  // Camera IDs are labels only; any reachable player viewpoint is valid.
@@ -854,7 +854,7 @@ function updateManualCameraSelection(){
 function saveCurrentManualCamera(){
  if(!camera){setManualCameraStatus('Игровая камера ещё не создана. Начни игровой осмотр и повтори сохранение.','error');return false;}
  const id=selectedManualCameraId,x=+camera.position.x.toFixed(3),z=+camera.position.z.toFixed(3),y=+camera.position.y.toFixed(3);
- const error=getManualCameraZoneError(id,x,z,y);
+ const error=getManualCameraPlacementError(id,x,z,y);
  if(error){setManualCameraStatus(error,'warning');gameLogEvent('manual-camera-save-rejected',{id,x,y:camera.position.y,z,reason:error});return false;}
  const slot={x,y,z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),source:'manual',updatedAt:new Date().toISOString()};
  const previous=manualCameraSlots[id-1];
@@ -903,7 +903,7 @@ function validateManualCameraLayout(slots){
  const missing=slots.map((slot,index)=>!slot||slot.skipped?index+1:null).filter(Boolean);
  if(missing.length)throw new Error('Не установлены камеры: '+missing.map(id=>'№'+id).join(', ')+'. Для полного отчёта нужны 30 реальных позиций.');
  for(const slot of slots){
-  const error=getManualCameraZoneError(slot.id,slot.x,slot.z,slot.y);
+  const error=getManualCameraPlacementError(slot.id,slot.x,slot.z,slot.y);
   if(error)throw new Error('Камера №'+slot.id+': '+error);
  }
  return true;
