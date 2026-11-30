@@ -20,3 +20,13 @@ test('FPS arms GLB is a skinned, animated Babylon-ready glTF 2 asset', async () 
   assert.ok(materials.some(name => name.includes('tactical gloves')), 'dark tactical glove material exists');
   assert.ok(materials.some(name => name.includes('reinforced glove cuff')), 'reinforced cuff material exists');
 });
+
+
+test('visible procedural FPS arms remain active until imported GLB is calibrated', async () => {
+  const source = await readFile(new URL('./weapon-viewmodel.mjs', import.meta.url), 'utf8');
+  assert.match(source, /arms\.setEnabled\(true\)/, 'procedural arms remain enabled');
+  assert.match(source, /procedural-arms-active/, 'uncalibrated GLB cannot replace visible hands');
+  assert.doesNotMatch(source, /arms\.setEnabled\(false\)/, 'loader must not hide the working arms');
+  assert.match(source, /leftArm\.rotation\.x=/, 'left arm animation is driven by update');
+  assert.match(source, /rightArm\.rotation\.x=/, 'right arm animation is driven by update');
+});
