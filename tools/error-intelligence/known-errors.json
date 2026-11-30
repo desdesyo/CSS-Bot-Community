@@ -768,6 +768,50 @@
       ],
       "successfulResolutions": 0,
       "updatedAt": "2026-12-01T00:57:00+07:00"
+    },
+    {
+      "id": "WEB-HUD-DUPLICATE-EYE-TOGGLE-001",
+      "category": "web/browser-audit/hud-event-listeners",
+      "title": "Opening the HUD diagnostics popup also hides its own log and bug-report buttons",
+      "signature": [
+        "HUD report popup controls are hidden or covered after pointer lock release",
+        "visibleTools:[\"mapOverviewQuick\",\"cameraToolbarToggle\",\"problemPointQuick\",\"manualScreensQuick\"]",
+        "body.hud-clean"
+      ],
+      "severity": "high",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The same #eyeToggle button had two independent click listeners: engine/v2/engine.js opened #actions, while an inline script in index.html simultaneously toggled body.hud-clean. The hud-clean CSS hides #logsQuick and #issueQuick, so opening the report popup made two of its six controls disappear. Both handlers also wrote conflicting aria-pressed/aria-label state.",
+      "diagnosis": "After opening the popup, inspect body.hud-clean, #actions.open, the computed visibility of the six diagnostic controls and #eyeToggle aria state. Search all event listener registrations for the same button before changing z-index or pointer-lock behavior.",
+      "safeNextSteps": [
+        "Remove the duplicate inline eyeToggle listener from index.html",
+        "Keep a single owner for opening/closing #actions in installHudV3()",
+        "Update aria-pressed, aria-label and title from the same open state",
+        "Assert all six tools remain visible and the body does not enter hud-clean when the popup opens",
+        "Run desktop and mobile browser audits"
+      ],
+      "doNotDo": [
+        "Do not use stopImmediatePropagation to mask the duplicate handler",
+        "Do not remove logsQuick or issueQuick from the report panel",
+        "Do not weaken the six-control visibility assertion"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Events"
+      ],
+      "observedCases": [
+        {
+          "runId": 46479388194,
+          "jobId": 142062442533,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46479388194",
+          "commit": "9fb7969b9998659348058e97f785f51c1c3b23a1",
+          "workflow": "SOLO UI Acceptance",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "HUD report popup controls are hidden or covered; visibleTools contains mapOverviewQuick, cameraToolbarToggle, problemPointQuick, manualScreensQuick only.",
+          "resolution": "Pending CI verification: remove duplicate inline click handler; keep open/close and accessible state in installHudV3()."
+        }
+      ],
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T01:02:00+07:00"
     }
   ]
 }
