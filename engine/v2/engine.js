@@ -1619,12 +1619,16 @@ async function submitMapOverviewReport(){
   const slots=readManualCameraLayoutForCapture();if(!slots)throw new Error('Пока нет сохранённых камер. Открой панель «КАМЕРЫ» и расставь все 30 точек.');
   validateManualCameraLayout(slots);
   const points=chooseMapSnapshotPoints();
+  const baselinePerformanceSamples=issuePerformanceRing.slice(-15),captureStartedAt=performance.now();
   await paintMapOverviewStatus(btn,'СЪЁМКА 0/30…','Снимаю 30 отдельных ракурсов 960×540 с точных сохранённых позиций. Общий вид сверху не используется.');
   const contactSheet=await captureMapAreaContactSheet(points,(done,total)=>{
    if(btn)btn.textContent='СНИМКИ '+done+'/'+total+'…';
    setMapOverviewStatus('Индивидуальные кадры с уровня глаз: '+done+'/'+total+'.','working');
   });
+  const captureDurationMs=performance.now()-captureStartedAt,capturePerformanceSamples=issuePerformanceRing.slice(-240);
   if(contactSheet.images.length!==30||contactSheet.tiles.length!==30)throw new Error('Съёмка неполная: '+contactSheet.images.length+'/30.');
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  const postCapturePerformanceSamples=issuePerformanceRing.slice(-4);
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Проверяю геометрию, материалы, текстуры, количество объектов и производительность…');
   const viewmodelUrl=await BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,{width:960,height:540},'image/jpeg');
   if(!viewmodelUrl?.startsWith('data:image/jpeg;base64,'))throw new Error('Не удалось снять отдельный кадр активной вьюмодели.');
@@ -1641,7 +1645,7 @@ async function submitMapOverviewReport(){
    runtimeAudit,
    mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
-   visualAudit,performance:{fps:state.fps,frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
+   visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
   const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:viewmodelPath,base64:viewmodelUrl.split(',')[1]},{path:jsonPath,base64:encodeGameplayLog(JSON.stringify(report))}];
