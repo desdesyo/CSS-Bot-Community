@@ -171,27 +171,43 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   armPart('left forearm sleeve',leftElbow,[0,0,0],[.22,.13,-.23],.054,m.cloth);
   sphere('left elbow pad',leftArm,[.075,.015,-.035],[.125,.105,.12],m.clothDark,20);
   cylinder('left cuff seam',leftElbow,[.19,.11,-.19],[.235,.14,-.25],.054,.05,m.clothDark,20);
-  sphere('left palm',leftWrist,[.015,.012,-.015],[.105,.067,.13],m.glove,20);
-  sphere('left knuckle armor',leftWrist,[.012,.048,-.025],[.09,.018,.085],m.gloveRaised,18);
+  // Anatomical glove construction: shaped palms, raised knuckles, two phalanges
+  // per finger and opposing thumbs. The old single capsules read as mittens.
+  const leftPalm=roundedBox('left anatomical palm',leftWrist,[.012,.006,-.018],[.112,.052,.128],m.glove,.022);
+  roundedBox('left dorsal glove panel',leftWrist,[.012,.034,-.026],[.091,.018,.075],m.gloveRaised,.012);
   const leftFingers=[];
   for(let i=0;i<4;i++){
-    const x=-.045+i*.029;
-    leftFingers.push(capsule('left glove finger '+i,leftWrist,[x,.005,-.045],[x+.008,-.018,-.105],.012,m.glove));
+    const x=-.044+i*.029, finger=node('left articulated finger '+i,leftWrist);
+    finger.position.set(x,.004,-.064);
+    capsule('left proximal finger segment '+i,finger,[0,0,0],[.004,-.006,-.035],.0125,m.glove);
+    capsule('left distal finger segment '+i,finger,[.004,-.006,-.035],[.009,-.019,-.064],.0105,m.glove);
+    sphere('left finger knuckle '+i,finger,[.002,.008,-.025],[.022,.014,.022],m.gloveRaised,16);
+    leftFingers.push(finger);
   }
-  const leftThumb=capsule('left thumb',leftWrist,[-.075,.018,-.005],[-.105,-.005,-.065],.017,m.glove);
+  const leftThumb=node('left opposing thumb',leftWrist);
+  leftThumb.position.set(-.052,.006,-.018);
+  capsule('left thumb proximal',leftThumb,[0,0,0],[-.026,-.008,-.035],.016,m.glove);
+  capsule('left thumb distal',leftThumb,[-.026,-.008,-.035],[-.012,-.018,-.064],.013,m.glove);
   armPart('right upper sleeve',rightArm,[0,-.17,.20],[-.075,.015,-.035],.079,m.cloth);
   sphere('right shoulder seam',rightArm,[-.005,-.13,.17],[.15,.13,.15],m.clothDark,20);
   armPart('right forearm sleeve',rightElbow,[0,0,0],[-.20,.13,-.19],.055,m.cloth);
   sphere('right elbow pad',rightArm,[-.075,.015,-.035],[.125,.105,.12],m.clothDark,20);
   cylinder('right cuff seam',rightElbow,[-.17,.11,-.16],[-.215,.14,-.22],.052,.048,m.clothDark,20);
-  sphere('right palm',rightWrist,[-.012,.012,-.012],[.10,.066,.125],m.glove,20);
-  sphere('right knuckle armor',rightWrist,[-.012,.047,-.022],[.087,.018,.08],m.gloveRaised,18);
+  roundedBox('right anatomical palm',rightWrist,[-.012,.006,-.014],[.108,.052,.124],m.glove,.022);
+  roundedBox('right dorsal glove panel',rightWrist,[-.012,.034,-.025],[.088,.018,.073],m.gloveRaised,.012);
   const rightFingers=[];
   for(let i=0;i<4;i++){
-    const x=-.055+i*.029;
-    rightFingers.push(capsule('right glove finger '+i,rightWrist,[x,.004,-.04],[x-.006,-.018,-.095],.012,m.glove));
+    const x=-.052+i*.029, finger=node('right articulated finger '+i,rightWrist);
+    finger.position.set(x,.004,-.059);
+    capsule('right proximal finger segment '+i,finger,[0,0,0],[-.003,-.006,-.031],.012,m.glove);
+    capsule('right distal finger segment '+i,finger,[-.003,-.006,-.031],[-.008,-.019,-.057],.010,m.glove);
+    sphere('right finger knuckle '+i,finger,[-.002,.008,-.023],[.021,.014,.021],m.gloveRaised,16);
+    rightFingers.push(finger);
   }
-  const rightThumb=capsule('right thumb',rightWrist,[.055,.018,-.005],[.085,-.005,-.06],.017,m.glove);
+  const rightThumb=node('right opposing thumb',rightWrist);
+  rightThumb.position.set(.052,.006,-.012);
+  capsule('right thumb proximal',rightThumb,[0,0,0],[.026,-.008,-.031],.016,m.glove);
+  capsule('right thumb distal',rightThumb,[.026,-.008,-.031],[.012,-.018,-.059],.013,m.glove);
   // Production rigged FPS arms asset. The procedural hands remain as a guaranteed
   // offline fallback until the local CC0 GLB and its skeleton finish loading.
   const riggedArmsRoot=node('CC0 rigged FPS arms');
@@ -289,28 +305,20 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   box('rubber buttpad',stock,[0,.005,.325],[.17,.15,.035],m.rubber);
   box('stock sling loop',stock,[0,.09,.06],[.08,.018,.035],m.metalDark);
 
-  const handguard = node('free-float-handguard', rifle);
+  const handguard = node('classic-ribbed-handguard', rifle);
   handguard.position.z=-.29;
-  roundedBox('MLOK handguard core',handguard,[0,.015,0],[.145,.115,.43],m.polymer,.026);
-  box('handguard top bevel',handguard,[0,.073,-.01],[.125,.018,.40],m.polymerEdge);
-  for(let i=0;i<11;i++){
-    const z=-.19+i*.037;
-    for(const x of [-.076,.076]){
-      const vent=box('handguard recessed vent',handguard,[x,.015,z],[.006,.028,.018],m.rubber);
-      vent.rotation.x=.16;
+  cylinder('classic round polymer handguard',handguard,[0,.015,-.215],[0,.015,.215],.071,.071,m.polymer,32);
+  for(const z of [-.205,.205])cylinder('handguard steel end collar',handguard,[0,.015,z-.012],[0,.015,z+.012],.073,.073,m.metalDark,32);
+  for(let i=0;i<13;i++){
+    const z=-.18+i*.03;
+    for(const side of [-1,1]){
+      const vent=box('classic handguard oval heat vent',handguard,[side*.069,.018,z],[.008,.022,.014],m.rubber);
+      vent.rotation.z=side*.12;
     }
   }
-  for(const x of [-.07,.07])for(let i=0;i<4;i++){
-    cylinder('handguard QD socket',handguard,[x,.015,-.14+i*.09],[x,.015,-.14+i*.09+.004],.012,.012,m.metalDark,20);
-  }
-  box('top picatinny rail',handguard,[0,.083,-.015],[.075,.025,.48],m.metalDark);
-  box('left accessory rail',handguard,[-.078,.015,0],[.025,.065,.34],m.metalDark);
-  box('right accessory rail',handguard,[.078,.015,0],[.025,.065,.34],m.metalDark);
   for(let i=0;i<9;i++){
-    const z=-.19+i*.045;
-    box('left MLOK slot '+i,handguard,[-.091,.012,z],[.006,.025,.022],m.rubber);
-    box('right MLOK slot '+i,handguard,[.091,.012,z],[.006,.025,.022],m.rubber);
-    box('top rail tooth '+i,handguard,[0,.101,z],[.083,.012,.018],m.metal);
+    const z=-.17+i*.043;
+    const rib=cylinder('classic handguard circumferential rib',handguard,[0,.015,z-.003],[0,.015,z+.003],.073,.073,m.polymerEdge,32);
   }
   const barrel = node('barrel-assembly', rifle);
   cylinder('5.56 barrel',barrel,[0,.018,-.43],[0,.018,-.76],.018,.018,m.metal,24);
@@ -329,6 +337,16 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   box('optic rear lens',optic,[0,.025,.068],[.075,.073,.008],m.glass);
   sphere('red dot emitter',optic,[0,.025,-.055],[.012,.012,.008],m.red,8);
   box('optic brightness dial',optic,[.061,.015,0],[.018,.035,.035],m.metal);
+  optic.setEnabled(false);
+  // Classic fixed M4A1 carry handle and rear aperture, matching the restrained
+  // Counter-Strike: Source silhouette instead of a modern red-dot / M-LOK build.
+  const carryHandle=node('classic fixed carry handle',rifle);
+  roundedBox('carry handle left wall',carryHandle,[-.047,.145,.015],[.018,.085,.30],m.polymer,.008);
+  roundedBox('carry handle right wall',carryHandle,[.047,.145,.015],[.018,.085,.30],m.polymer,.008);
+  roundedBox('carry handle top bridge',carryHandle,[0,.185,.015],[.105,.018,.30],m.polymerEdge,.008);
+  box('carry handle open sight channel',carryHandle,[0,.205,.015],[.032,.008,.19],m.rubber);
+  box('rear aperture sight block',carryHandle,[0,.218,.145],[.07,.045,.035],m.metalDark);
+  cylinder('rear sight aperture ring',carryHandle,[0,.218,.16],[0,.218,.18],.018,.018,m.metal,20);
   const frontSight = node('folding-front-sight', rifle);
   frontSight.position.set(0,.12,-.55);
   box('front sight base',frontSight,[0,-.02,0],[.07,.035,.08],m.metalDark);
@@ -430,6 +448,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const realisticRifleReady=(async()=>{
     let modelRoot=null;
     try{
+      if(new URLSearchParams(location.search).get('rifle')!=='glb-preview')return 'procedural-css-m4a1';
       if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader is unavailable');
       const asset=await B.SceneLoader.ImportMeshAsync(null,'https://tevy.dev/models/assault-rifle/v1/','lod1.glb',scene);
       modelRoot=new B.TransformNode('tevy CC0 assault rifle LOD1 model',scene);
@@ -581,19 +600,24 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     rightArm.rotation.z=-.025-sprintT*.035+(knifeActive?-.24*slash:0);
     leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48: -.08+moving*.08);
     leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30: .04);
-    leftWrist.rotation.x=reloadActive?-.45*reloadWave:(knifeActive?-.55*slash: .025+gait*.025*moving);
-    leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:sideSway);
-    rightElbow.rotation.x=reloadActive?-.42*reloadWave:(knifeActive?-.8*slash:-.06+moving*.04);
+    leftWrist.rotation.x=reloadActive?-.58*reloadWave:(knifeActive?-.55*slash:.12+gait*.025*moving);
+    leftWrist.rotation.y=reloadActive?-.12*reloadWave:(knifeActive?-.08*slash:-.10);
+    leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:sideSway*.65);
+    rightElbow.rotation.x=reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10+moving*.04);
     rightElbow.rotation.y=knifeActive?.18*slash:0;
-    rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.3*reloadWave:gait*.018*moving;
-    rightWrist.rotation.z=knifeActive?-.32*slash:0;
+    rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.38*reloadWave:.10+gait*.018*moving;
+    rightWrist.rotation.y=reloadActive?.08*reloadWave:0;
+    rightWrist.rotation.z=knifeActive?-.32*slash:-.04;
     for(let i=0;i<4;i++){
-      const curl=knifeActive?.18*slash:reloadActive?.12*reloadWave:0;
-      leftFingers[i].rotation.x=curl;
-      rightFingers[i].rotation.x=knifeActive?-.12*slash:reloadActive?.08*reloadWave:0;
+      const supportCurl=knifeActive?.22*slash:reloadActive?.28*reloadWave:.16;
+      const triggerCurl=knifeActive?-.12*slash:reloadActive?.16*reloadWave:.48;
+      leftFingers[i].rotation.x=supportCurl+(i===3?-.06:0);
+      rightFingers[i].rotation.x=triggerCurl+(i===0?-.08:0);
     }
-    leftThumb.rotation.x=reloadActive?-.25*reloadWave:knifeActive?-.2*slash:0;
-    rightThumb.rotation.x=knifeActive?-.18*slash:0;
+    leftThumb.rotation.x=reloadActive?-.38*reloadWave:knifeActive?-.2*slash:.20;
+    leftThumb.rotation.y=reloadActive?-.22*reloadWave:-.10;
+    rightThumb.rotation.x=reloadActive?-.24*reloadWave:knifeActive?-.18*slash:.28;
+    rightThumb.rotation.y=-.12;
 
     rifle.position.y=selected==='rifle'?lift*.05+weaponBob*.4:0;
     pistol.position.y=selected==='pistol'?lift*.05+weaponBob*.4:0;
