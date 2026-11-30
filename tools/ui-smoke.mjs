@@ -33,12 +33,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   },null,{timeout:180000});
   const boot=await page.evaluate(()=>{
    const overlay=document.getElementById('overlay');
-   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),legacyWeaponButtons:document.querySelectorAll('#weaponBar button').length,mapMode:window.__SOLO_MAP_MODE__||null};
+   return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),weaponButtons:[...document.querySelectorAll('#weaponBar [data-weapon]')].map(x=>x.dataset.weapon),mapMode:window.__SOLO_MAP_MODE__||null};
   });
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
-  if(boot.legacyWeaponButtons!==0)throw new Error(name+': legacy in-round weapon buttons remain in the HTML');
+  if(boot.weaponButtons.join(',')!=='rifle,pistol,knife')throw new Error(name+': expected in-round rifle/pistol/knife controls, got '+boot.weaponButtons.join(','));
 
   const tabResults={};
   for(const tab of ['play','settings','logs']){
@@ -77,8 +77,34 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height};
    });
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
-   if(hud.weaponBarDisplay!=='none'||hud.weaponBarChildren!==0)throw new Error(name+': old in-round weapon bar is still active');
+   if(isMobile&&(hud.weaponBarDisplay!=='flex'||hud.weaponBarChildren!==3))throw new Error(name+': mobile in-round weapon selector is not visible: '+JSON.stringify(hud));
+   if(!isMobile&&hud.weaponBarDisplay!=='none')throw new Error(name+': touch weapon selector should stay hidden on desktop');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
+   if(isMobile){
+    const multitouch=await page.evaluate(()=>{
+     const stick=document.getElementById('stick'),bar=document.getElementById('weaponBar'),pistol=bar.querySelector('[data-weapon="pistol"]'),rifle=bar.querySelector('[data-weapon="rifle"]');
+     const sr=stick.getBoundingClientRect(),pr=pistol.getBoundingClientRect();
+     const hit=document.elementFromPoint(pr.left+pr.width/2,pr.top+pr.height/2);
+     stick.dispatchEvent(new PointerEvent('pointerdown',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2,clientY:sr.top+sr.height/2,bubbles:true,cancelable:true}));
+     window.dispatchEvent(new PointerEvent('pointermove',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2+20,clientY:sr.top+sr.height/2,bubbles:true}));
+     pistol.dispatchEvent(new PointerEvent('pointerdown',{pointerId:502,pointerType:'touch',isPrimary:false,clientX:pr.left+pr.width/2,clientY:pr.top+pr.height/2,bubbles:true,cancelable:true}));
+     const switched=pistol.getAttribute('aria-pressed')==='true';
+     window.dispatchEvent(new PointerEvent('pointerup',{pointerId:502,pointerType:'touch',isPrimary:false,bubbles:true}));
+     rifle.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true,cancelable:true}));
+     const returnedToRifle=rifle.getAttribute('aria-pressed')==='true';
+     window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
+     const fire=document.getElementById('fire');
+     fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
+     fire.dispatchEvent(new PointerEvent('pointerup',{pointerId:504,pointerType:'touch',bubbles:true}));
+     document.getElementById('reload').click();
+     const reloadStarted=document.getElementById('reload').textContent==='RELOADING…';
+     window.dispatchEvent(new PointerEvent('pointerup',{pointerId:501,pointerType:'touch',isPrimary:true,bubbles:true}));
+     return {hitId:hit?.closest?.('button')?.dataset.weapon||hit?.id||hit?.tagName,switched,returnedToRifle,reloadStarted,stickCapture:stick.hasPointerCapture?.(501)||false};
+    });
+    if(multitouch.hitId!=='pistol'||!multitouch.switched||!multitouch.returnedToRifle||!multitouch.reloadStarted||multitouch.stickCapture)throw new Error(name+': second-finger weapon/reload controls failed while movement stick was held: '+JSON.stringify(multitouch));
+    await page.waitForTimeout(1350);
+   }
+
    // Keep the viewport fixed for this browser context. Chromium may report
    // its headless window as maximized/fullscreen after WebGL starts, making
    // Browser.setWindowBounds (used by setViewportSize) fail on CI runners.
