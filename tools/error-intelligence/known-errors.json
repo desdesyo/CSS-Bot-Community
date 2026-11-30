@@ -941,14 +941,16 @@
       "severity": "critical",
       "status": "insufficient-data",
       "rootCause": null,
-      "diagnosis": "The screenshot proves severe frame-time degradation but does not isolate geometry, draw calls, active meshes, texture uploads, browser composition or GPU fill cost.",
+      "diagnosis": "The screenshot proves severe frame-time degradation, but the 8 FPS sample coincides with a 30-view screenshot capture progress screen (10/30). It may reflect render-target capture overhead rather than steady-state gameplay. The cause remains unproven.",
       "safeNextSteps": [
+        "Compare baselineBeforeCapture, captureSamples and postCaptureSamples from the next 30-view report",
         "Collect active and total mesh counts, materials, textures, render/update samples and P95 at one-second intervals",
         "Compare fixed camera directions and yaw sweeps on the same Redmi 12/browser build",
         "Profile one dense view and one low-load view before changing geometry",
         "Preserve native render scale and visual quality during diagnosis"
       ],
       "doNotDo": [
+        "Do not interpret FPS recorded during 30 sequential render-target captures as steady-state game FPS",
         "Do not lower render resolution or scale as an unmeasured workaround",
         "Do not claim a performance fix from source-level tests or CI SwiftShader FPS",
         "Do not infer the cause from a single screenshot"
@@ -960,12 +962,13 @@
         {
           "commit": "36593da8cebf362ea0c915704c6e130b5446d6af",
           "screenshot": "logs/Screenshot_2026-12-01-01-44-52-323_com.yandex.browser.jpg",
-          "device": "Redmi 12"
+          "device": "Redmi 12",
+          "captureProgress": "10/30"
         }
       ],
       "verification": "Awaiting instrumented report and device comparison.",
       "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T01:44:52+07:00"
+      "updatedAt": "2026-12-01T02:10:00+07:00"
     },
     {
       "id": "CI-ENGINE-MOBILE-WEAPON-STRIP-001",
