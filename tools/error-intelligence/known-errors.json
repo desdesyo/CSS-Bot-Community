@@ -966,6 +966,43 @@
       "verification": "Awaiting instrumented report and device comparison.",
       "successfulResolutions": 0,
       "updatedAt": "2026-12-01T01:44:52+07:00"
+    },
+    {
+      "id": "CI-ENGINE-MOBILE-WEAPON-STRIP-001",
+      "category": "ci/test-contract",
+      "title": "Engine unit test expects the retired three-button mobile weapon strip",
+      "signature": [
+        "mobile weapon selector is available during movement",
+        "$('weaponBar').hidden=false"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The test still required the old in-round weaponBar to be unhidden after the new UI requirement retired that three-button strip.",
+      "diagnosis": "Inspect the failing subtest's exact assertion. Preserve ammo and weapon switching coverage, but update the UI contract to previous/next controls and a hidden weaponBar.",
+      "safeNextSteps": [
+        "Assert weaponPrev and weaponNext remain wired to selectWeapon",
+        "Assert weaponBar stays hidden and pointer-inert after init/start/reset",
+        "Retain rifle/pistol/knife loadout and ammo assertions",
+        "Run the complete engine suite and UI Acceptance"
+      ],
+      "doNotDo": [
+        "Do not restore weaponBar just to satisfy the stale test",
+        "Do not delete the weapon-switching tests or ammo assertions"
+      ],
+      "sources": [
+        "https://nodejs.org/api/test.html"
+      ],
+      "observedCases": [
+        {
+          "runId": 46490546194,
+          "jobId": 142101640876,
+          "commit": "ed45dab84473adb01738224fd55defe3381becc2",
+          "error": "Subtest 92 failed on obsolete weaponBar hidden=false assertion."
+        }
+      ],
+      "verification": "Pending rerun after test contract update.",
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-01T02:00:59+07:00"
     }
   ]
 }
