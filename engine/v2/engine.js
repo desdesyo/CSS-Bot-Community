@@ -814,9 +814,7 @@ function cameraForwardOnMap(){
 function getManualCameraZoneError(id,x,z,y=1.72){
  if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>30)return 'Неверный номер камеры.';
  if(![x,z,y].every(Number.isFinite))return 'Положение камеры не определено.';
- const bounds=getMapOverviewBounds();
- if(x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ)return 'Камера должна находиться внутри доступной области новой карты.';
- if(Math.abs(y-1.72)>.18)return 'Высота камеры должна быть на уровне глаз (1,72 м).';
+ // Camera IDs are labels only; any reachable player viewpoint is valid.
  return null;
 }
 function setManualCameraStatus(message,stateName='info'){
@@ -855,10 +853,10 @@ function updateManualCameraSelection(){
 }
 function saveCurrentManualCamera(){
  if(!camera){setManualCameraStatus('Игровая камера ещё не создана. Начни игровой осмотр и повтори сохранение.','error');return false;}
- const id=selectedManualCameraId,x=+camera.position.x.toFixed(3),z=+camera.position.z.toFixed(3),y=1.72;
- const error=getManualCameraZoneError(id,x,z,camera.position.y);
+ const id=selectedManualCameraId,x=+camera.position.x.toFixed(3),z=+camera.position.z.toFixed(3),y=+camera.position.y.toFixed(3);
+ const error=getManualCameraZoneError(id,x,z,y);
  if(error){setManualCameraStatus(error,'warning');gameLogEvent('manual-camera-save-rejected',{id,x,y:camera.position.y,z,reason:error});return false;}
- const slot={x,y:+camera.position.y.toFixed(3),z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),source:'manual',updatedAt:new Date().toISOString()};
+ const slot={x,y,z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),source:'manual',updatedAt:new Date().toISOString()};
  const previous=manualCameraSlots[id-1];
  manualCameraSlots[id-1]=slot;
  if(!persistManualCameraSlots()){manualCameraSlots[id-1]=previous;updateManualCameraSelection();return false;}
@@ -975,14 +973,6 @@ function drawMinimap(){
   }
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
   if(window.__SOLO_CAMERA_PANEL_OPEN__){
-    const bounds=getMapOverviewBounds(),cellW=(bounds.maxX-bounds.minX)/5,cellD=(bounds.maxZ-bounds.minZ)/6;
-    for(let index=0;index<30;index++){
-      const column=index%5,row=Math.floor(index/5),cx=bounds.minX+(column+.5)*cellW,cz=bounds.minZ+(row+.5)*cellD;
-      ctx.strokeStyle='#79e89b66';ctx.lineWidth=1;ctx.strokeRect(px(cx)-cellW*scale*.5,py(cz)-cellD*scale*.5,cellW*scale,cellD*scale);
-      ctx.fillStyle='#a8f0b5aa';ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(index+1).padStart(2,'0'),px(cx),py(cz));
-    }
-  }
-  if(window.__SOLO_CAMERA_PANEL_OPEN__){
     for(let index=0;index<manualCameraSlots.length;index++){
       const slot=manualCameraSlots[index];if(!slot||slot.skipped)continue;
       const sx=px(slot.x),sy=py(slot.z),length=7;
@@ -994,7 +984,7 @@ function drawMinimap(){
     }
   }
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
-  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,-forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 function gamepadAxis(value){
  const n=Math.abs(value||0);if(n<.16)return 0;
