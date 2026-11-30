@@ -147,20 +147,35 @@ function exportMapEditorObjects(){
   const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download='wg2-map-editor-objects.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
   setMapEditorStatus('Экспортировано '+payload.objects.length+' объектов в JSON.','success');
 }
+function setMapEditorPanelVisible(visible){
+  const panel=$('mapEditorPanel');
+  if(!panel)return;
+  if(visible){
+    panel.hidden=false;
+    // Popovers are promoted to the browser top layer, above Babylon's canvas
+    // regardless of DOM order, stacking contexts or renderer resize operations.
+    if(typeof panel.showPopover==='function'&&!panel.matches(':popover-open')){
+      try{panel.showPopover();}catch(error){panel.dataset.layerFallback='true';}
+    }
+    panel.style.pointerEvents='auto';
+    panel.style.zIndex='2147483647';
+  }else{
+    if(typeof panel.hidePopover==='function'&&panel.matches(':popover-open')){
+      try{panel.hidePopover();}catch(error){}
+    }
+    panel.hidden=true;
+  }
+}
 function initMapEditor(){
   if(!MAP_EDIT_MODE)return;
   const editorPanel=$('mapEditorPanel');
   if(editorPanel){
     if(editorPanel.parentElement!==document.body)document.body.appendChild(editorPanel);
-    // Keep editor controls in the same explicit stacking layer as the renderer.
-    // Babylon can resize/reconfigure its canvas after boot; enforce the layer order
-    // after engine creation rather than relying only on stylesheet source order.
-    canvas.style.zIndex='0';
-    canvas.style.position='fixed';
+    // Keep a CSS fallback for browsers without the Popover API. Modern browsers
+    // use the top layer, so canvas stacking can never intercept editor controls.
     editorPanel.style.position='fixed';
     editorPanel.style.zIndex='2147483647';
     editorPanel.style.pointerEvents='auto';
-    editorPanel.style.isolation='isolate';
   }
   mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
   mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
@@ -857,7 +872,7 @@ function initInput() {
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
-    state.started=false;state.paused=true;state.firing=false;if(MAP_EDIT_MODE)$('mapEditorPanel').hidden=true;
+    state.started=false;state.paused=true;state.firing=false;if(MAP_EDIT_MODE)setMapEditorPanelVisible(false);
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
@@ -1057,7 +1072,7 @@ function start() {
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
-  state.paused=false;state.started=true;if(MAP_EDIT_MODE)$('mapEditorPanel').hidden=false;overlay.style.display='none';
+  state.paused=false;state.started=true;if(MAP_EDIT_MODE)setMapEditorPanelVisible(true);overlay.style.display='none';
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,1.72,playerSpawn.z);camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
