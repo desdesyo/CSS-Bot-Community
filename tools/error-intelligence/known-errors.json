@@ -870,7 +870,7 @@
         "Camera placement panel remains open after Go To action"
       ],
       "severity": "medium",
-      "status": "fix-applied-pending-verification",
+      "status": "verified-fixed",
       "rootCause": "goToManualCamera changed camera position and rotation but did not close cameraPlacementPanel or reset its open-state/ARIA values.",
       "diagnosis": "Check the end state of cameraPlacementPanel.hidden, cameraToolbarToggle aria-expanded and __SOLO_CAMERA_PANEL_OPEN__ after activating the saved-camera navigation action.",
       "safeNextSteps": [
@@ -892,9 +892,9 @@
           "screenshot": "logs/Screenshot_2026-12-01-01-45-08-515_com.yandex.browser.jpg"
         }
       ],
-      "verification": "Pending UI Acceptance.",
-      "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T01:45:08+07:00"
+      "verification": "Verified by SOLO UI Acceptance run 46493398273 on desktop and mobile-landscape: camera moved to (0,1.72,0), panel hidden, aria-expanded=false and open flag false.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00"
     },
     {
       "id": "WEB-MOBILE-WEAPON-STRIP-001",
@@ -904,7 +904,7 @@
         "Three-button M4 / 9MM / KNIFE strip appears over center viewport"
       ],
       "severity": "medium",
-      "status": "fix-applied-pending-verification",
+      "status": "verified-fixed",
       "rootCause": "The runtime removed hidden from weaponBar during initInput/start while the mobile CSS forced display:flex!important.",
       "diagnosis": "Inspect hidden, aria-hidden, computed display and inline !important style after start and after round reset.",
       "safeNextSteps": [
@@ -925,9 +925,9 @@
           "screenshot": "logs/Screenshot_2026-12-01-01-44-52-323_com.yandex.browser.jpg"
         }
       ],
-      "verification": "Pending UI Acceptance.",
-      "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T01:44:52+07:00"
+      "verification": "Verified by SOLO UI Acceptance run 46493398273: weaponBar display none, hidden=true, aria-hidden=true; previous/next controls switched rifle→pistol→rifle while movement stick was held.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00"
     },
     {
       "id": "PERF-MOBILE-RENDER-001",
@@ -979,7 +979,7 @@
         "$('weaponBar').hidden=false"
       ],
       "severity": "medium",
-      "status": "fix-applied-pending-verification",
+      "status": "verified-fixed",
       "rootCause": "The test still required the old in-round weaponBar to be unhidden after the new UI requirement retired that three-button strip.",
       "diagnosis": "Inspect the failing subtest's exact assertion. Preserve ammo and weapon switching coverage, but update the UI contract to previous/next controls and a hidden weaponBar.",
       "safeNextSteps": [
@@ -1003,9 +1003,9 @@
           "error": "Subtest 92 failed on obsolete weaponBar hidden=false assertion."
         }
       ],
-      "verification": "Pending rerun after test contract update.",
-      "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T02:00:59+07:00"
+      "verification": "Verified by SOLO Engine V2 source checks run 46493398225 and UI Acceptance run 46493398273.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00"
     },
     {
       "id": "WEB-UI-CAMERA-SELECT-HIDDEN-001",
@@ -1017,7 +1017,7 @@
         "cameraPlacementSelect"
       ],
       "severity": "medium",
-      "status": "fix-applied-pending-verification",
+      "status": "verified-fixed",
       "rootCause": "The native camera placement select is hidden by the panel's CSS while its value/change event still drives camera selection. Playwright selectOption requires the control to be visible.",
       "diagnosis": "Check the select's computed visibility and surrounding custom camera controls. The element may intentionally be visually hidden while remaining wired.",
       "safeNextSteps": [
@@ -1041,9 +1041,9 @@
           "error": "selectOption timed out because the native select was not visible"
         }
       ],
-      "verification": "Pending browser audit rerun.",
-      "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T02:20:00+07:00",
+      "verification": "Verified by SOLO UI Acceptance run 46493398273: visible cameraStepLeft selected saved slot 1 and Go To completed with panel closed on desktop and mobile-landscape.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-01T02:25:00+07:00",
       "resolution": "The UI acceptance flow now uses the visible #cameraStepLeft control to select the saved slot, verifies the hidden select's value changed to 1, then clicks Go To and checks the resulting camera position and panel state. This exercises the actual visible interface instead of trying to interact with the hidden native select."
     }
   ]
