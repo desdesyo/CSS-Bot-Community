@@ -41,9 +41,9 @@
 @media(pointer:coarse){#cameraPlacementPanel #cameraExport,#cameraPlacementPanel #cameraReport{display:none!important}}
 #cameraPlacementPanel #cameraGoTo:after{content:""}
 #cameraPlacementPanel #cameraGoTo{font-size:0!important}
-#cameraPlacementPanel #cameraGoTo:before{content:"КТ";font-size:12px}
+#cameraPlacementPanel #cameraGoTo:before{content:"ПЕРЕЙТИ";font-size:9px;white-space:nowrap}
 #cameraPlacementPanel #cameraSkip{font-size:0!important}
-#cameraPlacementPanel #cameraSkip:before{content:"ОС";font-size:12px}
+#cameraPlacementPanel #cameraSkip:before{content:"ПРОПУСТИТЬ";font-size:9px;white-space:nowrap}
 #cameraPlacementPanel #cameraReplace{display:block}
 #touch{z-index:15!important}
 #stick{left:22px!important;bottom:max(22px,env(safe-area-inset-bottom))!important}
