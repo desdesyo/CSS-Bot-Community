@@ -1,0 +1,32 @@
+{
+  "product": "SOLO: WG 2.0",
+  "releaseChannel": "main",
+  "publishBranches": ["main"],
+  "candidateBranch": "release/solo-wg2-stable-20261130",
+  "defaultMap": "city-v3",
+  "rollbackMapQuery": "?map=stable-wg2",
+  "approvedStreetViews": 30,
+  "weaponSelection": {
+    "location": "main-menu",
+    "categories": ["knife", "pistol", "rifle"],
+    "inRoundQuickSwitch": false
+  },
+  "audio": {
+    "weaponProfiles": ["rifle-shot", "pistol-shot"],
+    "fadingEcho": true,
+    "indoorAcoustics": "future-work-only"
+  },
+  "viewmodel": {
+    "armsAsset": "assets/fps-arms-rigged.glb",
+    "proceduralFallback": true
+  },
+  "releaseGates": [
+    "engine-unit-tests",
+    "audio-echo-tests",
+    "map-report-tests",
+    "city-v3-tests",
+    "30-approved-camera-tests",
+    "rigged-fps-arms-asset-tests"
+  ],
+  "legacyBranchPolicy": "feature, fix, backup, rollback, deploy, preview and intermediate release branches are preserved for history and excluded from publication"
+}
