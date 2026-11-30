@@ -139,9 +139,9 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   for (const z of [-46.55, -41.45]) box('PR left bridge rail', 0, .58, z, 19.2, .65, .16, materials.yellow);
   for (const x of [-7, 7]) for (const z of [-46, -42]) cylinder('PR bridge support', x, -2.3, z, .38, 2.5, materials.steel, 10);
   // Right-bank tunnel is a submerged concrete passage with a raised walkable floor.
-  const tunnel = box('PR right tunnel shell', 0, -3.15, 43, 19.2, .38, 5.2, materials.concrete, true);
+  const tunnel = box('PR right tunnel shell', 0, -1.0, 43, 19.2, .38, 5.2, materials.concrete, true);
   tunnel.metadata = { crossing: 'underwater-tunnel', sealedInterior: false };
-  for (const z of [40.45, 45.55]) box('PR tunnel side wall', 0, -3.15, z, 19.2, 3.3, .38, materials.concrete, true);
+  for (const z of [40.45, 45.55]) box('PR tunnel side wall', 0, -3.15, z, 19.2, 2.53, .38, materials.concrete, true);
   box('PR right tunnel floor', 0, -3.15, 43, 18.6, .28, 4.6, materials.concrete, true);
   for (const x of [-7, 0, 7]) box('PR tunnel warning light', x, -1.05, 43, .7, .12, .12, materials.yellow);
   // Mid crossing: stacked freight containers form a narrow, high-risk jump line.
