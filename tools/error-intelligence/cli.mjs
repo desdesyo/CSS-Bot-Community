@@ -132,7 +132,7 @@ async function audit() {
     }
     const report={schemaVersion:1,createdAt:new Date().toISOString(),status:probe.status==="live"?"incomplete-no-lockfiles":"blocked",dependencyAudit:"not-performed-no-lockfiles",databaseConnectivityProbe:probe,lockFiles:files,uniquePackages:0,note:"The live database was contacted, but this repository has no supported lockfile. The probe is not a dependency audit and does not establish that project dependencies are vulnerability-free."};
     fs.mkdirSync(OUT,{recursive:true});
-    fs.writeFileSync(path.join(OUT,"dependency-audit.json"),JSON.stringify(report,null,2)+"\\n");
+    fs.writeFileSync(path.join(OUT,"dependency-audit.json"),JSON.stringify(report,null,2)+"\n");
     console.log(JSON.stringify(report,null,2));
     return probe.status==="live"?0:2;
   }
