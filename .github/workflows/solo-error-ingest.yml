@@ -1,0 +1,100 @@
+name: SOLO Error Intelligence — automatic failure capture
+
+on:
+  workflow_run:
+    workflows:
+      - "SOLO.Chat Health Monitor"
+      - "SOLO.Chat Model Monitor"
+      - "CSSBC Agent Orchestrator"
+      - "Agent Supervisor Audit"
+      - "Agent Task Generator"
+      - "Inspect and convert FPS arms"
+      - "CSSBC Core CI"
+      - "Decode GitHub JPG report images"
+      - "Deploy GitHub Chat to Cloudflare"
+      - "Legacy SOLO Engine V2 preview (non-publishing)"
+      - "SOLO Engine prototype checks"
+      - "GitHub Chat live end-to-end test"
+      - "Local CSS Bridge CI"
+      - "CSSBC model pack validation"
+      - "Publish SOLO Engine V2"
+      - "SOLO Engine V2 source checks"
+      - "SOLO browser interface audit"
+      - "SOLO V2 audio tests"
+      - "Validate mobile render patch"
+      - "WG 2.0 Map Validation"
+      - "SOLO Error Intelligence Audit"
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Failed Actions run ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: solo-error-capture-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.name != 'SOLO Error Intelligence — automatic failure capture')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Select failed run metadata
+        id: meta
+        env:
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT_WORKFLOW: ${{ github.event.workflow_run.name }}
+          EVENT_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          echo "run_id=${EVENT_RUN_ID:-$INPUT_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "head_sha=${EVENT_SHA:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "head_branch=${EVENT_BRANCH:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "workflow=${EVENT_WORKFLOW:-manual-ingest}" >> "$GITHUB_OUTPUT"
+          echo "run_url=${EVENT_URL:-https://github.com/${GITHUB_REPOSITORY}/actions/runs/${INPUT_RUN_ID}}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/solo-error-intelligence-2026-11-30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download failed workflow logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.meta.outputs.run_id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/failed-logs"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/logs" > "$RUNNER_TEMP/run-logs.zip"
+          unzip -q "$RUNNER_TEMP/run-logs.zip" -d "$RUNNER_TEMP/failed-logs"
+      - name: Ingest, deduplicate and research errors
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ steps.meta.outputs.run_id }}
+          RUN_URL: ${{ steps.meta.outputs.run_url }}
+          HEAD_SHA: ${{ steps.meta.outputs.head_sha }}
+          HEAD_BRANCH: ${{ steps.meta.outputs.head_branch }}
+          WORKFLOW_NAME: ${{ steps.meta.outputs.workflow }}
+        run: node tools/error-intelligence/capture.mjs capture "$RUNNER_TEMP/failed-logs"
+      - name: Validate database and regression tests
+        run: |
+          node tools/error-intelligence/capture.mjs validate
+          node --test tools/error-intelligence/test/*.test.mjs
+      - name: Commit incident database to feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/error-intelligence/known-errors.json tools/error-intelligence/incidents.jsonl tools/error-intelligence/research/
+          if git diff --cached --quiet; then echo "No new incidents."; else
+            git commit -m "data: capture and research failed workflow incident"
+            git push origin HEAD:feature/solo-error-intelligence-2026-11-30
+          fi

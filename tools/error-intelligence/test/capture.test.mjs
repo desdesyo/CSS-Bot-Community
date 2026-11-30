@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {redact,normalize,fingerprint,extractErrorLines} from "../capture.mjs";
+test("secret values are redacted",()=>{const x=redact("token=ghp_abcdefghijklmnopqrstuvwxyz0123456789 secret=hunter2");assert.doesNotMatch(x,/ghp_abcdefghijklmnopqrstuvwxyz|hunter2/);});
+test("timestamps and SHA noise normalize",()=>{assert.equal(normalize("ERROR 2026-11-30T12:30:00Z abcdef1234567"),normalize("error 2026-12-01T12:30:00Z 1234567890abcde"));});
+test("fingerprints are stable",()=>{assert.equal(fingerprint("Error: cannot find module x"),fingerprint("error: cannot find module x"));});
+test("generic exit summary is not a diagnosis",()=>{assert.equal(extractErrorLines("Process completed with exit code 1\nError: package export not found").length,1);});
+test("deprecation warnings are not errors",()=>{assert.equal(extractErrorLines("Warning: deprecated API\nDeprecationWarning: use another method").length,0);});
