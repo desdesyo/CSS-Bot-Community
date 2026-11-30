@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/**"
+      - "tools/ui-smoke.mjs"
       - "README.md"
 
 permissions:
