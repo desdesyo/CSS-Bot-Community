@@ -851,7 +851,7 @@ function goToManualCamera(){
 function exportManualCameraSlots(){
  const payload={format:2,map:'WG 2.0 City V3',createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,maxDistanceFromZoneCenterMeters:MANUAL_CAMERA_ZONE_RADIUS,zoneGrid:'5 columns × 6 rows'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
- anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
+ anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setManualCameraStatus('Экспортированы 30 номеров: '+manualCameraSlots.filter(Boolean).length+' заполнено/пропущено.','success');
 }
 function readManualCameraLayoutForCapture(){
