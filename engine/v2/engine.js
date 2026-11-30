@@ -149,7 +149,19 @@ function exportMapEditorObjects(){
 }
 function initMapEditor(){
   if(!MAP_EDIT_MODE)return;
-  const editorPanel=$('mapEditorPanel');if(editorPanel&&editorPanel.parentElement!==document.body)document.body.appendChild(editorPanel);
+  const editorPanel=$('mapEditorPanel');
+  if(editorPanel){
+    if(editorPanel.parentElement!==document.body)document.body.appendChild(editorPanel);
+    // Keep editor controls in the same explicit stacking layer as the renderer.
+    // Babylon can resize/reconfigure its canvas after boot; enforce the layer order
+    // after engine creation rather than relying only on stylesheet source order.
+    canvas.style.zIndex='0';
+    canvas.style.position='fixed';
+    editorPanel.style.position='fixed';
+    editorPanel.style.zIndex='2147483647';
+    editorPanel.style.pointerEvents='auto';
+    editorPanel.style.isolation='isolate';
+  }
   mapEditorPickPlane=BABYLON.MeshBuilder.CreateGround('WG2 editor invisible placement plane',{width:108,height:90,subdivisions:1},scene);
   mapEditorPickPlane.position.y=.006;const invisible=new BABYLON.StandardMaterial('WG2 editor invisible pick material',scene);invisible.diffuseColor=new BABYLON.Color3(0,0,0);invisible.alpha=.001;invisible.disableDepthWrite=true;invisible.backFaceCulling=false;mapEditorPickPlane.material=invisible;mapEditorPickPlane.visibility=.001;mapEditorPickPlane.isPickable=true;mapEditorPickPlane.checkCollisions=false;
   restoreMapEditorObjects();
@@ -197,8 +209,7 @@ function buildMap() {
       wall(name+' east jamb south',cx+w/2,y,cz+offset,t,h,segment,m);
     }else if(door==='inward'&&cx>0){
       wall(name+' east wall',cx+w/2,y,cz,t,h,d,m);
-      const segment=(d-3.4)/2,offset=(d+3.4)/4;
-      wall(name+' west jamb north',cx-w/2,y,cz-offset,t,h,segment,m);
+      const segment=(d-3.4)/2,offset=(d+3.4)/4;      wall(name+' west jamb north',cx-w/2,y,cz-offset,t,h,segment,m);
       wall(name+' west jamb south',cx-w/2,y,cz+offset,t,h,segment,m);
     }else{
       wall(name+' west wall',cx-w/2,y,cz,t,h,d,m);
@@ -397,8 +408,7 @@ function createBotWeapon(root,id,team){
   make(pistol,'bot pistol frame',[0,-.04,.10],[.07,.07,.17],botWeaponMaterials.body);
   make(pistol,'bot pistol grip',[0,-.12,.16],[.065,.15,.08],botWeaponMaterials.grip);
   make(pistol,'bot pistol magazine',[0,-.13,.12],[.045,.12,.045],botWeaponMaterials.metal);
-  const knife=build('bot-knife',{x:.16,y:1.18,z:.20});
-  make(knife,'bot knife handle',[0,0,.08],[.045,.045,.16],botWeaponMaterials.grip);
+  const knife=build('bot-knife',{x:.16,y:1.18,z:.20});  make(knife,'bot knife handle',[0,0,.08],[.045,.045,.16],botWeaponMaterials.grip);
   make(knife,'bot knife guard',[0,.025,-.005],[.095,.018,.025],botWeaponMaterials.metal);
   make(knife,'bot knife blade',[0,.025,-.16],[.045,.018,.27],botWeaponMaterials.knife);
   pistol.setEnabled(false);knife.setEnabled(false);
@@ -597,8 +607,7 @@ function updateBotMotion(dt) {
       }
       const avoidLength=Math.hypot(avoidX,avoidZ);
       const steer=avoidLength>.001?Math.min(2.2,avoidLength*2.1)*dt:0;
-      const startX=bot.root.position.x,startZ=bot.root.position.z;
-      const baseMoveX=next.x-startX,baseMoveZ=next.z-startZ;
+      const startX=bot.root.position.x,startZ=bot.root.position.z;      const baseMoveX=next.x-startX,baseMoveZ=next.z-startZ;
       const moveX=baseMoveX+(avoidX/Math.max(.001,avoidLength))*steer;
       const moveZ=baseMoveZ+(avoidZ/Math.max(.001,avoidLength))*steer;
       // Try the separation steer first, then retry the clean route step if the
@@ -797,8 +806,7 @@ function initInput() {
   stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;const dx=e.clientX-origin.x,dy=e.clientY-origin.y,len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,48/len);state.joy.x=dx/48*k;state.joy.y=dy/48*k;nub.style.transform='translate('+state.joy.x*38+'px,'+state.joy.y*38+'px)';const now=performance.now();if(now-lastStickTrace>120){lastStickTrace=now;gameLogEvent('movement-stick',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),axisX:+state.joy.x.toFixed(2),axisY:+state.joy.y.toFixed(2)})}});
   const reset=()=>{stickId=null;state.joy.x=state.joy.y=0;nub.style.transform=''};
   stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);
-  const look=$('look');let lookId=null,last=null,lastLookTrace=0;
-  look.addEventListener('pointerdown',e=>{lookId=e.pointerId;last={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});
+  const look=$('look');let lookId=null,last=null,lastLookTrace=0;  look.addEventListener('pointerdown',e=>{lookId=e.pointerId;last={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});
   look.addEventListener('pointermove',e=>{if(state.playerDead||e.pointerId!==lookId)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};camera.rotation.y+=dx*.0095*state.lookSensitivity;camera.rotation.x=Math.max(-1.3,Math.min(1.3,camera.rotation.x+dy*.0095*state.lookSensitivity));const now=performance.now();if(now-lastLookTrace>120){lastLookTrace=now;gameLogEvent('look-swipe',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3),sensitivity:state.lookSensitivity})}});
   const stopLook=()=>{lookId=null};look.addEventListener('pointerup',stopLook);look.addEventListener('pointercancel',stopLook);
   const fireButton=$('fire'),fireNub=$('fireNub');let fireId=null,fireLast=null;
@@ -997,8 +1005,7 @@ async function toggleFullscreen(){
       await document.exitFullscreen();
     }
     if(document.fullscreenElement&&screen.orientation?.lock){
-      try{await screen.orientation.lock('landscape');gameLogEvent('orientation-locked',{orientation:screen.orientation.type||'landscape'});}
-      catch(error){gameLogEvent('orientation-lock-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
+      try{await screen.orientation.lock('landscape');gameLogEvent('orientation-locked',{orientation:screen.orientation.type||'landscape'});}      catch(error){gameLogEvent('orientation-lock-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
     }else{try{screen.orientation?.unlock?.();}catch(error){}}
     if(engine){engine.resize();applyRenderScale();}
     const button=$('fullScreen');
@@ -1197,8 +1204,7 @@ async function stopAndUploadGameplayLog(){
 let issueReportBusy=false;
 function collectRuntimeTextureAudit(){
  const inventory=scene.textures.map(t=>{
-  const size=t.getSize?.()||{},url=String(t.url||t._texture?.url||t.name||'').slice(0,220);
-  return {name:String(t.name||'').split('/').pop().slice(0,120),url,width:size.width||0,height:size.height||0,ready:!!t.isReady?.(),hasAlpha:!!t.hasAlpha};
+  const size=t.getSize?.()||{},url=String(t.url||t._texture?.url||t.name||'').slice(0,220);  return {name:String(t.name||'').split('/').pop().slice(0,120),url,width:size.width||0,height:size.height||0,ready:!!t.isReady?.(),hasAlpha:!!t.hasAlpha};
  });
  const urls=new Map();
  for(const item of inventory)if(/^https?:/i.test(item.url))urls.set(item.url,(urls.get(item.url)||0)+1);
@@ -1397,8 +1403,7 @@ async function captureBotCameraViews(maxViews=3){
  return results;
 }
 function setMapOverviewStatus(message,state='info'){
- const status=$('mapOverviewStatus');
- if(status){status.textContent=message;status.dataset.state=state;}
+ const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
  const btn=$('mapOverviewQuick');
  if(btn)btn.setAttribute('aria-busy',state==='working'?'true':'false');
 }
@@ -1597,8 +1602,7 @@ async function boot() {
       humanBotAssets=await loadHumanBotAssets(B,scene);
       buildBots();
     }else{
-      // Full bot shutdown: do not download models or create bot entities.
-      humanBotAssets=null;state.bots.length=0;
+      // Full bot shutdown: do not download models or create bot entities.      humanBotAssets=null;state.bots.length=0;
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
