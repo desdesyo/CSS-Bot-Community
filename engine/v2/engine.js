@@ -7,7 +7,7 @@ import { createWeaponViewmodel } from './weapon-viewmodel.mjs';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-shot-tail1';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=20261130-shot-tail1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
-import { buildWetGroundMap } from './wet-ground-map.mjs?v=20261130-sky-camera-fix1';
+import { buildWetGroundMap } from './wet-ground-map.mjs?v=20261130-sky-camera-fix2';
 const MAP_CAPTURE_MODE=new URLSearchParams(location.search).get('capture')==='1';
 const MAP_EDIT_MODE=!MAP_CAPTURE_MODE; // Keep normal map-authoring mode bot-free; CI capture boots the real 6v6 runtime.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,masterVolume:.8,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});

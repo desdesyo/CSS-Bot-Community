@@ -1829,9 +1829,9 @@ export async function buildWetGroundMap(B, scene, mobile, shadowGen, options={})
   for(const mesh of staticMeshes){
     if(!mesh||mesh.isDisposed?.())continue;
     mesh.computeWorldMatrix(true);
-    if(!authoringMode)mesh.freezeWorldMatrix();
+    if(!authoringMode&&!mesh.infiniteDistance)mesh.freezeWorldMatrix();
     if(!authoringMode&&mesh.material&&!materials.has(mesh.material)){materials.add(mesh.material);mesh.material.freeze?.();}
-    if(!mobile)shadowGen.addShadowCaster(mesh);
+    if(!mobile&&!mesh.infiniteDistance)shadowGen.addShadowCaster(mesh);
   }
   if(authoringMode){scene.metadata=scene.metadata||{};scene.metadata.mapAuthoringObjects=staticMeshes.filter(mesh=>mesh&&!mesh.isDisposed?.()).map(mesh=>({name:mesh.name,position:mesh.position.asArray(),rotation:mesh.rotation.asArray(),scaling:mesh.scaling.asArray()}));}
   return {name:'Wet Ground',theme:'rainy-blue-hour',authoringMode,riverCrossings:[-20,0,20],sourceMeshCount,staticMeshCount:staticMeshes.length,mergedMaterialGroups:authoringMode?0:groups.size+lateGroups.size,lateMergedGroups:lateMerged.length,lateMergedSourceMeshCount,textureAudit,signAtlas:{gpuAtlasTextures:1,slots:signAtlasLabels.length,materials:signAtlasMaterials.size,width:signAtlasWidth,height:signAtlasHeight},surfaceAudit:{horizontalSurfaceCount:surfaceCandidates.length,potentialZFightPairCount:potentialZFightPairs.length,potentialZFightPairs:potentialZFightPairs.slice(0,80)}};
