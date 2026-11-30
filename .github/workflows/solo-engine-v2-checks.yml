@@ -2,14 +2,7 @@ name: SOLO Engine V2 source checks
 
 on:
   push:
-    branches:
-      - main
-      - 'feature/**'
-      - 'fix/**'
-      - 'release/**'
-      - feature/solo-engine-v2
-      - feature/wet-asphalt-map-20261128
-      - fix/solo-report-controls
+    branches: [main]
     paths:
       - "engine/v2/**"
       - ".github/workflows/solo-engine-v2-checks.yml"
@@ -20,6 +13,10 @@ on:
       - "engine/v2/**"
       - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
+
+concurrency:
+  group: solo-engine-v2-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
