@@ -213,6 +213,25 @@ button.selected,#menuNav button.active{background:linear-gradient(180deg,#286e78
 .loadoutTabs button.selected{background:linear-gradient(#a17a46,#705332);border-color:#e6c68f;box-shadow:0 0 0 1px #e6c68f55}
 #overlay.is-loading #weaponLoadout{display:none!important}
 @media(pointer:coarse){#weaponLoadout{margin:7px 0;padding:7px 8px}.loadoutTabs{gap:5px}.loadoutTabs button{min-height:32px;padding:5px 2px;font-size:9px}}
+
+/* Manual screenshot sharing: independent from bug reports and gameplay logs. */
+#manualScreensQuick{border-color:#83b9a7!important;color:#d1f0e2!important}
+#manualScreensPanel[hidden]{display:none!important}
+#manualScreensPanel{position:fixed;z-index:80;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:min(82dvh,720px);overflow:auto;padding:18px;border:1px solid #83b9a7;border-radius:12px;background:linear-gradient(145deg,rgba(19,34,38,.98),rgba(7,16,21,.99));box-shadow:0 22px 80px #000c;color:#e5eeee;pointer-events:auto}
+#manualScreensPanel h2{margin:0 42px 8px 0;color:#d5eadf;font-size:18px;letter-spacing:.7px}
+#manualScreensPanel p{font-size:12px;color:#b7c8c7;margin:6px 0 12px}
+#manualScreensPanel .manual-screens-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#manualScreensPanel button{padding:9px 12px;font-size:11px;letter-spacing:.3px}
+#manualScreensClose{min-width:38px;padding:7px!important;font-size:18px!important}
+#manualScreensActions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#manualScreensActions button{flex:1;min-width:120px}
+#manualScreensSend:disabled{opacity:.38;cursor:not-allowed}
+#manualScreensList{display:grid;gap:6px;max-height:30dvh;overflow:auto;margin:10px 0}
+.manual-screen-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #425d5b;border-radius:7px;background:#0b191d;font-size:11px;overflow-wrap:anywhere}
+.manual-screen-file button{flex:0 0 auto;padding:5px 8px;color:#ffd0c5;border-color:#9c665c}
+#manualScreensNote{width:100%;min-height:62px;resize:vertical;padding:9px;border:1px solid #526e6b;border-radius:7px;background:#0b171b;color:#e5eeee;font:12px system-ui}
+#manualScreensStatus{min-height:20px;margin-top:9px;color:#b9d9cb;font:11px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+@media(pointer:coarse){#manualScreensPanel{padding:14px;max-height:84dvh}#manualScreensList{max-height:26dvh}}
 </style>
 <style id="mobile-controls-touchfix3">@media (pointer:coarse){#stick{left:22px!important}#fire{right:18px!important}}</style>
 
@@ -354,7 +373,14 @@ body.hud-clean #logsQuick,body.hud-clean #issueQuick,body.hud-clean #mapOverview
  </div>
 
  <p class="camera-help">Все 30 номеров — только метки. Никаких закреплённых зон: ставь камеру в любом доступном месте карты. Ориентиры и сохранённые точки показываются только при открытой панели.</p>
-</section><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
+</section><div id="actions"><button id="logsQuick" type="button" aria-label="Отправить игровой лог">● ЛОГ</button><button id="issueQuick" type="button" aria-label="Отметить баг">⚑ БАГ</button><button id="manualScreensQuick" type="button" aria-label="Прикрепить несколько скриншотов" title="Открыть отправку выбранных изображений">▧ ФОТО</button><button id="eyeToggle" type="button" aria-label="Скрыть диагностические кнопки" aria-pressed="false" title="Показать или скрыть диагностику"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12Q8 2 16 3Q25 2 30 12Q24 22 16 21Q7 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="1.7" fill="currentColor"/><path d="M5 3 3 1M26 3l3-2M1 18l-1 2M29 18l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="fullScreen" type="button" aria-label="Полноэкранный режим">⛶</button><button id="pause" type="button" aria-label="Пауза">Ⅱ</button></div><section id="manualScreensPanel" role="dialog" aria-modal="true" aria-labelledby="manualScreensTitle" hidden>
+ <div class="manual-screens-head"><div><h2 id="manualScreensTitle">ОТПРАВИТЬ СКРИНШОТЫ</h2><p>Выбери несколько изображений из галереи или файлов. Это отдельная отправка — без баг-репорта и автоматических снимков.</p></div><button id="manualScreensClose" type="button" aria-label="Закрыть">×</button></div>
+ <input id="manualScreensInput" type="file" accept="image/*" multiple hidden>
+ <div id="manualScreensActions"><button id="manualScreensChoose" type="button">＋ ПРИКРЕПИТЬ ФАЙЛЫ</button><button id="manualScreensSend" type="button" disabled>ОТПРАВИТЬ</button></div>
+ <div id="manualScreensList" aria-live="polite"><p>Файлы ещё не выбраны.</p></div>
+ <textarea id="manualScreensNote" placeholder="Комментарий к изображениям (необязательно)"></textarea>
+ <div id="manualScreensStatus" role="status">Можно прикрепить до 10 изображений, общий размер — до 30 МБ.</div>
+</section><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
@@ -448,7 +474,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=city-rebuild-v3-20261130-minimap-cameras-grip7');
+ await import('./engine.js?v=city-rebuild-v3-20261130-manual-screens1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
