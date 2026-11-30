@@ -1,0 +1,20 @@
+{
+  "recordId": "CI-ENGINE-CAMERA-SLOT-001",
+  "queriedAt": "2026-11-30",
+  "query": "Manual camera save regression assertion expects automatic next-slot selection",
+  "findings": [
+    {
+      "source": "Repository manual camera save implementation",
+      "url": "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.js",
+      "finding": "saveCurrentManualCamera persists to selectedManualCameraId and updates UI without changing the selected slot.",
+      "relevance": "direct"
+    },
+    {
+      "source": "Repository camera regression test",
+      "url": "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.test.mjs",
+      "finding": "The previous assertion required selectedManualCameraId=next+1, contrary to the selected-slot replacement behavior.",
+      "relevance": "direct"
+    }
+  ],
+  "projectEvidence": "The failing test was changed to assert that save does not auto-advance; the following Engine V2 source-check run passed."
+}

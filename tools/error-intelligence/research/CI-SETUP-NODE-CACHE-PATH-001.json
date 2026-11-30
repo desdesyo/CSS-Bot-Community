@@ -1,0 +1,32 @@
+{
+  "recordId": "CI-SETUP-NODE-CACHE-PATH-001",
+  "queriedAt": "2026-11-30",
+  "query": "Some specified paths were not resolved, unable to cache dependencies",
+  "findings": [
+    {
+      "source": "actions/setup-node issue #694",
+      "url": "https://github.com/actions/setup-node/issues/694",
+      "type": "maintainer-repository-issue",
+      "finding": "Issue reports same error when cache-dependency-path points to a file path not present in the repository; commenters identify missing/uncommitted lockfile and incorrect monorepo path as causes.",
+      "relevance": "high",
+      "verifiedAgainstProject": "Yes: exact configured path engine/server/package.json was absent from the repository tree."
+    },
+    {
+      "source": "actions/setup-node cache-restore.ts",
+      "url": "https://github.com/actions/setup-node/blob/main/src/cache-restore.ts",
+      "type": "upstream-source-code",
+      "finding": "The action throws this exact error when glob.hashFiles(cacheDependencyPath) returns an empty hash.",
+      "relevance": "direct",
+      "verifiedAgainstProject": "Yes: configured path matched no file."
+    },
+    {
+      "source": "GitHub Actions dependency caching docs",
+      "url": "https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows",
+      "type": "official-documentation",
+      "finding": "Cache dependency paths must point to files that exist in the workspace.",
+      "relevance": "high"
+    }
+  ],
+  "proposedFix": "Remove stale server job and its cache-dependency-path; disable package manager cache in the remaining non-package Engine V2 job.",
+  "verification": "Pending Engine V2 workflow run."
+}

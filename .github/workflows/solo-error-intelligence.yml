@@ -1,0 +1,35 @@
+name: SOLO Error Intelligence validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/error-intelligence/**"
+      - "docs/SOLO_ERROR_INTELLIGENCE_TZ_2026-11-30.md"
+      - ".github/workflows/solo-error-intelligence.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/error-intelligence/**"
+      - "docs/SOLO_ERROR_INTELLIGENCE_TZ_2026-11-30.md"
+      - ".github/workflows/solo-error-intelligence.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate diagnostic scripts
+        run: |
+          node --check tools/error-intelligence/cli.mjs
+          node --check tools/error-intelligence/capture.mjs
+      - name: Validate knowledge and incident databases
+        run: |
+          node tools/error-intelligence/cli.mjs validate
+          node tools/error-intelligence/capture.mjs validate
+      - name: Run error intelligence regression tests
+        run: node --test tools/error-intelligence/test/*.test.mjs
