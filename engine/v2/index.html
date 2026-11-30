@@ -534,7 +534,7 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
 </div>
 
 <script>
-(()=>{const eye=document.getElementById('eyeToggle');if(eye){eye.addEventListener('click',()=>{const hidden=document.body.classList.toggle('hud-clean');eye.setAttribute('aria-pressed',String(hidden));eye.setAttribute('aria-label',hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки');eye.title=hidden?'Показать диагностические кнопки':'Скрыть диагностические кнопки';});}const health=document.getElementById('health'),fill=document.getElementById('hpFill'),value=document.getElementById('hpValue');if(health&&fill&&value){const sync=()=>{const match=health.textContent.match(/(\\d+)/);if(match){const hp=Math.max(0,Math.min(100,Number(match[1])));fill.style.width=hp+'%';value.textContent=String(hp);}else if(/DEAD/i.test(health.textContent)){fill.style.width='0%';value.textContent='0';}};new MutationObserver(sync).observe(health,{childList:true,characterData:true,subtree:true});sync();}})();
+(()=>{const health=document.getElementById('health'),fill=document.getElementById('hpFill'),value=document.getElementById('hpValue');if(health&&fill&&value){const sync=()=>{const match=health.textContent.match(/(\\d+)/);if(match){const hp=Math.max(0,Math.min(100,Number(match[1])));fill.style.width=hp+'%';value.textContent=String(hp);}else if(/DEAD/i.test(health.textContent)){fill.style.width='0%';value.textContent='0';}};new MutationObserver(sync).observe(health,{childList:true,characterData:true,subtree:true});sync();}})();
 </script>
 <script type="module">
 // Bind the loading-screen fullscreen control before the first network await.
