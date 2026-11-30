@@ -945,7 +945,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-user-camera-audit1/);
+  assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-manual-screens1/);
 });
 
 test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
@@ -1454,4 +1454,22 @@ test('camera panel explains navigation, JSON export and the 30-view report', asy
  assert.match(html,/ФОТООТЧЁТ · 30/);
  assert.match(html,/одной срочной проблемы используй отдельную кнопку баг-отчёта/);
  assert.match(html,/camera-action-help/);
+});
+
+
+test('manual screenshot sharing is separate from bug reports and sends only user-selected images', async () => {
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(html,/id="manualScreensQuick"/);
+ assert.match(html,/id="manualScreensPanel"[^>]*hidden/);
+ assert.match(html,/id="manualScreensInput" type="file" accept="image\/\*" multiple/);
+ assert.match(html,/id="manualScreensSend" type="button" disabled/);
+ assert.match(engine,/\$\('manualScreensQuick'\)\.addEventListener\('click',openManualScreensPanel\)/);
+ assert.match(engine,/function handleManualScreensSelection/);
+ assert.match(engine,/MANUAL_SCREEN_MAX_FILES=10/);
+ assert.match(engine,/MANUAL_SCREEN_MAX_BYTES=30\*1024\*1024/);
+ assert.match(engine,/async function sendManualScreenshots\(\)/);
+ assert.match(engine,/uploadMapReportBatch\(batch,token,'Add user-selected screenshots '/);
+ assert.match(engine,/type:'user-selected-screenshots'/);
+ assert.doesNotMatch(engine,/captureIssueScreenshot\(\).*manualScreens/s);
 });
