@@ -783,9 +783,10 @@ function getManualCameraZoneError(id,x,z,y=1.72){
  const zone=getManualCameraZone(id);
  if(!zone)return 'Неверный номер камеры.';
  if(![x,z,y].every(Number.isFinite))return 'Положение камеры не определено.';
- if(x<zone.minX||x>zone.maxX||z<zone.minZ||z>zone.maxZ)return 'Камера №'+id+' должна оставаться внутри своей зоны '+zone.column+'×'+zone.row+'.';
- const offset=Math.hypot(x-zone.centerX,z-zone.centerZ);
- if(offset>MANUAL_CAMERA_ZONE_RADIUS)return 'Камера №'+id+' слишком далеко от центра своей зоны: '+offset.toFixed(1)+' м. Допуск — '+MANUAL_CAMERA_ZONE_RADIUS+' м.';
+ // A slot owns its complete 5×6 grid cell. The former 6 m radius around
+ // each cell centre rejected valid street-side viewpoints and made the
+ // green placement button appear broken for most reachable positions.
+ if(x<zone.minX||x>zone.maxX||z<zone.minZ||z>zone.maxZ)return 'Камера №'+id+' должна находиться внутри своей зоны '+zone.column+'×'+zone.row+'. Переместись в отмеченную ячейку мини-карты.';
  if(Math.abs(y-1.72)>.18)return 'Высота камеры должна быть на уровне глаз (1,72 м).';
  return null;
 }
@@ -813,7 +814,7 @@ function restoreManualCameraSlots(){
 }
 function updateManualCameraSelection(){
  const select=$('cameraPlacementSelect');if(select)select.value=String(selectedManualCameraId);
- const save=$('cameraPlaceHere');if(save)save.textContent=String(selectedManualCameraId).padStart(2,'0');
+ const save=$('cameraPlaceHere');if(save){save.textContent='● '+String(selectedManualCameraId).padStart(2,'0');save.dataset.saved=slot&&!slot.skipped?'true':'false';save.setAttribute('aria-label',(slot&&!slot.skipped?'Заменить камеру ':'Установить камеру ')+String(selectedManualCameraId).padStart(2,'0')+' в текущем месте');}
  const slot=manualCameraSlots[selectedManualCameraId-1],zone=getManualCameraZone(selectedManualCameraId);
  const configured=manualCameraSlots.filter(item=>item&&!item.skipped).length,skipped=manualCameraSlots.filter(item=>item?.skipped).length;
  const progress=$('cameraPlacementProgress');if(progress)progress.textContent=configured+'/30 · пропущено '+skipped;
@@ -823,16 +824,21 @@ function updateManualCameraSelection(){
  drawMinimap();
 }
 function saveCurrentManualCamera(){
- if(!camera)return;
+ const button=$('cameraPlaceHere');
+ if(!camera){setManualCameraStatus('Игровая камера ещё не создана. Начни игровой осмотр и повтори сохранение.','error');return false;}
  const id=selectedManualCameraId,x=+camera.position.x.toFixed(3),z=+camera.position.z.toFixed(3),y=1.72;
  const error=getManualCameraZoneError(id,x,z,camera.position.y);
- if(error){setManualCameraStatus(error,'warning');return;}
- manualCameraSlots[id-1]={x,y,z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),updatedAt:new Date().toISOString()};
- if(!persistManualCameraSlots())return;
- setManualCameraStatus('Камера №'+id+' сохранена. Позиция, высота 1,72 м и направление записаны.','success');
- const next=manualCameraSlots.findIndex((slot,index)=>index>=id&&slot===null);
+ if(error){setManualCameraStatus(error,'warning');gameLogEvent('manual-camera-save-rejected',{id,x,y:camera.position.y,z,reason:error});return false;}
+ const slot={x,y,z,yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),updatedAt:new Date().toISOString()};
+ manualCameraSlots[id-1]=slot;
+ if(!persistManualCameraSlots()){manualCameraSlots[id-1]=null;updateManualCameraSelection();return false;}
+ gameLogEvent('manual-camera-saved',{id,x,y,z,yaw:slot.yaw,pitch:slot.pitch});
+ setManualCameraStatus('✓ Камера №'+String(id).padStart(2,'0')+' установлена в текущей точке. Координаты и направление сохранены.','success');
+ const next=manualCameraSlots.findIndex((item,index)=>index>=id&&item===null);
  if(next>=0)selectedManualCameraId=next+1;
  updateManualCameraSelection();
+ if(button){button.dataset.saved='true';button.setAttribute('aria-label','Камера '+id+' сохранена. Нажми, чтобы заменить её.');}
+ return true;
 }
 function skipManualCamera(){
  const id=selectedManualCameraId;manualCameraSlots[id-1]={skipped:true};

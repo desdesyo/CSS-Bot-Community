@@ -932,6 +932,23 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /engine\.js\?v=city-rebuild-v3-20261130-cameras1/);
 });
 
+test('manual camera placement accepts any valid point inside its assigned grid cell', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const validation = engine.slice(engine.indexOf('function getManualCameraZoneError'), engine.indexOf('function setManualCameraStatus'));
+ assert.match(validation, /inside its 5×6 grid cell|slot owns its complete 5×6 grid cell/);
+ assert.doesNotMatch(validation, /MANUAL_CAMERA_ZONE_RADIUS|too far from the zone centre|слишком далеко от центра/);
+ const save = engine.slice(engine.indexOf('function saveCurrentManualCamera'), engine.indexOf('function skipManualCamera'));
+ assert.match(save, /manualCameraSlots\[id-1\]=slot/);
+ assert.match(save, /manual-camera-saved/);
+ assert.match(save, /Камера №/);
+ assert.match(save, /return true/);
+ assert.match(engine, /button\.dataset\.saved=slot&&!slot\.skipped\?'true':'false'/);
+});
+test('manual camera placement button is explicitly labelled and explains zone-based placement', async () => {
+ const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+ assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>● 01<\/button>/);
+ assert.match(html, /в любом месте внутри своей ячейки/);
+});
 test('minimap projection uses the active playable-world bounds with uniform world X/Z scale', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  assert.match(engine, /function createMinimapProjection\(width,height,pad,bounds\)/);
