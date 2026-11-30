@@ -22,6 +22,25 @@ async function main(){
   fs.mkdirSync(RESEARCH,{recursive:true});const old=fs.existsSync(INCIDENTS)?fs.readFileSync(INCIDENTS,"utf8").split(/\r?\n/).filter(Boolean).map(JSON.parse):[],seen=new Set(old.map(x=>x.id+"|"+(x.context?.runId||"")));const fresh=events.filter(x=>!seen.has(x.id+"|"+(x.context?.runId||"")));fs.appendFileSync(INCIDENTS,fresh.map(JSON.stringify).join("\n")+(fresh.length?"\n":""));fs.writeFileSync(KB,JSON.stringify(kb,null,2)+"\n");const results=[];for(const e of fresh){const r=await research(e.errorText,process.env.GITHUB_TOKEN);fs.writeFileSync(path.join(RESEARCH,e.id+".json"),JSON.stringify({incidentId:e.id,recordId:e.matchedRecordId,...r},null,2)+"\n");results.push({id:e.id,github:r.github.status,stackOverflow:r.stackOverflow.status});}console.log(JSON.stringify({status:"captured",logs:files.length,newIncidents:fresh.length,duplicates:events.length-fresh.length,records:kb.records.length,research:results},null,2));return;
  }
  if(cmd==="research"){const kb=read(),r=kb.records.find(x=>x.id===arg);if(!r)throw Error("Unknown record ID");const result=await research((r.signature||[])[0]||r.title,process.env.GITHUB_TOKEN);fs.mkdirSync(RESEARCH,{recursive:true});fs.writeFileSync(path.join(RESEARCH,r.id+".json"),JSON.stringify({recordId:r.id,...result},null,2)+"\n");console.log(JSON.stringify(result,null,2));return;}
+ if(cmd==="verify"){
+  const [recordId,runId]=process.argv.slice(3);
+  if(!recordId||!runId)throw Error("Usage: verify <record-id> <successful-run-id>");
+  const repository=process.env.GITHUB_REPOSITORY;
+  const token=process.env.GITHUB_TOKEN;
+  if(!repository||!token)throw Error("GITHUB_REPOSITORY and GITHUB_TOKEN are required");
+  const run=await fetchJson("https://api.github.com/repos/"+repository+"/actions/runs/"+runId,{authorization:"Bearer "+token});
+  if(run.conclusion!=="success")throw Error("Run is not successful: "+run.conclusion);
+  const jobs=await fetchJson("https://api.github.com/repos/"+repository+"/actions/runs/"+runId+"/jobs?per_page=100",{authorization:"Bearer "+token});
+  const testSteps=(jobs.jobs||[]).flatMap(j=>(j.steps||[]).filter(s=>s.conclusion==="success"&&/test|regression|verify/i.test(s.name)).map(s=>({job:j.name,step:s.name,conclusion:s.conclusion})));
+  if(!testSteps.length)throw Error("No successful test/regression/verify step found in the run; refusing to mark the fix verified");
+  const kb=read(),record=kb.records.find(x=>x.id===recordId);
+  if(!record)throw Error("Unknown record ID");
+  record.status="verified-fixed";record.successfulResolutions=(record.successfulResolutions||0)+1;record.updatedAt=new Date().toISOString();
+  record.verifiedSolutions=record.verifiedSolutions||[];
+  record.verifiedSolutions.push({runId:Number(runId),runUrl:run.html_url,commit:run.head_sha,workflow:run.name,verifiedAt:new Date().toISOString(),successfulTestSteps:testSteps});
+  fs.writeFileSync(KB,JSON.stringify(kb,null,2)+"\\n");
+  console.log(JSON.stringify({status:"verified-fixed",recordId,runUrl:run.html_url,commit:run.head_sha,testSteps},null,2));return;
+ }
  if(cmd==="validate"){const kb=read(),errors=[],ids=new Set();for(const r of kb.records){if(!r.id||!r.title||!r.signature?.length)errors.push("Malformed "+(r.id||"?"));if(ids.has(r.id))errors.push("Duplicate "+r.id);ids.add(r.id);}if(fs.existsSync(INCIDENTS))for(const [i,l] of fs.readFileSync(INCIDENTS,"utf8").split(/\r?\n/).entries())if(l)try{JSON.parse(l)}catch{errors.push("Invalid incident line "+(i+1));}console.log(JSON.stringify({status:errors.length?"failed":"passed",records:kb.records.length,errors},null,2));if(errors.length)process.exitCode=1;return;}
  console.log("capture <log-dir> | research <record-id> | validate");
 }
