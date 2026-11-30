@@ -82,7 +82,9 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
    await page.setViewportSize({width:1024,height:640});
    runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.({captureScale:2})||null);
-   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   // Do not await requestAnimationFrame here: a stalled headless compositor can
+   // suspend RAF indefinitely even while the DOM and diagnostics remain usable.
+   await page.waitForTimeout(200);
    if(!runtime)throw new Error(name+': runtime visual diagnostics are missing');
    if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the City V3 sky dome');
    if(!isMobile&&Math.abs(runtime.camera.rotation.x)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(runtime.camera.rotation));
