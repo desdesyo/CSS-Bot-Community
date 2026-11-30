@@ -45,3 +45,12 @@ test('new building footprints do not overlap each other',()=>{
   assert.ok(!(overlapX&&overlapZ),a.name+' overlaps '+b.name);
  }
 });
+
+test('City V3 sky dome follows the active camera and does not depth-occlude city geometry',async()=>{
+ const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes("CreateSphere('V3 sunset sky atmosphere',{diameter:420"));
+ assert.ok(source.includes('skyMaterial.disableDepthWrite=true'));
+ assert.ok(source.includes('sky.renderingGroupId=0'));
+ assert.ok(source.includes('scene.onBeforeRenderObservable.add(followCamera)'));
+ assert.ok(source.includes('skyFollowsCamera:true'));
+});
