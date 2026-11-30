@@ -1025,7 +1025,7 @@ function persistProblemPointsLocal(){try{localStorage.setItem(PROBLEM_POINTS_KEY
 function drawProblemPointMarkers(ctx,px,py){for(const p of problemPoints){if(!p)continue;const x=px(p.x),y=py(p.z);ctx.beginPath();ctx.fillStyle='#ffc44d';ctx.strokeStyle='#38240a';ctx.lineWidth=1.6;ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#201606';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(p.id),x,y)}}
 function setProblemPointsStatus(m,s='info'){const el=$('problemPointsStatus');if(el){el.textContent=m;el.dataset.state=s}}
 async function syncProblemPointsGitHub(){
- let token=savedGameplayToken();if(!token){token=prompt('Для сохранения/синхронизации отметок нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw Error('Синхронизация отменена');token=token.trim();localStorage.setItem('solo_github_log_token',token)}
+ let token=await requestReportToken();if(!token)throw Error('Синхронизация отменена');
  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},url='https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+PROBLEM_POINTS_PATH+'?ref='+encodeURIComponent(GAME_LOG_BRANCH);
  const get=await fetch(url,{headers});let current=null;if(get.status===200)current=await get.json();else if(get.status!==404)throw Error('GitHub GET '+get.status);
  const payload={format:1,map:'WG 2.0 City V3',updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
@@ -1034,7 +1034,7 @@ async function syncProblemPointsGitHub(){
 }
 async function loadProblemPointsFromGitHub(){const token=savedGameplayToken();if(!token)return;try{const r=await fetch('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+PROBLEM_POINTS_PATH+'?ref='+encodeURIComponent(GAME_LOG_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'}});if(r.status===404)return;if(!r.ok)throw Error('HTTP '+r.status);const f=await r.json(),data=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\\s/g,'')))));if(!Array.isArray(data.points))return;problemPoints.fill(null);for(const p of data.points){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p}persistProblemPointsLocal();drawMinimap();renderProblemPoints()}catch(err){setProblemPointsStatus('Не удалось загрузить отметки из GitHub: '+err.message,'warning')}}
 function renderProblemPoints(){const list=$('problemPointsList');if(!list)return;list.replaceChildren();const active=problemPoints.filter(Boolean);if(!active.length){list.textContent='Активных проблемных точек нет.';return}for(const p of active){const row=document.createElement('article');row.className='problem-point-row';const title=document.createElement('strong');title.textContent='ТОЧКА №'+p.id;const desc=document.createElement('p');desc.textContent=p.description;const coords=document.createElement('small');coords.textContent='X '+p.x.toFixed(2)+' · Z '+p.z.toFixed(2)+' · направление '+p.yaw.toFixed(2);const actions=document.createElement('div');actions.className='problem-point-actions';const go=document.createElement('button');go.type='button';go.textContent='ПЕРЕЙТИ';go.onclick=()=>{camera.position.set(p.x,p.y,p.z);camera.rotation.set(p.pitch,p.yaw,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0))};const accept=document.createElement('button');accept.type='button';accept.textContent='ПРИНЯТЬ И УДАЛИТЬ';accept.onclick=async()=>{if(!confirm('Ты принимаешь исправление точки №'+p.id+'? Она будет удалена из активных проблемных зон.'))return;problemPoints[p.id-1]=null;persistProblemPointsLocal();try{await syncProblemPointsGitHub();setProblemPointsStatus('Точка №'+p.id+' закрыта и удалена из GitHub.','success')}catch(err){problemPoints[p.id-1]=p;persistProblemPointsLocal();setProblemPointsStatus('Не удалось закрыть точку в GitHub: '+err.message,'error')}renderProblemPoints();drawMinimap()};actions.append(go,accept);row.append(title,desc,coords,actions);list.append(row)}}
-async function createProblemPoint(){if(!camera||problemPointsBusy)return;const slot=problemPoints.findIndex(p=>!p);if(slot<0){setProblemPointsStatus('Лимит: 5 активных точек. Сначала прими исправление одной из них.','warning');$('problemPointsPanel').hidden=false;renderProblemPoints();return}const description=prompt('Что именно не так в этой зоне карты? Опиши, на что обратить внимание.');if(description===null)return;if(!description.trim()){setProblemPointsStatus('Описание обязательно. Точка не сохранена.','warning');return}const p={id:slot+1,x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),description:description.trim(),status:'active',createdAt:new Date().toISOString()};problemPoints[slot]=p;persistProblemPointsLocal();drawMinimap();renderProblemPoints();$('problemPointsPanel').hidden=false;problemPointsBusy=true;setProblemPointsStatus('Сохраняю точку №'+p.id+' в GitHub…','working');try{await syncProblemPointsGitHub();setProblemPointsStatus('Точка №'+p.id+' сохранена. На миникарте она отмечена номером '+p.id+'.','success')}catch(err){problemPoints[slot]=null;persistProblemPointsLocal();drawMinimap();renderProblemPoints();setProblemPointsStatus('GitHub не принял точку: '+err.message+'.','error')}finally{problemPointsBusy=false}}
+async function createProblemPoint(){activateReportPresentation();if(!camera||problemPointsBusy)return;const slot=problemPoints.findIndex(p=>!p);if(slot<0){setProblemPointsStatus('Лимит: 5 активных точек. Сначала прими исправление одной из них.','warning');$('problemPointsPanel').hidden=false;renderProblemPoints();return}const details=await requestReportForm({title:'ОТМЕТИТЬ ПРОБЛЕМНУЮ ЗОНУ',descriptionLabel:'Что нужно проверить в этой точке?',placeholder:'Опиши проблему на карте…'});if(!details)return;const description=details.description;if(!description.trim()){setProblemPointsStatus('Описание обязательно. Точка не сохранена.','warning');return}const p={id:slot+1,x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),description:description.trim(),status:'active',createdAt:new Date().toISOString()};problemPoints[slot]=p;persistProblemPointsLocal();drawMinimap();renderProblemPoints();$('problemPointsPanel').hidden=false;problemPointsBusy=true;setProblemPointsStatus('Сохраняю точку №'+p.id+' в GitHub…','working');try{await syncProblemPointsGitHub();setProblemPointsStatus('Точка №'+p.id+' сохранена. На миникарте она отмечена номером '+p.id+'.','success')}catch(err){problemPoints[slot]=null;persistProblemPointsLocal();drawMinimap();renderProblemPoints();setProblemPointsStatus('GitHub не принял точку: '+err.message+'.','error')}finally{problemPointsBusy=false}}
 function initProblemPointTools(){restoreProblemPoints();renderProblemPoints();$('problemPointQuick')?.addEventListener('click',createProblemPoint);$('problemPointsOpen')?.addEventListener('click',()=>{$('problemPointsPanel').hidden=!$('problemPointsPanel').hidden;renderProblemPoints()});$('problemPointsClose')?.addEventListener('click',()=>$('problemPointsPanel').hidden=true);void loadProblemPointsFromGitHub()}
 
 function createMinimapProjection(width,height,pad,bounds){
@@ -1356,11 +1356,11 @@ function downloadGameplayLog(){
 }
 function savedGameplayToken(){try{return localStorage.getItem('solo_github_log_token')||''}catch(e){return ''}}
 async function stopAndUploadGameplayLog(){
+ activateReportPresentation();
  if(gameLogUploading)return;
  gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();
  if(!gameLogRecords.length&&!gameLogEvents.length){$('logsQuick').textContent='● ЛОГИ';return}
- let token=savedGameplayToken();
- if(!token){token=prompt('Для отправки нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write. Токен сохранится только в этом браузере.');if(!token){$('logsQuick').textContent='↻ ПОВТОРИТЬ ОТПРАВКУ';return}token=token.trim();if(!token)return;try{localStorage.setItem('solo_github_log_token',token)}catch(e){alert('Не удалось сохранить токен в браузере');return}}
+ let token=await requestReportToken();if(!token){$('logsQuick').textContent='↻ ПОВТОРИТЬ ОТПРАВКУ';return}
  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),session='v2-'+Date.now().toString(36),path='logs/logs/'+stamp+'-'+session+'-game-diagnostics.json';
  const payload=buildGameplayLogPayload();
  gameLogUploading=true;const btn=$('logsQuick');btn.disabled=true;btn.textContent='ОТПРАВКА…';
@@ -1577,13 +1577,14 @@ async function verifyMapReportGitHubAccess(token){
  }finally{clearTimeout(timer);}
 }
 async function submitMapOverviewReport(){
+ activateReportPresentation();
  const btn=$('mapOverviewQuick'),issueBtn=$('issueQuick');
  if(issueReportBusy){setMapOverviewStatus('Другой отчёт уже выполняется. Дождись завершения.','warning');return;}
  issueReportBusy=true;if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
  if(issueBtn){issueBtn.disabled=true;issueBtn.title='Формируется отчёт 30 камер.';}
  let token=savedGameplayToken();
  try{
-  if(!token){token=prompt('Для отправки визуального отчёта нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write.');if(!token)throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();if(!token)throw new Error('GitHub token пуст.');try{localStorage.setItem('solo_github_log_token',token)}catch{throw new Error('Не удалось сохранить GitHub token.');}}
+  if(!token){token=await requestReportToken();if(!token)throw new Error('Отправка отменена: GitHub token не введён.')}
   await paintMapOverviewStatus(btn,'ПРОВЕРКА GITHUB…','Проверяю доступ к ветке отчётов до начала съёмки…');
   await verifyMapReportGitHubAccess(token);
   await paintMapOverviewStatus(btn,'ПРОВЕРКА 30 КАМЕР…','Проверяю 30 выбранных точек, координаты и сохранённые направления…');
@@ -1704,17 +1705,22 @@ function activateReportPresentation(){
     }
   }catch(error){gameLogEvent('report-presentation-unavailable',{name:error?.name||'Error',message:String(error?.message||error).slice(0,120)});}
 }
-function requestIssueReportDetails(){
+function requestReportForm({title='ОТПРАВИТЬ ОТЧЁТ',descriptionLabel='Что именно не так?',placeholder='Опиши проблему…',showDescription=true}={}){
   activateReportPresentation();
-  const panel=$('issueReportPanel'),form=$('issueReportForm'),tokenWrap=$('issueReportTokenWrap'),tokenInput=$('issueReportToken'),descriptionInput=$('issueReportDescription');
+  const panel=$('issueReportPanel'),form=$('issueReportForm'),tokenWrap=$('issueReportTokenWrap'),tokenInput=$('issueReportToken'),descriptionInput=$('issueReportDescription'),descriptionLabelEl=$('issueReportDescriptionLabel');
   if(!panel||!form)return Promise.resolve(null);
   const hasToken=!!savedGameplayToken();
+  $('issueReportTitle').textContent=title;
+  descriptionLabelEl.textContent=descriptionLabel;
+  descriptionLabelEl.hidden=!showDescription;
+  descriptionInput.hidden=!showDescription;
+  descriptionInput.placeholder=placeholder;
   tokenWrap.hidden=hasToken;
   tokenInput.required=!hasToken;
   tokenInput.value='';
   descriptionInput.value='';
   panel.hidden=false;
-  descriptionInput.focus({preventScroll:true});
+  (showDescription?descriptionInput:tokenInput).focus({preventScroll:true});
   return new Promise(resolve=>{
     const finish=value=>{panel.hidden=true;form.removeEventListener('submit',submit);$('issueReportCancel').removeEventListener('click',cancel);resolve(value);};
     const cancel=()=>finish(null);
@@ -1728,6 +1734,9 @@ function requestIssueReportDetails(){
     $('issueReportCancel').addEventListener('click',cancel);
   });
 }
+function requestIssueReportDetails(){return requestReportForm({title:'ОТПРАВИТЬ ОТЧЁТ О ПРОБЛЕМЕ',descriptionLabel:'Что именно здесь не так?',placeholder:'Например: невидимая стена, ошибка текстуры, непроходимый проход…'});}
+async function requestReportToken(){const saved=savedGameplayToken();if(saved)return saved;const result=await requestReportForm({title:'ДОСТУП К GITHUB',showDescription:false});return result?.token||null;}
+
 async function submitIssueReport(){
  if(issueReportBusy){alert('Сейчас формируется другой отчёт. Дождись завершения обзора или отправки.');return;}
  const details=await requestIssueReportDetails();
@@ -1816,16 +1825,11 @@ function safeManualScreenshotName(name,index){
  return String(index+1).padStart(2,'0')+'-'+stem+'.'+extension;
 }
 async function sendManualScreenshots(){
+ activateReportPresentation();
  if(manualScreensBusy||!manualScreenshotFiles.length)return;
  if(issueReportBusy){$('manualScreensStatus').textContent='Сейчас отправляется другой отчёт. Повтори после его завершения.';return;}
  const files=manualScreenshotFiles.slice(),note=$('manualScreensNote').value.trim();
- let token=savedGameplayToken();
- if(!token){
-  token=prompt('Для отправки нужен Fine-grained GitHub token для desdesyo/CSS-Bot-Community с Contents: Read and write. Токен сохранится только в этом браузере.');
-  if(!token)return;
-  token=token.trim();if(!token)return;
-  try{localStorage.setItem('solo_github_log_token',token)}catch(error){alert('Не удалось сохранить токен в браузере.');return;}
- }
+ let token=await requestReportToken();if(!token)return;
  manualScreensBusy=true;issueReportBusy=true;const send=$('manualScreensSend'),choose=$('manualScreensChoose'),status=$('manualScreensStatus');
  send.disabled=true;choose.disabled=true;send.textContent='ПОДГОТОВКА…';status.textContent='Читаю '+files.length+' изображений…';
  try{
