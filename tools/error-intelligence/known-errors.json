@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "id": "CI-GHA-EXIT-1-001",
+      "category": "ci/github-actions",
+      "fingerprint": "gha:process-completed-exit-code-1",
+      "title": "Generic GitHub Actions process exit code 1",
+      "signature": [
+        "Process completed with exit code 1"
+      ],
+      "severity": "unknown",
+      "status": "insufficient-data",
+      "rootCause": null,
+      "diagnosis": "The summary line does not identify the failing command or cause. Retrieve the failed job log and locate the first actionable error before classifying.",
+      "safeNextSteps": [
+        "Fetch failed job logs and steps for the exact run ID",
+        "Record workflow file, job, step, commit SHA, runner OS and tool versions",
+        "Locate the earliest non-zero command and surrounding stderr",
+        "Search the exact error text and version-specific official documentation"
+      ],
+      "doNotDo": [
+        "Do not rerun unchanged workflow repeatedly",
+        "Do not infer a cause from exit code alone",
+        "Do not disable the failing step"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/using-workflow-run-logs",
+        "https://docs.github.com/en/rest/actions/workflow-jobs#download-job-logs-for-a-workflow-run"
+      ],
+      "validation": "No fix is verified until the failing command is reproduced and passes after a targeted change."
+    },
+    {
+      "id": "CI-NPM-LOCK-001",
+      "category": "build/npm",
+      "fingerprint": "npm:package-lock-out-of-sync",
+      "title": "npm ci rejects package.json/package-lock.json mismatch",
+      "signature": [
+        "npm ci can only install packages when your package.json and package-lock.json are in sync",
+        "EUSAGE"
+      ],
+      "severity": "high",
+      "status": "reference-pattern",
+      "rootCause": "The lockfile does not describe the dependency tree required by package.json or was generated with incompatible install flags.",
+      "safeNextSteps": [
+        "Inspect the exact npm error and npm version",
+        "Regenerate the lockfile with the intended npm version and flags in an isolated change",
+        "Review the lockfile diff and commit both manifest and lockfile",
+        "Run npm ci from a clean checkout"
+      ],
+      "doNotDo": [
+        "Do not replace npm ci with npm install in CI just to hide the mismatch",
+        "Do not delete the lockfile without reviewing dependency changes"
+      ],
+      "sources": [
+        "https://docs.npmjs.com/cli/commands/npm-ci",
+        "https://docs.npmjs.com/cli/configuring-npm/package-lock-json"
+      ],
+      "validation": "A clean checkout must complete npm ci and the project's tests."
+    },
+    {
+      "id": "CI-NODE-MODULE-001",
+      "category": "runtime/node",
+      "fingerprint": "node:err-module-not-found",
+      "title": "Node.js ERR_MODULE_NOT_FOUND",
+      "signature": [
+        "ERR_MODULE_NOT_FOUND",
+        "Cannot find module",
+        "Cannot find package"
+      ],
+      "severity": "medium",
+      "status": "reference-pattern",
+      "rootCause": null,
+      "safeNextSteps": [
+        "Capture full stack trace and importing file URL",
+        "Check package installation, package exports, exact filename casing and relative extension",
+        "Check ESM/CommonJS mode and Node.js version",
+        "Reproduce from a clean checkout with the same command"
+      ],
+      "doNotDo": [
+        "Do not add arbitrary dependencies before identifying the unresolved specifier"
+      ],
+      "sources": [
+        "https://nodejs.org/api/errors.html",
+        "https://nodejs.org/api/esm.html"
+      ],
+      "validation": "The exact failing import must resolve in the same runtime and CI environment."
+    },
+    {
+      "id": "CI-CMAKE-CONFIG-001",
+      "category": "build/cmake",
+      "fingerprint": "cmake:configure-failed",
+      "title": "CMake configuration failure",
+      "signature": [
+        "CMake Error at",
+        "Could NOT find",
+        "Configuring incomplete, errors occurred"
+      ],
+      "severity": "medium",
+      "status": "reference-pattern",
+      "rootCause": null,
+      "safeNextSteps": [
+        "Capture the first CMake Error and full configure command",
+        "Record CMake version, generator, compiler and platform",
+        "Check required package/config paths and toolchain file",
+        "Re-run configure in a clean build directory after a targeted correction"
+      ],
+      "doNotDo": [
+        "Do not treat a later compiler error as the first cause",
+        "Do not reuse a stale build cache to validate a clean fix"
+      ],
+      "sources": [
+        "https://cmake.org/cmake/help/latest/manual/cmake.1.html",
+        "https://cmake.org/cmake/help/latest/command/find_package.html"
+      ],
+      "validation": "Clean configure, build and CTest must pass on the intended generator."
+    },
+    {
+      "id": "CI-ASSET-404-001",
+      "category": "release/assets",
+      "fingerprint": "http:asset-fetch-404",
+      "title": "Required release asset returns HTTP 404",
+      "signature": [
+        "404 (Not Found)",
+        "HTTP 404",
+        "Failed to load resource"
+      ],
+      "severity": "high",
+      "status": "reference-pattern",
+      "rootCause": null,
+      "safeNextSteps": [
+        "Record exact requested URL, branch/commit and deployment base path",
+        "Verify the asset exists in the published artifact and case-sensitive path",
+        "Check workflow upload/download paths and Pages artifact contents",
+        "Test the exact URL against the deployed commit"
+      ],
+      "doNotDo": [
+        "Do not mark an asset optional merely to turn a check green unless product requirements approve a fallback"
+      ],
+      "sources": [
+        "https://docs.github.com/en/pages/getting-started-with-github-pages/troubleshooting-404-errors-for-github-pages-sites",
+        "https://docs.github.com/en/actions"
+      ],
+      "validation": "The exact deployed URL must return the expected content and MIME type."
+    }
+  ]
+}
