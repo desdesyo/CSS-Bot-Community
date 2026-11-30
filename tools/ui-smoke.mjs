@@ -14,7 +14,7 @@ async function captureScreenshot(page,file,contextName){
 }
 
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
- const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile});
+ const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{
@@ -123,7 +123,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
 }
 
 async function auditSettingsLogsAndToolSeparation(){
- const context=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:1});
+ const context=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:1,acceptDownloads:true});
  const page=await context.newPage();
  page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-tool-separation',source:'pageerror',message:String(error?.stack||error)}));
  try{
