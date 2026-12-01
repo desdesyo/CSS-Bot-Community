@@ -341,7 +341,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     minimapMarkers:false,perimeterWalls:false,skyDome:true,skyFollowsCamera:true,skyTexture:'equirectangular-gradient'};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   onProgress(100);
-  return {name:'WG 2.2 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.3-city-v3-map-refine',
+  return {name:'WG 2.3 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.3-city-v3-map-refine',
     sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,
     collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,cityBackdropBuildingCount:backdropCount,
     archPortals:2,reflectionEnabled:false,approvedViewCount:30};
