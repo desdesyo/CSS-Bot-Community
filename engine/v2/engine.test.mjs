@@ -1238,7 +1238,7 @@ test('WG 2.0 bot mode is selectable, visible and gates bot AI at runtime', async
  assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
  assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
  assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{updateBotMotion\(dt\);state\.aiAccumulator\+=dt;state\.roundTime-=dt;\}/);
- assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED&&!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
  assert.match(engine,/botAIEnabled:BOT_SYSTEM_ENABLED/);
  assert.match(engine,/botVisualsEnabled:BOT_VISUALS_ENABLED/);
  assert.match(html,/id="botsOff"/);
