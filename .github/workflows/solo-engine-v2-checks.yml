@@ -36,9 +36,10 @@ jobs:
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/assistant-vision-bridge.mjs
+          node --check engine/v2/map-geometry-audit.mjs
 
       - name: Run engine unit tests
-        run: node --test engine/v2/engine.test.mjs
+        run: node --test engine/v2/engine.test.mjs engine/v2/map-geometry-audit.test.mjs
 
       - name: Verify weapon audio engine and fading echo
         run: |
