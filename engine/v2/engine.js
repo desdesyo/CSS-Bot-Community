@@ -600,7 +600,8 @@ function updateBotMotion(dt) {
       if(bot.rig.leftHand){bot.rig.leftHand.rotation.x=bot.activeWeapon==='knife'?.08:-.28;bot.rig.leftHand.rotation.z=bot.activeWeapon==='knife'?-.12:.16;}
     }
     
-    updateHumanBotHitReaction(bot.rig,dt);\n    bot.phase+=dt*7;
+    updateHumanBotHitReaction(bot.rig,dt);
+    bot.phase+=dt*7;
   }
 }
 function spawnProjectile(origin,direction,ownerTeam,speed,ownerId=null,damage=34) {
@@ -677,7 +678,8 @@ function damageBot(bot,damage,credit=false,hitInfo={}) {
   bot.lastHitDirection=hitInfo.direction||{x:0,y:0,z:1};
   bot.lastHitImpact=Math.max(0,Math.min(1,hitInfo.impact??.55));
   gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+resolved.damage.toFixed(1),rawDamage:damage,region,penetrated:resolved.penetrated,armor:bot.armor,helmet:bot.helmet,previousHp,remainingHp:bot.health,credited:credit});
-  if(bot.health===0)killBot(bot,credit);\n  else beginHumanBotHitReaction(bot.rig,region,bot.lastHitDirection);
+  if(bot.health===0)killBot(bot,credit);
+  else beginHumanBotHitReaction(bot.rig,region,bot.lastHitDirection);
 }
 function resolvePlayerHitscan(slot) {
   // Resolve the shot against the same center-screen direction the player is aiming.
