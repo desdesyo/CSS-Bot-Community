@@ -67,3 +67,99 @@
 
 /* The three-button weapon strip is retired; use the compact previous/next controls. */
 #weaponBar{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* HUD SCORE RAIL — Dec 1 visual correction */
+#hudV3Top{
+  width:min(460px,calc(100vw - 112px));
+  grid-template-columns:auto minmax(116px,1fr) auto;
+  gap:clamp(7px,2vw,14px);
+  align-items:center;
+  top:calc(env(safe-area-inset-top,0px) + 9px);
+}
+#hudV3Top .teamScore,
+#hudV3Top .roundInfo{
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  padding:2px 4px;
+}
+#hudV3Top .teamScore{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font:800 17px/1 ui-monospace,monospace;
+  text-shadow:0 2px 5px #000,0 0 10px #000;
+}
+#hudV3Top .teamScore small{
+  display:block;
+  font:800 8px/1 system-ui,sans-serif;
+  letter-spacing:1.1px;
+  opacity:1;
+  text-shadow:0 1px 4px #000;
+}
+#hudV3Top .teamScore.t{color:#ffc18c}
+#hudV3Top .teamScore.ct{color:#c4e2f3}
+#hudV3Top .roundInfo{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  min-height:38px;
+  color:#f4f1e8;
+  font:800 10px/1.15 system-ui,sans-serif;
+  letter-spacing:1.15px;
+  text-shadow:0 2px 5px #000,0 0 9px #000;
+}
+#hudV3Top .roundInfo:before,
+#hudV3Top .roundInfo:after{
+  content:"";
+  display:block;
+  width:100%;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,145,65,.9),rgba(183,207,213,.68),transparent);
+  box-shadow:0 0 6px rgba(255,134,31,.42);
+}
+#hudV3Top #hudV3Timer{
+  color:#fff0d7;
+  font:800 13px/1 ui-monospace,monospace;
+  letter-spacing:1px;
+}
+#hudV3Top .teamScore span{
+  min-width:14px;
+  text-align:center;
+}
+#touch #stick,
+#touch #fire,
+#stick,#fire{
+  background-color:rgba(49,76,91,.67)!important;
+  border:1.5px solid rgba(255,157,75,.98)!important;
+  box-shadow:0 0 7px rgba(255,134,31,.62),0 0 16px rgba(255,119,20,.34),inset 0 0 15px rgba(164,196,211,.24)!important;
+}
+#nub,#fireNub{
+  background:rgba(153,188,207,.52)!important;
+  border:1px solid rgba(226,241,247,.78)!important;
+}
+#reload,#jumpButton,#weaponPrev,#weaponNext{
+  background-color:rgba(28,48,60,.67)!important;
+  border:1.5px solid rgba(190,215,226,.88)!important;
+  color:#fff!important;
+  box-shadow:0 2px 9px rgba(0,0,0,.45),inset 0 0 10px rgba(160,196,214,.16)!important;
+  text-shadow:0 1px 3px #000;
+}
+#reload:active,#jumpButton:active,#weaponPrev:active,#weaponNext:active{
+  background-color:rgba(190,105,48,.82)!important;
+  border-color:#ffc18c!important;
+}
+@media(pointer:coarse){
+  #hudV3Top{width:calc(100vw - 100px);gap:5px;top:calc(env(safe-area-inset-top,0px) + 7px)}
+  #hudV3Top .teamScore{gap:4px;font-size:15px}
+  #hudV3Top .teamScore small{font-size:7px;letter-spacing:.7px}
+  #hudV3Top .roundInfo{font-size:9px;min-height:35px}
+  #hudV3Top #hudV3Timer{font-size:12px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  #hudV3Top{top:calc(env(safe-area-inset-top,0px) + 4px);width:min(410px,calc(100vw - 104px))}
+}
