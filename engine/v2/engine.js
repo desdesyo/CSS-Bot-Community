@@ -28,7 +28,7 @@ async function initializeGameAudio(){
   }catch(error){gameLogEvent('audio-initialize-error',{message:String(error?.message||error).slice(0,180)});}
   finally{gameAudioLoading=false;}
 }
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, jumpOffset:0, jumpVelocity:0, jumpCooldownUntil:0, jumpButtonPressed:false };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, jumpOffset:0, jumpVelocity:0, jumpBaseHeight:null, jumpCooldownUntil:0, jumpButtonPressed:false };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -866,19 +866,19 @@ function updatePlayer(dt) {
   const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
   const now=performance.now(),jumpRequested=ACTIVE_MAP_ID==='poison-river'&&(state.keys.has('Space')||state.jumpButtonPressed);
   state.jumpButtonPressed=false;
-  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=10;state.jumpOffset=.001;state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
-  if(state.jumpOffset>0){state.jumpVelocity-=18*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
+  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=10;state.jumpOffset=.001;state.jumpBaseHeight=activeMapHeight(camera.position.x,camera.position.z);state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
+  if(state.jumpOffset>0){state.jumpVelocity-=18*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;state.jumpBaseHeight=null;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
   // Use the camera's actual world-space forward vector for movement and the map arrow.
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
   const resolved=moveWithAabbCollisions({x:camera.position.x,y:camera.position.y,z:camera.position.z},{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
-  if(!activeMapWalkable(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
+  if(!activeMapWalkable(resolved.x,resolved.z)&&state.jumpOffset<=0){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  const bounds=activeMapBounds();camera.position.x=Math.max(bounds.minX,Math.min(bounds.maxX,camera.position.x));camera.position.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,camera.position.z));camera.position.y=activeMapHeight(camera.position.x,camera.position.z)+1.72+state.jumpOffset;
+  const bounds=activeMapBounds();camera.position.x=Math.max(bounds.minX,Math.min(bounds.maxX,camera.position.x));camera.position.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,camera.position.z));camera.position.y=(state.jumpOffset>0?(state.jumpBaseHeight??activeMapHeight(camera.position.x,camera.position.z)):activeMapHeight(camera.position.x,camera.position.z))+1.72+state.jumpOffset;
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 let landscapeLockPromise=null;
