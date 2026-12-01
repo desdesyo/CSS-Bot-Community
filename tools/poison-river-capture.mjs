@@ -3,12 +3,12 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const root=process.env.POISON_RIVER_ARTIFACT_DIR||'artifacts/poison-river-visual-audit';
-const url=process.env.POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/poison-river-workbench.html';
+const url=process.env.POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/poison-river-workbench.html?capture=1';
 await mkdir(root,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']});
 const errors=[];
 try{
- const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
+ const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
  page.on('pageerror',error=>errors.push('page: '+String(error?.stack||error)));
  page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
  page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
@@ -20,7 +20,7 @@ try{
  const viewMetrics={};
  for(const view of views){
   await page.evaluate(name=>window.__POISON_RIVER_PREVIEW__.setView(name),view);
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(400);
   await page.locator('#view').screenshot({path:join(root,view+'.png')});
   viewMetrics[view]=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.metrics());
  }
@@ -30,9 +30,9 @@ try{
  mobile.on('console',message=>{if(message.type()==='error')errors.push('mobile console: '+message.text());});
  await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
  try{await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});}catch(error){const diagnostics=await mobile.evaluate(()=>({error:document.getElementById('error')?.textContent,loading:document.getElementById('loading')?.textContent,body:document.body.innerText}));throw new Error('Mobile workbench initialization failed: '+JSON.stringify({diagnostics,errors}));}
- await mobile.waitForTimeout(1000);
+ await mobile.waitForTimeout(700);
  await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
- await mobile.waitForTimeout(600);
+ await mobile.waitForTimeout(400);
  await mobile.locator('#view').screenshot({path:join(root,'mobile-perspective.png')});
  const mobileMetrics=await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.metrics());
  const report={createdAt:new Date().toISOString(),url,desktop:initial.metrics,viewMetrics,desktopAudit,mobile:mobileMetrics,buildResult:{valid:initial.result.valid,meshCount:initial.result.meshCount},screenshots:[...views.map(x=>x+'.png'),'mobile-perspective.png'],pageErrors:errors};
