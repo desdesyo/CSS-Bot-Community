@@ -103,3 +103,27 @@ export function createExtrudedPolygonMesh(BABYLON,scene,options){
   mesh.metadata={worldForge:{kind:'reference-extrusion',vertexCount:data.vertexCount,triangleCount:data.triangleCount}};
   return {mesh,geometry:data};
 }
+
+// Local seeded background removal. Runs in the browser; image pixels are never uploaded.
+// This is classical connected-region segmentation, not semantic AI: user marks background seeds.
+const segClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function segmentBackground(imageData,{width=imageData?.width,height=imageData?.height,backgroundSeeds=[],foregroundSeeds=[],tolerance=34,feather=1}={}){
+ if(!imageData?.data||!Number.isInteger(width)||!Number.isInteger(height)||imageData.data.length!==width*height*4)throw new TypeError('Ожидаются корректные RGBA-данные изображения.');
+ if(!backgroundSeeds.length)throw new TypeError('Отметь хотя бы одну точку на фоне.');
+ const n=width*height,seen=new Uint8Array(n),queue=new Int32Array(n),protectedMask=new Uint8Array(n),alpha=new Uint8Array(n);
+ const at=(x,y)=>y*width+x,t=segClamp(Number(tolerance)||0,1,150),limit=t*t*3,d=imageData.data;
+ for(const p of foregroundSeeds){const cx=Math.round(p.x),cy=Math.round(p.y);for(let y=Math.max(0,cy-5);y<=Math.min(height-1,cy+5);y++)for(let x=Math.max(0,cx-5);x<=Math.min(width-1,cx+5);x++)protectedMask[at(x,y)]=1;}
+ const seeds=backgroundSeeds.map(p=>{const x=segClamp(Math.round(p.x),0,width-1),y=segClamp(Math.round(p.y),0,height-1),i=at(x,y);return {i,r:d[i*4],g:d[i*4+1],b:d[i*4+2]}});
+ let head=0,tail=0;for(const s of seeds)if(!protectedMask[s.i]&&!seen[s.i]){seen[s.i]=1;queue[tail++]=s.i}
+ while(head<tail){const i=queue[head++],x=i%width,y=(i/width)|0,ns=[];if(x)ns.push(i-1);if(x+1<width)ns.push(i+1);if(y)ns.push(i-width);if(y+1<height)ns.push(i+width);
+  for(const j of ns){if(seen[j]||protectedMask[j])continue;const r=d[j*4],g=d[j*4+1],b=d[j*4+2];let best=Infinity;for(const s of seeds){const dr=r-s.r,dg=g-s.g,db=b-s.b,dist=dr*dr+dg*dg+db*db;if(dist<best)best=dist}if(best<=limit){seen[j]=1;queue[tail++]=j}}
+ }
+ alpha.fill(255);for(let k=0;k<tail;k++)alpha[queue[k]]=0;
+ const radius=segClamp(Math.floor(feather),0,3);if(!radius)return alpha;
+ const softened=alpha.slice();for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=at(x,y);if(alpha[i]===0)continue;let bg=0,total=0;for(let oy=-radius;oy<=radius;oy++)for(let ox=-radius;ox<=radius;ox++){const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=width||yy>=height)continue;total++;if(alpha[at(xx,yy)]===0)bg++}if(bg)softened[i]=Math.round(255*(1-bg/(total+1)*.72))}return softened;
+}
+export function applyAlphaMask(imageData,alpha){
+ if(!imageData?.data||alpha?.length!==imageData.width*imageData.height)throw new TypeError('Размер маски не совпадает с изображением.');
+ const data=new Uint8ClampedArray(imageData.data);for(let i=0;i<alpha.length;i++)data[i*4+3]=Math.round(data[i*4+3]*alpha[i]/255);
+ return typeof ImageData!=='undefined'?new ImageData(data,imageData.width,imageData.height):{width:imageData.width,height:imageData.height,data};
+}
