@@ -1461,7 +1461,7 @@ test('default rifle silhouette follows the classic CSS M4A1 profile and does not
  assert.match(weapon,/root\.scaling\.setAll\(\.84\)/);
 
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/weapon-viewmodel\\.mjs\\?v=20261201-user-weapon-framing-r1/);});
+ assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261201-user-weapon-framing-r1'));});
 test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){\n    for(let index=0;index<manualCameraSlots.length');
