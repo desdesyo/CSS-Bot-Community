@@ -74,6 +74,10 @@ test('forest, spawn, crossing and continuous-heightfield implementations are pre
   assert.ok(source.includes('&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0'),'top-level validity gate must use the same forest counts');
   assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
   assert.ok(source.includes("new B.StandardMaterial('PR toxic water material'"),'toxic river must use a controlled matte material');
+  assert.ok(source.includes("CreateSphere('PR dusk sky'"),'Poison River must render its own dusk sky dome');
+  assert.ok(source.includes("m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true}"),'walkable ramps must not enter the solid collision index');
+  assert.ok(source.includes('collidableWalkableRamps.length===0'),'map audit must reject collidable walkable ramps');
+  assert.ok(source.includes('if(!mobile&&m.clearCoat)'),'mobile map materials must skip expensive clearcoat');
   assert.doesNotMatch(source,/\.createInstance\(/,'forest must not allocate one render mesh per tree part');
 });
 
@@ -89,6 +93,8 @@ test('Poison River is registered in the playable runtime while retaining its geo
   assert.match(engine,/solo_manual_camera_layout_['+]?\+?MAP_SELECTION/);
   assert.match(engine,/mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL/);
   assert.match(engine,/on \$\{ACTIVE_MAP_LABEL\}/);
+  assert.match(engine,/getMeshByName\('V3 sunset sky atmosphere'\)\|\|scene\.getMeshByName\('PR dusk sky'\)/);
+  assert.match(engine,/const savedMap=Array\.isArray\(data\)\?null:data\?\.map/);
   assert.match(html,/data-map-choice="poison-river"/);
   assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
   assert.match(workbench,/id="top"/);
