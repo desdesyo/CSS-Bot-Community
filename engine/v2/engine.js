@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
+import { createSiteHoldRoute, getBotTacticalRole } from './bot-tactics.mjs?v=20261201-role-hold-r1';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -194,7 +195,7 @@ function makeBot(id, team, x,z, waypoints) {
   root.position.set(x,human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
-  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
+  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
@@ -497,7 +498,7 @@ function updateBotAI() {
       const wp=bot.waypoints[bot.index]||bot.waypoints[0];
        if(Math.hypot(wp[0]-bot.root.position.x,wp[1]-bot.root.position.z)<1.1){
          if(bot.index<bot.waypoints.length-1)bot.index++;
-         else if(bot.faction==='T'&&!bot.routeCompleted){bot.routeCompleted=true;bot.waypoints=[[-4,20],[-4,26],[4,26],[4,20]];bot.index=0;gameLogEvent('bot-route-phase',{id:bot.id,phase:'site-hold'});}
+         else if(!bot.routeCompleted){bot.routeCompleted=true;bot.waypoints=createSiteHoldRoute(bot.faction,bot.id,BOMB_SITE);bot.index=0;bot.navPath=[];bot.navGoal=null;bot.repathAt=0;gameLogEvent('bot-route-phase',{id:bot.id,phase:'site-hold',role:bot.role,anchor:bot.waypoints[0]});}
          else bot.index=advancePatrolIndex(bot.index,bot.waypoints.length);
          bot.navPath=[];bot.navGoal=null;bot.repathAt=0;
        }
