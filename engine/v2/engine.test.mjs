@@ -1805,7 +1805,8 @@ test('bot QA stepping is opt-in and exposes deterministic movement diagnostics',
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
   assert.match(engine,/const rounded=\(value,digits=2\)=>Number\.isFinite\(value\)\?Number\(value\.toFixed\(digits\)\):null/);
-  assert.match(engine,/simTime:rounded\(state\.simTime\),fps:state\.fps,lastUpdateMs/);\n  assert.match(engine,/position:\{x:rounded\(bot\.root\?\.position\?\.x\),z:rounded\(bot\.root\?\.position\?\.z\)\}/);
+  assert.match(engine,/simTime:rounded\(state\.simTime\),fps:state\.fps,lastUpdateMs/);
+  assert.match(engine,/position:\{x:rounded\(bot\.root\?\.position\?\.x\),z:rounded\(bot\.root\?\.position\?\.z\)\}/);
 });
 
 
