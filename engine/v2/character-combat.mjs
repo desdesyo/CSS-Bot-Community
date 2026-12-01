@@ -8,7 +8,7 @@ export function classifyHitRegion(point={x:0,y:.95,z:0}){
  if(y>=1.48)return 'head';
  if(y>=1.30)return 'chest';
  if(Math.abs(x)>.29&&y>=.78)return x<0?'left-arm':'right-arm';
- if(y>=.94)return 'abdomen';
+ if(y>=.82)return 'abdomen';
  if(y>=.68)return 'pelvis';
  if(y>=.34)return x<0?'left-leg':'right-leg';
  return 'foot';
