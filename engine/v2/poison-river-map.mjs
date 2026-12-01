@@ -130,7 +130,7 @@ function createPoisonRiverSky(B,scene){
 export function buildPoisonRiverMap(B,scene,mobile=false){
  const start=scene.meshes.length;
  createPoisonRiverSky(B,scene);
- const mat=(name,color,roughness=.82,metallic=0)=>{const m=new B.PBRMaterial('PR material '+name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.16;m.clearCoat.roughness=.38;}return m;};
+ const mat=(name,color,roughness=.82,metallic=0)=>{const m=new B.PBRMaterial('PR material '+name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;if(!mobile&&m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.16;m.clearCoat.roughness=.38;}return m;};
  const materials={
  ground:mat('continuous sculpted terrain','#ffffff',.98),grass:mat('dark forest foliage','#263b2c',.96),bark:mat('wet tree bark','#493426',.94),
  concrete:mat('industrial concrete','#72766f',.9),concreteDark:mat('ruined concrete','#484e4a',.95),brick:mat('weathered brick','#66564b',.94),
