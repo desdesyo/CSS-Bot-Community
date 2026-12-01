@@ -15,7 +15,7 @@ test('Poison River retains the approved map dimensions, objectives and three cro
   assert.equal(POISON_RIVER_SPEC.objectives.B.elevation,-1.35);
   assert.equal(POISON_RIVER_SPEC.river.depth,2.4);
   assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','underwater-tunnel','high-risk-jump']);
-  assert.equal(POISON_RIVER_SPEC.forestTreeCount,128);
+  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
 });
 
 test('continuous terrain has exact A/B/river anchors and dry T/CT spawn anchors',()=>{
@@ -62,7 +62,7 @@ test('layout validation refuses an empty scene and exposes geometry audit failur
 test('forest, spawn, crossing and continuous-heightfield implementations are present',async()=>{
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
   for(const marker of ['thinInstanceSetBuffer','sourceOffsetY:-1000','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR bridge pier','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road',"CreateCylinder('PR forest '+label+' canopy instances",'landform(-70,20','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
-  assert.ok(source.includes('canopyCount===384'),'all canopy instances must be present');
+  assert.ok(source.includes('treeCount===192&&canopyCount===576&&treeColliders===192'),'all tree, canopy and trunk collider counts must be present');
   assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
   assert.ok(source.includes("new B.StandardMaterial('PR toxic water material'"),'toxic river must use a controlled matte material');
   assert.doesNotMatch(source,/\.createInstance\(/,'forest must not allocate one render mesh per tree part');
