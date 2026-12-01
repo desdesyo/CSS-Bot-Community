@@ -10,13 +10,12 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-import { buildPoisonRiverMap } from './poison-river-map.mjs?v=poison-river-runtime-r1';
-const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
+const MAP_OPTIONS=['city-v3','stable-wg2'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
 const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
-const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
+const POISON_RIVER_MODE=false; // Poison River remains in its standalone geometry workbench until visual acceptance.
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
@@ -1954,7 +1953,7 @@ function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_me
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
 let pendingMapSelection=MAP_SELECTION;
 function updateMapBrowser(){
- const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2','poison-river':'POISON RIVER'};
+ const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2'};
  const pending=MAP_OPTIONS.includes(pendingMapSelection)?pendingMapSelection:MAP_SELECTION;
  document.querySelectorAll('[data-map-choice]').forEach(button=>{const selected=button.dataset.mapChoice===pending;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));const stateLabel=button.querySelector('.mapChoiceState');if(stateLabel)stateLabel.textContent=selected?'✓ ВЫБРАНА':'ВЫБРАТЬ';});
  const status=$('mapBrowserStatus');if(status)status.textContent='ВЫБРАНО: '+(names[pending]||'CITY V3')+(pending===MAP_SELECTION?' · ЭТА КАРТА УЖЕ ЗАГРУЖЕНА':' · ПОДТВЕРДИ ЗАПУСК КНОПКОЙ НИЖЕ');
@@ -2051,7 +2050,7 @@ async function boot() {
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
-    const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):(CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen));mapBuildStats.qaCameraSlots=MAP_SELECTION==='poison-river'?0:30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
+    const mapBuildStats=CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
     setLoadProgress(72,'Загрузка освещения и окружения…');
     await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
