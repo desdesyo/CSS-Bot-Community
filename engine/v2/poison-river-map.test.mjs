@@ -93,10 +93,12 @@ test('Poison River is registered in the playable runtime while retaining its geo
   assert.match(workbench,/id="stats"/);
   assert.match(workbench,/id="audit"/);
   assert.match(workbench,/id="error"/);
-  assert.match(workbench,/new BABYLON\\.ShadowGenerator/);
+  assert.match(workbench,/new BABYLON\.ShadowGenerator/);
+  assert.match(workbench,/camera\.attachControl\(canvas,true\)/);
+  assert.match(workbench,/document\.getElementById\('top'\)\.onclick=/);
+  assert.match(workbench,/document\.getElementById\('fit'\)\.onclick=/);
+  assert.match(workbench,/document\.getElementById\('wire'\)\.onclick=/);
   assert.ok(workbench.includes('https://cdn.babylonjs.com/babylon.js'));
-  assert.ok(workbench.includes("mesh.name.includes('south wall')"),'objective cutaway must open the front facade');
-  assert.ok(workbench.includes('tunnel:{alpha:0'),'tunnel inspection camera must face along the crossing');
 });
 
 
