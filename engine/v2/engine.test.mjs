@@ -1116,3 +1116,20 @@ test('infinite-distance sky dome is never frozen in world space', async () => {
   assert.match(map, /if\(!authoringMode&&!mesh\.infiniteDistance\)mesh\.freezeWorldMatrix\(\)/);
   assert.match(map, /if\(!mobile&&!mesh\.infiniteDistance\)shadowGen\.addShadowCaster\(mesh\)/);
 });
+
+
+test('Poison River navigation grid covers the full map and evaluates blockers at local terrain height', async () => {
+  const { buildNavigationGrid, findPathAStar } = await import('./engine-core.mjs');
+  const grid = buildNavigationGrid([
+    { name:'raised-wall', minX:5, maxX:8, minY:5.5, maxY:8, minZ:5, maxZ:8 }
+  ], .38, 1.5, {
+    minX:-88, maxX:88, minZ:-66, maxZ:66,
+    groundHeightAt:(x,z)=>x>0?5:0
+  });
+  assert.equal(grid.minX,-88);
+  assert.equal(grid.minZ,-66);
+  assert.ok(grid.width>110 && grid.height>80);
+  assert.equal(grid.walkable[ Math.round((6-grid.minZ)/grid.cellSize)*grid.width + Math.round((6-grid.minX)/grid.cellSize) ],0);
+  const route=findPathAStar({x:-20,z:-50},{x:20,z:50},grid,.38,1.5);
+  assert.ok(route.length>1,'A* should return a route across the expanded map');
+});
