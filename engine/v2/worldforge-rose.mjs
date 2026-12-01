@@ -1,27 +1,30 @@
 // WorldForge rose authoring: custom high-density mesh surfaces, no primitive meshes.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export function buildPetalSurface({ length = 1, width = .42, segmentsU = 36, segmentsV = 24, curl = .12, cup = .12, rise = .12, serration = 0 } = {}) {
-  if (![length, width, segmentsU, segmentsV, curl, cup, rise, serration].every(Number.isFinite) || length <= 0 || width <= 0 || segmentsU < 2 || segmentsV < 2) {
+export function buildPetalSurface({ length = 1, width = .42, segmentsU = 36, segmentsV = 24, curl = .04, cup = .07, rise = .04, serration = 0, ruffle = .025, tone = 0 } = {}) {
+  if (![length, width, segmentsU, segmentsV, curl, cup, rise, serration, ruffle, tone].every(Number.isFinite) || length <= 0 || width <= 0 || segmentsU < 2 || segmentsV < 2) {
     throw new RangeError('Invalid petal surface parameters.');
   }
   const positions = [], uvs = [], indices = [], colors = [];
   for (let i = 0; i <= segmentsU; i++) {
     const u = i / segmentsU;
-    const profile = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, .82))), .72) * (.42 + .58 * u);
+    // A broad, rounded blade: it opens quickly from the base and stays full toward its soft tip.
+    const profile = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, .76))), .48) * (.58 + .42 * u);
     const halfWidth = width * profile;
     for (let j = 0; j <= segmentsV; j++) {
       const v = j / segmentsV * 2 - 1;
-      const edge = Math.pow(Math.abs(v), 2.2);
-      const tooth = serration ? Math.sin(u * 86) * serration * edge : 0;
-      const x = length * u;
-      const y = rise * u + cup * (1 - v * v) * Math.sin(Math.PI * u) + curl * edge * Math.pow(u, 1.6) + tooth;
-      const z = halfWidth * v;
+      const edge = Math.pow(Math.abs(v), 2.35);
+      const wave = Math.sin(u * 17.5 + tone * 4.7) * ruffle * edge;
+      const tooth = serration ? Math.sin(u * 86 + tone) * serration * edge : 0;
+      const x = length * (u + .018 * tone * Math.sin(Math.PI * u));
+      const y = rise * u + cup * (1 - v * v) * Math.sin(Math.PI * u) + curl * edge * Math.pow(u, 1.35) + wave + tooth;
+      const z = halfWidth * v * (1 + .045 * tone * Math.sin(Math.PI * u));
       positions.push(x, y, z);
       uvs.push(u, (v + 1) * .5);
-      const edgeTint = Math.pow(Math.abs(v), 5) * .12 + Math.pow(u, 5) * .08;
-      const base = [0.43 + .13 * u, 0.045 + .045 * u, 0.085 + .065 * u];
-      const softEdge = edgeTint * .42;
+      const edgeTint = Math.pow(Math.abs(v), 5) * .075 + Math.pow(u, 5) * .045;
+      const variation = tone * .012;
+      const base = [0.39 + .12 * u + variation, 0.035 + .035 * u + variation * .22, 0.075 + .055 * u + variation * .45];
+      const softEdge = edgeTint * .34;
       colors.push(clamp(base[0] + softEdge, 0, 1), clamp(base[1] + softEdge * .55, 0, 1), clamp(base[2] + softEdge * .7, 0, 1), 1);
       if (i < segmentsU && j < segmentsV) {
         const a = i * (segmentsV + 1) + j, b = a + segmentsV + 1;
@@ -147,28 +150,32 @@ export function createRoseAsset(B, scene, { name = 'WorldForge Rose', detail = '
     const transform = orientedPetalTransform(B, angle, .035, y, -.16 + i * .08, 1);
     meshes.push(meshFromData(B, scene, name + ' · leaf blade ' + (i + 1), data, leaves, transform));
   }
-  // Outer, middle and inner whorls overlap like a real rose rather than a radial star.
+  // Broad garden-rose bloom: outer petals flare and fall away, inner whorls tighten gradually.
+  // Each ring is staggered and slightly irregular so the silhouette reads as a rounded flower, not a cup.
   const layers = [
-    { count: 8, length: .88, width: .57, radius: .105, y: 1.005, tilt: -.16, curl: .075, cup: .095, rise: .025, phase: .12 },
-    { count: 8, length: .72, width: .49, radius: .075, y: 1.045, tilt: -.035, curl: .12, cup: .13, rise: .045, phase: .48 },
-    { count: 7, length: .51, width: .37, radius: .045, y: 1.085, tilt: .18, curl: .19, cup: .16, rise: .075, phase: .08 },
-    { count: 5, length: .34, width: .27, radius: .018, y: 1.12, tilt: .38, curl: .23, cup: .16, rise: .11, phase: .52 }
+    { count: 10, length: .82, width: .54, radius: .105, y: 1.005, tilt: -.22, curl: -.105, cup: .035, rise: -.018, ruffle: .042, phase: .08 },
+    { count: 9, length: .72, width: .49, radius: .075, y: 1.025, tilt: -.10, curl: -.035, cup: .052, rise: .006, ruffle: .036, phase: .39 },
+    { count: 8, length: .59, width: .42, radius: .052, y: 1.045, tilt: .035, curl: .025, cup: .075, rise: .025, ruffle: .03, phase: .12 },
+    { count: 7, length: .45, width: .34, radius: .032, y: 1.065, tilt: .15, curl: .075, cup: .085, rise: .045, ruffle: .024, phase: .51 },
+    { count: 6, length: .32, width: .255, radius: .015, y: 1.085, tilt: .24, curl: .11, cup: .09, rise: .065, ruffle: .018, phase: .22 }
   ];
   let petalIndex = 0;
   for (let layer = 0; layer < layers.length; layer++) {
     const cfg = layers[layer];
     for (let i = 0; i < cfg.count; i++) {
-      const angle = cfg.phase + i * Math.PI * 2 / cfg.count + layer * .19;
-      const data = buildPetalSurface({ length: cfg.length, width: cfg.width, segmentsU: quality.u, segmentsV: quality.v, curl: cfg.curl, cup: cfg.cup, rise: cfg.rise, serration: .004 });
-      const transform = orientedPetalTransform(B, angle, cfg.radius, cfg.y, cfg.tilt, 1 + Math.sin(i * 9.1 + layer) * .045);
+      const angle = cfg.phase + i * Math.PI * 2 / cfg.count + layer * .23;
+      const tone = Math.sin(i * 7.31 + layer * 2.17) * .7 + Math.cos(i * 3.7 - layer) * .3;
+      const data = buildPetalSurface({ length: cfg.length, width: cfg.width, segmentsU: quality.u, segmentsV: quality.v, curl: cfg.curl, cup: cfg.cup, rise: cfg.rise, serration: .003, ruffle: cfg.ruffle, tone });
+      const scale = 1 + Math.sin(i * 9.1 + layer * 1.7) * .055;
+      const transform = orientedPetalTransform(B, angle, cfg.radius, cfg.y + Math.sin(i * 4.2 + layer) * .009, cfg.tilt + Math.sin(i * 5.8) * .035, scale);
       meshes.push(meshFromData(B, scene, name + ' · petal ' + (++petalIndex), data, petals, transform));
     }
   }
-  // Small custom-built central folded petals close the flower's heart.
-  for (let i = 0; i < 3; i++) {
-    const angle = i * Math.PI * 2 / 3;
-    const data = buildPetalSurface({ length: .25, width: .2, segmentsU: quality.u, segmentsV: quality.v, curl: .24, cup: .2, rise: .13 });
-    meshes.push(meshFromData(B, scene, name + ' · heart fold ' + (i + 1), data, petals, orientedPetalTransform(B, angle, .012, 1.145, .58, .76)));
+  // Four short folded petals form a compact, asymmetrical spiral at the heart.
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI * 2 / 4 + .28;
+    const data = buildPetalSurface({ length: .235, width: .19, segmentsU: quality.u, segmentsV: quality.v, curl: .14, cup: .105, rise: .075, ruffle: .014, tone: .35 + i * .08 });
+    meshes.push(meshFromData(B, scene, name + ' · heart fold ' + (i + 1), data, petals, orientedPetalTransform(B, angle, .009, 1.105 + i * .006, .32 + i * .035, .78)));
   }
   const thornMat = new B.PBRMaterial(name + ' · thorn', scene);
   thornMat.albedoColor = new B.Color3(.13, .19, .09); thornMat.roughness = .9;
