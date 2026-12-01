@@ -6,7 +6,7 @@ import { WG2_APPROVED_VIEWS } from './wg2-photo-cameras.mjs';
 
 test('city v3 is an isolated new map with open skyline and no minimap markers',async()=>{
  const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
- assert.match(source,/version:'2\.2-city-v3'/);
+ assert.match(source,/version:'2.3-city-v3-map-refine'/);
  assert.match(source,/perimeterWalls:false/);
  assert.match(source,/minimapMarkers:false/);
  assert.match(source,/cityBackdrop3D:true/);
