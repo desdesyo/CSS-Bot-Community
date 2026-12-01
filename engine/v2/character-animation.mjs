@@ -33,7 +33,7 @@ export function getCharacterBonePoseOffset(state,boneName=""){
  let x=0,y=0,z=0;
  const left=/left|_l\b|\.l\b/.test(n),right=/right|_r\b|\.r\b/.test(n);
  if(/pelvis|hips|hip/.test(n)){x+=.055*c-.025*a;z+=.018*c;}
- if(/spine|chest/.test(n)){x+=.075*c-.09*a-.045*f+.025*r+.045*land;}
+ if(/spine|chest/.test(n)){x+=.075*c-.09*a-.045*f+.025*r+.12*land;}
  if(/neck/.test(n)){x+=-.035*a-.018*f;}
  if(/head/.test(n)){x+=-.025*a-.025*f;}
  if(/upleg|thigh|upperleg/.test(n)){x+=-.46*c-.24*a+.08*land;}
