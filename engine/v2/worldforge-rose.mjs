@@ -20,8 +20,9 @@ export function buildPetalSurface({ length = 1, width = .42, segmentsU = 36, seg
       positions.push(x, y, z);
       uvs.push(u, (v + 1) * .5);
       const edgeTint = Math.pow(Math.abs(v), 5) * .12 + Math.pow(u, 5) * .08;
-      const base = [0.66 + .16 * u, 0.075 + .09 * u, 0.16 + .13 * u];
-      colors.push(clamp(base[0] + edgeTint, 0, 1), clamp(base[1] + edgeTint * .8, 0, 1), clamp(base[2] + edgeTint, 0, 1), 1);
+      const base = [0.43 + .13 * u, 0.045 + .045 * u, 0.085 + .065 * u];
+      const softEdge = edgeTint * .42;
+      colors.push(clamp(base[0] + softEdge, 0, 1), clamp(base[1] + softEdge * .55, 0, 1), clamp(base[2] + softEdge * .7, 0, 1), 1);
       if (i < segmentsU && j < segmentsV) {
         const a = i * (segmentsV + 1) + j, b = a + segmentsV + 1;
         indices.push(a, b, a + 1, a + 1, b, b + 1);
@@ -41,7 +42,7 @@ export function buildLeafSurface({ length = 1, width = .3, segmentsU = 32, segme
       positions.push(length * u, .11 * Math.sin(Math.PI * u) * (1 - v * v) + .045 * edge + tooth, width * profile * v);
       uvs.push(u, (v + 1) * .5);
       const shade = .72 + .2 * Math.sin(u * Math.PI) - .08 * Math.abs(v);
-      colors.push(.075 * shade, .27 * shade, .085 * shade, 1);
+      colors.push(.045 * shade, .145 * shade, .038 * shade, 1);
       if (i < segmentsU && j < segmentsV) {
         const a = i * (segmentsV + 1) + j, b = a + segmentsV + 1;
         indices.push(a, b, a + 1, a + 1, b, b + 1);
@@ -127,31 +128,31 @@ export function createRoseAsset(B, scene, { name = 'WorldForge Rose', detail = '
   const leaves = surfaceMaterial(B, scene, name + ' · leaf wax', .68);
   const sepals = surfaceMaterial(B, scene, name + ' · sepals', .72);
   const stemMat = new B.PBRMaterial(name + ' · stem', scene);
-  stemMat.albedoColor = new B.Color3(.075, .22, .065); stemMat.roughness = .82;
+  stemMat.albedoColor = new B.Color3(.035, .085, .022); stemMat.roughness = .9;
   const meshes = [];
-  const stem = meshFromData(B, scene, name + ' · curved stem', buildStemTube({ segments: 52, sides: 12, radius: .036, length: 1.62 }), stemMat);
+  const stem = meshFromData(B, scene, name + ' · curved stem', buildStemTube({ segments: 52, sides: 12, radius: .038, length: 1.16 }), stemMat);
   meshes.push(stem);
   // Five tapered sepals under the bloom, each a custom curved surface.
   for (let i = 0; i < 5; i++) {
     const angle = i * Math.PI * 2 / 5 + .2;
     const data = buildLeafSurface({ length: .43, width: .095, segmentsU: 24, segmentsV: 10, serration: 0 });
-    const transform = orientedPetalTransform(B, angle, .035, 1.39, -.58, .9);
+    const transform = orientedPetalTransform(B, angle, .035, 1.005, -.58, .9);
     const mesh = meshFromData(B, scene, name + ' · sepal ' + (i + 1), data, sepals, transform);
     meshes.push(mesh);
   }
   // Three leaves with individual stems and sculpted, subtly serrated blades.
   for (let i = 0; i < 3; i++) {
-    const angle = [-2.55, .35, 2.65][i], y = .42 + i * .31;
+    const angle = [-2.55, .35, 2.65][i], y = .27 + i * .22;
     const data = buildLeafSurface({ length: .78 + (i % 2) * .12, width: .22, segmentsU: 40, segmentsV: 18, serration: .012 });
     const transform = orientedPetalTransform(B, angle, .035, y, -.16 + i * .08, 1);
     meshes.push(meshFromData(B, scene, name + ' · leaf blade ' + (i + 1), data, leaves, transform));
   }
   // Outer, middle and inner whorls overlap like a real rose rather than a radial star.
   const layers = [
-    { count: 6, length: .78, width: .47, radius: .18, y: 1.39, tilt: -.12, curl: .16, cup: .17, rise: .12, phase: .12 },
-    { count: 7, length: .61, width: .39, radius: .115, y: 1.47, tilt: .08, curl: .21, cup: .22, rise: .18, phase: .48 },
-    { count: 7, length: .43, width: .30, radius: .065, y: 1.53, tilt: .28, curl: .28, cup: .24, rise: .22, phase: .08 },
-    { count: 5, length: .27, width: .22, radius: .025, y: 1.57, tilt: .55, curl: .3, cup: .18, rise: .2, phase: .52 }
+    { count: 8, length: .88, width: .57, radius: .105, y: 1.005, tilt: -.16, curl: .075, cup: .095, rise: .025, phase: .12 },
+    { count: 8, length: .72, width: .49, radius: .075, y: 1.045, tilt: -.035, curl: .12, cup: .13, rise: .045, phase: .48 },
+    { count: 7, length: .51, width: .37, radius: .045, y: 1.085, tilt: .18, curl: .19, cup: .16, rise: .075, phase: .08 },
+    { count: 5, length: .34, width: .27, radius: .018, y: 1.12, tilt: .38, curl: .23, cup: .16, rise: .11, phase: .52 }
   ];
   let petalIndex = 0;
   for (let layer = 0; layer < layers.length; layer++) {
@@ -166,13 +167,13 @@ export function createRoseAsset(B, scene, { name = 'WorldForge Rose', detail = '
   // Small custom-built central folded petals close the flower's heart.
   for (let i = 0; i < 3; i++) {
     const angle = i * Math.PI * 2 / 3;
-    const data = buildPetalSurface({ length: .24, width: .19, segmentsU: quality.u, segmentsV: quality.v, curl: .32, cup: .3, rise: .2 });
-    meshes.push(meshFromData(B, scene, name + ' · heart fold ' + (i + 1), data, petals, orientedPetalTransform(B, angle, .012, 1.59, .78, .72)));
+    const data = buildPetalSurface({ length: .25, width: .2, segmentsU: quality.u, segmentsV: quality.v, curl: .24, cup: .2, rise: .13 });
+    meshes.push(meshFromData(B, scene, name + ' · heart fold ' + (i + 1), data, petals, orientedPetalTransform(B, angle, .012, 1.145, .58, .76)));
   }
   const thornMat = new B.PBRMaterial(name + ' · thorn', scene);
   thornMat.albedoColor = new B.Color3(.13, .19, .09); thornMat.roughness = .9;
   for (let i = 0; i < 5; i++) {
-    const y = .2 + i * .24, start = new B.Vector3(.055 * Math.sin((y / 1.62) * 2.2), y, .035 * Math.sin((y / 1.62) * 3.1));
+    const y = .16 + i * .17, start = new B.Vector3(.055 * Math.sin((y / 1.16) * 2.2), y, .035 * Math.sin((y / 1.16) * 3.1));
     const angle = i * 2.4;
     const direction = new B.Vector3(Math.cos(angle) * .8, .24, Math.sin(angle) * .8);
     meshes.push(makeThorn(B, scene, thornMat, start, direction, .12, name + ' · thorn ' + (i + 1)));
