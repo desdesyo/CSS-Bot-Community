@@ -257,3 +257,15 @@ html,body{isolation:isolate}
   z-index:1!important;
   pointer-events:auto!important;
 }
+
+/* Layer correction: keep the WebGL surface in the base layer and the HUD
+   controls in a real hit-testable layer above it. Negative canvas stacking
+   combined with isolated/pointer-transparent HUD wrappers let Chromium route
+   clicks on #pause through to the canvas. */
+#renderCanvas{z-index:0!important}
+#hudV3Tools{
+  z-index:2147483647!important;
+  isolation:auto!important;
+  pointer-events:auto!important;
+}
+#hudV3Tools button,#hudV3Tools #fps{pointer-events:auto!important}
