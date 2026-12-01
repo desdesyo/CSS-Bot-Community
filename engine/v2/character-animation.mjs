@@ -46,7 +46,7 @@ export function getCharacterBonePoseOffset(state,boneName=""){
  }
  if(/forearm|lowerarm|elbow/.test(n)){
    x+=.10*c+.06*f;
-   if(r)x+=(left?-.58:-.18)*r;
+   if(r)x+=(left?-.85:-.18)*r;
  }
  if(/hand|wrist/.test(n)){
    x+=.035*f;
