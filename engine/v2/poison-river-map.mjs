@@ -1,6 +1,6 @@
 /**
- * Poison River — first-pass tactical geometry prototype.
- * Standalone authoring preview only; not imported by the published game runtime.
+ * Poison River — isolated tactical geometry prototype.
+ * Keep this map in the standalone workbench until visual and gameplay acceptance pass.
  */
 export const POISON_RIVER_SPEC = Object.freeze({
   id: 'poison-river',
@@ -25,6 +25,17 @@ export const POISON_RIVER_SPEC = Object.freeze({
   ]),
   status: 'geometry-prototype'
 });
+
+
+const smoothstep = (a,b,x) => { const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+const plateau = (x,z,cx,cz,rx,rz,inner=.48) => 1-smoothstep(inner,1,Math.max(Math.abs((x-cx)/rx),Math.abs((z-cz)/rz)));
+
+/** World-space height for the west laboratory mesa and east server basin. */
+export function samplePoisonRiverTerrainHeight(x,z) {
+  const westMesa=plateau(x,z,-39,34,34,27,.48);
+  const eastBasin=plateau(x,z,39,-34,32,27,.48);
+  return -.18 + 5.38*westMesa - 1.17*eastBasin;
+}
 
 export function validatePoisonRiverLayout(scene) {
   const names = scene.meshes.map(mesh => mesh.name);
@@ -56,6 +67,7 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   const materials = {
     ground: mat('wet forest soil', '#343d35', .98),
     grass: mat('dark grass', '#34483a', .96),
+    bark: mat('weathered dark tree bark', '#493b32', .96),
     concrete: mat('industrial concrete', '#72766f', .9),
     concreteDark: mat('ruined concrete', '#484e4a', .95),
     brick: mat('weathered brick', '#66564b', .94),
@@ -87,6 +99,18 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     m.position.set(x, y + height / 2, z); m.material = material; m.isPickable = true; return m;
   };
   const roof = (name, x, z, w, d, material = materials.roof) => box(name, x, 0, z, w, .45, d, material);
+  const conformingGround = (name,x,z,w,d,material,subdivisions=32,offset=.045) => {
+    const mesh=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions},scene);
+    const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    for(let i=0;i<positions.length;i+=3) positions[i+1]=samplePoisonRiverTerrainHeight(x+positions[i],z+positions[i+2])+offset;
+    const normals=new Float32Array(positions.length);
+    B.VertexData.ComputeNormals(positions,mesh.getIndices(),normals);
+    mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions);
+    mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+    mesh.position.set(x,0,z);mesh.material=material;mesh.isPickable=true;
+    mesh.refreshBoundingInfo(true);
+    return mesh;
+  };
   const building = (name, x, z, w, d, h, material, ruined = false, baseY = 0) => {
     const wall = .55;
     box(name + ' north wall', x, baseY, z - d / 2, w, h, wall, material, true);
@@ -116,21 +140,31 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     for (let i = 0; i < count; i++) {
       const x = cx + (rand() - .5) * spreadX, z = cz + (rand() - .5) * spreadZ;
       if (Math.abs(x) < 13 && Math.abs(z) < 57) continue;
+      if (Math.abs((x+39)/18)<1 && Math.abs((z-34)/17)<1) continue;
+      if (Math.abs((x-39)/18)<1 && Math.abs((z+34)/17)<1) continue;
+      const groundY=samplePoisonRiverTerrainHeight(x,z);
       const trunkH = 3.1 + rand() * 2.5;
-      cylinder('PR forest ' + label + ' trunk', x, 0, z, .38 + rand() * .3, trunkH, materials.rust, 8);
+      cylinder('PR forest ' + label + ' trunk', x, groundY, z, .38 + rand() * .3, trunkH, materials.bark, 8);
       for (let j = 0; j < 3; j++) {
         const crown = B.MeshBuilder.CreateSphere('PR forest ' + label + ' canopy', { diameter: 3.2 + rand() * 2.1, segments: mobile ? 5 : 7 }, scene);
-        crown.position.set(x + (rand() - .5) * 1.4, trunkH + 1.2 + j * .72, z + (rand() - .5) * 1.4);
+        crown.position.set(x + (rand() - .5) * 1.4, groundY + trunkH + 1.2 + j * .72, z + (rand() - .5) * 1.4);
         crown.scaling.y = .72 + rand() * .35; crown.material = materials.grass; crown.isPickable = true;
       }
     }
   };
-  // Overall terrain and three height bands; the central channel remains a visible, traversable hazard.
-  ground('PR terrain', 0, 0, 176, 132, materials.ground, -.18);
-  ground('PR west forest floor', -61, 0, 54, 124, materials.grass, -.08);
-  ground('PR east forest floor', 61, 0, 54, 124, materials.grass, -.08);
-  ground('PR west approach', -30, 0, 28, 112, materials.sand, .02);
-  ground('PR east approach', 30, 0, 28, 112, materials.sand, .02);
+  // Real heightfield: the laboratory mesa and server basin are continuous terrain,
+  // not floating concrete pads pasted over a flat ground plane.
+  const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:132,subdivisions:mobile?56:88},scene);
+  const terrainPositions=terrain.getVerticesData(B.VertexBuffer.PositionKind);
+  for(let i=0;i<terrainPositions.length;i+=3) terrainPositions[i+1]=samplePoisonRiverTerrainHeight(terrainPositions[i],terrainPositions[i+2]);
+  const terrainNormals=new Float32Array(terrainPositions.length);
+  B.VertexData.ComputeNormals(terrainPositions,terrain.getIndices(),terrainNormals);
+  terrain.updateVerticesData(B.VertexBuffer.PositionKind,terrainPositions);
+  terrain.updateVerticesData(B.VertexBuffer.NormalKind,terrainNormals);
+  terrain.material=materials.ground;terrain.isPickable=true;terrain.refreshBoundingInfo(true);
+  // Gravel service tracks follow the relief and no longer float across the two banks.
+  conformingGround('PR west approach',-12.2,0,2.8,124,materials.sand,mobile?24:40,.055);
+  conformingGround('PR east approach',12.2,0,2.8,124,materials.sand,mobile?24:40,.055);
   // River channel runs north-south; bridges and tunnel provide distinct routes.
   ground('PR toxic river bed', 0, 0, 18, 124, materials.concreteDark, -2.35);
   const water = ground('PR toxic river', 0, 0, 17.2, 124, materials.water, -.58);
@@ -160,8 +194,8 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   trees('west', -65, 0, 54, 46, 118, 1337);
   trees('east', 65, 0, 54, 46, 118, 7331);
   // Laboratory A: raised on the west bank, near CT approach elevation.
-  ground('PR laboratory apron', -39, 34, 28, 25, materials.concrete, 5.15);
-  building('PR laboratory main', -42, 35, 17, 13, 6.2, materials.lab, false, 5.15);
+  ground('PR laboratory apron', -39, 34, 28, 25, materials.concrete, 5.22);
+  building('PR laboratory main', -42, 35, 17, 13, 6.2, materials.lab, false, 5.2);
   for (const [x, z] of [[-53, 28], [-53, 35], [-53, 42], [-29, 29], [-29, 38]]) {
     cylinder('PR laboratory chemical tank', x, 5.2, z, 2.8, 4.5, materials.steel, 16);
     cylinder('PR laboratory tank cap', x, 9.7, z, 1.3, .35, materials.yellow, 16);
@@ -176,10 +210,11 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     for (let j = 0; j < 5; j++) box('PR server status LED', 35.48 + (i % 3) * 3.1, -.15 + j * .38, -38 + Math.floor(i / 3) * 5.1, .045, .07, .045, materials.waterGlow);
   }
   // Gazelle-style technical service van, deliberately recognizable by cab + cargo body.
-  box('PR Gazelle service truck cargo body', 25, -.8, -19, 5.4, 2.7, 3.1, materials.truck);
-  box('PR Gazelle service truck cab', 25, -.65, -22.2, 2.5, 2.35, 2.7, materials.truck);
-  box('PR Gazelle windshield', 25, .25, -23.58, 2.0, 1.1, .04, materials.glass);
-  for (const x of [23.2, 26.8]) for (const z of [-23, -17.2]) cylinder('PR Gazelle wheel', x, -1.55, z, .88, .4, materials.black, 12).rotation.z = Math.PI / 2;
+  const vanGround=samplePoisonRiverTerrainHeight(25,-19);
+  box('PR Gazelle service truck cargo body', 25, vanGround+.75, -19, 5.4, 2.7, 3.1, materials.truck);
+  box('PR Gazelle service truck cab', 25, vanGround+.75, -22.2, 2.5, 2.35, 2.7, materials.truck);
+  box('PR Gazelle windshield', 25, vanGround+1.55, -23.58, 2.0, 1.1, .04, materials.glass);
+  for (const x of [23.2, 26.8]) for (const z of [-23, -17.2]) cylinder('PR Gazelle wheel', x, vanGround+.24, z, .88, .4, materials.black, 12).rotation.z = Math.PI / 2;
   // Two opposite-bank sniper nests, deliberately offset in elevation and cover profile.
   box('PR west sniper perch platform', -15, 7.7, -12, 7.5, .5, 8, materials.concrete, true);
   box('PR west sniper perch', -15, 8, -12, 5.8, 1.1, 5.8, materials.steel, true);
@@ -225,7 +260,7 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
   scene.metadata.poisonRiver = POISON_RIVER_SPEC;
   return {
     ...validatePoisonRiverLayout(scene),
-    terrainBands: { westHigh: 5.2, eastLow: -1.35, riverBed: -2.35 },
+    terrainBands: { westHigh: samplePoisonRiverTerrainHeight(-39,34), eastLow: samplePoisonRiverTerrainHeight(39,-34), riverBed: -2.35 },
     forests: { west: 54, east: 54 },
     crossings: POISON_RIVER_SPEC.crossings.map(x => x.id),
     objectives: ['A laboratory', 'B server room'],
