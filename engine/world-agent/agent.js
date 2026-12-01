@@ -68,7 +68,7 @@ if(/вода|луж|мокр|дожд/.test(p)){const pool=mesh(new THREE.Circle
 if(/пес|карьер|пустын/.test(p))terrain.material=mats.sand;else if(/гряз|болот/.test(p))terrain.material=mats.mud;else terrain.material=mats.grass;
 $('status').textContent='Генерация завершена: '+objects.length+' объектов. Выбери объект или продолжай редактирование.';refreshReport();}
 function clearWorld(){for(const o of [...objects]){world.remove(o);disposeGroup(o);}objects.length=0;colliders.length=0;selected=null;for(const o of [...world.children])if(o.userData.kind==='water'){world.remove(o);o.geometry.dispose();}}
-function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+function disposeGroup(g){g.traverse(o=>{if(o.geometry&&o.geometry!==TREE_TRUNK&&o.geometry!==TREE_CROWN)o.geometry.dispose();});}
 function setMode(m){mode=m;for(const id of ['select','move','delete'])$(id).classList.toggle('active',id===(m==='select'?'select':m==='move'?'move':'delete'));}
 function pick(ev){const r=canvas.getBoundingClientRect();pointer.x=(ev.clientX-r.left)/r.width*2-1;pointer.y=-(ev.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(world.children,true);return hits[0]||null;}
 function rootOf(o){while(o&&o.parent!==world)o=o.parent;return o;}
