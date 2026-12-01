@@ -1051,7 +1051,10 @@ function restoreManualCameraSlots(){
   if(item.skipped){manualCameraSlots[id-1]={skipped:true};continue;}
   if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
   if(item.source==='approved')continue;
-  manualCameraSlots[id-1]={x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,source:'manual',updatedAt:item.updatedAt||null};
+  if(POISON_RIVER_MODE&&!activeMapWalkable(item.x,item.z))continue;
+  const groundY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(item.x,item.z):0;
+  if(!Number.isFinite(groundY))continue;
+  manualCameraSlots[id-1]={x:item.x,y:groundY+1.72,z:item.z,yaw:item.yaw,pitch:item.pitch,groundY,storedY:item.y,map:MAP_SELECTION,source:'manual',updatedAt:item.updatedAt||null};
  }
  const next=manualCameraSlots.findIndex(slot=>slot===null);selectedManualCameraId=next>=0?next+1:1;
 }
