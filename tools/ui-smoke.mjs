@@ -235,7 +235,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
     await page.locator('#cameraExport').click();
     const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
-    if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
+    const expectedCameraExportName=await page.evaluate(()=>`solo-${window.__SOLO_MAP_MODE__||'city-v3'}-manual-cameras-30.json`);if(cameraExportName!==expectedCameraExportName)throw new Error(name+': manual camera layout export failed: '+cameraExportName+' expected '+expectedCameraExportName);
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
