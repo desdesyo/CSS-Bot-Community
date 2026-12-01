@@ -44,6 +44,7 @@ jobs:
           node --check engine/v2/engine.js
           node --check engine/v2/engine-core.mjs
           node --check engine/v2/bot-tactics.mjs
+          node --check engine/v2/bot-cover.mjs
           node --check engine/v2/wet-ground-map.mjs
           node --check engine/v2/surface-grid.mjs
           node --check engine/v2/human-bots.mjs
