@@ -75,6 +75,7 @@ export function auditPoisonRiverGeometry(scene){
  const treeColliders=meshes.filter(m=>m.name.startsWith('PR forest trunk collider')).length;
  const trunks=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('trunk instances')),canopies=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances'));
  const treeCount=trunks.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0),canopyCount=canopies.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
+ const walkableRamps=meshes.filter(m=>m.metadata?.walkableSurface===true),collidableWalkableRamps=walkableRamps.filter(m=>m.checkCollisions);
  const padA=sampledRange(-42,35,17,13),padB=sampledRange(42,-35,17,13),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
  const required=['PR west bank access road','PR east bank access road','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp'];
  const missingConnections=required.filter(name=>!meshes.some(m=>m.name===name));
@@ -85,8 +86,9 @@ export function auditPoisonRiverGeometry(scene){
  objectivePads:{A:padA,B:padB,maxAllowedSpread:.03,passed:padA.spread<=.03&&padB.spread<=.03},
  spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),minMarkerHeight:+minT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),minMarkerHeight:+minCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5},
  forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===192&&canopyCount===576&&treeColliders===192},
+ ramps:{walkableSurfaces:walkableRamps.length,collidableSurfaces:collidableWalkableRamps.length,passed:collidableWalkableRamps.length===0},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0};
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0};
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
@@ -151,9 +153,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  for(const x of [-6,0,6])box('PR bridge crossbeam',x,.5,-44,.48,.3,5.2,materials.steel,true);
  // Submerged tunnel: floor ramps, flat center, continuous side walls and a roof below water level.
  const tunnelZ=43,tunnelFloor=-2.9;
- ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete,true);
+ ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete);
  box('PR right tunnel floor',0,tunnelFloor-.24,tunnelZ,8,.24,4.8,materials.concrete,true);
- ramp('PR tunnel east approach ramp',4,tunnelFloor,9,samplePoisonRiverHeight(9,tunnelZ),tunnelZ,4.8,.24,materials.concrete,true);
+ ramp('PR tunnel east approach ramp',4,tunnelFloor,9,samplePoisonRiverHeight(9,tunnelZ),tunnelZ,4.8,.24,materials.concrete);
  for(const z of [40.55,45.45])box('PR tunnel side wall',0,-3.15,z,18.2,2.95,.38,materials.concrete,true);
  const tunnelRoof=box('PR right tunnel shell',0,-.45,tunnelZ,18.2,.25,4.8,materials.concrete,false);tunnelRoof.metadata={crossing:'underwater-tunnel',sealedInterior:true,waterSurface:.05};
  for(const x of [-8.9,8.9]){for(const z of [41.0,45.0])box('PR tunnel portal jamb',x,-3.15,z,.25,2.95,.25,materials.yellow,false);box('PR tunnel portal lintel',x,-.45,tunnelZ,.25,.25,4.8,materials.yellow,false);}
