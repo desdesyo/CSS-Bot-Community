@@ -1,0 +1,26 @@
+name: World Architect Agent checks
+
+on:
+  push:
+    paths:
+      - "engine/world-agent/**"
+      - ".github/workflows/world-agent-check.yml"
+  pull_request:
+    paths:
+      - "engine/world-agent/**"
+      - ".github/workflows/world-agent-check.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check editor JavaScript syntax
+        run: node --check engine/world-agent/agent.js
+      - name: Check HTML entrypoint exists
+        run: test -s engine/world-agent/index.html
+      - name: Check agent contract exists
+        run: test -s engine/world-agent/AGENT_SYSTEM.md
