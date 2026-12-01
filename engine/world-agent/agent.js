@@ -31,7 +31,27 @@ box(g,0,h/2,0,w,h,d,mats.brick);box(g,0,h+.18,0,w+.35,.35,d+.35,mats.roof);
 for(let y=1.2;y<h-0.3;y+=2.1)for(let side of [-1,1])for(let xx=-w/2+1;xx<w/2-0.5;xx+=2.2){box(g,xx,y,side*(d/2+.012),.85,1.05,.04,mats.glass);}
 box(g,0,1, d/2+.04,1.1,2,.12,mats.wood);
 return register(g,'building');}
-function makeTree(x=0,z=0){const g=new THREE.Group();g.position.set(x,0,z);mesh(new THREE.CylinderGeometry(.18,.28,2.5,7),mats.wood,0,1.25,0,g);mesh(new THREE.IcosahedronGeometry(1.55,1),mats.grass,0,3.3,0,g);return register(g,'tree');}
+function makeTree(x=0,z=0){const g=new THREE.Group();g.position.set(x,0,z);mesh(TREE_TRUNK,mats.wood,0,1.25,0,g);mesh(TREE_CROWN,mats.foliage,0,3.3,0,g);return register(g,'tree');}
+const TREE_TRUNK=new THREE.CylinderGeometry(.18,.28,2.5,6);
+const TREE_CROWN=new THREE.IcosahedronGeometry(1.45,0);
+mats.foliage=new THREE.MeshStandardMaterial({color:0x526b43,roughness:1});
+const dummy=new THREE.Object3D();
+function makeTreeBatch(count,positions=null){
+ const group=new THREE.Group();group.userData.kind='forest-batch';group.userData.selectable=false;group.userData.instances=[];
+ const trunks=new THREE.InstancedMesh(TREE_TRUNK,mats.wood,count);
+ const crowns=new THREE.InstancedMesh(TREE_CROWN,mats.foliage,count);
+ trunks.castShadow=false;crowns.castShadow=false;trunks.frustumCulled=true;crowns.frustumCulled=true;
+ const data=[];
+ for(let i=0;i<count;i++){
+  const p=positions?.[i]||{x:randomEdge(),z:randomEdge(),s:.8+Math.random()*.5,rot:Math.random()*Math.PI*2};
+  dummy.position.set(p.x,0,p.z);dummy.rotation.set(0,p.rot||0,0);dummy.scale.setScalar(p.s||1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(p.x,3.3*(p.s||1),p.z);dummy.rotation.set(0,p.rot||0,0);dummy.scale.setScalar(p.s||1);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+  data.push({x:p.x,z:p.z,scale:p.s||1,rotation:p.rot||0});
+  const rad=.32*(p.s||1);colliders.push({object:group,instanceId:i,box:new THREE.Box3(new THREE.Vector3(p.x-rad,0,p.z-rad),new THREE.Vector3(p.x+rad,2.6*(p.s||1),p.z+rad))});
+ }
+ trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
+ group.add(trunks,crowns);group.userData.instances=data;world.add(group);objects.push(group);return group;
+}
 function makeBoot(x=0,z=0){const g=new THREE.Group();g.position.set(x,.06,z);const sole=box(g,0,.12,0,1.35,.22,.58,mats.dark);const upper=mesh(new THREE.IcosahedronGeometry(.48,1),mats.wood,-.12,.48,-.04,g);upper.scale.set(1.2,.85,.75);const shaft=box(g,-.34,.66,-.03,.48,.82,.5,mats.wood);shaft.rotation.z=-.12;for(let i=0;i<4;i++)box(g,-.34,.48+i*.12,.235,.2,.025,.018,mats.metal);return register(g,'boot');}
 function makeBarrel(x=0,z=0){const g=new THREE.Group();g.position.set(x,0,z);mesh(new THREE.CylinderGeometry(.48,.48,1.25,12),mats.metal,0,.63,0,g);for(let y of [.22,1.02])mesh(new THREE.TorusGeometry(.49,.035,5,12),mats.dark,0,y,0,g);return register(g,'barrel');}
 function makeLamp(x=0,z=0){const g=new THREE.Group();g.position.set(x,0,z);mesh(new THREE.CylinderGeometry(.07,.1,5,7),mats.dark,0,2.5,0,g);box(g,.55,4.8,0,1.2,.1,.12,mats.metal);mesh(new THREE.SphereGeometry(.19,8,6),new THREE.MeshBasicMaterial({color:0xffd58b}),1.02,4.65,0,g);return register(g,'lamp');}
@@ -40,7 +60,7 @@ function randomEdge(){return (Math.random()-.5)*60;}
 function add(kind,x=randomEdge(),z=randomEdge()){if(kind==='building')return makeBuilding(x,z,Math.random()<.35?2:1);if(kind==='tree')return makeTree(x,z);if(kind==='boot')return makeBoot(x,z);if(kind==='barrel')return makeBarrel(x,z);if(kind==='lamp')return makeLamp(x,z);if(kind==='road')return makeRoad(x,z);}
 function generate(prompt){clearWorld();const p=prompt.toLowerCase();let n=0;
 if(/город|улиц|район|промышлен|деревн|посёл|двор|дом/.test(p)){for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){if(Math.random()>.16)add('building',i*15+randomEdge()*.12,j*17+randomEdge()*.12);n++;}for(let i=-2;i<=2;i++)add('road',i*15,0);}
-if(/лес|дерев|сос|ель/.test(p))for(let i=0;i<55;i++)add('tree',randomEdge(),randomEdge());
+if(/лес|дерев|сос|ель/.test(p)){const match=p.match(/(\\d{1,4})\\s*(?:дерев|сос|ёл|ел)/i);const count=Math.max(1,Math.min(5000,match?Number(match[1]):300));makeTreeBatch(count);}
 if(/сапог|сопог|ботин/.test(p))add('boot',2,2);
 if(/бочк|баррел/.test(p))for(let i=0;i<5;i++)add('barrel',randomEdge()*.35,randomEdge()*.35);
 if(/фонар|ноч|переул/.test(p))for(let i=0;i<8;i++)add('lamp',randomEdge()*.65,randomEdge()*.65);
@@ -56,7 +76,7 @@ function select(o){if(selected)selected.traverse(m=>{if(m.material&&m.material.e
 canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.clientX-lastX,e.clientY-lastY);drag=false;if(moved>5)return;const hit=pick(e);if(paintMode){if(hit&&hit.object===terrain)sculpt(hit.point,e.shiftKey?-1:1);return;}if(mode==='delete'&&selected){world.remove(selected);const i=objects.indexOf(selected);if(i>=0)objects.splice(i,1);for(let k=colliders.length-1;k>=0;k--)if(colliders[k].object===selected)colliders.splice(k,1);disposeGroup(selected);select(null);refreshReport();return;}if(hit){const root=rootOf(hit.object);if(root?.userData.selectable)select(root);else if(hit.object===terrain&&mode==='move'&&selected){selected.position.x=hit.point.x;selected.position.z=hit.point.z;updateCollider(selected);}}});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(e.buttons===1&&!paintMode){controls.rotateLeft(dx*.004);controls.rotateUp(dy*.004);}});
-function updateCollider(o){const c=colliders.find(x=>x.object===o);if(c)c.box.setFromObject(o);}
+function updateCollider(o){for(const c of colliders)if(c.object===o&&!Number.isInteger(c.instanceId))c.box.setFromObject(o);}
 function sculpt(point,sign){const pos=terrainGeo.attributes.position;const radius=5;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),dist=Math.hypot(x-point.x,z-point.z);if(dist<radius){const idx=i;const fall=(1-dist/radius);pos.setY(idx,pos.getY(idx)+sign*.22*fall);}}pos.needsUpdate=true;terrainGeo.computeVertexNormals();}
 $('paint').onclick=()=>{paintMode=!paintMode;$('paint').classList.toggle('active',paintMode);$('status').textContent=paintMode?'Кисть включена: клик — поднять, Shift+клик — опустить':'Кисть выключена';};
 $('flatten').onclick=()=>{const pos=terrainGeo.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,0);pos.needsUpdate=true;terrainGeo.computeVertexNormals();};
@@ -65,10 +85,10 @@ $('generate').onclick=()=>generate($('prompt').value);
 $('clear').onclick=()=>{clearWorld();$('status').textContent='Сцена очищена';refreshReport();};
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const o=add(b.dataset.add,0,0);select(o);refreshReport();});
 $('select').onclick=()=>setMode('select');$('move').onclick=()=>setMode('move');$('delete').onclick=()=>setMode('delete');
-$('export').onclick=()=>{const data={version:1,terrainMaterial:$('material').value,objects:objects.map(o=>({kind:o.userData.kind,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='world-scene.json';a.click();URL.revokeObjectURL(a.href);};
-$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());clearWorld();terrain.material=mats[data.terrainMaterial]||mats.grass;for(const item of data.objects||[]){const o=add(item.kind,0,0);if(o){o.position.fromArray(item.position||[0,0,0]);o.rotation.fromArray(item.rotation||[0,0,0]);o.scale.fromArray(item.scale||[1,1,1]);updateCollider(o);}}refreshReport();$('status').textContent='Сцена импортирована';}catch(err){$('status').textContent='Ошибка JSON: '+err.message;}};
+$('export').onclick=()=>{const data={version:2,terrainMaterial:$('material').value,objects:objects.map(o=>o.userData.kind==='forest-batch'?({kind:'forest-batch',instances:o.userData.instances}):({kind:o.userData.kind,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='world-scene.json';a.click();URL.revokeObjectURL(a.href);};
+$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());clearWorld();terrain.material=mats[data.terrainMaterial]||mats.grass;for(const item of data.objects||[]){if(item.kind==='forest-batch'){makeTreeBatch((item.instances||[]).length,item.instances);continue;}const o=add(item.kind,0,0);if(o){o.position.fromArray(item.position||[0,0,0]);o.rotation.fromArray(item.rotation||[0,0,0]);o.scale.fromArray(item.scale||[1,1,1]);updateCollider(o);}}refreshReport();$('status').textContent='Сцена импортирована';}catch(err){$('status').textContent='Ошибка JSON: '+err.message;}};
 $('maps').onclick=()=>{const q=$('reference').value.trim()||$('prompt').value.trim();if(!q){$('status').textContent='Сначала введи адрес или описание места';return;}window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener');};
-function refreshReport(){const c=renderer.info.render; $('report').textContent='Объекты: '+objects.length+' · коллайдеры: '+colliders.length+' · draw calls: '+c.calls;}
+function refreshReport(){const c=renderer.info.render;const instances=objects.reduce((n,o)=>n+(o.userData.instances?.length||0),0); $('report').textContent='Объектов-групп: '+objects.length+' · экземпляров: '+instances+' · коллайдеров: '+colliders.length+' · draw calls: '+c.calls;}
 let prev=performance.now();function loop(now){requestAnimationFrame(loop);const dt=(now-prev)/1000;prev=now;frames++;if(now-lastStats>1000){fps=Math.round(frames*1000/(now-lastStats));frames=0;lastStats=now;const i=renderer.info.render;$('stats').innerHTML='FPS: '+fps+'<br>Draw calls: '+i.calls+'<br>Triangles: '+i.triangles.toLocaleString();refreshReport();}controls.update();renderer.render(scene,camera);}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(loop);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){select(null);paintMode=false;$('paint').classList.remove('active');}});
