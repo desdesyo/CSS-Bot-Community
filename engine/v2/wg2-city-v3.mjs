@@ -35,6 +35,8 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     foliage=material('V3 tree foliage','#405b4d'),foliageLight=material('V3 leaf tips','#61745a'),
     bark=material('V3 tree bark','#493b31'),water=material('V3 puddle water','#344e60','#000000','#152b3c'),
     white=material('V3 road paint','#d0d1c6'),yellow=material('V3 safety paint','#c89b54');
+  asphalt.specularColor=new C(.055,.065,.075);asphalt.specularPower=12;
+  water.specularColor=new C(.72,.82,.9);water.specularPower=96;water.emissiveColor=new C(.025,.045,.065);
   const box=(name,x,y,z,w,h,d,mat,options={})=>{
     const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
     m.position.set(x,y,z);m.material=mat;m.isPickable=!!options.pickable;m.checkCollisions=false;
@@ -65,11 +67,11 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   ground('V3 south cross street',0,22,112,8,asphalt,.021);
   for(const x of [-9,9]){
     ground('V3 avenue sidewalk '+x,x,0,2.0,94,sidewalk,.045);
-    for(const z of [-46,-30,-14,2,18,34,46])box('V3 avenue granite curb',x,.13,z,2.0,.22,1.0,curb);
+    box('V3 continuous narrow avenue curb',x+Math.sign(x)*1.02,.13,0,.22,.18,94,curb);
   }
   for(const x of [-20,20]){
     ground('V3 block frontage sidewalk '+x,x,0,1.0,94,sidewalk,.05);
-    for(const z of [-46,-30,-14,2,18,34,46])box('V3 frontage granite curb',x,.13,z,1.0,.22,1.0,curb);
+    box('V3 continuous narrow frontage curb',x+Math.sign(x)*.58,.13,0,.18,.16,94,curb);
   }
   for(const z of [-28,-12,12,28]){
     for(const x of [-52,52])ground('V3 side pavement',x,z,8,2.4,sidewalk,.05);
@@ -140,6 +142,12 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     const doorW=style==='retail'?2.3:1.25,doorH=2.35;
     box(name+' entrance recess',entryX,1.22,entryZ,doorW+.55,doorH+.4,horizontal?.22:.22,brickDark);
     box(name+' glazed entrance door',entryX,1.15,entryZ+(horizontal?-.13:0),doorW,doorH,.08,glass);
+    const doorFaceZ=entryZ+(horizontal?-.19:0),doorFaceX=entryX+(horizontal?0:(front==='east'?.19:-.19));
+    box(name+' door vertical stile',entryX-doorW*.34,1.15,doorFaceZ,.075,doorH-.12,.035,metal);
+    box(name+' door lower kick panel',entryX,.52,doorFaceZ+(horizontal?0:.02),doorW*.78,.62,.045,brickDark);
+    box(name+' door handle plate',doorFaceX,1.15,doorFaceZ,.10,.34,.045,trim);
+    cylinder(name+' brass door handle',doorFaceX+(horizontal?.08:0),1.17,doorFaceZ+(horizontal?0:.08),.055,.18,warm,8);
+    for(const hingeY of [.55,1.72])box(name+' door hinge',doorFaceX,hingeY,doorFaceZ,.045,.12,.07,metal);
     box(name+' entrance transom',entryX,2.52,entryZ,doorW+.2,.24,.16,trim);
     box(name+' entrance canopy',entryX,2.75,entryZ+(horizontal?.72:0),doorW+1.1,.14,.9,metal);
     if(style==='retail'){
@@ -190,10 +198,10 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
       const branch=cylinder('V3 forked tree limb',x+side*.48*scale,2.65*scale,z+side*.12*scale,.11*scale,1.65*scale,bark,7);
       branch.rotation.z=side*.48;
     }
-    for(let leaf=0;leaf<5;leaf++){
-      const angle=leaf*Math.PI*2/5,rx=Math.cos(angle)*.62*scale,rz=Math.sin(angle)*.48*scale;
-      const crown=sphere('V3 irregular tree canopy',x+rx,3.55*scale+(leaf%2)*.22,z+rz,1.15*scale,leaf%3===0?foliageLight:foliage,7);
-      crown.scaling.set(1.0,.78,.92);
+    for(let leaf=0;leaf<7;leaf++){
+      const angle=leaf*Math.PI*2/7+(i%2)*.19,rx=Math.cos(angle)*.72*scale,rz=Math.sin(angle)*.58*scale;
+      const crown=sphere('V3 irregular tree canopy',x+rx,3.45*scale+(leaf%3)*.18,z+rz,1.02*scale,leaf%3===0?foliageLight:foliage,7);
+      crown.scaling.set(.92+(leaf%2)*.14,.72+(leaf%3)*.08,.88+(leaf%2)*.12);
     }
     cylinder('V3 tree pit ring',x,.11,z,1.6,.12,curb,12);
   }
@@ -213,7 +221,20 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     part('V3 vehicle cabin',-.18,1.34,0,2.35,.78,1.58,glass);
     part('V3 vehicle hood',1.25,1.02,0,1.25,.22,1.78,concrete);
     part('V3 vehicle trunk',-1.58,1.0,0,.78,.24,1.78,brickDark);
-    for(const side of [-1,1])for(const axle of [-1.25,1.25]){const wheel=cylinder('V3 vehicle tire',axle,.48,side*.91,.68,.3,roof,12);wheel.parent=root;wheel.rotation.z=Math.PI/2;}
+    part('V3 vehicle front bumper',2.12,.48,0,.16,.18,1.95,metal);
+    part('V3 vehicle rear bumper',-2.12,.48,0,.16,.18,1.95,metal);
+    part('V3 vehicle grille',2.09,.76,0,.055,.34,.62,roof);
+    part('V3 vehicle windshield',.55,1.47,0,.075,.58,1.42,glass);
+    part('V3 vehicle rear glass',-1.0,1.47,0,.075,.56,1.38,glass);
+    for(const side of [-1,1]){
+      part('V3 vehicle side mirror',.72,1.43,side*.91,.28,.12,.22,metal);
+      part('V3 vehicle side window',-.18,1.55,side*.80,1.12,.42,.035,glass);
+      part('V3 vehicle rear side window',-1.12,1.52,side*.80,.62,.38,.035,glass);
+    }
+    for(const side of [-1,1])for(const axle of [-1.25,1.25]){
+      const wheel=cylinder('V3 vehicle tire',axle,.48,side*.91,.68,.3,roof,12);wheel.parent=root;wheel.rotation.z=Math.PI/2;
+      const hub=cylinder('V3 vehicle alloy wheel hub',axle,.48,side*1.075,.34,.035,trim,12);hub.parent=root;hub.rotation.z=Math.PI/2;
+    }
     part('V3 vehicle front lamp',2.08,.83,-.58,.08,.22,.25,warm);
     part('V3 vehicle rear lamp',-2.08,.83,.58,.08,.22,.25,yellow);
     const aabb={name:'V3 parked vehicle',minX:x-2.2,maxX:x+2.2,minY:0,maxY:2.0,minZ:z-1.1,maxZ:z+1.1};colliders.push(aabb);
@@ -232,8 +253,19 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   // Puddles are localized shallow reflective shapes; road remains comparatively matte.
   const puddleSites=[[-4,-35,2.8,1.05],[4,-24,2.1,.75],[-4,-8,2.5,.9],[4,5,2.8,.95],[-4,17,2.4,.85],[4,34,2.6,1.0],[-17,2,2.0,.7],[17,-2,2.2,.8]];
   for(const [x,z,w,d] of puddleSites){
-    const p=B.MeshBuilder.CreateDisc('V3 localized rain puddle',{radius:1,tessellation:24},scene);
-    p.scaling.set(w,d,1);p.position.set(x,.048,z);p.rotation.x=Math.PI/2;p.material=water;p.isPickable=false;staticMeshes.push(p);
+    const p=B.MeshBuilder.CreateDisc('V3 irregular rain puddle',{radius:1,tessellation:32},scene);
+    const positions=p.getVerticesData(B.VertexBuffer.PositionKind),indices=p.getIndices(),normals=[];
+    for(let vertex=0;vertex<positions.length/3;vertex++){
+      const px=positions[vertex*3],py=positions[vertex*3+1],radius=Math.hypot(px,py);
+      if(radius>.001){
+        const angle=Math.atan2(py,px);
+        const wobble=1+.105*Math.sin(angle*3+x*.17)+.055*Math.cos(angle*5+z*.11)+.025*Math.sin(angle*9);
+        positions[vertex*3]=px*wobble;positions[vertex*3+1]=py*wobble;
+      }
+    }
+    B.VertexData.ComputeNormals(positions,indices,normals);
+    p.updateVerticesData(B.VertexBuffer.PositionKind,positions);p.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+    p.scaling.set(w,d,1);p.position.set(x,.052,z);p.rotation.x=Math.PI/2;p.material=water;p.isPickable=false;staticMeshes.push(p);
   }
   onProgress(72);
   // Layered city skyline beyond the playable blocks: no enclosing wall, no dead horizon.
@@ -265,7 +297,16 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   const skyContext=skyTexture.getContext();
   const skyGradient=skyContext.createLinearGradient(0,0,0,512);
   [[0,'#111b34'],[.18,'#222b49'],[.34,'#51405a'],[.44,'#9b5654'],[.50,'#e18c5e'],[.56,'#a45a55'],[.68,'#59405a'],[.82,'#2b304d'],[1,'#111b34']].forEach(([stop,color])=>skyGradient.addColorStop(stop,color));
-  skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,1024,512);skyTexture.update(false);
+  skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,1024,512);
+  const sunsetHalo=skyContext.createRadialGradient(512,258,8,512,258,172);
+  sunsetHalo.addColorStop(0,'rgba(255,205,145,.96)');sunsetHalo.addColorStop(.16,'rgba(255,157,103,.72)');
+  sunsetHalo.addColorStop(.48,'rgba(239,117,91,.22)');sunsetHalo.addColorStop(1,'rgba(239,117,91,0)');
+  skyContext.fillStyle=sunsetHalo;skyContext.fillRect(330,76,364,364);
+  const sunGlow=skyContext.createRadialGradient(512,258,2,512,258,38);
+  sunGlow.addColorStop(0,'rgba(255,232,190,.98)');sunGlow.addColorStop(.62,'rgba(255,187,133,.88)');
+  sunGlow.addColorStop(1,'rgba(255,151,105,0)');
+  skyContext.fillStyle=sunGlow;skyContext.beginPath();skyContext.arc(512,258,40,0,Math.PI*2);skyContext.fill();
+  skyTexture.update(false);
   skyTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;skyTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;skyTexture.gammaSpace=true;
   const skyMaterial=new B.StandardMaterial('V3 sunset sky gradient material',scene);
   skyMaterial.diffuseColor=new C(1,1,1);skyMaterial.emissiveColor=new C(1,1,1);
@@ -293,14 +334,14 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   for(const mesh of merged){mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix?.();if(!mobile)shadowGen?.addShadowCaster(mesh);}
   for(const mat of materialCache.values())mat.freeze?.();
   scene.metadata=scene.metadata||{};scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.2-city-v3',theme:'detroit-blue-hour-after-rain',sourceMeshCount:scene.meshes.length-start,
+  scene.metadata.wg2={version:'2.3-city-v3-map-refine',theme:'detroit-blue-hour-after-rain',sourceMeshCount:scene.meshes.length-start,curbProfile:'continuous-narrow',puddleGeometry:'irregular-perturbed-disc',vehicleDetail:'glass-bumpers-grille-alloy-hubs',sunsetHalo:true,
     staticMeshCount:merged.length,collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,
     cityBackdrop3D:true,cityBackdropBuildingCount:backdropCount,treeCount:treeSites.length,
     puddleCount:puddleSites.length,archPortals:2,approvedViewCount:30,reflectionEnabled:false,
     minimapMarkers:false,perimeterWalls:false,skyDome:true,skyFollowsCamera:true,skyTexture:'equirectangular-gradient'};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   onProgress(100);
-  return {name:'WG 2.2 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.2-city-v3',
+  return {name:'WG 2.2 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.3-city-v3-map-refine',
     sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,
     collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,cityBackdropBuildingCount:backdropCount,
     archPortals:2,reflectionEnabled:false,approvedViewCount:30};
