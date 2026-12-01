@@ -28,3 +28,11 @@ test('procedural articulated hands stay active by default until the rigged GLB i
  assert.ok(source.includes("mode:useRiggedArms?'rigged-preview':'procedural-articulated'"));
  assert.ok(source.includes('proceduralArmsEnabled:arms.isEnabled()'));
 });
+
+
+test('custom weapon registration and reusable animation profiles are exposed by the viewmodel',async()=>{
+ const source=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('function registerWeapon(slot,modelRoot,options={})'));
+ assert.ok(source.includes('function unregisterWeapon(slot)'));
+ assert.ok(source.includes('customWeapons:[...customWeapons.keys()]'));
+});
