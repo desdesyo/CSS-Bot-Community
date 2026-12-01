@@ -8,6 +8,12 @@ await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[],screenshotWarnings:[]};
 
+function captureHttpFailures(page,contextName){
+ page.on('response',response=>{
+  if(response.status()>=400)report.consoleErrors.push({context:contextName,source:'http-response',status:response.status(),statusText:response.statusText(),url:response.url()});
+ });
+}
+
 async function captureScreenshot(page,file,contextName){
  try{return await page.screenshot({path:file,animations:'allow',type:'jpeg',quality:72,scale:'css',timeout:15000});}
  catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
@@ -16,6 +22,7 @@ async function captureScreenshot(page,file,contextName){
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
+ captureHttpFailures(page,name);
   await context.addInitScript(()=>localStorage.setItem('solo_wg2_manual_camera_layout_v1',JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2026-12-01T00:00:00.000Z'}]})));
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{
@@ -248,6 +255,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
 async function auditSettingsLogsAndToolSeparation(){
  const context=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:1,acceptDownloads:true});
  const page=await context.newPage();
+ captureHttpFailures(page,'settings-logs-tool-separation');
  page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-tool-separation',source:'pageerror',message:String(error?.stack||error)}));
  try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
@@ -308,6 +316,7 @@ async function auditSettingsLogsAndToolSeparation(){
 async function auditPoisonRiverIsolation(){
  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
  const page=await context.newPage();
+ captureHttpFailures(page,'poison-river-isolation');
  page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-isolation',source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-isolation',message:message.text()});});
  page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-isolation',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
