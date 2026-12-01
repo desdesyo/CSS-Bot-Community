@@ -73,7 +73,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
    if(tab==='maps'){
     const choices=await page.locator('[data-map-choice]').evaluateAll(nodes=>nodes.map(x=>({id:x.dataset.mapChoice,pressed:x.getAttribute('aria-pressed'),title:x.querySelector('.mapChoiceCopy strong')?.textContent})));
-    if(choices.map(x=>x.id).join(',')!=='city-v3,stable-wg2')throw new Error(name+': map browser does not list all supported maps: '+JSON.stringify(choices));
+    if(choices.map(x=>x.id).join(',')!=='city-v3,stable-wg2,poison-river')throw new Error(name+': map browser does not list all supported maps: '+JSON.stringify(choices));
     if(choices[0].pressed!=='true'||choices.slice(1).some(x=>x.pressed==='true'))throw new Error(name+': default City V3 selection is not reflected in map browser: '+JSON.stringify(choices));
     tabResults.maps.choices=choices;
    }
@@ -327,37 +327,38 @@ async function auditSettingsLogsAndToolSeparation(){
  }finally{await context.close();}
 }
 
-async function auditPoisonRiverIsolation(){
+async function auditPoisonRiverRuntime(){
  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
  const page=await context.newPage();
- captureHttpFailures(page,'poison-river-isolation');
- page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-isolation',source:'pageerror',message:String(error?.stack||error)}));
- page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-isolation',message:message.text()});});
- page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-isolation',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
+ captureHttpFailures(page,'poison-river-runtime');
+ page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-runtime',source:'pageerror',message:String(error?.stack||error)}));
+ page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-runtime',message:message.text()});});
+ page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-runtime',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
  try{
-  const blockedUrl=new URL(url);blockedUrl.searchParams.set('map','poison-river');blockedUrl.searchParams.set('assets','skip');
-  await page.goto(blockedUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
+  const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river');runtimeUrl.searchParams.set('assets','skip');
+  await page.goto(runtimeUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
   const runtime=await page.evaluate(()=>({
    mode:window.__SOLO_MAP_MODE__||null,
    choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
-   stats:window.__SOLO_MAP_STATS__?{valid:window.__SOLO_MAP_STATS__.valid,meshCount:window.__SOLO_MAP_STATS__.meshCount}:null
+   stats:window.__SOLO_MAP_STATS__?{meshCount:window.__SOLO_MAP_STATS__.meshCount??null}:null,
+   bots:window.__SOLO_RUNTIME_AUDIT__?.().bots?.length??0
   }));
-  if(runtime.mode!=='city-v3'||runtime.choices.includes('poison-river'))throw new Error('Unaccepted Poison River prototype was not blocked from runtime: '+JSON.stringify(runtime));
+  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0)||runtime.bots!==11)throw new Error('Poison River did not initialize as a playable map with the expected 11-bot roster: '+JSON.stringify(runtime));
+  await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
   const startup=await page.evaluate(()=>({preview:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null,loading:document.getElementById('loading')?.textContent||null}));
-  if(!startup.preview)throw new Error('Poison River workbench did not initialize: '+JSON.stringify(startup));
+  if(!startup.preview)throw new Error('Standalone Poison River workbench did not initialize: '+JSON.stringify(startup));
   await page.waitForTimeout(300);
   const preview=await page.evaluate(()=>{
    const p=window.__POISON_RIVER_PREVIEW__;
-   return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,
-    camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR workbench sky')};
+   return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR workbench sky')};
   });
   if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky)throw new Error('Standalone Poison River workbench failed geometry review: '+JSON.stringify(preview));
   await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
-  report.contexts.push({name:'poison-river-isolation',runtime,preview});
+  report.contexts.push({name:'poison-river-runtime',runtime,preview});
  }finally{await context.close();}
 }
 
@@ -366,7 +367,7 @@ try{
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
  await auditSettingsLogsAndToolSeparation();
- await auditPoisonRiverIsolation();
+ await auditPoisonRiverRuntime();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));

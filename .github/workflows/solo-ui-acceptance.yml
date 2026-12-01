@@ -9,6 +9,7 @@ on:
     paths:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
+      - "tools/poison-river-main-runtime-smoke.mjs"
       - ".github/workflows/solo-ui-acceptance.yml"
       - ".github/workflows/publish-solo-engine-v2.yml"
 
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   browser-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out pull request merge result
         uses: actions/checkout@v4
@@ -63,11 +64,16 @@ jobs:
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
+      - name: Verify Poison River runtime, 11 bots and central jump traversal
+        run: node tools/poison-river-main-runtime-smoke.mjs
+
       - name: Upload browser screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: solo-ui-acceptance-${{ github.run_number }}
-          path: artifacts/ui-audit/
+          path: |
+            artifacts/ui-audit/
+            artifacts/poison-river-runtime/
           if-no-files-found: warn
           retention-days: 14

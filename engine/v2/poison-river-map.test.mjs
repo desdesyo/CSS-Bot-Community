@@ -1,83 +1,148 @@
+// Regression contract for the integrated playable Poison River runtime and standalone workbench.
+// Menu markup and runtime query selection are checked as separate interfaces.
+// Workbench regression checks follow the current top/orbit/fit controls and validation panel.
+// Obsolete preview-only camera/cutaway APIs are intentionally not part of this workbench.
+// The wireframe toggle is bound through its local element reference.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { POISON_RIVER_SPEC, samplePoisonRiverTerrainHeight, validatePoisonRiverLayout } from './poison-river-map.mjs';
+import { buildNavigationGrid, findPathAStar } from './engine-core.mjs';
+import {
+  POISON_RIVER_SPEC,
+  samplePoisonRiverHeight,
+  samplePoisonRiverWalkHeight,
+  POISON_RIVER_JUMP_PLATFORMS,
+  auditPoisonRiverGeometry,
+  validatePoisonRiverLayout
+} from './poison-river-map.mjs';
 
-test('Poison River spec preserves the agreed tactical layout',()=>{
- assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.objectives.A.name,'LABORATORY');
- assert.equal(POISON_RIVER_SPEC.objectives.B.name,'SERVER ROOM');
- assert.equal(POISON_RIVER_SPEC.river.crossingRisk,'high');
- assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','underwater-tunnel','high-risk-jump']);
- assert.equal(POISON_RIVER_SPEC.sniperPositions.length,2);
- assert.notEqual(POISON_RIVER_SPEC.sniperPositions[0].elevation,POISON_RIVER_SPEC.sniperPositions[1].elevation);
- assert.equal(POISON_RIVER_SPEC.river.damage.status,'pending-balance');
- assert.equal(POISON_RIVER_SPEC.status,'geometry-prototype');
+test('Poison River retains the approved map dimensions, objectives and three crossings',()=>{
+  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
+  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:176,depth:132});
+  assert.equal(POISON_RIVER_SPEC.objectives.A.elevation,5.2);
+  assert.equal(POISON_RIVER_SPEC.objectives.B.elevation,-1.35);
+  assert.equal(POISON_RIVER_SPEC.river.depth,2.4);
+  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','underwater-tunnel','high-risk-jump']);
+  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
 });
 
-test('layout validator reports missing required geometry instead of passing silently',()=>{
- const result=validatePoisonRiverLayout({meshes:[]});
- assert.equal(result.valid,false);
- assert.ok(result.missing.includes('PR toxic river'));
- assert.ok(result.missing.includes('PR laboratory main'));
+test('continuous terrain has exact A/B/river anchors and dry T/CT spawn anchors',()=>{
+  assert.equal(samplePoisonRiverHeight(-42,35),5.2);
+  assert.equal(samplePoisonRiverHeight(42,-35),-1.35);
+  assert.equal(samplePoisonRiverHeight(0,0),-2.35);
+  assert.ok(samplePoisonRiverHeight(-22,-59)>=.25);
+  assert.ok(samplePoisonRiverHeight(22,59)>=.25);
+  for(const [cx,cz] of [[-22,-59],[22,59]])for(const [dx,dz] of [[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]])assert.ok(samplePoisonRiverHeight(cx+dx,cz+dz)>=.25,'spawn marker must be dry');
+  assert.ok(samplePoisonRiverHeight(-70,20)>5.5,'west forest ridge should be visibly raised');
+  assert.ok(samplePoisonRiverHeight(70,-20)>1,'east forest ridge should be visibly raised');
+  assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
 });
 
-test('prototype contains forests, intact and ruined structures, lab props and server support van',async()=>{
- const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- for(const feature of ["trees('west'", "trees('east'", "' trunk'", "' canopy'",'PR ruined building west','PR intact building east','PR laboratory chemical tank','PR laboratory chemical barrel','PR server rack','PR Gazelle service truck cargo body'])assert.ok(source.includes(feature),feature);
+test('sampled terrain grade never exceeds the agreed 0.48 limit',()=>{
+  let maxGrade=0;
+  for(let x=-87;x<=87;x+=2)for(let z=-65;z<=65;z+=2){
+    const dx=(samplePoisonRiverHeight(x+1,z)-samplePoisonRiverHeight(x-1,z))/2;
+    const dz=(samplePoisonRiverHeight(x,z+1)-samplePoisonRiverHeight(x,z-1))/2;
+    maxGrade=Math.max(maxGrade,Math.hypot(dx,dz));
+  }
+  assert.ok(maxGrade<=.48,'maximum sampled grade was '+maxGrade);
 });
 
-test('all three river crossing geometries are represented and oriented across the channel',async()=>{
- const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.match(source,/PR left bridge deck',[^\n]*19\.2, \.48, 5\.6/);
- assert.match(source,/PR right tunnel shell',[^\n]*19\.2, \.38, 5\.2/);
- assert.match(source,/PR jump container upper/);
- assert.match(source,/PR jump container east/);
- assert.match(source,/south wall west segment/);
- assert.match(source,/doorway left frame/);
+test('complete laboratory and server building footprints remain level',()=>{
+  const range=(cx,cz,w,d)=>{
+    const values=[];
+    for(let x=cx-w/2;x<=cx+w/2+.001;x+=1)for(let z=cz-d/2;z<=cz+d/2+.001;z+=1)values.push(samplePoisonRiverHeight(x,z));
+    return Math.max(...values)-Math.min(...values);
+  };
+  assert.ok(range(-42,35,17,13)<=.03,'laboratory pad must be level');
+  assert.ok(range(42,-35,17,13)<=.03,'server pad must be level');
 });
 
-test('Poison River remains isolated in its standalone workbench until visual acceptance',async()=>{
- const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const page=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
- const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.doesNotMatch(engine,/buildPoisonRiverMap/);
- assert.match(engine,/const POISON_RIVER_MODE=false/);
- assert.doesNotMatch(engine,/const MAP_OPTIONS=\[[^\]]*poison-river/);
- assert.match(engine,/function selectMap/);
- assert.match(engine,/solo_selected_map_v1/);
- assert.match(engine,/getSelectedMapSpawn/);
- assert.match(page,/buildPoisonRiverMap/);
- assert.match(page,/poison-river-geometry-r5/);
- assert.match(html,/data-menu-tab=\"maps\"/);
- assert.match(html,/data-map-choice=\"city-v3\"/);
- assert.match(html,/data-map-choice=\"stable-wg2\"/);
- assert.doesNotMatch(html,/data-map-choice=\"poison-river\"/);
+test('layout validation refuses an empty scene and exposes geometry audit failures',()=>{
+  const result=validatePoisonRiverLayout({meshes:[]});
+  assert.equal(result.valid,false);
+  assert.ok(result.missing.includes('PR toxic river'));
+  assert.equal(result.geometry.heightfield,false);
+  assert.equal(result.geometry.gradePassed,true);
+  assert.equal(auditPoisonRiverGeometry({meshes:[]}).passed,false);
+});
+
+test('forest, spawn, crossing and continuous-heightfield implementations are present',async()=>{
+  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+  for(const marker of ['thinInstanceSetBuffer','sourceOffsetY:-1000','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR bridge pier','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road',"CreateCylinder('PR forest '+label+' canopy instances",'landform(-70,20','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
+  assert.ok(source.includes('treeCount===192&&canopyCount===576&&treeColliders===192'),'forest audit must validate all 192 trees and 576 canopy instances');
+  assert.ok(source.includes('&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0'),'top-level validity gate must use the same forest counts');
+  assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
+  assert.ok(source.includes("new B.StandardMaterial('PR toxic water material'"),'toxic river must use a controlled matte material');
+  assert.doesNotMatch(source,/\.createInstance\(/,'forest must not allocate one render mesh per tree part');
+});
+
+test('Poison River is registered in the playable runtime while retaining its geometry workbench',async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
+  assert.match(engine,/buildPoisonRiverMap/);
+  assert.match(engine,/window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
+  assert.match(engine,/navigationGrid=POISON_RIVER_MODE\?buildNavigationGrid/);
+  assert.match(engine,/jumpLinks:/);
+  assert.match(engine,/samplePoisonRiverWalkHeight/);
+  assert.match(html,/data-map-choice="poison-river"/);
+  assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
+  assert.match(workbench,/id="top"/);
+  assert.match(workbench,/id="orbit"/);
+  assert.match(workbench,/id="fit"/);
+  assert.match(workbench,/validatePoisonRiverLayout/);
+  assert.match(workbench,/id="stats"/);
+  assert.match(workbench,/id="audit"/);
+  assert.match(workbench,/id="error"/);
+  assert.match(workbench,/new BABYLON\.ShadowGenerator/);
+  assert.match(workbench,/camera\.attachControl\(canvas,true\)/);
+  assert.match(workbench,/document\.getElementById\('top'\)\.onclick=/);
+  assert.match(workbench,/document\.getElementById\('fit'\)\.onclick=/);
+  assert.match(workbench,/wire\.onclick=/);
+  assert.ok(workbench.includes('https://cdn.babylonjs.com/babylon.js'));
 });
 
 
-test('mesa, basin and river terrain use continuous world-space elevations',()=>{
- assert.ok(Math.abs(samplePoisonRiverTerrainHeight(-39,34)-5.2)<1e-9);
- assert.ok(Math.abs(samplePoisonRiverTerrainHeight(39,-34)+1.35)<1e-9);
- assert.ok(Math.abs(samplePoisonRiverTerrainHeight(0,0)+.18)<1e-9);
- const transition=samplePoisonRiverTerrainHeight(-15,34);
- assert.ok(transition>-.18&&transition<5.2);
+test('walk surface follows the raised bridge deck and submerged tunnel floor', async () => {
+  const { samplePoisonRiverWalkHeight, samplePoisonRiverHeight } = await import('./poison-river-map.mjs');
+  assert.equal(samplePoisonRiverWalkHeight(0,-44),1.2);
+  assert.equal(samplePoisonRiverWalkHeight(0,43),-2.9);
+  assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(-17.2,-44)-samplePoisonRiverHeight(-17.2,-44))<1e-9);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
 });
 
-test('terrain and service props conform to the new heightfield instead of floating flat patches',async()=>{
- const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.match(source,/CreateGround\('PR terrain',[^\n]*subdivisions:mobile\?56:88,updatable:true/);
- assert.match(source,/CreateGround\(name,\{width:w,height:d,subdivisions,updatable:true\}/);
- assert.match(source,/conformingGround\('PR west approach'/);
- assert.match(source,/conformingGround\('PR east approach'/);
- assert.match(source,/const vanGround=samplePoisonRiverTerrainHeight\(25,-19\)/);
- assert.doesNotMatch(source,/ground\('PR west forest floor'/);
- assert.doesNotMatch(source,/ground\('PR east forest floor'/);
+
+test('central crossing uses four fixed zig-zag platforms with valid walk tops',()=>{
+  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
+  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]]);
+  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
+  assert.equal(samplePoisonRiverWalkHeight(0,0),samplePoisonRiverHeight(0,0));
+  assert.equal(samplePoisonRiverWalkHeight(9,0),1.45,'east-bank landing surface must be level with the cargo cubes');
 });
 
-test('Poison River CT spawn apron and barricades share the ground-level elevation',async()=>{
- const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.match(source,/conformingGround\('PR CT base apron',0,59,24,12,materials\.lab/);
- assert.match(source,/box\('PR CT base barricade', x, samplePoisonRiverTerrainHeight\(x,59\), 59, \.5, 2\.2, 10, materials\.steel, true\)/);
- assert.doesNotMatch(source,/PR CT base apron[^\n]*5\.12/);
+test('Poison River runtime has player and bot jump physics plus mobile jump input',async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+  assert.match(engine,/player-jump/);
+  assert.match(engine,/bot-jump-start/);
+  assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
+  assert.match(engine,/bot\.jumpOffset/);
+  assert.match(engine,/bot\.jumpBaseHeight/);
+  assert.match(engine,/jumpLinks:\[\[/);
+  assert.match(html,/id="jumpButton"/);
+  assert.match(html,/poison-river-mainport1/);
+});
+
+
+test('navigation grid connects the west shore to the east shore through all four jump platforms',()=>{
+  const pads=POISON_RIVER_JUMP_PLATFORMS;
+  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
+  const walkable=(x,z)=>Math.abs(x)>=8.8||pads.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
+  const jumpLinks=[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]];
+  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
+  const path=findPathAStar({x:-9,z:0},{x:9,z:0},grid,.38,1.5);
+  assert.ok(path.length>=5,'the central jump route should link both shores via four platforms: '+JSON.stringify(path));
+  for(const pad of pads)assert.ok(path.some(p=>Math.hypot(p.x-pad.x,p.z-pad.z)<=2.2),'route must visit cube near '+pad.x+','+pad.z);
 });

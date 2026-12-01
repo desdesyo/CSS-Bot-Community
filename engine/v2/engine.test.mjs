@@ -15,11 +15,14 @@ import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
-  assert.match(engine, /const POISON_RIVER_MODE=false/);
+  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+  assert.match(engine, /const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
   assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
-  assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
+  assert.match(engine, /POISON_RIVER_MODE\?buildPoisonRiverMap/);
+  assert.match(engine, /jumpLinks:/);
+  assert.match(engine, /bot-jump-start/);
+  assert.match(engine, /player-jump/);
   assert.match(engine, /window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
   assert.match(engine, /solo_selected_map_v1/);
 });
@@ -734,7 +737,7 @@ test('mobile scene batches late-authored static map details without dropping dyn
 });
 test('bot movement passes eye height to the collision solver', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /moveWithAabbCollisions\(\{x:startX,y:1\.72,z:startZ\}/);
+  assert.match(source, /moveWithAabbCollisions\(\{x:startX,y:botFloor\+1\.72\+bot\.jumpOffset,z:startZ\}/);
 });
 test('spectator and timed round result UI exists in the shipped page', async () => {
   const source = await readFile(new URL('./index.html', import.meta.url), 'utf8');
@@ -944,7 +947,7 @@ test('soldier GLB roots are grounded from measured mesh bounds', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(bots, /mesh\.isDescendantOf\(root\)/);
   assert.match(bots, /const floorOffset = computeGroundingOffset\(modelMinY\)/);
-  assert.match(engine, /root\.position\.set\(x,human\.floorOffset,z\)/);
+  assert.match(engine, /root\.position\.set\(x,\(POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(x,z\):0\)\+human\.floorOffset,z\)/);
 });
 
 test('movement stick does not pointer-capture the first touch and keeps independent multi-touch controls reachable', async () => {
@@ -1400,7 +1403,7 @@ test('mobile controls retain absolute lower-corner placement and orange glow', a
 test('bot round reset preserves the model-derived floor offset', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/spawn:\{x,z\},floorOffset:human\.floorOffset/);
- assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,bot\.floorOffset,bot\.spawn\.z\)/);
+ assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,\(POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(bot\.spawn\.x,bot\.spawn\.z\):0\)\+bot\.floorOffset,bot\.spawn\.z\)/);
 });
 
 
@@ -1600,7 +1603,7 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/team==='CT'\?\{x:0,z:59,y:\.04\}:\{x:0,z:-59,y:\.04\}/);
+ assert.match(engine,/const x=team==='CT'\?22:-22,z=team==='CT'\?59:-59;return\{x,z,y:samplePoisonRiverWalkHeight\(x,z\)\}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
@@ -1680,7 +1683,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-poison-river-isolation-r1/);
+  assert.match(html, /engine\.js\?v=20261201-poison-river-mainport1/);
 });
 
 
@@ -1708,7 +1711,7 @@ test('T and CT receive different site sectors and allied bot IDs map to stable r
 test('completed ingress routes transition both factions to role-specific site patrols', async () => {
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   assert.match(engine,/role:getBotTacticalRole\(z<0\?'T':'CT',id\)/);
-  assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,BOMB_SITE\)/);
+  assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,ACTIVE_BOMB_SITE\)/);
   assert.match(engine,/phase:'site-hold',role:bot\.role,anchor:bot\.waypoints\[0\]/);
   assert.doesNotMatch(engine,/bot\.waypoints=\[\[-4,20\],\[-4,26\],\[4,26\],\[4,20\]\]/);
 });
@@ -1768,4 +1771,31 @@ test('squad suppression uses only recent allied damage reports and emits a bound
  assert.match(engine,/bot\.lastThreatPosition=null;bot\.lastThreatAt=0;bot\.lastThreatId=null/);
  const result=selectSquadSuppressionTarget({bot:{team:'ally',position:{x:0,z:0}},now:1000,teammates:[{id:2,team:'ally',alive:true,lastThreatAt:500,lastThreatPosition:{x:4,z:5},lastThreatId:8}]});
  assert.equal(result.threatId,8);
+});
+
+
+test('Poison River is selectable in the current main Babylon runtime with four jump platforms',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.match(engine,/buildPoisonRiverMap/);
+ assert.match(engine,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
+ assert.match(engine,/samplePoisonRiverWalkHeight/);
+ assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
+ assert.match(html,/data-map-choice="poison-river"/);
+ assert.match(map,/cube-4/);
+ assert.match(map,/PR jump landing east/);
+});
+
+
+test('Poison River QA browser hook can exercise a live bot across the central jump route',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
+ const workflow=await readFile(new URL('../../.github/workflows/solo-ui-acceptance.yml',import.meta.url),'utf8');
+ assert.match(engine,/testJumpTraversal/);
+ assert.match(engine,/jumpTraversalStatus/);
+ assert.match(engine,/bot\.jumpTestActive/);
+ assert.match(smoke,/step\(240,\.05\)/);
+ assert.match(smoke,/jumpTraversal\.landings<4/);
+ assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
 });
