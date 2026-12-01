@@ -1,5 +1,5 @@
 // Real skinned military characters and shared Biped motion clips.
-// Source models: CodeLove Rigged Professions (MIT); see ASSET_CREDITS.md.
+// Source: CodeLove Rigged Professions + Character Animations (MIT); see ASSET_CREDITS.md.
 const MODEL_FILES = [
   "military-male-01.glb",
   "military-male-02.glb",
@@ -13,6 +13,8 @@ const CLIPS = {
   walk: "m_walk_neutral_01.glb",
   run: "m_run_neutral_01.glb"
 };
+const MODEL_ROOT = "https://models.codelove.in/models/";
+const ANIMATION_ROOT = "https://models.codelove.in/animations/";
 
 // LoadAssetContainerAsync returns an AssetContainer; AnimationGroup objects are inside animationGroups.
 export function extractAnimationGroup(container) {
@@ -25,18 +27,18 @@ export async function loadHumanBotAssets(B, scene) {
     console.warn("[SOLO] Babylon glTF loader unavailable; using built-in soldier models.");
     return { models: [], animations: {} };
   }
-  // Resolve against this module, not document.location: GitHub Pages may serve the
-  // game through redirects or nested routes while the GLB pack stays beside this module.
-  const assetRoot = new URL("./assets/", import.meta.url).href;
+  // The rigged GLBs are hosted by their MIT-licensed source collection. Keep the
+  // model and skeleton-clip roots separate; local procedural fallbacks remain active
+  // if the upstream host is unavailable or CORS/network policy blocks a request.
   const ASSET_TIMEOUT_MS = 90000;
-  const load = (file) => new Promise((resolve, reject) => {
+  const load = (rootUrl, file) => new Promise((resolve, reject) => {
     let settled = false;
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
-      reject(new Error("Asset timeout after " + ASSET_TIMEOUT_MS + "ms: " + file + " (" + assetRoot + file + ")"));
+      reject(new Error("Asset timeout after " + ASSET_TIMEOUT_MS + "ms: " + file + " (" + rootUrl + file + ")"));
     }, ASSET_TIMEOUT_MS);
-    B.SceneLoader.LoadAssetContainerAsync(assetRoot, file, scene).then(value => {
+    B.SceneLoader.LoadAssetContainerAsync(rootUrl, file, scene).then(value => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -46,7 +48,7 @@ export async function loadHumanBotAssets(B, scene) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      reject(new Error(file + " from " + assetRoot + ": " + (error?.message || error)));
+      reject(new Error(file + " from " + rootUrl + ": " + (error?.message || error)));
     });
   });
   // Limit concurrent GLB parsing to two. Six simultaneous skinned imports compete
@@ -59,7 +61,7 @@ export async function loadHumanBotAssets(B, scene) {
         const index = next++;
         if (index >= entries.length) return;
         try {
-          results[index] = { status: "fulfilled", value: await load(entries[index][1]) };
+          results[index] = { status: "fulfilled", value: await load(entries[index][1], entries[index][2]) };
         } catch (reason) {
           results[index] = { status: "rejected", reason };
         }
@@ -68,7 +70,7 @@ export async function loadHumanBotAssets(B, scene) {
     await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, worker));
     return results;
   };
-  const modelResults = await loadBatch(MODEL_FILES.map((file, index) => [index, file]), 2);
+  const modelResults = await loadBatch(MODEL_FILES.map((file, index) => [index, MODEL_ROOT, file]), 2);
   const failedModels = modelResults
     .map((result, index) => result.status === "rejected" ? MODEL_FILES[index] + ": " + result.reason?.message : null)
     .filter(Boolean);
@@ -79,18 +81,20 @@ export async function loadHumanBotAssets(B, scene) {
   if (!models.length) console.warn("[SOLO] No soldier GLBs found; all bots will use the built-in low-poly soldier.");
 
   const animations = {};
-  const clipEntries = Object.entries(CLIPS);
+  const clipEntries = Object.entries(CLIPS).map(([name, file]) => [name, ANIMATION_ROOT, file]);
   const clipResults = await loadBatch(clipEntries, 2).then(results => results.map((result, index) => result.status === "fulfilled" ? { status: "fulfilled", value: [clipEntries[index][0], result.value] } : result));
+  const failedAnimations = [];
   for (const result of clipResults) {
     if (result.status === "fulfilled") {
       const [name, container] = result.value;
       const group = extractAnimationGroup(container);
       if (group) animations[name] = group;
       else console.warn("Optional soldier animation container has no cloneable AnimationGroup:", name, container);
-    } else console.warn("Optional soldier animation unavailable:", result.reason);
+    } else { failedAnimations.push(result.reason?.message || String(result.reason)); console.warn("Optional soldier animation unavailable:", result.reason); }
   }
   // Partial model packs are valid: createHumanBot uses the built-in fallback per missing slot.
-  return { models, animations };
+  console.info("[SOLO] Rigged asset load summary", {models:models.length, expectedModels:MODEL_FILES.length, animations:Object.keys(animations), failedModels:failedModels.length, failedAnimations:failedAnimations.length});
+  return { models, animations, failedModels, failedAnimations, assetSources:{models:MODEL_ROOT,animations:ANIMATION_ROOT} };
 }
 
 export function computeGroundingOffset(modelMinY, groundY = 0.035) { return Number.isFinite(modelMinY) ? groundY - modelMinY : groundY; }
