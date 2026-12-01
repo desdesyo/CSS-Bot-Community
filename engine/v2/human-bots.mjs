@@ -23,9 +23,10 @@ export function extractAnimationGroup(container) {
 }
 
 export async function loadHumanBotAssets(B, scene) {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('assets') === 'skip') return { models: [], animations: {}, failedModels: [], failedAnimations: [], assetSources:{models:MODEL_ROOT,animations:ANIMATION_ROOT}, skipped:true };
   if (!B.SceneLoader || !B.SceneLoader.LoadAssetContainerAsync) {
     console.warn("[SOLO] Babylon glTF loader unavailable; using built-in soldier models.");
-    return { models: [], animations: {} };
+    return { models: [], animations: {}, failedModels: [], failedAnimations: [], skipped:true };
   }
   // The rigged GLBs are hosted by their MIT-licensed source collection. Keep the
   // model and skeleton-clip roots separate; local procedural fallbacks remain active
