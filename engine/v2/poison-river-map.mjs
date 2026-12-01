@@ -43,6 +43,12 @@ export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
  if(!Number.isFinite(terrain))return NaN;
+ // The short launch/landing ramps are real walk surfaces, not solid obstacles.
+ if(Math.abs(z)<=2.32){
+  if(x>=-15&&x< -9.6)return lerp(samplePoisonRiverHeight(-15,0),.12,(x+15)/5.4);
+  if(x>=-9.6&&x<=-8.4)return .24;
+  if(x>9.6&&x<=15)return lerp(.12,samplePoisonRiverHeight(15,0),(x-9.6)/5.4);
+ }
  if(Math.abs(x-9)<=1.18&&Math.abs(z)<=2.32)return 1.45;
  for(const platform of POISON_RIVER_JUMP_PLATFORMS){
   if(Math.abs(x-platform.x)<=platform.halfWidth-.08&&Math.abs(z-platform.z)<=platform.halfDepth-.08)return platform.top;
@@ -104,10 +110,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
  const terrainPath=(name,points,width,material)=>{const positions=[],indices=[];for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],p=points[i],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,px=-dz/length*width/2,pz=dx/length*width/2;for(const side of [-1,1]){const x=p[0]+px*side,z=p[1]+pz*side;positions.push(x,samplePoisonRiverHeight(x,z)+.045,z);}if(i>0){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={role:'terrain-following-gravel-road',width};return mesh;};
  const cylinder=(name,x,y,z,diameter,height,material,tessellation=12)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation},scene);m.position.set(x,y+height/2,z);m.material=material;m.isPickable=true;return m;};
- const ramp=(name,x1,y1,x2,y2,z,width,thickness,material,collide=true)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=collide;m.isPickable=true;m.receiveShadows=true;return m;};
+ const ramp=(name,x1,y1,x2,y2,z,width,thickness,material)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true};m.isPickable=true;m.receiveShadows=true;return m;};
  const building=(name,x,z,w,d,h,material,ruined=false,baseY=0)=>{
   const wall=.55,doorWidth=2.8,doorHeight=2.35,sideWidth=(w-doorWidth)/2;
-  box(name+' floor slab',x,baseY-.2,z,w,.2,d,materials.concrete,true);
+  box(name+' floor slab',x,baseY-.2,z,w,.2,d,materials.concrete);
   box(name+' north wall',x,baseY,z-d/2,w,h,wall,material,true);
   box(name+' south wall west segment',x-(doorWidth+sideWidth)/2,baseY,z+d/2,sideWidth,h,wall,material,true);
   box(name+' south wall east segment',x+(doorWidth+sideWidth)/2,baseY,z+d/2,sideWidth,h,wall,material,true);
