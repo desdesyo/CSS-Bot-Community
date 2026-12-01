@@ -82,7 +82,7 @@ test('Poison River is registered in the playable runtime while retaining its geo
   assert.match(engine,/navigationGrid=POISON_RIVER_MODE\?buildNavigationGrid/);
   assert.match(engine,/jumpLinks:/);
   assert.match(engine,/samplePoisonRiverWalkHeight/);
-  assert.match(html,/href="\?map=poison-river"/);
+  assert.match(html,/data-map-choice="poison-river"/);
   assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
   assert.match(workbench,/setView/);
   assert.match(workbench,/auditPoisonRiverGeometry/);
