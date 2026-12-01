@@ -1633,7 +1633,7 @@ test('2026-12-01 user HUD report: FPS corner rail, adjacent system controls, amm
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
  assert.match(engine,/const eye=\$\('eyeToggle'\),fps=\$\('fps'\),full=\$\('fullScreen'\),pause=\$\('pause'\),ammo=\$\('ammo'\)/);
- assert.match(engine,/if\(pause\)tools\.append\(pause\);if\(full\)tools\.append\(full\);if\(fps\)tools\.append\(fps\);if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
+ assert.match(engine,/if\(full\)tools\.append\(full\);if\(pause\)tools\.append\(pause\);if\(fps\)tools\.append\(fps\);if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
  const fireBlock=engine.slice(engine.indexOf('function fire()'),engine.indexOf('function resolvePlayerMeleeImpact'));
  const reloadBlock=engine.slice(engine.indexOf('function reload()'),engine.indexOf('const CONTROL_LAYOUT_KEY'));
  assert.match(fireBlock,/if\(MAP_EDIT_MODE\)return;/);
