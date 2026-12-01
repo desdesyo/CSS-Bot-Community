@@ -205,6 +205,6 @@
 
 **Confirmed cause:** the historical test required `MAP_OPTIONS=['city-v3','stable-wg2','poison-river']`, but the current runtime explicitly exposes only `city-v3` and `stable-wg2`, with `POISON_RIVER_MODE=false` and map authoring disabled. Poison River remains in its separate geometry workbench pending visual acceptance. The runtime configuration and current product mode are intentional; the test expectation was stale.
 
-**Fix:** assert the actual supported runtime map list, explicitly assert Poison River remains disabled, and assert `MAP_EDIT_MODE=false`. Keep the separate menu/workbench coverage intact; do not enable an unaccepted map merely to satisfy the historical test.
+**Fix:** align both `engine.test.mjs` and `wg2-city-v3.test.mjs` with the actual supported runtime map list, explicitly assert Poison River remains disabled, and assert `MAP_EDIT_MODE=false`. Keep the separate menu/workbench coverage intact; do not enable an unaccepted map merely to satisfy the historical test.
 
 **Status:** expectation corrected; awaiting source, map and UI regression reruns.
