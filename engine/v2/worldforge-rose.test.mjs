@@ -23,7 +23,7 @@ test('petal has a tapered outline and vertex color gradient', () => {
   assert.equal(mesh.colors.length, mesh.vertexCount * 4);
   const rowWidth = mesh.positions.length / 3 / 41;
   const firstWidth = Math.abs(mesh.positions[2]);
-  const middleWidth = Math.abs(mesh.positions[Math.floor(20 * 25 + 12) * 3 + 2]);
+  const middleWidth = Math.abs(mesh.positions[Math.floor(20 * 25) * 3 + 2]);
   assert.ok(middleWidth > firstWidth);
   assert.ok(mesh.colors.every(v => v >= 0 && v <= 1));
 });
