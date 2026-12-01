@@ -22,6 +22,8 @@ async function openAndBuild(page, label) {
   }));
   const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
   if (!response?.ok()) throw new Error(label + ' WAA preview HTTP response: ' + response?.status());
+  // The page is a module with remote Three.js imports; wait for its real handlers, not only DOMContentLoaded.
+  await page.waitForFunction(() => window.__WAA_EDITOR_READY__ === true, null, { timeout: 90000 });
   await page.locator('#poisonRiver').click();
   try {
     await page.waitForFunction(
