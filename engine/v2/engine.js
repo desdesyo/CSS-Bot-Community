@@ -866,7 +866,7 @@ function updatePlayer(dt) {
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
-  const resolved=moveWithAabbCollisions({x:camera.position.x,y:camera.position.y+state.jumpOffset,z:camera.position.z},{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
+  const resolved=moveWithAabbCollisions({x:camera.position.x,y:camera.position.y,z:camera.position.z},{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
   if(!activeMapWalkable(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
