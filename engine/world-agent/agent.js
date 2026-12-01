@@ -52,8 +52,8 @@ function makeTreeChunk(positions,cx,cz){
  const silhouettes=new THREE.InstancedMesh(TREE_LOD2,mats.foliage,count);
  for(let i=0;i<count;i++){
   const p=group.userData.instances[i],scale=p.s;
-  dummy.position.set(p.x,0,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);trunksMid.setMatrixAt(i,dummy.matrix);
-  dummy.position.set(p.x,3.3*scale,p.z);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(p.x,1.25*scale,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);trunksMid.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(p.x,2.7*scale,p.z);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
   dummy.position.set(p.x,3.15*scale,p.z);dummy.updateMatrix();crownsMid.setMatrixAt(i,dummy.matrix);
   dummy.position.set(p.x,2.15*scale,p.z);dummy.updateMatrix();silhouettes.setMatrixAt(i,dummy.matrix);
   const rad=.34*scale;
