@@ -78,7 +78,8 @@ function publishBotAssetAudit(){
     sources:a.assetSources||null
   }:null;
 }
-const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const MANUAL_CAMERA_STORAGE_KEY='solo_manual_camera_layout_'+MAP_SELECTION+'_v1';
+const LEGACY_MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
 
@@ -1045,6 +1046,16 @@ function persistManualCameraSlots(){
 }
 function restoreManualCameraSlots(){
  let data=null;try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+ if(!data){
+  try{
+   const legacy=JSON.parse(localStorage.getItem(LEGACY_MANUAL_CAMERA_STORAGE_KEY)||'null');
+   const legacySlots=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.slots)?legacy.slots:[]);
+   const poisonRiverLayout=legacySlots.some(p=>p&&!p.skipped&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>60||Math.abs(p.z)>50));
+   const legacyBelongsHere=(MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||legacy?.map==='city-v3'))||(MAP_SELECTION==='poison-river'&&poisonRiverLayout);
+   if(legacyBelongsHere){data={...legacy,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,slots:legacySlots};localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify(data));}
+  }catch{}
+ }
+ const savedMap=Array.isArray(data)?null:data?.map;if(savedMap&&savedMap!==MAP_SELECTION)return;
  const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
  for(const item of slots){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
