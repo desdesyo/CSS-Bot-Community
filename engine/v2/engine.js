@@ -233,13 +233,16 @@ function updateBotModeMenu(){
  const on=$('botsOn'),off=$('botsOff');
  on?.classList.toggle('selected',BOT_SYSTEM_ENABLED);on?.setAttribute('aria-pressed',String(BOT_SYSTEM_ENABLED));
  off?.classList.toggle('selected',!BOT_SYSTEM_ENABLED);off?.setAttribute('aria-pressed',String(!BOT_SYSTEM_ENABLED));
- const hint=$('modeHint'),round=$('round'),timer=$('timer'),hudRound=$('hudRound'),hudTimer=$('hudV3Timer');
+ const hint=$('modeHint'),round=$('round'),timer=$('timer'),hudRound=$('hudRound'),hudTimer=$('hudV3Timer'),load=$('loadState');
+ const locked=state.started||state.paused||state.playerDead;
+ if(on)on.disabled=locked;if(off)off.disabled=locked;
  if(hint&&!MAP_EDIT_MODE)hint.textContent=BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ В МАТЧЕ':'БОТЫ ОТКЛЮЧЕНЫ · СВОБОДНЫЙ ОСМОТР';
+ if(load&&!state.paused&&$('overlay')?.dataset.engineState==='ready')load.textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ':(BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ':'БОТЫ ОТКЛЮЧЕНЫ');
  if(hudRound)hudRound.textContent=BOT_SYSTEM_ENABLED?(round?.textContent||'РАУНД'):'СВОБОДНЫЙ ОСМОТР';
  if(hudTimer)hudTimer.textContent=BOT_SYSTEM_ENABLED?(timer?.textContent||'00:00'):'БОТЫ ОТКЛЮЧЕНЫ';
 }
 async function setBotMode(enabled){
- if(state.started||MAP_EDIT_MODE)return false;
+ if(state.started||state.paused||state.playerDead||MAP_EDIT_MODE)return false;
  const next=!!enabled;
  if(next===BOT_SYSTEM_ENABLED&&(!next||state.bots.length)){updateBotModeMenu();return true;}
  const controls=[$('botsOn'),$('botsOff')].filter(Boolean),start=$('start');
@@ -896,7 +899,7 @@ function initInput() {
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
-    state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=true;state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
+    state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=true;updateBotModeMenu();state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
