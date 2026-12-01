@@ -17,7 +17,8 @@ try{
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=12;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;camera.panningSensibility=55;camera.inertia=.78;scene.activeCamera=camera;
  const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.02;hemi.diffuse=new BABYLON.Color3(.78,.83,.84);hemi.groundColor=new BABYLON.Color3(.25,.29,.28);
  const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=.62;sun.diffuse=new BABYLON.Color3(.88,.87,.82);
- const sky=BABYLON.MeshBuilder.CreateSphere('PR overcast sky dome',{diameter:500,segments:24},scene);sky.infiniteDistance=true;sky.isPickable=false;const skyMat=new BABYLON.StandardMaterial('PR overcast sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=new BABYLON.Color3(.16,.2,.22);skyMat.diffuseColor=new BABYLON.Color3(.16,.2,.22);sky.material=skyMat;\n const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
+ const sky=BABYLON.MeshBuilder.CreateSphere('PR overcast sky dome',{diameter:500,segments:24},scene);sky.infiniteDistance=true;sky.isPickable=false;const skyMat=new BABYLON.StandardMaterial('PR overcast sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=new BABYLON.Color3(.16,.2,.22);skyMat.diffuseColor=new BABYLON.Color3(.16,.2,.22);sky.material=skyMat;
+ const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
  const result=buildPoisonRiverMap(BABYLON,scene,mobile);
  loading.hidden=true;
  const wire=document.getElementById('wire');let wireMode=false,topMode=false;
