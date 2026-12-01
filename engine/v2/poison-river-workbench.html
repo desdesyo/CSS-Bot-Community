@@ -5,9 +5,9 @@
 </style></head><body>
 <canvas id="view"></canvas><div id="bar"><span id="brand">POISON RIVER / GEOMETRY PROTOTYPE</span><span id="stats">Подготовка…</span><button id="top">ВИД СВЕРХУ</button><button id="orbit">ОРБИТА</button><button id="fit">ВСЯ КАРТА</button><button id="wire">КАРКАС</button></div>
 <div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Первая поставка: геометрия, высоты, точки A/B, лес и три варианта переправы. Урон воды и бот-навигация ещё не подключены.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-import * as BabylonModule from 'https://cdn.babylonjs.com/babylon.js';
-const BABYLON=BabylonModule.default||window.BABYLON||BabylonModule;
+const BABYLON=window.BABYLON;
 import { buildPoisonRiverMap, validatePoisonRiverLayout, auditPoisonRiverGeometry } from './poison-river-map.mjs?v=poison-river-geometry-r3';
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
 try{
