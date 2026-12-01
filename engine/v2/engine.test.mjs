@@ -1034,7 +1034,7 @@ test('minimap projection uses the active playable-world bounds with uniform worl
 });
 test('loading-screen fullscreen is bound before asynchronous engine/CDN loading begins', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
- const bootstrap = html.slice(html.indexOf('const loadingFullscreenButton'), html.indexOf('const loadScript=', html.indexOf('const loadingFullscreenButton'));
+ const bootstrap = html.slice(html.indexOf('const loadingFullscreenButton'), html.indexOf('const loadScript=', html.indexOf('const loadingFullscreenButton')));
  assert.match(bootstrap, /loadingFullscreenButton\?\.addEventListener\('click'/);
  assert.match(bootstrap, /document\.documentElement\.requestFullscreen/);
  assert.ok(bootstrap.indexOf('addEventListener') < bootstrap.indexOf('requestFullscreen'));
