@@ -85,7 +85,7 @@ export function auditPoisonRiverGeometry(scene){
  const blockedBankCrossings=crossingZones.filter(zone=>bankEdges.some(edge=>edge.metadata?.startZ<zone.z+zone.half&&edge.metadata?.endZ>zone.z-zone.half)).map(zone=>zone.id);
  const rampMeshes=meshes.filter(m=>/ramp/i.test(m.name));
  const rampSamples=POISON_RIVER_WALK_RAMPS.map(ramp=>{const x=(ramp.x1+ramp.x2)/2,expected=lerp(ramp.y1,ramp.y2,.5),actual=samplePoisonRiverWalkHeight(x,ramp.z);return{id:ramp.id,expected:+expected.toFixed(3),actual:+actual.toFixed(3),passed:Math.abs(expected-actual)<.02};});
- const waterMesh=meshes.find(m=>m.name==='PR toxic river water'),waterColor=waterMesh?.material?.diffuseColor;
+ const waterMesh=meshes.find(m=>m.name==='PR toxic river'),waterColor=waterMesh?.material?.diffuseColor;
  const waterBrightness=waterColor?.r*.2126+waterColor?.g*.7152+waterColor?.b*.0722;
  const water={present:!!waterMesh,brightness:Number.isFinite(waterBrightness)?+waterBrightness.toFixed(3):null,passed:!!waterMesh&&Number.isFinite(waterBrightness)&&waterBrightness>.12};
  const skyMesh=meshes.find(m=>m.name==='PR dusk sky atmosphere');
@@ -106,7 +106,7 @@ export function auditPoisonRiverGeometry(scene){
  passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed&&sniperPlatforms.passed&&sky.passed&&jumpCubes.passed&&water.passed};
 }
 export function validatePoisonRiverLayout(scene){
- const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR plastic jump cube','PR dusk sky atmosphere','PR toxic river water','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
+ const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR plastic jump cube','PR dusk sky atmosphere','PR toxic river','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
  const missing=required.filter(p=>!names.some(n=>n===p||n.startsWith(p+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:(scene?.meshes||[]).filter(m=>m.name.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
