@@ -651,7 +651,7 @@ function killBot(bot,credit=false) {
   if(!bot||!bot.alive)return;
   gameLogEvent('bot-killed',{id:bot.id,team:bot.team,credited:credit,region:bot.lastHitRegion,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)}});
   bot.health=0;bot.alive=false;bot.deadAt=performance.now();
-  bot.deathMotion=createDeathMotion({region:bot.lastHitRegion,direction:bot.lastHitDirection,position:{x:bot.root.position.x,y:bot.floorOffset,z:bot.root.position.z},floorY:bot.floorOffset,impact:bot.lastHitImpact||.55,seed:bot.id});
+  bot.deathMotion=createDeathMotion({region:bot.lastHitRegion,direction:bot.lastHitDirection,position:{x:bot.root.position.x,y:bot.floorOffset,z:bot.root.position.z},rotation:{x:0,y:bot.root.rotation.y,z:0},floorY:bot.floorOffset,impact:bot.lastHitImpact||.55,seed:bot.id});
   bot.body.isPickable=false;bot.head.isPickable=false;bot.combatState='dead';bot.target=null;bot.navPath=[];
   beginHumanBotDeath(bot.rig,bot.lastHitRegion,bot.lastHitDirection);
   if(credit){state.kills++;$('kills').textContent='KILLS '+state.kills}
