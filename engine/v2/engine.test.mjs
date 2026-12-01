@@ -238,6 +238,10 @@ test('bot jump graph includes both bank pads as well as the four central cubes',
   assert.match(engine,/const PR_JUMP_PADS=\[\[-9,0,\.56,2\.36\],\.\.\.POISON_RIVER_JUMP_PLATFORMS\.map\(p=>\[p\.x,p\.z,1\.42,1\.42\]\),\[9,0,1\.18,2\.32\]\]/);
   assert.match(engine,/PR_JUMP_PADS\.some\(\(\[px,pz,rx,rz\]\)/);
   assert.match(engine,/findIndex\(\(\[px,pz,rx,rz\]\)/);
+  assert.match(engine,/testTunnelTraversal:\(\)=>/);
+  assert.match(engine,/tunnelTraversalStatus:\(\)=>/);
+  assert.match(engine,/jumpTestKind==='crossing'/);
+  assert.match(engine,/jumpTestKind==='tunnel'/);
 });
 
 
