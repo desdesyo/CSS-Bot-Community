@@ -1867,3 +1867,14 @@ test('round score increments only the winning team and does not mutate the previ
   assert.deepEqual(before, { T: 2, CT: 4 });
   assert.throws(() => incrementTeamScore(before, 'NONE'), /winnerTeam must be T or CT/);
 });
+
+
+test('round winner integration updates the visible scoreboard and records the awarded score', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const endRound = engine.slice(engine.indexOf('function endRound'), engine.indexOf('function start()'));
+  assert.match(endRound, /incrementTeamScore\(\{T:state\.scoreT,CT:state\.scoreCT\},winnerTeam\)/);
+  assert.match(endRound, /\$\('hudScoreT'\)\.textContent=String\(state\.scoreT\)/);
+  assert.match(endRound, /\$\('hudScoreCT'\)\.textContent=String\(state\.scoreCT\)/);
+  assert.match(endRound, /round-score-updated/);
+  assert.match(engine, /\$\('hudRound'\)\.textContent='РАУНД '\+String\(state\.roundNumber\)\.padStart\(2,'0'\)/);
+});
