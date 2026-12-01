@@ -883,7 +883,7 @@ test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two
 
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-death-poses-r1'));
 });
 
 
