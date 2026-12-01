@@ -221,6 +221,10 @@ test('round end updates both team score counters from the actual winner', async 
 test('30 manual camera slots are map-aware labels and use 1.72m above the active ground',async()=>{
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   assert.match(engine,/const ACTIVE_MAP_LABEL=POISON_RIVER_MODE\?'Poison River'/);
+  assert.match(engine,/solo_manual_camera_layout_'\+MAP_SELECTION\+'_v1/);
+  assert.match(engine,/const LEGACY_MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1'/);
+  assert.match(engine,/legacyBelongsHere/);
+  assert.match(engine,/Math\.abs\(p\.x\)>60\|\|Math\.abs\(p\.z\)>50/);
   assert.match(engine,/const groundY=POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(item\.x,item\.z\):0/);
   assert.match(engine,/y:groundY\+1\.72/);
   assert.match(engine,/if\(POISON_RIVER_MODE&&!activeMapWalkable\(item\.x,item\.z\)\)continue/);
