@@ -891,6 +891,8 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(html, /id="cameraPlaceHere"/);
   assert.match(html, /id="cameraReport"/);
   assert.match(html, /id="mapOverviewQuick"/);
+  assert.match(html,/ОБЗОР КАРТЫ/);
+  assert.match(html,/Готов к сбору общего вида и 30 снимков зон ботов/);
   assert.match(engine, /MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1'/);
   assert.match(engine, /layout:'user-audited-30-camera-points'/);
   assert.match(engine, /function initManualCameraTools\(\)/);
@@ -902,7 +904,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
   assert.match(engine, /capture:'independent-user-positioned-eye-level-render'/);
   assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
-  assert.match(engine, /topDownCaptured:false/);
+  assert.match(engine, /topDownCaptured:!!overviewCapture.base64/);
   assert.match(engine, /viewmodelReference:\{path:viewmodelPath/);
   assert.match(engine, /lightingAudit:runtimeAudit\?\.lighting/);
   assert.match(engine, /lighting:scene\.lights\.map/);
@@ -911,7 +913,12 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(report.includes('validateManualCameraLayout(slots)'));
   assert.ok(report.includes('captureMapAreaContactSheet(points'));
   assert.ok(report.includes('individualImages:imageRecords'));
-  assert.ok(!report.includes('captureMapOverviewScreenshot()'));
+  assert.ok(report.includes('captureMapOverviewScreenshot()'));
+  assert.ok(report.includes('overviewPath'));
+  assert.ok(report.includes('networkAudit:runtimeNetworkAudit.snapshot()'));
+  assert.ok(report.includes('complete:!!overviewCapture.base64&&contactSheet.images.length===30'));
+  assert.match(engine,/createRuntimeNetworkAudit\(\{target:window,limit:160\}\)/);
+  assert.match(engine,/modelAudit:window\.__SOLO_WG2_AUDIT__\|\|null/);
   assert.ok(!report.includes('captureBotCameraViews('));
  });
 test('soldier GLBs load from the MIT source roots with a 30-second timeout and bounded concurrency', async () => {
