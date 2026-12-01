@@ -156,14 +156,14 @@ function buildGrassBatches(count=1600){
  if(!grassTestGeometry)grassTestGeometry=makeGrassGeometry();if(!grassTestMaterial)grassTestMaterial=new THREE.MeshStandardMaterial({color:0x667a48,roughness:1,side:THREE.DoubleSide});const geo=grassTestGeometry,mat=grassTestMaterial;
  let seed=91357;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  const cells=new Map();
- for(let i=0;i<count;i++){
+ let placed=0;for(let attempt=0;attempt<count*4&&placed<count;attempt++){
   const x=-86+rand()*172,z=-64+rand()*128;
   if(Math.abs(x)<10.5)continue;
   if(Math.hypot(x+42,z-34)<13||Math.hypot(x-42,z+34)<13)continue;
   if(Math.abs(z+59)<7||Math.abs(z-59)<7)continue;
   const cx=Math.floor((x+88)/32),cz=Math.floor((z+66)/32),key=cx+','+cz;
   if(!cells.has(key))cells.set(key,{cx,cz,items:[]});
-  cells.get(key).items.push({x,z,scale:.65+rand()*.7,rot:rand()*Math.PI*2});
+  cells.get(key).items.push({x,z,scale:.65+rand()*.7,rot:rand()*Math.PI*2});placed++;
  }
  for(const cell of cells.values()){
   const g=new THREE.Group();g.userData.kind='grass-batch';g.userData.instances=cell.items;
@@ -203,6 +203,10 @@ function buildPoisonRiverTest(grassCount=1600){
  makeMapBuilding('PR east intact building',49,27,15,13,7,mats.concrete,0,false);
  makeMapBuilding('PR east ruined pump house',48,-3,12,10,5.4,mats.dark,-1.0,true);
  makeMapBuilding('PR west intact guard house',-48,5,12,10,5.2,mats.brick,0,false);
+ addMapObject('PR west high sniper perch','sniper-perch',g=>{mapBox(g,-15,8.05,-12,7.5,.5,8,mats.concrete);mapBox(g,-15,8.85,-12,5.8,1.1,5.8,mats.metal);});
+ addMapObject('PR east low sniper perch','sniper-perch',g=>{mapBox(g,15,3.75,13,7.5,.5,8,mats.concrete);mapBox(g,15,4.55,13,5.8,1.1,5.8,mats.rust);});
+ for(const [x,z] of [[-22,-28],[-25,-24],[22,27],[26,30]])addMapObject('PR industrial barrel','barrel',g=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,1.25,10),mats.rust);c.position.set(x,.65,z);g.add(c);});
+ for(const side of [-1,1])for(let z=-54;z<=54;z+=12)addMapObject('PR utility conduit','pipe',g=>{mapBox(g,side*24,.35,z,.18,.25,12,mats.metal);mapBox(g,side*24,.05,z,.5,.1,.5,mats.rust);},false);
  // Repeated grass tuft stress test: same geometry/material, spatially chunked GPU instances.
  buildGrassBatches(grassCount);
  // Overcast sky dome: one instanced cloud batch and a weak warm sun behind the cloud layer.
@@ -214,7 +218,7 @@ function buildPoisonRiverTest(grassCount=1600){
  for(let i=0;i<22;i++){const a=i*2.399,x=Math.cos(a)*90,z=Math.sin(a)*70;dummy.position.set(x,42+(i%4)*2,z);dummy.scale.set(18+(i%3)*5,2.5+(i%2),9+(i%4)*2);dummy.rotation.set(0,a*.12,0);dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);}
  cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);scene.add(cloudGroup);
  camera.position.set(125,112,142);controls.target.set(0,0,0);controls.maxDistance=280;controls.update();
- window.__WAA_POISON_RIVER__={id:'poison-river',version:1,bounds:{width:176,depth:132},terrain:{method:'sculpted heightfield',segments:[132,99],westObjectiveElevation:5.2,eastObjectiveElevation:-1.35,riverBed:-2.35},spawns:{T:{x:0,z:-59},CT:{x:0,z:59}},river:{width:18,depth:2.4},crossings:['left-bridge','right-underwater-tunnel','mid-container-jump'],weather:'overcast-cloudy-weak-sun',grassCount,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
+ window.__WAA_POISON_RIVER__={id:'poison-river',version:1,bounds:{width:176,depth:132},terrain:{method:'sculpted heightfield',segments:[132,99],westObjectiveElevation:5.2,eastObjectiveElevation:-1.35,riverBed:-2.35},spawns:{T:{x:-22,z:-59},CT:{x:22,z:59}},river:{width:18,depth:2.4},crossings:['left-bridge','right-underwater-tunnel','mid-container-jump'],weather:'overcast-cloudy-weak-sun',grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
  $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, река, мост, тоннель, облачность и трава созданы. Повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
  refreshReport();
 }
