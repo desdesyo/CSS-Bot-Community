@@ -1528,6 +1528,7 @@ async function boot() {
     if(!MAP_EDIT_MODE){
       $('loadState').textContent='Загрузка настоящих 3D-бойцов и анимаций…';
       humanBotAssets=await loadHumanBotAssets(B,scene);
+      window.__SOLO_BOT_ASSET_STATUS__={models:humanBotAssets.models?.length||0,animations:Object.keys(humanBotAssets.animations||{}),failedModels:humanBotAssets.failedModels||[],failedAnimations:humanBotAssets.failedAnimations||[],sources:humanBotAssets.assetSources||null};
       buildBots();
       // GLB materials are created after the map; apply the same safe light budget before the first frame.
       for(const material of scene.materials)if(material)material.maxSimultaneousLights=6;
@@ -1587,6 +1588,7 @@ async function boot() {
         return {mode:'bot-first-person',botId:bot.id,team:bot.team,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z};
       },
       mapId:()=>ACTIVE_MAP_ID,
+      botAssets:()=>window.__SOLO_BOT_ASSET_STATUS__||null,
       navigationAudit:()=>state.bots.map(bot=>{const last=bot.baseWaypoints?.[bot.baseWaypoints.length-1]||bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),
       crossingAudit:()=>{
         const route=(start,end)=>findPathAStar(start,end,navigationGrid,.38,1.5);
