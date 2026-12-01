@@ -913,7 +913,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
-  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-death-poses-r1'));
 });
 
 
