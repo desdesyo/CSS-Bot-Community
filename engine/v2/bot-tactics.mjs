@@ -37,3 +37,27 @@ export function createSiteHoldRoute(faction, botId, site = { x: 0, z: 23 }) {
     { x: center.x - side * 1.4, z: center.z - 1.0 }
   ];
 }
+
+
+export function getBotCombatPlan(role, position, target, currentSide = 1) {
+  if (typeof role !== "string" || !role) throw new Error("role is required");
+  if (![position?.x, position?.z, target?.x, target?.z].every(Number.isFinite)) {
+    throw new Error("position and target must contain finite x and z coordinates");
+  }
+  const preferredDistance = role === "support" ? 18 : role === "roamer" ? 12 : role.endsWith("anchor") ? 15 : 11.5;
+  const flankBias = role.includes("left") ? -0.48 : role.includes("right") ? 0.48 : role === "roamer" ? (currentSide < 0 ? -0.42 : 0.42) : 0;
+  const dx = position.x - target.x;
+  const dz = position.z - target.z;
+  const distance = Math.max(0.01, Math.hypot(dx, dz));
+  const awayAngle = Math.atan2(dx, dz) + flankBias;
+  const goal = {
+    x: target.x + Math.sin(awayAngle) * preferredDistance,
+    z: target.z + Math.cos(awayAngle) * preferredDistance
+  };
+  const mode = distance > preferredDistance + 1.2
+    ? "approach"
+    : distance < preferredDistance - 2
+      ? "reposition"
+      : "engage";
+  return { mode, goal, preferredDistance, flankBias, distance };
+}
