@@ -23,7 +23,7 @@
 - Two accessible sniper perches retain different elevations and receive access ramps.
 - 128 perimeter conifers use shared thin-instanced trunk geometry, 384 shared tapered-canopy instances and 128 terrain-following trunk collision proxies; raised ridges and shallow depressions add relief beneath the forest.
 - Buildings have collision-ready floor slabs; tanks, truck, barrels, pipe racks, cable supports and QA markers are aligned to sampled terrain or explicit levelled pads.
-- Two terrain-following gravel roads connect both spawn areas to their objectives. The workbench adds darker toxic water, overcast lighting, conifer-focused forest views, laboratory/server/tunnel cutaways, camera presets and live geometry/performance instrumentation.
+- Two terrain-following gravel roads connect both spawn areas to their objectives. The workbench adds opaque dark toxic water, a raised bridge with exposed piers, overcast lighting, conifer-focused forest views, open-front laboratory/server/tunnel cutaways, camera presets and live geometry/performance instrumentation.
 
 ## Automated acceptance gates
 
