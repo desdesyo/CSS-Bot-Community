@@ -9,6 +9,9 @@ on:
       - 'engine/v2/poison-river-map.test.mjs'
       - 'engine/v2/poison-river-workbench.html'
       - 'tools/poison-river-capture.mjs'
+      - 'tools/validate-poison-river-gameplay.mjs'
+      - 'tools/validate-poison-river-gameplay.test.mjs'
+      - 'docs/POISON_RIVER_GAMEPLAY_ACCEPTANCE.md'
       - '.github/workflows/poison-river-visual-audit.yml'
   workflow_dispatch:
 
@@ -20,6 +23,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gameplay-evidence-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test same-run Poison River gameplay evidence gate
+        run: node --test tools/validate-poison-river-gameplay.test.mjs
   geometry-and-visual:
     runs-on: ubuntu-latest
     timeout-minutes: 15
