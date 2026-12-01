@@ -192,7 +192,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  // Submerged tunnel: floor ramps, flat center, continuous side walls and a roof below water level.
  const tunnelZ=43,tunnelFloor=-2.9;
  ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete);
- box('PR right tunnel floor',0,tunnelFloor-.24,tunnelZ,8,.24,4.8,materials.concrete,true);
+ box('PR right tunnel floor',0,tunnelFloor-.12,tunnelZ,8,.24,4.8,materials.concrete,true);
  ramp('PR tunnel east approach ramp',4,tunnelFloor,9,samplePoisonRiverHeight(9,tunnelZ),tunnelZ,4.8,.24,materials.concrete);
  for(const z of [40.55,45.45]){const wall=box('PR tunnel side wall',0,tunnelFloor+1.1625,z,8,2.325,.38,materials.concrete,true);wall.metadata={role:'tunnel-side-wall',crossing:'underwater-tunnel',clearance:2.325};}
  const tunnelRoof=box('PR right tunnel shell',0,tunnelFloor+2.45,tunnelZ,8,.25,4.8,materials.concrete,true);tunnelRoof.metadata={role:'tunnel-roof',crossing:'underwater-tunnel',sealedInterior:true,clearance:2.325,waterSurface:.05};
