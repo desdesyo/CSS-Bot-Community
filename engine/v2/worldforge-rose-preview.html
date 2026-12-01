@@ -24,7 +24,7 @@ try{
  if(!B?.Engine)throw Error('Babylon.js не загрузился. Проверь подключение к CDN и обнови страницу.');
  const engine=new B.Engine($('view'),true,{antialias:true,stencil:false,preserveDrawingBuffer:true});
  const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.04,1);
- const camera=new B.ArcRotateCamera('rose-camera',-Math.PI/2,1.12,4.4,new B.Vector3(0,.88,0),scene);
+ const camera=new B.ArcRotateCamera('rose-camera',-Math.PI/2,1.12,4.4,new B.Vector3(0,.68,0),scene);
  camera.attachControl($('view'),true);camera.lowerRadiusLimit=2.1;camera.upperRadiusLimit=10;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
  const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.intensity=.95;hemi.groundColor=new B.Color3(.18,.2,.16);
  const key=new B.DirectionalLight('key-light',new B.Vector3(-.45,-1,.35),scene);key.position=new B.Vector3(3,5,-3);key.intensity=2.1;
@@ -36,12 +36,12 @@ try{
  function build(){if(rose){rose.meshes.forEach(m=>m.dispose());rose.materials.forEach(m=>m.dispose());}
   rose=createRoseAsset(B,scene,{name:'WorldForge Rose',detail:$('detail').value});
   rose.meshes.forEach(m=>{m.receiveShadows=true;shadow.addShadowCaster(m)});
-  camera.setTarget(new B.Vector3(0,.88,0));camera.radius=4.4;
+  camera.setTarget(new B.Vector3(0,.88,0));camera.radius=3.45;
   stats.textContent='Меши '+rose.stats.meshes+' · вершин '+rose.stats.vertices.toLocaleString('ru-RU')+' · треугольников '+rose.stats.triangles.toLocaleString('ru-RU');
   status.textContent='Модель создана локально в браузере. Детализация: '+$('detail').value+'.';
  }
  $('rebuild').onclick=build;$('detail').onchange=build;
- $('reset').onclick=()=>{camera.setTarget(new B.Vector3(0,.88,0));camera.alpha=-Math.PI/2;camera.beta=1.12;camera.radius=4.4};
+ $('reset').onclick=()=>{camera.setTarget(new B.Vector3(0,.88,0));camera.alpha=-Math.PI/2;camera.beta=1.12;camera.radius=3.45};
  $('export').onclick=async()=>{try{if(!B.GLTF2Export?.GLBAsync)throw Error('GLB-сериализатор не загрузился.');const keep=new Set(rose.meshes);const glb=await B.GLTF2Export.GLBAsync(scene,'worldforge-rose',{shouldExportNode:n=>keep.has(n)});await glb.downloadFiles();status.textContent='GLB экспортирован.';}catch(e){status.textContent='Экспорт: '+e.message}};
  build();engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
 }catch(e){$('loading').textContent='Ошибка: '+e.message;status.textContent=e.stack||e.message;}
