@@ -1620,7 +1620,7 @@ test('2026-12-01 mobile report, camera panel, weapon strip and HUD regressions s
  assert.ok(hud.includes('#weaponBar{display:none!important;visibility:hidden!important'));
  assert.ok(hud.includes('rgba(49,76,91,.67)'));
  assert.ok(hud.includes('rgba(28,48,60,.67)'));
- assert.ok(html.includes('engine.js?v=20261201-user-hud-report-r2'));
+ assert.ok(html.includes('engine.js?v=20261201-user-hud-report-r1'));
  assert.ok(html.includes('hud-v3.css?v=20261201-user-hud-report-r2'));
  assert.ok(html.includes('id="portraitFullscreen"'));
  assert.ok(html.includes("portraitFullscreenButton?.addEventListener('click'"));
