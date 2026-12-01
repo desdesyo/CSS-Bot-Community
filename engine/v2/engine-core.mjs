@@ -159,10 +159,11 @@ export function buildNavigationGrid(colliders = [], radius = 0.42, cellSize = 1.
   const maxX=Number.isFinite(options.maxX)?options.maxX:53;
   const maxZ=Number.isFinite(options.maxZ)?options.maxZ:42;
   const groundHeightAt=typeof options.groundHeightAt==='function'?options.groundHeightAt:()=>0;
+  const isWalkableAt=typeof options.isWalkableAt==='function'?options.isWalkableAt:()=>true;
   const width=Math.ceil((maxX-minX)/cellSize),height=Math.ceil((maxZ-minZ)/cellSize);
   const walkable=new Uint8Array(width*height);
   for(let z=0;z<height;z++)for(let x=0;x<width;x++){
-    const px=minX+x*cellSize,pz=minZ+z*cellSize,footY=groundHeightAt(px,pz);let clear=true;
+    const px=minX+x*cellSize,pz=minZ+z*cellSize,footY=groundHeightAt(px,pz);let clear=isWalkableAt(px,pz,footY);
     for(const b of colliders){
       if(b.maxY<=footY+0.04||b.minY>=footY+1.68)continue;
       const nx=Math.max(b.minX,Math.min(px,b.maxX)),nz=Math.max(b.minZ,Math.min(pz,b.maxZ));
