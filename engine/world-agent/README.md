@@ -4,7 +4,7 @@ Standalone browser workbench for procedural world layout and lightweight prop ed
 
 ## Poison River test
 
-Use the **Собрать карту по ТЗ** control to clear the previous generated scene and build the POISON RIVER preview from its agreed 176 × 132 layout. The preset creates a sculpted heightfield, A/B blockout, dry T/CT spawn groups, toxic river, bridge, underwater-tunnel blockout, container jump, sniper perches, intact/ruined structures, cloudy sky and a weak warm sun.
+Use the **Собрать карту по ТЗ** control to clear the previous generated scene and build the POISON RIVER preview from its agreed 176 × 132 layout. The preset creates a sculpted heightfield, flat A/B foundation pads, dry T/CT spawn groups, a 128-tree instanced perimeter forest, toxic river, connected bridge and underwater-tunnel approaches, container jump, accessible sniper perches, intact/ruined structures, cloudy sky and a weak warm sun.
 
 The **Запустить тест копирования** control repeats one low-poly grass tuft at 100 / 500 / 1,000 / 1,600 / 5,000 / 10,000 requested instances. It reuses one geometry and one material, partitioned into 32 m spatial cells. This is the WAA preview/stress test, not yet the Babylon game-runtime map. The generated scene metadata explicitly says `GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED`.
 
