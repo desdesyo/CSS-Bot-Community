@@ -24,6 +24,12 @@ test('City V3 is the release default and the legacy Wet Ground map is not loaded
   assert.match(engine, /solo_selected_map_v1/);
 });
 
+test('Babylon runtime and glTF loader prefer self-hosted release assets before CDN fallbacks', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf("'./vendor/babylon.js'") < html.indexOf("'https://cdn.babylonjs.com/babylon.js'"));
+  assert.ok(html.indexOf("'./vendor/babylonjs.loaders.min.js'") < html.indexOf("'https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js'"));
+});
+
 test('City V3 sunset sky cannot be clipped by the camera far plane', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
