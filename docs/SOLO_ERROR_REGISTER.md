@@ -213,3 +213,42 @@
 - Исправление внесено: `engine/world-agent/index.html` теперь объявляет import map для `three` на ту же версию jsDelivr 0.160.0; регрессионный тест проверяет наличие mapping.
 - Дополнительно оставлен явный `window.__WAA_EDITOR_READY__` handshake: браузерный тест ждёт завершения загрузки модулей и регистрации UI-обработчиков до клика по «Собрать карту по ТЗ».
 - Проверка импорта и браузерного запуска ожидает нового workflow run после commit `c30d3a6bea4cf7d6730821dc77e5769f9e75679f`. Инцидент остаётся открытым до успешного capture и проверки screenshot artifact.
+
+
+### ERR-005 — 2026-12-01 — Poison River first browser capture reveals visual blockers
+
+**Статус:** визуальные дефекты подтверждены по screenshots; исправления внесены в feature branch; повторный screenshot capture ожидается.
+
+**Контекст**
+- Workflow: [46614886705](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46614886705), job `syntax-and-spec` (142529263086), SUCCESS.
+- Branch: `feature/poison-river-geometry-acceptance-r1`.
+- Проверяемый commit: `c30d3a6bea4cf7d6730821dc77e5769f9e75679f`.
+- Screenshot artifact: [poison-river-visual-35](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46614886705/artifacts/15469528534).
+
+**Наблюдения по desktop perspective / top-down / mobile screenshots**
+1. Облака были размещены внутри игрового контура и закрывали значительную часть сцены; это не атмосферный фон, а визуальное препятствие осмотру карты.
+2. В тестовом пресете отсутствовал лес, хотя он входит в утверждённое ТЗ. В metrics: `trees: 0`.
+3. Некоторые танки, фургон, бочки, трубопроводы и снайперские площадки имели фиксированные высоты и не следовали фактическому рельефу; часть объектов визуально висела над поверхностью или уходила в неё.
+4. На мобильном viewport блок FPS/renderer stats пересекался с верхней панелью инструментов.
+5. Сцена в целом оставалась слишком пустым blockout: основные landmarks были различимы, но forest/industrial framing и читаемость высотного рельефа были недостаточны.
+
+**Зафиксированные метрики CI preview**
+- 84 scene groups, 139 collider parts, 229 draw calls, 36,144 triangles.
+- Grass: 1,600/1,600 экземпляров в 24 spatial cells.
+- Perspective: FPS 1, frame p50/p95 16.7/183.4 ms.
+- Top-down: FPS 34, p95 83.4 ms.
+- Mobile: FPS 19, p95 1,899.9 ms.
+- Эти FPS/frame-time получены в headless Chromium + SwiftShader и не являются измерением Redmi 12 или реального GPU; использовать их только как сигнал стоимости тестовой сцены в CI.
+
+**Исправления в branch**
+- Облака вынесены за пределы игрового контура и сделаны менее непрозрачными.
+- Добавлен 128-tree perimeter forest через shared instanced tree geometry; transform и trunk collision следуют heightfield.
+- Цвет terrain vertex теперь зависит от высоты, чтобы лучше читать рельеф.
+- Высоты танков, фургона, бочек и трубопроводов вычисляются по terrain height.
+- Снайперские позиции получили опоры и подходные рампы.
+- Мобильная панель renderer stats перемещена ниже toolbar.
+- Regression tests расширены проверкой forest generation и off-map cloud framing.
+
+**Повторная проверка**
+- Повторный browser visual capture запущен на последующих commit этой ветки. Не закрывать ERR-005, пока не осмотрены новые perspective/top-down/mobile screenshots и не проверено, что clouds больше не перекрывают карту, лес виден, props стоят на земле и мобильная панель не перекрывает toolbar.
+- Runtime integration и публикация остаются заблокированы до визуального осмотра и пользовательского принятия сцены.
