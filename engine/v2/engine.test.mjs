@@ -872,6 +872,17 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(!report.includes('captureMapOverviewScreenshot()'));
   assert.ok(!report.includes('captureBotCameraViews('));
  });
+test('regional nonlethal hits pause and resume the soldier locomotion clip',async()=>{
+ const bots=await readFile(new URL('./human-bots.mjs',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.ok(bots.includes('export function beginHumanBotHitReaction'));
+ assert.ok(bots.includes('export function updateHumanBotHitReaction'));
+ assert.ok(bots.includes('rig.hitReaction || rig.current === name'));
+ assert.ok(bots.includes('setAnimation(rig,reaction.resume)'));
+ assert.ok(engine.includes('beginHumanBotHitReaction(bot.rig,region,bot.lastHitDirection)'));
+ assert.ok(engine.includes('updateHumanBotHitReaction(bot.rig,dt)'));
+});
+
 test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two-at-a-time loading', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
   assert.ok(bots.includes('new URL("./assets/", import.meta.url).href'));
@@ -883,7 +894,7 @@ test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two
 
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r3'));
 });
 
 
@@ -913,7 +924,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
-  assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r3'));
 });
 
 
@@ -1662,5 +1673,5 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-bot-mode-pistol-r1/);
+  assert.match(html, /engine\.js\?v=20261201-character-hit-reactions-r3/);
 });
