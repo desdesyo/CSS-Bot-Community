@@ -24,7 +24,7 @@ const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:42,z:-35}:BOMB_SITE;
-const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
+const PR_JUMP_PADS=[[-9,0,.6,2.4],...POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z,1.42,1.42]),[9,0,1.2,2.4]];
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
@@ -382,8 +382,8 @@ function getSelectedMapSpawn(team) {
   if(POISON_RIVER_MODE){const x=team==='CT'?22:-22,z=team==='CT'?59:-59;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
-function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz,rx,rz])=>Math.abs(x-px)<=rx&&Math.abs(z-pz)<=rz);}
+function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz,rx,rz])=>Math.abs(x-px)<=rx&&Math.abs(z-pz)<=rz);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
   state.playerTeam=team;
