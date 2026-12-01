@@ -18,9 +18,8 @@
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span><span id="metrics">Загрузка…</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
-import {createSweepMesh,createExtrudedPolygonMesh} from './worldforge-reference-modeler.mjs';
+import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,applyAlphaMask} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages} from './worldforge-reference-search.mjs';
-import {segmentBackground,applyAlphaMask} from './worldforge-image-segmentation.mjs';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
 const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.15,5,new B.Vector3(0,0,0),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.8;camera.upperRadiusLimit=30;
