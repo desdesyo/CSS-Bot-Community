@@ -1403,7 +1403,7 @@ test('mobile controls retain absolute lower-corner placement and orange glow', a
 test('bot round reset preserves the model-derived floor offset', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/spawn:\{x,z\},floorOffset:human\.floorOffset/);
- assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,bot\.floorOffset,bot\.spawn\.z\)/);
+ assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,\(POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(bot\.spawn\.x,bot\.spawn\.z\):0\)\+bot\.floorOffset,bot\.spawn\.z\)/);
 });
 
 
