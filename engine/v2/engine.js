@@ -5,6 +5,7 @@ const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
+import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -197,7 +198,7 @@ function makeBot(id, team, x,z, waypoints) {
   root.position.set(x,human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
-  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
+  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
@@ -440,6 +441,11 @@ function updateBotAI() {
       const visible=hasBotLineOfSight(origin,aim);
       if(visible){chosen={...candidate,visible:true};chosenDistance=distance;break;}
     }
+    if(!chosen){
+      const report=selectSquadSuppressionTarget({bot:{id:bot.id,team:bot.team,position:{x:bot.root.position.x,z:bot.root.position.z}},teammates:state.bots,now,maxAge:2400,maxDistance:24});
+      if(report&&report.distance>=2.5){chosen={kind:'suppression',position:new BABYLON.Vector3(report.position.x,report.position.y,report.position.z),visible:true,threatId:report.threatId,sourceAllyId:report.sourceAllyId};chosenDistance=BABYLON.Vector3.Distance(bot.root.position,chosen.position);if(bot.suppressionThreatId!==report.threatId){bot.suppressionThreatId=report.threatId;gameLogEvent('bot-suppression-acquired',{id:bot.id,team:bot.team,threatId:report.threatId,sourceAllyId:report.sourceAllyId,age:report.age,distance:+report.distance.toFixed(2)});}}
+      else if(!report)bot.suppressionThreatId=null;
+    }
     if(!chosen&&bot.coverTarget&&now<bot.coverUntil){
       const remembered=bot.coverTarget.kind==='player'?(!state.playerDead?camera.position:null):(bot.coverTarget.bot?.alive?bot.coverTarget.bot.root.position:null);
       if(remembered){chosen={...bot.coverTarget,position:remembered,visible:false};chosenDistance=BABYLON.Vector3.Distance(bot.root.position,remembered);}
@@ -476,7 +482,9 @@ function updateBotAI() {
       weapon.pistol.setEnabled(bot.activeWeapon==='pistol');
       weapon.knife.setEnabled(bot.activeWeapon==='knife');
       const combatPlan=getBotCombatPlan(bot.role,{x:bot.root.position.x,z:bot.root.position.z},{x:target.x,z:target.z},bot.combatSide);
-      if(chosenDistance>3.2&&combatPlan.mode!=='engage'){
+      if(chosen.kind==='suppression'){
+        bot.combatState='suppress';bot.navPath=[];bot.navGoal=null;
+      }else if(chosenDistance>3.2&&combatPlan.mode!=='engage'){
         bot.combatState=combatPlan.mode;
         const goal=combatPlan.goal;
         if(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>2||now>bot.repathAt){
@@ -500,7 +508,7 @@ function updateBotAI() {
           if(chosenDistance<2.15&&now>bot.meleeUntil){
             bot.meleeUntil=now+850;
             if(chosen.kind==='player'){const previousHp=state.hp;state.hp=Math.max(0,state.hp-28);gameLogEvent('player-damaged',{sourceBot:bot.id,weapon:'knife',damage:28,previousHp,remainingHp:state.hp});$('health').textContent='HP '+state.hp;if(state.hp===0)handlePlayerDeath('knife');}
-            else if(chosen.bot?.alive)damageBot(chosen.bot,45,false);
+            else if(chosen.bot?.alive)damageBot(chosen.bot,45,false,bot.id);
           }
           bot.fireAt=now+180;
         }else{
@@ -511,14 +519,15 @@ function updateBotAI() {
             else if(!isPistol&&bot.reserve<=0){bot.activeWeapon='pistol';}
           }else{
             bot[magazine]--;
-            bot.fireAt=now+(isPistol?1250:1450)+Math.random()*(isPistol?450:550);
+            bot.fireAt=now+(chosen.kind==='suppression'?420:isPistol?1250:1450)+Math.random()*(chosen.kind==='suppression'?180:isPistol?450:550);
             const origin=bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
             const aim=chosen.kind==='player'?target.add(new BABYLON.Vector3(0,-.12,0)):target.add(new BABYLON.Vector3(0,1.28,0));
             const direction=aim.subtract(origin).normalize();
-            const spread=isPistol?.105:.082;
+            const spread=chosen.kind==='suppression'?.145:isPistol?.105:.082;
             direction.x+=(Math.random()-.5)*spread;direction.y+=(Math.random()-.5)*spread*.7;direction.z+=(Math.random()-.5)*spread;direction.normalize();
             spawnProjectile(origin.add(direction.scale(.42)),direction,bot.team,isPistol?36:42,bot.id,isPistol?12:9);
-            gameLogEvent('bot-shot',{id:bot.id,team:bot.team,target:chosen.kind==='player'?'player':chosen.bot?.id||null,weapon:bot.activeWeapon,distance:+chosenDistance.toFixed(2),ammo:bot[magazine]});
+            if(chosen.kind==='suppression')gameLogEvent('bot-suppressive-fire',{id:bot.id,team:bot.team,threatId:chosen.threatId,sourceAllyId:chosen.sourceAllyId,position:{x:+target.x.toFixed(2),z:+target.z.toFixed(2)},weapon:bot.activeWeapon});
+             else gameLogEvent('bot-shot',{id:bot.id,team:bot.team,target:chosen.kind==='player'?'player':chosen.bot?.id||null,weapon:bot.activeWeapon,distance:+chosenDistance.toFixed(2),ammo:bot[magazine]});
             bot.weaponKick=Math.min(.16,bot.weaponKick+(isPistol?.09:.055));
           }
         }
@@ -688,8 +697,10 @@ function killBot(bot,credit=false) {
   if(state.playerDead&&bot.team==='ally'&&!aliveAllies().length)endRound(false,'TEAM ELIMINATED');
   if(bot.team==='enemy'&&state.bots.filter(other=>other.team==='enemy'&&other.alive).length===0)endRound(true,'ALL ENEMIES ELIMINATED');
 }
-function damageBot(bot,damage,credit=false) {
+function damageBot(bot,damage,credit=false,sourceId=null) {
   if(!bot?.alive)return;
+  const source=state.bots.find(candidate=>candidate.id===sourceId&&candidate.alive);
+  if(source&&source.team!==bot.team){bot.lastThreatPosition={x:source.root.position.x,y:source.root.position.y,z:source.root.position.z};bot.lastThreatAt=performance.now();bot.lastThreatId=source.id;gameLogEvent('bot-threat-reported',{id:bot.id,team:bot.team,threatId:source.id,position:bot.lastThreatPosition});}
   const previousHp=bot.health;
   bot.health=Math.max(0,bot.health-Math.max(0,damage));
   gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+Math.max(0,damage).toFixed(1),previousHp,remainingHp:bot.health,credited:credit});
@@ -1334,7 +1345,7 @@ function start() {
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
     state.hp=100;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
-    for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,bot.floorOffset,bot.spawn.z);bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;}
+    for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,bot.floorOffset,bot.spawn.z);bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
