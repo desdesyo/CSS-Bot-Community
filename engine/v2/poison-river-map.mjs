@@ -79,6 +79,12 @@ export function auditPoisonRiverGeometry(scene){
  const padA=sampledRange(-42,35,17,13),padB=sampledRange(42,-35,17,13),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
  const required=['PR west bank access road','PR east bank access road','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp'];
  const missingConnections=required.filter(name=>!meshes.some(m=>m.name===name));
+ const jumpCubeMeshes=meshes.filter(m=>m.metadata?.crossing==='mid-container-jump').sort((a,b)=>a.metadata.platformId-b.metadata.platformId);
+ const jumpCubesPassed=jumpCubeMeshes.length===POISON_RIVER_JUMP_PLATFORMS.length&&POISON_RIVER_JUMP_PLATFORMS.every((p,i)=>{
+  const m=jumpCubeMeshes[i],d=m?.metadata;
+  return d?.platformId===p.id&&d?.width===4&&d?.height===.8&&d?.depth===4&&d?.walkTop===p.top&&Math.abs(m.position.x-p.x)<.01&&Math.abs(m.position.z-p.z)<.01;
+ });
+ const jumpCubes={count:jumpCubeMeshes.length,expected:POISON_RIVER_JUMP_PLATFORMS.length,passed:jumpCubesPassed,platforms:jumpCubeMeshes.map(m=>({id:m.metadata?.platformId,x:m.position.x,z:m.position.z,width:m.metadata?.width,height:m.metadata?.height,depth:m.metadata?.depth,walkTop:m.metadata?.walkTop}))};
  const bankEdges=meshes.filter(m=>m.name==='PR river bank retaining edge');
  const crossingZones=[{id:'bridge',z:-44,half:3},{id:'jump',z:0,half:3},{id:'tunnel',z:43,half:3}];
  const blockedBankCrossings=crossingZones.filter(zone=>bankEdges.some(edge=>edge.metadata?.startZ<zone.z+zone.half&&edge.metadata?.endZ>zone.z-zone.half)).map(zone=>zone.id);
@@ -88,8 +94,8 @@ export function auditPoisonRiverGeometry(scene){
  forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===192&&canopyCount===576&&treeColliders===192},
  sky:{exists:!!skybox,passed:!!skybox},
  ramps:{walkableSurfaces:walkableRamps.length,collidableSurfaces:collidableWalkableRamps.length,passed:collidableWalkableRamps.length===0},
- crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0};
+ crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},jumpCubes,
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0&&jumpCubesPassed};
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
@@ -180,7 +186,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  ];
  for(const p of jumpPlatforms){
   const cube=box(p.id===1?'PR container jump stack':'PR jump cube '+p.id,p.x,.05,p.z,4,.8,4,p.material,true);
-  cube.metadata={crossing:'mid-container-jump',platformId:p.id,walkTop:.85,stationary:true};
+  cube.metadata={crossing:'mid-container-jump',platformId:p.id,walkTop:.85,stationary:true,centerX:p.x,centerZ:p.z,width:4,height:.8,depth:4};
   for(const side of [-1,1])box('PR jump cube '+p.id+' corner brace '+side,p.x+side*1.8,.12,p.z+side*1.8,.12,.88,.12,materials.yellow,false,false);
  }
  box('PR jump launch west',-9,.08,0,1.2,.16,4.8,materials.yellow,false,false);
