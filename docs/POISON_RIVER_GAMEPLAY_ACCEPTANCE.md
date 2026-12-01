@@ -25,6 +25,6 @@ Top-level fields: `schemaVersion: 1`, `mapId: "poison-river"`, `runId`, `buildCo
 
 ## Runtime integration status
 
-Poison River is now selectable from the game menu and loads in the playable SOLO runtime with its own terrain-aware player spawn, six-slot team formations, eleven AI bots, map-sized navigation grid, terrain-following movement, minimap and collision handling. The CI runtime smoke test launches the actual game page, checks all eleven bots' objective routes and verifies bridge/tunnel routes. The container-jump crossing is reported separately because a real jump traversal still needs implementation and validation.
+Poison River is now selectable from the game menu and loads in the playable SOLO runtime with its own terrain-aware player spawn, six-slot team formations, eleven AI bots, map-sized navigation grid, terrain-following movement, minimap and collision handling. The CI runtime smoke test launches the actual game page, checks all eleven bots' objective routes and verifies bridge/tunnel routes. The container-jump crossing now has player jump physics, bot jump arcs, four fixed zig-zag cargo cubes and explicit A* jump links. A live Playwright bot traversal checks landings on all four cubes and the east-bank exit; same-run full-match evidence remains pending.
 
 This evidence validator remains a stricter full-match acceptance gate, not a substitute for gameplay. It remains pending until one real Poison River match produces the complete evidence bundle. Geometry preview CI and historical bot/navigation runs cannot satisfy this gate.
