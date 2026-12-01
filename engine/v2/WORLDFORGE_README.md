@@ -60,3 +60,16 @@ This is the first implemented authoring stage, not automatic AI image understand
 The reference workbench can search Wikimedia Commons directly from the browser without an API key or paid image service. Search results are filtered to files marked CC0, Public Domain, CC BY or CC BY-SA; each result displays its source and attribution details. Selecting a result loads the photograph as the tracing underlay. The workbench downloads photographs only, never third-party 3D meshes.
 
 This is a free, public-source discovery path, not an unlimited hosted compute service. Wikimedia may apply fair-use rate limits and network availability rules. Automatic semantic segmentation and remote 3D reconstruction are not implemented by this search feature. No claim is made that the current browser tool can process arbitrary images without compute resources.
+
+
+## Local image cutout and silhouette-to-geometry
+
+The reference editor includes a quota-free, on-device background-removal helper:
+- Load a local image or a Commons reference that permits browser pixel access.
+- Switch pointer mode to mark one or more background regions; optional foreground marks protect small subject areas.
+- The browser performs seeded colour-connected-region segmentation on a downscaled working copy (maximum dimension 1600 px).
+- Export the cutout as transparent PNG; no image pixels are sent to a segmentation service.
+- Extract the largest connected silhouette contour from the alpha mask and turn it into an editable outline stroke.
+- Build a procedural extrusion from that outline, or continue manual curve tracing for additional parts.
+
+This is classical seeded colour segmentation, not semantic object recognition. It works best when the background is reasonably uniform or visually distinct. Complex, textured backgrounds may require several background seeds and manual correction; it can remove similarly coloured parts of the subject. The contour-to-mesh step is a 2.5D silhouette extrusion, not complete multi-view reconstruction. Browser memory and CPU/GPU availability remain device limits, not service quotas.
