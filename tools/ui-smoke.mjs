@@ -311,7 +311,8 @@ async function auditPoisonRiverWorkbench(){
   await page.goto(previewUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.__POISON_RIVER_PREVIEW__?.getDiagnostics||(!document.getElementById('error')?.hidden&&!!document.getElementById('error')?.textContent),null,{timeout:45000});
   const bootError=await page.locator('#error').textContent().catch(()=> '');
-  if(!window.__POISON_RIVER_PREVIEW__?.getDiagnostics)throw new Error('Poison River workbench bootstrap failed: '+bootError);
+  const previewReady=await page.evaluate(()=>!!window.__POISON_RIVER_PREVIEW__?.getDiagnostics);
+  if(!previewReady)throw new Error('Poison River workbench bootstrap failed: '+bootError);
   const initial=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.getDiagnostics());
   if(!initial.valid||initial.meshCount<100||initial.colliderCount<1||initial.floorCount<5)throw new Error('Poison River preview did not produce auditable geometry: '+JSON.stringify(initial));
   await captureScreenshot(page,path.join(out,'poison-river-01-overview.jpg'),'poison-river:overview');
