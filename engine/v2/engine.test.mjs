@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
+import { chooseBotCoverPosition } from './bot-cover.mjs';
+import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 
 
 
@@ -14,6 +17,7 @@ test('City V3 is the release default and the legacy Wet Ground map is not loaded
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
   assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
   assert.match(engine, /const POISON_RIVER_MODE=false/);
+  assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
   assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
   assert.match(engine, /window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
@@ -1664,4 +1668,91 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
   assert.match(html, /engine\.js\?v=20261201-poison-river-isolation-r1/);
+});
+
+
+test('bot site-hold sectors are deterministic and distribute all six soldiers instead of stacking at one point', () => {
+  for (const faction of ['T','CT']) {
+    const routes = Array.from({length:6},(_,index)=>createSiteHoldRoute(faction,index+1,BOMB_SITE));
+    const anchors = routes.map(route=>route[0]);
+    assert.equal(new Set(anchors.map(point=>point.x+','+point.z)).size,6);
+    assert.ok(routes.every(route=>route.length===3&&route.every(point=>Number.isFinite(point.x)&&Number.isFinite(point.z))));
+    assert.ok(anchors.every(point=>point.x>=-12&&point.x<=12&&point.z>=14&&point.z<=32));
+    assert.equal(new Set(Array.from({length:6},(_,index)=>getBotTacticalRole(faction,index+1))).size,6);
+  }
+});
+
+test('T and CT receive different site sectors and allied bot IDs map to stable roster slots', () => {
+  for(let id=1;id<=6;id++){
+    const t=createSiteHoldRoute('T',id,BOMB_SITE)[0];
+    const ct=createSiteHoldRoute('CT',id,BOMB_SITE)[0];
+    assert.notDeepEqual(t,ct);
+  }
+  assert.equal(getBotTacticalRole('T',7),getBotTacticalRole('T',1));
+  assert.equal(getBotTacticalRole('CT',11),getBotTacticalRole('CT',5));
+});
+
+test('completed ingress routes transition both factions to role-specific site patrols', async () => {
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/role:getBotTacticalRole\(z<0\?'T':'CT',id\)/);
+  assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,BOMB_SITE\)/);
+  assert.match(engine,/phase:'site-hold',role:bot\.role,anchor:bot\.waypoints\[0\]/);
+  assert.doesNotMatch(engine,/bot\.waypoints=\[\[-4,20\],\[-4,26\],\[4,26\],\[4,20\]\]/);
+});
+
+
+test('bot combat plans create role-specific spacing and flanking decisions', () => {
+  const position={x:0,z:0},target={x:0,z:24};
+  const support=getBotCombatPlan('support',position,target,1);
+  const anchor=getBotCombatPlan('west-anchor',position,target,1);
+  const entryLeft=getBotCombatPlan('entry-left',position,target,1);
+  const entryRight=getBotCombatPlan('entry-right',position,target,1);
+  assert.equal(support.preferredDistance,18);
+  assert.equal(anchor.preferredDistance,15);
+  assert.equal(support.mode,'approach');
+  assert.equal(getBotCombatPlan('west-anchor',{x:0,z:19},target,1).mode,'reposition');
+  assert.ok(entryLeft.flankBias<0);
+  assert.ok(entryRight.flankBias>0);
+  assert.notDeepEqual(entryLeft.goal,entryRight.goal);
+  assert.equal(getBotCombatPlan('entry-center',{x:0,z:12},target,1).mode,'engage');
+});
+
+
+test('UI acceptance enables the opt-in deterministic bot simulation hook',async()=>{
+ const smoke=await readFile(new URL('../../tools/ui-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/index\.html\?qa=1/);
+});
+
+test('bot QA stepping is opt-in and exposes deterministic movement diagnostics', async () => {
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/const QA_MODE = new URLSearchParams\(location\.search\)\.get\('qa'\) === '1'/);
+  assert.match(engine,/if\(QA_MODE\)\{\s*window\.__SOLO_BOT_TEST_HOOK__/);
+  assert.match(engine,/updateBotMotion\(dt\)/);
+  assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
+  assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
+  assert.match(engine,/simTime:\+state\.simTime\.toFixed\(2\),fps:state\.fps,lastUpdateMs/);
+});
+
+
+test('bot cover decisions require occlusion, reachability and deterministic scoring',()=>{
+ const selected=chooseBotCoverPosition({position:{x:0,z:0},target:{x:0,z:12},candidates:[{id:'open',x:0,z:4},{id:'blocked-path',x:2,z:5},{id:'cover-west',x:-2,z:5},{id:'cover-east',x:2,z:5.5}],hasLineOfSight:p=>p.id==='open',isReachable:p=>p.id!=='blocked-path'});
+ assert.equal(selected.id,'cover-west');assert.ok(selected.travelDistance>0);assert.equal(selected.targetDistance,Math.hypot(2,7));
+});
+test('runtime sends critically wounded bots to validated cover and retains a short last-seen target',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');assert.match(engine,/function findBotCoverPlan\(bot,target\)/);assert.match(engine,/bot\.health<=48&&now>=bot\.nextCoverScanAt/);assert.match(engine,/bot\.coverTarget&&now<bot\.coverUntil/);assert.match(engine,/hasBotLineOfSight\(new BABYLON\.Vector3\(point\.x,1\.48,point\.z\),targetAim\)/);assert.match(engine,/gameLogEvent\('bot-cover-selected'/);assert.match(engine,/bot\.combatState='cover'/);
+});
+
+
+test('squad suppression uses only recent allied damage reports and emits a bounded firing state',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/function damageBot\(bot,damage,credit=false,sourceId=null\)/);
+ assert.match(engine,/bot\.lastThreatPosition=\{x:source\.root\.position\.x/);
+ assert.match(engine,/damageBot\(bot,hit\.pickedMesh\.name\.startsWith\('head-'\)\?Math\.max\(85,p\.damage\*2\):p\.damage,p\.ownerId==='player',p\.ownerId\)/);
+ assert.match(engine,/selectSquadSuppressionTarget\(\{bot:/);
+ assert.match(engine,/if\(!chosen&&!bot\.coverGoal\)/);
+ assert.match(engine,/bot\.combatState='suppress'/);
+ assert.match(engine,/gameLogEvent\('bot-suppressive-fire'/);
+ assert.match(engine,/bot\.lastThreatPosition=null;bot\.lastThreatAt=0;bot\.lastThreatId=null/);
+ const result=selectSquadSuppressionTarget({bot:{team:'ally',position:{x:0,z:0}},now:1000,teammates:[{id:2,team:'ally',alive:true,lastThreatAt:500,lastThreatPosition:{x:4,z:5},lastThreatId:8}]});
+ assert.equal(result.threatId,8);
 });

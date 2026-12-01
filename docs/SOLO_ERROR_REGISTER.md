@@ -168,3 +168,103 @@
 - Уточнены assertions для размещения FPS, полноэкранного режима, паузы, переключателей оружия и счётчика патронов.
 
 **Статус:** исправление подготовлено в отдельной ветке; не закрывать инцидент до зелёных source checks, полного UI Acceptance и успешной публикации Pages с проверкой опубликованного cache-busting URL.
+
+
+### TEST-001 — browser bot movement assertion depended on SwiftShader wall-clock frame cadence (2026-12-01)
+
+**Симптом:** UI Acceptance run [46621894592](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621894592), job `142553662661`, PR #220 merge commit `6eee970376e69e59f2aa36598e85dea588f4e44c`, failed because the test expected at least three bots to move more than 0.35 m during five wall-clock seconds. The snapshot showed all 11 bots instantiated with roles and goals assigned; enemy bots had moved only about 0.1 m, while allies were in the intended 10-second spawn-protection guard state.
+
+**Подтверждённая причина тестовой ошибки:** the assertion treated five seconds of wall time in headless Chromium/SwiftShader as five seconds of reliable game simulation. The observed snapshots prove the test did not advance enough rendered simulation frames to support its movement threshold. They do not, by themselves, prove that the same movement defect occurs on a real GPU or Redmi 12. The earlier run also logged several 404 resource responses; their URLs were not captured, so they remain a separate unclassified observation.
+
+**Исправление в PR #220:**
+- Added an opt-in QA-only deterministic bot simulation step, enabled only by `?qa=1`; production sessions do not expose the hook.
+- Added bot navigation diagnostics (path length/index, blocked state, role, goal and position).
+- Changed browser acceptance to advance a bounded number of simulation steps directly and then verify actual bot position changes, rather than assuming headless wall-clock time equals simulation time.
+- Kept the 11-bot roster and role assertions; did not lower the movement threshold.
+
+**Статус:** awaiting the next full UI Acceptance result on the latest PR head. Do not mark bot movement verified until the deterministic browser test passes and a real-device gameplay check is completed. The 404 resource observations still need URL-level capture if they recur.
+
+
+**Follow-up to TEST-001:** UI Acceptance run [46622832698](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46622832698), job `142556811147`, reached the deterministic hook and advanced exactly 30 steps (1.5 simulated seconds). The returned snapshots showed all 11 bots moving, with route goals and navigation paths populated. The run failed only because the assertion still expected 120 steps after the scenario had been reduced to 30 for bounded CI cost. The stale count assertion was corrected in commit `b6c69b8932b7ee5110b1f1300b3b2c669da46c56`. Await the next UI Acceptance run before marking this incident verified.
+
+
+### ERR-008 — UI Acceptance throws when bot audit is out of scope (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46625595064](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46625595064), job [142566382615](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46625595064/job/142566382615), commit `0da586484f8eec1868f82b3f34a41e640646806a`, failed with `ReferenceError: botAudit is not defined` at `tools/ui-smoke.mjs:246:81`.
+
+**Confirmed cause:** `botAudit` was declared with `const` inside the `if(startGame)` block but serialized in the context result outside that block. The audit context that does not start a game therefore referenced an out-of-scope binding. This is a browser-test harness defect, not a game runtime failure.
+
+**Fix:** declare `botAudit=null` alongside the other per-context result fields and assign it inside the game-start branch. The result schema remains stable and accurately reports null when that context does not run a match.
+
+**Status:** fix committed; awaiting the same UI Acceptance workflow to pass on the corrected commit. Do not suppress the context or weaken browser assertions.
+
+
+### ERR-009 — engine regression tests expected Poison River to be runtime-selectable (2026-12-01)
+
+**Symptom:** runs [46627004266](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627004266), job [142571308198](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627004266/job/142571308198), and [46627004238](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627004238), job [142571291278](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627004238/job/142571291278), failed at the first engine regression test on commit `9b8480357fee6141490cd2a498c1b3c61ff93bb6`. WG 2.0 Map Validation run [46627004122](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627004122), job [142571297259](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627004122/job/142571297259), failed on the same assertion.
+
+**Confirmed cause:** the historical test required `MAP_OPTIONS=['city-v3','stable-wg2','poison-river']`, but the current runtime explicitly exposes only `city-v3` and `stable-wg2`, with `POISON_RIVER_MODE=false` and map authoring disabled. Poison River remains in its separate geometry workbench pending visual acceptance. The runtime configuration and current product mode are intentional; the test expectation was stale.
+
+**Fix:** align both `engine.test.mjs` and `wg2-city-v3.test.mjs` with the actual supported runtime map list, explicitly assert Poison River remains disabled, and assert `MAP_EDIT_MODE=false`. Keep the separate menu/workbench coverage intact; do not enable an unaccepted map merely to satisfy the historical test.
+
+**Status:** expectation corrected; awaiting source, map and UI regression reruns.
+
+
+### ERR-010 — UI Acceptance expected a workbench-only map in the playable map selector (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46627207726](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627207726), job [142572090200](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627207726/job/142572090200), failed at `tools/ui-smoke.mjs:68` on commit `b06fca7fd653a82e5f53d6fedfc8e8bae35ab093`. Actual selector entries were `city-v3` and `stable-wg2`; the test demanded a third `poison-river` entry.
+
+**Confirmed cause:** Poison River is deliberately kept in the separate geometry workbench pending visual acceptance. The playable game runtime and map selector currently expose only City V3 and Stable WG2. Engine and map source tests were already corrected to this runtime contract, but the browser acceptance assertion retained the older three-map expectation.
+
+**Fix:** browser acceptance now requires exactly City V3 and Stable WG2, still verifies City V3 is the only default selection, and leaves the separate workbench checks intact. Do not expose the unaccepted map in the playable selector to satisfy a stale assertion.
+
+**Status:** assertion corrected; awaiting complete UI Acceptance rerun.
+
+
+**Follow-up to ERR-009/ERR-010 — 2026-12-01:** source checks and WG 2.0 map validation passed on PR #227 (run [46629622570](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622570) and [46629622714](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622714)). The first browser rerun [46629622561](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622561), job [142580400814](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622561/job/142580400814), failed at the map selector: the actual DOM still contained a third `data-map-choice="poison-river"` button even though the runtime correctly exposed only City V3 and Stable WG2. Confirmed cause: the playable `index.html` still contained a stale workbench-only map button. Fix: synchronize the playable index with the latest approved main version, removing that button while retaining the standalone Poison River workbench. Rerun required before marking UI acceptance passed.
+
+**ERR-009 status:** VERIFIED by SOLO Engine V2 source checks and WG 2.0 Map Validation on PR #227; both passed after the runtime map assertions were corrected.
+
+
+### ERR-011 — UI Acceptance did not enable the opt-in deterministic bot simulation hook (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46630009623](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630009623), job [142581804332](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630009623/job/142581804332), failed at `tools/ui-smoke.mjs:103` with `deterministic bot simulation hook did not advance the requested match steps: null` on commit `7178c3589787919610e9602ed947d80d693718da`.
+
+**Confirmed cause:** the runtime exposes `window.__SOLO_BOT_TEST_HOOK__` only when the explicit opt-in query parameter `?qa=1` is present. The browser harness opened the normal production URL without that parameter, then incorrectly expected the QA-only hook. Production behavior was correctly gated; the test harness did not opt in.
+
+**Fix:** run the browser acceptance URL with `?qa=1` and add a regression assertion that the harness retains the opt-in. Production URLs and normal game sessions remain unchanged.
+
+**Status:** harness corrected; awaiting full desktop/mobile UI Acceptance rerun.
+
+
+### ERR-012 — desktop pause click waited indefinitely in headless Chromium (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46630412984](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630412984), job [142583192164](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630412984/job/142583192164), failed at `tools/ui-smoke.mjs:184` on commit `2587e2891280e313bfcdfbeb9716a29c42fb284e`. The pause button was visible, enabled, had pointer events enabled, and was the top element returned by `document.elementsFromPoint` at its center, but Playwright `locator.click()` timed out while waiting for the element to become stable.
+
+**Confirmed observations:** pointer lock had been released; the pause button's center hit-test resolved to `#pause`, not the canvas or another overlay. This isolates the failure to Playwright's locator actionability/stability wait in the continuously updating desktop HUD. It does not prove a production click defect.
+
+**Fix:** retain the explicit live hit-target assertion, then use `page.mouse.click()` at the measured button center. This sends a real browser pointer sequence and exercises the actual pause handler without bypassing hit testing or forcing the locator.
+
+**Status:** fix committed; rerun full desktop/mobile UI Acceptance. Do not mark verified until the pause menu opens, resume works, and the complete workflow passes.
+
+
+### ERR-013 — UI Acceptance opened the Poison River preview where it expected the map editor (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46631182264](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631182264), job [142585863575](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631182264/job/142585863575), failed after the desktop, mobile and gameplay checks at the standalone-tool separation assertion. The page title was `POISON RIVER — Geometry Workbench`, the preview canvas existed, but the expected `#editor` element did not.
+
+**Confirmed cause:** the combined UI harness reused `poison-river-workbench.html` in the earlier map-editor check, then correctly checked the Poison River preview again in a separate acceptance context. The first check expected the original `map-workbench.html` (title containing “Map Workbench” and `#editor`), but navigated to the newer Poison River geometry preview instead. The product pages are separate and neither is broken.
+
+**Fix:** point the map-editor separation test to `map-workbench.html`; keep the dedicated Poison River preview validation on `poison-river-workbench.html` unchanged.
+
+**Status:** fix committed; rerun the complete UI Acceptance suite and verify both independent workbenches.
+
+
+### ERR-014 — standalone Poison River workbench failed to expose its preview in browser acceptance (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46631864590](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631864590), job [142588207979](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631864590/job/142588207979), timed out waiting for `window.__POISON_RIVER_PREVIEW__` after the map-editor separation check had been corrected.
+
+**Confirmed code-path issue:** the standalone page imported the Babylon.js CDN UMD build as an ES module namespace (`import * as BABYLON`), while the supported workbench loader and map preview use the browser global `window.BABYLON`. The startup catch hid initialization errors in the page's error panel, but the acceptance harness waited the full 120 seconds without checking that panel or collecting request failures.
+
+**Fix:** load the Babylon.js CDN as a classic script, bind the global explicitly, and make UI Acceptance wait for either the preview or the visible startup error. Capture console and failed-request diagnostics in the isolated workbench context.
+
+**Status:** fix committed; full desktop/mobile/workbench acceptance must pass before closing this incident.

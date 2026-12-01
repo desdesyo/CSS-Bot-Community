@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const out='artifacts/ui-audit';
-const url='http://127.0.0.1:4173/engine/v2/index.html';
+const url='http://127.0.0.1:4173/engine/v2/index.html?qa=1';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[],screenshotWarnings:[]};
@@ -90,12 +90,22 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!layout.startInsideCard)throw new Error(name+': start button is clipped below the visible menu card: '+JSON.stringify(layout));
   }
   await captureScreenshot(page,path.join(out,name+'-02-menu.jpg'),name+':menu');
-  let hud=null,runtime=null,cameraPanel=null,cameraGoto=null,cameraExportName=null;
+  let hud=null,runtime=null,cameraPanel=null,cameraGoto=null,cameraExportName=null,botAudit=null;
   if(startGame){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
    await page.waitForFunction(()=>{const a=window.__SOLO_AUDIO_DIAGNOSTICS__;return a&&a.enabled===true&&a.contextState==='running'&&a.loadedAssets>=2;},null,{timeout:15000});
    await page.waitForTimeout(1200);
+   const botBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
+   if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
+   if(botBefore.some(bot=>!bot.role||!bot.faction||!bot.position))throw new Error(name+': bot runtime telemetry is missing role/faction/position data: '+JSON.stringify(botBefore));
+   const botStep=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.step(30,.05)||null);
+   if(!botStep||botStep.advanced!==30)throw new Error(name+': deterministic bot simulation hook did not advance the requested match steps: '+JSON.stringify(botStep));
+   const botAfter=botStep.bots||[];
+   const botBeforeById=new Map(botBefore.map(bot=>[bot.id,bot]));
+   const movingBots=botAfter.filter(bot=>{const before=botBeforeById.get(bot.id);return before&&Math.hypot(bot.position.x-before.position.x,bot.position.z-before.position.z)>.35;}).length;
+   if(movingBots<3)throw new Error(name+': bot AI simulation did not move enough soldiers after 1.5 simulated seconds: '+JSON.stringify({movingBots,simulatedSeconds:botStep.advanced*.05,before:botBefore,after:botAfter}));
+   botAudit={count:botAfter.length,movingBots,simulatedSeconds:botStep.advanced*.05,roles:botAfter.reduce((counts,bot)=>{counts[bot.role]=(counts[bot.role]||0)+1;return counts;},{}),states:botAfter.reduce((counts,bot)=>{counts[bot.combatState]=(counts[bot.combatState]||0)+1;return counts;},{})};
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
     const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
@@ -162,17 +172,13 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
     await page.waitForFunction(()=>!document.pointerLockElement,{timeout:3000});
    }
-   const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),s=x=>{const q=getComputedStyle(x);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,300)};});
-   if(pauseHit.hit?.includes('renderCanvas'))throw new Error(name+': pause hit-test diagnostic '+JSON.stringify(pauseHit));
-   try{await page.locator('#pause').click({timeout:5000});}
-   catch(error){
-    const hitTest=await page.evaluate(()=>{
-     const b=document.getElementById('pause'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-     const describe=el=>{if(!el)return null;const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,opacity:s.opacity,display:s.display,rect:{x:r.x,y:r.y,w:r.width,h:r.height}}};
-     return {point:{x,y},stack:document.elementsFromPoint(x,y).slice(0,8).map(describe),pause:describe(b),parent:describe(b.parentElement),canvas:describe(document.getElementById('renderCanvas')),hud:describe(document.getElementById('hudV3Tools')),body:describe(document.body),html:describe(document.documentElement)};
-    });
-    throw new Error(name+': pause click blocked; hit-test='+JSON.stringify(hitTest)+'; '+String(error?.message||error).slice(0,500));
-   }
+   const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,s=el=>{const q=getComputedStyle(el);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hitId:document.elementFromPoint(x,y)?.id||null,hit:document.elementFromPoint(x,y)?.outerHTML?.slice(0,300)};});
+   if(pauseHit.hitId!=='pause')throw new Error(name+': pause hit-test did not resolve to the actual pause button: '+JSON.stringify(pauseHit));
+   // Use a coordinate-level Playwright mouse click after independently verifying
+   // the live hit target. Locator.click can wait forever for "stable" when the
+   // continuously updating HUD reflows in headless Chromium; this still sends
+   // a real pointer sequence through the browser and exercises the real handler.
+   await page.mouse.click(pauseHit.rect.x+pauseHit.rect.w/2,pauseHit.rect.y+pauseHit.rect.h/2);
    await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display!=='none',null,{timeout:5000});
    const pauseHud=await page.evaluate(()=>{
     const ids=['hudV3Top','hudV3Tools','hud','actions','cameraToolbarToggle','problemPointQuick','mapOverviewQuick','reload','touch','weaponPrev','weaponNext','jumpButton'];
@@ -233,7 +239,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
-  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,botAudit,runtime,cameraPanel,cameraGoto,cameraExportName};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
@@ -291,7 +297,7 @@ async function auditSettingsLogsAndToolSeparation(){
   if(!await page.locator('#problemPointsPanel').count())throw new Error('Problem points panel is missing from the runtime');
   const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
   if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
-  const workbenchUrl=new URL('poison-river-workbench.html',url).href;
+  const workbenchUrl=new URL('map-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
   if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
@@ -303,6 +309,8 @@ async function auditPoisonRiverIsolation(){
  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
  const page=await context.newPage();
  page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-isolation',source:'pageerror',message:String(error?.stack||error)}));
+ page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-isolation',message:message.text()});});
+ page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-isolation',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
  try{
   const blockedUrl=new URL(url);blockedUrl.searchParams.set('map','poison-river');
   await page.goto(blockedUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
@@ -315,7 +323,9 @@ async function auditPoisonRiverIsolation(){
   if(runtime.mode!=='city-v3'||runtime.choices.includes('poison-river'))throw new Error('Unaccepted Poison River prototype was not blocked from runtime: '+JSON.stringify(runtime));
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:120000});
+  await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
+  const startup=await page.evaluate(()=>({preview:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null,loading:document.getElementById('loading')?.textContent||null}));
+  if(!startup.preview)throw new Error('Poison River workbench did not initialize: '+JSON.stringify(startup));
   await page.waitForTimeout(300);
   const preview=await page.evaluate(()=>{
    const p=window.__POISON_RIVER_PREVIEW__;
