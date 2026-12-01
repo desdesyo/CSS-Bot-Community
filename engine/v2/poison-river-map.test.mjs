@@ -48,7 +48,7 @@ test('Poison River remains isolated in its standalone workbench until visual acc
  assert.match(engine,/solo_selected_map_v1/);
  assert.match(engine,/getSelectedMapSpawn/);
  assert.match(page,/buildPoisonRiverMap/);
- assert.match(page,/poison-river-geometry-r4/);
+ assert.match(page,/poison-river-geometry-r5/);
  assert.match(html,/data-menu-tab=\"maps\"/);
  assert.match(html,/data-map-choice=\"city-v3\"/);
  assert.match(html,/data-map-choice=\"stable-wg2\"/);
