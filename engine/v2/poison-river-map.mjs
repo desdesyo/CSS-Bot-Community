@@ -43,6 +43,7 @@ export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
  if(!Number.isFinite(terrain))return NaN;
+ if(Math.abs(x-9)<=1.18&&Math.abs(z)<=2.32)return 1.45;
  for(const platform of POISON_RIVER_JUMP_PLATFORMS){
   if(Math.abs(x-platform.x)<=platform.halfWidth-.08&&Math.abs(z-platform.z)<=platform.halfDepth-.08)return platform.top;
  }
