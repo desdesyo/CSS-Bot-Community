@@ -1050,7 +1050,7 @@ function restoreManualCameraSlots(){
   try{const legacy=JSON.parse(localStorage.getItem(LEGACY_MANUAL_CAMERA_STORAGE_KEY)||'null');
    const legacySlots=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.slots)?legacy.slots:[]);
    const poisonRiverLayout=legacySlots.some(p=>p&&!p.skipped&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));
-   const legacyBelongsHere=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||legacy?.map==='city-v3')||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
+   const legacyBelongsHere=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||legacy?.map==='city-v3'||Array.isArray(legacy))&&!poisonRiverLayout||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
    if(legacyBelongsHere){data={...legacy,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,slots:legacySlots};localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify(data));}
   }catch{}
  }
@@ -1174,7 +1174,7 @@ function restoreProblemPoints(){
   if(!Array.isArray(a)){
    const legacy=JSON.parse(localStorage.getItem(LEGACY_PROBLEM_POINTS_KEY)||'null'),items=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.points)?legacy.points:[]);
    const poisonRiverLayout=items.some(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));
-   const belongs=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||Array.isArray(legacy))||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
+   const belongs=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||Array.isArray(legacy))&&!poisonRiverLayout||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
    if(belongs){a=items;localStorage.setItem(PROBLEM_POINTS_KEY,JSON.stringify(a));}
   }
   if(Array.isArray(a))for(const p of a){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p;}
