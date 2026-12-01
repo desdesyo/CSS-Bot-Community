@@ -153,11 +153,11 @@ export function createRoseAsset(B, scene, { name = 'WorldForge Rose', detail = '
   // Broad garden-rose bloom: outer petals flare and fall away, inner whorls tighten gradually.
   // Each ring is staggered and slightly irregular so the silhouette reads as a rounded flower, not a cup.
   const layers = [
-    { count: 10, length: .82, width: .54, radius: .105, y: 1.005, tilt: -.22, curl: -.105, cup: .035, rise: -.018, ruffle: .042, phase: .08 },
-    { count: 9, length: .72, width: .49, radius: .075, y: 1.025, tilt: -.10, curl: -.035, cup: .052, rise: .006, ruffle: .036, phase: .39 },
-    { count: 8, length: .59, width: .42, radius: .052, y: 1.045, tilt: .035, curl: .025, cup: .075, rise: .025, ruffle: .03, phase: .12 },
-    { count: 7, length: .45, width: .34, radius: .032, y: 1.065, tilt: .15, curl: .075, cup: .085, rise: .045, ruffle: .024, phase: .51 },
-    { count: 6, length: .32, width: .255, radius: .015, y: 1.085, tilt: .24, curl: .11, cup: .09, rise: .065, ruffle: .018, phase: .22 }
+    { count: 10, length: .62, width: .49, radius: .065, y: 1.005, tilt: -.13, curl: -.065, cup: .045, rise: -.008, ruffle: .032, phase: .08 },
+    { count: 9, length: .55, width: .45, radius: .048, y: 1.022, tilt: -.055, curl: -.018, cup: .06, rise: .012, ruffle: .028, phase: .39 },
+    { count: 8, length: .46, width: .39, radius: .034, y: 1.039, tilt: .045, curl: .028, cup: .075, rise: .03, ruffle: .024, phase: .12 },
+    { count: 7, length: .36, width: .31, radius: .021, y: 1.056, tilt: .13, curl: .07, cup: .085, rise: .048, ruffle: .019, phase: .51 },
+    { count: 6, length: .265, width: .235, radius: .01, y: 1.073, tilt: .20, curl: .105, cup: .09, rise: .062, ruffle: .015, phase: .22 }
   ];
   let petalIndex = 0;
   for (let layer = 0; layer < layers.length; layer++) {
