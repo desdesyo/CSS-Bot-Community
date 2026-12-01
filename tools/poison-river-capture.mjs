@@ -11,7 +11,7 @@ try{
  const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
  page.on('pageerror',error=>errors.push(String(error?.stack||error)));
  await page.goto(url,{waitUntil:'networkidle',timeout:90000});
- await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,{timeout:60000});
+ await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});
  await page.waitForTimeout(1200);
  const initial=await page.evaluate(()=>({result:window.__POISON_RIVER_PREVIEW__.result,metrics:window.__POISON_RIVER_PREVIEW__.metrics()}));
  const views=['top','perspective','lab','server','bridge','tunnel','forest'];
@@ -24,7 +24,7 @@ try{
  const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  mobile.on('pageerror',error=>errors.push('mobile: '+String(error?.stack||error)));
  await mobile.goto(url,{waitUntil:'networkidle',timeout:90000});
- await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,{timeout:60000});
+ await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});
  await mobile.waitForTimeout(1000);
  await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
  await mobile.waitForTimeout(600);
