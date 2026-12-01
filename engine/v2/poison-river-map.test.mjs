@@ -98,7 +98,7 @@ test('Poison River is registered in the playable runtime while retaining its geo
   assert.match(workbench,/camera\.attachControl\(canvas,true\)/);
   assert.match(workbench,/document\.getElementById\('top'\)\.onclick=/);
   assert.match(workbench,/document\.getElementById\('fit'\)\.onclick=/);
-  assert.match(workbench,/document\.getElementById\('wire'\)\.onclick=/);
+  assert.match(workbench,/wire\.onclick=/);
   assert.ok(workbench.includes('https://cdn.babylonjs.com/babylon.js'));
 });
 
