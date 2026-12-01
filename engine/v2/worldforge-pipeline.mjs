@@ -13,7 +13,7 @@ export function validateAssetRecord(record) {
   for (const key of ['id', 'name', 'url', 'license', 'author']) {
     if (typeof record[key] !== 'string' || !record[key].trim()) throw new TypeError('Asset record requires ' + key + '.');
   }
-  if (!/^https?:\/\//i.test(record.url) && !/^blob:/i.test(record.url)) {
+  if (!/^https?:\/\//i.test(record.url) && !/^blob:/i.test(record.url) && !/^local:\/\//i.test(record.url)) {
     throw new TypeError('Asset URL must be HTTP(S) or a local blob URL.');
   }
   return Object.freeze({
