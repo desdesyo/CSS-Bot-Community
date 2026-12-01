@@ -1,0 +1,37 @@
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const root=process.env.POISON_RIVER_ARTIFACT_DIR||'artifacts/poison-river-visual-audit';
+const url=process.env.POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/poison-river-workbench.html';
+await mkdir(root,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']});
+const errors=[];
+try{
+ const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
+ page.on('pageerror',error=>errors.push(String(error?.stack||error)));
+ await page.goto(url,{waitUntil:'networkidle',timeout:90000});
+ await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,{timeout:60000});
+ await page.waitForTimeout(1200);
+ const initial=await page.evaluate(()=>({result:window.__POISON_RIVER_PREVIEW__.result,metrics:window.__POISON_RIVER_PREVIEW__.metrics()}));
+ const views=['top','perspective','lab','server','bridge','tunnel','forest'];
+ for(const view of views){
+  await page.evaluate(name=>window.__POISON_RIVER_PREVIEW__.setView(name),view);
+  await page.waitForTimeout(700);
+  await page.locator('#view').screenshot({path:join(root,view+'.png')});
+ }
+ const desktopAudit=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.audit());
+ const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ mobile.on('pageerror',error=>errors.push('mobile: '+String(error?.stack||error)));
+ await mobile.goto(url,{waitUntil:'networkidle',timeout:90000});
+ await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,{timeout:60000});
+ await mobile.waitForTimeout(1000);
+ await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
+ await mobile.waitForTimeout(600);
+ await mobile.locator('#view').screenshot({path:join(root,'mobile-perspective.png')});
+ const mobileMetrics=await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.metrics());
+ const report={createdAt:new Date().toISOString(),url,desktop:initial.metrics,desktopAudit,mobile:mobileMetrics,buildResult:{valid:initial.result.valid,meshCount:initial.result.meshCount},screenshots:[...views.map(x=>x+'.png'),'mobile-perspective.png'],pageErrors:errors};
+ await writeFile(join(root,'report.json'),JSON.stringify(report,null,2)+'\n');
+ if(!initial.result.valid||!desktopAudit.passed||!mobileMetrics.geometry.passed||errors.length)throw new Error('Poison River visual QA failed: '+JSON.stringify({valid:initial.result.valid,desktopAudit,mobileAudit:mobileMetrics.geometry,pageErrors:errors}));
+ console.log(JSON.stringify(report,null,2));
+}finally{await browser.close();}
