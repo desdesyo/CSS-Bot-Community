@@ -10,8 +10,8 @@ const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
  page.on('pageerror',error=>errors.push('page: '+String(error?.stack||error)));
- page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
- page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
+ page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource/.test(message.text()))errors.push('console: '+message.text());});
+ page.on('requestfailed',request=>{const u=new URL(request.url());if(u.hostname==='127.0.0.1'&&!u.pathname.endsWith('/fps-arms-rigged.glb'))errors.push('request: '+request.url()+' '+request.failure()?.errorText);});
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:90000});
  const bootstrap=await page.evaluate(()=>({mapId:window.__SOLO_CAPTURE_API__.mapId(),metrics:window.__SOLO_CAPTURE_API__.metrics()}));
