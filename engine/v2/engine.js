@@ -381,6 +381,8 @@ function getSelectedMapSpawn(team) {
   if(POISON_RIVER_MODE){const x=team==='CT'?22:-22,z=team==='CT'?59:-59;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
+function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
   state.playerTeam=team;
@@ -1407,7 +1409,7 @@ let gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,max
 let gameLogDbPromise=null,gameLogPersistPending=false,gameLogPersistAgain=false,gameLogRestoring=false;
 function persistFieldAtlas(force=false){const now=performance.now();if(gameLogRecording){fieldAtlas.persistPending=true;return;}if(!force&&now-fieldAtlas.lastPersistAt<7000)return;fieldAtlas.lastPersistAt=now;fieldAtlas.persistPending=false;try{localStorage.setItem(GAME_FIELD_ATLAS_KEY,JSON.stringify({...fieldAtlas,activeRoute:fieldAtlas.activeRoute.slice(-700),routes:fieldAtlas.routes.slice(-30),coverSamples:fieldAtlas.coverSamples.slice(-350)}))}catch(e){console.warn('Field atlas save failed',e);}}
 function fieldCellAt(x,z){const ix=Math.max(0,Math.min(35,Math.floor((x+53)/FIELD_CELL_SIZE))),iz=Math.max(0,Math.min(27,Math.floor((z+42)/FIELD_CELL_SIZE)));return {ix,iz,key:ix+','+iz,x:-53+(ix+.5)*FIELD_CELL_SIZE,z:-42+(iz+.5)*FIELD_CELL_SIZE};}
-function fieldPointWalkable(x,z,radius=.52){for(const c of collisionBoxes){if(c.maxY<=.04||c.minY>=1.68)continue;const nx=Math.max(c.minX,Math.min(x,c.maxX)),nz=Math.max(c.minZ,Math.min(z,c.maxZ));const dx=x-nx,dz=z-nz;if(dx*dx+dz*dz<radius*radius)return false;}return true;}
+function fieldPointWalkable(x,z,radius=.52){if(POISON_RIVER_MODE&&!activeMapWalkable(x,z))return false;for(const c of collisionBoxes){if(c.maxY<=.04||c.minY>=1.68)continue;const nx=Math.max(c.minX,Math.min(x,c.maxX)),nz=Math.max(c.minZ,Math.min(z,c.maxZ));const dx=x-nx,dz=z-nz;if(dx*dx+dz*dz<radius*radius)return false;}return true;}
 function buildFieldWalkableCells(){if(fieldWalkableCells)return fieldWalkableCells;fieldWalkableCells=[];for(let ix=0;ix<36;ix++)for(let iz=0;iz<28;iz++){const x=-53+(ix+.5)*FIELD_CELL_SIZE,z=-42+(iz+.5)*FIELD_CELL_SIZE;if(fieldPointWalkable(x,z))fieldWalkableCells.push({ix,iz,key:ix+','+iz,x,z});}return fieldWalkableCells;}
 function fieldCoverageStats(){const walkable=buildFieldWalkableCells(),visited=walkable.filter(c=>fieldAtlas.visitedCells[c.key]).length;return {walkableCells:walkable.length,visitedCells:visited,unreachableCells:fieldAtlas.unreachableCells.length,percent:walkable.length?+(visited/walkable.length*100).toFixed(1):0,routeCount:fieldAtlas.routes.length,routePoints:fieldAtlas.routes.reduce((n,r)=>n+(r.points?.length||0),0),coverSamples:fieldAtlas.coverSamples.length};}
 function chooseFieldExploreGoal(bot,now){
@@ -2136,7 +2138,7 @@ async function boot() {
     window.__SOLO_GLOW_LAYER__=glowLayer;
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
-    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5);
+    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-88,maxX:88,minZ:-66,maxZ:66,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
 
     const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
     const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
