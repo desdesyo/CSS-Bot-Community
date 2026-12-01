@@ -302,7 +302,7 @@ function buildPoisonRiverTest(grassCount=1600){
  cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.18,depthWrite:false}));sunDisk.position.set(-190,82,-210);cloudGroup.add(sunDisk);scene.add(cloudGroup);
  camera.position.set(125,112,142);controls.target.set(0,0,0);controls.maxDistance=280;controls.update();
  window.__WAA_PREVIEW__={camera,controls,renderer,scene,world,get colliderCount(){return colliders.length;},get objectCount(){return objects.length;}};
- window.__WAA_POISON_RIVER__={...POISON_RIVER_WAA_SPEC,terrain:{...POISON_RIVER_WAA_SPEC.terrain,segments:[132,99]},grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
+ window.__WAA_POISON_RIVER__={...POISON_RIVER_WAA_SPEC,terrain:{...POISON_RIVER_WAA_SPEC.terrain,segments:[132,99]},forestCount,grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
  $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, лес, река, мост, тоннель, облачность и трава созданы. Деревьев: '+forestCount+' · повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
  refreshReport();
 }
