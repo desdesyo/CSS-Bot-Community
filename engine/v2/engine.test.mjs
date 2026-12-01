@@ -1663,7 +1663,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-integrated-bot-tactics-r3/);
+  assert.match(html, /engine\.js\?v=20261201-integrated-bot-tactics-r4/);
 });
 
 
@@ -1711,4 +1711,13 @@ test('bot combat plans create role-specific spacing and flanking decisions', () 
   assert.ok(entryRight.flankBias>0);
   assert.notDeepEqual(entryLeft.goal,entryRight.goal);
   assert.equal(getBotCombatPlan('entry-center',{x:0,z:12},target,1).mode,'engage');
+});
+
+
+test('bot QA stepping is opt-in and exposes deterministic movement diagnostics', async () => {
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/const QA_MODE = new URLSearchParams\(location\.search\)\.get\('qa'\) === '1'/);
+  assert.match(engine,/if\(QA_MODE\)\{\s*window\.__SOLO_BOT_TEST_HOOK__/);
+  assert.match(engine,/updateBotMotion\(dt\)/);
+  assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
 });
