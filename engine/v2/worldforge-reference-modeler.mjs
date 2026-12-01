@@ -112,7 +112,7 @@ export function segmentBackground(imageData,{width=imageData?.width,height=image
  if(!backgroundSeeds.length)throw new TypeError('Отметь хотя бы одну точку на фоне.');
  const n=width*height,seen=new Uint8Array(n),queue=new Int32Array(n),protectedMask=new Uint8Array(n),alpha=new Uint8Array(n);
  const at=(x,y)=>y*width+x,t=segClamp(Number(tolerance)||0,1,150),limit=t*t*3,d=imageData.data;
- for(const p of foregroundSeeds){const cx=Math.round(p.x),cy=Math.round(p.y);for(let y=Math.max(0,cy-5);y<=Math.min(height-1,cy+5);y++)for(let x=Math.max(0,cx-5);x<=Math.min(width-1,cx+5);x++)protectedMask[at(x,y)]=1;}
+ const protectRadius=Math.min(5,Math.floor(Math.min(width,height)/20));for(const p of foregroundSeeds){const cx=Math.round(p.x),cy=Math.round(p.y);for(let y=Math.max(0,cy-protectRadius);y<=Math.min(height-1,cy+protectRadius);y++)for(let x=Math.max(0,cx-protectRadius);x<=Math.min(width-1,cx+protectRadius);x++)protectedMask[at(x,y)]=1;}
  const seeds=backgroundSeeds.map(p=>{const x=segClamp(Math.round(p.x),0,width-1),y=segClamp(Math.round(p.y),0,height-1),i=at(x,y);return {i,r:d[i*4],g:d[i*4+1],b:d[i*4+2]}});
  let head=0,tail=0;for(const s of seeds)if(!protectedMask[s.i]&&!seen[s.i]){seen[s.i]=1;queue[tail++]=s.i}
  while(head<tail){const i=queue[head++],x=i%width,y=(i/width)|0,ns=[];if(x)ns.push(i-1);if(x+1<width)ns.push(i+1);if(y)ns.push(i-width);if(y+1<height)ns.push(i+width);
