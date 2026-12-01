@@ -16,6 +16,7 @@ export function createRuntimeNetworkAudit({target=globalThis,limit=160}={}){
   if(failures.length>limit)failures.splice(0,failures.length-limit);
  };
  const originalFetch=typeof target.fetch==='function'?target.fetch:null;
+ const invokeFetch=originalFetch?.bind(target);
  const xhr=target.XMLHttpRequest;
  const proto=xhr?.prototype;
  const originalOpen=proto?.open;
@@ -25,7 +26,7 @@ export function createRuntimeNetworkAudit({target=globalThis,limit=160}={}){
   target.fetch=function(input,init){
    const url=typeof input==='string'?input:(input?.url||String(input));
    const method=init?.method||input?.method||'GET';
-   return originalFetch.call(this,input,init).then(response=>{
+   return invokeFetch(input,init).then(response=>{
     if(Number(response?.status)>=400)record({transport:'fetch',url,method,status:response.status,statusText:response.statusText});
     return response;
    },error=>{
