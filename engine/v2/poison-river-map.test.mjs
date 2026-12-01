@@ -119,6 +119,8 @@ test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps'
   for(const [x,z,expected] of ramps)assert.ok(Math.abs(samplePoisonRiverWalkHeight(x,z)-expected)<.02, 'walk height mismatch at '+x+','+z);
   assert.equal(samplePoisonRiverWalkHeight(-31.75,-12),8.4,'west ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(31.75,13),4.1,'east ramp must meet the platform top');
+  assert.equal(samplePoisonRiverWalkHeight(-31.5,-12),8.4,'west sniper platform must be sampled as a walk surface');
+  assert.equal(samplePoisonRiverWalkHeight(31.5,13),4.1,'east sniper platform must be sampled as a walk surface');
 });
 test('jump arc is lower while retaining enough horizontal range for the four-cube crossing',()=>{
   const flightTime=2*POISON_RIVER_JUMP_PHYSICS.velocity/POISON_RIVER_JUMP_PHYSICS.gravity;
@@ -131,6 +133,8 @@ test('runtime ramps are visual walk surfaces, never oversized AABB collision blo
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
   assert.match(source,/m\.checkCollisions=false/);
   assert.match(source,/walkSurface:'samplePoisonRiverWalkHeight'/);
+  assert.match(source,/walkablePlatform:true/);
+  assert.match(source,/sniperPlatforms\.passed/);
   assert.match(source,/const POISON_RIVER_WALK_RAMPS=Object\.freeze\(\[/);
   assert.match(source,/ramps\.passed/);
 });
