@@ -61,6 +61,7 @@ try {
     return {
       status: window.__WAA_POISON_RIVER__?.status,
       map: window.__WAA_POISON_RIVER__?.id,
+      forestCount: window.__WAA_POISON_RIVER__?.forestCount ?? 0,
       grass: window.__WAA_REPEAT_TEST__,
       objectGroups: p.objectCount,
       colliderParts: p.colliderCount,
