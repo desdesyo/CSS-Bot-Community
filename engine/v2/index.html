@@ -415,7 +415,8 @@ body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;
 
 /* Touch devices show a rotate prompt in portrait; gameplay remains landscape-only. */
 body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:none}
-</style><link rel="stylesheet" href="./hud-v3.css?v=20261201-overlay-visibility-r2"><style id="bot-mode-choice-v1">#botModeSelect{display:flex;align-items:center;gap:7px;margin:7px 0 8px}#botModeSelect>span{margin-right:auto;color:#d8c39e;font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.7px}#botModeSelect button{min-width:58px;padding:7px 10px!important;font-size:10px!important}@media(pointer:coarse){#botModeSelect{gap:6px;margin:6px 0}#botModeSelect button{min-height:30px;padding:6px 9px!important}}</style></head>
+</style><link rel="stylesheet" href="./hud-v3.css?v=20261201-overlay-visibility-r2"><style id="bot-mode-choice-v1">#botModeSelect{display:flex;align-items:center;gap:7px;margin:7px 0 8px}#botModeSelect>span{margin-right:auto;color:#d8c39e;font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.7px}#botModeSelect button{min-width:58px;padding:7px 10px!important;font-size:10px!important}@media(pointer:coarse){#botModeSelect{gap:6px;margin:6px 0}#botModeSelect button{min-height:30px;padding:6px 9px!important}}</style><style id="map-touch-selection-fix">#botModeSelect{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;border:1px solid rgba(255,151,69,.32);border-radius:7px;background:rgba(8,17,22,.72);color:#e8d6b8;font-size:11px;font-weight:800}#botModeSelect span{margin-right:auto;letter-spacing:.7px}#botModeSelect button{min-width:72px;padding:9px 13px}#applyMapChoice{width:100%;margin-top:9px;background:linear-gradient(180deg,#8a5934,#513729);border-color:#e7a66b;color:#fff0df}#applyMapChoice:disabled{opacity:.45}@media(pointer:coarse){#pane-maps{max-height:52vh;overflow-y:auto;touch-action:pan-y}#mapBrowser{touch-action:pan-y}#card button.mapChoice{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}}</style>
+</head>
 <body>
 <button id="portraitFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим">⛶ ПОЛНЫЙ ЭКРАН</button>
 <canvas id="renderCanvas" touch-action="none"></canvas>
@@ -492,13 +493,15 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
   </div>
 </div>
 <div id="teamSelect" style="display:flex;gap:10px;justify-content:flex-start;margin:12px 0"><button id="selectCT" class="selected" type="button">CT</button><button id="selectT" type="button">T</button></div>
-<div id="botModeSelect" role="group" aria-label="Боты в матче"><span>БОТЫ В МАТЧЕ</span><button id="botsOff" type="button" aria-pressed="false">ВЫКЛ</button><button id="botsOn" class="selected" type="button" aria-pressed="true">ВКЛ</button></div>
-<p id="modeHint" class="menuHint">БОТЫ ВКЛЮЧЕНЫ</p>
+
 <div id="menuButtons"><button id="start" disabled>ЗАПУСК</button></div>
 
 </section>
 <section id="pane-maps" class="menuPane">
   <div class="mapBrowserHeading"><span>ВЫБОР КАРТЫ</span><small>MAP SELECT</small></div>
+  <div id="botModeSelect" role="group" aria-label="Боты в матче"><span>БОТЫ В МАТЧЕ</span><button id="botsOff" type="button" aria-pressed="false">ВЫКЛ</button><button id="botsOn" class="selected" type="button" aria-pressed="true">ВКЛ</button></div>
+<p id="modeHint" class="menuHint">БОТЫ ВКЛЮЧЕНЫ</p>
+  <p class="menuHint">Режим можно менять до запуска матча.</p>
   <p class="menuHint">Выбери карту для следующего запуска. Текущая игра не прерывается до подтверждения.</p>
   <div id="mapBrowser" role="group" aria-label="Доступные карты">
     <button type="button" class="mapChoice" data-map-choice="city-v3" aria-pressed="false">
@@ -518,6 +521,7 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
     </button>
   </div>
   <p id="mapBrowserStatus" class="mapBrowserStatus" aria-live="polite">Выбрана карта: CITY V3</p>
+  <button id="applyMapChoice" type="button">ПРИМЕНИТЬ ВЫБОР КАРТЫ</button>
 </section>
 <section id="pane-settings" class="menuPane">
 <div class="menuRow"><label for="lookSensitivity">Чувствительность обзора</label><input id="lookSensitivity" type="range" min="0.5" max="2.5" step="0.05" value="1"><output id="lookSensitivityValue">1.00×</output></div>
