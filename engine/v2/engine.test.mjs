@@ -872,6 +872,17 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(!report.includes('captureMapOverviewScreenshot()'));
   assert.ok(!report.includes('captureBotCameraViews('));
  });
+test('regional nonlethal hits pause and resume the soldier locomotion clip',async()=>{
+ const bots=await readFile(new URL('./human-bots.mjs',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.ok(bots.includes('export function beginHumanBotHitReaction'));
+ assert.ok(bots.includes('export function updateHumanBotHitReaction'));
+ assert.ok(bots.includes('rig.hitReaction || rig.current === name'));
+ assert.ok(bots.includes('setAnimation(rig,reaction.resume)'));
+ assert.ok(engine.includes('beginHumanBotHitReaction(bot.rig,region,bot.lastHitDirection)'));
+ assert.ok(engine.includes('updateHumanBotHitReaction(bot.rig,dt)'));
+});
+
 test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two-at-a-time loading', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
   assert.ok(bots.includes('new URL("./assets/", import.meta.url).href'));
