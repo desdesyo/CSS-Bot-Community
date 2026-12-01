@@ -37,7 +37,18 @@ function buildTerrain(width=terrainWidth,depth=terrainDepth,segmentsX=SEG,segmen
 buildTerrain();
 grid=new THREE.GridHelper(terrainWidth,40,0x63746d,0x52625c);grid.position.y=.015;world.add(grid);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let drag=false,lastX=0,lastY=0, fps=0,frames=0,lastStats=performance.now();
-function register(group,kind,collider=true){group.userData.kind=kind;group.userData.selectable=true;world.add(group);objects.push(group);if(collider){const box=new THREE.Box3().setFromObject(group);colliders.push({object:group,box});}return group;}
+function register(group,kind,collider=true){
+ group.userData.kind=kind;group.userData.selectable=true;world.add(group);objects.push(group);
+ if(collider){
+  group.updateMatrixWorld(true);
+  group.traverse(child=>{
+   if(!child.isMesh||!child.geometry||child.userData.noCollider===true)return;
+   const box=new THREE.Box3().setFromObject(child);
+   if(!box.isEmpty())colliders.push({object:group,mesh:child,box});
+  });
+ }
+ return group;
+}
 function mesh(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;}
 function box(parent,x,y,z,w,h,d,mat){return mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent);}
 function makeBuilding(x=0,z=0,levels=1){const g=new THREE.Group();g.position.set(x,0,z);const w=7+Math.random()*4,d=6+Math.random()*3,h=3.2*levels;
@@ -113,27 +124,54 @@ function makeRoad(x=0,z=0){const g=new THREE.Group();g.position.set(x,.025,z);bo
 function randomEdge(){return (Math.random()-.5)*60;}
 function add(kind,x=randomEdge(),z=randomEdge()){if(kind==='building')return makeBuilding(x,z,Math.random()<.35?2:1);if(kind==='tree')return makeTree(x,z);if(kind==='boot')return makeBoot(x,z);if(kind==='barrel')return makeBarrel(x,z);if(kind==='lamp')return makeLamp(x,z);if(kind==='road')return makeRoad(x,z);}
 function mapBox(group,x,y,z,w,h,d,material){return box(group,x,y,z,w,h,d,material);}
+function mapRamp(group,x1,y1,x2,y2,z,width,thickness,material){
+ const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
+ const ramp=new THREE.Mesh(new THREE.BoxGeometry(length,thickness,width),material);
+ ramp.position.set((x1+x2)/2,(y1+y2)/2-thickness/2,z);ramp.rotation.z=angle;group.add(ramp);return ramp;
+}
+function mapRampWall(group,x1,y1,x2,y2,z,height,thickness,material){
+ const dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(length,height,thickness),material);
+ wall.position.set((x1+x2)/2,(y1+y2)/2+height/2,z);wall.rotation.z=angle;group.add(wall);return wall;
+}
 function addMapObject(name,kind,build,collider=true){
  const g=new THREE.Group();g.name=name;g.userData.label=name;build(g);register(g,kind,collider);g.name=name;return g;
 }
 function addSpawnSet(team,xCenter,z,color){
  const xs=[-7,-3.5,0,3.5,7];
  for(let i=0;i<xs.length;i++){
+  const x=xCenter+xs[i],groundY=poisonHeight(x,z);
   addMapObject('PR '+team+' spawn '+(i+1),'spawn',g=>{
-   const x=xCenter+xs[i],marker=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.14,8),new THREE.MeshStandardMaterial({color,roughness:.75}));
-   marker.position.set(x,poisonHeight(x,z)+.12,z);g.add(marker);
-   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.9,6),marker.material);stem.position.set(x,poisonHeight(x,z)+.62,z);g.add(stem);
+   const marker=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.14,8),new THREE.MeshStandardMaterial({color,roughness:.75}));
+   marker.position.set(x,groundY+.12,z);g.add(marker);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.9,6),marker.material);stem.position.set(x,groundY+.62,z);g.add(stem);
   },false);
  }
 }
 function makeMapBuilding(name,x,z,w,d,h,material,baseY=0,ruined=false){
  return addMapObject(name,'building',g=>{
-  mapBox(g,x,baseY+h/2,z,w,h,d*.12,material);
-  mapBox(g,x-w/2,baseY+h/2,z,.35,h,d,material);
-  if(!ruined)mapBox(g,x+w/2,baseY+h/2,z,.35,h,d,material);
-  else{mapBox(g,x+w/2,baseY+h*.34,z-d*.28,.38,h*.68,d*.2,mats.concrete);mapBox(g,x+w/2,baseY+h*.72,z+d*.3,.38,h*.55,d*.18,mats.concrete);}
-  mapBox(g,x,baseY+h+.16,z,w+.5,.32,d+.5,mats.roof);
-  mapBox(g,x,baseY+1.15,z+d/2+.04,2.1,2.3,.14,mats.wood);
+  const wall=.35,doorW=2.1,doorH=2.3,sideW=(w-doorW)/2;
+  // A real shell: four separate walls, a continuous floor and a deliberate open doorway.
+  mapBox(g,x,baseY+.12,z,w,.24,d,mats.concrete);
+  mapBox(g,x,baseY+h/2,z-d/2,w,h,wall,material);
+  mapBox(g,x-w/2+wall/2,baseY+h/2,z,wall,h,d,material);
+  if(!ruined)mapBox(g,x+w/2-wall/2,baseY+h/2,z,wall,h,d,material);
+  else{
+   mapBox(g,x+w/2-wall/2,baseY+h*.34,z-d*.28,wall,h*.68,d*.2,mats.concrete);
+   mapBox(g,x+w/2-wall/2,baseY+h*.72,z+d*.3,wall,h*.55,d*.18,mats.concrete);
+  }
+  mapBox(g,x-(doorW+sideW)/2,baseY+h/2,z+d/2,sideW,h,wall,material);
+  mapBox(g,x+(doorW+sideW)/2,baseY+h/2,z+d/2,sideW,h,wall,material);
+  mapBox(g,x,baseY+doorH+(h-doorH)/2,z+d/2,doorW,h-doorH,wall,material);
+  // Door jambs and header frame the opening but do not fill it.
+  mapBox(g,x-doorW/2,baseY+doorH/2,z+d/2+.06,.14,doorH,.16,mats.wood);
+  mapBox(g,x+doorW/2,baseY+doorH/2,z+d/2+.06,.14,doorH,.16,mats.wood);
+  mapBox(g,x,baseY+doorH+.08,z+d/2+.06,doorW+.14,.16,.16,mats.wood);
+  if(!ruined)mapBox(g,x,baseY+h+.16,z,w+.5,.32,d+.5,mats.roof);
+  else mapBox(g,x-w*.22,baseY+h+.16,z,w*.52,.32,d+.5,mats.roof);
+  for(const wx of [x-w*.25,x+w*.25]){
+   mapBox(g,wx,baseY+h*.58,z+d/2+.04,1.25,1.05,.08,mats.glass);
+  }
  });
 }
 function makeGrassGeometry(){
@@ -187,15 +225,37 @@ function buildPoisonRiverTest(grassCount=1600){
  addSpawnSet('T',POISON_RIVER_WAA_SPEC.spawns.T.x,POISON_RIVER_WAA_SPEC.spawns.T.z,0xc56d4e);addSpawnSet('CT',POISON_RIVER_WAA_SPEC.spawns.CT.x,POISON_RIVER_WAA_SPEC.spawns.CT.z,0x6b91c5);
  // River channel, toxic water surface and banks.
  addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,.05,0);g.add(water);},false);
- for(const x of [-9.4,9.4])addMapObject('PR river retaining bank','retaining-wall',g=>mapBox(g,x,-.65,0,.65,.75,124,mats.concrete));
+ for(const x of [-9.4,9.4])addMapObject('PR river retaining bank','retaining-wall',g=>mapBox(g,x,-1.0,0,.65,2.7,124,mats.concrete));
  // Left bridge, right submerged tunnel and the central container crossing.
- addMapObject('PR left bridge crossing','bridge',g=>{mapBox(g,0,.78,-44,19.2,.48,5.6,mats.metal);for(const z of [-46.55,-41.45])mapBox(g,0,1.25,z,19.2,.65,.16,mats.yellow);for(const x of [-7,7])for(const z of [-46,-42])mapBox(g,x,-.9,z,.38,2.5,.38,mats.metal);});
- addMapObject('PR right underwater tunnel','tunnel',g=>{mapBox(g,0,-2.45,43,19.2,.25,5.2,mats.concrete);for(const z of [40.45,45.55])mapBox(g,0,-1.4225,z,19.2,1.805,.38,mats.concrete);mapBox(g,0,-.42,43,19.2,.2,5.2,mats.concrete);for(const x of [-7,0,7])mapBox(g,x,-.72,43,.7,.12,.12,mats.yellow);for(const side of [-1,1]){const ramp=new THREE.Mesh(new THREE.BoxGeometry(4.5,.28,4.5),mats.concrete);ramp.position.set(side*11.4,-1.1,43);ramp.rotation.z=side*.28;g.add(ramp);}});
+ addMapObject('PR left bridge crossing','bridge',g=>{
+  const deckTop=.54,westX=-18,eastX=18,westY=poisonHeight(westX,-44),eastY=poisonHeight(eastX,-44);
+  mapBox(g,0,.30,-44,19.2,.48,5.6,mats.metal);
+  mapRamp(g,westX,westY,-9.6,deckTop,-44,5.6,.2,mats.concrete);
+  mapRamp(g,9.6,deckTop,eastX,eastY,-44,5.6,.2,mats.concrete);
+  for(const z of [-46.55,-41.45])mapBox(g,0,.87,z,19.2,.66,.16,mats.yellow);
+  for(const x of [-7,7])for(const z of [-46,-42])mapBox(g,x,-.7,z,.38,2.5,.38,mats.metal);
+ });
+ addMapObject('PR right underwater tunnel','tunnel',g=>{
+  const floorY=-2.45,portalWest=-30,portalEast=30,innerWest=-9.6,innerEast=9.6;
+  const westY=poisonHeight(portalWest,43),eastY=poisonHeight(portalEast,43);
+  mapBox(g,0,floorY-.125,43,19.2,.25,5.2,mats.concrete);
+  for(const z of [40.45,45.55])mapBox(g,0,-1.4875,z,19.2,1.925,.38,mats.concrete);
+  mapBox(g,0,-.425,43,19.2,.2,5.2,mats.concrete);
+  // Long, sloped cut-and-cover approaches meet the actual terrain at both portals.
+  mapRamp(g,portalWest,westY,innerWest,floorY,43,4.8,.22,mats.concrete);
+  mapRamp(g,innerEast,floorY,portalEast,eastY,43,4.8,.22,mats.concrete);
+  for(const z of [40.35,45.65]){
+   mapRampWall(g,portalWest,westY,innerWest,floorY,z,2.4,.3,mats.concrete);
+   mapRampWall(g,innerEast,floorY,portalEast,eastY,z,2.4,.3,mats.concrete);
+  }
+  for(const x of [-7,0,7])mapBox(g,x,-.72,43,.7,.12,.12,mats.yellow);
+  for(const x of [innerWest,innerEast])mapBox(g,x,-1.1,43,.18,2.5,5.2,mats.yellow);
+ });
  addMapObject('PR MID container jump','container-crossing',g=>{mapBox(g,-4.8,1.75,0,5.2,2.8,5.5,mats.rust);mapBox(g,0,4.6,0,5.2,2.8,5.5,mats.metal);mapBox(g,4.8,1.75,0,5.2,2.8,5.5,mats.rust);});
- makeMapBuilding('PR west ruined building',-48,-28,14,12,7.5,mats.brick,0,true);
- makeMapBuilding('PR east intact building',49,27,15,13,7,mats.concrete,0,false);
- makeMapBuilding('PR east ruined pump house',48,-3,12,10,5.4,mats.dark,-1.0,true);
- makeMapBuilding('PR west intact guard house',-48,5,12,10,5.2,mats.brick,0,false);
+ makeMapBuilding('PR west ruined building',-48,-28,14,12,7.5,mats.brick,poisonHeight(-48,-28),true);
+ makeMapBuilding('PR east intact building',49,27,15,13,7,mats.concrete,poisonHeight(49,27),false);
+ makeMapBuilding('PR east ruined pump house',48,-3,12,10,5.4,mats.dark,poisonHeight(48,-3),true);
+ makeMapBuilding('PR west intact guard house',-48,5,12,10,5.2,mats.brick,poisonHeight(-48,5),false);
  addMapObject('PR west high sniper perch','sniper-perch',g=>{mapBox(g,-15,8.05,-12,7.5,.5,8,mats.concrete);mapBox(g,-15,8.85,-12,5.8,1.1,5.8,mats.metal);});
  addMapObject('PR east low sniper perch','sniper-perch',g=>{mapBox(g,15,3.75,13,7.5,.5,8,mats.concrete);mapBox(g,15,4.55,13,5.8,1.1,5.8,mats.rust);});
  for(const [x,z] of [[-22,-28],[-25,-24],[22,27],[26,30]])addMapObject('PR industrial barrel','barrel',g=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,1.25,10),mats.rust);c.position.set(x,.65,z);g.add(c);});
@@ -234,7 +294,7 @@ function select(o){if(selected)selected.traverse(m=>{if(m.material&&m.material.e
 canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.clientX-lastX,e.clientY-lastY);drag=false;if(moved>5)return;const hit=pick(e);if(paintMode){if(hit&&hit.object===terrain)sculpt(hit.point,e.shiftKey?-1:1);return;}if(mode==='delete'&&selected){world.remove(selected);const i=objects.indexOf(selected);if(i>=0)objects.splice(i,1);for(let k=colliders.length-1;k>=0;k--)if(colliders[k].object===selected)colliders.splice(k,1);disposeGroup(selected);select(null);refreshReport();return;}if(hit){const root=rootOf(hit.object);if(root?.userData.kind==='forest-batch'&&Number.isInteger(hit.instanceId)){const p=root.userData.instances[hit.instanceId];$('status').textContent='Экземпляр дерева #'+(hit.instanceId+1)+' · координаты '+p.x.toFixed(1)+', '+p.z.toFixed(1)+' · ячейка '+root.userData.chunkCoord.join(', ');}else if(root?.userData.selectable)select(root);else if(hit.object===terrain&&mode==='move'&&selected){selected.position.x=hit.point.x;selected.position.z=hit.point.z;updateCollider(selected);}}});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(e.buttons===1&&!paintMode){controls.rotateLeft(dx*.004);controls.rotateUp(dy*.004);}});
-function updateCollider(o){for(const c of colliders)if(c.object===o&&!Number.isInteger(c.instanceId))c.box.setFromObject(o);}
+function updateCollider(o){o.updateMatrixWorld(true);for(const c of colliders)if(c.object===o&&!Number.isInteger(c.instanceId))c.box.setFromObject(c.mesh||o);}
 function sculpt(point,sign){const pos=terrainGeo.attributes.position;const radius=5;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),dist=Math.hypot(x-point.x,z-point.z);if(dist<radius){const idx=i;const fall=(1-dist/radius);pos.setY(idx,pos.getY(idx)+sign*.22*fall);}}pos.needsUpdate=true;terrainGeo.computeVertexNormals();terrainGeo.computeBoundingSphere();}
 $('paint').onclick=()=>{paintMode=!paintMode;$('paint').classList.toggle('active',paintMode);$('status').textContent=paintMode?'Кисть включена: клик — поднять, Shift+клик — опустить':'Кисть выключена';};
 $('flatten').onclick=()=>{const pos=terrainGeo.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,0);pos.needsUpdate=true;terrainHeights.fill(0);terrainGeo.computeVertexNormals();terrainGeo.computeBoundingSphere();};
