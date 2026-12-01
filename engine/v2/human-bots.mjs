@@ -1,3 +1,4 @@
+import {createCharacterAnimationState,updateCharacterAnimationState,getCharacterBonePoseOffset} from "./character-animation.mjs";
 // Real skinned military characters and shared Biped motion clips.
 // Source models: CodeLove Rigged Professions (MIT); see ASSET_CREDITS.md.
 const MODEL_FILES = [
@@ -120,7 +121,8 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
     body.parent=root;body.position.y=.91;body.visibility=0;body.isVisible=true;body.isPickable=true;
     const head=B.MeshBuilder.CreateSphere("head-"+id,{diameter:.36,segments:8},scene);
     head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
-    return {body,head,rig:{root,skeleton:null,animationGroups:{},current:"",rightHand:null,leftHand:null},floorOffset:.035};
+    const rig={root,scene,skeleton:null,animationGroups:{},current:"",rightHand:null,leftHand:null,animationState:createCharacterAnimationState(),deathBones:[],poseOverlayApplied:[]};
+    return {body,head,rig,floorOffset:.035};
   }
   const instance = source.instantiateModelsToScene(
     name => "soldier-" + id + "-" + name,
@@ -226,9 +228,36 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
   head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
 
   const deathBones=skeleton.bones.map(bone=>({name:String(bone.name||"").toLowerCase(),node:bone.getTransformNode?.()})).filter(item=>item.node?.rotation);
-  const rig = { root, skeleton, animationGroups, current:"", rightHand, leftHand, deathBones, deathPose:null };
+  const rig = { root, scene, skeleton, animationGroups, current:"", rightHand, leftHand, deathBones, deathPose:null, animationState:createCharacterAnimationState(), poseOverlayApplied:[] };
+  installCharacterPoseOverlay(scene,rig);
   setAnimation(rig,"idle");
   return { body, head, rig, floorOffset };
+}
+
+
+function restoreCharacterPoseOverlay(rig){
+  if(!rig?.poseOverlayApplied?.length)return;
+  for(const item of rig.poseOverlayApplied){
+    const r=item.node?.rotation;
+    if(!r)continue;
+    r.set(r.x-item.offset.x,r.y-item.offset.y,r.z-item.offset.z);
+  }
+  rig.poseOverlayApplied.length=0;
+}
+function installCharacterPoseOverlay(scene,rig){
+  if(!scene?.onBeforeAnimationsObservable||!scene?.onBeforeRenderObservable||!rig?.deathBones?.length)return;
+  scene.onBeforeAnimationsObservable.add(()=>restoreCharacterPoseOverlay(rig));
+  scene.onBeforeRenderObservable.add(()=>{
+    if(rig.hitReaction||rig.deathPose||!rig.animationState)return;
+    for(const bone of rig.deathBones){
+      const node=bone.node,r=node?.rotation;
+      if(!r)continue;
+      const offset=getCharacterBonePoseOffset(rig.animationState,bone.name);
+      if(Math.abs(offset.x)+Math.abs(offset.y)+Math.abs(offset.z)<1e-5)continue;
+      r.set(r.x+offset.x,r.y+offset.y,r.z+offset.z);
+      rig.poseOverlayApplied.push({node,offset});
+    }
+  });
 }
 
 function setAnimation(rig,name) {
@@ -242,8 +271,13 @@ export function animateHumanBot(rig,moving=true,running=false) {
   setAnimation(rig,running ? "run" : moving ? "walk" : "idle");
 }
 
+export function updateHumanBotAnimation(rig,dt,input={}){
+  if(!rig)return null;
+  return updateCharacterAnimationState(rig.animationState,dt,input);
+}
 export function beginHumanBotHitReaction(rig,region="chest",incoming={x:0,y:0,z:1},duration=.34) {
   if(!rig||rig.current==="dead")return;
+  restoreCharacterPoseOverlay(rig);
   const resume=rig.current||"idle";
   for(const group of Object.values(rig.animationGroups||{}))group.stop();
   const targets=[];
@@ -289,6 +323,7 @@ export function updateHumanBotHitReaction(rig,dt) {
 }
 export function beginHumanBotDeath(rig,region="chest",incoming={x:0,y:0,z:1}) {
   if(!rig)return;
+  restoreCharacterPoseOverlay(rig);
   for(const group of Object.values(rig.animationGroups||{}))group.stop();
   rig.hitReaction=null;
   const head=region==="head",abdomen=region==="abdomen";
@@ -318,6 +353,8 @@ export function animateHumanBotDeath(rig,progress=1) {
 }
 export function resetHumanBot(rig) {
   if(!rig)return;
+  restoreCharacterPoseOverlay(rig);
+  rig.animationState=createCharacterAnimationState();
   for(const item of rig.deathPose?.targets||[])item.node.rotation.copyFrom(item.base);
   rig.deathPose=null;
   rig.hitReaction=null;
