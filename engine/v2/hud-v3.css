@@ -163,3 +163,31 @@
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
   #hudV3Top{top:calc(env(safe-area-inset-top,0px) + 4px);width:min(410px,calc(100vw - 104px))}
 }
+
+
+/* HUD repair r2: right-aligned FPS, adjacent fullscreen/pause, diagnostics toggle below. */
+#hudV3Tools{
+  display:grid!important;
+  grid-template-columns:30px 30px max-content;
+  grid-template-rows:30px 24px 24px;
+  align-items:center;
+  justify-items:stretch;
+  column-gap:5px;
+  row-gap:3px;
+}
+#hudV3Tools #fullScreen{grid-column:1;grid-row:1}
+#hudV3Tools #pause{grid-column:2;grid-row:1}
+#hudV3Tools #fps{grid-column:3;grid-row:1;justify-self:end}
+#hudV3Tools #eyeToggle{grid-column:3;grid-row:2;justify-self:end;width:30px;height:24px;min-height:24px}
+#hudV3Tools #ammo{
+  display:block!important;grid-column:3;grid-row:3;justify-self:end;
+  position:static!important;padding:2px 5px!important;margin:0!important;
+  border:0!important;background:rgba(8,16,22,.72)!important;border-radius:5px;
+  color:#f3c18b!important;font:800 13px/1.1 ui-monospace,monospace!important;
+  white-space:nowrap;text-shadow:0 2px 5px #000;
+}
+#weaponPrev,#weaponNext{
+  left:22px!important;
+  bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px)!important;
+}
+#weaponNext{left:64px!important}
