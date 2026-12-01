@@ -9,19 +9,50 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader']
 });
 const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
+
+async function openAndBuild(page, label) {
+  page.on('pageerror', error => pageErrors.push(label + ': ' + String(error?.stack || error)));
+  page.on('console', message => {
+    if (message.type() === 'error') consoleErrors.push(label + ': ' + message.text());
+  });
+  page.on('requestfailed', request => failedRequests.push({
+    label, url: request.url(), error: request.failure()?.errorText || 'unknown'
+  }));
+  const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (!response?.ok()) throw new Error(label + ' WAA preview HTTP response: ' + response?.status());
+  await page.locator('#poisonRiver').click();
+  try {
+    await page.waitForFunction(
+      () => window.__WAA_POISON_RIVER__?.status === 'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED',
+      null,
+      { timeout: 90000 }
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      url: location.href,
+      status: window.__WAA_POISON_RIVER__?.status || null,
+      previewExposed: Boolean(window.__WAA_PREVIEW__),
+      pageStatus: document.querySelector('#status')?.innerText || '',
+      stats: document.querySelector('#stats')?.innerText || '',
+      report: document.querySelector('#report')?.innerText || '',
+      bodyText: (document.body?.innerText || '').slice(0, 1800)
+    })).catch(e => ({ diagnosticError: String(e) }));
+    await page.screenshot({ path: out + '/' + label + '-debug.png' }).catch(() => {});
+    throw new Error(label + ' build did not reach GENERATED state: ' + error.message +
+      '\\nBrowser state: ' + JSON.stringify(diagnostic) +
+      '\\nPage errors: ' + JSON.stringify(pageErrors) +
+      '\\nConsole errors: ' + JSON.stringify(consoleErrors) +
+      '\\nFailed requests: ' + JSON.stringify(failedRequests));
+  }
+  await page.waitForTimeout(1800);
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
-  page.on('pageerror', error => pageErrors.push(String(error?.stack || error)));
-  const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  if (!response?.ok()) throw new Error('WAA preview HTTP response: ' + response?.status());
-  await page.locator('#poisonRiver').click();
-  await page.waitForFunction(
-    () => window.__WAA_POISON_RIVER__?.status === 'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED',
-    { timeout: 90000 }
-  );
-  await page.waitForTimeout(1800);
+  await openAndBuild(page, 'desktop');
   await page.screenshot({ path: out + '/desktop-perspective.png', fullPage: false });
-
   const preview = await page.evaluate(() => {
     const p = window.__WAA_PREVIEW__;
     if (!p) throw new Error('WAA preview diagnostics were not exposed');
@@ -47,20 +78,16 @@ try {
   });
   await page.waitForTimeout(500);
   await page.screenshot({ path: out + '/desktop-top-down.png', fullPage: false });
-  await writeFile(out + '/metrics.json', JSON.stringify({ ...preview, pageErrors }, null, 2));
 
   const mobile = await browser.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
-  mobile.on('pageerror', error => pageErrors.push(String(error?.stack || error)));
-  await mobile.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await mobile.locator('#poisonRiver').click();
-  await mobile.waitForFunction(
-    () => window.__WAA_POISON_RIVER__?.status === 'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED',
-    { timeout: 90000 }
-  );
-  await mobile.waitForTimeout(1500);
+  await openAndBuild(mobile, 'mobile');
   await mobile.screenshot({ path: out + '/mobile-preview.png', fullPage: false });
+
+  await writeFile(out + '/metrics.json', JSON.stringify({
+    ...preview, pageErrors, consoleErrors, failedRequests
+  }, null, 2));
   if (pageErrors.length) throw new Error('Browser page errors:\\n' + pageErrors.join('\\n'));
-  console.log(JSON.stringify({ ...preview, screenshots: out, pageErrors }, null, 2));
+  console.log(JSON.stringify({ ...preview, screenshots: out, pageErrors, consoleErrors, failedRequests }, null, 2));
 } finally {
   await browser.close();
 }
