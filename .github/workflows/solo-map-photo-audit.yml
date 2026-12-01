@@ -6,6 +6,7 @@ on:
     paths:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
       - ".github/workflows/solo-map-photo-audit.yml"
   workflow_dispatch:
 
@@ -46,11 +47,19 @@ jobs:
           GITHUB_REF_NAME: ${{ github.ref_name }}
           GITHUB_SHA: ${{ github.sha }}
         run: node tools/ui-smoke.mjs
+      - name: Capture Poison River geometry review views
+        if: always()
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: node tools/poison-river-preview-capture.mjs
       - name: Upload UI audit screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: solo-ui-audit-${{ github.run_number }}
-          path: artifacts/ui-audit/
+          path: |
+            artifacts/ui-audit/
+            artifacts/poison-river-preview/
           if-no-files-found: warn
           retention-days: 14
