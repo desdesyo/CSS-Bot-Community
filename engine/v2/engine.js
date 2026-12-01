@@ -14,7 +14,7 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-ramp-sky-r2';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261202-natural-jump-r1';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
@@ -383,8 +383,8 @@ function getSelectedMapSpawn(team) {
   if(POISON_RIVER_MODE){const x=team==='CT'?22:-22,z=team==='CT'?59:-59;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
-function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return POISON_RIVER_JUMP_PLATFORMS.some(p=>Math.abs(x-p.x)<=p.halfWidth-.38&&Math.abs(z-p.z)<=p.halfDepth-.38);}
+function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return POISON_RIVER_JUMP_PLATFORMS.findIndex(p=>Math.abs(x-p.x)<=p.halfWidth-.38&&Math.abs(z-p.z)<=p.halfDepth-.38);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
   state.playerTeam=team;
@@ -604,8 +604,8 @@ function updateBotMotion(dt) {
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
-      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=14;bot.jumpBaseHeight=samplePoisonRiverWalkHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
-      if(bot.jumpOffset>0){bot.jumpVelocity-=26*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<4.5){bot.jumpOffset=.001;bot.jumpVelocity=6.2;bot.jumpBaseHeight=samplePoisonRiverWalkHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=18*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
@@ -1306,7 +1306,7 @@ function installHudV3(){
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
- const jump=()=>{if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?14:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
+ const jump=()=>{if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
  $('jumpButton')?.addEventListener('pointerdown',event=>{event.preventDefault();jump();});
  document.addEventListener('keydown',event=>{if(event.code==='KeyJ'||event.code==='Space'){event.preventDefault();jump();}},{passive:false});
  $('cameraPanelClose')?.addEventListener('click',()=>{const panel=$('cameraPlacementPanel');if(!panel)return;panel.hidden=true;$('cameraToolbarToggle')?.setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;if(state.started&&!mobile&&canvas.requestPointerLock){try{canvas.requestPointerLock();}catch{}}});
@@ -1314,7 +1314,7 @@ function installHudV3(){
 
 function updatePlayer(dt) {
   if(state.playerDead||!state.started)return;
-  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}else{camera.position.y=floorY;state.jumpGroundY=floorY;}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
+  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}else{camera.position.y=floorY;state.jumpGroundY=floorY;}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
   const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
