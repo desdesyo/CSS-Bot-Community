@@ -65,7 +65,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
    if(tab==='maps'){
     const choices=await page.locator('[data-map-choice]').evaluateAll(nodes=>nodes.map(x=>({id:x.dataset.mapChoice,pressed:x.getAttribute('aria-pressed'),title:x.querySelector('.mapChoiceCopy strong')?.textContent})));
-    if(choices.map(x=>x.id).join(',')!=='city-v3,stable-wg2,poison-river')throw new Error(name+': map browser does not list all supported maps: '+JSON.stringify(choices));
+    if(choices.map(x=>x.id).join(',')!=='city-v3,stable-wg2')throw new Error(name+': map browser does not list the two runtime-supported maps: '+JSON.stringify(choices));
     if(choices[0].pressed!=='true'||choices.slice(1).some(x=>x.pressed==='true'))throw new Error(name+': default City V3 selection is not reflected in map browser: '+JSON.stringify(choices));
     tabResults.maps.choices=choices;
    }
