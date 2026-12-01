@@ -1603,7 +1603,7 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/team==='CT'\?\{x:0,z:59,y:\.04\}:\{x:0,z:-59,y:\.04\}/);
+ assert.match(engine,/const x=team==='CT'\?22:-22,z=team==='CT'\?59:-59;return\{x,z,y:samplePoisonRiverWalkHeight\(x,z\)\}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
@@ -1683,7 +1683,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-poison-river-isolation-r1/);
+  assert.match(html, /engine\.js\?v=20261201-poison-river-mainport1/);
 });
 
 
@@ -1711,7 +1711,7 @@ test('T and CT receive different site sectors and allied bot IDs map to stable r
 test('completed ingress routes transition both factions to role-specific site patrols', async () => {
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   assert.match(engine,/role:getBotTacticalRole\(z<0\?'T':'CT',id\)/);
-  assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,BOMB_SITE\)/);
+  assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,ACTIVE_BOMB_SITE\)/);
   assert.match(engine,/phase:'site-hold',role:bot\.role,anchor:bot\.waypoints\[0\]/);
   assert.doesNotMatch(engine,/bot\.waypoints=\[\[-4,20\],\[-4,26\],\[4,26\],\[4,20\]\]/);
 });
