@@ -113,10 +113,12 @@ test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps'
     [6.5,43,(-2.9+samplePoisonRiverHeight(9,43))/2],
     [-12.4,0,(samplePoisonRiverHeight(-15,0)+.12)/2],
     [12.4,0,(.12+samplePoisonRiverHeight(15,0))/2],
-    [-34,-12,(samplePoisonRiverHeight(-40,-12)+7.9)/2],
-    [34,13,(samplePoisonRiverHeight(40,13)+3.6)/2]
+    [-35.875,-12,(samplePoisonRiverHeight(-40,-12)+8.4)/2],
+    [35.875,13,(samplePoisonRiverHeight(40,13)+4.1)/2]
   ];
   for(const [x,z,expected] of ramps)assert.ok(Math.abs(samplePoisonRiverWalkHeight(x,z)-expected)<.02, 'walk height mismatch at '+x+','+z);
+  assert.equal(samplePoisonRiverWalkHeight(-31.75,-12),8.4,'west ramp must meet the platform top');
+  assert.equal(samplePoisonRiverWalkHeight(31.75,13),4.1,'east ramp must meet the platform top');
 });
 test('jump arc is lower while retaining enough horizontal range for the four-cube crossing',()=>{
   const flightTime=2*POISON_RIVER_JUMP_PHYSICS.velocity/POISON_RIVER_JUMP_PHYSICS.gravity;
