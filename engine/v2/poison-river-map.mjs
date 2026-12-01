@@ -109,7 +109,7 @@ export function buildPoisonRiverMap(B, scene, mobile = false, shadowGen = null) 
   };
   const roof = (name, x, z, w, d, material = materials.roof) => box(name, x, 0, z, w, .45, d, material);
   const conformingGround = (name,x,z,w,d,material,subdivisions=32,offset=.045) => {
-    const mesh=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions},scene);
+    const mesh=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions,updatable:true},scene);
     const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
     for(let i=0;i<positions.length;i+=3) positions[i+1]=samplePoisonRiverTerrainHeight(x+positions[i],z+positions[i+2])+offset;
     const normals=new Float32Array(positions.length);
@@ -163,7 +163,7 @@ export function buildPoisonRiverMap(B, scene, mobile = false, shadowGen = null) 
   };
   // Real heightfield: the laboratory mesa and server basin are continuous terrain,
   // not floating concrete pads pasted over a flat ground plane.
-  const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:132,subdivisions:mobile?56:88},scene);
+  const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:132,subdivisions:mobile?56:88,updatable:true},scene);
   const terrainPositions=terrain.getVerticesData(B.VertexBuffer.PositionKind);
   for(let i=0;i<terrainPositions.length;i+=3) terrainPositions[i+1]=samplePoisonRiverTerrainHeight(terrainPositions[i],terrainPositions[i+2]);
   const terrainNormals=new Float32Array(terrainPositions.length);
