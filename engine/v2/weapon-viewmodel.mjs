@@ -518,6 +518,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   let recoil = 0, fireT = 0, reloadT = 0, reloadDuration = 1.45, reloadWeapon = null, shotFlash = 0, time = 0, meleeT = 0, switchT = 0;
   let walking = 0, selected = 'rifle', meleeHitPending = false, meleeHitReady = false, sprintT=0, inspectT=0, lastStep=0;
   const customWeapons=new Map();
+  let jumpWeight=0,landingPulse=0,wasAirborne=false;
   const clamp01 = v => Math.max(0,Math.min(1,v));
   const smooth = v => {v=clamp01(v);return v*v*(3-2*v)};
   function fire() {
@@ -564,9 +565,14 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     rightArm.rotation.set(0,0,0);
     leftArm.rotation.set(0,0,0);
   }
-  function update(dt, movement = 0) {
+  function update(dt, movement = 0, actions = {}) {
     const d=Math.max(0,Math.min(.05,dt||0));
     time+=d;
+    const airborne=!!actions.airborne;
+    jumpWeight+=( (airborne?1:0)-jumpWeight )*(1-Math.exp(-d*14));
+    if(wasAirborne&&!airborne)landingPulse=1;
+    else landingPulse=Math.max(0,landingPulse-d*4.5);
+    wasAirborne=airborne;
     const speed=clamp01(Math.abs(movement));
     const sprint=clamp01((Math.abs(movement)-.92)*3.2);
     const moving=speed*(1-sprint*.18);
@@ -601,9 +607,9 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     // High-frequency, low-amplitude hand motion gives the weapon weight without
     // the old slow, mechanical single-axis rocking.
     root.position.x=initial.x+sideSway+Math.sin(time*2.1)*.0015;
-    root.position.y=initial.y+weaponBob+breathing*.0025-reloadDip*.09-lift*.065-sprintT*.018;
+    root.position.y=initial.y+weaponBob+breathing*.0025-reloadDip*.09-lift*.065-sprintT*.018-jumpWeight*.025+landingPulse*.008;
     root.position.z=initial.z-recoil*(selected==='pistol'?.15:.105)-sprintT*.025;
-    root.rotation.x=recoil*.055+breathing*.002+weaponBob*.45;
+    root.rotation.x=recoil*.055+breathing*.002+weaponBob*.45+jumpWeight*.025-landingPulse*.018;
     root.rotation.y=Math.sin(walking*.5)*(.003+moving*.008)+sideSway*.3;
     root.rotation.z=-sideSway*.8-sprintT*.025;
 
@@ -634,18 +640,18 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const slash=Math.sin((1-meleeT)*Math.PI);
     const knifeActive=selected==='knife';
     // Keep both hands locked to the weapon while walking; locomotion affects the weapon root only.
-    leftArm.rotation.x=-.025+reloadWave*(reloadWeapon==='pistol'?.20:.12)+(knifeActive?-.12:0);
+    leftArm.rotation.x=-.025+reloadWave*(reloadWeapon==='pistol'?.20:.12)+(knifeActive?-.12:0)+jumpWeight*.11;
     leftArm.rotation.y=-.025;
     leftArm.rotation.z=-.035;
-    rightArm.rotation.x=-.018+reloadWave*.08+(knifeActive?-.18*slash:0);
+    rightArm.rotation.x=-.018+reloadWave*.08+(knifeActive?-.18*slash:0)+jumpWeight*.11;
     rightArm.rotation.y=.015+(knifeActive?.12*slash:0);
     rightArm.rotation.z=-.025+(knifeActive?-.24*slash:0);
-    leftElbow.rotation.x=reloadActive?(reloadWeapon==='pistol'?-.62:-.85)*reloadWave:(knifeActive?.48:-.08);
+    leftElbow.rotation.x=(reloadActive?(reloadWeapon==='pistol'?-.62:-.85)*reloadWave:(knifeActive?.48:-.08))+jumpWeight*.14;
     leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30:.04);
     leftWrist.rotation.x=reloadActive?(reloadWeapon==='pistol'?-.82:-.58)*reloadWave:(knifeActive?-.55*slash:.12);
     leftWrist.rotation.y=reloadActive?-.12*reloadWave:(knifeActive?-.08*slash:-.10);
     leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:0);
-    rightElbow.rotation.x=reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10);
+    rightElbow.rotation.x=(reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10))+jumpWeight*.14;
     rightElbow.rotation.y=knifeActive?.18*slash:0;
     rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.38*reloadWave:.10;
     rightWrist.rotation.y=reloadActive?.08*reloadWave:0;
