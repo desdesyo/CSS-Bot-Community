@@ -176,3 +176,10 @@
 #weaponNext{left:calc(22px + 118px - 34px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px);}
 @media(min-width:700px){#weaponPrev{left:20px}#weaponNext{left:calc(26px + 118px - 34px)}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){#hudV3Tools #eyeToggle{top:37px}#hudV3Tools #ammo{top:67px}#weaponPrev,#weaponNext{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px)}}
+
+
+/* Portrait orientation guard: keep a real fullscreen action above the rotate prompt. */
+body.is-portrait-touch::after{z-index:2147483646!important;pointer-events:none!important;}
+#portraitFullscreen{display:none;position:fixed;z-index:2147483647;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);min-width:min(240px,calc(100vw - 40px));min-height:52px;padding:12px 18px;border:1px solid #e3ad69;border-radius:10px;background:linear-gradient(180deg,#8c5b30,#493321);color:#fff0d9;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.8px;box-shadow:0 6px 24px #0009,0 0 16px #e58b3b33;pointer-events:auto;touch-action:manipulation;}
+body.is-portrait-touch #portraitFullscreen{display:block;}
+#portraitFullscreen:active{background:linear-gradient(180deg,#a96e38,#5b3b25);border-color:#ffe0ad;}
