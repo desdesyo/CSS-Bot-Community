@@ -41,17 +41,22 @@ jobs:
           test -s engine/v2/surface-grid.mjs
           test -s engine/v2/human-bots.mjs
           test -s engine/v2/weapon-viewmodel.mjs
+          test -s engine/v2/character-combat.mjs
           node --check engine/v2/engine.js
           node --check engine/v2/engine-core.mjs
           node --check engine/v2/wet-ground-map.mjs
           node --check engine/v2/surface-grid.mjs
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
+          node --check engine/v2/character-combat.mjs
           node --check engine/v2/map-report-pipeline.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
           node --check engine/v2/wg2-city-v3.mjs
           node --check engine/v2/audio/audio-engine.mjs
           node --check engine/v2/audio/audio-assets.mjs
+
+      - name: Run character hit and death motion tests
+        run: node --test engine/v2/character-combat.test.mjs
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
