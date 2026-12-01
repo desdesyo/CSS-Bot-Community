@@ -45,7 +45,7 @@ test('issue report keeps a bounded always-on diagnostic ring without requiring r
   assert.match(engine, /recentEvents:issueEventRing\.slice\(-100\)/);
   assert.match(engine, /runtimeErrors:issueRuntimeErrors\.slice\(-20\)/);
   assert.match(engine, /recentPerformance/);
-  assert.match(engine, /function installMenuControls\(\)\{installInputDiagnostics\(\);document\.querySelectorAll/);
+  assert.match(engine, /function installMenuControls\(\)\{installInputDiagnostics\(\);\$\('botsOn'\)\?\.addEventListener\('click',\(\)=>void setBotMode\(true\)\);\$\('botsOff'\)\?\.addEventListener\('click',\(\)=>void setBotMode\(false\)\);updateBotModeMenu\(\);document\.querySelectorAll/);
 });
 
 test('issue report prioritizes nearby collision geometry and captures AI/gamepad diagnostics', async () => {
@@ -269,7 +269,7 @@ test('renderer explicitly binds the FPS camera and initializes the minimap befor
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF'));
   assert.ok(engine.includes('buildPlayerWeapon();initInput();drawMinimap();'));
-  assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+  assert.match(engine, /let BOT_SYSTEM_ENABLED=/);
   assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
 });
 test('mobile HUD controls stay above the look touch surface', async () => {
@@ -391,19 +391,19 @@ test('WG2 game excludes geometry authoring while manual QA cameras remain in-gam
    const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
    const workbench = await readFile(new URL('./map-workbench.html', import.meta.url), 'utf8');
    assert.match(engine, /const MAP_EDIT_MODE=false/);
-   assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+   assert.match(engine, /let BOT_SYSTEM_ENABLED=/);
    assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
    assert.match(engine, /humanBotAssets=null;state\.bots\.length=0/);
    assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
-   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)/);
-   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+   assert.match(engine, /if\(BOT_SYSTEM_ENABLED&&!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
+   assert.match(engine, /botAssetsLoadSkipped:!humanBotAssets/);
    assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
    assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
    assert.match(engine, /function initManualCameraTools\(\)/);
   assert.match(engine, /event\.code==='F6'/);
   assert.match(engine, /document\.exitPointerLock\?\.\(\)/);
    assert.match(html, /id="cameraPlacementPanel"/);
-   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+   assert.match(engine, /botAssetsLoadSkipped:!humanBotAssets/);
    assert.doesNotMatch(engine, /mapEditor|MAP_EDITOR_STORAGE_KEY|initMapEditor|createMapEditorObject/);
    assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel|mapEditorTool|mapEditorPlace/);
    assert.match(workbench, /WET GROUND \/ MAP WORKBENCH/);
@@ -1228,14 +1228,23 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/gamepad-input-active/);
 });
 
-test('WG 2.0 fully disables bot assets, entities, movement, AI and spectator gameplay', async () => {
+test('WG 2.0 bot mode is selectable, visible and gates bot AI at runtime', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/const BOT_SYSTEM_ENABLED=false/);
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(engine,/let BOT_SYSTEM_ENABLED=\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
+ assert.match(engine,/const BOT_VISUALS_ENABLED=true/);
+ assert.match(engine,/async function setBotMode\(enabled\)/);
+ assert.match(engine,/if\(state\.started\|\|state\.paused\|\|state\.playerDead\|\|MAP_EDIT_MODE\)return false/);
+ assert.match(engine,/const locked=state\.started\|\|state\.paused\|\|state\.playerDead/);
+ assert.match(engine,/function updateBotModeMenu\(\)/);
+ assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
  assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
- assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=null;state\.bots\.length=0;[\s\S]*?aiDisabled:true/);
  assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{updateBotMotion\(dt\);state\.aiAccumulator\+=dt;state\.roundTime-=dt;\}/);
- assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
- assert.match(engine,/activeBotCount:state\.bots\.length,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED,botAIEnabled:BOT_SYSTEM_ENABLED/);
+ assert.match(engine,/if\(BOT_SYSTEM_ENABLED&&!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
+ assert.match(engine,/botAIEnabled:BOT_SYSTEM_ENABLED/);
+ assert.match(engine,/botVisualsEnabled:BOT_VISUALS_ENABLED/);
+ assert.match(html,/id="botsOff"/);
+ assert.match(html,/id="botsOn"/);
 });
 test('bot visual suppression preserves invisible pickable hitboxes and hides render meshes', () => {
  const body={isVisible:true,visibility:0,isPickable:true};
@@ -1410,10 +1419,10 @@ test('health and armor bars sit below the minimap and the map has no decorative 
 test('WG2 game excludes geometry editing but exposes the independent 30-camera QA tool', async () => {
    const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
    const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-   assert.match(engine, /const BOT_SYSTEM_ENABLED=false/);
+   assert.match(engine, /let BOT_SYSTEM_ENABLED=/);
    assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
    assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
-   assert.match(engine, /botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED/);
+   assert.match(engine, /botAssetsLoadSkipped:!humanBotAssets/);
    assert.match(engine, /const MAP_EDIT_MODE=false/);
    assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel/);
    assert.match(html, /id="cameraPlacementPanel"/);
@@ -1457,6 +1466,16 @@ test('default rifle silhouette follows the classic CSS M4A1 profile and does not
  assert.match(weapon,/classic round polymer handguard/);
  assert.match(weapon,/get\('rifle'\)!=='glb-preview'/);
  assert.match(weapon,/procedural-css-m4a1/);
+});
+test('9mm pistol viewmodel has a detailed service frame, ejection port, grip texture and pistol reload pose', async () => {
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(weapon,/pistol polymer frame/);
+ assert.match(weapon,/pistol ejection-port recess/);
+ assert.match(weapon,/pistol barrel crown/);
+ assert.match(weapon,/pistol slide-stop lever/);
+ assert.match(weapon,/pistol grip stipple/);
+ assert.match(weapon,/reloadWeapon==='pistol'\?-.82:-.58/);
+ assert.match(weapon,/pistolSlide\.position\.z=Math\.max/);
 });
 test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
@@ -1643,5 +1662,5 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-overlay-visibility-r1/);
+  assert.match(html, /engine\.js\?v=20261201-bot-mode-pistol-r1/);
 });

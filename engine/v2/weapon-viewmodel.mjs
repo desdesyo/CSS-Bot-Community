@@ -379,6 +379,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   // Detailed compact 9mm service pistol: frame, moving slide, controls and magazine.
   const pistol = node('9mm-service-pistol');
   pistol.rotation.y=Math.PI;
+  pistol.scaling.setAll(1.08);
+  pistol.position.set(.018,-.012,-.018);
   pistol.setEnabled(false);
   const pistolFrame=node('pistol-frame',pistol);
   roundedBox('pistol polymer frame',pistolFrame,[.015,-.075,-.015],[.105,.095,.235],m.polymer,.018);
@@ -413,6 +415,30 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   box('pistol magazine floorplate',pistolMag,[0,-.14,0],[.078,.018,.085],m.polymerEdge);
   box('pistol mag witness window',pistolMag,[.049,-.045,0],[.004,.055,.028],m.metal);
   box('pistol takedown pin',pistolFrame,[.071,-.075,.005],[.012,.018,.018],m.metal);
+  // Final service-pistol detail pass: open ejection port, extractor, controls and a crowned muzzle.
+  roundedBox('pistol ejection-port recess',pistolSlide,[-.045,.004,-.082],[.006,.029,.092],m.rubber,.003);
+  box('pistol ejection-port brass case',pistolSlide,[-.049,.003,-.078],[.003,.012,.034],m.brass);
+  box('pistol extractor claw',pistolSlide,[-.048,.014,-.025],[.006,.012,.034],m.metal);
+  roundedBox('pistol slide-stop lever',pistolFrame,[-.043,-.048,.012],[.012,.018,.075],m.metal,.004);
+  cylinder('pistol slide-stop pin',pistolFrame,[-.046,-.075,.012],[-.052,-.075,.012],.012,.012,m.metal,16);
+  roundedBox('pistol magazine release',pistolFrame,[-.043,-.132,.058],[.012,.035,.028],m.metal,.004);
+  cylinder('pistol barrel crown',pistol,[.015,.002,-.291],[.015,.002,-.302],.021,.021,m.metal,20);
+  cylinder('pistol barrel bore',pistol,[.015,.002,-.303],[.015,.002,-.305],.010,.010,m.rubber,20);
+  sphere('pistol front sight insert',pistolSlide,[.015,.053,-.255],[.012,.006,.008],m.brass,10);
+  for(const x of [-.006,.036])sphere('pistol rear sight insert',pistolSlide,[x,.055,.005],[.006,.005,.006],m.brass,8);
+  // Separate textured grip panels and fine stippling make the two-handed hold read clearly.
+  for(const side of [-1,1]){
+    const x=side<0?-.034:.064;
+    roundedBox('pistol grip side panel '+side,pistolGrip,[x,-.18,.075],[.009,.145,.088],m.polymerEdge,.008);
+    for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+      box('pistol grip stipple '+side+' '+row+' '+col,pistolGrip,[x+side*.005,-.125-row*.022,.043+col*.021],[.003,.004,.004],m.gloveRaised);
+    }
+    cylinder('pistol grip panel screw '+side,pistolGrip,[x+side*.006,-.125,.075],[x+side*.009,-.125,.075],.006,.006,m.metal,10);
+  }
+  // A shaped U-guard replaces the old single flat trigger-guard slab.
+  cylinder('pistol trigger-guard left rail',pistolFrame,[-.02,-.125,.045],[-.02,-.184,.045],.008,.008,m.metalDark,12);
+  cylinder('pistol trigger-guard right rail',pistolFrame,[.05,-.125,.045],[.05,-.184,.045],.008,.008,m.metalDark,12);
+  cylinder('pistol trigger-guard lower bow',pistolFrame,[-.02,-.184,.045],[.05,-.184,.045],.008,.008,m.metalDark,12);
   const pistolFlash=sphere('pistol-muzzle-flash',pistol,[.015,.002,-.30],[.10,.09,.16],m.flash,8);
   pistolFlash.isVisible=false;
 
@@ -593,15 +619,15 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const slash=Math.sin((1-meleeT)*Math.PI);
     const knifeActive=selected==='knife';
     // Keep both hands locked to the weapon while walking; locomotion affects the weapon root only.
-    leftArm.rotation.x=-.025+reloadWave*.12+(knifeActive?-.12:0);
+    leftArm.rotation.x=-.025+reloadWave*(reloadWeapon==='pistol'?.20:.12)+(knifeActive?-.12:0);
     leftArm.rotation.y=-.025;
     leftArm.rotation.z=-.035;
     rightArm.rotation.x=-.018+reloadWave*.08+(knifeActive?-.18*slash:0);
     rightArm.rotation.y=.015+(knifeActive?.12*slash:0);
     rightArm.rotation.z=-.025+(knifeActive?-.24*slash:0);
-    leftElbow.rotation.x=reloadActive?-.85*reloadWave:(knifeActive?.48:-.08);
+    leftElbow.rotation.x=reloadActive?(reloadWeapon==='pistol'?-.62:-.85)*reloadWave:(knifeActive?.48:-.08);
     leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30:.04);
-    leftWrist.rotation.x=reloadActive?-.58*reloadWave:(knifeActive?-.55*slash:.12);
+    leftWrist.rotation.x=reloadActive?(reloadWeapon==='pistol'?-.82:-.58)*reloadWave:(knifeActive?-.55*slash:.12);
     leftWrist.rotation.y=reloadActive?-.12*reloadWave:(knifeActive?-.08*slash:-.10);
     leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:0);
     rightElbow.rotation.x=reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10);
@@ -610,7 +636,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     rightWrist.rotation.y=reloadActive?.08*reloadWave:0;
     rightWrist.rotation.z=knifeActive?-.32*slash:-.04;
     for(let i=0;i<4;i++){
-      const supportCurl=knifeActive?.22*slash:reloadActive?.28*reloadWave:.30;
+      const supportCurl=knifeActive?.22*slash:reloadActive?(reloadWeapon==='pistol'?.42:.28)*reloadWave:.30;
       const triggerCurl=knifeActive?-.12*slash:reloadActive?.16*reloadWave:.62;
       leftFingers[i].rotation.x=supportCurl+(i===3?-.06:0);
       rightFingers[i].rotation.x=triggerCurl+(i===0?-.08:0);

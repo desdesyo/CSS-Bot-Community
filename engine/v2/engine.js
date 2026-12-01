@@ -3,7 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261130-css-m4a1-grip6';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
@@ -18,7 +18,8 @@ const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
 const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
-const BOT_SYSTEM_ENABLED=false; // Fully disable bot assets, entities, movement, AI, combat and spectator takeover.
+let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
+const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
 audioEngine.registerMany(SOLO_AUDIO_ASSETS);
 let gameAudioReady=false,gameAudioLoading=false;
@@ -57,7 +58,7 @@ function setLoadProgress(percent,label){
   if(track)track.setAttribute('aria-valuenow',String(value));
   if(label&&status)status.textContent=label;
 }
-let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
+let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials, botAssetsLoading=null;
 const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
@@ -227,6 +228,56 @@ function buildBots() {
     makeBot(id,team,x,z,routeSet[(id-1)%routeSet.length]);
   }
   // All allied bots remain ordinary combatants; no developer/observer bot role exists.
+}
+function updateBotModeMenu(){
+ const on=$('botsOn'),off=$('botsOff');
+ on?.classList.toggle('selected',BOT_SYSTEM_ENABLED);on?.setAttribute('aria-pressed',String(BOT_SYSTEM_ENABLED));
+ off?.classList.toggle('selected',!BOT_SYSTEM_ENABLED);off?.setAttribute('aria-pressed',String(!BOT_SYSTEM_ENABLED));
+ const hint=$('modeHint'),round=$('round'),timer=$('timer'),hudRound=$('hudRound'),hudTimer=$('hudV3Timer'),load=$('loadState');
+ const locked=state.started||state.paused||state.playerDead;
+ if(on)on.disabled=locked;if(off)off.disabled=locked;
+ if(hint&&!MAP_EDIT_MODE)hint.textContent=BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ В МАТЧЕ':'БОТЫ ОТКЛЮЧЕНЫ · СВОБОДНЫЙ ОСМОТР';
+ if(load&&!state.paused&&$('overlay')?.dataset.engineState==='ready')load.textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ':(BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ':'БОТЫ ОТКЛЮЧЕНЫ');
+ if(hudRound)hudRound.textContent=BOT_SYSTEM_ENABLED?(round?.textContent||'РАУНД'):'СВОБОДНЫЙ ОСМОТР';
+ if(hudTimer)hudTimer.textContent=BOT_SYSTEM_ENABLED?(timer?.textContent||'00:00'):'БОТЫ ОТКЛЮЧЕНЫ';
+}
+async function setBotMode(enabled){
+ if(state.started||state.paused||state.playerDead||MAP_EDIT_MODE)return false;
+ const next=!!enabled;
+ if(next===BOT_SYSTEM_ENABLED&&(!next||state.bots.length)){updateBotModeMenu();return true;}
+ const controls=[$('botsOn'),$('botsOff')].filter(Boolean),start=$('start');
+ controls.forEach(button=>button.disabled=true);if(start)start.disabled=true;
+ try{
+  if(next){
+   if(!humanBotAssets){
+    if(!botAssetsLoading)botAssetsLoading=loadHumanBotAssets(window.BABYLON,scene);
+    const pending=botAssetsLoading;
+    try{humanBotAssets=await pending;}finally{if(botAssetsLoading===pending)botAssetsLoading=null;}
+   }
+   BOT_SYSTEM_ENABLED=true;
+   buildBots();
+  }else{
+   BOT_SYSTEM_ENABLED=false;
+   for(const bot of state.bots)bot.root.dispose();
+   state.bots.length=0;
+  }
+  try{localStorage.setItem('solo_bots_enabled_v1',String(BOT_SYSTEM_ENABLED));}catch{}
+  updateBotModeMenu();
+  gameLogEvent('bot-mode-selected',{enabled:BOT_SYSTEM_ENABLED,activeBotCount:state.bots.length,assetsLoaded:!!humanBotAssets});
+  return true;
+ }catch(error){
+  BOT_SYSTEM_ENABLED=false;
+  for(const bot of state.bots)bot.root.dispose();
+  state.bots.length=0;
+  try{localStorage.setItem('solo_bots_enabled_v1','false');}catch{}
+  updateBotModeMenu();
+  const hint=$('modeHint');if(hint)hint.textContent='БОТЫ НЕ ЗАГРУЗИЛИСЬ · МОЖНО ИГРАТЬ БЕЗ НИХ';
+  gameLogEvent('bot-mode-load-failed',{message:String(error?.message||error).slice(0,240)});
+  console.error('[SOLO] Bot mode could not be enabled',error);
+  return false;
+ }finally{
+  controls.forEach(button=>button.disabled=false);if(start)start.disabled=false;
+ }
 }
 let weaponRoot, muzzleFlash, weaponViewmodel;
 function buildPlayerWeapon(){
@@ -848,7 +899,7 @@ function initInput() {
   $('mapOverviewQuick').addEventListener('click',submitMapOverviewReport);
   $('pause').addEventListener('click',()=>{
     if(!state.started)return;
-    state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=true;state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
+    state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=true;updateBotModeMenu();state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
@@ -1143,7 +1194,7 @@ function installHudV3(){
  $('cameraToolbarToggle')?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
  const round=$('round'),timer=$('timer'),roundOut=$('hudRound'),timerOut=$('hudV3Timer');
  const sync=()=>{if(roundOut)roundOut.textContent=BOT_SYSTEM_ENABLED?(round?.textContent||'РАУНД'):'СВОБОДНЫЙ ОСМОТР';if(timerOut)timerOut.textContent=BOT_SYSTEM_ENABLED?(timer?.textContent||'00:00'):'БОТЫ ОТКЛЮЧЕНЫ';};
- if(BOT_SYSTEM_ENABLED&&round&&timer){new MutationObserver(sync).observe(round,{childList:true,characterData:true,subtree:true});new MutationObserver(sync).observe(timer,{childList:true,characterData:true,subtree:true});}sync();
+ if(round&&timer){new MutationObserver(sync).observe(round,{childList:true,characterData:true,subtree:true});new MutationObserver(sync).observe(timer,{childList:true,characterData:true,subtree:true});}sync();
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
@@ -1531,7 +1582,7 @@ function collectMapVisualAudit(){
  const textureInventory=scene.textures.map(t=>{const size=t.getSize?.()||{},url=String(t.url||t._texture?.url||t.name||'').slice(0,220),width=size.width||0,height=size.height||0;return {name:String(t.name||'').split('/').pop().slice(0,120),url,width,height,ready:!!t.isReady?.(),hasAlpha:!!t.hasAlpha,estimatedBytes:Math.round(width*height*4*(t.getInternalTexture?.()?.generateMipMaps?1.34:1))}});
  const duplicateTextureUrls=new Map();for(const item of textureInventory)if(/^https?:/i.test(item.url))duplicateTextureUrls.set(item.url,(duplicateTextureUrls.get(item.url)||0)+1);
  const resourceInventory=performance.getEntriesByType?.('resource')?.filter(r=>/\.(?:jpe?g|png|webp|hdr|glb)(?:\?|$)|babylon(?:\.loaders)?\.min\.js/i.test(r.name)).slice(-120).map(r=>({url:r.name.slice(0,240),durationMs:+r.duration.toFixed(1),transferBytes:r.transferSize||0,decodedBodyBytes:r.decodedBodySize||0}))||[];
- return {botMode:{mapAuthoring:MAP_EDIT_MODE,enabled:BOT_SYSTEM_ENABLED,activeBotCount:state.bots.length,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:!BOT_SYSTEM_ENABLED,botAIEnabled:BOT_SYSTEM_ENABLED,botVisualsEnabled:false,botMeshesRendered:false},mapStats:window.__SOLO_MAP_STATS__||null,textureAudit:{count:textureInventory.length,gpuTextureCount:new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean)).size,loaded:textureInventory.filter(t=>t.ready).length,notReady:textureInventory.filter(t=>!t.ready).map(t=>t.name),estimatedBytes:Array.from(new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean))).reduce((sum,t)=>{const size=t.getSize?.()||{};return sum+Math.round((size.width||0)*(size.height||0)*4*(t.generateMipMaps?1.34:1));},0),duplicateUrls:Array.from(duplicateTextureUrls.entries()).filter(([,count])=>count>1).map(([url,count])=>({url,count})),scannedPbrLoad:window.__SOLO_TEXTURE_AUDIT__||null,inventory:textureInventory},resourceAudit:{tracked:resourceInventory.length,requests:resourceInventory},surfaceAudit:window.__SOLO_MAP_STATS__?.surfaceAudit||null,scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,textureCount:scene.textures.length},materialUsage:Array.from(materials,([name,v])=>({name,count:v.count,properties:v.example})).sort((a,b)=>b.count-a.count),meshNameGroups:meshKinds,meshSamples,truncatedMeshes:Math.max(0,scene.meshes.length-meshSamples.length)};
+ return {botMode:{mapAuthoring:MAP_EDIT_MODE,enabled:BOT_SYSTEM_ENABLED,activeBotCount:state.bots.length,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:!humanBotAssets,botAIEnabled:BOT_SYSTEM_ENABLED,botVisualsEnabled:BOT_VISUALS_ENABLED,botMeshesRendered:BOT_SYSTEM_ENABLED&&BOT_VISUALS_ENABLED},mapStats:window.__SOLO_MAP_STATS__||null,textureAudit:{count:textureInventory.length,gpuTextureCount:new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean)).size,loaded:textureInventory.filter(t=>t.ready).length,notReady:textureInventory.filter(t=>!t.ready).map(t=>t.name),estimatedBytes:Array.from(new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean))).reduce((sum,t)=>{const size=t.getSize?.()||{};return sum+Math.round((size.width||0)*(size.height||0)*4*(t.generateMipMaps?1.34:1));},0),duplicateUrls:Array.from(duplicateTextureUrls.entries()).filter(([,count])=>count>1).map(([url,count])=>({url,count})),scannedPbrLoad:window.__SOLO_TEXTURE_AUDIT__||null,inventory:textureInventory},resourceAudit:{tracked:resourceInventory.length,requests:resourceInventory},surfaceAudit:window.__SOLO_MAP_STATS__?.surfaceAudit||null,scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,textureCount:scene.textures.length},materialUsage:Array.from(materials,([name,v])=>({name,count:v.count,properties:v.example})).sort((a,b)=>b.count-a.count),meshNameGroups:meshKinds,meshSamples,truncatedMeshes:Math.max(0,scene.meshes.length-meshSamples.length)};
 }
 let mapWalkSamples=[],mapWalkSampleAt=0;
 function sampleBotWalkLocations(now){
@@ -1913,7 +1964,7 @@ function selectMap(mapId){
  try{localStorage.setItem('solo_selected_map_v1',mapId);sessionStorage.setItem('solo_map_browser_return_v1','1');}catch{}
  const url=new URL(location.href);url.searchParams.set('map',mapId);location.assign(url.href);
 }
-function installMenuControls(){installInputDiagnostics();document.querySelectorAll('#weaponLoadout [data-menu-weapon]').forEach(button=>button.addEventListener('click',()=>selectWeapon(button.dataset.menuWeapon,'menu-loadout')));document.querySelectorAll('[data-menu-tab]').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.menuTab)));document.querySelectorAll('[data-map-choice]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.mapChoice)));updateMapBrowser();let reopenMaps=false;try{reopenMaps=sessionStorage.getItem('solo_map_browser_return_v1')==='1';sessionStorage.removeItem('solo_map_browser_return_v1');}catch{}if(reopenMaps)showMenuTab('maps');$('lookSensitivity').addEventListener('input',saveMenuSettings);$('fieldOfView').addEventListener('input',saveMenuSettings);$('showMinimap').addEventListener('change',saveMenuSettings);$('logsStart').addEventListener('click',toggleGameplayRecording);$('logsDownload').addEventListener('click',downloadGameplayLog);$('logsUpload').addEventListener('click',()=>{if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();}void stopAndUploadGameplayLog();});loadMenuSettings();void restoreGameplayLog();updateLogStatus();}
+function installMenuControls(){installInputDiagnostics();$('botsOn')?.addEventListener('click',()=>void setBotMode(true));$('botsOff')?.addEventListener('click',()=>void setBotMode(false));updateBotModeMenu();document.querySelectorAll('#weaponLoadout [data-menu-weapon]').forEach(button=>button.addEventListener('click',()=>selectWeapon(button.dataset.menuWeapon,'menu-loadout')));document.querySelectorAll('[data-menu-tab]').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.menuTab)));document.querySelectorAll('[data-map-choice]').forEach(button=>button.addEventListener('click',()=>selectMap(button.dataset.mapChoice)));updateMapBrowser();let reopenMaps=false;try{reopenMaps=sessionStorage.getItem('solo_map_browser_return_v1')==='1';sessionStorage.removeItem('solo_map_browser_return_v1');}catch{}if(reopenMaps)showMenuTab('maps');$('lookSensitivity').addEventListener('input',saveMenuSettings);$('fieldOfView').addEventListener('input',saveMenuSettings);$('showMinimap').addEventListener('change',saveMenuSettings);$('logsStart').addEventListener('click',toggleGameplayRecording);$('logsDownload').addEventListener('click',downloadGameplayLog);$('logsUpload').addEventListener('click',()=>{if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();}void stopAndUploadGameplayLog();});loadMenuSettings();void restoreGameplayLog();updateLogStatus();}
 window.addEventListener('error',e=>{const item={wall:new Date().toISOString(),type:'window-error',message:String(e.message||'').slice(0,500),source:String(e.filename||'').slice(-180),line:e.lineno||0,column:e.colno||0,stack:String(e.error?.stack||'').slice(0,1800)};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('window-error',item)});
 window.addEventListener('unhandledrejection',e=>{const item={wall:new Date().toISOString(),type:'unhandled-rejection',reason:String(e.reason?.stack||e.reason).slice(0,1800)};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('unhandled-rejection',item)});
 window.addEventListener('webglcontextlost',e=>{const item={wall:new Date().toISOString(),type:'webgl-context-lost'};appendBoundedLog(issueRuntimeErrors,item,20);gameLogEvent('webgl-context-lost',{status:'lost'})},true);
@@ -2032,7 +2083,7 @@ async function boot() {
       requestAnimationFrame(refreshViewportAfterRotation);
     });
     setLoadProgress(100,'Загрузка завершена.');
-    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':'БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{$('modeHint').textContent='ТЕСТОВАЯ СЦЕНА · БОТЫ ПОЛНОСТЬЮ ОТКЛЮЧЕНЫ';} $('quality').textContent=(mobile?'MOBILE PROFILE · NATIVE CSS 1× · ':'DESKTOP PROFILE · ')+(window.__SOLO_AA__?.mode==='FXAA'?'FXAA · ':'MSAA OFF · ')+(POISON_RIVER_MODE?'POISON RIVER':(CITY_V3_MODE?'CITY REBUILD V3':'STABLE WG2'));installMenuControls();initManualCameraTools();initProblemPointTools();installHudV3();
+    if(MAP_EDIT_MODE){document.body.classList.add('map-edit-mode');$('round').textContent='РЕДАКТОР';$('timer').textContent='БЕЗ РАУНДА';$('ammo').textContent='';$('kills').textContent='';$('team').textContent='MAP EDITOR';$('bottom').textContent='WASD — движение · мышь — обзор · ESC — курсор · РЕДАКТОР КАРТЫ';$('gamepadHint').textContent='РЕЖИМ КАРТЫ · ЛЕВЫЙ СТИК — ДВИЖЕНИЕ · ПРАВЫЙ — ОБЗОР';$('weaponBar').hidden=true;$('weaponName').hidden=true;$('reload').hidden=true;$('fire').hidden=true;$('spectatorHud').hidden=true;} const readyOverlay=$('overlay');if(readyOverlay){readyOverlay.dataset.engineState='ready';readyOverlay.classList.remove('is-loading','is-error');readyOverlay.style.display='flex';} $('start').disabled=false;$('loadState').textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ · БОТЫ: 0 · AI: OFF':(BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ':'БОТЫ ОТКЛЮЧЕНЫ');if(MAP_EDIT_MODE){$('teamSelect').hidden=true;$('modeHint').textContent='РЕЖИМ ОСМОТРА КАРТЫ · 0 БОТОВ · 0 AI-ОБНОВЛЕНИЙ';$('menuLead').textContent='Свободный осмотр WG 2.0 без раундов, стрельбы, ботов и фонового AI.';$('start').textContent='НАЧАТЬ ОСМОТР';}else{updateBotModeMenu();} $('quality').textContent=(mobile?'MOBILE PROFILE · NATIVE CSS 1× · ':'DESKTOP PROFILE · ')+(window.__SOLO_AA__?.mode==='FXAA'?'FXAA · ':'MSAA OFF · ')+(POISON_RIVER_MODE?'POISON RIVER':(CITY_V3_MODE?'CITY REBUILD V3':'STABLE WG2'));installMenuControls();initManualCameraTools();initProblemPointTools();installHudV3();
     $('selectCT').addEventListener('click',()=>setPlayerTeam('CT'));$('selectT').addEventListener('click',()=>setPlayerTeam('T'));$('start').addEventListener('click',start);
     let last=performance.now();
     engine.runRenderLoop(()=>{
@@ -2048,9 +2099,8 @@ async function boot() {
           const shieldSeconds=Math.max(0,Math.ceil((state.spawnProtectedUntil-now)/1000));$('safeStatus').textContent=shieldSeconds>0?'SAFE '+shieldSeconds:'';$('safeStatus').style.display=shieldSeconds>0?'inline-flex':'none';
           state.lastHud=now;
         }
-        // Map-authoring mode intentionally has no active roster: freeze round rules
-        // and never interpret Array.every([]) as an eliminated enemy team.
-        if(!MAP_EDIT_MODE){
+        // No bot mode means true free roam: skip AI ticks, round rules and spectator takeover.
+        if(BOT_SYSTEM_ENABLED&&!MAP_EDIT_MODE){
           if(state.roundTime<=0)endRound(state.playerTeam==='CT','TIME EXPIRED');
           const aiTick=mobile?.32:.16;
           if(state.aiAccumulator>=aiTick){state.aiAccumulator%=aiTick;updateBotAI()}
