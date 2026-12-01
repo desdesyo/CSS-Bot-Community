@@ -153,10 +153,22 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
-    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
-    await page.locator('#cameraExport').click();
-    const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
-    if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
+    const cameraExport=await page.evaluate(async()=>{
+     let capturedBlob=null,filename=null;
+     const create=URL.createObjectURL,revoke=URL.revokeObjectURL,anchorClick=HTMLAnchorElement.prototype.click;
+     URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:solo-ui-acceptance';};
+     URL.revokeObjectURL=()=>{};
+     HTMLAnchorElement.prototype.click=function(){if(this.href==='blob:solo-ui-acceptance'){filename=this.download;return;}return anchorClick.call(this);};
+     document.getElementById('cameraExport').click();
+     await Promise.resolve();
+     const content=capturedBlob?await capturedBlob.text():null;
+     URL.createObjectURL=create;URL.revokeObjectURL=revoke;HTMLAnchorElement.prototype.click=anchorClick;
+     return {filename,content};
+    });
+    cameraExportName=cameraExport.filename;
+    if(cameraExportName!=='wg2-manual-cameras-30.json'||!cameraExport.content)throw new Error(name+': manual camera layout export did not produce the expected JSON file: '+JSON.stringify({filename:cameraExportName,hasContent:!!cameraExport.content}));
+    const cameraExportPayload=JSON.parse(cameraExport.content);
+    if(cameraExportPayload.format!==3||cameraExportPayload.slots?.length!==30)throw new Error(name+': manual camera export must contain the 30-slot format-3 payload');
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
