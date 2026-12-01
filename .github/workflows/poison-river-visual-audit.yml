@@ -32,6 +32,43 @@ jobs:
           node-version: 22
       - name: Test same-run Poison River gameplay evidence gate
         run: node --test tools/validate-poison-river-gameplay.test.mjs
+  runtime-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run engine unit and regression tests
+        run: node --test engine/v2/engine.test.mjs
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Serve playable runtime
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-runtime.log 2>&1 &
+          echo $! >/tmp/poison-river-runtime.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/poison-river-runtime.log
+          exit 1
+      - name: Launch Poison River in the real 6v6 runtime
+        env:
+          POISON_RIVER_RUNTIME_ARTIFACT_DIR: artifacts/poison-river-runtime-smoke
+          POISON_RIVER_RUNTIME_URL: http://127.0.0.1:4173/engine/v2/index.html?map=poison-river\&capture=1
+        run: node tools/poison-river-runtime-smoke.mjs
+      - name: Upload playable runtime smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poison-river-runtime-smoke-${{ github.run_number }}
+          path: artifacts/poison-river-runtime-smoke/
+          if-no-files-found: warn
+          retention-days: 14
   geometry-and-visual:
     runs-on: ubuntu-latest
     timeout-minutes: 15
