@@ -209,7 +209,9 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!isMobile&&Math.abs(runtime.camera.rotation.x)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(runtime.camera.rotation));
    if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
    if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
-   if(runtime.viewmodel?.mode!=='procedural-articulated'||!runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': articulated hands are not active by default: '+JSON.stringify(runtime.viewmodel));
+   if(runtime.viewmodel?.mode!=='rigged'||!runtime.viewmodel.riggedArmsLoaded||runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': production rigged FPS arms are not active by default: '+JSON.stringify(runtime.viewmodel));
+   const botAssetAudit=runtime.botAssetAudit;
+   if(!botAssetAudit||botAssetAudit.modelCount!==6||!['idle','walk','run'].every(key=>botAssetAudit.animations?.includes(key))||botAssetAudit.failedModels?.length||botAssetAudit.failedAnimations?.length)throw new Error(name+': all MIT rigged soldier models and idle/walk/run clips must load without fallback: '+JSON.stringify(botAssetAudit));
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
