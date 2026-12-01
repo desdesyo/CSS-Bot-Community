@@ -1400,7 +1400,8 @@ test('bot round reset preserves the model-derived floor offset', async () => {
 test('bots do not walk in place when a wall blocks movement and CT lanes fit the portal', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/const actualMove=Math\.hypot\(resolved\.x-startX,resolved\.z-startZ\)/);
- assert.match(engine,/const moving=actualMove>\.02,running=bot\.speed>2\.7&&moving/);\n assert.match(engine,/animateHumanBot\(bot\.rig,moving,running\)/);
+ assert.match(engine,/const moving=actualMove>\.02,running=bot\.speed>2\.7&&moving/);
+ assert.match(engine,/animateHumanBot\(bot\.rig,moving,running\)/);
  assert.match(engine,/if\(\(resolved\.blockedX\|\|resolved\.blockedZ\)&&avoidLength>\.001\)/);
  assert.match(engine,/\[-1\.2,32\],\[-1\.2,27\],\[-1\.2,23\]/);
  assert.match(engine,/\[1\.2,32\],\[1\.2,27\],\[1\.2,23\]/);
