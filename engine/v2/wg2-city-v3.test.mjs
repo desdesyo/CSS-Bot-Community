@@ -19,7 +19,8 @@ test('city v3 has separate urban blocks, frontage systems and street hierarchy',
 });
 test('map browser selects City V3 by default and keeps the legacy renderer available as Stable WG2',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+ assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
+ assert.doesNotMatch(source,/buildPoisonRiverMap/);
  assert.match(source,/const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
  assert.match(source,/CITY_V3_MODE\?await buildWG2CityV3/);
  assert.match(source,/:await buildWG2Map/);
