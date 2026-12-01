@@ -1584,7 +1584,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
  assert.match(engine,/poison-river-map\.mjs\?v=20261201-ramp-sky-r2/);
- assert.match(index,/engine\.js\?v=20261201-poison-river-ramp-release-r2/);
+ assert.match(index,/engine\.js\?v=20261202-collector-overview-network-audit-r1/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-geometry-r6/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
@@ -1748,7 +1748,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-poison-river-ramp-release-r2/);
+  assert.match(html, /engine\.js\?v=20261202-collector-overview-network-audit-r1/);
 });
 
 
