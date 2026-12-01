@@ -16,7 +16,7 @@ try{
   const before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
-  if(!before.mapStats?.geometry?.ramps?.passed||!before.mapStats?.geometry?.sniperPlatforms?.passed||!before.mapStats?.geometry?.sky?.passed||!before.mapStats?.geometry?.jumpCubes?.passed)throw new Error('Poison River walk-surface/sky/plastic-cube audit failed: '+JSON.stringify(before.mapStats?.geometry));
+  if(!before.mapStats?.geometry?.ramps?.passed||!before.mapStats?.geometry?.sniperPlatforms?.passed||!before.mapStats?.geometry?.sky?.passed||!before.mapStats?.geometry?.jumpCubes?.passed||!before.mapStats?.geometry?.water?.passed)throw new Error('Poison River walk-surface/sky/plastic-cube audit failed: '+JSON.stringify(before.mapStats?.geometry));
   await page.locator('#start').click();
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const rampChecks=await page.evaluate(()=>window.__SOLO_PLAYER_TEST_HOOK__.testRampTraversal());
@@ -96,7 +96,7 @@ try{
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
   const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,mapStats:before.mapStats,rampChecks,jumpTest,simulatedSteps,jumpTraversal,tunnelTest,tunnelSteps,tunnelTraversal,mapSweep,after,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,tunnelSteps,tunnelTraversal,mapSweepViews:mapSweep.length,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
