@@ -24,7 +24,7 @@ const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:42,z:-35}:BOMB_SITE;
-const PR_JUMP_PADS=[[-9,0,.6,2.4],...POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z,1.42,1.42]),[9,0,1.2,2.4]];
+const PR_JUMP_PADS=[[-9,0,.56,2.36],...POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z,1.42,1.42]),[9,0,1.18,2.32]];
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
