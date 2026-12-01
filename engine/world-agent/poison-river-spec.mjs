@@ -50,5 +50,6 @@ export const POISON_RIVER_WAA_SPEC=Object.freeze({
  river:Object.freeze({axis:'north-south',width:18,depth:2.4}),
  crossings:Object.freeze(['left-bridge','right-underwater-tunnel','mid-container-jump']),
  weather:'overcast-cloudy-weak-sun',
+ forest:Object.freeze({defaultTrees:128,cellSize:32}),
  grass:Object.freeze({asset:'low-poly-grass-tuft',defaultInstances:1600,counts:Object.freeze([100,500,1000,1600,5000,10000]),cellSize:32})
 });
