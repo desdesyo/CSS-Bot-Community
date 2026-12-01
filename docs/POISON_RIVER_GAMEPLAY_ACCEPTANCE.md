@@ -5,7 +5,7 @@ This gate is separate from geometry CI and from historical 11-bot/navigation run
 A report is accepted only if one match proves all of the following:
 - loaded map ID is exactly `poison-river`, with tested build commit and match timestamps;
 - exactly 11 uniquely identified bots spawned, and each bot has its own successful navigation result and recorded route;
-- bridge, container-jump and underwater-tunnel crossings passed;
+- left-bridge, mid-container-jump and right-underwater-tunnel crossings passed;
 - routes to objectives A and B passed;
 - raw game log, first-person screenshot, overview screenshot and measured FPS/p95 frame time are referenced.
 
