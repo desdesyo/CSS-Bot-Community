@@ -64,7 +64,7 @@ jobs:
       - name: Launch Poison River in the real 6v6 runtime
         env:
           POISON_RIVER_RUNTIME_ARTIFACT_DIR: artifacts/poison-river-runtime-smoke
-          POISON_RIVER_RUNTIME_URL: http://127.0.0.1:4173/engine/v2/index.html?map=poison-river\&capture=1
+          POISON_RIVER_RUNTIME_URL: "http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&capture=1"
         run: node tools/poison-river-runtime-smoke.mjs
       - name: Upload playable runtime smoke evidence
         if: always()
