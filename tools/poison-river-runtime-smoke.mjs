@@ -33,7 +33,10 @@ try{
  if(before.navigation.length!==11||before.navigation.some(bot=>!bot.spawned||!bot.navigation.reachable))throw new Error('One or more bots cannot route to their authored objective: '+JSON.stringify(before.navigation));
  if(!before.crossings['left-bridge']?.passed||!before.crossings['right-underwater-tunnel']?.passed)throw new Error('Bridge or tunnel route is blocked in the playable navigation grid: '+JSON.stringify(before.crossings));
  await page.evaluate(()=>window.__SOLO_CAPTURE_API__.start());
- await page.waitForTimeout(5000);
+ const jumpTest=await page.evaluate(()=>window.__SOLO_CAPTURE_API__.testJumpTraversal());
+ await page.waitForTimeout(9000);
+ const jumpTraversal=await page.evaluate(()=>window.__SOLO_CAPTURE_API__.jumpTraversalStatus());
+ if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Bot failed the live four-platform jump traversal: '+JSON.stringify({jumpTest,jumpTraversal}));
  const after=await page.evaluate(()=>({
   metrics:window.__SOLO_CAPTURE_API__.metrics(),
   roster:window.__SOLO_CAPTURE_API__.botRoster(),
@@ -42,7 +45,7 @@ try{
  }));
  const moved=after.roster.filter((bot,i)=>Math.hypot(bot.x-before.roster[i].x,bot.z-before.roster[i].z)>.25).length;
  await page.screenshot({path:join(root,'poison-river-runtime.png'),fullPage:false});
- const report={createdAt:new Date().toISOString(),url,mapId:before.mapId,initial:before,after,movedBots:moved,pageErrors:errors};
+ const report={createdAt:new Date().toISOString(),url,mapId:before.mapId,initial:before,jumpTest,jumpTraversal,after,movedBots:moved,pageErrors:errors};
  await writeFile(join(root,'report.json'),JSON.stringify(report,null,2)+'\n');
  if(moved===0)throw new Error('No bots moved during the live runtime smoke test');
  if(errors.length)throw new Error('Browser errors: '+errors.join('\n'));
