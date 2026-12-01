@@ -7,19 +7,30 @@ These rules govern every automated or assistant-driven change in this repository
 - Search the whole repository for existing implementations and assets before creating replacements. Do not ask the user to repeat paths, branches, or project decisions already present in GitHub.
 - Treat user screenshots and bug reports as primary acceptance evidence. Do not claim a visual issue is fixed merely because code compiles.
 
-## 2. Map-authoring mode is the active project mode
-- The published SOLO Engine V2 build is currently a map-authoring preview, not a playable bot match.
-- Keep `MAP_EDIT_MODE=true` in `engine/v2/engine.js` until the user explicitly asks to return to gameplay.
-- In map-authoring mode, bots must not be downloaded, instantiated, rendered, simulated, or ticked by AI. Do not use hidden/invisible bots as a substitute for disabling them.
-- Do not turn bot spawning or bot AI back on to test map rendering, FPS, camera, or weapons.
-- Keep the existing bot systems and assets in the repository; disabling them for map work must not delete or rewrite gameplay implementation.
-- Do not add gameplay rounds, combat logic, bot behavior, or spectator automation while the active task is map quality unless the user explicitly requests it.
+## 2. Active product mode and integrated gameplay
+- The active product is a playable Babylon.js FPS, not a map-authoring preview or a static technology demo. The current runtime has `MAP_EDIT_MODE=false`; keep that true unless the user explicitly asks for a dedicated map-authoring session.
+- The standalone map workbench/editor is a separate tool. Do not conflate it with the playable game or silently replace the game runtime with editor mode.
+- Preserve the user-facing bot ON/OFF selector. Bot-enabled mode must load, instantiate, render and simulate bots; bot-free mode must remain a clean free-roam experience.
+- The user has explicitly prioritized a genuinely playable game. Do not use the old map-preview-only restriction to defer gameplay systems, AI, combat, round flow or player feedback.
+- Build gameplay, AI, map design, visuals, animation, audio, diagnostics and performance as coordinated workstreams. Avoid finishing one in isolation while the others remain unusable.
+- Every significant feature should advance a playable vertical slice: player can enter a match, understand the objective, move through a meaningful map, encounter opponents, fight, receive clear feedback, and reach a round outcome.
+- Do not claim the game is fun or complete based on bots merely moving, a scene loading, or a successful unit test. Real playability requires observable combat decisions, meaningful match flow and user-facing validation.
 
 ## 3. Visual acceptance priorities
 - Fix the visible defect the user reported, not a nearby cosmetic detail. For the sunset: the solar disc must be modest, centered in the playable street-facing view, and must not create a giant rainbow/ring/arc at the edge of the map.
 - Prioritize coherent street geometry, believable road/sidewalk junctions, curb height, building silhouettes, facade depth, props, lighting, reflections, and readable scale. A texture-only pass is not a geometry/detail rebuild.
 - First-person weapons must use a real detailed model asset where available, with PBR materials and correct first-person scale/orientation. Keep a local/procedural fallback so model hosting failure does not prevent the scene from loading.
 - Record third-party asset source and license in `engine/v2/ASSET_CREDITS.md`.
+
+## 3.1. Integrated game, AI and performance standard
+- Read `docs/SOLO_WG_DEVELOPMENT_STANDARD.md` before substantial map, gameplay, AI, rendering, animation or performance work. It is the canonical implementation and acceptance playbook.
+- Maintain three concurrent quality tracks: playable gameplay; visual/map/asset quality; and technical performance/stability. Changes may focus on one track, but must record effects and regressions on the others.
+- AI must have distinct roles, goals, routes, spacing, target selection, cover/engagement decisions and recovery behavior. Avoid shared destination points that make squads collapse into a single crowd. Validate route and role distribution with deterministic tests.
+- Automated long-run tests must execute representative match scenarios (movement, target acquisition, combat, reload, deaths, round transitions and respawns) rather than merely moving bots in circles. A synthetic idle loop is not evidence of gameplay stability.
+- The user must not be required to manually play for 30 minutes after every code change. Automate source/unit/browser/simulation checks wherever possible; request real-device play only for acceptance that automation cannot prove.
+- A 30-minute soak test is a release/stability gate for a sufficiently complete build. Record average FPS, 1% low, frame-time percentiles, CPU/GPU timing where available, memory trend, errors, and device temperature/throttling when available. Keep automated and physical-device results separate.
+- Redmi 12 is a required target for adaptive testing, not a reason to replace proper assets with primitive placeholders or to reduce quality without profiling evidence.
+- Never claim CS:S-level quality, stable 30 FPS, no lag, complete gameplay, or device compatibility without evidence from the corresponding build and test environment.
 
 ## 4.1. Failure register — mandatory
 - Before diagnosing a repeated CI/UI failure or any `Process completed with exit code 1`, consult `docs/SOLO_ERROR_REGISTER.md`.
