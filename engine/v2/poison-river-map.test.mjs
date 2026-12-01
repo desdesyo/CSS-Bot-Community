@@ -152,7 +152,7 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
   assert.match(engine,/bot\.jumpBaseHeight/);
   assert.match(engine,/jumpLinks:\[\[/);
   assert.match(html,/id="jumpButton"/);
-  assert.match(html,/poison-river-ramp-release-r2/);
+  assert.match(html,/20261202-natural-jump-r1/);
 });
 
 
