@@ -186,3 +186,14 @@
 
 
 **Follow-up to TEST-001:** UI Acceptance run [46622832698](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46622832698), job `142556811147`, reached the deterministic hook and advanced exactly 30 steps (1.5 simulated seconds). The returned snapshots showed all 11 bots moving, with route goals and navigation paths populated. The run failed only because the assertion still expected 120 steps after the scenario had been reduced to 30 for bounded CI cost. The stale count assertion was corrected in commit `b6c69b8932b7ee5110b1f1300b3b2c669da46c56`. Await the next UI Acceptance run before marking this incident verified.
+
+
+### ERR-008 — UI Acceptance throws when bot audit is out of scope (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46625595064](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46625595064), job [142566382615](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46625595064/job/142566382615), commit `0da586484f8eec1868f82b3f34a41e640646806a`, failed with `ReferenceError: botAudit is not defined` at `tools/ui-smoke.mjs:246:81`.
+
+**Confirmed cause:** `botAudit` was declared with `const` inside the `if(startGame)` block but serialized in the context result outside that block. The audit context that does not start a game therefore referenced an out-of-scope binding. This is a browser-test harness defect, not a game runtime failure.
+
+**Fix:** declare `botAudit=null` alongside the other per-context result fields and assign it inside the game-start branch. The result schema remains stable and accurately reports null when that context does not run a match.
+
+**Status:** fix committed; awaiting the same UI Acceptance workflow to pass on the corrected commit. Do not suppress the context or weaken browser assertions.
