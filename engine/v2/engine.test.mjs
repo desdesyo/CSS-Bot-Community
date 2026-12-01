@@ -238,7 +238,8 @@ test('spawn compounds keep both factions separated by a long approach', () => {
 test('renderer explicitly binds the FPS camera and initializes the minimap before the match', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF'));
-  assert.ok(engine.includes('const weaponLoad=buildPlayerWeapon();'));\n  assert.ok(engine.includes('initInput();drawMinimap();installMapPointsEditor();'));
+  assert.ok(engine.includes('const weaponLoad=buildPlayerWeapon();'));
+  assert.ok(engine.includes('initInput();drawMinimap();installMapPointsEditor();'));
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)/);
 });
 
