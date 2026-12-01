@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 
-const REQUIRED_CROSSINGS = ['bridge', 'container-jump', 'underwater-tunnel'];
+const REQUIRED_CROSSINGS = ['left-bridge', 'mid-container-jump', 'right-underwater-tunnel'];
 const REQUIRED_OBJECTIVES = ['A', 'B'];
 
 export function validatePoisonRiverGameplayEvidence(report) {
