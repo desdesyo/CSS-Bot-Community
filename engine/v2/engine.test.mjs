@@ -877,7 +877,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(!report.includes('captureMapOverviewScreenshot()'));
   assert.ok(!report.includes('captureBotCameraViews('));
  });
-test('soldier GLBs load from the MIT source roots with a 90-second timeout and bounded concurrency', async () => {
+test('soldier GLBs load from the MIT source roots with a 30-second timeout and bounded concurrency', async () => {
   const bots = await readFile(new URL('./human-bots.mjs', import.meta.url), 'utf8');
   assert.ok(bots.includes('https://models.codelove.in/models/'));
   assert.ok(bots.includes('https://models.codelove.in/animations/'));
