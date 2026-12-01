@@ -40,6 +40,17 @@ export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([
  Object.freeze({id:'cube-3',x:1.8,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
  Object.freeze({id:'cube-4',x:5.4,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45})
 ]);
+export const POISON_RIVER_JUMP_PHYSICS=Object.freeze({velocity:9.8,gravity:20,airSpeed:6.4});
+const POISON_RIVER_WALK_RAMPS=Object.freeze([
+ {id:'bridge-west',x1:-17.2,x2:-9.6,y1:samplePoisonRiverHeight(-17.2,-44),y2:1.2,z:-44,width:5.6},
+ {id:'bridge-east',x1:9.6,x2:17.2,y1:1.2,y2:samplePoisonRiverHeight(17.2,-44),z:-44,width:5.6},
+ {id:'tunnel-west',x1:-9,x2:-4,y1:samplePoisonRiverHeight(-9,43),y2:-2.9,z:43,width:4.8},
+ {id:'tunnel-east',x1:4,x2:9,y1:-2.9,y2:samplePoisonRiverHeight(9,43),z:43,width:4.8},
+ {id:'jump-west-bank',x1:-15,x2:-9.8,y1:samplePoisonRiverHeight(-15,0),y2:.12,z:0,width:4.8},
+ {id:'jump-east-bank',x1:9.8,x2:15,y1:.12,y2:samplePoisonRiverHeight(15,0),z:0,width:4.8},
+ {id:'sniper-west',x1:-40,x2:-28,y1:samplePoisonRiverHeight(-40,-12),y2:7.9,z:-12,width:3.4},
+ {id:'sniper-east',x1:40,x2:28,y1:samplePoisonRiverHeight(40,13),y2:3.6,z:13,width:3.4}
+]);
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
  if(!Number.isFinite(terrain))return NaN;
@@ -47,15 +58,9 @@ export function samplePoisonRiverWalkHeight(x,z){
  for(const platform of POISON_RIVER_JUMP_PLATFORMS){
   if(Math.abs(x-platform.x)<=platform.halfWidth-.08&&Math.abs(z-platform.z)<=platform.halfDepth-.08)return platform.top;
  }
- if(Math.abs(z+44)<=2.8){
-  if(x>=-17.2&&x< -9.6){const t=(x+17.2)/7.6;return lerp(samplePoisonRiverHeight(-17.2,-44),1.2,t);}
-  if(x>=-9.6&&x<=9.6)return 1.2;
-  if(x>9.6&&x<=17.2){const t=(x-9.6)/7.6;return lerp(1.2,samplePoisonRiverHeight(17.2,-44),t);}
- }
- if(Math.abs(z-43)<=2.4){
-  if(x>=-9&&x< -4)return lerp(samplePoisonRiverHeight(-9,43),-2.9,(x+9)/5);
-  if(x>=-4&&x<=4)return -2.9;
-  if(x>4&&x<=9)return lerp(-2.9,samplePoisonRiverHeight(9,43),(x-4)/5);
+ for(const ramp of POISON_RIVER_WALK_RAMPS){
+  const t=(x-ramp.x1)/(ramp.x2-ramp.x1);
+  if(t>=0&&t<=1&&Math.abs(z-ramp.z)<=ramp.width/2-.04)return lerp(ramp.y1,ramp.y2,t);
  }
  return terrain;
 }
@@ -75,12 +80,16 @@ export function auditPoisonRiverGeometry(scene){
  const bankEdges=meshes.filter(m=>m.name==='PR river bank retaining edge');
  const crossingZones=[{id:'bridge',z:-44,half:3},{id:'jump',z:0,half:3},{id:'tunnel',z:43,half:3}];
  const blockedBankCrossings=crossingZones.filter(zone=>bankEdges.some(edge=>edge.metadata?.startZ<zone.z+zone.half&&edge.metadata?.endZ>zone.z-zone.half)).map(zone=>zone.id);
+ const rampMeshes=meshes.filter(m=>/ramp/i.test(m.name));
+ const rampSamples=POISON_RIVER_WALK_RAMPS.map(ramp=>{const x=(ramp.x1+ramp.x2)/2,expected=lerp(ramp.y1,ramp.y2,.5),actual=samplePoisonRiverWalkHeight(x,ramp.z);return{id:ramp.id,expected:+expected.toFixed(3),actual:+actual.toFixed(3),passed:Math.abs(expected-actual)<.02};});
+ const ramps={expected:POISON_RIVER_WALK_RAMPS.length,meshes:rampMeshes.length,collidable:rampMeshes.filter(m=>m.checkCollisions).length,samples:rampSamples,passed:rampMeshes.length===POISON_RIVER_WALK_RAMPS.length&&rampMeshes.every(m=>!m.checkCollisions)&&rampSamples.every(s=>s.passed)};
  return{heightfield:!!terrain?.metadata?.heightfield,heightfieldSegments:terrain?.metadata?.heightfield?.segments||0,maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,gradePassed:maxGrade<=.48,
  objectivePads:{A:padA,B:padB,maxAllowedSpread:.03,passed:padA.spread<=.03&&padB.spread<=.03},
  spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),minMarkerHeight:+minT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),minMarkerHeight:+minCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5},
  forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===192&&canopyCount===576&&treeColliders===192},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0};
+ ramps,
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed};
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
@@ -104,10 +113,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
  const terrainPath=(name,points,width,material)=>{const positions=[],indices=[];for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],p=points[i],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,px=-dz/length*width/2,pz=dx/length*width/2;for(const side of [-1,1]){const x=p[0]+px*side,z=p[1]+pz*side;positions.push(x,samplePoisonRiverHeight(x,z)+.045,z);}if(i>0){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={role:'terrain-following-gravel-road',width};return mesh;};
  const cylinder=(name,x,y,z,diameter,height,material,tessellation=12)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation},scene);m.position.set(x,y+height/2,z);m.material=material;m.isPickable=true;return m;};
- const ramp=(name,x1,y1,x2,y2,z,width,thickness,material,collide=true)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=collide;m.isPickable=true;m.receiveShadows=true;return m;};
+ const ramp=(name,x1,y1,x2,y2,z,width,thickness,material)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=false;m.metadata={...(m.metadata||{}),walkableRamp:true,walkSurface:'samplePoisonRiverWalkHeight'};m.isPickable=true;m.receiveShadows=true;return m;};
  const building=(name,x,z,w,d,h,material,ruined=false,baseY=0)=>{
   const wall=.55,doorWidth=2.8,doorHeight=2.35,sideWidth=(w-doorWidth)/2;
-  box(name+' floor slab',x,baseY-.2,z,w,.2,d,materials.concrete,true);
+  box(name+' floor slab',x,baseY-.2,z,w,.2,d,materials.concrete);
   box(name+' north wall',x,baseY,z-d/2,w,h,wall,material,true);
   box(name+' south wall west segment',x-(doorWidth+sideWidth)/2,baseY,z+d/2,sideWidth,h,wall,material,true);
   box(name+' south wall east segment',x+(doorWidth+sideWidth)/2,baseY,z+d/2,sideWidth,h,wall,material,true);
