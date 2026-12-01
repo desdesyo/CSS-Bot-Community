@@ -2096,9 +2096,8 @@ async function boot() {
           const shieldSeconds=Math.max(0,Math.ceil((state.spawnProtectedUntil-now)/1000));$('safeStatus').textContent=shieldSeconds>0?'SAFE '+shieldSeconds:'';$('safeStatus').style.display=shieldSeconds>0?'inline-flex':'none';
           state.lastHud=now;
         }
-        // Map-authoring mode intentionally has no active roster: freeze round rules
-        // and never interpret Array.every([]) as an eliminated enemy team.
-        if(!MAP_EDIT_MODE){
+        // No bot mode means true free roam: skip AI ticks, round rules and spectator takeover.
+        if(BOT_SYSTEM_ENABLED&&!MAP_EDIT_MODE){
           if(state.roundTime<=0)endRound(state.playerTeam==='CT','TIME EXPIRED');
           const aiTick=mobile?.32:.16;
           if(state.aiAccumulator>=aiTick){state.aiAccumulator%=aiTick;updateBotAI()}
