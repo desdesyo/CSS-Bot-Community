@@ -64,6 +64,7 @@ function makeTreeChunk(positions,cx,cz){
  group.add(high,mid,low);mid.visible=false;low.visible=false;
  group.userData.lodLevels=[high,mid,low];group.userData.lodLevel=-1;
  group.userData.chunkCenter=new THREE.Vector3(cx*FOREST_CELL_SIZE+FOREST_CELL_SIZE/2,0,cz*FOREST_CELL_SIZE+FOREST_CELL_SIZE/2);
+ group.userData.bounds=new THREE.Sphere(group.userData.chunkCenter.clone().add(new THREE.Vector3(0,2,0)),24);
  group.userData.chunkCoord=[cx,cz];
  world.add(group);objects.push(group);return group;
 }
@@ -81,8 +82,12 @@ function updateForestLOD(){
  for(const group of objects){
   if(group.userData.kind!=='forest-batch')continue;
   const distance=camera.position.distanceTo(group.userData.chunkCenter);
-  const level=distance<55?0:distance<110?1:2;
-  if(level===group.userData.lodLevel)continue;
+  const current=group.userData.lodLevel;let level=current;
+  if(current<0)level=distance<55?0:distance<110?1:2;
+  else if(current===0&&distance>60)level=distance<120?1:2;
+  else if(current===1){if(distance<50)level=0;else if(distance>120)level=2;}
+  else if(current===2&&distance<100)level=distance<50?0:1;
+  if(level===current)continue;
   group.userData.lodLevels.forEach((node,i)=>node.visible=i===level);
   group.userData.lodLevel=level;
  }
@@ -123,9 +128,9 @@ $('select').onclick=()=>setMode('select');$('move').onclick=()=>setMode('move');
 $('export').onclick=()=>{const data={version:2,terrainMaterial:$('material').value,objects:objects.map(o=>o.userData.kind==='forest-batch'?({kind:'forest-batch',instances:o.userData.instances}):({kind:o.userData.kind,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='world-scene.json';a.click();URL.revokeObjectURL(a.href);};
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());clearWorld();terrain.material=mats[data.terrainMaterial]||mats.grass;for(const item of data.objects||[]){if(item.kind==='forest-batch'){makeTreeBatch((item.instances||[]).length,item.instances);continue;}const o=add(item.kind,0,0);if(o){o.position.fromArray(item.position||[0,0,0]);o.rotation.fromArray(item.rotation||[0,0,0]);o.scale.fromArray(item.scale||[1,1,1]);updateCollider(o);}}refreshReport();$('status').textContent='Сцена импортирована';}catch(err){$('status').textContent='Ошибка JSON: '+err.message;}};
 $('maps').onclick=()=>{const q=$('reference').value.trim()||$('prompt').value.trim();if(!q){$('status').textContent='Сначала введи адрес или описание места';return;}window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener');};
-const frameTimes=[];let visibleForestInstances=0,totalForestInstances=0;
+const frameTimes=[];let visibleForestInstances=0,totalForestInstances=0;const forestFrustum=new THREE.Frustum(),forestProjection=new THREE.Matrix4();
 function refreshReport(){const c=renderer.info.render;const instances=objects.reduce((n,o)=>n+(o.userData.instances?.length||0),0);$('report').textContent='Групп сцены: '+objects.length+' · деревьев: '+instances+' · ячеек леса: '+objects.filter(o=>o.userData.kind==='forest-batch').length+' · коллайдеров: '+colliders.length+' · draw calls: '+c.calls;}
-let prev=performance.now();function loop(now){requestAnimationFrame(loop);const dt=now-prev;prev=now;frameTimes.push(dt);if(frameTimes.length>180)frameTimes.shift();frames++;controls.update();updateForestLOD();renderer.render(scene,camera);if(now-lastStats>1000){fps=Math.round(frames*1000/(now-lastStats));frames=0;lastStats=now;const sorted=[...frameTimes].sort((a,b)=>a-b),at=p=>sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]||0;totalForestInstances=0;visibleForestInstances=0;for(const o of objects)if(o.userData.kind==='forest-batch'){const n=o.userData.instances.length;totalForestInstances+=n;if(o.userData.lodLevel>=0&&o.visible)visibleForestInstances+=n;}const i=renderer.info.render;$('stats').innerHTML='FPS: '+fps+'<br>Кадр p50/p95: '+at(.5).toFixed(1)+' / '+at(.95).toFixed(1)+' мс<br>Draw calls: '+i.calls+'<br>Triangles: '+i.triangles.toLocaleString()+'<br>Деревья: '+visibleForestInstances+' / '+totalForestInstances+' в активных ячейках';refreshReport();}}
+let prev=performance.now();function loop(now){requestAnimationFrame(loop);const dt=now-prev;prev=now;frameTimes.push(dt);if(frameTimes.length>180)frameTimes.shift();frames++;controls.update();updateForestLOD();renderer.render(scene,camera);if(now-lastStats>1000){fps=Math.round(frames*1000/(now-lastStats));frames=0;lastStats=now;const sorted=[...frameTimes].sort((a,b)=>a-b),at=p=>sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]||0;totalForestInstances=0;visibleForestInstances=0;camera.updateMatrixWorld();forestProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);forestFrustum.setFromProjectionMatrix(forestProjection);for(const o of objects)if(o.userData.kind==='forest-batch'){const n=o.userData.instances.length;totalForestInstances+=n;if(o.userData.lodLevel>=0&&forestFrustum.intersectsSphere(o.userData.bounds))visibleForestInstances+=n;}const i=renderer.info.render;$('stats').innerHTML='FPS: '+fps+'<br>Кадр p50/p95: '+at(.5).toFixed(1)+' / '+at(.95).toFixed(1)+' мс<br>Draw calls: '+i.calls+'<br>Triangles: '+i.triangles.toLocaleString()+'<br>Деревья: '+visibleForestInstances+' / '+totalForestInstances+' в ячейках в кадре';refreshReport();}}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(loop);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){select(null);paintMode=false;$('paint').classList.remove('active');}});
 refreshReport();
