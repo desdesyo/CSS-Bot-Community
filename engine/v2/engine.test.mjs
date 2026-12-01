@@ -1718,6 +1718,11 @@ test('bot combat plans create role-specific spacing and flanking decisions', () 
 });
 
 
+test('UI acceptance enables the opt-in deterministic bot simulation hook',async()=>{
+ const smoke=await readFile(new URL('../../tools/ui-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/index\.html\?qa=1/);
+});
+
 test('bot QA stepping is opt-in and exposes deterministic movement diagnostics', async () => {
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   assert.match(engine,/const QA_MODE = new URLSearchParams\(location\.search\)\.get\('qa'\) === '1'/);
