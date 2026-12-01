@@ -101,7 +101,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
    if(!hud.hudV3Top||hud.scores.t!=='0'||hud.scores.ct!=='0'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile test-scene HUD state is inaccurate or incomplete: '+JSON.stringify(hud));
    if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
-   if(hud.toolIds.join(',')!=='pause,fullScreen,fps,eyeToggle,ammo')throw new Error(name+': top-right HUD order is incorrect: '+JSON.stringify(hud.toolIds));
+   if(hud.toolIds.join(',')!=='fullScreen,pause,fps,eyeToggle,ammo')throw new Error(name+': top-right HUD order is incorrect: '+JSON.stringify(hud.toolIds));
    if(hud.ammo.parentId!=='hudV3Tools'||hud.ammo.display==='none'||!hud.ammo.text.includes('/'))throw new Error(name+': live ammo counter is missing from the HUD tool rail: '+JSON.stringify(hud.ammo));
    if(isMobile){
     const multitouch=await page.evaluate(async()=>{
