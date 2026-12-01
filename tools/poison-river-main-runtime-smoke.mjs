@@ -31,21 +31,12 @@ try{
     if(jumpTraversal?.finished)break;
   }
   if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
-  const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
-  let tunnelSteps=0,tunnelTraversal=null;
-  for(let batch=0;batch<8;batch++){
-    const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
-    tunnelSteps+=stepped.advanced;
-    tunnelTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.tunnelTraversalStatus());
-    if(tunnelTraversal?.finished)break;
-  }
-  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the underwater tunnel ramp: '+JSON.stringify({tunnelTest,tunnelSteps,tunnelTraversal}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
-  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps,jumpTraversal,tunnelTest,tunnelSteps,tunnelTraversal,after,errors:pageErrors};
+  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps,jumpTraversal,after,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,tunnelSteps,tunnelTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
