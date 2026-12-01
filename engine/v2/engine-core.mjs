@@ -126,22 +126,47 @@ export function moveWithAabbCollisions(position, movement, colliders = [], radiu
   const stepX = dx / steps, stepZ = dz / steps;
   let x = position.x, z = position.z, blockedX = false, blockedZ = false;
   const blockedBy = new Set();
+  const nearbyAt = (px,pz) => spatialIndex?.kind === 'solo-collision-index-v1'
+    ? queryCollisionSpatialIndex(spatialIndex,px-radius,px+radius,pz-radius,pz+radius)
+    : colliders;
+  const verticallyOverlaps = box =>
+    box.maxY > position.y-playerHeight+0.04 && box.minY < position.y-0.04;
+  const penetrationAt = (px,pz,box) => {
+    const inside=px>=box.minX&&px<=box.maxX&&pz>=box.minZ&&pz<=box.maxZ;
+    if(inside){
+      return Math.max(0,Math.min(px-(box.minX-radius),(box.maxX+radius)-px,
+        pz-(box.minZ-radius),(box.maxZ+radius)-pz));
+    }
+    const nearestX=Math.max(box.minX,Math.min(px,box.maxX));
+    const nearestZ=Math.max(box.minZ,Math.min(pz,box.maxZ));
+    return Math.max(0,radius-Math.hypot(px-nearestX,pz-nearestZ));
+  };
+  // Recover from a stale spawn/map mismatch: allow only moves that reduce overlap
+  // with every collider already intersecting the player at the start of this step.
+  const initialOverlaps=new Map();
+  for(const box of nearbyAt(position.x,position.z)){
+    if(!verticallyOverlaps(box))continue;
+    const depth=penetrationAt(position.x,position.z,box);
+    if(depth>0)initialOverlaps.set(box,depth);
+  }
   const collides = (px, pz) => {
-    // Query only the spatial cells touched by this candidate position. Passing the
-    // complete 600+ collider array here made every player substep scan the whole map.
-    const nearby = spatialIndex?.kind === 'solo-collision-index-v1'
-      ? queryCollisionSpatialIndex(spatialIndex, px-radius, px+radius, pz-radius, pz+radius)
-      : colliders;
-    for (const box of nearby) {
-      if (box.maxY <= position.y - playerHeight + 0.04 || box.minY >= position.y - 0.04) continue;
-      const nearestX = Math.max(box.minX, Math.min(px, box.maxX));
-      const nearestZ = Math.max(box.minZ, Math.min(pz, box.maxZ));
-      const ox = px - nearestX, oz = pz - nearestZ;
-      if (ox * ox + oz * oz < radius * radius) {
-        blockedBy.add(box.name || 'unnamed-collider');
+    let escaping=false;
+    for(const [box,initialDepth] of initialOverlaps){
+      const depth=verticallyOverlaps(box)?penetrationAt(px,pz,box):0;
+      if(depth>initialDepth+1e-6){
+        blockedBy.add(box.name||'unnamed-collider');
+        return true;
+      }
+      if(depth<initialDepth-1e-6)escaping=true;
+    }
+    for(const box of nearbyAt(px,pz)){
+      if(!verticallyOverlaps(box)||initialOverlaps.has(box))continue;
+      if(penetrationAt(px,pz,box)>0){
+        blockedBy.add(box.name||'unnamed-collider');
         return true;
       }
     }
+    if(initialOverlaps.size&&!escaping)return true;
     return false;
   };
   for (let i = 0; i < steps; i++) {
