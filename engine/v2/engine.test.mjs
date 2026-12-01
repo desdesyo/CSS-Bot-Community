@@ -894,6 +894,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('./human-bots.mjs?v=20261201-codelove-assets-r1'));
   assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261201-rigged-arms-default-r1'));
+  assert.ok(engine.includes('botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null'));
 });
 
 
