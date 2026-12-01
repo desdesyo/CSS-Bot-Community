@@ -57,6 +57,23 @@ export function buildHeightfieldGeometry({ width, depth, segmentsX, segmentsZ, h
   return { positions, uvs, indices, vertexCount: columns * rows, triangleCount: indices.length / 3 };
 }
 
+export function sampleHeightfieldHeight({ x, z, width, depth, segmentsX, segmentsZ, heights, minHeight = 0, maxHeight = 24 }) {
+  if (![x, z, width, depth, segmentsX, segmentsZ, minHeight, maxHeight].every(finite) ||
+      width <= 0 || depth <= 0 || segmentsX < 1 || segmentsZ < 1 ||
+      !heights || heights.length !== (segmentsX + 1) * (segmentsZ + 1)) {
+    throw new RangeError('Invalid heightfield sampling input.');
+  }
+  const gx = clamp((x / width + .5) * segmentsX, 0, segmentsX);
+  const gz = clamp((z / depth + .5) * segmentsZ, 0, segmentsZ);
+  const x0 = Math.floor(gx), z0 = Math.floor(gz);
+  const x1 = Math.min(segmentsX, x0 + 1), z1 = Math.min(segmentsZ, z0 + 1);
+  const tx = gx - x0, tz = gz - z0, stride = segmentsX + 1;
+  const h00 = heights[z0 * stride + x0], h10 = heights[z0 * stride + x1];
+  const h01 = heights[z1 * stride + x0], h11 = heights[z1 * stride + x1];
+  const top = h00 + (h10 - h00) * tx, bottom = h01 + (h11 - h01) * tx;
+  return minHeight + clamp(top + (bottom - top) * tz, 0, 1) * (maxHeight - minHeight);
+}
+
 export function createHeightfieldTerrain(BABYLON, scene, options) {
   const data = buildHeightfieldGeometry(options);
   const mesh = new BABYLON.Mesh(options.name || 'WorldForge terrain', scene);
