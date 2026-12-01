@@ -290,6 +290,7 @@ export function updateHumanBotHitReaction(rig,dt) {
 export function beginHumanBotDeath(rig,region="chest",incoming={x:0,y:0,z:1}) {
   if(!rig)return;
   for(const group of Object.values(rig.animationGroups||{}))group.stop();
+  rig.hitReaction=null;
   const head=region==="head",abdomen=region==="abdomen";
   const targets=[];
   for(const bone of rig.deathBones||[]){
