@@ -6,8 +6,8 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, mo
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261201-codelove-assets-r1';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-rigged-arms-default-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
