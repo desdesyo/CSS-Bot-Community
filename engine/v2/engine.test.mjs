@@ -1637,7 +1637,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#hudV3Tools #eyeToggle\{grid-column:3;grid-row:2/);
   assert.match(css, /#hudV3Tools #ammo\{\s*display:block!important;grid-column:3;grid-row:3;/);
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
-  assert.match(css, /#weaponNext\{left:64px!important\}/);
-  assert.match(html, /hud-v3\.css\?v=20261201-hud-repair-r2/);
-  assert.match(html, /engine\.js\?v=20261201-hud-repair-r2/);
+  assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
+  assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r1/);
+  assert.match(html, /engine\.js\?v=20261201-overlay-visibility-r1/);
 });
