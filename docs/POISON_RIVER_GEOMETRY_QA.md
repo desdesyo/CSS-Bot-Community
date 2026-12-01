@@ -32,7 +32,7 @@
 3. Maximum sampled grade ≤ 0.48.
 4. Laboratory and server building pads have ≤ 0.03 m height spread across their complete footprints.
 5. All ten T/CT spawn markers are on dry ground, at least 0.2 m above the water surface.
-6. Exactly 128 tree instances and 128 terrain-following trunk colliders are present.
+6. Exactly 128 tree instances, 384 canopy instances and 128 terrain-following trunk colliders are present.
 7. Bridge, tunnel and sniper access ramps are present.
 8. Playwright captures top-down, perspective, laboratory, server room, bridge, tunnel, forest and mobile views.\n9. Each view records FPS, draw calls, triangles, collider count and frame-time p50/p95.
 
