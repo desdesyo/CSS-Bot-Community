@@ -500,7 +500,7 @@ function updateBotMotion(dt) {
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
-      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&targetPad>=0&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=10;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=10;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
       if(bot.jumpOffset>0){bot.jumpVelocity-=18*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
@@ -1531,7 +1531,7 @@ async function boot() {
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible&&!(ACTIVE_MAP_ID==='poison-river'&&/PR (?:bridge|tunnel) .*approach ramp/.test(m.name))).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);
-    const bounds=activeMapBounds();navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5,{...bounds,groundHeightAt:activeMapHeight,isWalkableAt:activeMapWalkable});
+    const bounds=activeMapBounds();navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5,{...bounds,groundHeightAt:activeMapHeight,isWalkableAt:activeMapWalkable,jumpLinks:ACTIVE_MAP_ID==='poison-river'?[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]]:[]});
     const spawnCandidate=getActiveMapSpawn(state.playerTeam),spawnFloor=activeMapHeight(spawnCandidate.x,spawnCandidate.z);
     playerSpawn=findSafePlayerSpawn([spawnCandidate],collisionBoxes,.36,1.72,spawnFloor)||spawnCandidate;
     camera.position.set(playerSpawn.x,activeMapHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);
