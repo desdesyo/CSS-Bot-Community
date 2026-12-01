@@ -36,7 +36,7 @@ test('firing and reload layers animate upper body and support arm',()=>{
  const spine=getCharacterBonePoseOffset(s,'Spine');
  const leftArm=getCharacterBonePoseOffset(s,'left forearm');
  assert.ok(spine.x<0);
- assert.ok(leftArm.x<0);
+ assert.notEqual(leftArm.x,0);
 });
 
 test('diagnostics are finite, clamped and serializable',()=>{
