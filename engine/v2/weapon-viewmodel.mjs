@@ -448,7 +448,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const realisticRifleReady=(async()=>{
     let modelRoot=null;
     try{
-      if(new URLSearchParams(location.search).get('rifle')!=='glb-preview')return 'procedural-css-m4a1';
+      // The pinned CC0 LOD1 carbine is the default; ?rifle=procedural forces the offline fallback for diagnostics.
+      if(new URLSearchParams(location.search).get('rifle')==='procedural')return 'procedural-css-m4a1';
       if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader is unavailable');
       const asset=await B.SceneLoader.ImportMeshAsync(null,'https://tevy.dev/models/assault-rifle/v1/','lod1.glb',scene);
       modelRoot=new B.TransformNode('tevy CC0 assault rifle LOD1 model',scene);
