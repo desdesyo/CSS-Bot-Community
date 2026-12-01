@@ -90,7 +90,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(hud.weaponBarDisplay!=='none'||!hud.weaponBarHidden||hud.weaponBarAriaHidden!=='true')throw new Error(name+': retired three-button weapon strip is visible or interactive: '+JSON.stringify(hud));
    if(!isMobile&&hud.weaponBarDisplay!=='none')throw new Error(name+': touch weapon selector should stay hidden on desktop');
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
-   if(!hud.hudV3Top||hud.scores.t!=='ТЕСТ'||hud.scores.ct!=='OFF'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile test-scene HUD state is inaccurate or incomplete: '+JSON.stringify(hud));
+   if(!hud.hudV3Top||hud.scores.t!=='0'||hud.scores.ct!=='0'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile test-scene HUD state is inaccurate or incomplete: '+JSON.stringify(hud));
    if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
    if(isMobile){
     const multitouch=await page.evaluate(()=>{
