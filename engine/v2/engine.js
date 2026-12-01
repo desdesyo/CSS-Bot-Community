@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
-import { createSiteHoldRoute, getBotTacticalRole } from './bot-tactics.mjs?v=20261201-role-hold-r1';
+import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -442,9 +442,10 @@ function updateBotAI() {
       weapon.rifle.setEnabled(bot.activeWeapon==='rifle');
       weapon.pistol.setEnabled(bot.activeWeapon==='pistol');
       weapon.knife.setEnabled(bot.activeWeapon==='knife');
-      if(chosenDistance>13){
-        const away=Math.atan2(bot.root.position.x-target.x,bot.root.position.z-target.z);
-        const goal={x:target.x+Math.sin(away)*8.5,z:target.z+Math.cos(away)*8.5};
+      const combatPlan=getBotCombatPlan(bot.role,{x:bot.root.position.x,z:bot.root.position.z},{x:target.x,z:target.z},bot.combatSide);
+      if(chosenDistance>3.2&&combatPlan.mode!=='engage'){
+        bot.combatState=combatPlan.mode;
+        const goal=combatPlan.goal;
         if(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>2||now>bot.repathAt){
           bot.navPath=findPathAStar(bot.root.position,goal,navigationGrid,.38,1.5);bot.navIndex=0;bot.navGoal=goal;bot.repathAt=now+1800;
         }
