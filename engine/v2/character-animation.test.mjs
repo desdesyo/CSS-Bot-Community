@@ -22,7 +22,8 @@ test('crouch bends hips and knees while keeping the action bounded',()=>{
 test('jump and landing produce distinct leg and torso responses',()=>{
  const s=createCharacterAnimationState();
  for(let i=0;i<12;i++)updateCharacterAnimationState(s,1/60,{airborne:true});
- const air=getCharacterBonePoseOffset(s,'mixamorig:LeftUpLeg');
+ assert.ok(s.airborne>.8);
+ const air=getCharacterBonePoseOffset(s,'thigh');
  assert.ok(air.x<0);
  updateCharacterAnimationState(s,1/60,{airborne:false});
  assert.ok(s.landing>0);
@@ -33,7 +34,7 @@ test('firing and reload layers animate upper body and support arm',()=>{
  const s=createCharacterAnimationState();
  updateCharacterAnimationState(s,1/60,{fired:true,reloading:true});
  const spine=getCharacterBonePoseOffset(s,'Spine');
- const leftArm=getCharacterBonePoseOffset(s,'LeftForeArm');
+ const leftArm=getCharacterBonePoseOffset(s,'left forearm');
  assert.ok(spine.x<0);
  assert.ok(leftArm.x<0);
 });
