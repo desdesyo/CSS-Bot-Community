@@ -185,7 +185,7 @@ Test expected maximum bot count and simultaneous deaths on minimum supported har
 1. Read this file, AGENTS.md, docs/ARCHITECTURE.md and docs/SOLO_ENGINE_COMPATIBILITY.md.
 2. Inspect current main, relevant branches, existing viewmodel/GLB assets, importer, animation code, reports and screenshots. Do not duplicate work.
 3. Identify runtime boundary: CS:S v34 adapter, SOLO browser engine or portable core. Do not mix APIs or claim a portable feature is wired into CS:S.
-4. Create a focused feature branch from verified main; preserve map-authoring mode unless gameplay mode is explicitly requested.
+4. Create a focused feature branch from verified main; preserve the playable Babylon.js FPS runtime and keep map-authoring tools separate; switch modes only when explicitly requested.
 5. Implement one complete vertical slice first: one weapon, one viewmodel, one character rig, one locomotion set, one hit reaction and one death path.
 6. Add manifest/schema validation, automated tests, diagnostics and reproducible visual scenes.
 7. Validate on target runtime/device. Fix root causes; never weaken tests for a green CI.
