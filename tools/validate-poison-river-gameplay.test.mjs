@@ -8,7 +8,7 @@ function validReport() {
     schemaVersion: 1, mapId: 'poison-river', runId, buildCommit: 'abcdef1234567',
     startedAt: '2026-12-01T10:00:00.000Z', endedAt: '2026-12-01T10:12:00.000Z',
     botRoster: Array.from({ length: 11 }, (_, i) => ({ id: `bot-${i + 1}`, spawned: true, navigation: { checked: true, reachable: true, routePoints: 12 + i } })),
-    crossings: ['bridge', 'container-jump', 'underwater-tunnel'].map(id => ({ id, passed: true, runId })),
+    crossings: ['left-bridge', 'mid-container-jump', 'right-underwater-tunnel'].map(id => ({ id, passed: true, runId })),
     objectiveRoutes: ['A', 'B'].map(objective => ({ objective, passed: true, runId })),
     gameLog: 'artifacts/poison-river/game.log',
     screenshots: { firstPerson: 'artifacts/poison-river/first-person.png', overview: 'artifacts/poison-river/overview.png' },
