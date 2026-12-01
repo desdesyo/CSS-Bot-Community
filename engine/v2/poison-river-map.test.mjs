@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { buildNavigationGrid, findPathAStar } from './engine-core.mjs';
 import {
   POISON_RIVER_SPEC,
+  POISON_RIVER_COLLECTOR_SPEC,
   samplePoisonRiverHeight,
   samplePoisonRiverWalkHeight,
   POISON_RIVER_JUMP_PLATFORMS,
@@ -24,6 +25,18 @@ test('Poison River retains the approved map dimensions, objectives and three cro
   assert.equal(POISON_RIVER_SPEC.river.depth,2.4);
   assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','underwater-tunnel','high-risk-jump']);
   assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
+});
+
+test('west-bank collector matches the double concrete culvert reference without replacing the playable tunnel',async()=>{
+  assert.equal(POISON_RIVER_COLLECTOR_SPEC.id,'west-double-culvert');
+  assert.equal(POISON_RIVER_COLLECTOR_SPEC.bank,'west');
+  assert.deepEqual(POISON_RIVER_COLLECTOR_SPEC.pipeCenters.map(p=>p.z),[18.2,22.8]);
+  assert.equal(POISON_RIVER_COLLECTOR_SPEC.innerRadius,1.56);
+  assert.equal(POISON_RIVER_COLLECTOR_SPEC.decorative,true);
+  assert.equal(POISON_RIVER_SPEC.crossings[1].id,'right-underwater-tunnel');
+  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+  for(const marker of ['PR collector headwall lintel','PR collector headwall sill','PR collector pipe 1 interior','PR collector pipe 2 interior','PR collector portal ring 1','PR collector portal ring 2','PR collector outlet flow','decorative-culvert-inner-wall','collectorPassed'])assert.ok(source.includes(marker),marker);
+  assert.ok(source.includes("side===-1?[[-62,-47],[-41,-3],[3,13],[27,40],[46,62]]"),'west retaining wall must leave a clear collector opening');
 });
 
 test('continuous terrain has exact A/B/river anchors and dry T/CT spawn anchors',()=>{
