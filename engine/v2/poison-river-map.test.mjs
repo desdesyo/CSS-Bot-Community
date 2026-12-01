@@ -12,6 +12,7 @@ import {
   samplePoisonRiverHeight,
   samplePoisonRiverWalkHeight,
   POISON_RIVER_JUMP_PLATFORMS,
+  POISON_RIVER_JUMP_PHYSICS,
   auditPoisonRiverGeometry,
   validatePoisonRiverLayout
 } from './poison-river-map.mjs';
@@ -104,13 +105,32 @@ test('Poison River is registered in the playable runtime while retaining its geo
 });
 
 
-test('walk surface follows the raised bridge deck and submerged tunnel floor', async () => {
-  const { samplePoisonRiverWalkHeight, samplePoisonRiverHeight } = await import('./poison-river-map.mjs');
-  assert.equal(samplePoisonRiverWalkHeight(0,-44),1.2);
-  assert.equal(samplePoisonRiverWalkHeight(0,43),-2.9);
-  assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(-17.2,-44)-samplePoisonRiverHeight(-17.2,-44))<1e-9);
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
+test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps', () => {
+  const ramps=[
+    [-13.4,-44,(samplePoisonRiverHeight(-17.2,-44)+1.2)/2],
+    [13.4,-44,(1.2+samplePoisonRiverHeight(17.2,-44))/2],
+    [-6.5,43,(samplePoisonRiverHeight(-9,43)-2.9)/2],
+    [6.5,43,(-2.9+samplePoisonRiverHeight(9,43))/2],
+    [-12.4,0,(samplePoisonRiverHeight(-15,0)+.12)/2],
+    [12.4,0,(.12+samplePoisonRiverHeight(15,0))/2],
+    [-34,-12,(samplePoisonRiverHeight(-40,-12)+7.9)/2],
+    [34,13,(samplePoisonRiverHeight(40,13)+3.6)/2]
+  ];
+  for(const [x,z,expected] of ramps)assert.ok(Math.abs(samplePoisonRiverWalkHeight(x,z)-expected)<.02, 'walk height mismatch at '+x+','+z);
+});
+test('jump arc is lower while retaining enough horizontal range for the four-cube crossing',()=>{
+  const flightTime=2*POISON_RIVER_JUMP_PHYSICS.velocity/POISON_RIVER_JUMP_PHYSICS.gravity;
+  const peak=POISON_RIVER_JUMP_PHYSICS.velocity**2/(2*POISON_RIVER_JUMP_PHYSICS.gravity);
+  const range=flightTime*POISON_RIVER_JUMP_PHYSICS.airSpeed;
+  assert.ok(peak<2.5,'jump peak should be below 2.5m: '+peak);
+  assert.ok(range>=Math.hypot(3.6,5),'jump range must reach the next diagonal cube: '+range);
+});
+test('runtime ramps are visual walk surfaces, never oversized AABB collision blockers',async()=>{
+  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+  assert.match(source,/m\.checkCollisions=false/);
+  assert.match(source,/walkSurface:'samplePoisonRiverWalkHeight'/);
+  assert.match(source,/const POISON_RIVER_WALK_RAMPS=Object\.freeze\(\[/);
+  assert.match(source,/ramps\.passed/);
 });
 
 
