@@ -168,3 +168,18 @@
 - Уточнены assertions для размещения FPS, полноэкранного режима, паузы, переключателей оружия и счётчика патронов.
 
 **Статус:** исправление подготовлено в отдельной ветке; не закрывать инцидент до зелёных source checks, полного UI Acceptance и успешной публикации Pages с проверкой опубликованного cache-busting URL.
+
+
+### TEST-001 — browser bot movement assertion depended on SwiftShader wall-clock frame cadence (2026-12-01)
+
+**Симптом:** UI Acceptance run [46621894592](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621894592), job `142553662661`, PR #220 merge commit `6eee970376e69e59f2aa36598e85dea588f4e44c`, failed because the test expected at least three bots to move more than 0.35 m during five wall-clock seconds. The snapshot showed all 11 bots instantiated with roles and goals assigned; enemy bots had moved only about 0.1 m, while allies were in the intended 10-second spawn-protection guard state.
+
+**Подтверждённая причина тестовой ошибки:** the assertion treated five seconds of wall time in headless Chromium/SwiftShader as five seconds of reliable game simulation. The observed snapshots prove the test did not advance enough rendered simulation frames to support its movement threshold. They do not, by themselves, prove that the same movement defect occurs on a real GPU or Redmi 12. The earlier run also logged several 404 resource responses; their URLs were not captured, so they remain a separate unclassified observation.
+
+**Исправление в PR #220:**
+- Added an opt-in QA-only deterministic bot simulation step, enabled only by `?qa=1`; production sessions do not expose the hook.
+- Added bot navigation diagnostics (path length/index, blocked state, role, goal and position).
+- Changed browser acceptance to advance a bounded number of simulation steps directly and then verify actual bot position changes, rather than assuming headless wall-clock time equals simulation time.
+- Kept the 11-bot roster and role assertions; did not lower the movement threshold.
+
+**Статус:** awaiting the next full UI Acceptance result on the latest PR head. Do not mark bot movement verified until the deterministic browser test passes and a real-device gameplay check is completed. The 404 resource observations still need URL-level capture if they recur.
