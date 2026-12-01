@@ -77,7 +77,9 @@ function publishBotAssetAudit(){
     sources:a.assetSources||null
   }:null;
 }
-const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const MANUAL_CAMERA_STORAGE_KEY='solo_manual_camera_layout_'+MAP_SELECTION+'_v1';
+const LEGACY_MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
 
@@ -1038,12 +1040,21 @@ function setManualCameraStatus(message,stateName='info'){
 function persistManualCameraSlots(){
  try{
   const payload=manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null);
-  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'user-audited-30-camera-points',slots:payload}));
+  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,layout:'user-audited-30-camera-points',slots:payload}));
   drawMinimap();return true;
  }catch(error){setManualCameraStatus('Не удалось сохранить камеры в этом браузере: '+String(error?.message||error),'error');return false;}
 }
 function restoreManualCameraSlots(){
  let data=null;try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+ if(!data){
+  try{const legacy=JSON.parse(localStorage.getItem(LEGACY_MANUAL_CAMERA_STORAGE_KEY)||'null');
+   const legacySlots=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.slots)?legacy.slots:[]);
+   const poisonRiverLayout=legacySlots.some(p=>p&&!p.skipped&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));
+   const legacyBelongsHere=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||legacy?.map==='city-v3')||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
+   if(legacyBelongsHere){data={...legacy,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,slots:legacySlots};localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify(data));}
+  }catch{}
+ }
+ if(data?.map&&data.map!==MAP_SELECTION)return;
  const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
  for(const item of slots){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
@@ -1775,10 +1786,10 @@ async function submitMapOverviewReport(){
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',viewmodelPath='logs/30/'+stamp+'-'+id+'-first-person-viewmodel.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const report={
-   app:'SOLO: WG 2.0',build:'2026-11-30-manual-camera-audit-r1',format:6,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
-   purpose:'Inspect the exact 30 user-positioned first-person street-level camera views on City V3. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.',
+   app:'SOLO: WG 2.0',build:'2026-12-01-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
+   purpose:`Inspect the exact 30 user-positioned first-person street-level camera views on ${ACTIVE_MAP_LABEL}. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.`,
    pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
-   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,placement:'user-selected points and directions across the new map',cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,placement:'user-selected points and directions across '+ACTIVE_MAP_LABEL,cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
    viewmodelReference:{path:viewmodelPath,format:'image/jpeg',width:960,height:540,active:runtimeAudit?.viewmodel||null},
    lightingAudit:runtimeAudit?.lighting||null,
    runtimeAudit,
