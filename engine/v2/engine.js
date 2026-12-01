@@ -1054,7 +1054,7 @@ function restoreManualCameraSlots(){
    if(legacyBelongsHere){data={...legacy,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,slots:legacySlots};localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify(data));}
   }catch{}
  }
- if(data?.map&&data.map!==MAP_SELECTION)return;
+ const savedMap=Array.isArray(data)?null:data?.map;if(savedMap&&savedMap!==MAP_SELECTION)return;
  const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
  for(const item of slots){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
