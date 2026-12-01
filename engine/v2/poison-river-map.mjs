@@ -35,10 +35,10 @@ export function samplePoisonRiverHeight(x,z){
 
 /** Walkable surface height, including the raised bridge and submerged tunnel ramps. */
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([
- Object.freeze({id:'cube-1',x:-5.4,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
- Object.freeze({id:'cube-2',x:-1.8,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
- Object.freeze({id:'cube-3',x:1.8,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
- Object.freeze({id:'cube-4',x:5.4,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45})
+ Object.freeze({id:'cube-1',x:-5,z:-2.2,halfWidth:2,halfDepth:2,top:.85}),
+ Object.freeze({id:'cube-2',x:-2,z:2.2,halfWidth:2,halfDepth:2,top:.85}),
+ Object.freeze({id:'cube-3',x:1,z:-2.2,halfWidth:2,halfDepth:2,top:.85}),
+ Object.freeze({id:'cube-4',x:4,z:2.2,halfWidth:2,halfDepth:2,top:.85})
 ]);
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
@@ -49,7 +49,7 @@ export function samplePoisonRiverWalkHeight(x,z){
   if(x>=-9.6&&x<=-8.4)return .24;
   if(x>9.6&&x<=15)return lerp(.12,samplePoisonRiverHeight(15,0),(x-9.6)/5.4);
  }
- if(Math.abs(x-9)<=1.18&&Math.abs(z)<=2.32)return 1.45;
+ if(Math.abs(x-9)<=1.58&&Math.abs(z)<=2.32)return .85;
  for(const platform of POISON_RIVER_JUMP_PLATFORMS){
   if(Math.abs(x-platform.x)<=platform.halfWidth-.08&&Math.abs(z-platform.z)<=platform.halfDepth-.08)return platform.top;
  }
@@ -169,7 +169,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const tunnelRoof=box('PR right tunnel shell',0,-.45,tunnelZ,18.2,.25,4.8,materials.concrete,false);tunnelRoof.metadata={crossing:'underwater-tunnel',sealedInterior:true,waterSurface:.05};
  for(const x of [-8.9,8.9]){for(const z of [41.0,45.0])box('PR tunnel portal jamb',x,-3.15,z,.25,2.95,.25,materials.yellow,false);box('PR tunnel portal lintel',x,-.45,tunnelZ,.25,.25,4.8,materials.yellow,false);}
  for(const x of [-6,0,6])box('PR tunnel warning light',x,-.82,tunnelZ,.5,.12,.12,materials.yellow);
- // Four fixed low-profile plastic cargo cubes form the central zig-zag crossing.
+ // Four fixed, low plastic cubes form a compact, centred zig-zag crossing.
  // The route starts at the centre of the west bank, steps diagonally left to cube 1,
  // then diagonally right across cubes 2–4, and exits diagonally left to the east bank.
  const jumpPlatforms=[
@@ -179,14 +179,14 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   {id:4,x:5.4,z:2.5,material:materials.steel}
  ];
  for(const p of jumpPlatforms){
-  const cube=box(p.id===1?'PR container jump stack':'PR jump cube '+p.id,p.x,.05,p.z,3.6,1.4,3.6,p.material,true);
-  cube.metadata={crossing:'mid-container-jump',platformId:p.id,walkTop:1.45,stationary:true};
-  for(const side of [-1,1])box('PR jump cube '+p.id+' corner brace '+side,p.x+side*1.55,.12,p.z+side*1.55,.12,1.48,.12,materials.yellow,false,false);
+  const cube=box(p.id===1?'PR container jump stack':'PR jump cube '+p.id,p.x,.05,p.z,4,.8,4,p.material,true);
+  cube.metadata={crossing:'mid-container-jump',platformId:p.id,walkTop:.85,stationary:true};
+  for(const side of [-1,1])box('PR jump cube '+p.id+' corner brace '+side,p.x+side*1.8,.12,p.z+side*1.8,.12,.88,.12,materials.yellow,false,false);
  }
  box('PR jump launch west',-9,.08,0,1.2,.16,4.8,materials.yellow,false,false);
- box('PR jump landing east',9,.05,0,2.4,1.4,4.8,materials.sand,true,true);
+ box('PR jump landing east',9,.05,0,3.2,.8,4.8,materials.sand,true,true);
  ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-9.8,.12,0,4.8,.22,materials.sand);
- ramp('PR jump east bank approach ramp',9.8,.12,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
+ ramp('PR jump east bank approach ramp',10.6,.12,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
  // 192 trees: shared instanced render geometry and terrain-following collision proxies.
  const treePlacements=[];
  const trees=(label,cx,count,spreadX,spreadZ,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
