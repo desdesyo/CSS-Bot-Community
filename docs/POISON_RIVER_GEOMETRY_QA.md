@@ -8,6 +8,7 @@
 - Maximum sampled terrain grade is constrained to 0.48.
 - Laboratory and server building footprints are levelled and checked over their full dimensions.
 - T spawn anchor (-22, -59) and CT spawn anchor (+22, +59) are on dry terrain, each with individually terrain-aligned markers.
+- A west-bank stormwater collector matches the supplied reference: two parallel concrete culvert pipes, circular mouths in a shared retaining headwall, concrete wing walls, and subtle water outflow details. It is decorative and does not replace or alter the playable underwater crossing.
 - Bridge and both approaches connect to the walk surface. The underwater tunnel has portal ramps, side walls, a sealed roof and a continuous floor. The central crossing now has four fixed cargo cubes in a zig-zag, with a raised east-bank landing pad.
 - Two accessible sniper perches retain different elevations and receive access ramps.
 - 192 perimeter conifers use shared thin-instanced trunk geometry, 576 shared tapered-canopy instances and 192 terrain-following trunk collision proxies.
