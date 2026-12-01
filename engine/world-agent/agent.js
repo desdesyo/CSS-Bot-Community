@@ -271,6 +271,7 @@ function buildPoisonRiverTest(grassCount=1600){
  for(let i=0;i<22;i++){const a=i*2.399,x=Math.cos(a)*90,z=Math.sin(a)*70;dummy.position.set(x,42+(i%4)*2,z);dummy.scale.set(18+(i%3)*5,2.5+(i%2),9+(i%4)*2);dummy.rotation.set(0,a*.12,0);dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);}
  cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.24,depthWrite:false}));sunDisk.position.set(-58,61,-92);cloudGroup.add(sunDisk);scene.add(cloudGroup);
  camera.position.set(125,112,142);controls.target.set(0,0,0);controls.maxDistance=280;controls.update();
+ window.__WAA_PREVIEW__={camera,controls,renderer,scene,world,get colliderCount(){return colliders.length;},get objectCount(){return objects.length;}};
  window.__WAA_POISON_RIVER__={...POISON_RIVER_WAA_SPEC,terrain:{...POISON_RIVER_WAA_SPEC.terrain,segments:[132,99]},grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
  $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, река, мост, тоннель, облачность и трава созданы. Повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
  refreshReport();
