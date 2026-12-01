@@ -15,7 +15,9 @@ import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
+  assert.match(engine, /const POISON_RIVER_MODE=false/);
+  assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
   assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
   assert.match(engine, /window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
