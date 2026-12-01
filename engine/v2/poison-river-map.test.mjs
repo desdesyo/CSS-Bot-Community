@@ -120,6 +120,7 @@ test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps'
   assert.equal(samplePoisonRiverWalkHeight(-31.75,-12),8.4,'west ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(31.75,13),4.1,'east ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(-31.5,-12),8.4,'west sniper platform must be sampled as a walk surface');
+  assert.equal(samplePoisonRiverWalkHeight(-9,0),.24,'west launch pad must meet its approach ramp');
   assert.equal(samplePoisonRiverWalkHeight(-9,0),.24,'west launch pad must be level with its approach ramp');
   assert.equal(samplePoisonRiverWalkHeight(31.5,13),4.1,'east sniper platform must be sampled as a walk surface');
 });
