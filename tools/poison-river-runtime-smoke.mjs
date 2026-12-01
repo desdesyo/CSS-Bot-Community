@@ -14,6 +14,8 @@ try{
  page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:90000});
+ const bootstrap=await page.evaluate(()=>({mapId:window.__SOLO_CAPTURE_API__.mapId(),metrics:window.__SOLO_CAPTURE_API__.metrics()}));
+ if(bootstrap.mapId!=='poison-river')throw new Error('Wrong map loaded before bot check: '+JSON.stringify(bootstrap));
  await page.waitForFunction(()=>window.__SOLO_CAPTURE_API__?.metrics?.().bots===11,null,{timeout:90000});
  const before=await page.evaluate(()=>({
   mapId:window.__SOLO_CAPTURE_API__.mapId(),
