@@ -37,6 +37,21 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),weaponButtons:[...document.querySelectorAll('#weaponBar [data-weapon]')].map(x=>x.dataset.weapon),mapMode:window.__SOLO_MAP_MODE__||null};
   });
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
+
+  const menuHud=await page.evaluate(()=>{
+   const ids=['hudV3Top','hudV3Tools','hud','actions','cameraToolbarToggle','problemPointQuick','mapOverviewQuick','cameraPlacementPanel','manualScreensPanel','reload','touch','weaponPrev','weaponNext','jumpButton','spectatorHud','roundEnd','weaponBar','mapOverviewStatus'];
+   return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,visible:ids.filter(id=>{const el=document.getElementById(id);if(!el)return false;const s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&el.getClientRects().length>0;})};
+  });
+  if(menuHud.overlayDisplay==='none'||menuHud.visible.length)throw new Error(name+': gameplay HUD or controls leaked over the menu/loading screen: '+JSON.stringify(menuHud));
+  if(name==='mobile-portrait'){
+   const guard=await page.evaluate(()=>{
+    const button=document.getElementById('portraitFullscreen'),style=button?getComputedStyle(button):null;
+    const promptZ=Number(getComputedStyle(document.body,'::after').zIndex||0);
+    return {present:!!button,portraitClass:document.body.classList.contains('is-portrait-touch'),display:style?.display||null,pointerEvents:style?.pointerEvents||null,zIndex:Number(style?.zIndex||0),promptZ};
+   });
+   if(!guard.present||!guard.portraitClass||guard.display==='none'||guard.pointerEvents!=='auto'||guard.zIndex<=guard.promptZ)throw new Error(name+': fullscreen button is missing or covered by the portrait rotate prompt: '+JSON.stringify(guard));
+  }
+
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
   if(!boot.menuTabs.includes('maps'))throw new Error(name+': main menu is missing the MAPS tab');
@@ -111,6 +126,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     return result;
    },isMobile);
    if(Object.values(hudLayout).some(value=>value!==true))throw new Error(name+': HUD visual geometry does not match the approved FPS / fullscreen / pause / diagnostics / ammo / weapon layout: '+JSON.stringify(hudLayout));
+   if(isMobile){const labels=await page.evaluate(()=>({prev:document.getElementById('weaponPrev')?.textContent.trim(),next:document.getElementById('weaponNext')?.textContent.trim()}));if(labels.prev!=='←'||labels.next!=='→')throw new Error(name+': weapon cycle arrows must be left/right arrows: '+JSON.stringify(labels));}
    if(isMobile){
     const multitouch=await page.evaluate(()=>{
      const stick=document.getElementById('stick'),next=document.getElementById('weaponNext'),prev=document.getElementById('weaponPrev');
@@ -134,6 +150,19 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     if(!multitouch.switched||!multitouch.returnedToRifle||!multitouch.reloadStarted||multitouch.stickCapture)throw new Error(name+': previous/next weapon and reload controls failed while movement stick was held: '+JSON.stringify(multitouch));
     await page.waitForTimeout(1350);
    }
+
+
+   await page.locator('#pause').click();
+   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display!=='none',null,{timeout:5000});
+   const pauseHud=await page.evaluate(()=>{
+    const ids=['hudV3Top','hudV3Tools','hud','actions','cameraToolbarToggle','problemPointQuick','mapOverviewQuick','reload','touch','weaponPrev','weaponNext','jumpButton'];
+    return ids.filter(id=>{const el=document.getElementById(id);if(!el)return false;const s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&el.getClientRects().length>0;});
+   });
+   if(pauseHud.length)throw new Error(name+': gameplay HUD or controls leaked over the pause menu: '+JSON.stringify(pauseHud));
+   await page.locator('#start').click();
+   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:10000});
+   const resumedHud=await page.evaluate(()=>getComputedStyle(document.getElementById('hudV3Top')).display!=='none'&&getComputedStyle(document.getElementById('hudV3Tools')).display!=='none');
+   if(!resumedHud)throw new Error(name+': HUD did not return after resuming from pause');
 
    // Keep the viewport fixed for this browser context. Chromium may report
    // its headless window as maximized/fullscreen after WebGL starts, making
