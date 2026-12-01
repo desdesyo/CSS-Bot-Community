@@ -27,8 +27,10 @@ function buildTerrain(width=terrainWidth,depth=terrainDepth,segmentsX=SEG,segmen
  terrainHeights=new Float32Array(pos.count);
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),y=heightFn?heightFn(x,z):0;pos.setY(i,y);terrainHeights[i]=y;
-  const edge=Math.min(1,Math.abs(x)/10),damp=Math.max(0,1-Math.abs(x)/15),variation=.94+.035*Math.sin(x*.17)*Math.cos(z*.13);
-  const c=new THREE.Color(damp>.3?0x59604b:0x52694c);c.multiplyScalar(variation);colors.push(c.r,c.g,c.b);
+  const variation=.93+.06*Math.sin(x*.17)*Math.cos(z*.13);
+  const c=new THREE.Color(y<-1?0x46574f:y<.35?0x566b4c:y<2.5?0x697552:0x7b7969);
+  if(Math.abs(x)<14)c.lerp(new THREE.Color(0x48544f),.22);
+  c.multiplyScalar(variation);colors.push(c.r,c.g,c.b);
  }
  terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
  terrainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1});
@@ -65,7 +67,7 @@ const FOREST_CELL_SIZE=32;
 const TREE_TRUNK_LOD1=new THREE.CylinderGeometry(.2,.28,2.5,4);
 const TREE_CROWN_LOD1=new THREE.ConeGeometry(1.42,2.65,5);
 const TREE_LOD2=new THREE.ConeGeometry(1.55,4.3,5);
-function makeTreeChunk(positions,cx,cz){
+function makeTreeChunk(positions,cx,cz,heightFn=null){
  const count=positions.length,group=new THREE.Group();
  group.userData.kind='forest-batch';group.userData.selectable=false;group.userData.instances=positions.map(p=>({x:p.x,z:p.z,s:p.s||p.scale||1,rot:p.rot||p.rotation||0}));
  const high=new THREE.Group();
@@ -75,25 +77,27 @@ function makeTreeChunk(positions,cx,cz){
  const low=new THREE.Group();
  const silhouettes=new THREE.InstancedMesh(TREE_LOD2,mats.foliage,count);
  for(let i=0;i<count;i++){
-  const p=group.userData.instances[i],scale=p.s;
-  dummy.position.set(p.x,1.25*scale,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);trunksMid.setMatrixAt(i,dummy.matrix);
-  dummy.position.set(p.x,2.7*scale,p.z);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
-  dummy.position.set(p.x,3.15*scale,p.z);dummy.updateMatrix();crownsMid.setMatrixAt(i,dummy.matrix);
-  dummy.position.set(p.x,2.15*scale,p.z);dummy.updateMatrix();silhouettes.setMatrixAt(i,dummy.matrix);
+  const p=group.userData.instances[i],scale=p.s,baseY=heightFn?heightFn(p.x,p.z):0;
+  dummy.position.set(p.x,baseY+1.25*scale,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);trunksMid.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(p.x,baseY+2.7*scale,p.z);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(p.x,baseY+3.15*scale,p.z);dummy.updateMatrix();crownsMid.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(p.x,baseY+2.15*scale,p.z);dummy.updateMatrix();silhouettes.setMatrixAt(i,dummy.matrix);
   const rad=.34*scale;
-  colliders.push({object:group,instanceId:i,box:new THREE.Box3(new THREE.Vector3(p.x-rad,0,p.z-rad),new THREE.Vector3(p.x+rad,4.8*scale,p.z+rad))});
+  colliders.push({object:group,instanceId:i,box:new THREE.Box3(new THREE.Vector3(p.x-rad,baseY,p.z-rad),new THREE.Vector3(p.x+rad,baseY+4.8*scale,p.z+rad))});
  }
  for(const m of [trunks,crowns,trunksMid,crownsMid,silhouettes]){m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=false;m.frustumCulled=true;}
  high.add(trunks,crowns);mid.add(trunksMid,crownsMid);low.add(silhouettes);
  high.userData.level=0;mid.userData.level=1;low.userData.level=2;
  group.add(high,mid,low);mid.visible=false;low.visible=false;
  group.userData.lodLevels=[high,mid,low];group.userData.lodLevel=-1;
- group.userData.chunkCenter=new THREE.Vector3(cx*FOREST_CELL_SIZE+FOREST_CELL_SIZE/2,0,cz*FOREST_CELL_SIZE+FOREST_CELL_SIZE/2);
- group.userData.bounds=new THREE.Sphere(group.userData.chunkCenter.clone().add(new THREE.Vector3(0,2,0)),24);
+ const centerX=cx*FOREST_CELL_SIZE+FOREST_CELL_SIZE/2,centerZ=cz*FOREST_CELL_SIZE+FOREST_CELL_SIZE/2;
+ const centerY=(heightFn?heightFn(centerX,centerZ):0)+2;
+ group.userData.chunkCenter=new THREE.Vector3(centerX,centerY,centerZ);
+ group.userData.bounds=new THREE.Sphere(group.userData.chunkCenter.clone(),24);
  group.userData.chunkCoord=[cx,cz];
  world.add(group);objects.push(group);return group;
 }
-function makeTreeBatch(count,positions=null){
+function makeTreeBatch(count,positions=null,heightFn=null){
  const cells=new Map();
  for(let i=0;i<count;i++){
   const p=positions?.[i]||{x:randomEdge(),z:randomEdge(),s:.8+Math.random()*.5,rot:Math.random()*Math.PI*2};
@@ -101,7 +105,19 @@ function makeTreeBatch(count,positions=null){
   if(!cells.has(key))cells.set(key,{cx,cz,items:[]});
   cells.get(key).items.push(p);
  }
- for(const cell of cells.values())makeTreeChunk(cell.items,cell.cx,cell.cz);
+ for(const cell of cells.values())makeTreeChunk(cell.items,cell.cx,cell.cz,heightFn);
+}
+function buildPoisonRiverForest(){
+ let seed=728341;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const positions=[];
+ for(const [minX,maxX,count] of [[-82,-62,64],[62,82,64]]){
+  for(let i=0;i<count;i++){
+   const x=minX+rand()*(maxX-minX),z=-54+rand()*108;
+   positions.push({x,z,s:.82+rand()*.42,rot:rand()*Math.PI*2});
+  }
+ }
+ makeTreeBatch(positions.length,positions,poisonHeight);
+ return positions.length;
 }
 function updateForestLOD(){
  for(const group of objects){
@@ -217,11 +233,13 @@ function buildPoisonRiverTest(grassCount=1600){
  // Two objectives are placed first on the sculpted banks.
  makeMapBuilding('PR A laboratory blockout',-42,35,17,13,6.2,mats.concrete,5.2,false);
  for(const [x,z] of [[-53,28],[-53,35],[-53,42],[-29,29],[-29,38]]){
-  addMapObject('PR A chemical tank','tank',g=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,4.5,10),mats.metal);m.position.set(x,7.45,z);g.add(m);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.22,10),mats.yellow);cap.position.set(x,9.82,z);g.add(cap);});
+  const groundY=poisonHeight(x,z);
+  addMapObject('PR A chemical tank','tank',g=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,4.5,10),mats.metal);m.position.set(x,groundY+2.25,z);g.add(m);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.22,10),mats.yellow);cap.position.set(x,groundY+4.61,z);g.add(cap);});
  }
  makeMapBuilding('PR B server room blockout',42,-35,17,13,5.2,mats.dark,-1.35,false);
  for(let i=0;i<6;i++)addMapObject('PR B server rack '+(i+1),'server-rack',g=>mapBox(g,36+(i%3)*3.1,.4,-38+Math.floor(i/3)*5.1,1.05,3.5,1.2,mats.metal));
- addMapObject('PR B Gazelle service van','vehicle',g=>{mapBox(g,25,.55,-19,5.4,2.7,3.1,mats.concrete);mapBox(g,25,.72,-22.2,2.5,2.35,2.7,mats.metal);for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.34,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,-.45,z);g.add(w);}});
+ const vanBase=poisonHeight(25,-22);
+ addMapObject('PR B Gazelle service van','vehicle',g=>{mapBox(g,25,vanBase+1.35,-19,5.4,2.7,3.1,mats.concrete);mapBox(g,25,vanBase+1.895,-22.2,2.5,2.35,2.7,mats.metal);for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.34,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,vanBase+.44,z);g.add(w);}});
  addSpawnSet('T',POISON_RIVER_WAA_SPEC.spawns.T.x,POISON_RIVER_WAA_SPEC.spawns.T.z,0xc56d4e);addSpawnSet('CT',POISON_RIVER_WAA_SPEC.spawns.CT.x,POISON_RIVER_WAA_SPEC.spawns.CT.z,0x6b91c5);
  // River channel, toxic water surface and banks.
  addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,.05,0);g.add(water);},false);
@@ -256,24 +274,36 @@ function buildPoisonRiverTest(grassCount=1600){
  makeMapBuilding('PR east intact building',49,27,15,13,7,mats.concrete,poisonHeight(49,27),false);
  makeMapBuilding('PR east ruined pump house',48,-3,12,10,5.4,mats.dark,poisonHeight(48,-3),true);
  makeMapBuilding('PR west intact guard house',-48,5,12,10,5.2,mats.brick,poisonHeight(-48,5),false);
- addMapObject('PR west high sniper perch','sniper-perch',g=>{mapBox(g,-15,8.05,-12,7.5,.5,8,mats.concrete);mapBox(g,-15,8.85,-12,5.8,1.1,5.8,mats.metal);});
- addMapObject('PR east low sniper perch','sniper-perch',g=>{mapBox(g,15,3.75,13,7.5,.5,8,mats.concrete);mapBox(g,15,4.55,13,5.8,1.1,5.8,mats.rust);});
- for(const [x,z] of [[-22,-28],[-25,-24],[22,27],[26,30]])addMapObject('PR industrial barrel','barrel',g=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,1.25,10),mats.rust);c.position.set(x,.65,z);g.add(c);});
- for(const side of [-1,1])for(let z=-54;z<=54;z+=12)addMapObject('PR utility conduit','pipe',g=>{mapBox(g,side*24,.35,z,.18,.25,12,mats.metal);mapBox(g,side*24,.05,z,.5,.1,.5,mats.rust);},false);
+ addMapObject('PR west high sniper perch','sniper-perch',g=>{
+  const deckBottom=4.3;
+  mapBox(g,-15,4.55,-12,7.5,.5,8,mats.concrete);mapBox(g,-15,5.35,-12,5.8,1.1,5.8,mats.metal);
+  for(const dx of [-3,3])for(const dz of [-3,3]){const x=-15+dx,z=-12+dz,base=poisonHeight(x,z),height=deckBottom-base;mapBox(g,x,base+height/2,z,.42,height,.42,mats.metal);}
+  mapRamp(g,-30,poisonHeight(-30,-12),-18.75,deckBottom,-12,2.6,.2,mats.concrete);
+ });
+ addMapObject('PR east low sniper perch','sniper-perch',g=>{
+  const deckBottom=2.6;
+  mapBox(g,15,2.85,13,7.5,.5,8,mats.concrete);mapBox(g,15,3.65,13,5.8,1.1,5.8,mats.rust);
+  for(const dx of [-3,3])for(const dz of [-3,3]){const x=15+dx,z=13+dz,base=poisonHeight(x,z),height=deckBottom-base;mapBox(g,x,base+height/2,z,.42,height,.42,mats.metal);}
+  mapRamp(g,25,poisonHeight(25,13),18.75,deckBottom,13,2.6,.2,mats.concrete);
+ });
+ for(const [x,z] of [[-22,-28],[-25,-24],[22,27],[26,30]]){const groundY=poisonHeight(x,z);addMapObject('PR industrial barrel','barrel',g=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,1.25,10),mats.rust);c.position.set(x,groundY+.625,z);g.add(c);});}
+ for(const side of [-1,1])for(let z=-54;z<=54;z+=12){const groundY=poisonHeight(side*24,z);addMapObject('PR utility conduit','pipe',g=>{mapBox(g,side*24,groundY+.35,z,.18,.25,12,mats.metal);mapBox(g,side*24,groundY+.05,z,.5,.1,.5,mats.rust);},false);}
+ // Forest perimeter uses shared instanced trees, terrain-following transforms and trunk-only collision hulls.
+ const forestCount=buildPoisonRiverForest();
  // Repeated grass tuft stress test: same geometry/material, spatially chunked GPU instances.
  buildGrassBatches(grassCount);
- // Overcast sky dome: one instanced cloud batch and a weak warm sun behind the cloud layer.
- scene.background=new THREE.Color(0x879397);scene.fog=new THREE.Fog(0x879397,105,245);
- const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(0xd6dcdf);hemi.groundColor.setHex(0x535d55);hemi.intensity=1.35;}
- if(sun){sun.color.setHex(0xffe4c5);sun.intensity=.82;sun.position.set(-35,55,24);}
- cloudGroup=new THREE.Group();const cloudGeo=new THREE.SphereGeometry(1,8,6),cloudMat=new THREE.MeshStandardMaterial({color:0xc3cbca,roughness:1,transparent:true,opacity:.82,depthWrite:false});
+ // Overcast sky stays beyond the playable footprint so clouds frame, rather than cover, the map.
+ scene.background=new THREE.Color(0x7f8d91);scene.fog=new THREE.Fog(0x7f8d91,115,270);
+ const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(0xd2d9d9);hemi.groundColor.setHex(0x46534a);hemi.intensity=1.15;}
+ if(sun){sun.color.setHex(0xffdfbd);sun.intensity=.72;sun.position.set(-35,65,24);}
+ cloudGroup=new THREE.Group();const cloudGeo=new THREE.SphereGeometry(1,8,6),cloudMat=new THREE.MeshStandardMaterial({color:0xd0d6d4,roughness:1,transparent:true,opacity:.34,depthWrite:false});
  const cloud=new THREE.InstancedMesh(cloudGeo,cloudMat,22);
- for(let i=0;i<22;i++){const a=i*2.399,x=Math.cos(a)*90,z=Math.sin(a)*70;dummy.position.set(x,42+(i%4)*2,z);dummy.scale.set(18+(i%3)*5,2.5+(i%2),9+(i%4)*2);dummy.rotation.set(0,a*.12,0);dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);}
- cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.24,depthWrite:false}));sunDisk.position.set(-58,61,-92);cloudGroup.add(sunDisk);scene.add(cloudGroup);
+ for(let i=0;i<22;i++){const a=i*2.399,x=Math.cos(a)*220,z=Math.sin(a)*180;dummy.position.set(x,68+(i%4)*3,z);dummy.scale.set(17+(i%3)*5,1.8+(i%2),8+(i%4)*2);dummy.rotation.set(0,a*.12,0);dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);}
+ cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.18,depthWrite:false}));sunDisk.position.set(-190,82,-210);cloudGroup.add(sunDisk);scene.add(cloudGroup);
  camera.position.set(125,112,142);controls.target.set(0,0,0);controls.maxDistance=280;controls.update();
  window.__WAA_PREVIEW__={camera,controls,renderer,scene,world,get colliderCount(){return colliders.length;},get objectCount(){return objects.length;}};
  window.__WAA_POISON_RIVER__={...POISON_RIVER_WAA_SPEC,terrain:{...POISON_RIVER_WAA_SPEC.terrain,segments:[132,99]},grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
- $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, река, мост, тоннель, облачность и трава созданы. Повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
+ $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, лес, река, мост, тоннель, облачность и трава созданы. Деревьев: '+forestCount+' · повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
  refreshReport();
 }
 
