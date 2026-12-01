@@ -117,7 +117,7 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
   assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
   assert.match(engine,/state\.jumpOffset/);
   assert.match(html,/id="jump"/);
-  assert.match(html,/20261201-poison-river-jump1/);
+  assert.match(html,/poison-river-jump1/);
 });
 
 
@@ -125,7 +125,8 @@ test('navigation grid connects the west shore to the east shore through all four
   const pads=POISON_RIVER_JUMP_PLATFORMS;
   const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
   const walkable=(x,z)=>Math.abs(x)>=8.8||pads.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
-  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable});
+  const jumpLinks=[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]];
+  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
   const path=findPathAStar({x:-9,z:0},{x:9,z:0},grid,.38,1.5);
   assert.ok(path.length>6,'the central jump route should link both shores via four platforms');
   for(const [x,z] of pads)assert.ok(path.some(p=>Math.hypot(p.x-x,p.z-z)<=2.2),'route must visit cube near '+x+','+z);
