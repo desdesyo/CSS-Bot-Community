@@ -48,8 +48,8 @@ const POISON_RIVER_WALK_RAMPS=Object.freeze([
  {id:'tunnel-east',x1:4,x2:9,y1:-2.9,y2:samplePoisonRiverHeight(9,43),z:43,width:4.8},
  {id:'jump-west-bank',x1:-15,x2:-9.8,y1:samplePoisonRiverHeight(-15,0),y2:.12,z:0,width:4.8},
  {id:'jump-east-bank',x1:9.8,x2:15,y1:.12,y2:samplePoisonRiverHeight(15,0),z:0,width:4.8},
- {id:'sniper-west',x1:-40,x2:-28,y1:samplePoisonRiverHeight(-40,-12),y2:7.9,z:-12,width:3.4},
- {id:'sniper-east',x1:40,x2:28,y1:samplePoisonRiverHeight(40,13),y2:3.6,z:13,width:3.4}
+ {id:'sniper-west',x1:-40,x2:-31.75,y1:samplePoisonRiverHeight(-40,-12),y2:8.4,z:-12,width:3.4},
+ {id:'sniper-east',x1:40,x2:31.75,y1:samplePoisonRiverHeight(40,13),y2:4.1,z:13,width:3.4}
 ]);
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
@@ -209,9 +209,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const vanY=samplePoisonRiverHeight(25,-19);box('PR Gazelle service truck cargo body',25,vanY+.35,-19,5.4,2.7,3.1,materials.truck);box('PR Gazelle service truck cab',25,vanY+.35,-22.2,2.5,2.35,2.7,materials.truck);box('PR Gazelle windshield',25,vanY+1.75,-23.58,2,1.1,.04,materials.glass);box('PR Gazelle front grille',25,vanY+1.05,-23.62,1.25,.48,.08,materials.steel);for(const x of [24.1,25.9])box('PR Gazelle headlight',x,vanY+1.35,-23.66,.34,.26,.08,materials.yellow);for(const x of [23.62,26.38])box('PR Gazelle side mirror',x,vanY+1.95,-22.7,.16,.18,.4,materials.steel);for(const z of [-20.58,-17.42])box('PR Gazelle cargo hazard stripe',25,vanY+1.25,z,5.1,.14,.06,materials.yellow);
  for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const wheel=B.MeshBuilder.CreateCylinder('PR Gazelle wheel',{diameter:.88,height:.4,tessellation:12},scene);wheel.position.set(x,vanY+.44,z);wheel.rotation.z=Math.PI/2;wheel.material=materials.black;wheel.isPickable=false;}
  // Accessible sniper platforms with continuous approach ramps.
- const westPerchBottom=7.9,eastPerchBottom=3.6;
- ramp('PR west sniper access ramp',-40,samplePoisonRiverHeight(-40,-12),-28,westPerchBottom,-12,3.4,.28,materials.sand);box('PR west sniper perch platform',-28,westPerchBottom,-12,7.5,.5,8,materials.concrete,true);box('PR west sniper perch',-28,8.4,-12,5.8,1.1,5.8,materials.steel,true);
- ramp('PR east sniper access ramp',40,samplePoisonRiverHeight(40,13),28,eastPerchBottom,13,3.4,.28,materials.sand);box('PR east sniper perch platform',28,eastPerchBottom,13,7.5,.5,8,materials.concrete,true);box('PR east sniper perch',28,4.1,13,5.8,1.1,5.8,materials.rust,true);
+ const westPerchBase=7.9,westPerchTop=8.4,eastPerchBase=3.6,eastPerchTop=4.1;
+ ramp('PR west sniper access ramp',-40,samplePoisonRiverHeight(-40,-12),-31.75,westPerchTop,-12,3.4,.28,materials.sand);box('PR west sniper perch platform',-28,westPerchBase,-12,7.5,.5,8,materials.concrete,true);box('PR west sniper perch',-28,westPerchTop,-12,5.8,1.1,5.8,materials.steel,true);
+ ramp('PR east sniper access ramp',40,samplePoisonRiverHeight(40,13),31.75,eastPerchTop,13,3.4,.28,materials.sand);box('PR east sniper perch platform',28,eastPerchBase,13,7.5,.5,8,materials.concrete,true);box('PR east sniper perch',28,eastPerchTop,13,5.8,1.1,5.8,materials.rust,true);
  // Intact and ruined structures rest on locally levelled terrain pads.
  building('PR ruined building west',-48,-28,14,12,7.5,materials.brick,true,baseTerrainHeight(-48));building('PR intact building east',49,27,15,13,7,materials.plaster,false,baseTerrainHeight(49));building('PR ruined pump house east',48,-3,12,10,5.4,materials.concreteDark,true,baseTerrainHeight(48));building('PR intact guard house west',-48,5,12,10,5.2,materials.brick,false,baseTerrainHeight(-48));
  // Industrial clutter and cable runs follow sampled ground height.
