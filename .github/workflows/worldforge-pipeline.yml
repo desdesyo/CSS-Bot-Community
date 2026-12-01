@@ -21,6 +21,6 @@ jobs:
       - name: Syntax checks
         run: |
           node --check engine/v2/worldforge-pipeline.mjs
-          node --check engine/v2/worldforge-pipeline.test.mjs
+          node --check engine/v2/worldforge-pipeline.test.mjs\n          node --check engine/v2/worldforge-rose.mjs\n          node --check engine/v2/worldforge-rose.test.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-pipeline.test.mjs
+        run: node --test engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-rose.test.mjs
