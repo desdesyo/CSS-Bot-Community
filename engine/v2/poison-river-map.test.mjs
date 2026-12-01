@@ -48,7 +48,7 @@ test('Poison River stays in an isolated visual workbench until map acceptance',a
  assert.match(page,/buildPoisonRiverMap/);
  assert.ok(page.includes('<script src="https://cdn.babylonjs.com/babylon.js"></script>'));
  assert.ok(page.includes('const BABYLON=window.BABYLON;'));
- assert.doesNotMatch(page,/import \\* as BABYLON from/);
+ assert.ok(!page.includes('import * as BABYLON from'));
  assert.match(page,/poison-river-geometry-r2/);
  assert.match(page,/id="collisions"/);
  assert.match(page,/getDiagnostics/);
