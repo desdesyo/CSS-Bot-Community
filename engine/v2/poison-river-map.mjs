@@ -92,7 +92,7 @@ export function auditPoisonRiverGeometry(scene){
  const waterBrightness=waterColor?.r*.2126+waterColor?.g*.7152+waterColor?.b*.0722;
  const water={present:!!waterMesh,brightness:Number.isFinite(waterBrightness)?+waterBrightness.toFixed(3):null,passed:!!waterMesh&&Number.isFinite(waterBrightness)&&waterBrightness>.12};
  const skyMesh=meshes.find(m=>m.name==='PR dusk sky atmosphere');
- const sky={present:!!skyMesh,collidable:!!skyMesh?.checkCollisions,vertexColors:!!skyMesh?.getVerticesData?.('color'),passed:!!skyMesh&&!skyMesh.checkCollisions&&!!skyMesh.getVerticesData?.('color')};
+ const sky={present:!!skyMesh,collidable:!!skyMesh?.checkCollisions,gradientTexture:!!skyMesh?.material?.emissiveTexture,passed:!!skyMesh&&!skyMesh.checkCollisions&&!!skyMesh.material?.emissiveTexture};
  const jumpCubeMeshes=meshes.filter(m=>m.metadata?.role==='fixed-plastic-jump-cube');
  const jumpCubes={expected:4,count:jumpCubeMeshes.length,allPlastic:jumpCubeMeshes.every(m=>String(m.material?.name||'').includes('plastic safety')),allStationary:jumpCubeMeshes.every(m=>m.metadata?.stationary===true&&m.metadata?.walkTop===2.25),passed:jumpCubeMeshes.length===4&&jumpCubeMeshes.every(m=>String(m.material?.name||'').includes('plastic safety')&&m.metadata?.stationary===true&&m.metadata?.walkTop===2.25)};
  const ramps={expected:POISON_RIVER_WALK_RAMPS.length,meshes:rampMeshes.length,collidable:rampMeshes.filter(m=>m.checkCollisions).length,samples:rampSamples,passed:rampMeshes.length===POISON_RIVER_WALK_RAMPS.length&&rampMeshes.every(m=>!m.checkCollisions)&&rampSamples.every(s=>s.passed)};
@@ -115,21 +115,14 @@ export function validatePoisonRiverLayout(scene){
 }
 function createPoisonRiverSky(B,scene){
  const sky=B.MeshBuilder.CreateSphere('PR dusk sky atmosphere',{diameter:420,segments:32,sideOrientation:B.Mesh.BACKSIDE},scene);
- const positions=sky.getVerticesData(B.VertexBuffer.PositionKind),colors=new Float32Array(positions.length/3*4);
- const blend=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
- const horizon=[.46,.25,.17],middle=[.18,.17,.27],zenith=[.025,.045,.12],nadir=[.035,.045,.085];
- for(let i=0,j=0;i<positions.length;i+=3,j+=4){
-  const y=positions[i+1]/210;let color;
-  if(y>=.42)color=blend(middle,zenith,Math.min(1,(y-.42)/.58));
-  else if(y>=0)color=blend(horizon,middle,y/.42);
-  else color=blend(horizon,nadir,Math.min(1,-y/.55));
-  colors[j]=color[0];colors[j+1]=color[1];colors[j+2]=color[2];colors[j+3]=1;
- }
- sky.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
+ const texture=new B.DynamicTexture('PR dusk sky gradient',{width:512,height:256},scene,false),ctx=texture.getContext();
+ const gradient=ctx.createLinearGradient(0,0,0,256);
+ gradient.addColorStop(0,'#07112b');gradient.addColorStop(.28,'#1a2342');gradient.addColorStop(.43,'#57445a');gradient.addColorStop(.50,'#b66c4b');gradient.addColorStop(.56,'#d18a5a');gradient.addColorStop(.68,'#263047');gradient.addColorStop(1,'#071321');
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);texture.update();
+ texture.wrapU=B.Texture.CLAMP_ADDRESSMODE;texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
  const material=new B.StandardMaterial('PR dusk sky material',scene);
- material.disableLighting=true;material.backFaceCulling=false;material.useVertexColors=true;
- material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(0,0,0);material.specularColor=new B.Color3(0,0,0);
- sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.applyFog=false;sky.renderingGroupId=0;sky.alwaysSelectAsActiveMesh=true;
+ material.disableLighting=true;material.backFaceCulling=false;material.diffuseColor=new B.Color3(0,0,0);material.emissiveColor=new B.Color3(1,1,1);material.emissiveTexture=texture;material.specularColor=new B.Color3(0,0,0);
+ sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.applyFog=false;sky.renderingGroupId=0;sky.alwaysSelectAsActiveMesh=true;sky.metadata={role:'sky',gradientTexture:true};
  scene.clearColor=new B.Color4(.025,.035,.07,1);
  return sky;
 }
