@@ -326,3 +326,6 @@
 
 
 **Fourth follow-up:** the Poison River suite on run [46666961844](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46666961844), job [142711486647](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46666961844/job/142711486647), progressed past the selector and workbench-presence assertions, then found the remaining stale checks for the old cutaway/tunnel camera API and an over-escaped shadow-generator regex. Replaced them with assertions for the actual workbench's Babylon shadow generator, attached orbit camera, top/fit/wire controls and CDN bootstrap. The 171 engine tests, map validation, mobile render validation and Core CI had passed on that head; rerun the Poison River suite and browser acceptance after this final test-contract correction.
+
+
+**Fifth follow-up:** the latest Poison River test rerun failed only on the wireframe control assertion: the workbench stores the button in a local `wire` reference and assigns `wire.onclick`, rather than calling `document.getElementById('wire').onclick`. Updated the test to match the actual event handler. The other workbench control and map runtime assertions progressed successfully.
