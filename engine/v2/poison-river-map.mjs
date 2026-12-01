@@ -1,12 +1,18 @@
 /**
  * Poison River — shared Babylon.js geometry builder for the playable runtime and visual workbench.
  */
+export const POISON_RIVER_COLLECTOR_SPEC=Object.freeze({
+  id:'west-double-culvert',bank:'west',center:Object.freeze({x:-9.25,z:20.5}),
+  pipeCenters:Object.freeze([Object.freeze({z:18.2,y:-.35}),Object.freeze({z:22.8,y:-.35})]),
+  innerRadius:1.56,outerRadius:1.95,length:9.85,outletDirection:'east',decorative:true
+});
 export const POISON_RIVER_SPEC = Object.freeze({
   id:'poison-river',version:2,
   bounds:Object.freeze({width:176,depth:132}),
   objectives:Object.freeze({A:Object.freeze({name:'LABORATORY',elevation:5.2,side:'west-bank'}),B:Object.freeze({name:'SERVER ROOM',elevation:-1.35,side:'east-bank'})}),
   river:Object.freeze({width:18,depth:2.4,crossingRisk:'high',waterSurface:.05,riverBed:-2.35,damage:Object.freeze({perSecond:null,intervalMs:null,status:'pending-balance'})}),
   crossings:Object.freeze([Object.freeze({id:'left-bridge',type:'bridge'}),Object.freeze({id:'right-underwater-tunnel',type:'underwater-tunnel'}),Object.freeze({id:'mid-container-jump',type:'high-risk-jump'})]),
+  collector:POISON_RIVER_COLLECTOR_SPEC,
   sniperPositions:Object.freeze([Object.freeze({id:'west-high',bank:'west',elevation:8.4}),Object.freeze({id:'east-low',bank:'east',elevation:4.1})]),
   spawnAnchors:Object.freeze({T:Object.freeze({x:-22,z:-59}),CT:Object.freeze({x:22,z:59})}),
   forestTreeCount:192,status:'runtime-integrated-preview'
@@ -75,6 +81,9 @@ export function auditPoisonRiverGeometry(scene){
  const treeColliders=meshes.filter(m=>m.name.startsWith('PR forest trunk collider')).length;
  const trunks=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('trunk instances')),canopies=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances'));
  const treeCount=trunks.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0),canopyCount=canopies.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
+ const collectorPipes=meshes.filter(m=>m.metadata?.role==='decorative-culvert-inner-wall');
+ const collectorPortals=meshes.filter(m=>m.metadata?.role==='decorative-culvert-portal');
+ const collectorPassed=collectorPipes.length===2&&collectorPortals.length===2;
  const walkableRamps=meshes.filter(m=>m.metadata?.walkableSurface===true),collidableWalkableRamps=walkableRamps.filter(m=>m.checkCollisions);
  const padA=sampledRange(-42,35,17,13),padB=sampledRange(42,-35,17,13),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
  const required=['PR west bank access road','PR east bank access road','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp'];
@@ -89,10 +98,11 @@ export function auditPoisonRiverGeometry(scene){
  sky:{exists:!!skybox,passed:!!skybox},
  ramps:{walkableSurfaces:walkableRamps.length,collidableSurfaces:collidableWalkableRamps.length,passed:collidableWalkableRamps.length===0},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0};
+ collector:{pipeCount:collectorPipes.length,portalCount:collectorPortals.length,passed:collectorPassed},
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0&&collectorPassed};
 }
 export function validatePoisonRiverLayout(scene){
- const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
+ const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR collector headwall lintel','PR collector pipe 1 interior','PR collector pipe 2 interior','PR collector portal ring 1','PR collector portal ring 2','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
  const missing=required.filter(p=>!names.some(n=>n===p||n.startsWith(p+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:(scene?.meshes||[]).filter(m=>m.name.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
@@ -114,13 +124,23 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  rust:mat('rust','#80513b',.72,.32),yellow:mat('hazard paint','#c5a345',.58,.18),glass:mat('dark glass','#203b40',.22,.28),
  water:mat('toxic water','#123d35',.88,0),waterGlow:mat('toxic water glow','#397c58',.3,0),sand:mat('path gravel','#565c4d',.98),
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
- black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
+ black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1),
+ culvertInterior:mat('dark culvert interior','#353b38',.94)
  };
+ materials.culvertInterior.backFaceCulling=false;
  const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#0b3025');toxicWater.specularColor=B.Color3.FromHexString('#12392c');toxicWater.emissiveColor=B.Color3.FromHexString('#08261b');toxicWater.alpha=1;materials.water=toxicWater;
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
  const terrainPath=(name,points,width,material)=>{const positions=[],indices=[];for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],p=points[i],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,px=-dz/length*width/2,pz=dx/length*width/2;for(const side of [-1,1]){const x=p[0]+px*side,z=p[1]+pz*side;positions.push(x,samplePoisonRiverHeight(x,z)+.045,z);}if(i>0){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={role:'terrain-following-gravel-road',width};return mesh;};
  const cylinder=(name,x,y,z,diameter,height,material,tessellation=12)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation},scene);m.position.set(x,y+height/2,z);m.material=material;m.isPickable=true;return m;};
+ const culvertInterior=(name,xStart,xEnd,centerY,centerZ,radius)=>{
+  const axialSegments=24,circumferenceSegments=32,positions=[],indices=[];
+  for(let i=0;i<=axialSegments;i++){const x=xStart+(xEnd-xStart)*i/axialSegments;for(let j=0;j<=circumferenceSegments;j++){const angle=j/circumferenceSegments*Math.PI*2;positions.push(x,centerY+Math.cos(angle)*radius,centerZ+Math.sin(angle)*radius);}}
+  for(let i=0;i<axialSegments;i++)for(let j=0;j<circumferenceSegments;j++){const a=i*(circumferenceSegments+1)+j,b=a+1,c=a+circumferenceSegments+1,d=c+1;indices.push(a,c,b,b,c,d);}
+  const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(mesh,true);
+  mesh.material=materials.culvertInterior;mesh.checkCollisions=false;mesh.isPickable=false;mesh.receiveShadows=true;
+  mesh.metadata={role:'decorative-culvert-inner-wall',radius,length:xEnd-xStart,centerY,centerZ};return mesh;
+ };
  const ramp=(name,x1,y1,x2,y2,z,width,thickness,material)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true};m.isPickable=true;m.receiveShadows=true;return m;};
  const building=(name,x,z,w,d,h,material,ruined=false,baseY=0)=>{
   const wall=.55,doorWidth=2.8,doorHeight=2.35,sideWidth=(w-doorWidth)/2;
@@ -148,8 +168,33 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:132,segments:88,minX:-88,maxX:88,minZ:-66,maxZ:66}};terrain.refreshBoundingInfo(true);
  const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.alpha=1;water.material.emissiveColor=B.Color3.FromHexString('#061d18');water.material.transparencyMode=B.Material.MATERIAL_OPAQUE;water.isPickable=false;materials.waterGlow.emissiveColor=B.Color3.FromHexString('#123c27');
  const glowWest=ground('PR toxic river glow west',-8.78,0,.18,120,materials.waterGlow,.065),glowEast=ground('PR toxic river glow east',8.78,0,.18,120,materials.waterGlow,.065);glowWest.material.alpha=.58;glowEast.material.alpha=.58;
- const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62 ]];
- for(const side of [-1,1])for(const [startZ,endZ] of bankSegments){const x=side*9.25,z=(startZ+endZ)/2,bankY=samplePoisonRiverHeight(x,z),wall=box('PR river bank retaining edge',x,bankY,z,.42,.9,endZ-startZ,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY,startZ,endZ,side};}
+ const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62]];
+ for(const side of [-1,1]){
+  const segments=side===-1?[[-62,-47],[-41,-3],[3,13],[27,40],[46,62]]:bankSegments;
+  for(const [startZ,endZ] of segments){const x=side*9.25,z=(startZ+endZ)/2,bankY=samplePoisonRiverHeight(x,z),wall=box('PR river bank retaining edge',x,bankY,z,.42,.9,endZ-startZ,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY,startZ,endZ,side};}
+ }
+ // Reference-matched west-bank stormwater collector: two large concrete pipes,
+ // circular mouths in a shared headwall, a grass-covered slope above and water outlets.
+ const collector=POISON_RIVER_COLLECTOR_SPEC,collectorX=-9.25,collectorFaceX=-8.9;
+ box('PR collector headwall lintel',collectorX,1.2,20.5,.55,1.1,11.4,materials.concreteDark,true);
+ box('PR collector headwall sill',collectorX,-2.7,20.5,.55,.45,11.4,materials.concreteDark,true);
+ for(const [label,z,width] of [['north',15.3,1.5],['middle',20.5,.8],['south',25.7,1.5]]){
+  box('PR collector headwall pier '+label,collectorX,-2.7,z,.55,5.0,width,materials.concreteDark,true);
+ }
+ for(const [label,z,rotation] of [['north',14.2,-.16],['south',26.8,.16]]){
+  const wing=box('PR collector wing wall '+label,-10.55,-2.55,z,2.7,4.8,.5,materials.concrete,true);wing.rotation.y=rotation;
+ }
+ for(let i=0;i<collector.pipeCenters.length;i++){
+  const pipe=collector.pipeCenters[i],index=i+1;
+  culvertInterior('PR collector pipe '+index+' interior',-18.75,collectorFaceX,pipe.y,pipe.z,collector.innerRadius);
+  const ring=B.MeshBuilder.CreateTorus('PR collector portal ring '+index,{diameter:collector.outerRadius*2,thickness:.34,tessellation:32},scene);
+  ring.position.set(collectorFaceX+.08,pipe.y,pipe.z);ring.rotation.y=Math.PI/2;ring.material=materials.concrete;
+  ring.checkCollisions=false;ring.isPickable=false;ring.receiveShadows=true;ring.metadata={role:'decorative-culvert-portal',pipe:index,outerRadius:collector.outerRadius};
+  const flow=ground('PR collector outlet flow '+index,-6.55,pipe.z,4.7,.72,materials.waterGlow,.067);
+  flow.material.alpha=.34;flow.isPickable=false;flow.metadata={role:'decorative-water-outflow',pipe:index};
+  const ripple=B.MeshBuilder.CreateTorus('PR collector outlet ripple '+index,{diameter:2.0,thickness:.055,tessellation:24},scene);
+  ripple.position.set(-5.4,.075,pipe.z);ripple.rotation.x=Math.PI/2;ripple.material=materials.waterGlow;ripple.material.alpha=.28;ripple.checkCollisions=false;ripple.isPickable=false;
+ }
  terrainPath('PR west bank access road',[[-22,-59],[-30,-40],[-38,-20],[-40,0],[-44,20],[-42,43]],4.2,materials.sand);
  terrainPath('PR east bank access road',[[22,59],[30,40],[35,20],[38,0],[42,-15],[42,-22]],4.2,materials.sand);
  // Bridge deck and both terrain-matched approach ramps.
