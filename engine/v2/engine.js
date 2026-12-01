@@ -1830,7 +1830,7 @@ async function submitMapOverviewReport(){
    if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
    setMapOverviewStatus('Подготовка файлов '+done+'/'+total+' — '+path.split('/').pop()+'.','working');
   });
-  if(gameLogRecording)gameLogEvent('manual-camera-ground-report',{id,jsonPath,atlasPath,capturedSnapshots:30,placement:'user-selected',eyeHeightMeters:1.72,complete:true});
+  if(gameLogRecording)gameLogEvent('manual-camera-ground-report',{id,jsonPath,atlasPath,capturedSnapshots:30,placement:'user-selected',nominalPlayerEyeHeightMeters:1.72,complete:true});
   const commit=batchResult.commit;
   if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных JPEG 960×540, контактный лист и JSON-манифест отправлены.';}
   setMapOverviewStatus('ГОТОВО: 30/30 отдельных ракурсов отправлены. Commit '+String(commit).slice(0,10)+'.','success');
