@@ -10,7 +10,8 @@ const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
  page.on('pageerror',error=>errors.push('page: '+String(error?.stack||error)));
- page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});\n page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
+ page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
+ page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
  await page.goto(url,{waitUntil:'networkidle',timeout:90000});
  try{await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});}catch(error){const diagnostics=await page.evaluate(()=>({error:document.getElementById('error')?.textContent,loading:document.getElementById('loading')?.textContent,body:document.body.innerText}));throw new Error('Workbench initialization failed: '+JSON.stringify({diagnostics,errors}));}
  await page.waitForTimeout(1200);
