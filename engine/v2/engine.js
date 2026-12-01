@@ -446,14 +446,21 @@ function updateBotAI() {
       else{bot.coverTarget=null;bot.coverGoal=null;bot.coverUntil=0;bot.coverArrivedAt=0;}
     }
     bot.target=chosen;
-    if(chosen&&chosen.visible===false&&bot.coverGoal){
-      bot.combatState='cover';const goal=bot.coverGoal;
-      if(Math.hypot(goal.x-bot.root.position.x,goal.z-bot.root.position.z)<.9){bot.coverArrivedAt=bot.coverArrivedAt||now;bot.navPath=[];bot.navGoal=null;if(now-bot.coverArrivedAt>=1700){bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.combatState='patrol';bot.target=null;}}
-      else if(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>1||now>bot.repathAt){bot.navPath=findPathAStar(bot.root.position,goal,navigationGrid,.38,1.5);bot.navIndex=0;bot.navGoal=goal;bot.repathAt=now+1800;}
-      continue;
+    if(chosen&&bot.coverGoal){
+      const goal=bot.coverGoal,coverDistance=Math.hypot(goal.x-bot.root.position.x,goal.z-bot.root.position.z);
+      if(coverDistance>=.9){
+        bot.combatState='seek-cover';
+        if(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>1||now>bot.repathAt){bot.navPath=findPathAStar(bot.root.position,goal,navigationGrid,.38,1.5);bot.navIndex=0;bot.navGoal=goal;bot.repathAt=now+1800;}
+        continue;
+      }
+      if(chosen.visible===false){
+        bot.combatState='cover';bot.coverArrivedAt=bot.coverArrivedAt||now;bot.navPath=[];bot.navGoal=null;
+        if(now-bot.coverArrivedAt>=1700){bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.combatState='patrol';bot.target=null;}
+        continue;
+      }
+      bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;
     }
     if(chosen){
-      if(chosen.visible!==false&&bot.coverGoal){bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;}
       if(chosen.visible!==false&&bot.health<=48&&now>=bot.nextCoverScanAt){bot.nextCoverScanAt=now+3200;const cover=findBotCoverPlan(bot,chosen);if(cover){bot.coverGoal={x:cover.x,z:cover.z};bot.coverTarget=chosen;bot.coverUntil=now+6500;bot.coverArrivedAt=0;bot.navPath=cover.path;bot.navIndex=0;bot.navGoal={x:cover.x,z:cover.z};bot.repathAt=now+2200;bot.combatState='seek-cover';gameLogEvent('bot-cover-selected',{id:bot.id,team:bot.team,role:bot.role,obstacle:cover.id,goal:bot.coverGoal,travelDistance:+cover.travelDistance.toFixed(2),targetDistance:+cover.targetDistance.toFixed(2)});continue;}}
 
       bot.fieldExploreGoal=null;
