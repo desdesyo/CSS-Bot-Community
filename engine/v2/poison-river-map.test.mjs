@@ -69,12 +69,15 @@ test('forest, spawn, crossing and continuous-heightfield implementations are pre
   assert.doesNotMatch(source,/\.createInstance\(/,'forest must not allocate one render mesh per tree part');
 });
 
-test('Poison River remains a standalone workbench and is not imported into the game runtime',async()=>{
+test('Poison River is registered in the playable runtime while retaining its geometry workbench',async()=>{
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
   const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
-  assert.doesNotMatch(engine,/buildPoisonRiverMap|POISON_RIVER_MODE/);
-  assert.doesNotMatch(html,/data-map-choice="poison-river"/);
+  assert.match(engine,/buildPoisonRiverMap/);
+  assert.match(engine,/ACTIVE_MAP_ID/);
+  assert.match(engine,/navigationAudit/);
+  assert.match(engine,/samplePoisonRiverWalkHeight/);
+  assert.match(html,/href="\?map=poison-river"/);
   assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
   assert.match(workbench,/setView/);
   assert.match(workbench,/auditPoisonRiverGeometry/);
