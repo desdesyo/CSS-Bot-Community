@@ -212,8 +212,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   // offline fallback until the local CC0 GLB and its skeleton finish loading.
   const riggedArmsRoot=node('CC0 rigged FPS arms');
   riggedArmsRoot.setEnabled(false);
-  const useRiggedArms=new URLSearchParams(location.search).get('viewmodel')==='rigged';
-  window.__SOLO_VIEWMODEL_MODE__=useRiggedArms?'rigged-preview':'procedural-articulated';
+  const useRiggedArms=new URLSearchParams(location.search).get('viewmodel')!=='procedural';
+  window.__SOLO_VIEWMODEL_MODE__=useRiggedArms?'rigged':'procedural-articulated';
   let riggedArmsLoaded=false;
   let riggedArmAnimationGroups=[];
   const riggedArmsReady=(async()=>{
