@@ -183,3 +183,6 @@
 - Kept the 11-bot roster and role assertions; did not lower the movement threshold.
 
 **Статус:** awaiting the next full UI Acceptance result on the latest PR head. Do not mark bot movement verified until the deterministic browser test passes and a real-device gameplay check is completed. The 404 resource observations still need URL-level capture if they recur.
+
+
+**Follow-up to TEST-001:** UI Acceptance run [46622832698](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46622832698), job `142556811147`, reached the deterministic hook and advanced exactly 30 steps (1.5 simulated seconds). The returned snapshots showed all 11 bots moving, with route goals and navigation paths populated. The run failed only because the assertion still expected 120 steps after the scenario had been reduced to 30 for bounded CI cost. The stale count assertion was corrected in commit `b6c69b8932b7ee5110b1f1300b3b2c669da46c56`. Await the next UI Acceptance run before marking this incident verified.
