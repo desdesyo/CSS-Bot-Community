@@ -1555,7 +1555,7 @@ async function boot() {
         camera.minZ=.06;camera.fov=1.04;
         return {mode:'bot-first-person',botId:bot.id,team:bot.team,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z};
       },
-      botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
+      mapId:()=>ACTIVE_MAP_ID,\n      navigationAudit:()=>state.bots.map(bot=>{const last=bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),\n      botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
       metrics:()=>({started:state.started,bots:state.bots.length,alive:state.bots.filter(b=>b.alive).length,meshes:scene.meshes.length,fps:state.fps,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs,canvas:{width:canvas.width,height:canvas.height}}),
       errors:()=>({map:window.__SOLO_MAP_STATS__||null})
     };
