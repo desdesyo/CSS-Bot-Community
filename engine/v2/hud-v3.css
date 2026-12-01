@@ -163,3 +163,16 @@
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
   #hudV3Top{top:calc(env(safe-area-inset-top,0px) + 4px);width:min(410px,calc(100vw - 104px))}
 }
+
+
+/* User report 2026-12-01: weapon cycling flanks the left stick; compact right-corner HUD rail. */
+#hudV3Tools{right:8px;top:calc(env(safe-area-inset-top,0px) + 7px);display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:5px;padding-right:0;min-height:34px;}
+#hudV3Tools #pause,#hudV3Tools #fullScreen{position:static;order:0;width:34px;height:34px;min-width:34px;min-height:34px;padding:0!important;font-size:17px!important;}
+#hudV3Tools #fps{order:1;align-self:flex-start;min-height:34px;display:flex!important;align-items:center;padding:0 9px!important;font-size:11px!important;}
+#hudV3Tools #eyeToggle{position:absolute;right:0;top:39px;width:29px;height:25px;min-height:25px;}
+#hudV3Tools #ammo{position:absolute;right:0;top:70px;display:block!important;min-width:58px;padding:4px 7px!important;border:1px solid rgba(255,157,75,.72);border-radius:6px;background:rgba(8,16,22,.84);color:#ffc18c;font:700 12px/1.1 ui-monospace,monospace;text-align:center;white-space:nowrap;text-shadow:0 1px 4px #000;}
+#weaponPrev,#weaponNext{left:16px;width:34px;height:34px;}
+#weaponPrev{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px);}
+#weaponNext{left:calc(22px + 118px - 34px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px);}
+@media(min-width:700px){#weaponPrev{left:20px}#weaponNext{left:calc(26px + 118px - 34px)}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){#hudV3Tools #eyeToggle{top:37px}#hudV3Tools #ammo{top:67px}#weaponPrev,#weaponNext{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px)}}
