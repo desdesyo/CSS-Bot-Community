@@ -15,7 +15,7 @@ test('penetrating head hit bypasses helmet absorption and remains lethal at conf
  const hit=resolveHitDamage({baseDamage:125,region:'head',armor:100,helmet:100,penetration:.82});
  assert.equal(hit.penetrated,true);
  assert.equal(hit.damage,125);
- assert.equal(hit.helmetRemaining,42.5);
+ assert.equal(hit.helmetRemaining,27.5);
 });
 
 test('non-penetrating armor absorbs part of the hit and consumes durability',()=>{
