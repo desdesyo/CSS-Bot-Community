@@ -82,7 +82,7 @@ export function auditPoisonRiverGeometry(scene){
  const jumpCubeMeshes=meshes.filter(m=>m.metadata?.crossing==='mid-container-jump').sort((a,b)=>a.metadata.platformId-b.metadata.platformId);
  const jumpCubesPassed=jumpCubeMeshes.length===POISON_RIVER_JUMP_PLATFORMS.length&&POISON_RIVER_JUMP_PLATFORMS.every((p,i)=>{
   const m=jumpCubeMeshes[i],d=m?.metadata;
-  return d?.platformId===p.id&&d?.width===4&&d?.height===.8&&d?.depth===4&&d?.walkTop===p.top&&Math.abs(m.position.x-p.x)<.01&&Math.abs(m.position.z-p.z)<.01;
+  return d?.platformId===Number(String(p.id).replace('cube-',''))&&d?.width===4&&d?.height===.8&&d?.depth===4&&d?.walkTop===p.top&&Math.abs(m.position.x-p.x)<.01&&Math.abs(m.position.z-p.z)<.01;
  });
  const jumpCubes={count:jumpCubeMeshes.length,expected:POISON_RIVER_JUMP_PLATFORMS.length,passed:jumpCubesPassed,platforms:jumpCubeMeshes.map(m=>({id:m.metadata?.platformId,x:m.position.x,z:m.position.z,width:m.metadata?.width,height:m.metadata?.height,depth:m.metadata?.depth,walkTop:m.metadata?.walkTop}))};
  const bankEdges=meshes.filter(m=>m.name==='PR river bank retaining edge');
