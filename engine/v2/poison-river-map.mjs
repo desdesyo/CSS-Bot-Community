@@ -54,6 +54,7 @@ const POISON_RIVER_WALK_RAMPS=Object.freeze([
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
  if(!Number.isFinite(terrain))return NaN;
+ if(Math.abs(z-43)<=2.36&&Math.abs(x)<=4)return -2.9;
  if(Math.abs(x+9)<=.56&&Math.abs(z)<=2.36)return .24;
  if(Math.abs(x-9)<=1.18&&Math.abs(z)<=2.32)return 1.45;
  if(Math.abs(x+28)<=3.75&&Math.abs(z+12)<=4)return 8.4;
@@ -125,7 +126,7 @@ function createPoisonRiverSky(B,scene){
  sky.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
  const material=new B.StandardMaterial('PR dusk sky material',scene);
  material.disableLighting=true;material.backFaceCulling=false;material.useVertexColors=true;
- material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(1,1,1);material.specularColor=new B.Color3(0,0,0);
+ material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(0,0,0);material.specularColor=new B.Color3(0,0,0);
  sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.applyFog=false;sky.renderingGroupId=0;sky.alwaysSelectAsActiveMesh=true;
  scene.clearColor=new B.Color4(.025,.035,.07,1);
  return sky;
@@ -193,9 +194,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete);
  box('PR right tunnel floor',0,tunnelFloor-.24,tunnelZ,8,.24,4.8,materials.concrete,true);
  ramp('PR tunnel east approach ramp',4,tunnelFloor,9,samplePoisonRiverHeight(9,tunnelZ),tunnelZ,4.8,.24,materials.concrete);
- for(const z of [40.55,45.45])box('PR tunnel side wall',0,-3.15,z,18.2,2.95,.38,materials.concrete,true);
- const tunnelRoof=box('PR right tunnel shell',0,-.45,tunnelZ,18.2,.25,4.8,materials.concrete,false);tunnelRoof.metadata={crossing:'underwater-tunnel',sealedInterior:true,waterSurface:.05};
- for(const x of [-8.9,8.9]){for(const z of [41.0,45.0])box('PR tunnel portal jamb',x,-3.15,z,.25,2.95,.25,materials.yellow,false);box('PR tunnel portal lintel',x,-.45,tunnelZ,.25,.25,4.8,materials.yellow,false);}
+ for(const z of [40.55,45.45]){const wall=box('PR tunnel side wall',0,tunnelFloor+1.1625,z,8,2.325,.38,materials.concrete,true);wall.metadata={role:'tunnel-side-wall',crossing:'underwater-tunnel',clearance:2.325};}
+ const tunnelRoof=box('PR right tunnel shell',0,tunnelFloor+2.45,tunnelZ,8,.25,4.8,materials.concrete,true);tunnelRoof.metadata={role:'tunnel-roof',crossing:'underwater-tunnel',sealedInterior:true,clearance:2.325,waterSurface:.05};
+ const westRoof=ramp('PR tunnel west roof panel',-9,samplePoisonRiverHeight(-9,tunnelZ)+2.575,-4,tunnelFloor+2.575,tunnelZ,4.8,.25,materials.concrete);westRoof.checkCollisions=true;westRoof.metadata={role:'tunnel-roof',crossing:'underwater-tunnel',clearance:2.325,section:'west'};
+ const eastRoof=ramp('PR tunnel east roof panel',4,tunnelFloor+2.575,9,samplePoisonRiverHeight(9,tunnelZ)+2.575,tunnelZ,4.8,.25,materials.concrete);eastRoof.checkCollisions=true;eastRoof.metadata={role:'tunnel-roof',crossing:'underwater-tunnel',clearance:2.325,section:'east'};
+ for(const x of [-8.9,8.9]){const floorAt=samplePoisonRiverHeight(x,tunnelZ),portalCenterY=floorAt+1.1625;for(const z of [41.0,45.0]){const jamb=box('PR tunnel portal jamb',x,portalCenterY,z,.25,2.325,.25,materials.yellow,true);jamb.metadata={role:'tunnel-portal-jamb',crossing:'underwater-tunnel'};}const lintel=box('PR tunnel portal lintel',x,floorAt+2.45,tunnelZ,.25,.25,4.8,materials.yellow,true);lintel.metadata={role:'tunnel-portal-lintel',crossing:'underwater-tunnel',clearance:2.325};}
  for(const x of [-6,0,6])box('PR tunnel warning light',x,-.82,tunnelZ,.5,.12,.12,materials.yellow);
  // Four fixed low-profile plastic cargo cubes form the central zig-zag crossing.
  // The route starts at the centre of the west bank, steps diagonally left to cube 1,
