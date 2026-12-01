@@ -595,7 +595,7 @@ test('mobile scene batches late-authored static map details without dropping dyn
 });
 test('bot movement passes eye height to the collision solver', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /moveWithAabbCollisions\(\{x:bot\.root\.position\.x,y:1\.72,z:bot\.root\.position\.z\}/);
+  assert.match(source, /moveWithAabbCollisions\(\{x:bot\.root\.position\.x,y:botFloor\+1\.72,z:bot\.root\.position\.z\}/);
 });
 test('spectator and timed round result UI exists in the shipped page', async () => {
   const source = await readFile(new URL('./index.html', import.meta.url), 'utf8');
@@ -626,7 +626,7 @@ test('mobile bot hand-to-weapon synchronization is throttled, not disabled', asy
 });
 test('bug reports include final map batching counters', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /window\.__SOLO_MAP_STATS__=mapBuildStats/);
+  assert.match(source, /window\.__SOLO_MAP_STATS__=\{\.\.\.mapBuildStats,mapId:ACTIVE_MAP_ID\}/);
   assert.match(source, /mapStats:window\.__SOLO_MAP_STATS__\|\|null/);
 });
 
@@ -783,7 +783,7 @@ test('soldier GLB roots are grounded from measured mesh bounds', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(bots, /mesh\.isDescendantOf\(root\)/);
   assert.match(bots, /const floorOffset = computeGroundingOffset\(modelMinY\)/);
-  assert.match(engine, /root\.position\.set\(x,human\.floorOffset,z\)/);
+  assert.match(engine, /root\.position\.set\(x,activeMapHeight\(x,z\)\+human\.floorOffset,z\)/);
 });
 
 test('FIRE touch pointer starts camera tracking at the finger, not button center', async () => {
@@ -1132,4 +1132,16 @@ test('Poison River navigation grid covers the full map and evaluates blockers at
   assert.equal(grid.walkable[ Math.round((6-grid.minZ)/grid.cellSize)*grid.width + Math.round((6-grid.minX)/grid.cellSize) ],0);
   const route=findPathAStar({x:-20,z:-50},{x:20,z:50},grid,.38,1.5);
   assert.ok(route.length>1,'A* should return a route across the expanded map');
+});
+
+
+test('Poison River runtime uses expanded terrain-aware navigation, authored spawns and crossing audits', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /ACTIVE_MAP_ID=.*poison-river/);
+  assert.match(engine, /activeMapSpawnSlots\(faction\)/);
+  assert.match(engine, /navigationGrid=buildNavigationGrid\(collisionBoxes,.38,1.5,\{\.\.\.bounds,groundHeightAt:activeMapHeight\}\)/);
+  assert.match(engine, /navigationAudit:/);
+  assert.match(engine, /crossingAudit:/);
+  assert.match(engine, /samplePoisonRiverWalkHeight/);
+  assert.match(engine, /PR \(\?:bridge\|tunnel\).*approach ramp/);
 });
