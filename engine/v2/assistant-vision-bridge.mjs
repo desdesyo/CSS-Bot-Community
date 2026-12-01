@@ -3,6 +3,8 @@
  * Captures the actual Babylon canvas and exports a geometry/material manifest.
  * This module does not alter the game scene or gameplay state.
  */
+import { auditMapGeometry } from './map-geometry-audit.mjs?v=20261201-geometry-gate1';
+
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
 const finite = value => Number.isFinite(value) ? Number(value.toFixed(4)) : null;
 const vector = value => value?.asArray?.().map(finite) ?? null;
@@ -65,6 +67,7 @@ export class SoloAssistantVisionBridge {
       lights:this.scene.lights.map(light=>({name:light.name,type:light.getClassName?.(),intensity:finite(light.intensity),
         position:vector(light.position),direction:vector(light.direction)})),
       objects:this.objects.map(meshInfo),
+      geometryAudit:auditMapGeometry(this.objects.map(meshInfo)),
       totals:{editableObjects:this.objects.length,vertices:this.objects.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),
         triangles:this.objects.reduce((n,m)=>n+Math.floor((m.getIndices?.()?.length||0)/3),0)}
     };
@@ -127,6 +130,7 @@ export class SoloAssistantVisionBridge {
     const manifest=this.getSceneManifest();
     const report={...manifest,audit:{
       views:images.map(({label,width,height})=>({label,width,height})),
+      geometryGate:manifest.geometryAudit.status,
       disabledViews:['top-down','30-zone-contact-sheet'],
       note:'Five perspective render-target captures only. Top-down and zone-atlas captures are temporarily disabled until camera framing is corrected. Object/material values are measured from the live scene.'
     }};
@@ -199,12 +203,13 @@ export class SoloAssistantVisionBridge {
   }
 
   async downloadAudit() {
-    this.onStatus('Снимаю 6 реальных ракурсов сцены…');
+    this.onStatus('Снимаю 5 реальных ракурсов сцены и проверяю геометрию…');
     const audit=await this.captureAudit();
     for (const shot of audit.images) this.downloadBlob(shot.blob,'solo-map-'+shot.label+'.png');
     this.downloadBlob(new Blob([JSON.stringify(audit.report,null,2)],{type:'application/json'}),'solo-map-visual-audit.json');
-    this.onStatus('Снимки готовы. Подтверди отправку в GitHub, чтобы ассистент мог их прочитать.');
-    if (window.confirm('Отправить 6 снимков карты и JSON-геометрию в logs/30 репозитория CSS-Bot-Community? Это позволит ассистенту получить реальные изображения и данные сцены.')) {
+    const gate=audit.report.geometryAudit;
+    this.onStatus('Готово: 5 ракурсов. Геометрия: '+gate.status+' · ошибок '+gate.counts.errors+' · предупреждений '+gate.counts.warnings+'.');
+    if (window.confirm('Отправить 5 снимков карты и JSON-геометрию в logs/30 репозитория CSS-Bot-Community? Это позволит проверить реальные изображения и данные сцены.')) {
       await this.uploadAuditToGitHub(audit);
     } else {
       this.onStatus('Аудит сохранён локально; отправка в GitHub не выполнена.');
