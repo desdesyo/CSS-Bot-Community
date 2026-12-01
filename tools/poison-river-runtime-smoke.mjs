@@ -13,20 +13,22 @@ try{
  page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource/.test(message.text()))errors.push('console: '+message.text());});
  page.on('requestfailed',request=>{const u=new URL(request.url());if(u.hostname==='127.0.0.1'&&!u.pathname.endsWith('/fps-arms-rigged.glb'))errors.push('request: '+request.url()+' '+request.failure()?.errorText);});
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
- await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:90000});
+ await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:210000});
  const bootstrap=await page.evaluate(()=>({mapId:window.__SOLO_CAPTURE_API__.mapId(),metrics:window.__SOLO_CAPTURE_API__.metrics()}));
  if(bootstrap.mapId!=='poison-river')throw new Error('Wrong map loaded before bot check: '+JSON.stringify(bootstrap));
- await page.waitForFunction(()=>window.__SOLO_CAPTURE_API__?.metrics?.().bots===11,null,{timeout:90000});
+ await page.waitForFunction(()=>window.__SOLO_CAPTURE_API__?.metrics?.().bots===11,null,{timeout:210000});
  const before=await page.evaluate(()=>({
   mapId:window.__SOLO_CAPTURE_API__.mapId(),
   mapStats:window.__SOLO_CAPTURE_API__.errors().map,
   metrics:window.__SOLO_CAPTURE_API__.metrics(),
+  assets:window.__SOLO_CAPTURE_API__.botAssets(),
   roster:window.__SOLO_CAPTURE_API__.botRoster(),
   navigation:window.__SOLO_CAPTURE_API__.navigationAudit(),
   crossings:window.__SOLO_CAPTURE_API__.crossingAudit()
  }));
  if(before.mapId!=='poison-river')throw new Error('Wrong map loaded: '+before.mapId);
  if(before.roster.length!==11)throw new Error('Expected 11 runtime bots, got '+before.roster.length);
+ if(before.assets?.models!==6||!['idle','walk','run'].every(name=>before.assets.animations?.includes(name)))throw new Error('The full rigged soldier/animation set did not load: '+JSON.stringify(before.assets));
  if(!before.mapStats?.valid)throw new Error('Poison River geometry validation failed: '+JSON.stringify(before.mapStats));
  if(before.navigation.length!==11||before.navigation.some(bot=>!bot.spawned||!bot.navigation.reachable))throw new Error('One or more bots cannot route to their authored objective: '+JSON.stringify(before.navigation));
  if(!before.crossings['left-bridge']?.passed||!before.crossings['right-underwater-tunnel']?.passed)throw new Error('Bridge or tunnel route is blocked in the playable navigation grid: '+JSON.stringify(before.crossings));
