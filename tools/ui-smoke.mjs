@@ -154,7 +154,15 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
 
    const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),s=x=>{const q=getComputedStyle(x);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,300)};});
    if(pauseHit.hit?.includes('renderCanvas'))throw new Error(name+': pause hit-test diagnostic '+JSON.stringify(pauseHit));
-   await page.locator('#pause').click();
+   try{await page.locator('#pause').click({timeout:5000});}
+   catch(error){
+    const hitTest=await page.evaluate(()=>{
+     const b=document.getElementById('pause'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+     const describe=el=>{if(!el)return null;const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,opacity:s.opacity,display:s.display,rect:{x:r.x,y:r.y,w:r.width,h:r.height}}};
+     return {point:{x,y},stack:document.elementsFromPoint(x,y).slice(0,8).map(describe),pause:describe(b),parent:describe(b.parentElement),canvas:describe(document.getElementById('renderCanvas')),hud:describe(document.getElementById('hudV3Tools')),body:describe(document.body),html:describe(document.documentElement)};
+    });
+    throw new Error(name+': pause click blocked; hit-test='+JSON.stringify(hitTest)+'; '+String(error?.message||error).slice(0,500));
+   }
    await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display!=='none',null,{timeout:5000});
    const pauseHud=await page.evaluate(()=>{
     const ids=['hudV3Top','hudV3Tools','hud','actions','cameraToolbarToggle','problemPointQuick','mapOverviewQuick','reload','touch','weaponPrev','weaponNext','jumpButton'];
