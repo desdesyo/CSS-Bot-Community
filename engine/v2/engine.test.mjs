@@ -882,7 +882,7 @@ test('soldier GLBs load from the MIT source roots with a 30-second timeout and b
   assert.ok(bots.includes('https://models.codelove.in/models/'));
   assert.ok(bots.includes('https://models.codelove.in/animations/'));
   assert.ok(bots.includes('assetSources:{models:MODEL_ROOT,animations:ANIMATION_ROOT}'));
-  assert.ok(bots.includes('const ASSET_TIMEOUT_MS = 90000'));
+  assert.ok(bots.includes('const ASSET_TIMEOUT_MS = 30000'));
   assert.ok(bots.includes('loadBatch(MODEL_FILES.map((file, index) => [index, MODEL_ROOT, file]), 2)'));
   assert.ok(bots.includes('loadBatch(clipEntries, 2)'));
   assert.ok(bots.includes('failedAnimations'));
