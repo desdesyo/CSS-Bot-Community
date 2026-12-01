@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101510">
+<title>WorldForge — Rose Preview</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101510;color:#e9eee7;font:14px system-ui,sans-serif}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}.top{position:fixed;z-index:2;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;pointer-events:none}.top>*{pointer-events:auto}.brand,.panel,.stats{background:#111b16eF;border:1px solid #526454;border-radius:10px;padding:9px 12px;backdrop-filter:blur(10px)}.brand{font-weight:800;letter-spacing:1.4px;color:#d8c69b}.stats{margin-left:auto;font:11px ui-monospace,monospace;color:#c7d6c4}button,select{background:#26362b;color:#f1f5ed;border:1px solid #647b65;border-radius:8px;padding:9px 11px;font:inherit}button{cursor:pointer}button:active{transform:translateY(1px)}.panel{position:fixed;z-index:2;left:12px;bottom:12px;max-width:min(440px,calc(100vw - 24px));color:#c9d5c8}.panel p{margin:0 0 8px;line-height:1.45;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:10px!important;color:#9eae9e;margin-top:9px!important}#loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#101510;color:#e9eee7}#loading[hidden]{display:none}@media(max-width:560px){.top{top:8px;left:8px;right:8px;gap:5px}.brand{font-size:11px}.top button,.top select{font-size:11px;padding:7px}.stats{width:100%;margin:0}.panel{left:8px;bottom:8px;max-width:calc(100vw - 16px);padding:9px}.panel p{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Интерактивная 3D-модель розы"></canvas>
+<div class="top"><span class="brand">WORLDFORGE · ROSE LAB</span><select id="detail" aria-label="Детализация"><option value="high">Высокая детализация</option><option value="ultra">Очень высокая детализация</option></select><button id="rebuild">Пересоздать</button><button id="reset">Обзор</button><span class="stats" id="stats">Загрузка 3D-ядра…</span></div>
+<section class="panel"><p><b>Авторская геометрия с нуля.</b> Вращай модель пальцем или мышью, приближай двумя пальцами / колёсиком. Это тест собственного генератора WorldForge, не загруженный готовый ассет.</p><div class="actions"><button id="export">Скачать модель GLB</button></div><p class="hint" id="status">Инициализация сцены…</p></section>
+<div id="loading">Загружаю 3D-сцену…</div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script type="module">
+import { createRoseAsset } from 'https://cdn.jsdelivr.net/gh/desdesyo/CSS-Bot-Community@feature/worldforge-authoring-pipeline-r1/engine/v2/worldforge-rose.mjs';
+const B=window.BABYLON, $=id=>document.getElementById(id);
+const status=$('status'), stats=$('stats');
+try{
+ if(!B?.Engine)throw Error('Babylon.js не загрузился. Обнови страницу.');
+ const engine=new B.Engine($('view'),true,{antialias:true,stencil:false,preserveDrawingBuffer:true});
+ const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.04,1);
+ const camera=new B.ArcRotateCamera('rose-camera',-Math.PI/2,1.12,4.4,new B.Vector3(0,.88,0),scene);
+ camera.attachControl($('view'),true);camera.lowerRadiusLimit=2.1;camera.upperRadiusLimit=10;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
+ const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.intensity=.95;hemi.groundColor=new B.Color3(.18,.2,.16);
+ const key=new B.DirectionalLight('key-light',new B.Vector3(-.45,-1,.35),scene);key.position=new B.Vector3(3,5,-3);key.intensity=2.1;
+ const fill=new B.PointLight('warm-fill',new B.Vector3(-2,2,2),scene);fill.diffuse=new B.Color3(1,.72,.58);fill.intensity=22;fill.range=9;
+ const groundMat=new B.PBRMaterial('matte-ground',scene);groundMat.albedoColor=new B.Color3(.055,.075,.06);groundMat.roughness=.94;
+ const ground=B.MeshBuilder.CreateGround('studio-floor',{width:200,height:200},scene);ground.position.y=-.045;ground.material=groundMat;ground.isPickable=false;
+ const shadow=new B.ShadowGenerator(2048,key);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;shadow.setDarkness(.28);
+ let rose=null;
+ function build(){if(rose){rose.meshes.forEach(m=>m.dispose());rose.materials.forEach(m=>m.dispose());}
+  rose=createRoseAsset(B,scene,{name:'WorldForge Rose',detail:$('detail').value});
+  rose.meshes.forEach(m=>{m.receiveShadows=true;shadow.addShadowCaster(m)});
+  camera.setTarget(new B.Vector3(0,.88,0));camera.radius=4.4;
+  stats.textContent='Меши '+rose.stats.meshes+' · вершин '+rose.stats.vertices.toLocaleString('ru-RU')+' · треугольников '+rose.stats.triangles.toLocaleString('ru-RU');
+  status.textContent='Модель создана локально в браузере. Детализация: '+$('detail').value+'.';
+ }
+ $('rebuild').onclick=build;$('detail').onchange=build;
+ $('reset').onclick=()=>{camera.setTarget(new B.Vector3(0,.88,0));camera.alpha=-Math.PI/2;camera.beta=1.12;camera.radius=4.4};
+ $('export').onclick=async()=>{try{if(!B.GLTF2Export?.GLBAsync)throw Error('GLB-сериализатор не загрузился.');const keep=new Set(rose.meshes);const glb=await B.GLTF2Export.GLBAsync(scene,'worldforge-rose',{shouldExportNode:n=>keep.has(n)});await glb.downloadFiles();status.textContent='GLB экспортирован.';}catch(e){status.textContent='Экспорт: '+e.message}};
+ build();engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
+}catch(e){$('loading').textContent='Ошибка: '+e.message;status.textContent=e.stack||e.message;}
+</script>
+</body></html>
