@@ -51,18 +51,6 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Stage licensed rigged soldier and animation GLBs
-        run: |
-          set -euo pipefail
-          mkdir -p engine/v2/assets
-          for file in military-male-01.glb military-male-02.glb military-male-03.glb military-male-04.glb military-female-01.glb military-female-02.glb; do
-            curl --fail --location --retry 3 "https://models.codelove.in/models/$file" -o "engine/v2/assets/$file"
-            test -s "engine/v2/assets/$file"
-          done
-          for file in m_idle_neutral_01.glb m_walk_neutral_01.glb m_run_neutral_01.glb; do
-            curl --fail --location --retry 3 "https://models.codelove.in/animations/$file" -o "engine/v2/assets/$file"
-            test -s "engine/v2/assets/$file"
-          done
       - name: Serve playable runtime
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-runtime.log 2>&1 &
