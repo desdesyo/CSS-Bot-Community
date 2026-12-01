@@ -218,6 +218,22 @@ test('round end updates both team score counters from the actual winner', async 
   assert.match(engine,/\$\('hudScoreCT'\)\.textContent=String\(state\.scoreCT\)/);
   assert.match(engine,/round-score-updated/);
 });
+test('30 manual camera slots are map-aware labels and use 1.72m above the active ground',async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/const ACTIVE_MAP_LABEL=POISON_RIVER_MODE\?'Poison River'/);
+  assert.match(engine,/const groundY=POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(item\.x,item\.z\):0/);
+  assert.match(engine,/y:groundY\+1\.72/);
+  assert.match(engine,/eyeHeightMeters=slot\.y-groundY/);
+  assert.match(engine,/camera IDs are labels only/);
+  assert.doesNotMatch(engine,/assigned to one 5x6 map cell/);
+});
+test('bot jump graph includes both bank pads as well as the four central cubes',async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/const PR_JUMP_PADS=\[\[-9,0,\.6,2\.4\],\.\.\.POISON_RIVER_JUMP_PLATFORMS\.map\(p=>\[p\.x,p\.z,1\.42,1\.42\]\),\[9,0,1\.2,2\.4\]\]/);
+  assert.match(engine,/PR_JUMP_PADS\.some\(\(\[px,pz,rx,rz\]\)/);
+  assert.match(engine,/findIndex\(\(\[px,pz,rx,rz\]\)/);
+});
+
 
 test('player cannot deepen an existing collider overlap while escaping', () => {
   const wall=[{name:'overlapping wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
