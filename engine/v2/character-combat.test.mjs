@@ -18,7 +18,7 @@ test('penetrating head hit bypasses helmet absorption and remains lethal at conf
  assert.equal(hit.helmetRemaining,27.5);
 });
 
-test('non-penetrating armor absorbs part of the hit and consumes durability',()=>{
+test('body armor still absorbs rifle damage below its higher penetration threshold',()=>{\n const rifleHit=resolveHitDamage({baseDamage:34,region:'chest',armor:100,helmet:100,penetration:.82});\n assert.equal(rifleHit.penetrated,false);\n assert.ok(rifleHit.damage<34);\n assert.ok(rifleHit.armorRemaining<100);\n});\n\ntest('non-penetrating armor absorbs part of the hit and consumes durability',()=>{
  const hit=resolveHitDamage({baseDamage:34,region:'chest',armor:100,helmet:100,penetration:.2});
  assert.ok(hit.damage>0&&hit.damage<34);
  assert.ok(hit.armorRemaining<100);
