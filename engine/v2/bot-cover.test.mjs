@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
 test('selects reachable cover that blocks line of sight',()=>{
  const result=chooseBotCoverPosition({position:{x:0,z:0},target:{x:0,z:12},candidates:[{id:'exposed-near',x:1,z:3},{id:'covered-far',x:2,z:5},{id:'covered-near',x:-2,z:5}],hasLineOfSight:p=>p.id==='exposed-near',isReachable:p=>p.id!=='covered-far'});
- assert.equal(result.id,'covered-near');assert.equal(result.targetDistance,7);
+ assert.equal(result.id,'covered-near');assert.equal(result.targetDistance,Math.hypot(2,7));
 });
 test('rejects exposed, unreachable, too-close and distant candidates',()=>{
  const result=chooseBotCoverPosition({position:{x:0,z:0},target:{x:0,z:10},candidates:[{id:'exposed',x:0,z:4},{id:'blocked-path',x:2,z:4},{id:'too-close',x:0,z:8},{id:'too-far',x:0,z:-15}],hasLineOfSight:p=>p.id==='exposed',isReachable:p=>p.id!=='blocked-path'});
