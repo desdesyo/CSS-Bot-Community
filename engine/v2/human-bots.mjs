@@ -232,7 +232,7 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
 }
 
 function setAnimation(rig,name) {
-  if (!rig || rig.current === name || !rig.animationGroups[name]) return;
+  if (!rig || rig.hitReaction || rig.current === name || !rig.animationGroups[name]) return;
   for (const group of Object.values(rig.animationGroups)) group.stop();
   rig.animationGroups[name].start(true);
   rig.current = name;
