@@ -12,15 +12,13 @@ export const POISON_RIVER_SPEC = Object.freeze({
   spawnAnchors:Object.freeze({T:Object.freeze({x:-22,z:-59}),CT:Object.freeze({x:22,z:59})}),
   forestTreeCount:128,status:'geometry-acceptance-preview'
 });
-const HEIGHT_PROFILE=Object.freeze([[-88,3],[-68,4],[-54,4.9],[-42,5.2],[-32,4.6],[-26,3.2],[-12,-.1],[-9,-.8],[0,-2.35],[9,-.8],[12,-.1],[22,.25],[30,-.6],[42,-1.35],[54,-1.1],[68,-.5],[88,.2]]);
+const HEIGHT_PROFILE=Object.freeze([[-88,3],[-68,4],[-54,4.9],[-42,5.2],[-28,5.2],[-9,-.8],[0,-2.35],[9,-.8],[12,-.1],[22,.35],[30,-.6],[42,-1.35],[54,-1.1],[68,-.5],[88,.2]]);
 const clamp01=v=>Math.max(0,Math.min(1,v)),smooth01=v=>{const t=clamp01(v);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
 function baseTerrainHeight(x){if(x<=HEIGHT_PROFILE[0][0])return HEIGHT_PROFILE[0][1];for(let i=1;i<HEIGHT_PROFILE.length;i++){const [x1,h1]=HEIGHT_PROFILE[i],[x0,h0]=HEIGHT_PROFILE[i-1];if(x<=x1)return lerp(h0,h1,smooth01((x-x0)/(x1-x0)));}return HEIGHT_PROFILE.at(-1)[1];}
 function rectBlend(x,z,cx,cz,halfWidth,halfDepth,blend){return (1-smooth01((Math.abs(x-cx)-halfWidth)/blend))*(1-smooth01((Math.abs(z-cz)-halfDepth)/blend));}
 const PAD_DEFINITIONS=[
-{x:-39,z:34,halfWidth:14,halfDepth:12.5,blend:8,height:5.2},
-{x:39,z:-34,halfWidth:14.5,halfDepth:13,blend:8,height:-1.35},
-{x:-22,z:-59,halfWidth:5.5,halfDepth:4.5,blend:8,height:baseTerrainHeight(-22)},
-{x:22,z:59,halfWidth:5.5,halfDepth:4.5,blend:8,height:baseTerrainHeight(22)},
+{x:-42,z:35,halfWidth:8.5,halfDepth:6.5,blend:3,height:5.2},
+{x:42,z:-35,halfWidth:8.5,halfDepth:6.5,blend:3,height:-1.35},
 {x:-48,z:-28,halfWidth:7,halfDepth:6,blend:6,height:baseTerrainHeight(-48)},
 {x:49,z:27,halfWidth:7.5,halfDepth:6.5,blend:6,height:baseTerrainHeight(49)},
 {x:48,z:-3,halfWidth:6,halfDepth:5,blend:6,height:baseTerrainHeight(48)},
@@ -42,7 +40,7 @@ export function auditPoisonRiverGeometry(scene){
  const treeColliders=meshes.filter(m=>m.name.startsWith('PR forest trunk collider')).length;
  const trunks=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('trunk instances')),canopies=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances'));
  const treeCount=trunks.reduce((n,m)=>n+(m.thinInstanceCount||0),0),canopyCount=canopies.reduce((n,m)=>n+(m.thinInstanceCount||0),0);
- const padA=sampledRange(-39,34,28,25),padB=sampledRange(39,-34,29,26),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
+ const padA=sampledRange(-42,35,17,13),padB=sampledRange(42,-35,17,13),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
  const required=['PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp'];
  const missingConnections=required.filter(name=>!meshes.some(m=>m.name===name));
  return{heightfield:!!terrain?.metadata?.heightfield,heightfieldSegments:terrain?.metadata?.heightfield?.segments||0,maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,gradePassed:maxGrade<=.48,
@@ -131,11 +129,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  };
  trees('west',-69,64,24,116,1337);trees('east',69,64,24,116,7331);scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTreePlacements=treePlacements;
  // A laboratory pad and B server lowland are level over their full footprints.
- ground('PR laboratory apron',-39,34,28,25,materials.concrete,5.22);building('PR laboratory main',-42,35,17,13,6.2,materials.lab,false,5.2);
+ ground('PR laboratory apron',-42,35,18,14,materials.concrete,5.22);building('PR laboratory main',-42,35,17,13,6.2,materials.lab,false,5.2);
  for(const [x,z] of [[-53,28],[-53,35],[-53,42],[-29,29],[-29,38]]){const y=samplePoisonRiverHeight(x,z);cylinder('PR laboratory chemical tank',x,y,z,2.8,4.5,materials.steel,16);cylinder('PR laboratory tank cap',x,y+4.5,z,1.3,.35,materials.yellow,16);}
  for(const [x,z] of [[-51,47],[-47,47],[-33,47],[-29,47]])cylinder('PR laboratory chemical barrel',x,samplePoisonRiverHeight(x,z),z,.8,1.2,materials.rust,12);
  for(const x of [-54,-28])box('PR laboratory pipe rack',x,7.1,35,.32,3.8,12,materials.yellow);
- ground('PR server lowland',39,-34,29,26,materials.concreteDark,-1.33);building('PR server room main',42,-35,17,13,5.2,materials.server,false,-1.35);
+ ground('PR server lowland',42,-35,18,14,materials.concreteDark,-1.33);building('PR server room main',42,-35,17,13,5.2,materials.server,false,-1.35);
  for(let i=0;i<6;i++){const x=36+(i%3)*3.1,z=-38+Math.floor(i/3)*5.1;box('PR server rack',x,-1.35,z,1.05,3.5,1.2,materials.server);for(let j=0;j<5;j++)box('PR server status LED',x-.52,-.15+j*.38,z,.045,.07,.045,materials.waterGlow);}
  // Terrain-aligned Gazelle-style service van.
  const vanY=samplePoisonRiverHeight(25,-19);box('PR Gazelle service truck cargo body',25,vanY+.35,-19,5.4,2.7,3.1,materials.truck);box('PR Gazelle service truck cab',25,vanY+.35,-22.2,2.5,2.35,2.7,materials.truck);box('PR Gazelle windshield',25,vanY+1.75,-23.58,2,1.1,.04,materials.glass);
@@ -151,8 +149,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  for(const side of [-1,1])for(let z=-54;z<=54;z+=12){const x=side*24,y=samplePoisonRiverHeight(x,z);box('PR cable conduit',x,y+.35,z,.18,.25,12,materials.steel);box('PR pipe support',x,y+.05,z,.5,.1,.5,materials.rust);}
  // Dry opposite-end spawn groups with five explicit markers per team.
  const spawnGroups=[{team:'T',x:-22,z:-59,material:materials.rust},{team:'CT',x:22,z:59,material:materials.lab}],spawnOffsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]];
- for(const g of spawnGroups){const y=samplePoisonRiverHeight(g.x,g.z);ground('PR '+g.team+' base apron',g.x,g.z,12,10,g.material,y+.025);for(const side of [-1,1])box('PR '+g.team+' base barricade',g.x+side*5.7,y+.05,g.z,.45,1.7,7.6,materials.steel,true);
-  for(let i=0;i<spawnOffsets.length;i++){const [dx,dz]=spawnOffsets[i],m=B.MeshBuilder.CreateCylinder('PR '+g.team+' spawn marker '+(i+1),{diameter:.8,height:.12,tessellation:16},scene);m.position.set(g.x+dx,y+.11,g.z+dz);m.material=materials.yellow;m.isPickable=true;m.metadata={team:g.team,spawnIndex:i+1,groundHeight:y};}
+ for(const g of spawnGroups){for(const side of [-1,1]){const bx=g.x+side*5.7,by=samplePoisonRiverHeight(bx,g.z);box('PR '+g.team+' base barricade',bx,by+.05,g.z,.45,1.7,7.6,materials.steel,true);}
+  for(let i=0;i<spawnOffsets.length;i++){const [dx,dz]=spawnOffsets[i],x=g.x+dx,z=g.z+dz,y=samplePoisonRiverHeight(x,z),m=B.MeshBuilder.CreateCylinder('PR '+g.team+' spawn marker '+(i+1),{diameter:.8,height:.12,tessellation:16},scene);m.position.set(x,y+.11,z);m.material=materials.yellow;m.isPickable=true;m.metadata={team:g.team,spawnIndex:i+1,groundHeight:y};}
  }
  const routeMarkers=[['PR route T to left bridge',-7,.7,-51],['PR route left bridge to A',-15,5.2,20],['PR route T to right tunnel',7,.7,-50],['PR route right tunnel to B',17,-1.2,20],['PR route MID jump',0,3.2,0],['PR route CT to A',-25,5.2,51],['PR route B to east sniper',28,4.1,13]];
  for(const [name,x,y,z] of routeMarkers){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;m.isPickable=true;}
