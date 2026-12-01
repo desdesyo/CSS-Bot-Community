@@ -116,7 +116,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const ramp=(name,x1,y1,x2,y2,z,width,thickness,material)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=false;m.metadata={...(m.metadata||{}),walkableRamp:true,walkSurface:'samplePoisonRiverWalkHeight'};m.isPickable=true;m.receiveShadows=true;return m;};
  const building=(name,x,z,w,d,h,material,ruined=false,baseY=0)=>{
   const wall=.55,doorWidth=2.8,doorHeight=2.35,sideWidth=(w-doorWidth)/2;
-  box(name+' floor slab',x,baseY-.2,z,w,.2,d,materials.concrete);
+  box(name+' floor slab',x,baseY-.2,z,w,.2,d,materials.concrete,true);
   box(name+' north wall',x,baseY,z-d/2,w,h,wall,material,true);
   box(name+' south wall west segment',x-(doorWidth+sideWidth)/2,baseY,z+d/2,sideWidth,h,wall,material,true);
   box(name+' south wall east segment',x+(doorWidth+sideWidth)/2,baseY,z+d/2,sideWidth,h,wall,material,true);
@@ -154,9 +154,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  for(const x of [-6,0,6])box('PR bridge crossbeam',x,.5,-44,.48,.3,5.2,materials.steel,true);
  // Submerged tunnel: floor ramps, flat center, continuous side walls and a roof below water level.
  const tunnelZ=43,tunnelFloor=-2.9;
- ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete,true);
+ ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete);
  box('PR right tunnel floor',0,tunnelFloor-.24,tunnelZ,8,.24,4.8,materials.concrete,true);
- ramp('PR tunnel east approach ramp',4,tunnelFloor,9,samplePoisonRiverHeight(9,tunnelZ),tunnelZ,4.8,.24,materials.concrete,true);
+ ramp('PR tunnel east approach ramp',4,tunnelFloor,9,samplePoisonRiverHeight(9,tunnelZ),tunnelZ,4.8,.24,materials.concrete);
  for(const z of [40.55,45.45])box('PR tunnel side wall',0,-3.15,z,18.2,2.95,.38,materials.concrete,true);
  const tunnelRoof=box('PR right tunnel shell',0,-.45,tunnelZ,18.2,.25,4.8,materials.concrete,false);tunnelRoof.metadata={crossing:'underwater-tunnel',sealedInterior:true,waterSurface:.05};
  for(const x of [-8.9,8.9]){for(const z of [41.0,45.0])box('PR tunnel portal jamb',x,-3.15,z,.25,2.95,.25,materials.yellow,false);box('PR tunnel portal lintel',x,-.45,tunnelZ,.25,.25,4.8,materials.yellow,false);}
