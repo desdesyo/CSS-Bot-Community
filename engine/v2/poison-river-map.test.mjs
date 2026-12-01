@@ -2,6 +2,7 @@
 // Menu markup and runtime query selection are checked as separate interfaces.
 // Workbench regression checks follow the current top/orbit/fit controls and validation panel.
 // Obsolete preview-only camera/cutaway APIs are intentionally not part of this workbench.
+// The wireframe toggle is bound through its local element reference.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
