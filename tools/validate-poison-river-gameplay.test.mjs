@@ -39,7 +39,7 @@ test('rejects fewer than 11 bots and a bot without successful navigation', () =>
 });
 test('rejects missing crossing, objective, logs, screenshots and performance measurements', () => {
   const report = validReport();
-  report.crossings = report.crossings.filter(item => item.id !== 'underwater-tunnel');
+  report.crossings = report.crossings.filter(item => item.id !== 'right-underwater-tunnel');
   report.objectiveRoutes[1].passed = false; report.gameLog = ''; report.screenshots.firstPerson = ''; report.performance.fps = 0;
   const result = validatePoisonRiverGameplayEvidence(report);
   assert.equal(result.passed, false); assert.ok(result.errors.length >= 5);
