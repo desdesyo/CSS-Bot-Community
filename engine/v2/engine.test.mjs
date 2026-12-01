@@ -223,6 +223,8 @@ test('30 manual camera slots are map-aware labels and use 1.72m above the active
   assert.match(engine,/const ACTIVE_MAP_LABEL=POISON_RIVER_MODE\?'Poison River'/);
   assert.match(engine,/const groundY=POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(item\.x,item\.z\):0/);
   assert.match(engine,/y:groundY\+1\.72/);
+  assert.match(engine,/if\(POISON_RIVER_MODE&&!activeMapWalkable\(item\.x,item\.z\)\)continue/);
+  assert.match(engine,/manualCameraSlots\[id-1\]=\{x:item\.x,y:groundY\+1\.72/);
   assert.match(engine,/eyeHeightMeters=slot\.y-groundY/);
   assert.match(engine,/camera IDs are labels only/);
   assert.doesNotMatch(engine,/assigned to one 5x6 map cell/);
