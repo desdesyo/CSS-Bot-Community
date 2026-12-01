@@ -1846,6 +1846,17 @@ test('Poison River is selectable in the current main Babylon runtime with four j
 });
 
 
+test('Poison River restores the normal player jump and a low four-cube crossing',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.match(engine,/state\.jumpVelocity=6\.2/);
+ assert.match(engine,/bot\.jumpVelocity=6\.2/);
+ assert.match(engine,/bot\.jumpVelocity-=18\*dt/);
+ assert.match(engine,/dist<4\.5/);
+ assert.match(map,/top:\.85/);
+ assert.match(map,/p\.x,\.05,p\.z,4,\.8,4,p\.material,true/);
+});
+
 test('Poison River QA browser hook can exercise a live bot across the central jump route',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
