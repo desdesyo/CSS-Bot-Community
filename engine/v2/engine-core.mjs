@@ -117,6 +117,14 @@ export function cameraRelativeMovement(yaw, forward, strafe) {
   };
 }
 
+/** Canvas minimap arrows start pointing up; world +Z projects down the map. */
+export function minimapArrowCanvasAngle(forward) {
+  const x=Number.isFinite(forward?.x)?forward.x:0;
+  const z=Number.isFinite(forward?.z)?forward.z:0;
+  if(Math.hypot(x,z)<1e-5)return 0;
+  return Math.atan2(x,-z);
+}
+
 
 /** Swept circular player-vs-AABB collision with axis sliding. */
 export function moveWithAabbCollisions(position, movement, colliders = [], radius = 0.36, playerHeight = 1.72, maxStep = 0.10, spatialIndex = null) {
