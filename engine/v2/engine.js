@@ -21,6 +21,7 @@ let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}c
 const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
 const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
+const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:42,z:-35}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
@@ -1038,7 +1039,7 @@ function setManualCameraStatus(message,stateName='info'){
 function persistManualCameraSlots(){
  try{
   const payload=manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null);
-  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'user-audited-30-camera-points',slots:payload}));
+  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:3,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,layout:'user-audited-30-camera-points',slots:payload}));
   drawMinimap();return true;
  }catch(error){setManualCameraStatus('Не удалось сохранить камеры в этом браузере: '+String(error?.message||error),'error');return false;}
 }
@@ -1098,9 +1099,9 @@ function goToManualCamera(){
  drawMinimap();return true;
 }
 function exportManualCameraSlots(){
- const payload={format:3,map:'WG 2.0 City V3',createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,placement:'user-selected-anywhere-inside-playable-map-bounds'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
+ const payload={format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,placement:'user-selected-anywhere-inside-playable-map-bounds'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
- anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ anchor.href=url;anchor.download='solo-'+MAP_SELECTION+'-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setManualCameraStatus('Экспортированы 30 номеров: '+manualCameraSlots.filter(Boolean).length+' заполнено/пропущено.','success');
 }
 function readManualCameraLayoutForCapture(){
@@ -1109,7 +1110,12 @@ function readManualCameraLayoutForCapture(){
  for(const item of raw){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
   if(item.skipped||item.source==='approved')continue;
-  if([item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))slots[id-1]={id,x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,source:'manual',updatedAt:item.updatedAt||null};
+  if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
+  if(POISON_RIVER_MODE&&!activeMapWalkable(item.x,item.z))continue;
+  const groundY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(item.x,item.z):0;
+  if(!Number.isFinite(groundY))continue;
+  slots[id-1]={id,x:item.x,y:groundY+1.72,z:item.z,yaw:item.yaw,pitch:item.pitch,groundY,storedY:item.y,
+   source:'manual',updatedAt:item.updatedAt||null,map:MAP_SELECTION};
  }
  return slots;
 }
@@ -1728,7 +1734,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const data=sheet.toDataURL('image/jpeg',.9);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
  const invalidEyeHeightCameraIds=tiles.filter(tile=>!tile.validation.eyeHeightValid).map(tile=>tile.index);
- const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,eyeLevelCaptures:30-invalidEyeHeightCameraIds.length,invalidEyeHeightCameraIds,passed:invalidEyeHeightCameraIds.length===0,individualResolution:'960x540',topDownCaptured:false};
+ const cameraAudit={total:30,captured:images.length,manual:true,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,placement:'camera IDs are labels only; positions and directions are user-selected, not fixed grid cells, with no automatic fallback',eyeHeightMeters:1.72,eyeLevelCaptures:30-invalidEyeHeightCameraIds.length,invalidEyeHeightCameraIds,passed:invalidEyeHeightCameraIds.length===0,individualResolution:'960x540',topDownCaptured:false};
  return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-ground-level-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
@@ -1782,15 +1788,15 @@ async function submitMapOverviewReport(){
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',viewmodelPath='logs/30/'+stamp+'-'+id+'-first-person-viewmodel.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const report={
-   app:'SOLO: WG 2.0',build:'2026-11-30-manual-camera-audit-r1',format:6,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
-   purpose:'Inspect the exact 30 user-positioned first-person street-level camera views on City V3. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.',
-   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
-   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,placement:'user-selected points and directions across the new map',cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+   app:'SOLO: WG 2.0',build:'2026-12-01-active-map-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
+   purpose:'Inspect 30 user-positioned first-person camera views on '+ACTIVE_MAP_LABEL+'. Camera IDs are labels only; positions and directions are user-selected and are not assigned to fixed grid cells. Each view is recaptured at 1.72m above the active map walk surface as an independent 960x540 JPEG. No automatic replacement camera is used.',
+   pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
+   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,eyeHeightMeters:1.72,placement:'user-selected points and directions across the active map; IDs are labels, not fixed grid zones',cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
    viewmodelReference:{path:viewmodelPath,format:'image/jpeg',width:960,height:540,active:runtimeAudit?.viewmodel||null},
    lightingAudit:runtimeAudit?.lighting||null,
    runtimeAudit,
-   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
-   game:{started:state.started,paused:state.paused??false,round:state.roundNumber,score:{T:state.scoreT,CT:state.scoreCT},team:state.playerTeam,fps:state.fps,scale:state.scale},
+   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
+   game:{map:MAP_SELECTION,started:state.started,paused:state.paused??false,round:state.roundNumber,score:{T:state.scoreT,CT:state.scoreCT},team:state.playerTeam,fps:state.fps,scale:state.scale},
    visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
