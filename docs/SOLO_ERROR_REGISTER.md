@@ -197,3 +197,9 @@
 - После программной вставки multiline-кода проверять source вокруг вставки и выполнять `node --check` для изменённого модуля.
 - При изменении module cache token обновлять конкретные version assertions и HTML entry point; не удалять тесты.
 - Считать инцидент закрытым для исходных unit/source checks только после полного успешного повторного прогона. UI Acceptance и реальная визуальная проверка анимации/устройства — отдельные критерии.
+
+
+**Дополнение по расширению региональных flinch-реакций (2026-12-01):**
+- В тот же PR добавлена короткая локальная скелетная реакция на нелетальные попадания в голову, грудь, живот, руки и ноги. Текущий locomotion clip приостанавливается на короткое время и затем возобновляется; сброс персонажа очищает незавершённую реакцию.
+- На commit `18b8e04fb7a2ed1c5b93dca846dcbcec70f4bd54` source-check run [46621121717](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621121717) завершился SUCCESS, включая новую проверку интеграции hit reaction и полный набор engine unit tests. Mobile render validation [46621121745](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621121745) и map validation [46621121729](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621121729) также SUCCESS.
+- Browser UI Acceptance [46621121754](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621121754) на момент этого дополнения ещё выполняется; Core CI [46621121798](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46621121798) ожидает запуска. Не обозначать их как пройденные до получения завершённого статуса.
