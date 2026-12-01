@@ -20,10 +20,10 @@ export function resolveHitDamage({baseDamage,region='chest',armor=0,helmet=0,pen
  const isHead=region==='head';
  const durability=Math.max(0,Number(isHead?helmet:armor)||0);
  const protection=isHead ? .72 : .48;
- const absorbed=durability>0&&pen<.78?Math.min(durability,raw*protection*(1-pen*.35)):0;
+ const penetrationThreshold=isHead?.78:.90;\n const absorbed=durability>0&&pen<penetrationThreshold?Math.min(durability,raw*protection*(1-pen*.35)):0;
  const damage=Math.max(0,raw-absorbed);
  const durabilityLoss=durability>0?Math.min(durability,raw*(isHead?.58:.42)):0;
- return {damage,absorbed,armorRemaining:isHead?Math.max(0,armor):Math.max(0,armor-durabilityLoss),helmetRemaining:isHead?Math.max(0,helmet-durabilityLoss):Math.max(0,helmet),penetrated:durability>0&&pen>=.78,region,rawDamage:raw};
+ return {damage,absorbed,armorRemaining:isHead?Math.max(0,armor):Math.max(0,armor-durabilityLoss),helmetRemaining:isHead?Math.max(0,helmet-durabilityLoss):Math.max(0,helmet),penetrated:durability>0&&pen>=penetrationThreshold,region,rawDamage:raw};
 }
 
 /** Create bounded, deterministic death motion. Animation supplies the pose; this supplies secondary motion. */
