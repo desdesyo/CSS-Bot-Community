@@ -441,7 +441,7 @@ function updateBotAI() {
       const visible=hasBotLineOfSight(origin,aim);
       if(visible){chosen={...candidate,visible:true};chosenDistance=distance;break;}
     }
-    if(!chosen){
+    if(!chosen&&!bot.coverGoal){
       const report=selectSquadSuppressionTarget({bot:{id:bot.id,team:bot.team,position:{x:bot.root.position.x,z:bot.root.position.z}},teammates:state.bots,now,maxAge:2400,maxDistance:24});
       if(report&&report.distance>=2.5){chosen={kind:'suppression',position:new BABYLON.Vector3(report.position.x,report.position.y,report.position.z),visible:true,threatId:report.threatId,sourceAllyId:report.sourceAllyId};chosenDistance=BABYLON.Vector3.Distance(bot.root.position,chosen.position);if(bot.suppressionThreatId!==report.threatId){bot.suppressionThreatId=report.threatId;gameLogEvent('bot-suppression-acquired',{id:bot.id,team:bot.team,threatId:report.threatId,sourceAllyId:report.sourceAllyId,age:report.age,distance:+report.distance.toFixed(2)});}}
       else if(!report)bot.suppressionThreatId=null;
