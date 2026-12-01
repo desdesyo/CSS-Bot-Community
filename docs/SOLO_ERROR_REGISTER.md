@@ -303,3 +303,14 @@
 **Fix:** locate the package's actual `license*` file with a bounded `find`, require both Babylon and loader notices to exist, copy them into the vendor directory, and verify the copied files are non-empty.
 
 **Status:** both workflows updated; rerun UI acceptance and deployment packaging.
+
+
+### ERR-018 — Poison River promotion left stale City-only regression assertions (2026-12-01)
+
+**Symptom:** Poison River integration head `612583bc441c8d9720ffba2d48cfc707c4e23bf9` failed four workflows: WG 2.0 Map Validation run [46665511728](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46665511728), SOLO Engine V2 source checks run [46665511678](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46665511678), mobile render validation run [46665511665](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46665511665), and SOLO UI Acceptance run [46665512389](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46665512389). Core CI run [46665511860](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46665511860) passed.
+
+**Confirmed causes:** the integration intentionally changes player spawn anchors to the authored Poison River T/CT coordinates and walk-height function, changes the site-hold destination from the City-only `BOMB_SITE` constant to the map-aware `ACTIVE_BOMB_SITE`, and updates the cache-busted engine URL. Three engine regression assertions still encoded the old City-only implementation. Separately, the browser smoke still expected exactly two map choices although the integration registers `poison-river` while preserving City V3 as the default. The UI job stopped in the menu audit before the Poison River-specific browser smoke could execute.
+
+**Fix:** align source assertions with the actual map-aware spawn, active site anchor and current cache key; update the City V3 regression to assert City V3 remains the default while Poison River is selectable; update the browser menu audit to require all three choices and retain the City V3-only default-selection assertion. No product behavior was weakened and no test was skipped.
+
+**Status:** corrections committed to the integration branch; all four failed workflows must rerun on the new head. Poison River live browser traversal and same-run full-match acceptance remain separate gates and must not be marked passed from source checks alone.
