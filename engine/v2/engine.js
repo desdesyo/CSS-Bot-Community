@@ -381,7 +381,7 @@ function hasBotLineOfSight(origin,target){
   return true;
 }
 function findBotCoverPlan(bot,target){
-  const targetPosition=target.position,targetAim=new BABYLON.Vector3(targetPosition.x,target.kind==='player'?-.25:1.28,targetPosition.z);
+  const targetPosition=target.position,targetAim=new BABYLON.Vector3(targetPosition.x,target.kind==='player'?targetPosition.y-.25:targetPosition.y+1.28,targetPosition.z);
   const nearby=collisionBoxes.filter(box=>box.maxY>=1.2&&box.minY<1.65&&Math.hypot((box.minX+box.maxX)*.5-bot.root.position.x,(box.minZ+box.maxZ)*.5-bot.root.position.z)<15&&Math.hypot((box.minX+box.maxX)*.5-targetPosition.x,(box.minZ+box.maxZ)*.5-targetPosition.z)<17).sort((a,b)=>Math.hypot((a.minX+a.maxX)*.5-bot.root.position.x,(a.minZ+a.maxZ)*.5-bot.root.position.z)-Math.hypot((b.minX+b.maxX)*.5-bot.root.position.x,(b.minZ+b.maxZ)*.5-bot.root.position.z)).slice(0,10);
   const candidates=[];
   for(let index=0;index<nearby.length;index++){const box=nearby[index],cx=(box.minX+box.maxX)*.5,cz=(box.minZ+box.maxZ)*.5,pad=.72;candidates.push({id:String(index)+'-n',x:cx,z:box.minZ-pad},{id:String(index)+'-s',x:cx,z:box.maxZ+pad},{id:String(index)+'-w',x:box.minX-pad,z:cz},{id:String(index)+'-e',x:box.maxX+pad,z:cz});}
