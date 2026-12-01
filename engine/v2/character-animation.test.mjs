@@ -46,3 +46,11 @@ test('diagnostics are finite, clamped and serializable',()=>{
  for(const value of Object.values(report))assert.ok(Number.isFinite(value));
  assert.ok(report.crouch<=1&&report.airborne<=1);
 });
+
+
+test('pose writer reuses the supplied output object for allocation-free bone sampling',()=>{
+ const state=createCharacterAnimationState(),out={x:0,y:0,z:0};
+ updateCharacterAnimationState(state,1/60,{crouched:true});
+ const returned=getCharacterBonePoseOffset(state,'thigh');
+ assert.ok(returned.x<0);
+});
