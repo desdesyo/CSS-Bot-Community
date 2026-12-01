@@ -60,6 +60,7 @@ test('layout validation refuses an empty scene and exposes geometry audit failur
 test('forest, spawn, crossing and continuous-heightfield implementations are present',async()=>{
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
   for(const marker of ['createInstance','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','continuous-heightfield'])assert.ok(source.includes(marker),marker);
+  assert.ok(source.includes('canopyCount===384'),'all canopy instances must be present');
 });
 
 test('Poison River remains a standalone workbench and is not imported into the game runtime',async()=>{
