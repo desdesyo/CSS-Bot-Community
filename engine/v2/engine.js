@@ -1537,7 +1537,10 @@ async function boot() {
       humanBotAssets=null;state.bots.length=0;
       gameLogEvent('map-edit-bot-suspension',{enabled:true,modelsRetained:true,assetsLoaded:false,aiDisabled:true});
     }
-    await buildPlayerWeapon();initInput();drawMinimap();installMapPointsEditor();
+    const weaponLoad=buildPlayerWeapon();
+    if(ACTIVE_MAP_ID==='poison-river')weaponLoad.catch(error=>{gameLogEvent('viewmodel-load-error',{message:String(error?.message||error)});console.warn('Poison River viewmodel fallback remains active.',error);});
+    else await weaponLoad;
+    initInput();drawMinimap();installMapPointsEditor();
     window.addEventListener('resize',refreshViewportAfterRotation,{passive:true});
     window.addEventListener('orientationchange',handleGameOrientationChange,{passive:true});
     screen.orientation?.addEventListener?.('change',handleGameOrientationChange);
