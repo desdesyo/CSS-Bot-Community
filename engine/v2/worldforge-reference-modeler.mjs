@@ -30,7 +30,7 @@ export function buildSweepGeometry({points,radius=.04,radialSegments=8,curveSegm
   if(!finite(radius)||radius<=0)throw new RangeError('Sweep radius must be positive.');
   const sides=Math.max(3,Math.min(16,Math.floor(radialSegments)));
   const path=resampleCatmullRom(points,curveSegments);
-  const maxRings=Math.max(2,Math.floor(maxTriangles/sides));
+  const maxRings=Math.max(2,Math.floor(maxTriangles/(sides*2))+1);
   const stride=Math.max(1,Math.ceil((path.length-1)/(maxRings-1)));
   const sampled=path.filter((_,i)=>i%stride===0);
   if(sampled[sampled.length-1]!==path[path.length-1])sampled.push(path[path.length-1]);
