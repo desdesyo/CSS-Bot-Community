@@ -24,6 +24,7 @@ test('continuous terrain has exact A/B/river anchors and dry T/CT spawn anchors'
   assert.equal(samplePoisonRiverHeight(0,0),-2.35);
   assert.ok(samplePoisonRiverHeight(-22,-59)>=.25);
   assert.ok(samplePoisonRiverHeight(22,59)>=.25);
+  for(const [cx,cz] of [[-22,-59],[22,59]])for(const [dx,dz] of [[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]])assert.ok(samplePoisonRiverHeight(cx+dx,cz+dz)>=.25,'spawn marker must be dry');
   assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
 });
 
