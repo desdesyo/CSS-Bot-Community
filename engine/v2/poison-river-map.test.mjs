@@ -37,25 +37,28 @@ test('all three river crossing geometries are represented and oriented across th
  assert.match(source,/doorway left frame/);
 });
 
-test('Poison River is selectable in the game runtime and retains its standalone workbench',async()=>{
+test('Poison River stays in an isolated visual workbench until map acceptance',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const page=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(engine,/buildPoisonRiverMap/);
- assert.match(engine,/POISON_RIVER_MODE/);
+ assert.doesNotMatch(engine,/buildPoisonRiverMap|POISON_RIVER_MODE|poison-river/);
+ assert.match(engine,/const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
  assert.match(engine,/function selectMap/);
  assert.match(engine,/solo_selected_map_v1/);
- assert.match(engine,/getSelectedMapSpawn/);
  assert.match(page,/buildPoisonRiverMap/);
  assert.match(page,/poison-river-geometry-r2/);
- assert.match(html,/data-menu-tab=\"maps\"/);
- assert.match(html,/data-map-choice=\"city-v3\"/);
- assert.match(html,/data-map-choice=\"stable-wg2\"/);
- assert.match(html,/data-map-choice=\"poison-river\"/);
+ assert.match(page,/id="collisions"/);
+ assert.match(page,/getDiagnostics/);
+ assert.match(page,/P95/);
+ assert.match(html,/data-menu-tab="maps"/);
+ assert.match(html,/data-map-choice="city-v3"/);
+ assert.match(html,/data-map-choice="stable-wg2"/);
+ assert.match(html,/href="\.\/poison-river-workbench\.html"/);
+ assert.doesNotMatch(html,/data-map-choice="poison-river"/);
 });
 
 
-test('Poison River CT spawn apron and barricades share the ground-level elevation',async()=>{
+test('Poison River prototype CT apron and barricades share the ground-level elevation',async()=>{
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
  assert.match(source,/ground\('PR CT base apron', 0, 59, 24, 12, materials\.lab, \.04\)/);
  assert.match(source,/box\('PR CT base barricade', x, \.1, 59, \.5, 2\.2, 10, materials\.steel, true\)/);
