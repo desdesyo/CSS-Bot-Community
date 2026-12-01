@@ -45,6 +45,7 @@ jobs:
           node --check engine/v2/engine-core.mjs
           node --check engine/v2/bot-tactics.mjs
           node --check engine/v2/bot-cover.mjs
+          node --check engine/v2/bot-suppression.mjs
           node --check engine/v2/wet-ground-map.mjs
           node --check engine/v2/surface-grid.mjs
           node --check engine/v2/human-bots.mjs
@@ -60,6 +61,9 @@ jobs:
 
       - name: Run tactical cover tests
         run: node --test engine/v2/bot-cover.test.mjs
+
+      - name: Run squad suppression tests
+        run: node --test engine/v2/bot-suppression.test.mjs
 
       - name: Run weapon audio and fading echo tests
         run: node --test engine/v2/audio/audio-engine.test.mjs
