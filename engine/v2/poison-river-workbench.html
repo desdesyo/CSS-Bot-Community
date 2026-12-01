@@ -25,9 +25,12 @@ try{
  document.getElementById('orbit').onclick=()=>{camera.useAutoRotationBehavior=!camera.useAutoRotationBehavior;if(camera.useAutoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.12;camera.autoRotationBehavior.idleRotationWaitTime=0;camera.autoRotationBehavior.idleRotationSpinupTime=0}document.getElementById('orbit').textContent=camera.useAutoRotationBehavior?'СТОП ОРБИТА':'ОРБИТА'};
  document.getElementById('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=145;camera.alpha=-Math.PI/2;camera.beta=1.08};
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
- stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
- audit.textContent='A: лаборатория · возвышенность +5.2 м\nB: серверная · низина −1.35 м\nMID: токсичная река · мост / тоннель / прыжок\nЛес: 2 массива · целые и разрушенные здания\nУрон воды: ожидает балансировки';
+ const geometry=auditPoisonRiverGeometry(scene);
+ stats.textContent='Объектов: '+result.meshCount+' · рельеф: '+geometry.heightfieldSegments+'×'+geometry.heightfieldSegments+' · FPS: '+engine.getFps().toFixed(0);
+ audit.textContent='Рельеф: '+(geometry.gradePassed?'OK':'FAIL')+' · max grade '+geometry.maxGrade+' / 0.48\\nПлощадки A/B: '+(geometry.objectivePads.passed?'OK':'FAIL')+'\\nСпавны T/CT: '+(geometry.spawn.passed?'OK':'FAIL')+' · 5 + 5\\nЛес: '+geometry.forest.trees+'/128 инстансов · '+geometry.forest.trunkColliders+' коллайдеров\\nПереправы: '+(geometry.crossings.passed?'OK':'FAIL');
+ const setView=mode=>{const views={top:{alpha:-Math.PI/2,beta:.02,radius:175,target:[0,0,0]},perspective:{alpha:-Math.PI/2,beta:1.08,radius:145,target:[0,1,0]},lab:{alpha:-Math.PI/3,beta:1.15,radius:48,target:[-42,5,35]},server:{alpha:-Math.PI/3,beta:1.12,radius:48,target:[42,-1,-35]},bridge:{alpha:-Math.PI/2,beta:1.05,radius:34,target:[0,0,-44]},tunnel:{alpha:-Math.PI/2,beta:1.05,radius:28,target:[0,-1,43]},forest:{alpha:-Math.PI/2,beta:1.0,radius:46,target:[-68,4,0]}};const v=views[mode]||views.perspective;camera.alpha=v.alpha;camera.beta=v.beta;camera.radius=v.radius;camera.target.set(...v.target);return mode;};
+ const metrics=()=>({fps:+engine.getFps().toFixed(1),meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length,vertices:scene.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),geometry:auditPoisonRiverGeometry(scene)});
  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
- window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene)};
+ window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene),audit:()=>auditPoisonRiverGeometry(scene),setView,metrics};
 }catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}
 </script></body></html>
