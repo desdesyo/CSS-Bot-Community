@@ -1663,7 +1663,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-integrated-bot-tactics-r4/);
+  assert.match(html, /engine\.js\?v=20261201-integrated-bot-tactics-r5/);
 });
 
 
@@ -1721,4 +1721,5 @@ test('bot QA stepping is opt-in and exposes deterministic movement diagnostics',
   assert.match(engine,/updateBotMotion\(dt\)/);
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
+  assert.match(engine,/simTime:\+state\.simTime\.toFixed\(2\),fps:state\.fps,lastUpdateMs/);
 });
