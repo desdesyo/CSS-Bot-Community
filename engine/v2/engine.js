@@ -670,6 +670,7 @@ function updateBulletPhysics(dt) {
   }
 }
 function fire() {
+  if(MAP_EDIT_MODE)return;
   const now=performance.now();if(!state.started||state.playerDead||state.reloading){gameLogEvent('fire-blocked',{source:state.fireInputSource||'loop',started:state.started,playerDead:state.playerDead,reloading:state.reloading,slot:state.weaponSlot});return;}
   const slot=state.weaponSlot,rate=slot==='rifle'?105:slot==='pistol'?240:520;
   if(now-state.lastShot<rate)return;
@@ -703,6 +704,7 @@ function resolvePlayerMeleeImpact(){
   gameLogEvent('melee-miss',{range:2.1});
 }
 function reload(){
+  if(MAP_EDIT_MODE)return;
   const slot=state.weaponSlot,max=slot==='rifle'?RIFLE_MAG_SIZE:12;
   if(!state.started||state.reloading||slot==='knife'||state.weaponAmmo[slot]===max||state.weaponReserve[slot]===0||state.playerDead)return;
   state.reloading=true;weaponViewmodel?.beginReload(1.25);$('reload').disabled=true;$('reload').textContent='RELOADING…';
@@ -1129,7 +1131,7 @@ function installHudV3(){
  const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
  const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause'),ammo=$('ammo');
  // Compact right-corner rail: pause, fullscreen, FPS; reports toggle and ammo sit beneath it.
- if(pause)tools.append(pause);if(full)tools.append(full);if(fps)tools.append(fps);if(eye)tools.append(eye);if(ammo)tools.append(ammo);
+ if(full)tools.append(full);if(pause)tools.append(pause);if(fps)tools.append(fps);if(eye)tools.append(eye);if(ammo)tools.append(ammo);
  if(ammo){ammo.setAttribute('aria-label','Остаток патронов в магазине и запас');ammo.setAttribute('role','status');}
  for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
   const el=$(id);if(el)actions.append(el);
