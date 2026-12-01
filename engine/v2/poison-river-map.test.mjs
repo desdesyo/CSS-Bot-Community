@@ -76,7 +76,7 @@ test('terrain and service props conform to the new heightfield instead of floati
 
 test('Poison River CT spawn apron and barricades share the ground-level elevation',async()=>{
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.match(source,/ground\('PR CT base apron', 0, 59, 24, 12, materials\.lab, -\.14\)/);
- assert.match(source,/box\('PR CT base barricade', x, -\.18, 59, \.5, 2\.2, 10, materials\.steel, true\)/);
+ assert.match(source,/conformingGround\('PR CT base apron',0,59,24,12,materials\.lab/);
+ assert.match(source,/box\('PR CT base barricade', x, samplePoisonRiverTerrainHeight\(x,59\), 59, \.5, 2\.2, 10, materials\.steel, true\)/);
  assert.doesNotMatch(source,/PR CT base apron[^\n]*5\.12/);
 });
