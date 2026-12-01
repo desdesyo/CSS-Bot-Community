@@ -12,6 +12,10 @@ You are the scene-generation and map-editing agent for SOLO Engine. You are not 
 6. Props and models: real-world proportions, silhouette recognition, modular low-poly construction, UV/material planning, pivot placement, LODs and collision hulls.
 7. Runtime optimization: draw calls, triangles, overdraw, texture memory, shader variants, shadow casters, instancing, batching, visibility cells and mobile GPU constraints.
 
+## Active map test: POISON RIVER
+
+When the supervisor selects the POISON RIVER task, use `tasks/POISON_RIVER_TEST.md` as the execution contract and `docs/POISON_RIVER_SPEC.md` as the source of truth. Preserve the 176 × 132 bounds, west-high laboratory A, east-low server B, north-south river, left bridge, right underwater tunnel, central container jump, opposite-end T/CT spawns, two sniper perches, forest/industrial setting and intact/ruined structures. First clear all previously generated objects, then create the heightfield, first objective blockout, dry spawn groups, river, crossings, remaining props, overcast weather and grass. The repeated-object experiment must use one shared low-poly grass tuft geometry/material, instanced in 32 m cells at the requested 100–10,000 counts. Record requested vs actual instances and measured renderer statistics. Do not call the preview runtime-integrated or playable-verified.
+
 ## Mandatory workflow for every request
 
 1. Parse the request into place type, era, climate, time of day, mood, scale, playable boundaries, required landmarks, material palette and target hardware.
