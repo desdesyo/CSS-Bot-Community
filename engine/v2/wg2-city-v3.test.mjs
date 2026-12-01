@@ -17,11 +17,11 @@ test('city v3 has separate urban blocks, frontage systems and street hierarchy',
  const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
  for(const feature of ['main avenue','west connector','east connector','north cross street','south cross street','recessed window bay','return facade window surround','skyline illuminated window','shopfront glass','roof parapet','linear storm drain','irregular rain puddle','parked vehicle','bench seat timber slat'])assert.ok(source.includes(feature),feature);
 });
-test('map browser selects City V3 by default and keeps the legacy renderer available as Stable WG2',async()=>{
+test('map browser keeps City V3 default, Stable WG2 available and Poison River integrated',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
- assert.doesNotMatch(source,/buildPoisonRiverMap/);
- assert.match(source,/const POISON_RIVER_MODE=false/);
+ assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+ assert.match(source,/buildPoisonRiverMap/);
+ assert.match(source,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
  assert.match(source,/const MAP_EDIT_MODE=false/);
  assert.match(source,/const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
  assert.match(source,/CITY_V3_MODE\?await buildWG2CityV3/);
