@@ -1786,3 +1786,16 @@ test('Poison River is selectable in the current main Babylon runtime with four j
  assert.match(map,/cube-4/);
  assert.match(map,/PR jump landing east/);
 });
+
+
+test('Poison River QA browser hook can exercise a live bot across the central jump route',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
+ const workflow=await readFile(new URL('../../.github/workflows/solo-ui-acceptance.yml',import.meta.url),'utf8');
+ assert.match(engine,/testJumpTraversal/);
+ assert.match(engine,/jumpTraversalStatus/);
+ assert.match(engine,/bot\.jumpTestActive/);
+ assert.match(smoke,/step\(240,\.05\)/);
+ assert.match(smoke,/jumpTraversal\.landings<4/);
+ assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
+});
