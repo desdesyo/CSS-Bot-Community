@@ -733,6 +733,7 @@ function initInput() {
   };
   fireButton.addEventListener('pointerup',stopFire);fireButton.addEventListener('pointercancel',stopFire);
   $('reload').addEventListener('click',reload);
+  const jumpButton=$('jump');if(jumpButton)jumpButton.addEventListener('pointerdown',event=>{event.preventDefault();state.jumpButtonPressed=true;});
   $('spectatorPrev').addEventListener('click',()=>cycleSpectator(-1));$('spectatorNext').addEventListener('click',()=>cycleSpectator(1));
   // Bind each weapon button directly. Document-level capture listeners were unreliable
   // on some Android browsers when the look/fire touch surfaces overlapped the HUD.
