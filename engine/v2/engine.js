@@ -626,6 +626,7 @@ function updateBotMotion(dt) {
       // avoidance vector would push a soldier into a wall or doorway frame.
       const botFloor=POISON_RIVER_MODE?(bot.jumpOffset>0?(bot.jumpBaseHeight??samplePoisonRiverWalkHeight(startX,startZ)):samplePoisonRiverWalkHeight(startX,startZ)):0;
       let resolved=moveWithAabbCollisions({x:startX,y:botFloor+1.72+bot.jumpOffset,z:startZ},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       if((resolved.blockedX||resolved.blockedZ)&&avoidLength>.001){
         const direct=moveWithAabbCollisions({x:startX,y:botFloor+1.72+bot.jumpOffset,z:startZ},{x:baseMoveX,z:baseMoveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
         const steeredDistance=Math.hypot(resolved.x-startX,resolved.z-startZ);
@@ -1298,6 +1299,7 @@ function updatePlayer(dt) {
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
   const resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
+  if(POISON_RIVER_MODE&&state.jumpVelocity===0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
