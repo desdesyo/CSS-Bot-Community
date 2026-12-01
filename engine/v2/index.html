@@ -268,8 +268,10 @@ body.control-layout-editing #controlLayoutQuick{background:#24614a!important}
 .mapBrowserHeading{display:flex;justify-content:space-between;align-items:center;color:#e6c68f;font-size:11px;font-weight:900;letter-spacing:1.2px;margin:1px 0 8px}
 .mapBrowserHeading small{color:#83999a;font:10px ui-monospace,monospace;letter-spacing:.5px}
 #mapBrowser{display:grid;gap:8px;margin-top:10px}
-#card button.mapChoice{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:11px;width:100%;min-width:0;min-height:76px;padding:8px;text-align:left;letter-spacing:0;border:1px solid rgba(163,181,177,.28);background:linear-gradient(110deg,rgba(25,39,43,.96),rgba(11,20,25,.98));}
+#card button.mapChoice,#card a.mapChoice{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:11px;width:100%;min-width:0;min-height:76px;padding:8px;text-align:left;text-decoration:none;letter-spacing:0;border:1px solid rgba(163,181,177,.28);background:linear-gradient(110deg,rgba(25,39,43,.96),rgba(11,20,25,.98));color:inherit}
 #card button.mapChoice.selected{border-color:#e4bd7d;outline:1px solid rgba(228,189,125,.45);background:linear-gradient(110deg,rgba(75,59,39,.82),rgba(17,28,31,.98))}
+#card a.mapChoicePreview{border-style:dashed;border-color:rgba(212,183,127,.55)}
+#card a.mapChoicePreview:focus-visible{outline:2px solid #e4bd7d;outline-offset:2px}
 .mapChoiceArt{position:relative;display:block;height:58px;overflow:hidden;border-radius:4px;background:#273b39;border:1px solid #66736b}
 .mapChoiceArt:before,.mapChoiceArt:after,.mapChoiceArt i,.mapChoiceArt b,.mapChoiceArt em{content:"";position:absolute;display:block}
 .mapChoiceArt.cityArt{background:linear-gradient(135deg,#18282f,#52605b 48%,#1a2428)}
@@ -514,11 +516,11 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
       <span class="mapChoiceCopy"><strong>STABLE WG2</strong><small>Предыдущая версия городской карты</small></span>
       <span class="mapChoiceState">ВЫБРАТЬ</span>
     </button>
-    <button type="button" class="mapChoice" data-map-choice="poison-river" aria-pressed="false">
+    <a class="mapChoice mapChoicePreview" href="./poison-river-workbench.html" target="_blank" rel="noopener">
       <span class="mapChoiceArt poisonArt" aria-hidden="true"><i></i><b></b><em></em></span>
-      <span class="mapChoiceCopy"><strong>POISON RIVER</strong><small>Лаборатория · серверная · токсичная река</small></span>
-      <span class="mapChoiceState">ВЫБРАТЬ</span>
-    </button>
+      <span class="mapChoiceCopy"><strong>POISON RIVER · ПРОТОТИП</strong><small>Отдельный просмотр геометрии · ещё не допущена в игровой runtime</small></span>
+      <span class="mapChoiceState">ПРЕДПРОСМОТР ↗</span>
+    </a>
   </div>
   <p id="mapBrowserStatus" class="mapBrowserStatus" aria-live="polite">Выбрана карта: CITY V3</p>
   <button id="applyMapChoice" type="button">ПРИМЕНИТЬ ВЫБОР КАРТЫ</button>
@@ -609,7 +611,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20261201-map-touch-fix-r2');
+ await import('./engine.js?v=20261201-poison-river-isolated-r1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');

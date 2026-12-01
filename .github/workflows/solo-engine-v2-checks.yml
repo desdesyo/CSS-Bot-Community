@@ -41,6 +41,9 @@ jobs:
           test -s engine/v2/surface-grid.mjs
           test -s engine/v2/human-bots.mjs
           test -s engine/v2/weapon-viewmodel.mjs
+          test -s engine/v2/poison-river-map.mjs
+          test -s engine/v2/poison-river-map.test.mjs
+          test -s engine/v2/poison-river-workbench.html
           node --check engine/v2/engine.js
           node --check engine/v2/engine-core.mjs
           node --check engine/v2/wet-ground-map.mjs
@@ -50,6 +53,8 @@ jobs:
           node --check engine/v2/map-report-pipeline.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
           node --check engine/v2/wg2-city-v3.mjs
+          node --check engine/v2/poison-river-map.mjs
+          node --check engine/v2/poison-river-map.test.mjs
           node --check engine/v2/audio/audio-engine.mjs
           node --check engine/v2/audio/audio-assets.mjs
 
@@ -67,6 +72,8 @@ jobs:
 
       - name: Run city rebuild source tests
         run: node --test engine/v2/wg2-city-v3.test.mjs
+      - name: Run isolated Poison River prototype tests
+        run: node --test engine/v2/poison-river-map.test.mjs
 
       - name: Validate rigged FPS arms asset
         run: node --test engine/v2/weapon-viewmodel.test.mjs

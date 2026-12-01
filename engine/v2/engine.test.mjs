@@ -9,14 +9,18 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, fi
 
 
 
-test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
+test('City V3 remains the runtime default and Poison River stays isolated until acceptance', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
-  assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
-  assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
-  assert.match(engine, /window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
-  assert.match(engine, /solo_selected_map_v1/);
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(engine.includes("import { buildWG2CityV3 } from './wg2-city-v3.mjs"));
+  assert.ok(engine.includes("const MAP_OPTIONS=['city-v3','stable-wg2'];"));
+  assert.ok(engine.includes("const CITY_V3_MODE=MAP_SELECTION==='city-v3'"));
+  assert.ok(engine.includes("CITY_V3_MODE?await buildWG2CityV3"));
+  assert.ok(engine.includes("window.__SOLO_MAP_MODE__=MAP_SELECTION"));
+  assert.ok(engine.includes("solo_selected_map_v1"));
+  assert.doesNotMatch(engine, /buildPoisonRiverMap|POISON_RIVER_MODE|poison-river/);
+  assert.ok(html.includes('href="./poison-river-workbench.html"'));
+  assert.doesNotMatch(html, /data-map-choice="poison-river"/);
 });
 
 test('City V3 sunset sky cannot be clipped by the camera far plane', async () => {
@@ -1578,13 +1582,16 @@ test('manual screenshot sharing is separate from bug reports and sends only user
 });
 
 
-test('daily mobile HUD, camera controls and grounded Poison River spawns are wired', async () => {
+test('daily mobile HUD, camera controls and preview-only Poison River isolation are wired', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/team==='CT'\?\{x:0,z:59,y:\.04\}:\{x:0,z:-59,y:\.04\}/);
- assert.doesNotMatch(engine,/z:59,y:5\.12/);
- assert.match(engine,/function installHudV3\(\)/);
+ assert.ok(!engine.includes("team==='CT'?{x:0,z:59,y:.04}"));
+ assert.doesNotMatch(engine,/POISON_RIVER_MODE|buildPoisonRiverMap|poison-river/);
+ assert.ok(html.includes('href="./poison-river-workbench.html"'));
+ assert.doesNotMatch(html,/data-map-choice="poison-river"/);
+ assert.ok(engine.includes('function getSelectedMapSpawn(team)'));
+ assert.match(engine,/function installHudV3/);
  assert.match(engine,/installHudV3\(\)/);
  assert.match(engine,/event\.code==='KeyJ'/);
  assert.doesNotMatch(engine,/findIndex\(\(item,index\)=>index>=id&&item===null\)/);
@@ -1662,5 +1669,5 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-bot-mode-pistol-r1/);
+  assert.match(html, /engine\.js\?v=20261201-poison-river-isolated-r1/);
 });
