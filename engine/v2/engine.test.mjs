@@ -1457,6 +1457,8 @@ test('default rifle silhouette follows the classic CSS M4A1 profile and does not
  assert.match(weapon,/classic round polymer handguard/);
  assert.match(weapon,/get\('rifle'\)!=='glb-preview'/);
  assert.match(weapon,/procedural-css-m4a1/);
+ assert.match(weapon,/root\.position\.set\(\.18,\s*-\.30,\s*\.75\)/);
+ assert.match(weapon,/root\.scaling\.setAll\(\.84\)/);
 });
 test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
