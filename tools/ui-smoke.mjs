@@ -307,7 +307,7 @@ async function auditPoisonRiverWorkbench(){
  page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-workbench',source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-workbench',message:message.text()})});
  try{
-  const previewUrl=url.replace(/index\\.html(?:\\?.*)?$/,'poison-river-workbench.html');
+  const previewUrl=url.replace(/index\.html(?:\?.*)?$/,'poison-river-workbench.html');
   await page.goto(previewUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.__POISON_RIVER_PREVIEW__?.getDiagnostics&&document.getElementById('loading')?.hidden===true,null,{timeout:120000});
   const initial=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.getDiagnostics());
