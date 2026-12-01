@@ -21,7 +21,7 @@
 - T spawn anchor (-22, -59) and CT spawn anchor (+22, +59) are on dry terrain, each with five individually terrain-aligned markers.
 - Bridge and both approaches connect to the sampled terrain; the underwater tunnel has portal ramps, side walls, a sealed roof and a continuous floor; the container jump has bank approaches. Retaining walls have verified openings at all three crossings.
 - Two accessible sniper perches retain different elevations and receive access ramps.
-- 128 perimeter conifers use shared thin-instanced trunk geometry, 384 shared tapered-canopy instances and 128 terrain-following trunk collision proxies; raised ridges and shallow depressions add relief beneath the forest.
+- 192 perimeter conifers use shared thin-instanced trunk geometry, 576 shared tapered-canopy instances and 192 terrain-following trunk collision proxies; raised ridges and shallow depressions add relief beneath the forest.
 - Buildings have collision-ready floor slabs; tanks, truck, barrels, pipe racks, cable supports and QA markers are aligned to sampled terrain or explicit levelled pads.
 - Two terrain-following gravel roads connect both spawn areas to their objectives. The workbench adds opaque dark toxic water, a raised bridge with exposed piers, overcast lighting, conifer-focused forest views, open-front laboratory/server/tunnel cutaways, camera presets and live geometry/performance instrumentation.
 
