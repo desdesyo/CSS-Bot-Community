@@ -1139,7 +1139,7 @@ test('Poison River runtime uses expanded terrain-aware navigation, authored spaw
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /ACTIVE_MAP_ID=.*poison-river/);
   assert.match(engine, /activeMapSpawnSlots\(faction\)/);
-  assert.match(engine, /navigationGrid=buildNavigationGrid\(collisionBoxes,.38,1.5,\{\.\.\.bounds,groundHeightAt:activeMapHeight\}\)/);
+  assert.match(engine, /navigationGrid=buildNavigationGrid\(collisionBoxes,.38,1.5,\{\.\.\.bounds,groundHeightAt:activeMapHeight,isWalkableAt:activeMapWalkable\}\)/);
   assert.match(engine, /navigationAudit:/);
   assert.match(engine, /crossingAudit:/);
   assert.match(engine, /samplePoisonRiverWalkHeight/);
