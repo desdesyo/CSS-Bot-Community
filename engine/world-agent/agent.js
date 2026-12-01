@@ -18,10 +18,23 @@ const mats={
  metal:new THREE.MeshStandardMaterial({color:0x596266,metalness:.72,roughness:.42}),dark:new THREE.MeshStandardMaterial({color:0x252a2a,roughness:.85})
 };
 const world=new THREE.Group();scene.add(world);const objects=[];const colliders=[];let selected=null,mode='select',paintMode=false,terrain=null,terrainGeo=null,terrainHeights=null;
-const SIZE=100,SEG=80;
-function buildTerrain(){terrainGeo=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);terrainGeo.rotateX(-Math.PI/2);terrainHeights=new Float32Array(terrainGeo.attributes.position.count);terrainGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(terrainGeo.attributes.position.array),3));terrain=new THREE.Mesh(terrainGeo,mats.grass);terrain.receiveShadow=false;terrain.userData.kind='terrain';world.add(terrain);terrainGeo.computeVertexNormals();}
+let terrainWidth=100,terrainDepth=100;const SEG=80;let grid=null,cloudGroup=null,terrainMat=null;
+function buildTerrain(width=terrainWidth,depth=terrainDepth,segmentsX=SEG,segmentsZ=SEG,heightFn=null){
+ terrainWidth=width;terrainDepth=depth;
+ terrainGeo=new THREE.PlaneGeometry(width,depth,segmentsX,segmentsZ);terrainGeo.rotateX(-Math.PI/2);
+ const pos=terrainGeo.attributes.position,colors=[];
+ terrainHeights=new Float32Array(pos.count);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i),y=heightFn?heightFn(x,z):0;pos.setY(i,y);terrainHeights[i]=y;
+  const edge=Math.min(1,Math.abs(x)/10),damp=Math.max(0,1-Math.abs(x)/15),variation=.94+.035*Math.sin(x*.17)*Math.cos(z*.13);
+  const c=new THREE.Color(damp>.3?0x59604b:0x52694c);c.multiplyScalar(variation);colors.push(c.r,c.g,c.b);
+ }
+ terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
+ terrainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1});
+ terrain=new THREE.Mesh(terrainGeo,terrainMat);terrain.receiveShadow=false;terrain.userData.kind='terrain';terrain.userData.dimensions=[width,depth];world.add(terrain);
+}
 buildTerrain();
-const grid=new THREE.GridHelper(SIZE,40,0x63746d,0x52625c);grid.position.y=.015;world.add(grid);
+grid=new THREE.GridHelper(terrainWidth,40,0x63746d,0x52625c);grid.position.y=.015;world.add(grid);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let drag=false,lastX=0,lastY=0, fps=0,frames=0,lastStats=performance.now();
 function register(group,kind,collider=true){group.userData.kind=kind;group.userData.selectable=true;world.add(group);objects.push(group);if(collider){const box=new THREE.Box3().setFromObject(group);colliders.push({object:group,box});}return group;}
 function mesh(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;}
@@ -98,6 +111,114 @@ function makeLamp(x=0,z=0){const g=new THREE.Group();g.position.set(x,0,z);mesh(
 function makeRoad(x=0,z=0){const g=new THREE.Group();g.position.set(x,.025,z);box(g,0,0,0,22,.05,6,mats.asphalt);for(let i=-9;i<10;i+=4)box(g,i,.04,0,1.5,.012,.09,mats.sand);return register(g,'road',false);}
 function randomEdge(){return (Math.random()-.5)*60;}
 function add(kind,x=randomEdge(),z=randomEdge()){if(kind==='building')return makeBuilding(x,z,Math.random()<.35?2:1);if(kind==='tree')return makeTree(x,z);if(kind==='boot')return makeBoot(x,z);if(kind==='barrel')return makeBarrel(x,z);if(kind==='lamp')return makeLamp(x,z);if(kind==='road')return makeRoad(x,z);}
+function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+function poisonHeight(x,z){
+ const west=Math.exp(-(((x+42)/35)**2+((z-34)/38)**2));
+ const east=Math.exp(-(((x-42)/38)**2+((z+34)/34)**2));
+ const channel=Math.exp(-Math.pow(x/10.7,4));
+ const rolling=.22*Math.sin(x*.075)*Math.cos(z*.052)+.12*Math.sin(z*.11+x*.035);
+ return .35+4.8*west-1.75*east-2.7*channel+rolling;
+}
+function mapBox(group,x,y,z,w,h,d,material){return box(group,x,y,z,w,h,d,material);}
+function addMapObject(name,kind,build,collider=true){
+ const g=new THREE.Group();g.name=name;g.userData.label=name;build(g);register(g,kind,collider);g.name=name;return g;
+}
+function addSpawnSet(team,z,color){
+ const xs=[-7,-3.5,0,3.5,7];
+ for(let i=0;i<xs.length;i++){
+  addMapObject('PR '+team+' spawn '+(i+1),'spawn',g=>{
+   const marker=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.14,8),new THREE.MeshStandardMaterial({color,roughness:.75}));
+   marker.position.set(xs[i],poisonHeight(xs[i],z)+.12,z);g.add(marker);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.9,6),marker.material);stem.position.set(xs[i],poisonHeight(xs[i],z)+.62,z);g.add(stem);
+  },false);
+ }
+}
+function makeMapBuilding(name,x,z,w,d,h,material,baseY=0,ruined=false){
+ return addMapObject(name,'building',g=>{
+  mapBox(g,x,baseY+h/2,z,w,h,d*.12,material);
+  mapBox(g,x-w/2,baseY+h/2,z,.35,h,d,material);
+  if(!ruined)mapBox(g,x+w/2,baseY+h/2,z,.35,h,d,material);
+  else{mapBox(g,x+w/2,baseY+h*.34,z-d*.28,.38,h*.68,d*.2,mats.concrete);mapBox(g,x+w/2,baseY+h*.72,z+d*.3,.38,h*.55,d*.18,mats.concrete);}
+  mapBox(g,x,baseY+h+.16,z,w+.5,.32,d+.5,mats.roof);
+  mapBox(g,x,baseY+1.15,z+d/2+.04,2.1,2.3,.14,mats.wood);
+ });
+}
+function makeGrassGeometry(){
+ const g=new THREE.BufferGeometry(),v=[
+  -.10,0,0, .10,0,0, 0,.72,0,
+  0,0,-.10, 0,0,.10, 0,.62,0,
+  -.08,0,-.08, .08,0,.08, .02,.55,-.02
+ ];
+ g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex([0,1,2,3,4,5,6,7,8]);g.computeVertexNormals();return g;
+}
+function buildGrassBatches(count=1600){
+ for(const o of [...objects])if(o.userData.kind==='grass-batch'){world.remove(o);const i=objects.indexOf(o);if(i>=0)objects.splice(i,1);}
+ const geo=makeGrassGeometry(),mat=new THREE.MeshStandardMaterial({color:0x667a48,roughness:1,side:THREE.DoubleSide});
+ let seed=91357;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const cells=new Map();
+ for(let i=0;i<count;i++){
+  const x=-86+rand()*172,z=-64+rand()*128;
+  if(Math.abs(x)<10.5)continue;
+  if(Math.hypot(x+42,z-34)<13||Math.hypot(x-42,z+34)<13)continue;
+  if(Math.abs(z+59)<7||Math.abs(z-59)<7)continue;
+  const cx=Math.floor((x+88)/32),cz=Math.floor((z+66)/32),key=cx+','+cz;
+  if(!cells.has(key))cells.set(key,{cx,cz,items:[]});
+  cells.get(key).items.push({x,z,scale:.65+rand()*.7,rot:rand()*Math.PI*2});
+ }
+ for(const cell of cells.values()){
+  const g=new THREE.Group();g.userData.kind='grass-batch';g.userData.instances=cell.items;
+  const im=new THREE.InstancedMesh(geo,mat,cell.items.length);
+  for(let i=0;i<cell.items.length;i++){
+   const p=cell.items[i];dummy.position.set(p.x,poisonHeight(p.x,p.z)+.035,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);
+  }
+  im.instanceMatrix.needsUpdate=true;im.castShadow=false;im.receiveShadow=false;g.add(im);g.userData.chunkCoord=[cell.cx,cell.cz];g.userData.chunkCenter=new THREE.Vector3(-88+cell.cx*32+16,0,-66+cell.cz*32+16);world.add(g);objects.push(g);
+ }
+ geo.computeBoundingSphere();
+ window.__WAA_REPEAT_TEST__={requested:count,created:[...objects].filter(o=>o.userData.kind==='grass-batch').reduce((n,o)=>n+o.userData.instances.length,0),cells:[...objects].filter(o=>o.userData.kind==='grass-batch').length,geometry:'shared grass tuft',drawCallStrategy:'one instanced mesh per occupied 32m cell'};
+}
+function buildPoisonRiverTest(grassCount=1600){
+ clearWorld();
+ if(terrain){world.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();terrain=null;}
+ if(grid){world.remove(grid);grid.geometry.dispose();grid.material.dispose();grid=null;}
+ if(cloudGroup){scene.remove(cloudGroup);cloudGroup=null;}
+ buildTerrain(176,132,132,99,poisonHeight);
+ grid=new THREE.GridHelper(176,44,0x596963,0x53625a);grid.position.y=-2.65;world.add(grid);
+ // Two objectives are placed first on the sculpted banks.
+ makeMapBuilding('PR A laboratory blockout',-42,35,17,13,6.2,mats.concrete,5.2,false);
+ for(const [x,z] of [[-53,28],[-53,35],[-53,42],[-29,29],[-29,38]]){
+  addMapObject('PR A chemical tank','tank',g=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,4.5,10),mats.metal);m.position.set(x,7.45,z);g.add(m);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.22,10),mats.yellow);cap.position.set(x,9.82,z);g.add(cap);});
+ }
+ makeMapBuilding('PR B server room blockout',42,-35,17,13,5.2,mats.dark,-1.35,false);
+ for(let i=0;i<6;i++)addMapObject('PR B server rack '+(i+1),'server-rack',g=>mapBox(g,36+(i%3)*3.1,.4,-38+Math.floor(i/3)*5.1,1.05,3.5,1.2,mats.metal));
+ addMapObject('PR B Gazelle service van','vehicle',g=>{mapBox(g,25,.55,-19,5.4,2.7,3.1,mats.concrete);mapBox(g,25,.72,-22.2,2.5,2.35,2.7,mats.metal);for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.34,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,-.45,z);g.add(w);}});
+ addSpawnSet('T',-59,0xc56d4e);addSpawnSet('CT',59,0x6b91c5);
+ // River channel, toxic water surface and banks.
+ addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,-.58,0);g.add(water);},false);
+ for(const x of [-9.4,9.4])addMapObject('PR river retaining bank','retaining-wall',g=>mapBox(g,x,-.65,0,.65,.75,124,mats.concrete));
+ // Left bridge, right submerged tunnel and the central container crossing.
+ addMapObject('PR left bridge crossing','bridge',g=>{mapBox(g,0,.78,-44,19.2,.48,5.6,mats.metal);for(const z of [-46.55,-41.45])mapBox(g,0,1.25,z,19.2,.65,.16,mats.yellow);for(const x of [-7,7])for(const z of [-46,-42])mapBox(g,x,-.9,z,.38,2.5,.38,mats.metal);});
+ addMapObject('PR right underwater tunnel','tunnel',g=>{mapBox(g,0,-1.55,43,19.2,.28,5.2,mats.concrete);for(const z of [40.45,45.55])mapBox(g,0,-.75,z,19.2,1.6,.38,mats.concrete);mapBox(g,0,.03,43,19.2,.25,5.2,mats.concrete);for(const x of [-7,0,7])mapBox(g,x,-.42,43,.7,.12,.12,mats.yellow);});
+ addMapObject('PR MID container jump','container-crossing',g=>{mapBox(g,-4.8,1.75,0,5.2,2.8,5.5,mats.rust);mapBox(g,0,4.6,0,5.2,2.8,5.5,mats.metal);mapBox(g,4.8,1.75,0,5.2,2.8,5.5,mats.rust);});
+ makeMapBuilding('PR west ruined building',-48,-28,14,12,7.5,mats.brick,0,true);
+ makeMapBuilding('PR east intact building',49,27,15,13,7,mats.concrete,0,false);
+ makeMapBuilding('PR east ruined pump house',48,-3,12,10,5.4,mats.dark,-1.0,true);
+ makeMapBuilding('PR west intact guard house',-48,5,12,10,5.2,mats.brick,0,false);
+ // Repeated grass tuft stress test: same geometry/material, spatially chunked GPU instances.
+ buildGrassBatches(grassCount);
+ // Overcast sky dome: one instanced cloud batch and a weak warm sun behind the cloud layer.
+ scene.background=new THREE.Color(0x879397);scene.fog=new THREE.Fog(0x879397,105,245);
+ const hemi=scene.children.find(o=>o.isHemisphereLight);if(hemi){hemi.color.setHex(0xd6dcdf);hemi.groundColor.setHex(0x535d55);hemi.intensity=1.35;}
+ if(sun){sun.color.setHex(0xffe4c5);sun.intensity=.82;sun.position.set(-35,55,24);}
+ cloudGroup=new THREE.Group();const cloudGeo=new THREE.SphereGeometry(1,8,6),cloudMat=new THREE.MeshStandardMaterial({color:0xc3cbca,roughness:1,transparent:true,opacity:.82,depthWrite:false});
+ const cloud=new THREE.InstancedMesh(cloudGeo,cloudMat,22);
+ for(let i=0;i<22;i++){const a=i*2.399,x=Math.cos(a)*90,z=Math.sin(a)*70;dummy.position.set(x,42+(i%4)*2,z);dummy.scale.set(18+(i%3)*5,2.5+(i%2),9+(i%4)*2);dummy.rotation.set(0,a*.12,0);dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);}
+ cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);scene.add(cloudGroup);
+ camera.position.set(125,112,142);controls.target.set(0,0,0);controls.maxDistance=280;controls.update();
+ window.__WAA_POISON_RIVER__={id:'poison-river',version:1,bounds:{width:176,depth:132},terrain:{method:'sculpted heightfield',segments:[132,99],westObjectiveElevation:5.2,eastObjectiveElevation:-1.35,riverBed:-2.35},spawns:{T:{x:0,z:-59},CT:{x:0,z:59}},river:{width:18,depth:2.4},crossings:['left-bridge','right-underwater-tunnel','mid-container-jump'],weather:'overcast-cloudy-weak-sun',grassCount,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
+ $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, река, мост, тоннель, облачность и трава созданы. Повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
+ refreshReport();
+}
+
 function generate(prompt){clearWorld();const p=prompt.toLowerCase();let n=0;
 if(/город|улиц|район|промышлен|деревн|посёл|двор|дом/.test(p)){for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){if(Math.random()>.16)add('building',i*15+randomEdge()*.12,j*17+randomEdge()*.12);n++;}for(let i=-2;i<=2;i++)add('road',i*15,0);}
 if(/лес|дерев|сос|ель/.test(p)){const match=p.match(/(\d{1,4})\s*(?:дерев|сос|ёл|ел)/i);const count=Math.max(1,Math.min(5000,match?Number(match[1]):300));makeTreeBatch(count);}
@@ -122,14 +243,16 @@ $('paint').onclick=()=>{paintMode=!paintMode;$('paint').classList.toggle('active
 $('flatten').onclick=()=>{const pos=terrainGeo.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,0);pos.needsUpdate=true;terrainGeo.computeVertexNormals();};
 $('material').onchange=e=>{terrain.material=mats[e.target.value];};
 $('generate').onclick=()=>generate($('prompt').value);
+$('poisonRiver').onclick=()=>buildPoisonRiverTest(Number($('repeatCount').value)||1600);
+$('repeatTest').onclick=()=>{if(!window.__WAA_POISON_RIVER__)buildPoisonRiverTest(Number($('repeatCount').value)||1600);else{buildGrassBatches(Number($('repeatCount').value)||1600);window.__WAA_POISON_RIVER__.grassCount=Number($('repeatCount').value)||1600;window.__WAA_POISON_RIVER__.repeatTest=window.__WAA_REPEAT_TEST__;refreshReport();$('status').textContent='Тест повторения: '+window.__WAA_REPEAT_TEST__.created+' экземпляров в '+window.__WAA_REPEAT_TEST__.cells+' пространственных ячейках.';}};
 $('clear').onclick=()=>{clearWorld();$('status').textContent='Сцена очищена';refreshReport();};
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const o=add(b.dataset.add,0,0);select(o);refreshReport();});
 $('select').onclick=()=>setMode('select');$('move').onclick=()=>setMode('move');$('delete').onclick=()=>setMode('delete');
-$('export').onclick=()=>{const data={version:2,terrainMaterial:$('material').value,objects:objects.map(o=>o.userData.kind==='forest-batch'?({kind:'forest-batch',instances:o.userData.instances}):({kind:o.userData.kind,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='world-scene.json';a.click();URL.revokeObjectURL(a.href);};
+$('export').onclick=()=>{const data={version:3,map:window.__WAA_POISON_RIVER__||null,terrain:{width:terrainWidth,depth:terrainDepth,positions:Array.from(terrainGeo.attributes.position.array)},terrainMaterial:$('material').value,objects:objects.map(o=>o.userData.kind==='forest-batch'?({kind:'forest-batch',instances:o.userData.instances}):({kind:o.userData.kind,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='world-scene.json';a.click();URL.revokeObjectURL(a.href);};
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());clearWorld();terrain.material=mats[data.terrainMaterial]||mats.grass;for(const item of data.objects||[]){if(item.kind==='forest-batch'){makeTreeBatch((item.instances||[]).length,item.instances);continue;}const o=add(item.kind,0,0);if(o){o.position.fromArray(item.position||[0,0,0]);o.rotation.fromArray(item.rotation||[0,0,0]);o.scale.fromArray(item.scale||[1,1,1]);updateCollider(o);}}refreshReport();$('status').textContent='Сцена импортирована';}catch(err){$('status').textContent='Ошибка JSON: '+err.message;}};
 $('maps').onclick=()=>{const q=$('reference').value.trim()||$('prompt').value.trim();if(!q){$('status').textContent='Сначала введи адрес или описание места';return;}window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener');};
 const frameTimes=[];let visibleForestInstances=0,totalForestInstances=0;const forestFrustum=new THREE.Frustum(),forestProjection=new THREE.Matrix4();
-function refreshReport(){const c=renderer.info.render;const instances=objects.reduce((n,o)=>n+(o.userData.instances?.length||0),0);$('report').textContent='Групп сцены: '+objects.length+' · деревьев: '+instances+' · ячеек леса: '+objects.filter(o=>o.userData.kind==='forest-batch').length+' · коллайдеров: '+colliders.length+' · draw calls: '+c.calls;}
+function refreshReport(){const c=renderer.info.render;const instances=objects.reduce((n,o)=>n+(o.userData.instances?.length||0),0);const repeated=objects.filter(o=>o.userData.kind==='grass-batch').reduce((n,o)=>n+(o.userData.instances?.length||0),0);$('report').textContent='Групп сцены: '+objects.length+' · деревьев: '+instances+' · травяных экземпляров: '+repeated+' · ячеек: '+objects.filter(o=>o.userData.kind==='forest-batch'||o.userData.kind==='grass-batch').length+' · коллайдеров: '+colliders.length+' · draw calls: '+c.calls;}
 let prev=performance.now();function loop(now){requestAnimationFrame(loop);const dt=now-prev;prev=now;frameTimes.push(dt);if(frameTimes.length>180)frameTimes.shift();frames++;controls.update();updateForestLOD();renderer.render(scene,camera);if(now-lastStats>1000){fps=Math.round(frames*1000/(now-lastStats));frames=0;lastStats=now;const sorted=[...frameTimes].sort((a,b)=>a-b),at=p=>sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]||0;totalForestInstances=0;visibleForestInstances=0;camera.updateMatrixWorld();forestProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);forestFrustum.setFromProjectionMatrix(forestProjection);for(const o of objects)if(o.userData.kind==='forest-batch'){const n=o.userData.instances.length;totalForestInstances+=n;if(o.userData.lodLevel>=0&&forestFrustum.intersectsSphere(o.userData.bounds))visibleForestInstances+=n;}const i=renderer.info.render;$('stats').innerHTML='FPS: '+fps+'<br>Кадр p50/p95: '+at(.5).toFixed(1)+' / '+at(.95).toFixed(1)+' мс<br>Draw calls: '+i.calls+'<br>Triangles: '+i.triangles.toLocaleString()+'<br>Деревья: '+visibleForestInstances+' / '+totalForestInstances+' в ячейках в кадре';refreshReport();}}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(loop);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){select(null);paintMode=false;$('paint').classList.remove('active');}});
