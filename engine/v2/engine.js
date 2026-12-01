@@ -1582,6 +1582,17 @@ async function boot() {
       },
       mapId:()=>ACTIVE_MAP_ID,
       navigationAudit:()=>state.bots.map(bot=>{const last=bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),
+      crossingAudit:()=>{
+        const route=(start,end)=>findPathAStar(start,end,navigationGrid,.38,1.5);
+        const bridge=route({x:-18,z:-44},{x:18,z:-44});
+        const tunnel=route({x:18,z:43},{x:-18,z:43});
+        const jump=route({x:-9,z:0},{x:9,z:0});
+        return{
+          'left-bridge':{checked:true,passed:bridge.length>2&&bridge.some(p=>Math.abs(p.x)<8.5&&Math.abs(p.z+44)<2.5),routePoints:bridge.length},
+          'right-underwater-tunnel':{checked:true,passed:tunnel.length>2&&tunnel.some(p=>Math.abs(p.x)<8.5&&Math.abs(p.z-43)<2),routePoints:tunnel.length},
+          'mid-container-jump':{checked:true,passed:jump.length>2&&jump.some(p=>Math.abs(p.x)<2&&Math.abs(p.z)<2),routePoints:jump.length,status:'requires actual jump traversal validation'}
+        };
+      },
       botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
       metrics:()=>({started:state.started,bots:state.bots.length,alive:state.bots.filter(b=>b.alive).length,meshes:scene.meshes.length,fps:state.fps,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs,canvas:{width:canvas.width,height:canvas.height}}),
       errors:()=>({map:window.__SOLO_MAP_STATS__||null})
