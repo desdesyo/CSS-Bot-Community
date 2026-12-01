@@ -53,3 +53,10 @@ Open `worldforge-reference.html` through the same local static server to use the
 - Export the authored scene as GLB.
 
 This is the first implemented authoring stage, not automatic AI image understanding. The current workflow requires the operator to trace visible contours; automatic object segmentation, multi-view reconstruction and AI-assisted completion remain future work. A single photograph cannot reveal hidden geometry, so hidden sides must not be described as photographically verified.
+
+
+## Free web reference discovery
+
+The reference workbench can search Wikimedia Commons directly from the browser without an API key or paid image service. Search results are filtered to files marked CC0, Public Domain, CC BY or CC BY-SA; each result displays its source and attribution details. Selecting a result loads the photograph as the tracing underlay. The workbench downloads photographs only, never third-party 3D meshes.
+
+This is a free, public-source discovery path, not an unlimited hosted compute service. Wikimedia may apply fair-use rate limits and network availability rules. Automatic semantic segmentation and remote 3D reconstruction are not implemented by this search feature. No claim is made that the current browser tool can process arbitrary images without compute resources.
