@@ -14,13 +14,16 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-const MAP_OPTIONS=['city-v3','stable-wg2'];
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-mainport1';
+const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
 const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
-const POISON_RIVER_MODE=false; // Poison River remains in its standalone workbench until visual acceptance.
+const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
+const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:42,z:-35}:BOMB_SITE;
+const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
@@ -219,7 +222,7 @@ function buildBots() {
   // T attackers advance through the central avenue and side alleys to the bombsite.
   // CT defenders deploy beside the site and patrol its approaches.
   const tRoutes=[
-    [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[BOMB_SITE.x,BOMB_SITE.z]],
+    [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,BOMB_SITE.z]],
     [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[BOMB_SITE.x,BOMB_SITE.z]],
     [[-6,-35],[-13,-29],[-16,-20],[-13,-10],[-8,1],[-5,13],[-2,21]],
     [[6,-37],[13,-29],[16,-20],[13,-10],[8,1],[5,13],[2,21]],
@@ -1171,7 +1174,7 @@ function drawMinimap(){
     const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);
     ctx.fillRect(x,y,w,h);
   }
-  const site=BOMB_SITE;
+  const site=ACTIVE_BOMB_SITE;
   ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;
   if(site&&Number.isFinite(site.x+site.z)){ctx.strokeRect(px(site.x-7),py(site.z-7),14*scale,14*scale);ctx.fillStyle='#e6b44f';ctx.fillRect(px(site.x-1.8),py(site.z-1.8),3.6*scale,3.6*scale);}
   for(const [team,color] of [['T','#a75c4d'],['CT','#527b9c']]){
@@ -2011,7 +2014,7 @@ function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_me
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
 let pendingMapSelection=MAP_SELECTION;
 function updateMapBrowser(){
- const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2'};
+ const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2','poison-river':'POISON RIVER'};
  const pending=MAP_OPTIONS.includes(pendingMapSelection)?pendingMapSelection:MAP_SELECTION;
  document.querySelectorAll('[data-map-choice]').forEach(button=>{const selected=button.dataset.mapChoice===pending;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));const stateLabel=button.querySelector('.mapChoiceState');if(stateLabel)stateLabel.textContent=selected?'✓ ВЫБРАНА':'ВЫБРАТЬ';});
  const status=$('mapBrowserStatus');if(status)status.textContent='ВЫБРАНО: '+(names[pending]||'CITY V3')+(pending===MAP_SELECTION?' · ЭТА КАРТА УЖЕ ЗАГРУЖЕНА':' · ПОДТВЕРДИ ЗАПУСК КНОПКОЙ НИЖЕ');
@@ -2108,7 +2111,7 @@ async function boot() {
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
-    const mapBuildStats=CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
+    const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
     setLoadProgress(72,'Загрузка освещения и окружения…');
     await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
