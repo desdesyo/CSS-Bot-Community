@@ -7,7 +7,7 @@ test('character action layers blend toward crouch, air, fire and reload without 
  for(let i=0;i<30;i++)updateCharacterAnimationState(a,1/30,{moving:true,running:true,crouched:true,airborne:true,reloading:true,fired:i===0});
  for(let i=0;i<60;i++)updateCharacterAnimationState(b,1/60,{moving:true,running:true,crouched:true,airborne:true,reloading:true,fired:i===0});
  for(const key of ['crouch','airborne','reloading','sprinting','moving'])assert.ok(Math.abs(a[key]-b[key])<.025,key);
- assert.ok(a.firing<1&&a.firing>0);
+ assert.ok(a.firing<.01&&b.firing<.01);
 });
 
 test('crouch bends hips and knees while keeping the action bounded',()=>{
