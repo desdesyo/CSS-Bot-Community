@@ -117,7 +117,7 @@ function poisonHeight(x,z){
  const east=Math.exp(-(((x-42)/38)**2+((z+34)/34)**2));
  const channel=Math.exp(-Math.pow(x/10.7,4));
  const rolling=.22*Math.sin(x*.075)*Math.cos(z*.052)+.12*Math.sin(z*.11+x*.035);
- return .35+4.8*west-1.75*east-2.7*channel+rolling;
+ return .35+4.8*west-1.62*east-3.0*channel+rolling;
 }
 function mapBox(group,x,y,z,w,h,d,material){return box(group,x,y,z,w,h,d,material);}
 function addMapObject(name,kind,build,collider=true){
@@ -232,7 +232,7 @@ if(/фонар|ноч|переул/.test(p))for(let i=0;i<8;i++)add('lamp',rando
 if(/вода|луж|мокр|дожд/.test(p)){const pool=mesh(new THREE.CircleGeometry(4,24),mats.water,-5,.035,3,world);pool.rotation.x=-Math.PI/2;pool.userData.kind='water';}
 if(/пес|карьер|пустын/.test(p))terrain.material=mats.sand;else if(/гряз|болот/.test(p))terrain.material=mats.mud;else terrain.material=mats.grass;
 $('status').textContent='Генерация завершена: '+objects.length+' объектов. Выбери объект или продолжай редактирование.';refreshReport();}
-function clearWorld(){for(const o of [...objects]){world.remove(o);disposeGroup(o);}objects.length=0;colliders.length=0;selected=null;if(cloudGroup){scene.remove(cloudGroup);cloudGroup=null;}for(const o of [...world.children])if(o.userData.kind==='water'){world.remove(o);o.geometry.dispose();}}
+function clearWorld(){for(const o of [...objects]){world.remove(o);disposeGroup(o);}objects.length=0;colliders.length=0;selected=null;if(cloudGroup){cloudGroup.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();});scene.remove(cloudGroup);cloudGroup=null;}for(const o of [...world.children])if(o.userData.kind==='water'){world.remove(o);o.geometry.dispose();}}
 function disposeGroup(g){g.traverse(o=>{if(o.geometry&&![TREE_TRUNK,TREE_CROWN,TREE_TRUNK_LOD1,TREE_CROWN_LOD1,TREE_LOD2,grassTestGeometry].includes(o.geometry))o.geometry.dispose();});}
 function setMode(m){mode=m;for(const id of ['select','move','delete'])$(id).classList.toggle('active',id===(m==='select'?'select':m==='move'?'move':'delete'));}
 function pick(ev){const r=canvas.getBoundingClientRect();pointer.x=(ev.clientX-r.left)/r.width*2-1;pointer.y=-(ev.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(world.children,true);return hits[0]||null;}
