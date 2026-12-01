@@ -1552,6 +1552,16 @@ test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const draw=engine.slice(engine.indexOf('function drawMinimap'),engine.indexOf('function gamepadAxis'));
  assert.doesNotMatch(draw,/cellW|cellD|column=index%5|row=Math\.floor/);
 });
+test('manual camera audit measures eye height above the actual support surface and cannot pass invalid views',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const capture=engine.slice(engine.indexOf('function getManualCameraSupport'),engine.indexOf('function setMapOverviewStatus'));
+ assert.match(capture,/scene\.pickWithRay/);
+ assert.match(capture,/slot\.y-support\.surfaceY/);
+ assert.match(capture,/passed:insidePlayableMap&&eyeHeightValid/);
+ assert.doesNotMatch(capture,/eyeHeightValid:Math\.abs\(slot\.y-1\.72\)/);
+ assert.match(capture,/validEyeHeightViews/);
+ assert.match(engine,/nominalPlayerEyeHeightMeters:1\.72/);
+});
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const save=engine.slice(engine.indexOf('function saveCurrentManualCamera'),engine.indexOf('function skipManualCamera'));
