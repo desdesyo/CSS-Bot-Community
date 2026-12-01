@@ -9,8 +9,18 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-g
 const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[],screenshotWarnings:[]};
 
 async function captureScreenshot(page,file,contextName){
- try{return await page.screenshot({path:file,animations:'allow',type:'jpeg',quality:72,scale:'css',timeout:15000});}
- catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
+ let lastError=null;
+ for(let attempt=1;attempt<=2;attempt++){
+  try{
+   await page.evaluate(()=>document.fonts?.ready||Promise.resolve());
+   return await page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:68,scale:'css',timeout:25000});
+  }catch(error){
+   lastError=error;
+   if(attempt===1)await page.waitForTimeout(500);
+  }
+ }
+ report.screenshotWarnings.push({context:contextName,file:path.basename(file),attempts:2,message:String(lastError?.message||lastError)});
+ return null;
 }
 
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
@@ -309,6 +319,9 @@ async function auditPoisonRiverWorkbench(){
  try{
   const previewUrl=url.replace(/index\.html(?:\?.*)?$/,'poison-river-workbench.html');
   await page.goto(previewUrl,{waitUntil:'domcontentloaded',timeout:60000});
+  const requiredPreviewIds=['view','loading','error','stats','audit','top','orbit','fit','lab','server','mid','wire','collisions'];
+  const missingPreviewIds=await page.evaluate(ids=>ids.filter(id=>!document.getElementById(id)),requiredPreviewIds);
+  if(missingPreviewIds.length)throw new Error('Poison River workbench is missing required DOM elements: '+missingPreviewIds.join(', '));
   await page.waitForFunction(()=>window.__POISON_RIVER_PREVIEW__?.getDiagnostics||(!document.getElementById('error')?.hidden&&!!document.getElementById('error')?.textContent),null,{timeout:45000});
   const bootError=await page.locator('#error').textContent().catch(()=> '');
   const previewReady=await page.evaluate(()=>!!window.__POISON_RIVER_PREVIEW__?.getDiagnostics);
