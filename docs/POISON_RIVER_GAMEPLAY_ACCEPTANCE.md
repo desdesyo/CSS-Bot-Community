@@ -23,6 +23,8 @@ Exit codes: 0 = evidence contract passed; 1 = failed/incomplete evidence; 2 = un
 
 Top-level fields: `schemaVersion: 1`, `mapId: "poison-river"`, `runId`, `buildCommit`, `startedAt`, `endedAt`, `botRoster` (11 entries with `id`, `spawned: true`, and `navigation: { checked: true, reachable: true, routePoints: number >= 2 }`), `crossings` (bridge/container-jump/underwater-tunnel entries with `passed: true` and matching `runId`), `objectiveRoutes` (A/B entries with `passed: true` and matching `runId`), `gameLog`, `screenshots.firstPerson`, `screenshots.overview`, and `performance.fps` / `performance.frameTimeP95Ms` as measured positive numbers.
 
-## Current limitation
+## Runtime integration status
 
-The Poison River branch still contains an isolated geometry workbench and does not load this map in the playable runtime. This validator is an implemented acceptance gate, not proof that a runtime match has already happened. It remains pending until runtime integration exists and a real match produces the evidence bundle. Geometry preview CI and historical bot/navigation runs cannot satisfy this gate.
+Poison River is now selectable from the game menu and loads in the playable SOLO runtime with its own terrain-aware player spawn, six-slot team formations, eleven AI bots, map-sized navigation grid, terrain-following movement, minimap and collision handling. The CI runtime smoke test launches the actual game page, checks all eleven bots' objective routes and verifies bridge/tunnel routes. The container-jump crossing is reported separately because a real jump traversal still needs implementation and validation.
+
+This evidence validator remains a stricter full-match acceptance gate, not a substitute for gameplay. It remains pending until one real Poison River match produces the complete evidence bundle. Geometry preview CI and historical bot/navigation runs cannot satisfy this gate.
