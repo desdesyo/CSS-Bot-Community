@@ -415,7 +415,7 @@ body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;
 
 /* Touch devices show a rotate prompt in portrait; gameplay remains landscape-only. */
 body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:auto}
-</style><link rel="stylesheet" href="./hud-v3.css?v=20261201-score-rail-r1"></head>
+</style><link rel="stylesheet" href="./hud-v3.css?v=20261201-hud-repair-r2"></head>
 <body>
 <canvas id="renderCanvas" touch-action="none"></canvas>
 <div id="hudV3Top" aria-label="Счёт команд и время раунда"><div class="teamScore t"><small>T</small><span id="hudScoreT">0</span></div><div class="roundInfo"><span id="hudRound">СВОБОДНЫЙ ОСМОТР</span><span id="hudV3Timer">БОТЫ ОТКЛЮЧЕНЫ</span></div><div class="teamScore ct"><span id="hudScoreCT">0</span><small>CT</small></div></div>
@@ -588,7 +588,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20261201-mobile-reportfix-r1');
+ await import('./engine.js?v=20261201-hud-repair-r2');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
