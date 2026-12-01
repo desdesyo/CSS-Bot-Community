@@ -1,3 +1,4 @@
+import {createWeaponAnimationState,triggerWeaponAnimation,stepWeaponAnimation} from "./weapon-animation.mjs";
 // First-person weapon viewmodel for SOLO Engine V2 (Babylon.js).
 // Procedural, self-contained asset: no external model downloads or texture requests.
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
@@ -516,9 +517,13 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const initial = { x:.19, y:-.29, z:.76 };
   let recoil = 0, fireT = 0, reloadT = 0, reloadDuration = 1.45, reloadWeapon = null, shotFlash = 0, time = 0, meleeT = 0, switchT = 0;
   let walking = 0, selected = 'rifle', meleeHitPending = false, meleeHitReady = false, sprintT=0, inspectT=0, lastStep=0;
+  const customWeapons=new Map();
+  let jumpWeight=0,landingPulse=0,wasAirborne=false;
   const clamp01 = v => Math.max(0,Math.min(1,v));
   const smooth = v => {v=clamp01(v);return v*v*(3-2*v)};
   function fire() {
+    const custom=customWeapons.get(selected);
+    if(custom){recoil=Math.min(1.8,recoil+.68);fireT=1;triggerWeaponAnimation(custom.state,'fire');return true;}
     if (selected === 'knife') {
       if (meleeT > 0) return false;
       // A knife swing is a dedicated melee animation, never a leftover firearm recoil.
@@ -538,6 +543,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     return true;
   }
   function beginReload(duration = 1.45) {
+    const custom=customWeapons.get(selected);
+    if(custom){reloadT=duration;reloadDuration=duration;reloadWeapon=selected;triggerWeaponAnimation(custom.state,'reload',{duration});return;}
     reloadT = duration;
     reloadDuration = duration;
     reloadWeapon = selected;
@@ -545,6 +552,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     if(selected==='pistol')pistolMag.setEnabled(true);
   }
   function completeReload() {
+    const custom=customWeapons.get(reloadWeapon);
+    if(custom)triggerWeaponAnimation(custom.state,'cancel');
     reloadT = 0;
     reloadWeapon = null;
     magPivot.position.set(0,-.12,.005);
@@ -556,9 +565,14 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     rightArm.rotation.set(0,0,0);
     leftArm.rotation.set(0,0,0);
   }
-  function update(dt, movement = 0) {
+  function update(dt, movement = 0, actions = {}) {
     const d=Math.max(0,Math.min(.05,dt||0));
     time+=d;
+    const airborne=!!actions.airborne;
+    jumpWeight+=( (airborne?1:0)-jumpWeight )*(1-Math.exp(-d*14));
+    if(wasAirborne&&!airborne)landingPulse=1;
+    else landingPulse=Math.max(0,landingPulse-d*4.5);
+    wasAirborne=airborne;
     const speed=clamp01(Math.abs(movement));
     const sprint=clamp01((Math.abs(movement)-.92)*3.2);
     const moving=speed*(1-sprint*.18);
@@ -576,6 +590,13 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     if(reloadT>0)reloadT=Math.max(0,reloadT-d);
     const progress=reloadWeapon&&reloadDuration>0?clamp01(reloadElapsed/reloadDuration):0;
     const r=smooth(progress),reloadActive=reloadWeapon!==null&&progress<1;
+    const custom=customWeapons.get(selected);
+    if(custom){
+      const pose=stepWeaponAnimation(custom.state,d,{movement:speed,sprinting:sprint});
+      const base=custom.base;
+      custom.node.position.set(base.position.x+pose.position.x,base.position.y+pose.position.y,base.position.z+pose.position.z);
+      custom.node.rotation.set(base.rotation.x+pose.rotation.x,base.rotation.y+pose.rotation.y,base.rotation.z+pose.rotation.z);
+    }
     const reloadDip=Math.sin(r*Math.PI);
     const lift=Math.sin(switchT*Math.PI);
     const gait=Math.sin(walking),crossGait=Math.cos(walking*.5);
@@ -586,9 +607,9 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     // High-frequency, low-amplitude hand motion gives the weapon weight without
     // the old slow, mechanical single-axis rocking.
     root.position.x=initial.x+sideSway+Math.sin(time*2.1)*.0015;
-    root.position.y=initial.y+weaponBob+breathing*.0025-reloadDip*.09-lift*.065-sprintT*.018;
+    root.position.y=initial.y+weaponBob+breathing*.0025-reloadDip*.09-lift*.065-sprintT*.018-jumpWeight*.025+landingPulse*.008;
     root.position.z=initial.z-recoil*(selected==='pistol'?.15:.105)-sprintT*.025;
-    root.rotation.x=recoil*.055+breathing*.002+weaponBob*.45;
+    root.rotation.x=recoil*.055+breathing*.002+weaponBob*.45+jumpWeight*.025-landingPulse*.018;
     root.rotation.y=Math.sin(walking*.5)*(.003+moving*.008)+sideSway*.3;
     root.rotation.z=-sideSway*.8-sprintT*.025;
 
@@ -619,18 +640,18 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     const slash=Math.sin((1-meleeT)*Math.PI);
     const knifeActive=selected==='knife';
     // Keep both hands locked to the weapon while walking; locomotion affects the weapon root only.
-    leftArm.rotation.x=-.025+reloadWave*(reloadWeapon==='pistol'?.20:.12)+(knifeActive?-.12:0);
+    leftArm.rotation.x=-.025+reloadWave*(reloadWeapon==='pistol'?.20:.12)+(knifeActive?-.12:0)+jumpWeight*.11;
     leftArm.rotation.y=-.025;
     leftArm.rotation.z=-.035;
-    rightArm.rotation.x=-.018+reloadWave*.08+(knifeActive?-.18*slash:0);
+    rightArm.rotation.x=-.018+reloadWave*.08+(knifeActive?-.18*slash:0)+jumpWeight*.11;
     rightArm.rotation.y=.015+(knifeActive?.12*slash:0);
     rightArm.rotation.z=-.025+(knifeActive?-.24*slash:0);
-    leftElbow.rotation.x=reloadActive?(reloadWeapon==='pistol'?-.62:-.85)*reloadWave:(knifeActive?.48:-.08);
+    leftElbow.rotation.x=(reloadActive?(reloadWeapon==='pistol'?-.62:-.85)*reloadWave:(knifeActive?.48:-.08))+jumpWeight*.14;
     leftElbow.rotation.y=reloadActive?.22*reloadWave:(knifeActive?-.30:.04);
     leftWrist.rotation.x=reloadActive?(reloadWeapon==='pistol'?-.82:-.58)*reloadWave:(knifeActive?-.55*slash:.12);
     leftWrist.rotation.y=reloadActive?-.12*reloadWave:(knifeActive?-.08*slash:-.10);
     leftWrist.rotation.z=reloadActive?.35*reloadWave:(knifeActive?.28*slash:0);
-    rightElbow.rotation.x=reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10);
+    rightElbow.rotation.x=(reloadActive?-.48*reloadWave:(knifeActive?-.8*slash:-.10))+jumpWeight*.14;
     rightElbow.rotation.y=knifeActive?.18*slash:0;
     rightWrist.rotation.x=knifeActive?-.95*slash:reloadActive?-.38*reloadWave:.10;
     rightWrist.rotation.y=reloadActive?.08*reloadWave:0;
@@ -661,13 +682,16 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   }
   function consumeMeleeHit() { const ready = meleeHitReady; meleeHitReady = false; return ready; }
   function select(slot) {
+    if(!['rifle','pistol','knife'].includes(slot)&&!customWeapons.has(slot))return false;
     selected = slot;
+    if(customWeapons.has(slot))triggerWeaponAnimation(customWeapons.get(slot).state,'equip');
     switchT=1;
     meleeT=0;meleeHitPending=false;meleeHitReady=false;
     rifle.setEnabled(slot === 'rifle' && !realisticRifleLoaded);
     realRifle.setEnabled(slot === 'rifle' && realisticRifleLoaded);
     pistol.setEnabled(slot === 'pistol');
     knife.setEnabled(slot === 'knife');
+    for(const [name,entry] of customWeapons)entry.node.setEnabled(name===slot);
     if (slot !== 'rifle') muzzleFlash.isVisible = false;
     if (slot !== 'pistol') pistolFlash.isVisible = false;
     if (slot==='knife') {
@@ -677,6 +701,27 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       muzzleFlash.isVisible=false;pistolFlash.isVisible=false;
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
+    return true;
   }
-  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged-preview':'procedural-articulated',proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded}) };
+  function registerWeapon(slot,modelRoot,options={}){
+    if(typeof slot!=='string'||!slot.trim()||['rifle','pistol','knife'].includes(slot)||!modelRoot||customWeapons.has(slot))return false;
+    const transform=options.transform||{};
+    const base={
+      position:{x:Number.isFinite(transform.x)?transform.x:modelRoot.position.x,y:Number.isFinite(transform.y)?transform.y:modelRoot.position.y,z:Number.isFinite(transform.z)?transform.z:modelRoot.position.z},
+      rotation:{x:Number.isFinite(transform.rx)?transform.rx:modelRoot.rotation.x,y:Number.isFinite(transform.ry)?transform.ry:modelRoot.rotation.y,z:Number.isFinite(transform.rz)?transform.rz:modelRoot.rotation.z}
+    };
+    modelRoot.parent=root;
+    modelRoot.position.set(base.position.x,base.position.y,base.position.z);
+    modelRoot.rotation.set(base.rotation.x,base.rotation.y,base.rotation.z);
+    if(Number.isFinite(transform.scale)&&transform.scale>0)modelRoot.scaling.setAll(Math.min(4,Math.max(.05,transform.scale)));
+    modelRoot.setEnabled(false);
+    customWeapons.set(slot,{node:modelRoot,base,state:createWeaponAnimationState(options.animation||options)});
+    return true;
+  }
+  function unregisterWeapon(slot){
+    const entry=customWeapons.get(slot);if(!entry)return false;
+    if(selected===slot)select('rifle');
+    entry.node.dispose(false,true);customWeapons.delete(slot);return true;
+  }
+  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, registerWeapon, unregisterWeapon, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged-preview':'procedural-articulated',proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded,customWeapons:[...customWeapons.keys()]}) };
 }
