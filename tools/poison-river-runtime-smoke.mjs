@@ -1,0 +1,43 @@
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const root=process.env.POISON_RIVER_RUNTIME_ARTIFACT_DIR||'artifacts/poison-river-runtime-smoke';
+const url=process.env.POISON_RIVER_RUNTIME_URL||'http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&capture=1';
+await mkdir(root,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']});
+const errors=[];
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
+ page.on('pageerror',error=>errors.push('page: '+String(error?.stack||error)));
+ page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
+ page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
+ await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
+ await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:90000});
+ await page.waitForFunction(()=>window.__SOLO_CAPTURE_API__?.metrics?.().bots===11,null,{timeout:90000});
+ const before=await page.evaluate(()=>({
+  mapId:window.__SOLO_CAPTURE_API__.mapId(),
+  mapStats:window.__SOLO_CAPTURE_API__.errors().map,
+  metrics:window.__SOLO_CAPTURE_API__.metrics(),
+  roster:window.__SOLO_CAPTURE_API__.botRoster(),
+  navigation:window.__SOLO_CAPTURE_API__.navigationAudit()
+ }));
+ if(before.mapId!=='poison-river')throw new Error('Wrong map loaded: '+before.mapId);
+ if(before.roster.length!==11)throw new Error('Expected 11 runtime bots, got '+before.roster.length);
+ if(!before.mapStats?.valid)throw new Error('Poison River geometry validation failed: '+JSON.stringify(before.mapStats));
+ if(before.navigation.length!==11||before.navigation.some(bot=>!bot.spawned||!bot.navigation.reachable))throw new Error('One or more bots cannot route to their authored objective: '+JSON.stringify(before.navigation));
+ await page.evaluate(()=>window.__SOLO_CAPTURE_API__.start());
+ await page.waitForTimeout(5000);
+ const after=await page.evaluate(()=>({
+  metrics:window.__SOLO_CAPTURE_API__.metrics(),
+  roster:window.__SOLO_CAPTURE_API__.botRoster(),
+  navigation:window.__SOLO_CAPTURE_API__.navigationAudit()
+ }));
+ const moved=after.roster.filter((bot,i)=>Math.hypot(bot.x-before.roster[i].x,bot.z-before.roster[i].z)>.25).length;
+ await page.screenshot({path:join(root,'poison-river-runtime.png'),fullPage:false});
+ const report={createdAt:new Date().toISOString(),url,mapId:before.mapId,initial:before,after,movedBots:moved,pageErrors:errors};
+ await writeFile(join(root,'report.json'),JSON.stringify(report,null,2)+'\n');
+ if(moved===0)throw new Error('No bots moved during the live runtime smoke test');
+ if(errors.length)throw new Error('Browser errors: '+errors.join('\n'));
+ console.log(JSON.stringify(report,null,2));
+}finally{await browser.close();}
