@@ -209,10 +209,10 @@ function buildMap() {
 function makeBot(id, team, x,z, waypoints) {
   const root=new BABYLON.TransformNode('bot-'+id,scene);
   const human=createHumanBot(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile||!BOT_VISUALS_ENABLED);
-  root.position.set(x,human.floorOffset,z);
+  root.position.set(x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):0)+human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
-  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
+  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
@@ -221,17 +221,29 @@ function buildBots() {
   // The player takes the sixth landing slot; eleven AI soldiers fill the rest.
   // T attackers advance through the central avenue and side alleys to the bombsite.
   // CT defenders deploy beside the site and patrol its approaches.
-  const tRoutes=[
-    [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,BOMB_SITE.z]],
-    [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[BOMB_SITE.x,BOMB_SITE.z]],
+  const tRoutes=POISON_RIVER_MODE?[
+    [[-22,-54],[-17,-48],[-12,-12],[-9,0],[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5],[9,0],[18,-8],[30,-20],[42,-35]],
+    [[-22,-54],[-17,-48],[-12,-44],[0,-44],[18,-44],[30,-38],[42,-35]],
+    [[-22,-54],[-17,-48],[-12,-43],[0,43],[17,43],[30,5],[42,-35]],
+    [[-22,-54],[-17,-48],[-12,-44],[-5,-44],[5,-44],[17,-44],[30,-35],[42,-35]],
+    [[-22,-54],[-17,-48],[-12,-12],[-9,0],[9,0],[18,8],[30,-8],[42,-35]],
+    [[-22,-54],[-17,-48],[-12,-43],[0,43],[17,43],[30,35],[42,-35]]
+  ]:[
+    [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
+    [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[-6,-35],[-13,-29],[-16,-20],[-13,-10],[-8,1],[-5,13],[-2,21]],
     [[6,-37],[13,-29],[16,-20],[13,-10],[8,1],[5,13],[2,21]],
-    [[0,-40],[0,-31],[1,-21],[0,-11],[0,0],[0,12],[BOMB_SITE.x,BOMB_SITE.z]],
+    [[0,-40],[0,-31],[1,-21],[0,-11],[0,0],[0,12],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[-2,-36],[-2,-26],[2,-17],[7,-8],[7,3],[4,14],[1,22]]
   ];
-  // CT allies deploy outside the biosecure south wall, then enter through
-  // the aligned outer airlock and server-chamber portal.
-  const ctRoutes=[
+  const ctRoutes=POISON_RIVER_MODE?[
+    [[22,54],[17,48],[12,12],[9,0],[5.4,2.5],[1.8,-2.5],[-1.8,2.5],[-5.4,-2.5],[-9,0],[-18,8],[-30,20],[-42,35]],
+    [[22,54],[17,48],[12,43],[0,43],[-17,43],[-30,35],[-42,35]],
+    [[22,54],[17,48],[12,12],[9,0],[-9,0],[-18,-8],[-30,8],[-42,35]],
+    [[22,54],[17,48],[17,43],[0,43],[-17,43],[-30,35],[-42,35]],
+    [[22,54],[30,48],[38,35],[42,-35]],
+    [[22,54],[17,48],[12,43],[0,43],[-17,43],[-30,35],[-42,35]]
+  ]:[
     [[-8,38],[-5,36],[-2.8,34],[-1.2,32],[-1.2,27],[-1.2,23]],
     [[-4,38],[-2.8,36],[-1.9,34],[-.6,32],[-.6,27],[-.6,23]],
     [[0,39],[0,36],[0,34],[0,32],[0,27],[0,23]],
@@ -239,7 +251,9 @@ function buildBots() {
     [[8,38],[5,36],[2.8,34],[1.2,32],[1.2,27],[1.2,23]],
     [[0,38],[0,36],[0,34],[0,32],[0,27],[0,23]]
   ];
-  const roster=createTeamRoster(state.playerTeam);
+  const poisonSlots=team=>{const base=POISON_RIVER_SPEC.spawnAnchors[team],offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,4.4]];return offsets.map(([dx,dz])=>[base.x+dx,base.z+dz]);};
+  const poisonRoster=playerTeam=>{const enemyFaction=playerTeam==='CT'?'T':'CT',enemy=poisonSlots(enemyFaction).map(([x,z],i)=>[i+1,'enemy',x,z]),ally=poisonSlots(playerTeam).slice(0,5).map(([x,z],i)=>[i+7,'ally',x,z]);return [...enemy,...ally];};
+  const roster=POISON_RIVER_MODE?poisonRoster(state.playerTeam):createTeamRoster(state.playerTeam);
   for(const [id,team,x,z] of roster){
     const faction=team==='ally'?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
     const routeSet=faction==='T'?tRoutes:ctRoutes;
@@ -364,7 +378,7 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE)return team==='CT'?{x:0,z:59,y:.04}:{x:0,z:-59,y:.04};
+  if(POISON_RIVER_MODE){const x=team==='CT'?22:-22,z=team==='CT'?59:-59;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
 function setPlayerTeam(team) {
