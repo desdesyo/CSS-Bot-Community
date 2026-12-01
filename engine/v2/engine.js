@@ -28,7 +28,7 @@ async function initializeGameAudio(){
   }catch(error){gameLogEvent('audio-initialize-error',{message:String(error?.message||error).slice(0,180)});}
   finally{gameAudioLoading=false;}
 }
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:30, reserve:90, fps:0, scale:mobile?.9:1, frameSamples:[], sampleAt:performance.now(), aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:30,pistol:12}, weaponReserve:{rifle:90,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, jumpOffset:0, jumpVelocity:0, jumpCooldownUntil:0, jumpButtonPressed:false };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -44,7 +44,7 @@ let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAsset
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getActiveMapSpawn('CT'), projectileMaterial;
 function getActiveMapSpawn(team){return ACTIVE_MAP_ID==='poison-river'?{...POISON_RIVER_SPEC.spawnAnchors[team]}:getPlayerSpawn(team);}
 function activeMapHeight(x,z){return ACTIVE_MAP_ID==='poison-river'?samplePoisonRiverWalkHeight(x,z):0;}
-function activeMapWalkable(x,z){if(ACTIVE_MAP_ID!=='poison-river'||Math.abs(x)>=8.8)return true;return (z>=-47&&z<=-41)||(z>=40.5&&z<=45.5);}
+function activeMapWalkable(x,z){if(ACTIVE_MAP_ID!=='poison-river'||Math.abs(x)>=8.8)return true;if((z>=-47&&z<=-41)||(z>=40.5&&z<=45.5))return true;return [[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]].some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
 function activeMapBounds(){return ACTIVE_MAP_ID==='poison-river'?{minX:-88,maxX:88,minZ:-66,maxZ:66}:{minX:-53,maxX:53,minZ:-42,maxZ:42};}
 function activeMapSpawnSlots(team){const a=getActiveMapSpawn(team),offsets=[[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,-5.0],[0,0]];return offsets.map(([dx,dz])=>({x:a.x+dx,z:a.z+dz}));}
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
@@ -846,7 +846,7 @@ function pollGamepadInput(dt){
   if(!trigger&&state.gamepadFire&&state.fireInputSource==='gamepad-trigger'){state.firing=false;state.fireInputSource='';}
   state.gamepadFire=trigger;
   if(rising(2))reload();
-  if(rising(0))selectWeapon('rifle','gamepad-a');
+  if(rising(0)){if(ACTIVE_MAP_ID==='poison-river')state.jumpButtonPressed=true;else selectWeapon('rifle','gamepad-a');}
   if(rising(1))selectWeapon('pistol','gamepad-b');
   if(rising(3))selectWeapon('knife','gamepad-y');
   if(rising(4)||rising(5))state.keys.add('ShiftLeft');else if(!down(4)&&!down(5))state.keys.delete('ShiftLeft');
@@ -858,17 +858,21 @@ function updatePlayer(dt) {
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
   const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
+  const now=performance.now(),jumpRequested=ACTIVE_MAP_ID==='poison-river'&&(state.keys.has('Space')||state.jumpButtonPressed);
+  state.jumpButtonPressed=false;
+  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=8.2;state.jumpOffset=.001;state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
+  if(state.jumpOffset>0){state.jumpVelocity-=16*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
   // Use the camera's actual world-space forward vector for movement and the map arrow.
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
-  const resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
+  const resolved=moveWithAabbCollisions({x:camera.position.x,y:camera.position.y+state.jumpOffset,z:camera.position.z},{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
   if(!activeMapWalkable(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  const bounds=activeMapBounds();camera.position.x=Math.max(bounds.minX,Math.min(bounds.maxX,camera.position.x));camera.position.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,camera.position.z));camera.position.y=activeMapHeight(camera.position.x,camera.position.z)+1.72;
+  const bounds=activeMapBounds();camera.position.x=Math.max(bounds.minX,Math.min(bounds.maxX,camera.position.x));camera.position.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,camera.position.z));camera.position.y=activeMapHeight(camera.position.x,camera.position.z)+1.72+state.jumpOffset;
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 let landscapeLockPromise=null;
