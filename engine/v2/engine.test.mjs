@@ -1450,18 +1450,20 @@ test('first-person hands use articulated palms, segmented fingers and an opposin
  assert.match(weapon,/armPart\('left forearm sleeve',leftElbow,\[0,0,0\],\[\.22,\.13,\.29\]/);
  assert.match(weapon,/const triggerCurl=knifeActive\?-.12\*slash:reloadActive\?\.16\*reloadWave:\.62/);
 });
-test('default rifle silhouette follows the classic CSS M4A1 profile and does not auto-load the unreviewed external model', async () => {
+test('default rifle uses the pinned reviewed CC0 model and retains the classic procedural offline fallback', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
  assert.match(weapon,/classic fixed carry handle/);
  assert.match(weapon,/classic-ribbed-handguard/);
  assert.match(weapon,/classic round polymer handguard/);
- assert.match(weapon,/get\('rifle'\)!=='glb-preview'/);
+ assert.match(weapon,/get\('rifle'\)==='procedural'/);
+ assert.match(weapon,/The pinned CC0 LOD1 carbine is the default/);
+ assert.match(weapon,/procedural fallback remains active/);
  assert.match(weapon,/procedural-css-m4a1/);
  assert.match(weapon,/root\.position\.set\(\.18,\s*-\.30,\s*\.75\)/);
  assert.match(weapon,/root\.scaling\.setAll\(\.84\)/);
 
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261201-user-weapon-framing-r1'));});
+ assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261201-cc0-rifle-default-r2'));});
 test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){\n    for(let index=0;index<manualCameraSlots.length');
