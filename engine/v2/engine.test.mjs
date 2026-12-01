@@ -8,13 +8,16 @@ import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
+import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 
 
 
 test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2'\]/);
+  assert.match(engine, /const POISON_RIVER_MODE=false/);
+  assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
   assert.match(engine, /CITY_V3_MODE\?await buildWG2CityV3/);
   assert.match(engine, /window\.__SOLO_MAP_MODE__=MAP_SELECTION/);
@@ -1664,7 +1667,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-integrated-bot-tactics-r5/);
+  assert.match(html, /engine\.js\?v=20261201-poison-river-isolation-r1/);
 });
 
 
@@ -1732,4 +1735,19 @@ test('bot cover decisions require occlusion, reachability and deterministic scor
 });
 test('runtime sends critically wounded bots to validated cover and retains a short last-seen target',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');assert.match(engine,/function findBotCoverPlan\(bot,target\)/);assert.match(engine,/bot\.health<=48&&now>=bot\.nextCoverScanAt/);assert.match(engine,/bot\.coverTarget&&now<bot\.coverUntil/);assert.match(engine,/hasBotLineOfSight\(new BABYLON\.Vector3\(point\.x,1\.48,point\.z\),targetAim\)/);assert.match(engine,/gameLogEvent\('bot-cover-selected'/);assert.match(engine,/bot\.combatState='cover'/);
+});
+
+
+test('squad suppression uses only recent allied damage reports and emits a bounded firing state',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/function damageBot\(bot,damage,credit=false,sourceId=null\)/);
+ assert.match(engine,/bot\.lastThreatPosition=\{x:source\.root\.position\.x/);
+ assert.match(engine,/damageBot\(bot,hit\.pickedMesh\.name\.startsWith\('head-'\)\?Math\.max\(85,p\.damage\*2\):p\.damage,p\.ownerId==='player',p\.ownerId\)/);
+ assert.match(engine,/selectSquadSuppressionTarget\(\{bot:/);
+ assert.match(engine,/if\(!chosen&&!bot\.coverGoal\)/);
+ assert.match(engine,/bot\.combatState='suppress'/);
+ assert.match(engine,/gameLogEvent\('bot-suppressive-fire'/);
+ assert.match(engine,/bot\.lastThreatPosition=null;bot\.lastThreatAt=0;bot\.lastThreatId=null/);
+ const result=selectSquadSuppressionTarget({bot:{team:'ally',position:{x:0,z:0}},now:1000,teammates:[{id:2,team:'ally',alive:true,lastThreatAt:500,lastThreatPosition:{x:4,z:5},lastThreatId:8}]});
+ assert.equal(result.threatId,8);
 });
