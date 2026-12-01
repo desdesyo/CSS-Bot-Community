@@ -39,3 +39,8 @@
 ## Release boundary
 
 The CI screenshot renderer uses headless software WebGL; its frame-time figures are smoke-test measurements, not a real-device performance benchmark. Passing source tests and screenshot generation does not by itself mean the map is approved. The screenshots and metrics must be visually reviewed. Only after that review should the scene be considered for a separate runtime-integration change. Water damage, bot risk decisions, navigation and combat collision tuning remain out of scope for this geometry stage.
+
+
+## Gameplay acceptance is a separate gate
+
+The geometry preview does not prove gameplay integration. A same-match evidence validator now lives in [POISON_RIVER_GAMEPLAY_ACCEPTANCE.md](./POISON_RIVER_GAMEPLAY_ACCEPTANCE.md) and `tools/validate-poison-river-gameplay.mjs`. It requires the map ID, all 11 individual bot navigation records, all three crossings, both objective routes, logs, screenshots and performance measurements to share one real match ID. Historical bot and navigation runs cannot pass it. Runtime integration and a real Poison River match are still outstanding.
