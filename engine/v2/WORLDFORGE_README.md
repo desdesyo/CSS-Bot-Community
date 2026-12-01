@@ -1,13 +1,10 @@
 # WorldForge Authoring Pipeline
 
-This is the first integrated authoring layer for the Babylon.js workbench. It is a real-asset workflow, not a box/tree primitive generator.
+WorldForge is the Babylon.js authoring workbench for importing real assets, building terrain, authoring PBR materials, scattering vegetation and exporting repeatable scene recipes.
 
 ## Available authoring tools
 
-- Generate an original rose model from scratch using dense custom mesh surfaces: layered cupped petals, folded center, sculpted leaves, sepals, curved tapered stem and thorns. No downloaded rose asset or cube/cylinder placeholders are used.
-- Generate the rose at high or ultra mesh detail and export the selected rose meshes as GLB.
-- Run standalone Node regression tests for the rose geometry generators.
-- Import authored glTF/GLB assets into the scene, preserving meshes, skeletons and animation groups.
+- Import authored GLB/glTF assets, including meshes, skeletons and animation groups.
 - Require provenance metadata (author, source URL and license) for registered imported assets.
 - Build a heightfield from a grayscale heightmap with configurable dimensions, resolution and elevation range.
 - Apply PBR materials with albedo, normal, ambient-occlusion and metallic/roughness settings.
@@ -18,11 +15,23 @@ This is the first integrated authoring layer for the Babylon.js workbench. It is
 
 ## Use
 
-Open `worldforge.html` through a local static server. Select rose detail and press **СОЗДАТЬ РОЗУ**. The model appears in the viewport. Press **ЭКСПОРТИРОВАТЬ РОЗУ В GLB** to download it, then open the GLB in a compatible viewer such as Babylon.js Sandbox.
+Open `worldforge.html` through a local static server. Import an authored GLB/glTF model and provide its author, source and license before using it in a scene.
+
+## Organic model quality gate
+
+The previous procedural rose prototype was removed after visual review because it did not meet the required resemblance or quality. There is currently no built-in rose generator or rose asset in WorldForge.
+
+A replacement rose must not be described as realistic or accepted based only on geometry tests. It must:
+- be inspected in the actual Babylon.js viewport;
+- be compared against the user's supplied visual reference;
+- show believable petal layering, curvature, natural proportions, stem, sepals and leaves;
+- be checked from multiple angles and at close range;
+- have its source and license recorded if it is an imported asset.
+
+Do not restore the rejected prototype or add a primitive placeholder as a substitute.
 
 ## Important boundaries
 
-- The rose is a custom procedural mesh prototype. It still requires browser visual review; no photorealistic or professional sculpting-quality claim is made.
 - The pipeline does not synthesize arbitrary production-quality models from text and is not a completed Blender replacement.
 - No remote asset is downloaded automatically. The operator chooses imported assets and records their provenance.
 - The browser scene export is a WorldForge JSON recipe, not a compiled Source BSP.
@@ -30,4 +39,4 @@ Open `worldforge.html` through a local static server. Select rose detail and pre
 
 ## Tests
 
-Run `node --test engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-rose.test.mjs`.
+Run `node --test engine/v2/worldforge-pipeline.test.mjs`.
