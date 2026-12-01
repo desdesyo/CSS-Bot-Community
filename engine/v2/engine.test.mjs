@@ -1623,3 +1623,20 @@ test('2026-12-01 mobile report, camera panel, weapon strip and HUD regressions s
  assert.ok(html.includes('engine.js?v=20261201-mobile-reportfix-r1'));
  assert.ok(html.includes('hud-v3.css?v=20261201-score-rail-r1'));
 });
+
+
+test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in their approved positions', async () => {
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('./hud-v3.css', import.meta.url), 'utf8');
+  assert.match(engine, /const eye=\$\('eyeToggle'\),fps=\$\('fps'\),full=\$\('fullScreen'\),pause=\$\('pause'\),ammo=\$\('ammo'\)/);
+  assert.match(engine, /if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
+  assert.match(css, /#hudV3Tools #fps\{grid-column:3;grid-row:1/);
+  assert.match(css, /#hudV3Tools #fullScreen\{grid-column:1;grid-row:1\}/);
+  assert.match(css, /#hudV3Tools #pause\{grid-column:2;grid-row:1\}/);
+  assert.match(css, /#hudV3Tools #eyeToggle\{grid-column:3;grid-row:2/);
+  assert.match(css, /#hudV3Tools #ammo/);
+  assert.match(css, /#weaponNext\{left:64px!important\}/);
+  assert.match(html, /hud-v3\.css\?v=20261201-hud-repair-r2/);
+  assert.match(html, /engine\.js\?v=20261201-hud-repair-r2/);
+});
