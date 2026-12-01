@@ -172,17 +172,13 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
     await page.waitForFunction(()=>!document.pointerLockElement,{timeout:3000});
    }
-   const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),s=x=>{const q=getComputedStyle(x);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,300)};});
-   if(pauseHit.hit?.includes('renderCanvas'))throw new Error(name+': pause hit-test diagnostic '+JSON.stringify(pauseHit));
-   try{await page.locator('#pause').click({timeout:5000});}
-   catch(error){
-    const hitTest=await page.evaluate(()=>{
-     const b=document.getElementById('pause'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-     const describe=el=>{if(!el)return null;const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,opacity:s.opacity,display:s.display,rect:{x:r.x,y:r.y,w:r.width,h:r.height}}};
-     return {point:{x,y},stack:document.elementsFromPoint(x,y).slice(0,8).map(describe),pause:describe(b),parent:describe(b.parentElement),canvas:describe(document.getElementById('renderCanvas')),hud:describe(document.getElementById('hudV3Tools')),body:describe(document.body),html:describe(document.documentElement)};
-    });
-    throw new Error(name+': pause click blocked; hit-test='+JSON.stringify(hitTest)+'; '+String(error?.message||error).slice(0,500));
-   }
+   const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,s=el=>{const q=getComputedStyle(el);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hitId:document.elementFromPoint(x,y)?.id||null,hit:document.elementFromPoint(x,y)?.outerHTML?.slice(0,300)};});
+   if(pauseHit.hitId!=='pause')throw new Error(name+': pause hit-test did not resolve to the actual pause button: '+JSON.stringify(pauseHit));
+   // Use a coordinate-level Playwright mouse click after independently verifying
+   // the live hit target. Locator.click can wait forever for "stable" when the
+   // continuously updating HUD reflows in headless Chromium; this still sends
+   // a real pointer sequence through the browser and exercises the real handler.
+   await page.mouse.click(pauseHit.rect.x+pauseHit.rect.w/2,pauseHit.rect.y+pauseHit.rect.h/2);
    await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display!=='none',null,{timeout:5000});
    const pauseHud=await page.evaluate(()=>{
     const ids=['hudV3Top','hudV3Tools','hud','actions','cameraToolbarToggle','problemPointQuick','mapOverviewQuick','reload','touch','weaponPrev','weaponNext','jumpButton'];
