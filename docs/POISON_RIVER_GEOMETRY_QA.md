@@ -19,10 +19,10 @@
 - Maximum sampled terrain grade is constrained to 0.48.
 - Laboratory and server building footprints are levelled and checked over their full dimensions.
 - T spawn anchor (-22, -59) and CT spawn anchor (+22, +59) are on dry terrain, each with five individually terrain-aligned markers.
-- Bridge and both approaches connect to the sampled terrain; the underwater tunnel has portal ramps, side walls, a roof and a continuous floor; the container jump has bank approaches.
+- Bridge and both approaches connect to the sampled terrain; the underwater tunnel has portal ramps, side walls, a sealed roof and a continuous floor; the container jump has bank approaches. Retaining walls have verified openings at all three crossings.
 - Two accessible sniper perches retain different elevations and receive access ramps.
 - 128 perimeter trees use shared instanced trunk geometry, 384 shared canopy instances and 128 terrain-following trunk collision proxies.
-- Buildings, tanks, truck, barrels and cable supports are aligned to sampled terrain or explicit levelled pads.
+- Buildings have collision-ready floor slabs; tanks, truck, barrels, pipe racks, cable supports and QA markers are aligned to sampled terrain or explicit levelled pads.
 - The workbench adds an overcast sky, softer lighting, camera presets and a geometry audit panel.
 
 ## Automated acceptance gates
