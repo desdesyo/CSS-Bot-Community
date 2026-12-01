@@ -18,3 +18,23 @@ test('invalid or self-intersecting outlines are rejected',()=>{
  assert.throws(()=>buildExtrudedPolygonGeometry({points:[{x:0,y:0},{x:1,y:1}]}),/three/);
  assert.throws(()=>buildExtrudedPolygonGeometry({points:[{x:0,y:0},{x:1,y:1},{x:0,y:1},{x:1,y:0}]}),/simple|area/i);
 });
+
+const rgba=(rows)=>{const height=rows.length,width=rows[0].length,data=new Uint8ClampedArray(width*height*4);rows.forEach((row,y)=>row.forEach((c,x)=>data.set([...c,255],(y*width+x)*4)));return {width,height,data}};
+test('local background segmentation removes connected colour region and preserves marked subject',()=>{
+ const bg=[20,180,30],fg=[180,40,30],im=rgba([[bg,bg,bg,bg],[bg,fg,fg,bg],[bg,fg,fg,bg],[bg,bg,bg,bg]]);
+ const mask=segmentBackground(im,{backgroundSeeds:[{x:0,y:0}],foregroundSeeds:[{x:1,y:1}],tolerance:8,feather:0});
+ assert.equal(mask[0],0);assert.equal(mask[5],255);assert.equal(mask[6],255);
+});
+test('local segmentation supports multiple background colours',()=>{
+ const a=[0,0,0],b=[255,255,255],fg=[220,20,20],im=rgba([[a,a,fg,b],[a,fg,fg,b],[a,a,fg,b]]);
+ const mask=segmentBackground(im,{backgroundSeeds:[{x:0,y:0},{x:3,y:0}],tolerance:4,feather:0});
+ assert.equal(mask[0],0);assert.equal(mask[3],0);assert.equal(mask[5],255);
+});
+test('alpha mask preserves RGB and modifies transparency',()=>{
+ const im=rgba([[[10,20,30],[40,50,60]]]),out=applyAlphaMask(im,new Uint8Array([0,128]));
+ assert.deepEqual([...out.data],[10,20,30,0,40,50,60,128]);
+});
+test('segmentation validates inputs',()=>{
+ const im=rgba([[[0,0,0]]]);assert.throws(()=>segmentBackground(im),/точку/);
+ assert.throws(()=>segmentBackground({width:1,height:1,data:new Uint8Array(2)},{backgroundSeeds:[{x:0,y:0}]}),/RGBA/);
+});
