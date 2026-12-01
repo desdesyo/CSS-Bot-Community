@@ -195,7 +195,7 @@ export function createRoseAsset(B, scene, { name = 'WorldForge Rose', detail = '
       meshes: meshes.length,
       vertices: meshes.reduce((sum, m) => sum + m.getTotalVertices(), 0),
       triangles: meshes.reduce((sum, m) => sum + (m.getTotalIndices() / 3), 0),
-      petals: petalIndex + 3, leaves: 3, sepals: 5, thorns: 5
+      petals: petalIndex + 4, leaves: 3, sepals: 5, thorns: 5
     }
   };
 }
