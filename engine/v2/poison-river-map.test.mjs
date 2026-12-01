@@ -86,6 +86,9 @@ test('Poison River is registered in the playable runtime while retaining its geo
   assert.match(engine,/navigationGrid=POISON_RIVER_MODE\?buildNavigationGrid/);
   assert.match(engine,/jumpLinks:/);
   assert.match(engine,/samplePoisonRiverWalkHeight/);
+  assert.match(engine,/solo_manual_camera_layout_['+]?\+?MAP_SELECTION/);
+  assert.match(engine,/mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL/);
+  assert.match(engine,/on \$\{ACTIVE_MAP_LABEL\}/);
   assert.match(html,/data-map-choice="poison-river"/);
   assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
   assert.match(workbench,/id="top"/);
@@ -111,6 +114,17 @@ test('walk surface follows the raised bridge deck and submerged tunnel floor', a
   assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(-17.2,-44)-samplePoisonRiverHeight(-17.2,-44))<1e-9);
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
+});
+
+test('walkable ramps are surfaces, never solid AABB blockers',async()=>{
+  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+  const ramp=source.match(/const ramp=\([\s\S]*?return m;\};/);
+  assert.ok(ramp,'shared ramp builder must exist');
+  assert.match(ramp[0],/m\.checkCollisions=false/);
+  assert.match(ramp[0],/walkableSurface:true/);
+  assert.equal(samplePoisonRiverWalkHeight(-12,0),(samplePoisonRiverHeight(-15,0)+.12)/2);
+  assert.equal(samplePoisonRiverWalkHeight(-9,0),.24);
+  assert.equal(samplePoisonRiverWalkHeight(12,0),(.12+samplePoisonRiverHeight(15,0))/2);
 });
 
 
