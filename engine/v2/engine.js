@@ -445,6 +445,7 @@ function updateBotAI() {
       if(remembered){chosen={...bot.coverTarget,position:remembered,visible:false};chosenDistance=BABYLON.Vector3.Distance(bot.root.position,remembered);}
       else{bot.coverTarget=null;bot.coverGoal=null;bot.coverUntil=0;bot.coverArrivedAt=0;}
     }
+    if(!chosen&&bot.coverGoal&&now>=bot.coverUntil){bot.coverTarget=null;bot.coverGoal=null;bot.coverUntil=0;bot.coverArrivedAt=0;}
     bot.target=chosen;
     if(chosen&&bot.coverGoal){
       const goal=bot.coverGoal,coverDistance=Math.hypot(goal.x-bot.root.position.x,goal.z-bot.root.position.z);
