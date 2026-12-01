@@ -125,6 +125,13 @@ export function minimapArrowCanvasAngle(forward) {
   return Math.atan2(x,-z);
 }
 
+/** Return a fresh score record with one round win awarded to the named team. */
+export function incrementTeamScore(scores, winnerTeam) {
+  if(winnerTeam!=='T'&&winnerTeam!=='CT')throw new Error('winnerTeam must be T or CT');
+  return {T:Math.max(0,Number(scores?.T)||0)+(winnerTeam==='T'?1:0),
+    CT:Math.max(0,Number(scores?.CT)||0)+(winnerTeam==='CT'?1:0)};
+}
+
 
 /** Swept circular player-vs-AABB collision with axis sliding. */
 export function moveWithAabbCollisions(position, movement, colliders = [], radius = 0.36, playerHeight = 1.72, maxStep = 0.10, spatialIndex = null) {
