@@ -20,7 +20,7 @@ try{
  const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.86;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
  const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=1.1;
  const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
- const result=buildPoisonRiverMap(BABYLON,scene,mobile);
+ const result=buildPoisonRiverMap(BABYLON,scene,mobile,shadows);
  loading.hidden=true;
  const wire=document.getElementById('wire');let wireMode=false,topMode=false;
  document.getElementById('top').onclick=()=>{topMode=!topMode;camera.alpha=-Math.PI/2;camera.beta=topMode?.02:1.08;camera.radius=topMode?155:145;camera.target.set(0,0,0);document.getElementById('top').textContent=topMode?'ПЕРСПЕКТИВА':'ВИД СВЕРХУ'};
