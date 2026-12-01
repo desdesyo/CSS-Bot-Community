@@ -225,7 +225,8 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
   const head = B.MeshBuilder.CreateSphere("head-" + id,{diameter:.36,segments:10},scene);
   head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
 
-  const rig = { root, skeleton, animationGroups, current:"", rightHand, leftHand };
+  const deathBones=skeleton.bones.map(bone=>({name:String(bone.name||"").toLowerCase(),node:bone.getTransformNode?.()})).filter(item=>item.node?.rotation);
+  const rig = { root, skeleton, animationGroups, current:"", rightHand, leftHand, deathBones, deathPose:null };
   setAnimation(rig,"idle");
   return { body, head, rig, floorOffset };
 }
@@ -241,8 +242,34 @@ export function animateHumanBot(rig,moving=true,running=false) {
   setAnimation(rig,running ? "run" : moving ? "walk" : "idle");
 }
 
+export function beginHumanBotDeath(rig,region="chest",incoming={x:0,y:0,z:1}) {
+  if(!rig)return;
+  for(const group of Object.values(rig.animationGroups||{}))group.stop();
+  const head=region==="head",abdomen=region==="abdomen";
+  const targets=[];
+  for(const bone of rig.deathBones||[]){
+    const n=bone.name,node=bone.node,base=node.rotation.clone();
+    let target={x:0,y:0,z:0};
+    if(/head/.test(n))target.x=head ? .48 : .10;
+    else if(/neck/.test(n))target.x=head ? .34 : abdomen ? -.10 : .08;
+    else if(/spine|chest/.test(n))target.x=abdomen ? -.22 : head ? .12 : .16;
+    else if(/forearm|lowerarm/.test(n))target.x=abdomen ? -.82 : head ? .12 : -.18;
+    else if(/upperarm|shoulder|arm/.test(n))target.z=/left/.test(n)?(abdomen ? .48 : .32):(abdomen ? -.48 : -.32);
+    else if(/upleg|thigh/.test(n))target.x=.12;
+    else if(/leg|calf|knee/.test(n))target.x=.34;
+    if(target.x||target.y||target.z)targets.push({node,base,target});
+  }
+  rig.deathPose={targets,region,incoming:{x:incoming.x||0,y:incoming.y||0,z:incoming.z||0}};
+  rig.current="dead";
+}
+export function animateHumanBotDeath(rig,progress=1) {
+  if(!rig?.deathPose)return;
+  const t=Math.max(0,Math.min(1,progress));
+  const eased=t*t*(3-2*t);
+  for(const item of rig.deathPose.targets){
+    item.node.rotation.set(item.base.x+item.target.x*eased,item.base.y+item.target.y*eased,item.base.z+item.target.z*eased);
+  }
+}
 export function stopHumanBot(rig) {
-  if (!rig) return;
-  for (const group of Object.values(rig.animationGroups)) group.stop();
-  rig.current = "dead";
+  beginHumanBotDeath(rig,"chest",{x:0,y:0,z:1});
 }
