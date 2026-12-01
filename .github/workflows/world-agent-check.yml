@@ -1,13 +1,15 @@
 name: WORLD ARCHITECT AI — Poison River checks
 on:
   push:
-    branches: [feature/poison-river-waa-test]
+    branches: [feature/poison-river-waa-test, feature/poison-river-geometry-acceptance-r1]
     paths:
       - 'engine/world-agent/**'
+      - 'tools/world-agent-capture.mjs'
       - '.github/workflows/world-agent-check.yml'
   pull_request:
     paths:
       - 'engine/world-agent/**'
+      - 'tools/world-agent-capture.mjs'
       - '.github/workflows/world-agent-check.yml'
 jobs:
   syntax-and-spec:
@@ -23,3 +25,26 @@ jobs:
         run: node --test engine/world-agent/poison-river-task.test.mjs
       - name: Run original Poison River layout tests
         run: node --test engine/v2/poison-river-map.test.mjs
+      - name: Install Playwright Chromium for visual acceptance
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start standalone WAA preview server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/waa-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/engine/world-agent/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/waa-preview.log
+          exit 1
+      - name: Build Poison River and capture desktop/mobile views
+        run: node tools/world-agent-capture.mjs
+      - name: Upload Poison River visual acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poison-river-visual-${{ github.run_number }}
+          path: artifacts/poison-river/
+          if-no-files-found: warn
+          retention-days: 14
