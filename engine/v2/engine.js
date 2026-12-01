@@ -2186,6 +2186,11 @@ async function boot() {
           const cases=[
             {id:'west-sniper-log-position',x:-38.851,z:-13.424,dx:.2,dz:0},
             {id:'east-tunnel-bot-log-position',x:8.85,z:43.53,dx:-.2,dz:0},
+            {id:'east-tunnel-bot-11-log-position',x:8.83,z:41.13,dx:-.2,dz:0},
+            {id:'east-tunnel-bot-7-log-position',x:8.85,z:42.89,dx:-.2,dz:0},
+            {id:'east-tunnel-bot-10-log-position',x:8.85,z:44.83,dx:-.2,dz:0},
+            {id:'west-launch-pad',x:-9,z:0,dx:.2,dz:0},
+            {id:'east-landing-pad',x:9,z:0,dx:.2,dz:0},
             {id:'west-bridge-bot-log-position',x:-16.76,z:-41.14,dx:.2,dz:0},
             {id:'bridge-west',x:-13.4,z:-44,dx:.2,dz:0},
             {id:'bridge-east',x:13.4,z:-44,dx:.2,dz:0},
