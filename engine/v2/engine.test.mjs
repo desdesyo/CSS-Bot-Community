@@ -814,7 +814,7 @@ test('HUD text updates are throttled without changing gameplay simulation or ren
 test('mobile performance release invalidates cached engine and wet-map modules', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-user-hud-report-r1'));
   assert.ok(engine.includes('./wg2-map.mjs?v=wg2-city-backdrop-3d-20261129'));
 });
 
@@ -889,7 +889,7 @@ test('engine cache-busts the corrected soldier asset loader module', async () =>
 
 test('HTML loads the GLB-loader-fix engine module without stale mobile cache', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-user-hud-report-r1'));
 });
 
 
@@ -912,7 +912,7 @@ test('soldier animation cloning rejects AssetContainers and malformed values saf
 test('soldier animation fix invalidates both HTML and engine module caches', async () => {
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-user-hud-report-r1'));
   assert.ok(engine.includes('./human-bots.mjs?v=20261129-glb-fallback3'));
 });
 
@@ -984,7 +984,7 @@ test('mobile camera swipe has a larger touch zone and higher angular response', 
   assert.match(engine, /camera\.rotation\.y\+=dx\*\.0095\*state\.lookSensitivity/);
   assert.match(engine, /camera\.rotation\.x\+dy\*\.0095\*state\.lookSensitivity/);
   assert.match(html, /#look\{position:absolute;right:0;top:84px;bottom:102px;width:70%;pointer-events:auto;touch-action:none\}/);
-  assert.ok(html.includes('./engine.js?v=20261201-mobile-reportfix-r1'));
+  assert.ok(html.includes('./engine.js?v=20261201-user-hud-report-r1'));
 });
 
 test('mobile thumb controls remain anchored to the lower corners', async () => {
@@ -992,7 +992,7 @@ test('mobile thumb controls remain anchored to the lower corners', async () => {
   assert.match(html, /#stick\{left:22px!important;bottom:max\(22px,env\(safe-area-inset-bottom\)\)!important\}/);
   assert.match(html, /#fire\{right:18px!important\}/);
   assert.doesNotMatch(html, /#fire\{right:clamp\(76px/);
-  assert.match(html, /engine\.js\?v=20261201-mobile-reportfix-r1/);
+  assert.match(html, /engine\.js\?v=20261201-user-hud-report-r1/);
 });
 
 test('manual camera save keeps the success confirmation after advancing to the next slot', async () => {
@@ -1292,7 +1292,7 @@ test('HUD v3 eye toggle opens the diagnostic tools panel without hiding its cont
 });
 test('HUD engine cache key invalidates the prior mobile page module', async () => {
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/engine\.js\?v=20261201-mobile-reportfix-r1/);
+ assert.match(html,/engine\.js\?v=20261201-user-hud-report-r1/);
 });
 
 test('HUD v3 keeps the map report controls in the field tools panel', async () => {
@@ -1303,7 +1303,7 @@ test('HUD v3 keeps the map report controls in the field tools panel', async () =
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
  assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
- assert.match(html,/engine\.js\?v=20261201-mobile-reportfix-r1/);
+ assert.match(html,/engine\.js\?v=20261201-user-hud-report-r1/);
 });
 
 test('orange joystick glow is a luminous underlayer visible through translucent blue-gray stick shells', async () => {
@@ -1314,7 +1314,7 @@ test('orange joystick glow is a luminous underlayer visible through translucent 
  assert.match(html,/#nub\{z-index:1;background:rgba\(139,174,194,.34\)/);
  assert.match(html,/#fireNub\{z-index:1;background:rgba\(143,180,199,.32\)/);
  assert.match(html,/@keyframes hud-ember-pulse/);
- assert.match(html,/engine\.js\?v=20261201-mobile-reportfix-r1/);
+ assert.match(html,/engine\.js\?v=20261201-user-hud-report-r1/);
 });
 
 
@@ -1322,7 +1322,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const map=await readFile(new URL('./wg2-map.mjs',import.meta.url),'utf8');
- assert.ok(html.includes("await import('./engine.js?v=20261201-mobile-reportfix-r1')"));
+ assert.ok(html.includes("await import('./engine.js?v=20261201-user-hud-report-r1')"));
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
  assert.ok(engine.includes('colorCurvesEnabled=true'));
@@ -1419,7 +1419,7 @@ test('WG2 game excludes geometry editing but exposes the independent 30-camera Q
    assert.match(html, /id="cameraPlacementPanel"/);
    assert.match(html, /id="cameraToolbarToggle"/);
    assert.match(engine, /function initManualCameraTools\(\)/);
-   assert.match(html, /engine\.js\?v=20261201-mobile-reportfix-r1/);
+   assert.match(html, /engine\.js\?v=20261201-user-hud-report-r1/);
    assert.doesNotMatch(html, /6 × 6 · 1 игрок/);
  });
 test('WG2 rain materials prioritize visible puddles over broad asphalt glare', async () => {
@@ -1620,8 +1620,8 @@ test('2026-12-01 mobile report, camera panel, weapon strip and HUD regressions s
  assert.ok(hud.includes('#weaponBar{display:none!important;visibility:hidden!important'));
  assert.ok(hud.includes('rgba(49,76,91,.67)'));
  assert.ok(hud.includes('rgba(28,48,60,.67)'));
- assert.ok(html.includes('engine.js?v=20261201-mobile-reportfix-r1'));
- assert.ok(html.includes('hud-v3.css?v=20261201-score-rail-r1'));
+ assert.ok(html.includes('engine.js?v=20261201-user-hud-report-r1'));
+ assert.ok(html.includes('hud-v3.css?v=20261201-user-hud-report-r1'));
 });
 
 
@@ -1631,11 +1631,11 @@ test('2026-12-01 user HUD report: FPS corner rail, adjacent system controls, amm
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
  assert.match(engine,/const eye=\$\('eyeToggle'\),fps=\$\('fps'\),full=\$\('fullScreen'\),pause=\$\('pause'\),ammo=\$\('ammo'\)/);
  assert.match(engine,/if\(pause\)tools\.append\(pause\);if\(full\)tools\.append\(full\);if\(fps\)tools\.append\(fps\);if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
- assert.match(hud,/#hudV3Tools #eyeToggle\\{position:absolute;right:0;top:39px/);
- assert.match(hud,/#hudV3Tools #ammo\\{position:absolute;right:0;top:70px/);
- assert.match(hud,/#weaponPrev\\{bottom:calc\\(max\\(22px,env\\(safe-area-inset-bottom\\)\\) \\+ 126px\\)/);
- assert.match(hud,/#weaponNext\\{left:calc\\(22px \\+ 118px - 34px\\);bottom:calc/);
+ assert.ok(hud.includes('#hudV3Tools #eyeToggle{position:absolute;right:0;top:39px')));
+ assert.ok(hud.includes('#hudV3Tools #ammo{position:absolute;right:0;top:70px')));
+ assert.ok(hud.includes('#weaponPrev{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px)')));
+ assert.ok(hud.includes('#weaponNext{left:calc(22px + 118px - 34px);bottom:calc')));
  assert.match(html,/id="weaponPrev"[^>]*>←/);
  assert.match(html,/id="weaponNext"[^>]*>→/);
- assert.match(html,/hud-v3.css\\?v=20261201-user-hud-report-r1/);
+ assert.ok(html.includes('hud-v3.css?v=20261201-user-hud-report-r1'));
 });
