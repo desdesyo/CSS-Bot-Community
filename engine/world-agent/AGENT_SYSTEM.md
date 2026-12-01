@@ -44,7 +44,7 @@ Default target is mobile-first WebGL2, with a low-end Android device as the firs
 - Repeated identical static assets MUST use GPU instancing (InstancedMesh / hardware instancing) or an equivalent engine-native batch. For example, 1,000 trees built from one trunk geometry and one crown geometry should normally require approximately two opaque instanced draw calls per material/LOD batch, not 2,000 draw calls.
 - Repeated modular architecture, lamps, rocks, barrels, debris, fences and furniture must be grouped by shared geometry + material + compatible render state and instanced. Where instancing is unavailable, merge static geometry into spatial chunks.
 - Keep per-instance transform and variation data in compact arrays/buffers. Do not create one JavaScript object, one unique material, one geometry allocation or one texture per repeated prop unless there is a demonstrated need.
-- Use spatial chunks/cells so culling can discard whole groups outside the view. Do not make one world-sized batch that forces every instance to render whenever any part is visible.
+- Use spatial chunks/cells so culling can discard whole groups outside the view. Do not make one world-sized batch that forces every instance to render whenever any part is visible. In the current WAA prototype, forest chunks are 32×32 world units and each chunk owns independent LOD batches.
 - Split batches by material, LOD, shadow state and visibility cell. Avoid over-fragmenting batches into tiny groups.
 - Use GPU instancing for repeated animated props only when animation can be represented efficiently; otherwise use skeletal/vertex animation with shared animation data or a justified alternative.
 - Preserve per-instance collision metadata separately from render submission. Use a spatial hash, grid, BVH or broadphase structure; never perform a linear all-instance collision scan for every frame at large counts.
@@ -52,7 +52,7 @@ Default target is mobile-first WebGL2, with a low-end Android device as the firs
 
 ### Geometry, LOD and visibility
 - Set explicit triangle budgets by asset class and distance. Use low-poly silhouettes where detail does not affect gameplay or close-up recognition.
-- Build LOD0/LOD1/LOD2 (and impostor/billboard where suitable) for high-count assets such as trees, rocks, street furniture and buildings. Switch by projected screen size / distance with hysteresis to prevent flicker.
+- Build LOD0/LOD1/LOD2 (and impostor/billboard where suitable) for high-count assets such as trees, rocks, street furniture and buildings. Switch by projected screen size / distance with hysteresis to prevent flicker. The current forest prototype implements three distance bands per spatial cell: detailed trunk+crown, simplified low-poly trunk+crown, and a single silhouette mesh. The current thresholds are provisional and must be profiled on target hardware.
 - Cull by frustum and spatial cell; add occlusion culling only where its CPU/GPU cost is justified.
 - Merge static architectural submeshes by spatial chunk and material; do not merge an entire level into one uncullable object.
 - Use simplified convex/compound collision independent from render LOD. Never use detailed render triangles as default physics collision.
@@ -61,7 +61,7 @@ Default target is mobile-first WebGL2, with a low-end Android device as the firs
 - Use compressed GPU texture formats supported by the target device and stream high-resolution assets only when needed.
 
 ### Measurement and automatic budget enforcement
-- Track draw calls, submitted triangles, visible instances, culled instances, geometry memory, texture memory, shader count, CPU frame time, GPU frame time, p50/p95 frame time and FPS.
+- Track draw calls, submitted triangles, visible instances, culled instances, geometry memory, texture memory, shader count, CPU frame time, GPU frame time, p50/p95 frame time and FPS. The current prototype exposes FPS, renderer draw calls/triangles, rolling frame-time p50/p95, and active-cell forest instance counts; active-cell counts are not exact post-frustum GPU visibility counts.
 - Define budgets per target hardware profile and map scale. When a budget is exceeded, identify the dominant bottleneck and automatically choose the least visually damaging correction: instance, merge, reduce LOD complexity, reduce texture resolution, reduce shadow coverage, or split/cull spatial cells.
 - Test stress scenes at 100, 500, 1,000, 5,000 and 10,000 repeated instances. A test passes only when draw-call growth remains bounded by batch/material/LOD/cell count rather than growing linearly with instance count.
 - Never use object count alone as a performance metric. 10,000 instances in a few batches can be cheaper than 500 unique meshes and materials.
