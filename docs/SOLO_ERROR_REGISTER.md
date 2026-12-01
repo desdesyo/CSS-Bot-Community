@@ -292,3 +292,14 @@
 **Attribution:** see `ASSET_CREDITS.md`. No external binary copies were added to the repository.
 
 **Status:** fix committed; verify CORS, successful GLB parsing, rigged-arm load, zero asset 404s and mobile rendering in the next UI Acceptance run.
+
+
+### ERR-017 — UI acceptance setup assumed a Babylon npm LICENSE filename that the package does not ship (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance stopped before launching Playwright. The setup step failed at `cp node_modules/babylonjs/LICENSE` with `cannot stat`; the installed Babylon.js package exposes its license under a different filename.
+
+**Confirmed cause:** both the UI acceptance and Pages publish workflows hard-coded a package-root `LICENSE` path.
+
+**Fix:** locate the package's actual `license*` file with a bounded `find`, require both Babylon and loader notices to exist, copy them into the vendor directory, and verify the copied files are non-empty.
+
+**Status:** both workflows updated; rerun UI acceptance and deployment packaging.
