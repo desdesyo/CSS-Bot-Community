@@ -1034,7 +1034,7 @@ test('minimap projection uses the active playable-world bounds with uniform worl
 });
 test('loading-screen fullscreen is bound before asynchronous engine/CDN loading begins', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
- const bootstrap = html.slice(html.indexOf('const loadingFullscreenButton'), html.indexOf('const loadScript=', html.indexOf('const loadingFullscreenButton')));
+ const bootstrap = html.slice(html.indexOf('const loadingFullscreenButton'), html.indexOf('const loadScript=', html.indexOf('const loadingFullscreenButton'));
  assert.match(bootstrap, /loadingFullscreenButton\?\.addEventListener\('click'/);
  assert.match(bootstrap, /document\.documentElement\.requestFullscreen/);
  assert.ok(bootstrap.indexOf('addEventListener') < bootstrap.indexOf('requestFullscreen'));
@@ -1631,10 +1631,10 @@ test('2026-12-01 user HUD report: FPS corner rail, adjacent system controls, amm
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
  assert.match(engine,/const eye=\$\('eyeToggle'\),fps=\$\('fps'\),full=\$\('fullScreen'\),pause=\$\('pause'\),ammo=\$\('ammo'\)/);
  assert.match(engine,/if\(pause\)tools\.append\(pause\);if\(full\)tools\.append\(full\);if\(fps\)tools\.append\(fps\);if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
- assert.ok(hud.includes('#hudV3Tools #eyeToggle{position:absolute;right:0;top:39px')));
- assert.ok(hud.includes('#hudV3Tools #ammo{position:absolute;right:0;top:70px')));
- assert.ok(hud.includes('#weaponPrev{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px)')));
- assert.ok(hud.includes('#weaponNext{left:calc(22px + 118px - 34px);bottom:calc')));
+ assert.ok(hud.includes('#hudV3Tools #eyeToggle{position:absolute;right:0;top:39px'));
+ assert.ok(hud.includes('#hudV3Tools #ammo{position:absolute;right:0;top:70px'));
+ assert.ok(hud.includes('#weaponPrev{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 126px)'));
+ assert.ok(hud.includes('#weaponNext{left:calc(22px + 118px - 34px);bottom:calc'));
  assert.match(html,/id="weaponPrev"[^>]*>←/);
  assert.match(html,/id="weaponNext"[^>]*>→/);
  assert.ok(html.includes('hud-v3.css?v=20261201-user-hud-report-r1'));
