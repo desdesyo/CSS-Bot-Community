@@ -38,6 +38,8 @@ test('cloudy weather, weak sun and full reset path exist',()=>{
  assert.match(agent,/scene\.fog=new THREE\.Fog\(0x879397,105,245\)/);
  assert.match(agent,/sun\.intensity=\.82/);
  assert.match(agent,/function buildPoisonRiverTest/);
+ assert.match(agent,/data\.map\?\.id==='poison-river'/);
+ assert.match(agent,/terrainGeo\.attributes\.position\.array\.set\(data\.terrain\.positions\)/);
  assert.match(agent,/clearWorld\(\)/);
 });
 
