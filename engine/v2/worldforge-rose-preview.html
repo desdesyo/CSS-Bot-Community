@@ -17,11 +17,11 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
-import { createRoseAsset } from 'https://cdn.jsdelivr.net/gh/desdesyo/CSS-Bot-Community@feature/worldforge-authoring-pipeline-r1/engine/v2/worldforge-rose.mjs';
+import { createRoseAsset } from './worldforge-rose.mjs';
 const B=window.BABYLON, $=id=>document.getElementById(id);
 const status=$('status'), stats=$('stats');
 try{
- if(!B?.Engine)throw Error('Babylon.js не загрузился. Обнови страницу.');
+ if(!B?.Engine)throw Error('Babylon.js не загрузился. Проверь подключение к CDN и обнови страницу.');
  const engine=new B.Engine($('view'),true,{antialias:true,stencil:false,preserveDrawingBuffer:true});
  const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.04,1);
  const camera=new B.ArcRotateCamera('rose-camera',-Math.PI/2,1.12,4.4,new B.Vector3(0,.88,0),scene);
