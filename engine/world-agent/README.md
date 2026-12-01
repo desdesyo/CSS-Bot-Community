@@ -26,7 +26,7 @@ Open `/engine/world-agent/`. Three.js and OrbitControls are loaded from jsDelivr
 - Shared lightweight materials and simple procedural geometry.
 - Terrain material presets and sculpt / flatten brush.
 - Object selection, move mode, delete mode.
-- Static bounding-box collider records for generated solid props and buildings; terrain and roads are non-blocking editor surfaces.
+- Compound per-mesh bounding-box collider records for generated solid props/buildings, plus trunk-only tree-instance bounds; terrain and roads are non-blocking editor surfaces.
 - Scene JSON export/import.
 - Live FPS, draw-call and triangle counters, rolling frame-time p50/p95, and active-cell tree counts.
 - Google Maps search link for opening a real-world location and switching to Street View manually.
