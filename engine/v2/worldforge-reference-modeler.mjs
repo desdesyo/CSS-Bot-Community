@@ -122,6 +122,23 @@ export function segmentBackground(imageData,{width=imageData?.width,height=image
  const radius=segClamp(Math.floor(feather),0,3);if(!radius)return alpha;
  const softened=alpha.slice();for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=at(x,y);if(alpha[i]===0)continue;let bg=0,total=0;for(let oy=-radius;oy<=radius;oy++)for(let ox=-radius;ox<=radius;ox++){const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=width||yy>=height)continue;total++;if(alpha[at(xx,yy)]===0)bg++}if(bg)softened[i]=Math.round(255*(1-bg/(total+1)*.72))}return softened;
 }
+/** Automatic perimeter-colour background removal; no manual seed points required. */
+export function segmentBackgroundAuto(imageData,{tolerance=34,feather=1,maxPalette=4}={}){
+ if(!imageData?.data||!Number.isInteger(imageData.width)||!Number.isInteger(imageData.height)||imageData.data.length!==imageData.width*imageData.height*4)throw new TypeError('Ожидаются корректные RGBA-данные изображения.');
+ const {width,height,data}=imageData,n=width*height;if(width<2||height<2)throw new RangeError('Изображение слишком маленькое.');
+ const hist=new Map(),stride=Math.max(1,Math.floor(Math.max(width,height)/900));
+ const add=(x,y)=>{const i=y*width+x,r=data[i*4],g=data[i*4+1],b=data[i*4+2],key=[r,g,b].map(v=>Math.min(7,Math.floor(v/32))).join(':');let h=hist.get(key);if(!h)hist.set(key,h={count:0,r:0,g:0,b:0});h.count++;h.r+=r;h.g+=g;h.b+=b};
+ for(let x=0;x<width;x+=stride){add(x,0);add(x,height-1)}for(let y=stride;y<height-stride;y+=stride){add(0,y);add(width-1,y)}
+ const palette=[...hist.values()].sort((a,b)=>b.count-a.count).slice(0,Math.max(1,Math.min(8,maxPalette))).map(h=>({r:h.r/h.count,g:h.g/h.count,b:h.b/h.count}));
+ const limit=Math.max(1,Math.min(150,Number(tolerance)||34)),limitSq=limit*limit*3;
+ const matches=i=>{const r=data[i*4],g=data[i*4+1],b=data[i*4+2];return palette.some(p=>{const dr=r-p.r,dg=g-p.g,db=b-p.b;return dr*dr+dg*dg+db*db<=limitSq})};
+ const alpha=new Uint8Array(n);alpha.fill(255);const queue=new Int32Array(n);let head=0,tail=0;
+ const seed=i=>{if(alpha[i]===255&&matches(i)){alpha[i]=0;queue[tail++]=i}};
+ for(let x=0;x<width;x++){seed(x);seed((height-1)*width+x)}for(let y=1;y<height-1;y++){seed(y*width);seed(y*width+width-1)}
+ while(head<tail){const i=queue[head++],x=i%width,y=(i/width)|0;if(x)seed(i-1);if(x+1<width)seed(i+1);if(y)seed(i-width);if(y+1<height)seed(i+width)}
+ const radius=segClamp(Math.floor(feather),0,3);if(!radius)return alpha;const softened=alpha.slice();
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x;if(alpha[i]===0)continue;let bg=0,total=0;for(let oy=-radius;oy<=radius;oy++)for(let ox=-radius;ox<=radius;ox++){const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=width||yy>=height)continue;total++;if(alpha[yy*width+xx]===0)bg++}if(bg)softened[i]=Math.round(255*(1-bg/(total+1)*.72))}return softened;
+}
 export function applyAlphaMask(imageData,alpha){
  if(!imageData?.data||alpha?.length!==imageData.width*imageData.height)throw new TypeError('Размер маски не совпадает с изображением.');
  const data=new Uint8ClampedArray(imageData.data);for(let i=0;i<alpha.length;i++)data[i*4+3]=Math.round(data[i*4+3]*alpha[i]/255);
