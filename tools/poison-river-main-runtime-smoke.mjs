@@ -19,18 +19,25 @@ try{
   await page.locator('#start').click();
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const jumpTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testJumpTraversal());
-  const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
-  const jumpTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.jumpTraversalStatus());
-  if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,stepped:stepped.advanced,jumpTraversal}));
+  // Advance in bounded chunks and poll the live bot after each chunk. A fixed 12-second
+  // budget could stop just after the final take-off, even though the traversal is active.
+  let simulatedSteps=0,jumpTraversal=null;
+  for(let batch=0;batch<8;batch++){
+    const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
+    simulatedSteps+=stepped.advanced;
+    jumpTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.jumpTraversalStatus());
+    if(jumpTraversal?.finished)break;
+  }
+  if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
-  if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\n'));
+  if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
-  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps:stepped.advanced,jumpTraversal,after,errors:pageErrors};
-  await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,jumpTraversal:report.jumpTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
+  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps,jumpTraversal,after,errors:pageErrors};
+  await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
-  await writeFile(join(out,'poison-river-runtime-failure.json'),JSON.stringify({error:String(error?.stack||error),diagnostic,pageErrors},null,2)+'\n');
+  await writeFile(join(out,'poison-river-runtime-failure.json'),JSON.stringify({error:String(error?.stack||error),diagnostic,pageErrors},null,2)+'\\n');
   throw error;
 }finally{await browser.close();}
