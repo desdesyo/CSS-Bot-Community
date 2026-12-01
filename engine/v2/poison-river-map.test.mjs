@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { POISON_RIVER_SPEC, validatePoisonRiverLayout } from './poison-river-map.mjs';
+import { POISON_RIVER_SPEC, samplePoisonRiverTerrainHeight, validatePoisonRiverLayout } from './poison-river-map.mjs';
 
 test('Poison River spec preserves the agreed tactical layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
@@ -37,27 +37,47 @@ test('all three river crossing geometries are represented and oriented across th
  assert.match(source,/doorway left frame/);
 });
 
-test('Poison River is selectable in the game runtime and retains its standalone workbench',async()=>{
+test('Poison River remains isolated in its standalone workbench until visual acceptance',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const page=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(engine,/buildPoisonRiverMap/);
- assert.match(engine,/POISON_RIVER_MODE/);
+ assert.doesNotMatch(engine,/buildPoisonRiverMap/);
+ assert.match(engine,/const POISON_RIVER_MODE=false/);
+ assert.doesNotMatch(engine,/const MAP_OPTIONS=\[[^\]]*poison-river/);
  assert.match(engine,/function selectMap/);
  assert.match(engine,/solo_selected_map_v1/);
  assert.match(engine,/getSelectedMapSpawn/);
  assert.match(page,/buildPoisonRiverMap/);
- assert.match(page,/poison-river-geometry-r4/);
+ assert.match(page,/poison-river-geometry-r5/);
  assert.match(html,/data-menu-tab=\"maps\"/);
  assert.match(html,/data-map-choice=\"city-v3\"/);
  assert.match(html,/data-map-choice=\"stable-wg2\"/);
- assert.match(html,/data-map-choice=\"poison-river\"/);
+ assert.doesNotMatch(html,/data-map-choice=\"poison-river\"/);
 });
 
 
+test('mesa, basin and river terrain use continuous world-space elevations',()=>{
+ assert.ok(Math.abs(samplePoisonRiverTerrainHeight(-39,34)-5.2)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverTerrainHeight(39,-34)+1.35)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverTerrainHeight(0,0)+.18)<1e-9);
+ const transition=samplePoisonRiverTerrainHeight(-15,34);
+ assert.ok(transition>-.18&&transition<5.2);
+});
+
+test('terrain and service props conform to the new heightfield instead of floating flat patches',async()=>{
+ const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.match(source,/CreateGround\('PR terrain',[^\n]*subdivisions:mobile\?56:88,updatable:true/);
+ assert.match(source,/CreateGround\(name,\{width:w,height:d,subdivisions,updatable:true\}/);
+ assert.match(source,/conformingGround\('PR west approach'/);
+ assert.match(source,/conformingGround\('PR east approach'/);
+ assert.match(source,/const vanGround=samplePoisonRiverTerrainHeight\(25,-19\)/);
+ assert.doesNotMatch(source,/ground\('PR west forest floor'/);
+ assert.doesNotMatch(source,/ground\('PR east forest floor'/);
+});
+
 test('Poison River CT spawn apron and barricades share the ground-level elevation',async()=>{
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.match(source,/ground\('PR CT base apron', 0, 59, 24, 12, materials\.lab, \.04\)/);
- assert.match(source,/box\('PR CT base barricade', x, \.1, 59, \.5, 2\.2, 10, materials\.steel, true\)/);
+ assert.match(source,/conformingGround\('PR CT base apron',0,59,24,12,materials\.lab/);
+ assert.match(source,/box\('PR CT base barricade', x, samplePoisonRiverTerrainHeight\(x,59\), 59, \.5, 2\.2, 10, materials\.steel, true\)/);
  assert.doesNotMatch(source,/PR CT base apron[^\n]*5\.12/);
 });
