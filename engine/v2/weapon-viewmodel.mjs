@@ -212,8 +212,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   // offline fallback until the local CC0 GLB and its skeleton finish loading.
   const riggedArmsRoot=node('CC0 rigged FPS arms');
   riggedArmsRoot.setEnabled(false);
-  const useRiggedArms=new URLSearchParams(location.search).get('viewmodel')==='rigged';
-  window.__SOLO_VIEWMODEL_MODE__=useRiggedArms?'rigged-preview':'procedural-articulated';
+  const useRiggedArms=new URLSearchParams(location.search).get('viewmodel')!=='procedural';
+  window.__SOLO_VIEWMODEL_MODE__=useRiggedArms?'rigged':'procedural-articulated';
   let riggedArmsLoaded=false;
   let riggedArmAnimationGroups=[];
   const riggedArmsReady=(async()=>{
@@ -678,5 +678,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged-preview':'procedural-articulated',proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded}) };
+  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged':'procedural-articulated',proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded}) };
 }

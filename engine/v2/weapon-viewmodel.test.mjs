@@ -21,10 +21,11 @@ test('FPS arms GLB is a skinned, animated Babylon-ready glTF 2 asset', async () 
   assert.ok(materials.some(name => name.includes('reinforced glove cuff')), 'reinforced cuff material exists');
 });
 
-test('procedural articulated hands stay active by default until the rigged GLB is explicitly previewed',async()=>{
+test('rigged FPS arms are the default and procedural hands remain an explicit fallback override',async()=>{
  const source=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
- assert.ok(source.includes("new URLSearchParams(location.search).get('viewmodel')==='rigged'"));
+ assert.ok(source.includes("new URLSearchParams(location.search).get('viewmodel')!=='procedural'"));
  assert.ok(source.includes("if(!useRiggedArms){arms.setEnabled(true);return 'procedural-articulated';}"));
- assert.ok(source.includes("mode:useRiggedArms?'rigged-preview':'procedural-articulated'"));
+ assert.ok(source.includes("mode:useRiggedArms?'rigged':'procedural-articulated'"));
  assert.ok(source.includes('proceduralArmsEnabled:arms.isEnabled()'));
+ assert.ok(source.includes('riggedArmsLoaded'));
 });
