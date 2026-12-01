@@ -55,6 +55,8 @@ export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
  if(!Number.isFinite(terrain))return NaN;
  if(Math.abs(x-9)<=1.18&&Math.abs(z)<=2.32)return 1.45;
+ if(Math.abs(x+28)<=3.75&&Math.abs(z+12)<=4)return 8.4;
+ if(Math.abs(x-28)<=3.75&&Math.abs(z-13)<=4)return 4.1;
  for(const platform of POISON_RIVER_JUMP_PLATFORMS){
   if(Math.abs(x-platform.x)<=platform.halfWidth-.08&&Math.abs(z-platform.z)<=platform.halfDepth-.08)return platform.top;
  }
@@ -210,8 +212,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const wheel=B.MeshBuilder.CreateCylinder('PR Gazelle wheel',{diameter:.88,height:.4,tessellation:12},scene);wheel.position.set(x,vanY+.44,z);wheel.rotation.z=Math.PI/2;wheel.material=materials.black;wheel.isPickable=false;}
  // Accessible sniper platforms with continuous approach ramps.
  const westPerchBase=7.9,westPerchTop=8.4,eastPerchBase=3.6,eastPerchTop=4.1;
- ramp('PR west sniper access ramp',-40,samplePoisonRiverHeight(-40,-12),-31.75,westPerchTop,-12,3.4,.28,materials.sand);box('PR west sniper perch platform',-28,westPerchBase,-12,7.5,.5,8,materials.concrete,true);box('PR west sniper perch',-28,westPerchTop,-12,5.8,1.1,5.8,materials.steel,true);
- ramp('PR east sniper access ramp',40,samplePoisonRiverHeight(40,13),31.75,eastPerchTop,13,3.4,.28,materials.sand);box('PR east sniper perch platform',28,eastPerchBase,13,7.5,.5,8,materials.concrete,true);box('PR east sniper perch',28,eastPerchTop,13,5.8,1.1,5.8,materials.rust,true);
+ ramp('PR west sniper access ramp',-40,samplePoisonRiverHeight(-40,-12),-31.75,westPerchTop,-12,3.4,.28,materials.sand);const westPlatform=box('PR west sniper perch platform',-28,westPerchBase,-12,7.5,.5,8,materials.concrete,false);westPlatform.metadata={...(westPlatform.metadata||{}),walkablePlatform:true,walkSurface:'samplePoisonRiverWalkHeight'};box('PR west sniper perch',-28,westPerchTop,-12,5.8,1.1,5.8,materials.steel,true);
+ ramp('PR east sniper access ramp',40,samplePoisonRiverHeight(40,13),31.75,eastPerchTop,13,3.4,.28,materials.sand);const eastPlatform=box('PR east sniper perch platform',28,eastPerchBase,13,7.5,.5,8,materials.concrete,false);eastPlatform.metadata={...(eastPlatform.metadata||{}),walkablePlatform:true,walkSurface:'samplePoisonRiverWalkHeight'};box('PR east sniper perch',28,eastPerchTop,13,5.8,1.1,5.8,materials.rust,true);
  // Intact and ruined structures rest on locally levelled terrain pads.
  building('PR ruined building west',-48,-28,14,12,7.5,materials.brick,true,baseTerrainHeight(-48));building('PR intact building east',49,27,15,13,7,materials.plaster,false,baseTerrainHeight(49));building('PR ruined pump house east',48,-3,12,10,5.4,materials.concreteDark,true,baseTerrainHeight(48));building('PR intact guard house west',-48,5,12,10,5.2,materials.brick,false,baseTerrainHeight(-48));
  // Industrial clutter and cable runs follow sampled ground height.
