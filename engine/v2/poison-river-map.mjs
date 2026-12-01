@@ -86,6 +86,8 @@ export function auditPoisonRiverGeometry(scene){
  const blockedBankCrossings=crossingZones.filter(zone=>bankEdges.some(edge=>edge.metadata?.startZ<zone.z+zone.half&&edge.metadata?.endZ>zone.z-zone.half)).map(zone=>zone.id);
  const rampMeshes=meshes.filter(m=>/ramp/i.test(m.name));
  const rampSamples=POISON_RIVER_WALK_RAMPS.map(ramp=>{const x=(ramp.x1+ramp.x2)/2,expected=lerp(ramp.y1,ramp.y2,.5),actual=samplePoisonRiverWalkHeight(x,ramp.z);return{id:ramp.id,expected:+expected.toFixed(3),actual:+actual.toFixed(3),passed:Math.abs(expected-actual)<.02};});
+ const tunnelRoofMeshes=meshes.filter(m=>m.metadata?.role==='tunnel-roof'),tunnelSideWalls=meshes.filter(m=>m.metadata?.role==='tunnel-side-wall'),tunnelPortalLintels=meshes.filter(m=>m.metadata?.role==='tunnel-portal-lintel'),tunnelPortalJambs=meshes.filter(m=>m.metadata?.role==='tunnel-portal-jamb');
+ const tunnelRoof={roofPanels:tunnelRoofMeshes.length,sideWalls:tunnelSideWalls.length,portalLintels:tunnelPortalLintels.length,portalJambs:tunnelPortalJambs.length,clearance:2.325,passed:tunnelRoofMeshes.length===3&&tunnelSideWalls.length===2&&tunnelPortalLintels.length===2&&tunnelPortalJambs.length===4&&[...tunnelRoofMeshes,...tunnelSideWalls,...tunnelPortalLintels,...tunnelPortalJambs].every(m=>m.checkCollisions===true)};
  const waterMesh=meshes.find(m=>m.name==='PR toxic river'),waterColor=waterMesh?.material?.diffuseColor;
  const waterBrightness=waterColor?.r*.2126+waterColor?.g*.7152+waterColor?.b*.0722;
  const water={present:!!waterMesh,brightness:Number.isFinite(waterBrightness)?+waterBrightness.toFixed(3):null,passed:!!waterMesh&&Number.isFinite(waterBrightness)&&waterBrightness>.12};
@@ -103,8 +105,8 @@ export function auditPoisonRiverGeometry(scene){
  spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),minMarkerHeight:+minT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),minMarkerHeight:+minCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5},
  forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===192&&canopyCount===576&&treeColliders===192},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- ramps,sniperPlatforms,sky,jumpCubes,water,
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed&&sniperPlatforms.passed&&sky.passed&&jumpCubes.passed&&water.passed};
+ ramps,sniperPlatforms,sky,jumpCubes,water,tunnelRoof,
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed&&sniperPlatforms.passed&&sky.passed&&jumpCubes.passed&&water.passed&&tunnelRoof.passed};
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR plastic jump cube','PR dusk sky atmosphere','PR toxic river','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
