@@ -5,19 +5,21 @@ import { readFile } from 'node:fs/promises';
 const agent=await readFile(new URL('./agent.js',import.meta.url),'utf8');
 const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
 const task=await readFile(new URL('./tasks/POISON_RIVER_TEST.md',import.meta.url),'utf8');
+const { POISON_RIVER_WAA_SPEC, poisonRiverHeightAt } = await import('./poison-river-spec.mjs');
 
 test('WAA builds the full Poison River bounds and sculpted heightfield',()=>{
- assert.match(agent,/buildTerrain\(176,132,132,99,poisonHeight\)/);
- assert.match(agent,/function poisonHeight/);
- assert.match(agent,/const channel=1-smoothstep\(0,10\.5,Math\.abs\(x\)\)/);
- assert.match(agent,/westObjectiveElevation:5\.2/);
- assert.match(agent,/eastObjectiveElevation:-1\.35/);
- assert.match(agent,/riverBed:-2\.35/);
+ assert.match(agent,/buildTerrain\(POISON_RIVER_WAA_SPEC\.bounds\.width,POISON_RIVER_WAA_SPEC\.bounds\.depth,132,99,poisonHeight\)/);
+ assert.equal(POISON_RIVER_WAA_SPEC.bounds.width,176);
+ assert.equal(POISON_RIVER_WAA_SPEC.bounds.depth,132);
+ assert.ok(Math.abs(poisonRiverHeightAt(-42,35)-5.2)<.1);
+ assert.ok(Math.abs(poisonRiverHeightAt(42,-35)+1.35)<.05);
+ assert.ok(Math.abs(poisonRiverHeightAt(0,0)+2.35)<.1);
+ assert.ok(poisonRiverHeightAt(-22,-59)>.2&&poisonRiverHeightAt(22,59)>.2);
 });
 
 test('T and CT spawn markers are placed on opposite dry banks',()=>{
- assert.match(agent,/addSpawnSet\('T',-22,-59/);
- assert.match(agent,/addSpawnSet\('CT',22,59/);
+ assert.match(agent,/addSpawnSet\('T',POISON_RIVER_WAA_SPEC\.spawns\.T\.x,POISON_RIVER_WAA_SPEC\.spawns\.T\.z/);
+ assert.match(agent,/addSpawnSet\('CT',POISON_RIVER_WAA_SPEC\.spawns\.CT\.x,POISON_RIVER_WAA_SPEC\.spawns\.CT\.z/);
  assert.match(agent,/Math\.abs\(x\)<10\.5/);
 });
 
