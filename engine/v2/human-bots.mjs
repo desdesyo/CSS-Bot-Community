@@ -30,7 +30,7 @@ export async function loadHumanBotAssets(B, scene) {
   // The rigged GLBs are hosted by their MIT-licensed source collection. Keep the
   // model and skeleton-clip roots separate; local procedural fallbacks remain active
   // if the upstream host is unavailable or CORS/network policy blocks a request.
-  const ASSET_TIMEOUT_MS = 90000;
+  const ASSET_TIMEOUT_MS = 30000;
   const load = (rootUrl, file) => new Promise((resolve, reject) => {
     let settled = false;
     const timer = setTimeout(() => {
