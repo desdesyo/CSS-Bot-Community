@@ -1604,11 +1604,11 @@ async function boot() {
         const route=(start,end)=>findPathAStar(start,end,navigationGrid,.38,1.5);
         const bridge=route({x:-18,z:-44},{x:18,z:-44});
         const tunnel=route({x:18,z:43},{x:-18,z:43});
-        const jump=route({x:-9,z:0},{x:9,z:0});
+        const jump=route({x:-9,z:0},{x:9,z:0}),jumpPlatforms=PR_JUMP_PADS.every(([x,z])=>jump.some(p=>Math.hypot(p.x-x,p.z-z)<2.2));
         return{
           'left-bridge':{checked:true,passed:bridge.length>2&&bridge.some(p=>Math.abs(p.x)<8.5&&Math.abs(p.z+44)<2.5),routePoints:bridge.length},
           'right-underwater-tunnel':{checked:true,passed:tunnel.length>2&&tunnel.some(p=>Math.abs(p.x)<8.5&&Math.abs(p.z-43)<2),routePoints:tunnel.length},
-          'mid-container-jump':{checked:true,passed:jump.length>2&&jump.some(p=>Math.abs(p.x)<2&&Math.abs(p.z)<2),routePoints:jump.length,status:'requires actual jump traversal validation'}
+          'mid-container-jump':{checked:true,passed:jump.length>=5&&jumpPlatforms,routePoints:jump.length,platformsVisited:jumpPlatforms,status:'jump-link route available; live traversal still requires same-run gameplay evidence'}
         };
       },
       botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
