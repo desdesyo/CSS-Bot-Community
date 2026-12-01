@@ -13,6 +13,26 @@ async function captureScreenshot(page,file,contextName){
  catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
+async function captureBlobDownload(page,selector){
+ return page.evaluate(async selector=>{
+  let capturedBlob=null,filename=null;
+  const create=URL.createObjectURL,revoke=URL.revokeObjectURL,anchorClick=HTMLAnchorElement.prototype.click;
+  try{
+   URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:solo-ui-acceptance';};
+   URL.revokeObjectURL=()=>{};
+   HTMLAnchorElement.prototype.click=function(){if(this.download){filename=this.download;return;}return anchorClick.call(this);};
+   const button=document.querySelector(selector);
+   if(!button)throw new Error('Download control is missing: '+selector);
+   button.click();
+   await Promise.resolve();
+   const text=capturedBlob?await capturedBlob.text():null;
+   return {filename,content:text};
+  }finally{
+   URL.createObjectURL=create;URL.revokeObjectURL=revoke;HTMLAnchorElement.prototype.click=anchorClick;
+  }
+ },selector);
+}
+
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
@@ -153,18 +173,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
-    const cameraExport=await page.evaluate(async()=>{
-     let capturedBlob=null,filename=null;
-     const create=URL.createObjectURL,revoke=URL.revokeObjectURL,anchorClick=HTMLAnchorElement.prototype.click;
-     URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:solo-ui-acceptance';};
-     URL.revokeObjectURL=()=>{};
-     HTMLAnchorElement.prototype.click=function(){if(this.href==='blob:solo-ui-acceptance'){filename=this.download;return;}return anchorClick.call(this);};
-     document.getElementById('cameraExport').click();
-     await Promise.resolve();
-     const content=capturedBlob?await capturedBlob.text():null;
-     URL.createObjectURL=create;URL.revokeObjectURL=revoke;HTMLAnchorElement.prototype.click=anchorClick;
-     return {filename,content};
-    });
+    const cameraExport=await captureBlobDownload(page,'#cameraExport');
     cameraExportName=cameraExport.filename;
     if(cameraExportName!=='wg2-manual-cameras-30.json'||!cameraExport.content)throw new Error(name+': manual camera layout export did not produce the expected JSON file: '+JSON.stringify({filename:cameraExportName,hasContent:!!cameraExport.content}));
     const cameraExportPayload=JSON.parse(cameraExport.content);
@@ -227,11 +236,10 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.locator('#logsStart').click();
   const logging=await page.locator('#logsStatus').textContent();
   if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
-  const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
-  await page.locator('#logsDownload').click();
-  const logDownload=await logDownloadPromise;
+  const logDownload=await captureBlobDownload(page,'#logsDownload');
   await page.locator('#logsStart').click();
-  if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
+  if(!logDownload.filename?.endsWith('.json')||!logDownload.content)throw new Error('Log export did not produce a JSON Blob: '+JSON.stringify({filename:logDownload.filename,hasContent:!!logDownload.content}));
+  JSON.parse(logDownload.content);
   await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
   await page.locator('#start').click();
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
