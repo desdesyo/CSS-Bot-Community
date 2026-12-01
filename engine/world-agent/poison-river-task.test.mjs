@@ -27,7 +27,7 @@ test('river crossings and objective blockout are generated',()=>{
 test('repeated grass stress test uses shared GPU instances and spatial cells',()=>{
  assert.match(agent,/new THREE\.InstancedMesh\(geo,mat,cell\.items\.length\)/);
  assert.match(agent,/Math\.floor\(\(x\+88\)\/32\)/);
- assert.match(agent,/value="10000"/);
+ assert.match(html,/value="10000"/);
  assert.match(agent,/created:/);
 });
 
