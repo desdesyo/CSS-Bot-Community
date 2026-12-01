@@ -27,7 +27,7 @@ export function resolveHitDamage({baseDamage,region='chest',armor=0,helmet=0,pen
 }
 
 /** Create bounded, deterministic death motion. Animation supplies the pose; this supplies secondary motion. */
-export function createDeathMotion({region='chest',direction={x:0,y:0,z:1},position={x:0,y:.035,z:0},floorY=.035,impact=.55,seed=1}={}){
+export function createDeathMotion({region='chest',direction={x:0,y:0,z:1},position={x:0,y:.035,z:0},rotation={x:0,y:0,z:0},floorY=.035,impact=.55,seed=1}={}){
  const dir=normalize(direction),strength=clamp(impact,0,1);
  const horizontal=Math.hypot(dir.x,dir.z)||1;
  const push=Math.min(.72,.16+strength*.42);
@@ -37,7 +37,7 @@ export function createDeathMotion({region='chest',direction={x:0,y:0,z:1},positi
   region,elapsed:0,duration:1.35,sleeping:false,floorY,
   position:{x:position.x||0,y:floorY,z:position.z||0},
   velocity:{x:dir.x/horizontal*push,y:0,z:dir.z/horizontal*push},
-  rotation:{x:0,y:0,z:0},
+  rotation:{x:0,y:Number(rotation?.y)||0,z:0},
   targetRotation:{x:lean+variation,z:clamp(-dir.x*.38,-.38,.38)},
   angularVelocity:{x:(lean+variation)*.22,y:0,z:clamp(-dir.x*.12,-.12,.12)},
   bounds:{minX:-54,maxX:54,minZ:-44,maxZ:44},
