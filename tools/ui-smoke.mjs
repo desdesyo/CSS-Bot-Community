@@ -152,7 +152,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }
 
 
-   await page.locator('#pause').click();
+   const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),s=x=>{const q=getComputedStyle(x);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,300)};});\n   if(pauseHit.hit?.includes('renderCanvas'))throw new Error(name+': pause hit-test diagnostic '+JSON.stringify(pauseHit));\n   await page.locator('#pause').click();
    await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display!=='none',null,{timeout:5000});
    const pauseHud=await page.evaluate(()=>{
     const ids=['hudV3Top','hudV3Tools','hud','actions','cameraToolbarToggle','problemPointQuick','mapOverviewQuick','reload','touch','weaponPrev','weaponNext','jumpButton'];
