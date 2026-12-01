@@ -210,10 +210,34 @@ function buildBots() {
     [[0,38],[0,36],[0,34],[0,32],[0,27],[0,23]]
   ];
   const roster=createTeamRoster(state.playerTeam);
+  const poisonRoutes={
+    T:[
+      [[-22,-54],[-17,-48],[-12,-44],[0,-44],[18,-38],[30,-35],[42,-35]],
+      [[-25,-57],[-20,-50],[-10,-44],[0,-44],[12,-30],[28,-35],[42,-35]],
+      [[-22,-55],[-17,-44],[-8,-44],[0,-44],[10,-20],[28,-30],[42,-35]],
+      [[-25,-58],[-17,-50],[-12,-44],[0,-44],[12,-5],[30,-20],[42,-35]],
+      [[-22,-55],[-17,-44],[0,-44],[18,-44],[30,-38],[42,-35]],
+      [[-22,-56],[-17,-49],[-10,-44],[0,-44],[15,-40],[30,-35],[42,-35]]
+    ],
+    CT:[
+      [[22,54],[17,48],[12,43],[0,43],[-18,38],[-30,35],[-42,35]],
+      [[25,57],[20,50],[10,43],[0,43],[-12,30],[-28,35],[-42,35]],
+      [[22,55],[17,43],[8,43],[0,43],[-10,20],[-28,30],[-42,35]],
+      [[25,58],[17,50],[12,43],[0,43],[-12,5],[-30,20],[-42,35]],
+      [[22,55],[17,43],[0,43],[-18,43],[-30,38],[-42,35]],
+      [[22,56],[17,49],[10,43],[0,43],[-15,38],[-30,35],[-42,35]]
+    ]
+  };
   for(const [id,team,x,z] of roster){
     const faction=team==='ally'?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
-    const routeSet=faction==='T'?tRoutes:ctRoutes;
-    makeBot(id,team,x,z,routeSet[(id-1)%routeSet.length]);
+    if(ACTIVE_MAP_ID==='poison-river'){
+      const slot=team==='ally'?id-7:id-1;
+      const spawn=activeMapSpawnSlots(faction)[slot]||getActiveMapSpawn(faction);
+      makeBot(id,team,spawn.x,spawn.z,poisonRoutes[faction][(id-1)%poisonRoutes[faction].length]);
+    }else{
+      const routeSet=faction==='T'?tRoutes:ctRoutes;
+      makeBot(id,team,x,z,routeSet[(id-1)%routeSet.length]);
+    }
   }
   // All allied bots remain ordinary combatants; no developer/observer bot role exists.
 }
@@ -492,8 +516,9 @@ function updateBotMotion(dt) {
       const moveZ=next.z-bot.root.position.z+(avoidZ/Math.max(.001,avoidLength))*steer;
       // Collision helper queries the same spatial hash per swept substep, avoiding
       // repeated scans of even the bot's prefiltered collider list.
-      const resolved=moveWithAabbCollisions({x:bot.root.position.x,y:1.72,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
-      bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
+      const botFloor=activeMapHeight(bot.root.position.x,bot.root.position.z);
+      const resolved=moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+      bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;bot.root.position.y=activeMapHeight(resolved.x,resolved.z)+(bot.floorOffset||0);
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
         bot.blockedLogged=true;bot.navPath=[];bot.navGoal=null;bot.repathAt=0;bot.pathFailures=(bot.pathFailures||0)+1;
@@ -770,18 +795,15 @@ function cameraForwardOnMap(){
 }
 function drawMinimap(){
   const canvas=$('minimap'),ctx=canvas?.getContext('2d');if(!ctx||!scene)return;
-  const size=canvas.width,pad=8,spanX=112,spanZ=92,scale=(size-pad*2)/spanX;
-  const px=x=>pad+(x+56)*scale,py=z=>pad+(z+46)*scale;
+  const size=canvas.width,pad=8,spanX=ACTIVE_MAP_ID==='poison-river'?176:112,spanZ=ACTIVE_MAP_ID==='poison-river'?132:92,originX=ACTIVE_MAP_ID==='poison-river'?-88:-56,originZ=ACTIVE_MAP_ID==='poison-river'?-66:-46,scale=Math.min((size-pad*2)/spanX,(size-pad*2)/spanZ);
+  const px=x=>pad+(x-originX)*scale,py=z=>pad+(z-originZ)*scale;
   ctx.clearRect(0,0,size,size);ctx.fillStyle='#101a20e8';ctx.fillRect(0,0,size,size);
   ctx.strokeStyle='#8b9a91';ctx.lineWidth=1;ctx.strokeRect(pad,pad,spanX*scale,spanZ*scale);
-  ctx.fillStyle='#071b2c';ctx.fillRect(px(-53),py(-4.8),106*scale,9.6*scale);ctx.fillStyle='#5b6670';for(const bx of [-20,20])ctx.fillRect(px(bx-4),py(-7.5),8*scale,15*scale);ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),pad);ctx.lineTo(px(0),size-pad);ctx.moveTo(pad,py(0));ctx.lineTo(size-pad,py(0));ctx.stroke();
+  if(ACTIVE_MAP_ID==='poison-river'){ctx.fillStyle='#061a12';ctx.fillRect(px(-9),py(-66),18*scale,132*scale);ctx.fillStyle='#a5b39a';for(const [x,z] of [[-42,35],[42,-35]]){ctx.beginPath();ctx.arc(px(x),py(z),3.2,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#c5a345';for(const [x,z] of [[0,-44],[0,0],[0,43]]){ctx.beginPath();ctx.arc(px(x),py(z),2.5,0,Math.PI*2);ctx.fill();}}else{ctx.fillStyle='#071b2c';ctx.fillRect(px(-53),py(-4.8),106*scale,9.6*scale);ctx.fillStyle='#5b6670';for(const bx of [-20,20])ctx.fillRect(px(bx-4),py(-7.5),8*scale,15*scale);ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),pad);ctx.lineTo(px(0),size-pad);ctx.moveTo(pad,py(0));ctx.lineTo(size-pad,py(0));ctx.stroke();}
   // Collision silhouettes give the player an actual top-down map, not just radar dots.
   ctx.fillStyle='#9aa69b55';
   for(const b of collisionBoxes){const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);ctx.fillRect(x,y,w,h);}
-  ctx.fillStyle='#d6b36e';ctx.font='bold 8px system-ui';ctx.fillText('WET GROUND',px(-5),py(-39));
-  ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;ctx.strokeRect(px(-11.5),py(13),23*scale,22*scale);ctx.fillStyle='#45d4df';ctx.font='bold 7px system-ui';ctx.fillText('BIOSECURE / SERVER',px(-10),py(15));ctx.fillStyle='#e6b44f';ctx.fillRect(px(-1.8),py(22.2),3.6*scale,3.6*scale);
-  ctx.fillStyle='#a75c4d';ctx.fillRect(px(-11),py(-41),22*scale,1.5*scale);
-  ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);
+  if(ACTIVE_MAP_ID==='poison-river'){ctx.fillStyle='#d6b36e';ctx.font='bold 8px system-ui';ctx.fillText('POISON RIVER',px(-7),py(-62));ctx.fillStyle='#45d4df';ctx.fillText('A · LAB',px(-42),py(35));ctx.fillText('B · SERVER',px(42),py(-35));}else{ctx.fillStyle='#d6b36e';ctx.font='bold 8px system-ui';ctx.fillText('WET GROUND',px(-5),py(-39));ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;ctx.strokeRect(px(-11.5),py(13),23*scale,22*scale);ctx.fillStyle='#45d4df';ctx.font='bold 7px system-ui';ctx.fillText('BIOSECURE / SERVER',px(-10),py(15));ctx.fillStyle='#e6b44f';ctx.fillRect(px(-1.8),py(22.2),3.6*scale,3.6*scale);ctx.fillStyle='#a75c4d';ctx.fillRect(px(-11),py(-41),22*scale,1.5*scale);ctx.fillStyle='#527b9c';ctx.fillRect(px(-11),py(33),22*scale,1.5*scale);}
   // Manual field points: green rings are mirrored on the minimap while editing.
   if(mapPoints.length){ctx.save();ctx.strokeStyle='#35f477';ctx.fillStyle='#35f477';ctx.lineWidth=2;for(let i=0;i<mapPoints.length;i++){const p=mapPoints[i],mx=px(p.x),my=py(p.z);ctx.beginPath();ctx.arc(mx,my,4.2,0,Math.PI*2);ctx.stroke();ctx.font='bold 7px system-ui';ctx.fillText(String(i+1),mx+5,my-4);}ctx.restore();}
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
@@ -843,7 +865,7 @@ function updatePlayer(dt) {
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  const bounds=activeMapBounds();camera.position.x=Math.max(bounds.minX,Math.min(bounds.maxX,camera.position.x));camera.position.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,camera.position.z));
+  const bounds=activeMapBounds();camera.position.x=Math.max(bounds.minX,Math.min(bounds.maxX,camera.position.x));camera.position.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,camera.position.z));camera.position.y=activeMapHeight(camera.position.x,camera.position.z)+1.72;
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 let landscapeLockPromise=null;
@@ -1131,7 +1153,7 @@ function getMapOverviewBounds(){
  // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
  const foundation=scene.getMeshByName(ACTIVE_MAP_ID==='poison-river'?'PR terrain':'Wet Ground district foundation');
  if(foundation&&!foundation.isDisposed?.()){
-  try{foundation.computeWorldMatrix(true);const b=foundation.getBoundingInfo().boundingBox,margin=4;return {minX:b.minimumWorld.x-margin,maxX:b.maximumWorld.x+margin,minZ:b.minimumWorld.z-margin,maxZ:b.maximumWorld.z+margin,maxY:32}}catch{}
+  try{foundation.computeWorldMatrix(true);const b=foundation.getBoundingInfo().boundingBox,margin=ACTIVE_MAP_ID==='poison-river'?0:4;return {minX:b.minimumWorld.x-margin,maxX:b.maximumWorld.x+margin,minZ:b.minimumWorld.z-margin,maxZ:b.maximumWorld.z+margin,maxY:Math.max(32,b.maximumWorld.y)}}catch{}
  }
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=0;
  for(const mesh of scene.meshes){
@@ -1482,7 +1504,8 @@ async function boot() {
     shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     $('loadState').textContent=ACTIVE_MAP_ID==='poison-river'?'Загрузка Poison River и проверка геометрии…':'Загрузка и проверка текстур карты…';
-    const mapBuildStats=ACTIVE_MAP_ID==='poison-river'?buildPoisonRiverMap(B,scene,mobile):await buildWetGroundMap(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__={...mapBuildStats,mapId:ACTIVE_MAP_ID};\n    document.title=ACTIVE_MAP_ID==='poison-river'?'SOLO: Poison River':'SOLO:WG';const brand=$('brand');if(brand)brand.textContent=ACTIVE_MAP_ID==='poison-river'?'SOLO: POISON RIVER':'SOLO: WET GROUND';const menuTitle=document.querySelector('#pane-play h1');if(menuTitle)menuTitle.textContent=ACTIVE_MAP_ID==='poison-river'?'POISON RIVER':'SOLO: WET GROUND';
+    const mapBuildStats=ACTIVE_MAP_ID==='poison-river'?buildPoisonRiverMap(B,scene,mobile):await buildWetGroundMap(B,scene,mobile,shadowGen);window.__SOLO_MAP_STATS__={...mapBuildStats,mapId:ACTIVE_MAP_ID};
+    document.title=ACTIVE_MAP_ID==='poison-river'?'SOLO: Poison River':'SOLO:WG';const brand=$('brand');if(brand)brand.textContent=ACTIVE_MAP_ID==='poison-river'?'SOLO: POISON RIVER':'SOLO: WET GROUND';const menuTitle=document.querySelector('#pane-play h1');if(menuTitle)menuTitle.textContent=ACTIVE_MAP_ID==='poison-river'?'POISON RIVER':'SOLO: WET GROUND';
     // Bound per-material light uniforms. The 22 local lights exceeded WebGL's 14 vertex uniform-buffer limit in CI and on lower-end GPUs.
     for(const material of scene.materials)if(material)material.maxSimultaneousLights=6;
     await environmentReady;
@@ -1494,9 +1517,11 @@ async function boot() {
     window.__SOLO_GLOW_LAYER__=glowLayer;
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
-    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5);
-    playerSpawn=findSafePlayerSpawn([getPlayerSpawn(state.playerTeam)],collisionBoxes,.36,1.72,0)||getPlayerSpawn(state.playerTeam);
-    camera.position.set(playerSpawn.x,1.72,playerSpawn.z);
+    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);
+    const bounds=activeMapBounds();navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5,{...bounds,groundHeightAt:activeMapHeight});
+    const spawnCandidate=getActiveMapSpawn(state.playerTeam),spawnFloor=activeMapHeight(spawnCandidate.x,spawnCandidate.z);
+    playerSpawn=findSafePlayerSpawn([spawnCandidate],collisionBoxes,.36,1.72,spawnFloor)||spawnCandidate;
+    camera.position.set(playerSpawn.x,activeMapHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);
     if(!MAP_EDIT_MODE){
       $('loadState').textContent='Загрузка настоящих 3D-бойцов и анимаций…';
       humanBotAssets=await loadHumanBotAssets(B,scene);
@@ -1555,7 +1580,9 @@ async function boot() {
         camera.minZ=.06;camera.fov=1.04;
         return {mode:'bot-first-person',botId:bot.id,team:bot.team,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z};
       },
-      mapId:()=>ACTIVE_MAP_ID,\n      navigationAudit:()=>state.bots.map(bot=>{const last=bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),\n      botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
+      mapId:()=>ACTIVE_MAP_ID,
+      navigationAudit:()=>state.bots.map(bot=>{const last=bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),
+      botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
       metrics:()=>({started:state.started,bots:state.bots.length,alive:state.bots.filter(b=>b.alive).length,meshes:scene.meshes.length,fps:state.fps,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs,canvas:{width:canvas.width,height:canvas.height}}),
       errors:()=>({map:window.__SOLO_MAP_STATS__||null})
     };
