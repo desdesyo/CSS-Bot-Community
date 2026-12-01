@@ -24,6 +24,13 @@ The editor exposes repeat counts 100, 500, 1,000, 1,600, 5,000 and 10,000. Reuse
 
 ## Validation
 
+- The A and B building pads must be level across their complete footprints; check the sampled heightfield, not only the center point.
+- The terrain's sampled maximum grade must remain at or below 0.48; no non-finite height samples are allowed.
+- Every T/CT spawn marker must sit on dry terrain with at least 0.2 m clearance above the toxic-water surface.
+- Bridge deck ramps and both tunnel approach ramps must meet the sampled terrain at their outer portals; tunnel side retaining walls must follow the ramps.
+- Building shells must have an actual doorway opening. Static collision metadata must be compound per solid mesh, not one bounding box around an entire building (which would seal the doorway).
+- Capture and inspect perspective, top-down and mobile screenshots after each generated scene; include object/collider counts, draw calls, triangles and frame-time metrics. Source tests alone do not pass visual acceptance.
+
 - Verify terrain bounds and all three elevation anchors.
 - Verify T and CT spawn groups are outside the river and sit on dry terrain.
 - Verify river orientation, width and depth.
