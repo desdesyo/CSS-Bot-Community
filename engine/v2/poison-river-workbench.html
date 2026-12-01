@@ -8,10 +8,10 @@
 <script type="module">
 import * as BabylonModule from 'https://cdn.babylonjs.com/babylon.js';
 const BABYLON=BabylonModule.default||window.BABYLON||BabylonModule;
-if(typeof BABYLON.Engine!=='function')throw new Error('Babylon.js module did not expose Engine');
 import { buildPoisonRiverMap, validatePoisonRiverLayout, auditPoisonRiverGeometry } from './poison-river-map.mjs?v=poison-river-geometry-r3';
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
 try{
+ if(typeof BABYLON.Engine!=='function')throw new Error('Babylon.js module did not expose Engine');
  const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
  const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});
  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.12,.16,.18,1);
