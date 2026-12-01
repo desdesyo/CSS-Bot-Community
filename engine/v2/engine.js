@@ -44,6 +44,7 @@ let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAsset
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getActiveMapSpawn('CT'), projectileMaterial;
 function getActiveMapSpawn(team){return ACTIVE_MAP_ID==='poison-river'?{...POISON_RIVER_SPEC.spawnAnchors[team]}:getPlayerSpawn(team);}
 function activeMapHeight(x,z){return ACTIVE_MAP_ID==='poison-river'?samplePoisonRiverWalkHeight(x,z):0;}
+function activeMapWalkable(x,z){if(ACTIVE_MAP_ID!=='poison-river'||Math.abs(x)>=8.8)return true;return (z>=-47&&z<=-41)||(z>=40.5&&z<=45.5);}
 function activeMapBounds(){return ACTIVE_MAP_ID==='poison-river'?{minX:-88,maxX:88,minZ:-66,maxZ:66}:{minX:-53,maxX:53,minZ:-42,maxZ:42};}
 function activeMapSpawnSlots(team){const a=getActiveMapSpawn(team),offsets=[[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,-5.0],[0,0]];return offsets.map(([dx,dz])=>({x:a.x+dx,z:a.z+dz}));}
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
@@ -518,6 +519,7 @@ function updateBotMotion(dt) {
       // repeated scans of even the bot's prefiltered collider list.
       const botFloor=activeMapHeight(bot.root.position.x,bot.root.position.z);
       const resolved=moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+      if(!activeMapWalkable(resolved.x,resolved.z)){resolved.x=bot.root.position.x;resolved.z=bot.root.position.z;resolved.blockedX=true;resolved.blockedZ=true;}
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;bot.root.position.y=activeMapHeight(resolved.x,resolved.z)+(bot.floorOffset||0);
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
@@ -861,6 +863,7 @@ function updatePlayer(dt) {
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
   const resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
+  if(!activeMapWalkable(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
@@ -1518,7 +1521,7 @@ async function boot() {
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible&&!(ACTIVE_MAP_ID==='poison-river'&&/PR (?:bridge|tunnel) .*approach ramp/.test(m.name))).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);
-    const bounds=activeMapBounds();navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5,{...bounds,groundHeightAt:activeMapHeight});
+    const bounds=activeMapBounds();navigationGrid=buildNavigationGrid(collisionBoxes,.38,1.5,{...bounds,groundHeightAt:activeMapHeight,isWalkableAt:activeMapWalkable});
     const spawnCandidate=getActiveMapSpawn(state.playerTeam),spawnFloor=activeMapHeight(spawnCandidate.x,spawnCandidate.z);
     playerSpawn=findSafePlayerSpawn([spawnCandidate],collisionBoxes,.36,1.72,spawnFloor)||spawnCandidate;
     camera.position.set(playerSpawn.x,activeMapHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);
