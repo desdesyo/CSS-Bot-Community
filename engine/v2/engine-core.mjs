@@ -117,6 +117,21 @@ export function cameraRelativeMovement(yaw, forward, strafe) {
   };
 }
 
+/** Canvas minimap has +Y downward, while world +Z is projected downward. */
+export function minimapArrowCanvasAngle(forward) {
+  const x=Number.isFinite(forward?.x)?forward.x:0;
+  const z=Number.isFinite(forward?.z)?forward.z:0;
+  if(Math.hypot(x,z)<1e-5)return 0;
+  return Math.atan2(x,-z);
+}
+
+/** Return a fresh score record with one round win awarded to the named team. */
+export function incrementTeamScore(scores, winnerTeam) {
+  if(winnerTeam!=='T'&&winnerTeam!=='CT')throw new Error('winnerTeam must be T or CT');
+  return {T:Math.max(0,Number(scores?.T)||0)+(winnerTeam==='T'?1:0),
+    CT:Math.max(0,Number(scores?.CT)||0)+(winnerTeam==='CT'?1:0)};
+}
+
 
 /** Swept circular player-vs-AABB collision with axis sliding. */
 export function moveWithAabbCollisions(position, movement, colliders = [], radius = 0.36, playerHeight = 1.72, maxStep = 0.10, spatialIndex = null) {
@@ -126,22 +141,47 @@ export function moveWithAabbCollisions(position, movement, colliders = [], radiu
   const stepX = dx / steps, stepZ = dz / steps;
   let x = position.x, z = position.z, blockedX = false, blockedZ = false;
   const blockedBy = new Set();
+  const nearbyAt = (px,pz) => spatialIndex?.kind === 'solo-collision-index-v1'
+    ? queryCollisionSpatialIndex(spatialIndex,px-radius,px+radius,pz-radius,pz+radius)
+    : colliders;
+  const verticallyOverlaps = box =>
+    box.maxY > position.y-playerHeight+0.04 && box.minY < position.y-0.04;
+  const penetrationAt = (px,pz,box) => {
+    const inside=px>=box.minX&&px<=box.maxX&&pz>=box.minZ&&pz<=box.maxZ;
+    if(inside){
+      return Math.max(0,Math.min(px-(box.minX-radius),(box.maxX+radius)-px,
+        pz-(box.minZ-radius),(box.maxZ+radius)-pz));
+    }
+    const nearestX=Math.max(box.minX,Math.min(px,box.maxX));
+    const nearestZ=Math.max(box.minZ,Math.min(pz,box.maxZ));
+    return Math.max(0,radius-Math.hypot(px-nearestX,pz-nearestZ));
+  };
+  // If the player begins inside a collider (for example after a map/collision
+  // mismatch), remember the penetration and permit only movement that reduces it.
+  const initialOverlaps=new Map();
+  for(const box of nearbyAt(position.x,position.z)){
+    if(!verticallyOverlaps(box))continue;
+    const depth=penetrationAt(position.x,position.z,box);
+    if(depth>0)initialOverlaps.set(box,depth);
+  }
   const collides = (px, pz) => {
-    // Query only the spatial cells touched by this candidate position. Passing the
-    // complete 600+ collider array here made every player substep scan the whole map.
-    const nearby = spatialIndex?.kind === 'solo-collision-index-v1'
-      ? queryCollisionSpatialIndex(spatialIndex, px-radius, px+radius, pz-radius, pz+radius)
-      : colliders;
-    for (const box of nearby) {
-      if (box.maxY <= position.y - playerHeight + 0.04 || box.minY >= position.y - 0.04) continue;
-      const nearestX = Math.max(box.minX, Math.min(px, box.maxX));
-      const nearestZ = Math.max(box.minZ, Math.min(pz, box.maxZ));
-      const ox = px - nearestX, oz = pz - nearestZ;
-      if (ox * ox + oz * oz < radius * radius) {
-        blockedBy.add(box.name || 'unnamed-collider');
+    let escaping=false;
+    for(const [box,initialDepth] of initialOverlaps){
+      const depth=verticallyOverlaps(box)?penetrationAt(px,pz,box):0;
+      if(depth>initialDepth+1e-6){
+        blockedBy.add(box.name||'unnamed-collider');
+        return true;
+      }
+      if(depth<initialDepth-1e-6)escaping=true;
+    }
+    for(const box of nearbyAt(px,pz)){
+      if(!verticallyOverlaps(box)||initialOverlaps.has(box))continue;
+      if(penetrationAt(px,pz,box)>0){
+        blockedBy.add(box.name||'unnamed-collider');
         return true;
       }
     }
+    if(initialOverlaps.size&&!escaping)return true;
     return false;
   };
   for (let i = 0; i < steps; i++) {

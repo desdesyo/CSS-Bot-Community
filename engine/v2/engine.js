@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex, minimapArrowCanvasAngle, incrementTeamScore } from './engine-core.mjs?v=20261201-player-physics-roundscore-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
@@ -14,16 +14,17 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-mainport1';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_PHYSICS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-poison-river-audit-r6';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
 const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
 const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
+const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:42,z:-35}:BOMB_SITE;
-const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
+const PR_JUMP_PADS=[[-9,0,.56,2.36],...POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z,1.42,1.42]),[9,0,1.18,2.32]];
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
@@ -45,7 +46,7 @@ async function initializeGameAudio(){
 }
 
 const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168;
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, scoreT:0, scoreCT:0, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -77,7 +78,8 @@ function publishBotAssetAudit(){
     sources:a.assetSources||null
   }:null;
 }
-const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const MANUAL_CAMERA_STORAGE_KEY='solo_manual_camera_layout_'+MAP_SELECTION+'_v1';
+const LEGACY_MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
 
@@ -381,8 +383,8 @@ function getSelectedMapSpawn(team) {
   if(POISON_RIVER_MODE){const x=team==='CT'?22:-22,z=team==='CT'?59:-59;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
-function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz,rx,rz])=>Math.abs(x-px)<=rx&&Math.abs(z-pz)<=rz);}
+function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz,rx,rz])=>Math.abs(x-px)<=rx&&Math.abs(z-pz)<=rz);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
   state.playerTeam=team;
@@ -602,8 +604,8 @@ function updateBotMotion(dt) {
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
-      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=14;bot.jumpBaseHeight=samplePoisonRiverWalkHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
-      if(bot.jumpOffset>0){bot.jumpVelocity-=26*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=POISON_RIVER_JUMP_PHYSICS.velocity;bot.jumpBaseHeight=samplePoisonRiverWalkHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=POISON_RIVER_JUMP_PHYSICS.gravity*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
@@ -1038,19 +1040,32 @@ function setManualCameraStatus(message,stateName='info'){
 function persistManualCameraSlots(){
  try{
   const payload=manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null);
-  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'user-audited-30-camera-points',slots:payload}));
+  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:3,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,layout:'user-audited-30-camera-points',slots:payload}));
   drawMinimap();return true;
  }catch(error){setManualCameraStatus('Не удалось сохранить камеры в этом браузере: '+String(error?.message||error),'error');return false;}
 }
 function restoreManualCameraSlots(){
  let data=null;try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+ if(!data){
+  try{
+   const legacy=JSON.parse(localStorage.getItem(LEGACY_MANUAL_CAMERA_STORAGE_KEY)||'null');
+   const legacySlots=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.slots)?legacy.slots:[]);
+   const poisonRiverLayout=legacySlots.some(p=>p&&!p.skipped&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>60||Math.abs(p.z)>50));
+   const legacyBelongsHere=(MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||legacy?.map==='city-v3'))||(MAP_SELECTION==='poison-river'&&poisonRiverLayout);
+   if(legacyBelongsHere){data={...legacy,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,slots:legacySlots};localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify(data));}
+  }catch{}
+ }
+ const savedMap=Array.isArray(data)?null:data?.map;if(savedMap&&savedMap!==MAP_SELECTION)return;
  const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
  for(const item of slots){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
   if(item.skipped){manualCameraSlots[id-1]={skipped:true};continue;}
   if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
   if(item.source==='approved')continue;
-  manualCameraSlots[id-1]={x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,source:'manual',updatedAt:item.updatedAt||null};
+  if(POISON_RIVER_MODE&&!activeMapWalkable(item.x,item.z))continue;
+  const groundY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(item.x,item.z):0;
+  if(!Number.isFinite(groundY))continue;
+  manualCameraSlots[id-1]={x:item.x,y:groundY+1.72,z:item.z,yaw:item.yaw,pitch:item.pitch,groundY,storedY:item.y,map:MAP_SELECTION,source:'manual',updatedAt:item.updatedAt||null};
  }
  const next=manualCameraSlots.findIndex(slot=>slot===null);selectedManualCameraId=next>=0?next+1:1;
 }
@@ -1098,9 +1113,9 @@ function goToManualCamera(){
  drawMinimap();return true;
 }
 function exportManualCameraSlots(){
- const payload={format:3,map:'WG 2.0 City V3',createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,placement:'user-selected-anywhere-inside-playable-map-bounds'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
+ const payload={format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,placement:'user-selected-anywhere-inside-playable-map-bounds'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
- anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ anchor.href=url;anchor.download='solo-'+MAP_SELECTION+'-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setManualCameraStatus('Экспортированы 30 номеров: '+manualCameraSlots.filter(Boolean).length+' заполнено/пропущено.','success');
 }
 function readManualCameraLayoutForCapture(){
@@ -1109,7 +1124,12 @@ function readManualCameraLayoutForCapture(){
  for(const item of raw){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
   if(item.skipped||item.source==='approved')continue;
-  if([item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))slots[id-1]={id,x:item.x,y:item.y,z:item.z,yaw:item.yaw,pitch:item.pitch,source:'manual',updatedAt:item.updatedAt||null};
+  if(![item.x,item.y,item.z,item.yaw,item.pitch].every(Number.isFinite))continue;
+  if(POISON_RIVER_MODE&&!activeMapWalkable(item.x,item.z))continue;
+  const groundY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(item.x,item.z):0;
+  if(!Number.isFinite(groundY))continue;
+  slots[id-1]={id,x:item.x,y:groundY+1.72,z:item.z,yaw:item.yaw,pitch:item.pitch,groundY,storedY:item.y,
+   source:'manual',updatedAt:item.updatedAt||null,map:MAP_SELECTION};
  }
  return slots;
 }
@@ -1165,7 +1185,7 @@ async function syncProblemPointsGitHub(){
  let token=await requestReportToken();if(!token)throw Error('Синхронизация отменена');
  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},url='https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+PROBLEM_POINTS_PATH+'?ref='+encodeURIComponent(GAME_LOG_BRANCH);
  const get=await fetch(url,{headers});let current=null;if(get.status===200)current=await get.json();else if(get.status!==404)throw Error('GitHub GET '+get.status);
- const payload={format:1,map:'WG 2.0 City V3',updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
+ const payload={format:2,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
  const body={message:'Update active map problem points',content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2)))),branch:GAME_LOG_BRANCH};if(current?.sha)body.sha=current.sha;
  const put=await fetch(url,{method:'PUT',headers,body:JSON.stringify(body)}),result=await put.json();if(!put.ok)throw Error(result.message||('GitHub PUT '+put.status));return result;
 }
@@ -1193,7 +1213,7 @@ function drawMinimap(){
   ctx.strokeStyle='#8b9a91';ctx.lineWidth=1;ctx.strokeRect(projection.left,projection.top,projection.width,projection.height);
   ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),projection.top);ctx.lineTo(px(0),projection.top+projection.height);ctx.moveTo(projection.left,py(0));ctx.lineTo(projection.left+projection.width,py(0));ctx.stroke();
   // Draw only collision geometry from the active world; stale hand-drawn map
-  // coordinates made the old radar disagree with City V3's actual streets.
+  // coordinates made the old radar disagree with the active map's actual streets.
   ctx.fillStyle='#9aa69b88';
   for(const b of collisionBoxes){
     const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);
@@ -1221,7 +1241,7 @@ function drawMinimap(){
     }
   }
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
-  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.rotate(minimapArrowCanvasAngle(forward));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 function gamepadAxis(value){
  const n=Math.abs(value||0);if(n<.16)return 0;
@@ -1284,7 +1304,7 @@ function installHudV3(){
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
- const jump=()=>{if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?14:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
+ const jump=()=>{if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?POISON_RIVER_JUMP_PHYSICS.velocity:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
  $('jumpButton')?.addEventListener('pointerdown',event=>{event.preventDefault();jump();});
  document.addEventListener('keydown',event=>{if(event.code==='KeyJ'||event.code==='Space'){event.preventDefault();jump();}},{passive:false});
  $('cameraPanelClose')?.addEventListener('click',()=>{const panel=$('cameraPlacementPanel');if(!panel)return;panel.hidden=true;$('cameraToolbarToggle')?.setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;if(state.started&&!mobile&&canvas.requestPointerLock){try{canvas.requestPointerLock();}catch{}}});
@@ -1292,10 +1312,10 @@ function installHudV3(){
 
 function updatePlayer(dt) {
   if(state.playerDead||!state.started)return;
-  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}else{camera.position.y=floorY;state.jumpGroundY=floorY;}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
+  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=POISON_RIVER_JUMP_PHYSICS.gravity*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}else{camera.position.y=floorY;state.jumpGroundY=floorY;}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
-  const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
+  const len=Math.hypot(forward,strafe)||1, baseSpeed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6), speed=(POISON_RIVER_MODE&&state.jumpVelocity!==0?Math.max(baseSpeed,POISON_RIVER_JUMP_PHYSICS.airSpeed):baseSpeed)*dt;
   // Use the camera's actual world-space forward vector for movement and the map arrow.
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
@@ -1365,6 +1385,10 @@ function endRound(won,reason='ROUND COMPLETE'){
   state.roundEnding=true;state.roundEndAt=performance.now()+5200;state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
   $('spectatorHud').hidden=true;$('weaponBar').style.display='none';
   const winnerTeam=won?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
+  const nextScore=incrementTeamScore({T:state.scoreT,CT:state.scoreCT},winnerTeam);
+  state.scoreT=nextScore.T;state.scoreCT=nextScore.CT;
+  $('hudScoreT').textContent=String(state.scoreT);$('hudScoreCT').textContent=String(state.scoreCT);
+  gameLogEvent('round-score-updated',{winner:winnerTeam,scoreT:state.scoreT,scoreCT:state.scoreCT,round:state.roundNumber});
   $('roundWinner').textContent=winnerTeam==='CT'?'COUNTER-TERRORISTS WIN':'TERRORISTS WIN';
   $('roundWinner').dataset.winner=winnerTeam;
   $('roundReason').textContent=reason==='TIME EXPIRED'?'ВРЕМЯ РАУНДА ИСТЕКЛО':reason==='TEAM ELIMINATED'?'КОМАНДА УНИЧТОЖЕНА':reason==='ALL ENEMIES ELIMINATED'?'ВСЕ ПРОТИВНИКИ УСТРАНЕНЫ':reason;
@@ -1391,7 +1415,7 @@ function start() {
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
-  state.paused=false;state.started=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
+  state.paused=false;state.started=true;gameLogEvent('round-started',{round:state.roundNumber,team:state.playerTeam,scoreT:state.scoreT,scoreCT:state.scoreCT});$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
   // Diagnostics are player-controlled from the LOGS button.
   if(!resuming){camera.position.set(playerSpawn.x,(playerSpawn.y||0)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;state.jumpVelocity=0;camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
@@ -1492,7 +1516,7 @@ function captureGameplayLog(dt,now){
  appendBoundedLog(gameLogRenderMs,+renderMs.toFixed(2),240);
  if(now-gameLogLastSample<1500)return;gameLogLastSample=now;
  const bots=state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,hp:b.health,x:+b.root.position.x.toFixed(2),y:+b.root.position.y.toFixed(2),z:+b.root.position.z.toFixed(2),rotation:+b.root.rotation.y.toFixed(3),waypoint:b.index}));
- appendBoundedLog(gameLogRecords,{t:Math.round(now-gameLogStartedAt),wall:new Date().toISOString(),playing:state.started,player:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3),hp:state.hp,dead:state.playerDead},weapon:{slot:state.weaponSlot,ammo:state.weaponAmmo[state.weaponSlot],reserve:state.weaponReserve[state.weaponSlot],reloading:state.reloading,firing:state.firing},round:{time:+state.roundTime.toFixed(2),kills:state.kills},bots,projectiles:state.projectiles.length,renderer:{fps:state.fps,scale:state.scale,hardwareScaling:engine.getHardwareScalingLevel(),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),canvas:{width:canvas.width,height:canvas.height},activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,mapStats:window.__SOLO_MAP_STATS__||null},ai:{bots:state.bots.map(b=>({id:b.id,team:b.team,state:b.combatState,target:b.target?.kind==='bot'?b.target.bot.id:b.target?.kind||null,navNodes:b.navPath.length-b.navIndex})),aimTargetId:state.aimTargetId},movement:state.lastMove,frameMs:+ms.toFixed(2)},GAME_LOG_LIMIT);
+ appendBoundedLog(gameLogRecords,{t:Math.round(now-gameLogStartedAt),wall:new Date().toISOString(),playing:state.started,player:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3),hp:state.hp,dead:state.playerDead},weapon:{slot:state.weaponSlot,ammo:state.weaponAmmo[state.weaponSlot],reserve:state.weaponReserve[state.weaponSlot],reloading:state.reloading,firing:state.firing},round:{number:state.roundNumber,time:+state.roundTime.toFixed(2),kills:state.kills,scoreT:state.scoreT,scoreCT:state.scoreCT},bots,projectiles:state.projectiles.length,renderer:{fps:state.fps,scale:state.scale,hardwareScaling:engine.getHardwareScalingLevel(),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),canvas:{width:canvas.width,height:canvas.height},activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,mapStats:window.__SOLO_MAP_STATS__||null},ai:{bots:state.bots.map(b=>({id:b.id,team:b.team,state:b.combatState,target:b.target?.kind==='bot'?b.target.bot.id:b.target?.kind||null,navNodes:b.navPath.length-b.navIndex})),aimTargetId:state.aimTargetId},movement:state.lastMove,frameMs:+ms.toFixed(2)},GAME_LOG_LIMIT);
  if(now-gameLogLastPersist>10000){gameLogLastPersist=now;void persistGameLog();updateLogStatus()}
 }
 function installInputDiagnostics(){
@@ -1710,10 +1734,12 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    ctx.drawImage(image,x,y,tileWidth,tileHeight);
    ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,92,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('КАМЕРА '+String(i+1).padStart(2,'0'),x+10,y+21);
    const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)};
-   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:slot.y};
-   const validation={userPlaced:true,insidePlayableMap:true,eyeHeightValid:Math.abs(slot.y-1.72)<=.18,passed:true};
+   const groundY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(slot.x,slot.z):0;
+   const eyeHeightMeters=slot.y-groundY,eyeHeightValid=Math.abs(eyeHeightMeters-1.72)<=.18;
+   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:+eyeHeightMeters.toFixed(3)};
+   const validation={userPlaced:true,insidePlayableMap:true,groundY:+groundY.toFixed(3),eyeHeightValid,passed:eyeHeightValid};
    images.push({index:i+1,world,camera:pose,validation,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
-   tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
+   tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-ground-level-render'});
   }finally{viewCamera.dispose();}
   onProgress(i+1,30);
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -1721,8 +1747,9 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }finally{weaponRoot?.setEnabled(viewmodelWasEnabled);}
  const data=sheet.toDataURL('image/jpeg',.9);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
- const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,individualResolution:'960x540',topDownCaptured:false};
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-eye-level-render-target-captures'};
+ const invalidEyeHeightCameraIds=tiles.filter(tile=>!tile.validation.eyeHeightValid).map(tile=>tile.index);
+ const cameraAudit={total:30,captured:images.length,manual:true,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,placement:'camera IDs are labels only; positions and directions are user-selected, not fixed grid cells, with no automatic fallback',eyeHeightMeters:1.72,eyeLevelCaptures:30-invalidEyeHeightCameraIds.length,invalidEyeHeightCameraIds,passed:invalidEyeHeightCameraIds.length===0,individualResolution:'960x540',topDownCaptured:false};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-ground-level-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
  const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
@@ -1775,15 +1802,15 @@ async function submitMapOverviewReport(){
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',viewmodelPath='logs/30/'+stamp+'-'+id+'-first-person-viewmodel.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const report={
-   app:'SOLO: WG 2.0',build:'2026-11-30-manual-camera-audit-r1',format:6,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
-   purpose:'Inspect the exact 30 user-positioned first-person street-level camera views on City V3. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.',
-   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
-   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,placement:'user-selected points and directions across the new map',cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+   app:'SOLO: WG 2.0',build:'2026-12-01-active-map-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
+   purpose:'Inspect 30 user-positioned first-person camera views on '+ACTIVE_MAP_LABEL+'. Camera IDs are labels only; positions and directions are user-selected and are not assigned to fixed grid cells. Each view is recaptured at 1.72m above the active map walk surface as an independent 960x540 JPEG. No automatic replacement camera is used.',
+   pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
+   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,eyeHeightMeters:1.72,placement:'user-selected points and directions across the active map; IDs are labels, not fixed grid zones',cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
    viewmodelReference:{path:viewmodelPath,format:'image/jpeg',width:960,height:540,active:runtimeAudit?.viewmodel||null},
    lightingAudit:runtimeAudit?.lighting||null,
    runtimeAudit,
-   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
-   game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
+   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
+   game:{map:MAP_SELECTION,started:state.started,paused:state.paused??false,round:state.roundNumber,score:{T:state.scoreT,CT:state.scoreCT},team:state.playerTeam,fps:state.fps,scale:state.scale},
    visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
   };
@@ -1920,7 +1947,7 @@ async function submitIssueReport(){
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36);
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:'2026-11-29-map-mode-realmodel1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-29-map-mode-realmodel1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,score:{T:state.scoreT,CT:state.scoreCT},team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:screenshot?'logs/bugs/'+stamp+'-'+id+'.png':null,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const jsonPath='logs/bugs/'+stamp+'-'+id+'.json';
@@ -2136,7 +2163,7 @@ async function boot() {
     const hemi=new B.HemisphericLight('warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=.78;hemi.diffuse=new B.Color3(.55,.43,.46);hemi.groundColor=new B.Color3(.12,.12,.19);
     const sun=new B.DirectionalLight('low orange setting sun',new B.Vector3(0,-.24,-.65),scene);sun.position=new B.Vector3(0,18,32);sun.diffuse=new B.Color3(1,.43,.19);sun.intensity=1.12;
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
-    shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
+    shadowGen=new B.ShadowGenerator(mobile?512:2048,sun);shadowGen.useBlurExponentialShadowMap=!mobile;shadowGen.usePercentageCloserFiltering=true;shadowGen.filteringQuality=mobile?B.ShadowGenerator.QUALITY_LOW:B.ShadowGenerator.QUALITY_MEDIUM;shadowGen.blurKernel=mobile?6:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
     const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
@@ -2165,11 +2192,57 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
-    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:+state.simTime.toFixed(2),fps:state.fps,lastUpdateMs:+(state.lastUpdateMs||0).toFixed(2),lastRenderMs:+(state.lastRenderMs||0).toFixed(2),aiAccumulator:+state.aiAccumulator.toFixed(3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal:bot.navGoal?{x:+bot.navGoal.x.toFixed(2),z:+bot.navGoal.z.toFixed(2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?+light.intensity.toFixed(3):null,diffuse:light.diffuse?{r:+light.diffuse.r.toFixed(3),g:+light.diffuse.g.toFixed(3),b:+light.diffuse.b.toFixed(3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
+    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('PR dusk sky atmosphere')||scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},forward:cameraForwardOnMap(),pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,score:{T:state.scoreT,CT:state.scoreCT},lastMove:state.lastMove,simTime:+state.simTime.toFixed(2),fps:state.fps,lastUpdateMs:+(state.lastUpdateMs||0).toFixed(2),lastRenderMs:+(state.lastRenderMs||0).toFixed(2),aiAccumulator:+state.aiAccumulator.toFixed(3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal:bot.navGoal?{x:+bot.navGoal.x.toFixed(2),z:+bot.navGoal.z.toFixed(2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,meshName:sky?.name||null,enabled:!!sky?.isEnabled?.(),gradient:!!sky?.material?.emissiveTexture,followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?+light.intensity.toFixed(3):null,diffuse:light.diffuse?{r:+light.diffuse.r.toFixed(3),g:+light.diffuse.g.toFixed(3),b:+light.diffuse.b.toFixed(3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,mobileProfile:{enabled:mobile,shadowMapSize:mobile?512:2048,clearCoatEnabled:!mobile,renderPixelRatio},qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
     if(QA_MODE){
+      window.__SOLO_PLAYER_TEST_HOOK__={
+        testRampTraversal:()=>{
+          if(!POISON_RIVER_MODE)throw new Error('Poison River must be selected');
+          const cases=[
+            {id:'west-sniper-log-position',x:-38.851,z:-13.424,dx:.2,dz:0},
+            {id:'east-tunnel-bot-log-position',x:8.85,z:43.53,dx:-.2,dz:0},
+            {id:'east-tunnel-bot-11-log-position',x:8.83,z:41.13,dx:-.2,dz:0},
+            {id:'east-tunnel-bot-7-log-position',x:8.85,z:42.89,dx:-.2,dz:0},
+            {id:'east-tunnel-bot-10-log-position',x:8.85,z:44.83,dx:-.2,dz:0},
+            {id:'west-launch-pad',x:-9,z:0,dx:.2,dz:0},
+            {id:'east-landing-pad',x:9,z:0,dx:.2,dz:0},
+            {id:'west-bridge-bot-log-position',x:-16.76,z:-41.14,dx:.2,dz:0},
+            {id:'bridge-west',x:-13.4,z:-44,dx:.2,dz:0},
+            {id:'bridge-east',x:13.4,z:-44,dx:.2,dz:0},
+            {id:'tunnel-west',x:-6.5,z:43,dx:.2,dz:0},
+            {id:'tunnel-east',x:6.5,z:43,dx:.2,dz:0},
+            {id:'jump-west-bank',x:-12.4,z:0,dx:.2,dz:0},
+            {id:'jump-east-bank',x:12.4,z:0,dx:-.2,dz:0},
+            {id:'sniper-west',x:-35.875,z:-12,dx:.2,dz:0},
+            {id:'sniper-east',x:35.875,z:13,dx:-.2,dz:0},
+            {id:'sniper-west-platform',x:-31.5,z:-12,dx:.2,dz:0},
+            {id:'sniper-east-platform',x:31.5,z:13,dx:-.2,dz:0}
+          ];
+          return cases.map(item=>{
+            const groundBefore=samplePoisonRiverWalkHeight(item.x,item.z),position={x:item.x,y:groundBefore+1.72,z:item.z};
+            const result=moveWithAabbCollisions(position,{x:item.dx,z:item.dz},collisionBoxes,.36,1.72,.1,collisionIndex);
+            const groundAfter=samplePoisonRiverWalkHeight(result.x,result.z);
+            return{id:item.id,from:{x:item.x,z:item.z},to:{x:+result.x.toFixed(3),z:+result.z.toFixed(3)},
+              moved:+Math.hypot(result.x-item.x,result.z-item.z).toFixed(3),blocked:!!(result.blockedX||result.blockedZ),
+              blockedBy:result.blockedBy||[],walkable:activeMapWalkable(result.x,result.z),
+              groundBefore:+groundBefore.toFixed(3),groundAfter:+groundAfter.toFixed(3)};
+          });
+        },
+        setCameraPose:({x,z,yaw=0,pitch=.15}={})=>{
+          if(!POISON_RIVER_MODE)throw new Error('Poison River must be selected');
+          const ground=samplePoisonRiverWalkHeight(x,z);
+          if(!Number.isFinite(ground))throw new Error('No walk surface at '+x+','+z);
+          camera.position.set(x,ground+1.72,z);camera.rotation.set(pitch,yaw,0);
+          state.jumpVelocity=0;state.jumpGroundY=camera.position.y;
+          const probe=moveWithAabbCollisions(camera.position,{x:0,z:0},collisionBoxes,.36,1.72,.1,collisionIndex);
+          return{position:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3)},
+            ground:+ground.toFixed(3),forward:cameraForwardOnMap(),blocked:!!(probe.blockedX||probe.blockedZ),blockedBy:probe.blockedBy||[]};
+        }
+      };
       window.__SOLO_BOT_TEST_HOOK__={
-        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.root.position.set(-9,samplePoisonRiverWalkHeight(-9,0)+(bot.floorOffset||0),0);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:9,z:0}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
-        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.x>8.2&&Math.abs(bot.root.position.z)<1}:null;},
+        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');for(const other of state.bots){other.jumpTestActive=true;other.jumpTestKind=other===bot?'crossing':'frozen';if(other!==bot){other.target=null;other.combatState='idle';other.navPath=[];other.navIndex=0;other.navGoal=null;other.fireAt=0;other.fireUntil=0;other.reloadUntil=0;}}bot.health=99999;bot.armor=99999;bot.root.position.set(-9,samplePoisonRiverWalkHeight(-9,0)+(bot.floorOffset||0),0);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:9,z:0}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestKind='crossing';bot.jumpTestLandings=0;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
+        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestKind==='crossing');return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,alive:!!bot.alive,finished:!!bot.alive&&bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.x>8.2&&Math.abs(bot.root.position.z)<1}:null;},
+        testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the tunnel test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');for(const other of state.bots){other.jumpTestActive=true;other.jumpTestKind=other===bot?'tunnel':'frozen';if(other!==bot){other.target=null;other.combatState='idle';other.navPath=[];other.navIndex=0;other.navGoal=null;other.fireAt=0;other.fireUntil=0;other.reloadUntil=0;}}bot.health=99999;bot.armor=99999;bot.root.position.set(9,samplePoisonRiverWalkHeight(9,43)+(bot.floorOffset||0),43);bot.navPath=[{x:-9,z:43}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestKind='tunnel';bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from:{x:9,z:43},to:{x:-9,z:43}});return{botId:bot.id,from:{x:9,z:43},to:{x:-9,z:43}};},
+        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestKind==='tunnel');return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,alive:!!bot.alive,finished:!!bot.alive&&bot.navPath.length===0&&bot.root.position.x< -8.2&&Math.abs(bot.root.position.z-43)<.8&&!(bot.pathFailures||0)&&!bot.blockedLogged}:null;},
         step:(steps=1,stepSeconds=.05)=>{
           const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1)));
           const dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));
