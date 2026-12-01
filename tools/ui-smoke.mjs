@@ -96,6 +96,15 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
    await page.waitForFunction(()=>{const a=window.__SOLO_AUDIO_DIAGNOSTICS__;return a&&a.enabled===true&&a.contextState==='running'&&a.loadedAssets>=2;},null,{timeout:15000});
    await page.waitForTimeout(1200);
+   const botBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
+   if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
+   if(botBefore.some(bot=>!bot.role||!bot.faction||!bot.position))throw new Error(name+': bot runtime telemetry is missing role/faction/position data: '+JSON.stringify(botBefore));
+   await page.waitForTimeout(5000);
+   const botAfter=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
+   const botBeforeById=new Map(botBefore.map(bot=>[bot.id,bot]));
+   const movingBots=botAfter.filter(bot=>{const before=botBeforeById.get(bot.id);return before&&Math.hypot(bot.position.x-before.position.x,bot.position.z-before.position.z)>.35;}).length;
+   if(movingBots<3)throw new Error(name+': bot AI runtime did not move enough soldiers after match start: '+JSON.stringify({movingBots,before:botBefore,after:botAfter}));
+   const botAudit={count:botAfter.length,movingBots,roles:botAfter.reduce((counts,bot)=>{counts[bot.role]=(counts[bot.role]||0)+1;return counts;},{}),states:botAfter.reduce((counts,bot)=>{counts[bot.combatState]=(counts[bot.combatState]||0)+1;return counts;},{})};
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
     const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
@@ -233,7 +242,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
-  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,botAudit,runtime,cameraPanel,cameraGoto,cameraExportName};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
