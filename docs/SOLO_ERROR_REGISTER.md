@@ -219,3 +219,8 @@
 **Fix:** browser acceptance now requires exactly City V3 and Stable WG2, still verifies City V3 is the only default selection, and leaves the separate workbench checks intact. Do not expose the unaccepted map in the playable selector to satisfy a stale assertion.
 
 **Status:** assertion corrected; awaiting complete UI Acceptance rerun.
+
+
+**Follow-up to ERR-009/ERR-010 — 2026-12-01:** source checks and WG 2.0 map validation passed on PR #227 (run [46629622570](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622570) and [46629622714](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622714)). The first browser rerun [46629622561](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622561), job [142580400814](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622561/job/142580400814), failed at the map selector: the actual DOM still contained a third `data-map-choice="poison-river"` button even though the runtime correctly exposed only City V3 and Stable WG2. Confirmed cause: the playable `index.html` still contained a stale workbench-only map button. Fix: synchronize the playable index with the latest approved main version, removing that button while retaining the standalone Poison River workbench. Rerun required before marking UI acceptance passed.
+
+**ERR-009 status:** VERIFIED by SOLO Engine V2 source checks and WG 2.0 Map Validation on PR #227; both passed after the runtime map assertions were corrected.
