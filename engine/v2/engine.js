@@ -1729,7 +1729,7 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
  const invalidEyeHeightCameraIds=tiles.filter(tile=>!tile.validation.eyeHeightValid).map(tile=>tile.index);
  const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,eyeLevelCaptures:30-invalidEyeHeightCameraIds.length,invalidEyeHeightCameraIds,passed:invalidEyeHeightCameraIds.length===0,individualResolution:'960x540',topDownCaptured:false};
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-eye-level-render-target-captures'};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-ground-level-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
  const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
