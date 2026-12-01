@@ -66,7 +66,8 @@ test('mesa, basin and river terrain use continuous world-space elevations',()=>{
 
 test('terrain and service props conform to the new heightfield instead of floating flat patches',async()=>{
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.match(source,/CreateGround\('PR terrain',[^\n]*subdivisions:mobile\?56:88/);
+ assert.match(source,/CreateGround\('PR terrain',[^\n]*subdivisions:mobile\?56:88,updatable:true/);
+ assert.match(source,/CreateGround\(name,\{width:w,height:d,subdivisions,updatable:true\}/);
  assert.match(source,/conformingGround\('PR west approach'/);
  assert.match(source,/conformingGround\('PR east approach'/);
  assert.match(source,/const vanGround=samplePoisonRiverTerrainHeight\(25,-19\)/);
