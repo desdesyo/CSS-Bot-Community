@@ -291,7 +291,7 @@ async function auditSettingsLogsAndToolSeparation(){
   if(!await page.locator('#problemPointsPanel').count())throw new Error('Problem points panel is missing from the runtime');
   const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
   if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
-  const workbenchUrl=url.replace(/index\.html(?:\?.*)?$/,'map-workbench.html');
+  const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
   if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
@@ -313,7 +313,7 @@ async function auditPoisonRiverIsolation(){
    stats:window.__SOLO_MAP_STATS__?{valid:window.__SOLO_MAP_STATS__.valid,meshCount:window.__SOLO_MAP_STATS__.meshCount}:null
   }));
   if(runtime.mode!=='city-v3'||runtime.choices.includes('poison-river'))throw new Error('Unaccepted Poison River prototype was not blocked from runtime: '+JSON.stringify(runtime));
-  const workbenchUrl=url.replace(/index\\.html(?:\\?.*)?$/,'poison-river-workbench.html');
+  const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:120000});
   await page.waitForTimeout(300);
@@ -333,7 +333,7 @@ try{
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
  await auditSettingsLogsAndToolSeparation();
- await auditPoisonRiverSelection();
+ await auditPoisonRiverIsolation();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
