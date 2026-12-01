@@ -19,6 +19,10 @@ try{
  const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=1.1;
  const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
  const result=buildPoisonRiverMap(BABYLON,scene,mobile);
+ scene.meshes.filter(mesh=>mesh.name.startsWith('PR ')&&mesh.getTotalVertices?.()>0).forEach(mesh=>{
+  if(!/canopy|glow|marker|LED|water|river/i.test(mesh.name))shadows.addShadowCaster(mesh,true);
+  if(/terrain|floor|approach|apron|bed|lowland/i.test(mesh.name))mesh.receiveShadows=true;
+ });
  loading.hidden=true;
  const wire=document.getElementById('wire'),collisionButton=document.getElementById('collisions');
  let wireMode=false,topMode=false,collisionMode=false;
