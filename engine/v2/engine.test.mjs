@@ -1863,3 +1863,13 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(smoke,/jumpTraversal\.landings<4/);
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
 });
+
+test('mobile profile lowers shadow and clearcoat cost without changing native render scale',async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+  assert.match(engine,/new B\.ShadowGenerator\(mobile\?512:2048,sun\)/);
+  assert.match(engine,/useBlurExponentialShadowMap=!mobile/);
+  assert.match(engine,/filteringQuality=mobile\?B\.ShadowGenerator\.QUALITY_LOW/);
+  assert.match(engine,/const renderPixelRatio=mobile\?1/);
+  assert.match(map,/if\(!mobile&&m\.clearCoat\)/);
+});
