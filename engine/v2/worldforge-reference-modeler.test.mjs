@@ -4,7 +4,7 @@ import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry} from
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
- assert.equal(s.length,9);assert.deepEqual(s[0],{x:0,y:0});assert.deepEqual(s.at(-1),{x:2,y:0});
+ assert.equal(s.length,9);assert.deepEqual([s[0].x,s[0].y],[0,0]);assert.deepEqual([s.at(-1).x,s.at(-1).y],[2,0]);
 });
 test('sweep geometry stays inside a predictable polygon budget',()=>{
  const g=buildSweepGeometry({points:[{x:0,y:0},{x:1,y:1},{x:2,y:0}],radius:.1,radialSegments:8,curveSegments:8,maxTriangles:500});
