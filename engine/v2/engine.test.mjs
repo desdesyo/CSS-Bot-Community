@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
@@ -162,6 +162,22 @@ test('camera-relative forward movement matches Babylon camera direction', () => 
   assert.ok(Math.abs(cameraRelativeMovement(Math.PI,1,0).z + 1) < 1e-9);
   assert.ok(Math.abs(cameraRelativeMovement(0,0,1).x - 1) < 1e-9);
   assert.ok(Math.abs(cameraRelativeMovement(Math.PI,0,1).x + 1) < 1e-9);
+});
+
+test('minimap arrow points in the same direction as the camera on all four axes',()=>{
+  const cases=[
+    [{x:0,z:1},Math.PI],   // world south / map down
+    [{x:0,z:-1},0],        // world north / map up
+    [{x:1,z:0},Math.PI/2], // world east / map right
+    [{x:-1,z:0},-Math.PI/2]
+  ];
+  for(const [forward,expected] of cases)assert.ok(Math.abs(minimapArrowCanvasAngle(forward)-expected)<1e-9);
+  for(const yaw of [-Math.PI,-Math.PI/2,0,Math.PI/2,Math.PI]){
+    const forward=cameraRelativeMovement(yaw,1,0);
+    const angle=minimapArrowCanvasAngle(forward);
+    const screenX=Math.sin(angle),screenY=-Math.cos(angle);
+    assert.ok(Math.abs(screenX-forward.x)<1e-9&&Math.abs(screenY-forward.z)<1e-9);
+  }
 });
 
 
