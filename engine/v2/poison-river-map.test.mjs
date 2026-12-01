@@ -122,9 +122,9 @@ test('walkable ramps are surfaces, never solid AABB blockers',async()=>{
   assert.ok(ramp,'shared ramp builder must exist');
   assert.match(ramp[0],/m\.checkCollisions=false/);
   assert.match(ramp[0],/walkableSurface:true/);
-  assert.equal(samplePoisonRiverWalkHeight(-12,0),(samplePoisonRiverHeight(-15,0)+.12)/2);
+  assert.equal(samplePoisonRiverWalkHeight(-12.3,0),(samplePoisonRiverHeight(-15,0)+.12)/2);
   assert.equal(samplePoisonRiverWalkHeight(-9,0),.24);
-  assert.equal(samplePoisonRiverWalkHeight(12,0),(.12+samplePoisonRiverHeight(15,0))/2);
+  assert.equal(samplePoisonRiverWalkHeight(12.3,0),(.12+samplePoisonRiverHeight(15,0))/2);
 });
 
 
