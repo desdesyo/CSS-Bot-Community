@@ -1,4 +1,4 @@
-import {createCharacterAnimationState,updateCharacterAnimationState,getCharacterBonePoseOffset} from "./character-animation.mjs";
+import {createCharacterAnimationState,updateCharacterAnimationState,writeCharacterBonePoseOffset} from "./character-animation.mjs";
 // Real skinned military characters and shared Biped motion clips.
 // Source models: CodeLove Rigged Professions (MIT); see ASSET_CREDITS.md.
 const MODEL_FILES = [
@@ -228,7 +228,7 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
   head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
 
   const deathBones=skeleton.bones.map(bone=>({name:String(bone.name||"").toLowerCase(),node:bone.getTransformNode?.()})).filter(item=>item.node?.rotation);
-  const rig = { root, scene, skeleton, animationGroups, current:"", rightHand, leftHand, deathBones, deathPose:null, animationState:createCharacterAnimationState(), poseOverlayApplied:[] };
+  const rig = { root, scene, skeleton, animationGroups, current:"", rightHand, leftHand, deathBones, deathPose:null, animationState:createCharacterAnimationState(), poseOverlayApplied:[], poseOverlayCount:0, poseScratch:{x:0,y:0,z:0} };
   installCharacterPoseOverlay(scene,rig);
   setAnimation(rig,"idle");
   return { body, head, rig, floorOffset };
@@ -237,26 +237,33 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
 
 function restoreCharacterPoseOverlay(rig){
   if(!rig?.poseOverlayApplied?.length)return;
-  for(const item of rig.poseOverlayApplied){
-    const r=item.node?.rotation;
+  for(let i=0;i<(rig.poseOverlayCount||0);i++){
+    const item=rig.poseOverlayApplied[i],r=item?.node?.rotation;
     if(!r)continue;
     r.set(r.x-item.offset.x,r.y-item.offset.y,r.z-item.offset.z);
   }
-  rig.poseOverlayApplied.length=0;
+  rig.poseOverlayCount=0;
 }
 function installCharacterPoseOverlay(scene,rig){
   if(!scene?.onBeforeAnimationsObservable||!scene?.onBeforeRenderObservable||!rig?.deathBones?.length)return;
   scene.onBeforeAnimationsObservable.add(()=>restoreCharacterPoseOverlay(rig));
   scene.onBeforeRenderObservable.add(()=>{
-    if(rig.hitReaction||rig.deathPose||!rig.animationState)return;
+    const state=rig.animationState;
+    if(rig.hitReaction||rig.deathPose||!state)return;
+    if(state.crouch<.001&&state.airborne<.001&&state.firing<.001&&state.reloading<.001&&state.landing<.001)return;
+    let count=0;
     for(const bone of rig.deathBones){
       const node=bone.node,r=node?.rotation;
       if(!r)continue;
-      const offset=getCharacterBonePoseOffset(rig.animationState,bone.name);
+      const offset=writeCharacterBonePoseOffset(state,bone.name,rig.poseScratch);
       if(Math.abs(offset.x)+Math.abs(offset.y)+Math.abs(offset.z)<1e-5)continue;
       r.set(r.x+offset.x,r.y+offset.y,r.z+offset.z);
-      rig.poseOverlayApplied.push({node,offset});
+      let item=rig.poseOverlayApplied[count];
+      if(!item)item=rig.poseOverlayApplied[count]={node:null,offset:{x:0,y:0,z:0}};
+      item.node=node;item.offset.x=offset.x;item.offset.y=offset.y;item.offset.z=offset.z;
+      count++;
     }
+    rig.poseOverlayCount=count;
   });
 }
 
