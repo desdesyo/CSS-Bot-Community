@@ -268,3 +268,14 @@
 **Fix:** load the Babylon.js CDN as a classic script, bind the global explicitly, and make UI Acceptance wait for either the preview or the visible startup error. Capture console and failed-request diagnostics in the isolated workbench context.
 
 **Status:** fix committed; full desktop/mobile/workbench acceptance must pass before closing this incident.
+
+
+### ERR-015 — Poison River workbench statistics target was missing (2026-12-01)
+
+**Symptom:** UI Acceptance run [46632996142](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46632996142), job [142590485746](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46632996142/job/142590485746), reached the standalone preview but initialization stopped at `stats.textContent` with `TypeError: Cannot set properties of null`.
+
+**Confirmed cause:** the workbench script queried `#stats` and updated it, and the stylesheet defined its presentation, but the page markup did not contain the element.
+
+**Fix:** add the missing `#stats` element beside the workbench title. Keep the existing runtime validation and preview checks unchanged.
+
+**Status:** fix committed to the current-main integration branch; rerun the full browser suite.
