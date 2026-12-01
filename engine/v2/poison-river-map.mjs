@@ -173,10 +173,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  // The route starts at the centre of the west bank, steps diagonally left to cube 1,
  // then diagonally right across cubes 2–4, and exits diagonally left to the east bank.
  const jumpPlatforms=[
-  {id:1,x:-5.4,z:-2.5,material:materials.rust},
-  {id:2,x:-1.8,z:2.5,material:materials.steel},
-  {id:3,x:1.8,z:-2.5,material:materials.rust},
-  {id:4,x:5.4,z:2.5,material:materials.steel}
+  {id:1,x:-5,z:-2.2,material:materials.rust},
+  {id:2,x:-2,z:2.2,material:materials.steel},
+  {id:3,x:1,z:-2.2,material:materials.rust},
+  {id:4,x:4,z:2.2,material:materials.steel}
  ];
  for(const p of jumpPlatforms){
   const cube=box(p.id===1?'PR container jump stack':'PR jump cube '+p.id,p.x,.05,p.z,4,.8,4,p.material,true);
@@ -186,7 +186,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  box('PR jump launch west',-9,.08,0,1.2,.16,4.8,materials.yellow,false,false);
  box('PR jump landing east',9,.05,0,3.2,.8,4.8,materials.sand,true,true);
  ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-9.8,.12,0,4.8,.22,materials.sand);
- ramp('PR jump east bank approach ramp',10.6,.12,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
+ ramp('PR jump east bank approach ramp',10.6,.85,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
  // 192 trees: shared instanced render geometry and terrain-following collision proxies.
  const treePlacements=[];
  const trees=(label,cx,count,spreadX,spreadZ,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
