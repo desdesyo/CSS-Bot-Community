@@ -1,0 +1,26 @@
+name: WorldForge Pipeline
+on:
+  pull_request:
+    paths:
+      - 'engine/v2/worldforge-*'
+      - '.github/workflows/worldforge-pipeline.yml'
+  push:
+    branches:
+      - 'feature/worldforge-authoring-pipeline-r1'
+    paths:
+      - 'engine/v2/worldforge-*'
+      - '.github/workflows/worldforge-pipeline.yml'
+jobs:
+  pipeline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check engine/v2/worldforge-pipeline.mjs
+          node --check engine/v2/worldforge-pipeline.test.mjs
+      - name: Regression tests
+        run: node --test engine/v2/worldforge-pipeline.test.mjs
