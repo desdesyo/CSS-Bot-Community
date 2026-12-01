@@ -266,10 +266,10 @@ export function buildPoisonRiverMap(B, scene, mobile = false, shadowGen = null) 
   const meshes = scene.meshes.slice(start);
   for (const mesh of meshes) {
     mesh.computeWorldMatrix(true);
-    if (shadowGen && mesh.name !== 'PR terrain' && !/water|glow seam|status LED|route /.test(mesh.name)) shadowGen.addShadowCaster(mesh);
+    const floorSurface=/terrain|approach|apron|forest floor|river bed|toxic river|tunnel floor/i.test(mesh.name);
+    if (floorSurface) mesh.receiveShadows=true;
+    if (shadowGen && !mobile && !floorSurface && !/water|glow seam|status LED|route /i.test(mesh.name)) shadowGen.addShadowCaster(mesh);
   }
-  terrain.receiveShadows=true;
-  for (const path of meshes.filter(mesh=>mesh.name.includes('approach'))) path.receiveShadows=true;
   scene.metadata = scene.metadata || {};
   scene.metadata.poisonRiver = POISON_RIVER_SPEC;
   return {
