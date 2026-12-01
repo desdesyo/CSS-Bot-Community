@@ -1584,7 +1584,7 @@ async function boot() {
         return {mode:'bot-first-person',botId:bot.id,team:bot.team,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z};
       },
       mapId:()=>ACTIVE_MAP_ID,
-      navigationAudit:()=>state.bots.map(bot=>{const last=bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),
+      navigationAudit:()=>state.bots.map(bot=>{const last=bot.baseWaypoints?.[bot.baseWaypoints.length-1]||bot.waypoints?.[bot.waypoints.length-1];const path=last?findPathAStar(bot.root.position,{x:last[0],z:last[1]},navigationGrid,.38,1.5):[];return{id:String(bot.id),spawned:!!bot.root?.isEnabled(),navigation:{checked:true,reachable:path.length>=2,routePoints:path.length}};}),
       crossingAudit:()=>{
         const route=(start,end)=>findPathAStar(start,end,navigationGrid,.38,1.5);
         const bridge=route({x:-18,z:-44},{x:18,z:-44});
