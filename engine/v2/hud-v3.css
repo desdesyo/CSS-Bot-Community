@@ -240,3 +240,18 @@ body.is-portrait-touch::after{z-index:2147483646!important;pointer-events:none!i
 }
 body.is-portrait-touch #portraitFullscreen{display:block}
 #portraitFullscreen:active{background:linear-gradient(180deg,#a96e38,#5b3b25);border-color:#ffe0ad}
+
+
+/* Ensure live system controls win hit-testing against the full-screen WebGL canvas. */
+#renderCanvas{z-index:0!important}
+#hudV3Tools{
+  position:fixed!important;
+  z-index:2147483000!important;
+  isolation:isolate!important;
+  pointer-events:auto!important;
+}
+#hudV3Tools button{
+  position:relative!important;
+  z-index:1!important;
+  pointer-events:auto!important;
+}
