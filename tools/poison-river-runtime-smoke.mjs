@@ -20,18 +20,21 @@ try{
   mapStats:window.__SOLO_CAPTURE_API__.errors().map,
   metrics:window.__SOLO_CAPTURE_API__.metrics(),
   roster:window.__SOLO_CAPTURE_API__.botRoster(),
-  navigation:window.__SOLO_CAPTURE_API__.navigationAudit()
+  navigation:window.__SOLO_CAPTURE_API__.navigationAudit(),
+  crossings:window.__SOLO_CAPTURE_API__.crossingAudit()
  }));
  if(before.mapId!=='poison-river')throw new Error('Wrong map loaded: '+before.mapId);
  if(before.roster.length!==11)throw new Error('Expected 11 runtime bots, got '+before.roster.length);
  if(!before.mapStats?.valid)throw new Error('Poison River geometry validation failed: '+JSON.stringify(before.mapStats));
  if(before.navigation.length!==11||before.navigation.some(bot=>!bot.spawned||!bot.navigation.reachable))throw new Error('One or more bots cannot route to their authored objective: '+JSON.stringify(before.navigation));
+ if(!before.crossings['left-bridge']?.passed||!before.crossings['right-underwater-tunnel']?.passed)throw new Error('Bridge or tunnel route is blocked in the playable navigation grid: '+JSON.stringify(before.crossings));
  await page.evaluate(()=>window.__SOLO_CAPTURE_API__.start());
  await page.waitForTimeout(5000);
  const after=await page.evaluate(()=>({
   metrics:window.__SOLO_CAPTURE_API__.metrics(),
   roster:window.__SOLO_CAPTURE_API__.botRoster(),
-  navigation:window.__SOLO_CAPTURE_API__.navigationAudit()
+  navigation:window.__SOLO_CAPTURE_API__.navigationAudit(),
+  crossings:window.__SOLO_CAPTURE_API__.crossingAudit()
  }));
  const moved=after.roster.filter((bot,i)=>Math.hypot(bot.x-before.roster[i].x,bot.z-before.roster[i].z)>.25).length;
  await page.screenshot({path:join(root,'poison-river-runtime.png'),fullPage:false});
