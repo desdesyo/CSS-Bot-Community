@@ -38,7 +38,8 @@ export function createDeathMotion({region='chest',direction={x:0,y:0,z:1},positi
   position:{x:position.x||0,y:floorY,z:position.z||0},
   velocity:{x:dir.x/horizontal*push,y:0,z:dir.z/horizontal*push},
   rotation:{x:0,y:0,z:0},
-  angularVelocity:{x:lean+variation,y:0,z:clamp(-dir.x*.28,-.28,.28)},
+  targetRotation:{x:lean+variation,z:clamp(-dir.x*.38,-.38,.38)},
+  angularVelocity:{x:(lean+variation)*.22,y:0,z:clamp(-dir.x*.12,-.12,.12)},
   bounds:{minX:-54,maxX:54,minZ:-44,maxZ:44},
   impactDirection:dir,
   pose:region==='head'?'rear-head-collapse':region==='abdomen'?'abdominal-collapse':'general-collapse'
@@ -54,8 +55,8 @@ export function stepDeathMotion(state,dt){
  state.position.z=clamp(state.position.z+state.velocity.z*d,state.bounds.minZ,state.bounds.maxZ);
  state.position.y=Math.max(state.floorY,state.position.y+state.velocity.y*d);
  if(state.position.y<=state.floorY){state.position.y=state.floorY;state.velocity.y=0;}
- state.rotation.x=clamp(state.rotation.x+state.angularVelocity.x*d,-1.35,1.35);
- state.rotation.z=clamp(state.rotation.z+state.angularVelocity.z*d,-.42,.42);
+ state.rotation.x=clamp(state.rotation.x+(state.targetRotation.x-state.rotation.x)*Math.min(1,d*5.2),-1.35,1.35);
+ state.rotation.z=clamp(state.rotation.z+(state.targetRotation.z-state.rotation.z)*Math.min(1,d*5.2),-.42,.42);
  const settle=Math.exp(-d*4.8);
  state.velocity.x*=settle;state.velocity.z*=settle;
  state.angularVelocity.x*=Math.exp(-d*3.2);state.angularVelocity.z*=Math.exp(-d*4.1);
