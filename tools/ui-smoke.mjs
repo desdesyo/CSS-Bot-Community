@@ -309,6 +309,8 @@ async function auditPoisonRiverIsolation(){
  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
  const page=await context.newPage();
  page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-isolation',source:'pageerror',message:String(error?.stack||error)}));
+ page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-isolation',message:message.text()});});
+ page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-isolation',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
  try{
   const blockedUrl=new URL(url);blockedUrl.searchParams.set('map','poison-river');
   await page.goto(blockedUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
@@ -321,7 +323,9 @@ async function auditPoisonRiverIsolation(){
   if(runtime.mode!=='city-v3'||runtime.choices.includes('poison-river'))throw new Error('Unaccepted Poison River prototype was not blocked from runtime: '+JSON.stringify(runtime));
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:120000});
+  await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
+  const startup=await page.evaluate(()=>({preview:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null,loading:document.getElementById('loading')?.textContent||null}));
+  if(!startup.preview)throw new Error('Poison River workbench did not initialize: '+JSON.stringify(startup));
   await page.waitForTimeout(300);
   const preview=await page.evaluate(()=>{
    const p=window.__POISON_RIVER_PREVIEW__;
