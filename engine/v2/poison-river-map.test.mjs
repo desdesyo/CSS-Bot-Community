@@ -75,5 +75,6 @@ test('Poison River remains a standalone workbench and is not imported into the g
   assert.match(workbench,/setView/);
   assert.match(workbench,/auditPoisonRiverGeometry/);
   assert.match(workbench,/SceneInstrumentation/);
-  assert.match(workbench,/cdn\\.babylonjs\\.com\\/babylon\\.js/);
+  assert.ok(workbench.includes('https://cdn.babylonjs.com/babylon.js'));
+  assert.ok(workbench.includes("isVisible=mode!=='tunnel'"));
 });
