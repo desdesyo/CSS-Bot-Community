@@ -270,6 +270,13 @@ export function animateHumanBotDeath(rig,progress=1) {
     item.node.rotation.set(item.base.x+item.target.x*eased,item.base.y+item.target.y*eased,item.base.z+item.target.z*eased);
   }
 }
+export function resetHumanBot(rig) {
+  if(!rig)return;
+  for(const item of rig.deathPose?.targets||[])item.node.rotation.copyFrom(item.base);
+  rig.deathPose=null;
+  rig.current="";
+  setAnimation(rig,"idle");
+}
 export function stopHumanBot(rig) {
   beginHumanBotDeath(rig,"chest",{x:0,y:0,z:1});
 }
