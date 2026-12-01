@@ -8,7 +8,7 @@ import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-shot-tail
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=20261130-shot-tail1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildWetGroundMap } from './wet-ground-map.mjs?v=20261130-sky-camera-fix2';
-import { buildPoisonRiverMap, samplePoisonRiverHeight, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-runtime1';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-runtime1';
 const ACTIVE_MAP_ID=new URLSearchParams(location.search).get('map')==='poison-river'?'poison-river':'wet-ground-street-panorama-v2';
 const MAP_CAPTURE_MODE=new URLSearchParams(location.search).get('capture')==='1';
 const MAP_EDIT_MODE=!MAP_CAPTURE_MODE&&ACTIVE_MAP_ID!=='poison-river'; // Poison River opens as a playable 6v6 map; Wet Ground keeps its authoring default.
@@ -43,7 +43,7 @@ function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.sc
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials;
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getActiveMapSpawn('CT'), projectileMaterial;
 function getActiveMapSpawn(team){return ACTIVE_MAP_ID==='poison-river'?{...POISON_RIVER_SPEC.spawnAnchors[team]}:getPlayerSpawn(team);}
-function activeMapHeight(x,z){return ACTIVE_MAP_ID==='poison-river'?samplePoisonRiverHeight(x,z):0;}
+function activeMapHeight(x,z){return ACTIVE_MAP_ID==='poison-river'?samplePoisonRiverWalkHeight(x,z):0;}
 function activeMapBounds(){return ACTIVE_MAP_ID==='poison-river'?{minX:-88,maxX:88,minZ:-66,maxZ:66}:{minX:-53,maxX:53,minZ:-42,maxZ:42};}
 function activeMapSpawnSlots(team){const a=getActiveMapSpawn(team),offsets=[[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,-5.0],[0,0]];return offsets.map(([dx,dz])=>({x:a.x+dx,z:a.z+dz}));}
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
