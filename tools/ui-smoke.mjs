@@ -100,7 +100,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
    if(botBefore.some(bot=>!bot.role||!bot.faction||!bot.position))throw new Error(name+': bot runtime telemetry is missing role/faction/position data: '+JSON.stringify(botBefore));
    const botStep=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.step(30,.05)||null);
-   if(!botStep||botStep.advanced!==120)throw new Error(name+': deterministic bot simulation hook did not advance the requested match steps: '+JSON.stringify(botStep));
+   if(!botStep||botStep.advanced!==30)throw new Error(name+': deterministic bot simulation hook did not advance the requested match steps: '+JSON.stringify(botStep));
    const botAfter=botStep.bots||[];
    const botBeforeById=new Map(botBefore.map(bot=>[bot.id,bot]));
    const movingBots=botAfter.filter(bot=>{const before=botBeforeById.get(bot.id);return before&&Math.hypot(bot.position.x-before.position.x,bot.position.z-before.position.z)>.35;}).length;
