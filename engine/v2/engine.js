@@ -772,7 +772,7 @@ function resolvePlayerMeleeImpact(){
   const hit=scene.pickWithRay(ray,m=>m&&m.isEnabled()&&m.isPickable&&(m.name.startsWith('body-')||m.name.startsWith('head-')));
   if(hit?.hit&&hit.pickedMesh){
     const bot=state.bots.find(b=>hit.pickedMesh.parent===b.root);
-    if(bot&&bot.team==='enemy'&&bot.alive){damageBot(bot,100,true);gameLogEvent('melee-hit',{target:bot.id,distance:hit.distance});return;}
+    if(bot&&bot.team==='enemy'&&bot.alive){damageBot(bot,100,true,{region:'chest',penetration:.95,impact:.9});gameLogEvent('melee-hit',{target:bot.id,distance:hit.distance});return;}
   }
   gameLogEvent('melee-miss',{range:2.1});
 }
