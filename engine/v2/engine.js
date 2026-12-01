@@ -625,10 +625,10 @@ function updateBotMotion(dt) {
       // Try the separation steer first, then retry the clean route step if the
       // avoidance vector would push a soldier into a wall or doorway frame.
       const botFloor=POISON_RIVER_MODE?(bot.jumpOffset>0?(bot.jumpBaseHeight??samplePoisonRiverWalkHeight(startX,startZ)):samplePoisonRiverWalkHeight(startX,startZ)):0;
-      let resolved=moveWithAabbCollisions({x:startX,y:botFloor+1.72+bot.jumpOffset,z:startZ},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+      let resolved=POISON_RIVER_MODE?moveWithAabbCollisions({x:startX,y:botFloor+1.72+bot.jumpOffset,z:startZ},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex):moveWithAabbCollisions({x:startX,y:1.72,z:startZ},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       if((resolved.blockedX||resolved.blockedZ)&&avoidLength>.001){
-        const direct=moveWithAabbCollisions({x:startX,y:botFloor+1.72+bot.jumpOffset,z:startZ},{x:baseMoveX,z:baseMoveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+        const direct=POISON_RIVER_MODE?moveWithAabbCollisions({x:startX,y:botFloor+1.72+bot.jumpOffset,z:startZ},{x:baseMoveX,z:baseMoveZ},collisionBoxes,.38,1.72,.07,collisionIndex):moveWithAabbCollisions({x:startX,y:1.72,z:startZ},{x:baseMoveX,z:baseMoveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
         const steeredDistance=Math.hypot(resolved.x-startX,resolved.z-startZ);
         const directDistance=Math.hypot(direct.x-startX,direct.z-startZ);
         if(directDistance>steeredDistance+1e-4)resolved=direct;
