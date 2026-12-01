@@ -2,7 +2,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath } from './human-bots.mjs?v=20261201-death-poses-r1';
+import { classifyHitRegion, resolveHitDamage, createDeathMotion, stepDeathMotion } from './character-combat.mjs?v=20261201-hit-physics-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
@@ -194,7 +195,7 @@ function makeBot(id, team, x,z, waypoints) {
   root.position.set(x,human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
-  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
+  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,armor:100,helmet:100,lastHitRegion:'chest',lastHitDirection:{x:0,y:0,z:1},deathMotion:null,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
@@ -508,10 +509,13 @@ function updateBotAI() {
 function updateBotMotion(dt) {
   for(const bot of state.bots) {
     if(!bot.alive){
-      if(bot.deadAt){
-        const t=Math.min(1,(performance.now()-bot.deadAt)/520);
-        bot.root.rotation.x=bot.deathStartX+t*1.28;bot.root.position.y=-.12*t;
-        if(t>=1)bot.deadAt=0;
+      if(bot.deathMotion){
+        stepDeathMotion(bot.deathMotion,dt);
+        const motion=bot.deathMotion;
+        bot.root.position.set(motion.position.x,motion.position.y,motion.position.z);
+        bot.root.rotation.set(motion.rotation.x,motion.rotation.y,motion.rotation.z);
+        animateHumanBotDeath(bot.rig,Math.min(1,motion.elapsed/.46));
+        if(motion.sleeping)bot.deadAt=0;
       }
       continue;
     }
@@ -645,19 +649,34 @@ function spawnMetalImpactSparks(point,normal,velocity){
 }
 function killBot(bot,credit=false) {
   if(!bot||!bot.alive)return;
-  gameLogEvent('bot-killed',{id:bot.id,team:bot.team,credited:credit,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)}});
-  bot.health=0;bot.alive=false;bot.deadAt=performance.now();bot.deathStartX=bot.root.rotation.x;
+  gameLogEvent('bot-killed',{id:bot.id,team:bot.team,credited:credit,region:bot.lastHitRegion,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)}});
+  bot.health=0;bot.alive=false;bot.deadAt=performance.now();
+  bot.deathMotion=createDeathMotion({region:bot.lastHitRegion,direction:bot.lastHitDirection,position:{x:bot.root.position.x,y:bot.floorOffset,z:bot.root.position.z},floorY:bot.floorOffset,impact:bot.lastHitImpact||.55,seed:bot.id});
   bot.body.isPickable=false;bot.head.isPickable=false;bot.combatState='dead';bot.target=null;bot.navPath=[];
-  stopHumanBot(bot.rig);if(credit){state.kills++;$('kills').textContent='KILLS '+state.kills}
+  beginHumanBotDeath(bot.rig,bot.lastHitRegion,bot.lastHitDirection);
+  if(credit){state.kills++;$('kills').textContent='KILLS '+state.kills}
   if(state.playerDead&&bot.team==='ally'&&bot.id===state.spectatorBotId)cycleSpectator(1);
   if(state.playerDead&&bot.team==='ally'&&!aliveAllies().length)endRound(false,'TEAM ELIMINATED');
   if(bot.team==='enemy'&&state.bots.filter(other=>other.team==='enemy'&&other.alive).length===0)endRound(true,'ALL ENEMIES ELIMINATED');
 }
-function damageBot(bot,damage,credit=false) {
+function botHitRegion(bot,mesh,point){
+  if(mesh?.name?.startsWith('head-'))return 'head';
+  if(!point)return 'chest';
+  bot.root.computeWorldMatrix(true);
+  const inverse=bot.root.getWorldMatrix().clone().invert();
+  const local=BABYLON.Vector3.TransformCoordinates(point,inverse);
+  return classifyHitRegion({x:local.x,y:local.y,z:local.z});
+}
+function damageBot(bot,damage,credit=false,hitInfo={}) {
   if(!bot?.alive)return;
-  const previousHp=bot.health;
-  bot.health=Math.max(0,bot.health-Math.max(0,damage));
-  gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+Math.max(0,damage).toFixed(1),previousHp,remainingHp:bot.health,credited:credit});
+  const previousHp=bot.health,region=hitInfo.region||'chest';
+  const resolved=resolveHitDamage({baseDamage:damage,region,armor:bot.armor,helmet:bot.helmet,penetration:hitInfo.penetration??.55});
+  bot.armor=resolved.armorRemaining;bot.helmet=resolved.helmetRemaining;
+  bot.health=Math.max(0,bot.health-resolved.damage);
+  bot.lastHitRegion=region;
+  bot.lastHitDirection=hitInfo.direction||{x:0,y:0,z:1};
+  bot.lastHitImpact=Math.max(0,Math.min(1,hitInfo.impact??.55));
+  gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+resolved.damage.toFixed(1),rawDamage:damage,region,penetrated:resolved.penetrated,armor:bot.armor,helmet:bot.helmet,previousHp,remainingHp:bot.health,credited:credit});
   if(bot.health===0)killBot(bot,credit);
 }
 function resolvePlayerHitscan(slot) {
@@ -677,10 +696,11 @@ function resolvePlayerHitscan(slot) {
   const mesh=hit.pickedMesh;
   const bot=state.bots.find(b=>mesh===b.body||mesh===b.head||mesh.parent===b.root);
   if(bot?.alive&&bot.team==='enemy'){
-    const headshot=mesh.name.startsWith('head-');
-    const damage=headshot?85:34;
-    damageBot(bot,damage,true);
-    gameLogEvent('shot-hit',{slot,target:bot.id,damage,headshot,distance:+hit.distance.toFixed(2),remainingHp:bot.health});
+    const region=botHitRegion(bot,mesh,hit.pickedPoint);
+    const damage=region==='head'?125:34;
+    const penetration=slot==='rifle'?.82:.72;
+    damageBot(bot,damage,true,{region,direction:ray.direction,penetration,impact:.72});
+    gameLogEvent('shot-hit',{slot,target:bot.id,damage,region,headshot:region==='head',distance:+hit.distance.toFixed(2),remainingHp:bot.health});
     return;
   }
   gameLogEvent('shot-blocked',{slot,mesh:mesh.name,distance:+hit.distance.toFixed(2)});
@@ -701,7 +721,7 @@ function updateBulletPhysics(dt) {
     if(hit?.hit&&hit.pickedMesh){
       if(isMetalImpactSurface(hit.pickedMesh))spawnMetalImpactSparks(hit.pickedPoint,hit.getNormal?.(true),p.velocity);
       const bot=state.bots.find(b=>hit.pickedMesh.parent===b.root);
-      if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0)damageBot(bot,hit.pickedMesh.name.startsWith('head-')?Math.max(85,p.damage*2):p.damage,p.ownerId==='player');
+      if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0){const region=botHitRegion(bot,hit.pickedMesh,hit.pickedPoint);const damage=region==='head'?125:p.damage;const velocity=p.velocity||BABYLON.Vector3.Zero();damageBot(bot,damage,p.ownerId==='player',{region,direction:{x:velocity.x,y:velocity.y,z:velocity.z},penetration:p.ownerId==='player'?.82:.55,impact:Math.min(1,velocity.length()/45)});}
       if(hit.pickedMesh.name==='player-hitbox'&&p.ownerTeam==='enemy'&&performance.now()>=state.spawnProtectedUntil){
         const damage=p.damage?Math.max(2,Math.round(p.damage*.22)):6,previousHp=state.hp;state.hp=Math.max(0,state.hp-damage);gameLogEvent('player-damaged',{sourceBot:p.ownerId,weapon:'projectile',damage,previousHp,remainingHp:state.hp});$('health').textContent='HP '+state.hp;
         if(state.hp===0)handlePlayerDeath('projectile');
