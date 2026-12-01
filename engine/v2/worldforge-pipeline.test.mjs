@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements,
+  buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements, sampleHeightfieldHeight,
   seededRandom, validateAssetRecord, validateWorldForgeDocument
 } from './worldforge-pipeline.mjs';
 
@@ -40,4 +40,13 @@ test('scene document round trips through schema validation', () => {
   const doc = createWorldForgeDocument({ name: 'Forest test', assets: [asset], placements: [{ x: 1, y: 0, z: 2 }] });
   assert.equal(validateWorldForgeDocument(doc), doc);
   assert.throws(() => validateWorldForgeDocument({ ...doc, version: 9 }), /Unsupported/);
+});
+
+test('height sampling bilinearly follows the authored heightmap and clamps at its edges', () => {
+  const cfg = { width: 10, depth: 10, segmentsX: 1, segmentsZ: 1, heights: [0, 1, 1, 0], minHeight: 0, maxHeight: 20 };
+  assert.equal(sampleHeightfieldHeight({ x: -5, z: -5, ...cfg }), 0);
+  assert.equal(sampleHeightfieldHeight({ x: 5, z: -5, ...cfg }), 20);
+  assert.equal(sampleHeightfieldHeight({ x: -5, z: 5, ...cfg }), 20);
+  assert.equal(sampleHeightfieldHeight({ x: 5, z: 5, ...cfg }), 0);
+  assert.equal(sampleHeightfieldHeight({ x: 0, z: 0, ...cfg }), 10);
 });
