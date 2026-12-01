@@ -8,6 +8,7 @@ import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
+import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 
 
 
@@ -1732,4 +1733,17 @@ test('bot cover decisions require occlusion, reachability and deterministic scor
 });
 test('runtime sends critically wounded bots to validated cover and retains a short last-seen target',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');assert.match(engine,/function findBotCoverPlan\(bot,target\)/);assert.match(engine,/bot\.health<=48&&now>=bot\.nextCoverScanAt/);assert.match(engine,/bot\.coverTarget&&now<bot\.coverUntil/);assert.match(engine,/hasBotLineOfSight\(new BABYLON\.Vector3\(point\.x,1\.48,point\.z\),targetAim\)/);assert.match(engine,/gameLogEvent\('bot-cover-selected'/);assert.match(engine,/bot\.combatState='cover'/);
+});
+
+
+test('squad suppression uses only recent allied damage reports and emits a bounded firing state',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/function damageBot\(bot,damage,credit=false,sourceId=null\)/);
+ assert.match(engine,/bot\.lastThreatPosition=\{x:source\.root\.position\.x/);
+ assert.match(engine,/selectSquadSuppressionTarget\(\{bot:/);
+ assert.match(engine,/bot\.combatState='suppress'/);
+ assert.match(engine,/gameLogEvent\('bot-suppressive-fire'/);
+ assert.match(engine,/bot\.lastThreatPosition=null;bot\.lastThreatAt=0;bot\.lastThreatId=null/);
+ const result=selectSquadSuppressionTarget({bot:{team:'ally',position:{x:0,z:0}},now:1000,teammates:[{id:2,team:'ally',alive:true,lastThreatAt:500,lastThreatPosition:{x:4,z:5},lastThreatId:8}]});
+ assert.equal(result.threatId,8);
 });
