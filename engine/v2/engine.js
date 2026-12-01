@@ -3,7 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-user-weapon-framing-r1';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-cc0-rifle-default-r2';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
