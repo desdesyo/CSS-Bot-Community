@@ -90,3 +90,8 @@ test('building entrances are real openings and static collision is compound per 
  assert.match(agent,/mapBox\(g,x\+\(doorW\+sideW\)\/2/);
  assert.doesNotMatch(agent,/mapBox\(g,x,baseY\+h\/2,z,w,h,d\*\.12,material\)/);
 });
+
+test('Three.js import map resolves OrbitControls bare module imports',()=>{
+ assert.match(html,/<script type="importmap">/);
+ assert.match(html,/"three":"https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.js"/);
+});
