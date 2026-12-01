@@ -1234,6 +1234,8 @@ test('WG 2.0 bot mode is selectable, visible and gates bot AI at runtime', async
  assert.match(engine,/let BOT_SYSTEM_ENABLED=\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
  assert.match(engine,/const BOT_VISUALS_ENABLED=true/);
  assert.match(engine,/async function setBotMode\(enabled\)/);
+ assert.match(engine,/if\(state\.started\|\|state\.paused\|\|state\.playerDead\|\|MAP_EDIT_MODE\)return false/);
+ assert.match(engine,/const locked=state\.started\|\|state\.paused\|\|state\.playerDead/);
  assert.match(engine,/function updateBotModeMenu\(\)/);
  assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
  assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
