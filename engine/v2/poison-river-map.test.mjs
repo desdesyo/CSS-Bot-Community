@@ -116,6 +116,8 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
   assert.match(engine,/bot-jump-start/);
   assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
   assert.match(engine,/state\.jumpOffset/);
+  assert.match(engine,/state\.jumpBaseHeight/);
+  assert.match(engine,/jumpLinks:ACTIVE_MAP_ID/);
   assert.match(html,/id="jump"/);
   assert.match(html,/poison-river-jump1/);
 });
