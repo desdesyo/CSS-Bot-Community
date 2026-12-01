@@ -154,3 +154,17 @@
 ### Проверка PR #212 — 2026-12-01
 
 Последний проверенный head: `555f75bdef8cf82ce9e8edc306bdb1f1be5ff73a1`. Все 6/6 проверок прошли: CSSBC Core CI, Validate mobile render patch, SOLO Engine V2 source checks, SOLO Error Intelligence validation, WG 2.0 Map Validation, SOLO UI Acceptance. UI report: `solo-ui-acceptance-97`, результат `passed`, fatal errors 0, console errors 0. Два screenshot warning связаны с таймаутом захвата headless screenshot, а не с ошибками приложения.
+
+
+### ERR-007 — публикация заблокирована устаревшими cache-key assertions HUD (2026-12-01)
+
+**Симптом:** публикация Publish SOLO Engine V2 run [46577489076](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46577489076), branch main, commit e7b1af70eb093629e483b3760c65de9e1a11a667, остановилась на шаге Run all engine unit tests. Результат: 147 passed / 11 failed. Ошибки повторялись в тестах, проверявших строку engine.js?v=20261201-mobile-reportfix-r1; HTML уже подключал engine.js?v=20261201-hud-repair-r2. Также одна проверка требовала старый CSS-ключ 20261201-score-rail-r1.
+
+**Подтверждённая первопричина:** код HUD и его cache-busting URL были обновлены до r2, но ряд исторических тестов продолжал требовать точные cache-key значения от предыдущего релиза. Это блокирующий устаревший контракт тестов, а не ошибка игрового кода. Из-за него шаги публикации Pages не выполнялись; последний успешный Pages run 46577413145 относился к более раннему commit b301ac5.
+
+**Исправление в ветке fix/hud-r2-cache-assertions-20261201:**
+- Исторические тесты проверяют наличие cache-busting query-параметра без привязки к имени конкретного релиза.
+- Специализированный тест HUD r2 сохраняет точную проверку текущих ключей hud-v3.css?v=20261201-hud-repair-r2 и engine.js?v=20261201-hud-repair-r2.
+- Уточнены assertions для размещения FPS, полноэкранного режима, паузы, переключателей оружия и счётчика патронов.
+
+**Статус:** исправление подготовлено в отдельной ветке; не закрывать инцидент до зелёных source checks, полного UI Acceptance и успешной публикации Pages с проверкой опубликованного cache-busting URL.
