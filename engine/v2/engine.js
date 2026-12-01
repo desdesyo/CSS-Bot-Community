@@ -62,6 +62,17 @@ function setLoadProgress(percent,label){
   if(label&&status)status.textContent=label;
 }
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials, botAssetsLoading=null;
+function publishBotAssetAudit(){
+  const a=humanBotAssets;
+  window.__SOLO_BOT_ASSET_AUDIT__=a?{
+    modelCount:a.models?.length||0,
+    expectedModelCount:6,
+    animations:Object.keys(a.animations||{}),
+    failedModels:a.failedModels||[],
+    failedAnimations:a.failedAnimations||[],
+    sources:a.assetSources||null
+  }:null;
+}
 const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
@@ -255,7 +266,7 @@ async function setBotMode(enabled){
    if(!humanBotAssets){
     if(!botAssetsLoading)botAssetsLoading=loadHumanBotAssets(window.BABYLON,scene);
     const pending=botAssetsLoading;
-    try{humanBotAssets=await pending;}finally{if(botAssetsLoading===pending)botAssetsLoading=null;}
+    try{humanBotAssets=await pending;publishBotAssetAudit();}finally{if(botAssetsLoading===pending)botAssetsLoading=null;}
    }
    BOT_SYSTEM_ENABLED=true;
    buildBots();
@@ -1627,7 +1638,7 @@ function collectMapVisualAudit(){
  const textureInventory=scene.textures.map(t=>{const size=t.getSize?.()||{},url=String(t.url||t._texture?.url||t.name||'').slice(0,220),width=size.width||0,height=size.height||0;return {name:String(t.name||'').split('/').pop().slice(0,120),url,width,height,ready:!!t.isReady?.(),hasAlpha:!!t.hasAlpha,estimatedBytes:Math.round(width*height*4*(t.getInternalTexture?.()?.generateMipMaps?1.34:1))}});
  const duplicateTextureUrls=new Map();for(const item of textureInventory)if(/^https?:/i.test(item.url))duplicateTextureUrls.set(item.url,(duplicateTextureUrls.get(item.url)||0)+1);
  const resourceInventory=performance.getEntriesByType?.('resource')?.filter(r=>/\.(?:jpe?g|png|webp|hdr|glb)(?:\?|$)|babylon(?:\.loaders)?\.min\.js/i.test(r.name)).slice(-120).map(r=>({url:r.name.slice(0,240),durationMs:+r.duration.toFixed(1),transferBytes:r.transferSize||0,decodedBodyBytes:r.decodedBodySize||0}))||[];
- return {botMode:{mapAuthoring:MAP_EDIT_MODE,enabled:BOT_SYSTEM_ENABLED,activeBotCount:state.bots.length,botModelsLoaded:!!humanBotAssets,botAssetsLoadSkipped:!humanBotAssets,botAIEnabled:BOT_SYSTEM_ENABLED,botVisualsEnabled:BOT_VISUALS_ENABLED,botMeshesRendered:BOT_SYSTEM_ENABLED&&BOT_VISUALS_ENABLED},mapStats:window.__SOLO_MAP_STATS__||null,textureAudit:{count:textureInventory.length,gpuTextureCount:new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean)).size,loaded:textureInventory.filter(t=>t.ready).length,notReady:textureInventory.filter(t=>!t.ready).map(t=>t.name),estimatedBytes:Array.from(new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean))).reduce((sum,t)=>{const size=t.getSize?.()||{};return sum+Math.round((size.width||0)*(size.height||0)*4*(t.generateMipMaps?1.34:1));},0),duplicateUrls:Array.from(duplicateTextureUrls.entries()).filter(([,count])=>count>1).map(([url,count])=>({url,count})),scannedPbrLoad:window.__SOLO_TEXTURE_AUDIT__||null,inventory:textureInventory},resourceAudit:{tracked:resourceInventory.length,requests:resourceInventory},surfaceAudit:window.__SOLO_MAP_STATS__?.surfaceAudit||null,scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,textureCount:scene.textures.length},materialUsage:Array.from(materials,([name,v])=>({name,count:v.count,properties:v.example})).sort((a,b)=>b.count-a.count),meshNameGroups:meshKinds,meshSamples,truncatedMeshes:Math.max(0,scene.meshes.length-meshSamples.length)};
+ return {botMode:{mapAuthoring:MAP_EDIT_MODE,enabled:BOT_SYSTEM_ENABLED,activeBotCount:state.bots.length,botModelsLoaded:(humanBotAssets?.models?.length||0)>0,botAssetModelCount:humanBotAssets?.models?.length||0,botAnimationClips:Object.keys(humanBotAssets?.animations||{}),botAssetsLoadSkipped:!humanBotAssets,botAIEnabled:BOT_SYSTEM_ENABLED,botVisualsEnabled:BOT_VISUALS_ENABLED,botMeshesRendered:BOT_SYSTEM_ENABLED&&BOT_VISUALS_ENABLED},mapStats:window.__SOLO_MAP_STATS__||null,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,textureAudit:{count:textureInventory.length,gpuTextureCount:new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean)).size,loaded:textureInventory.filter(t=>t.ready).length,notReady:textureInventory.filter(t=>!t.ready).map(t=>t.name),estimatedBytes:Array.from(new Set(scene.textures.map(t=>t.getInternalTexture?.()).filter(Boolean))).reduce((sum,t)=>{const size=t.getSize?.()||{};return sum+Math.round((size.width||0)*(size.height||0)*4*(t.generateMipMaps?1.34:1));},0),duplicateUrls:Array.from(duplicateTextureUrls.entries()).filter(([,count])=>count>1).map(([url,count])=>({url,count})),scannedPbrLoad:window.__SOLO_TEXTURE_AUDIT__||null,inventory:textureInventory},resourceAudit:{tracked:resourceInventory.length,requests:resourceInventory},surfaceAudit:window.__SOLO_MAP_STATS__?.surfaceAudit||null,scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,textureCount:scene.textures.length},materialUsage:Array.from(materials,([name,v])=>({name,count:v.count,properties:v.example})).sort((a,b)=>b.count-a.count),meshNameGroups:meshKinds,meshSamples,truncatedMeshes:Math.max(0,scene.meshes.length-meshSamples.length)};
 }
 let mapWalkSamples=[],mapWalkSampleAt=0;
 function sampleBotWalkLocations(now){
@@ -2115,7 +2126,7 @@ async function boot() {
     camera.position.set(playerSpawn.x,spawnFootY+1.72,playerSpawn.z);
     if(BOT_SYSTEM_ENABLED){
       $('loadState').textContent='Загрузка 3D-бойцов и анимаций…';
-      humanBotAssets=await loadHumanBotAssets(B,scene);
+      humanBotAssets=await loadHumanBotAssets(B,scene);publishBotAssetAudit();
       buildBots();
     }else{
       // Full bot shutdown: do not download models or create bot entities.      humanBotAssets=null;state.bots.length=0;
