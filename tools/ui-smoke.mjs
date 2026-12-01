@@ -90,7 +90,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!layout.startInsideCard)throw new Error(name+': start button is clipped below the visible menu card: '+JSON.stringify(layout));
   }
   await captureScreenshot(page,path.join(out,name+'-02-menu.jpg'),name+':menu');
-  let hud=null,runtime=null,cameraPanel=null,cameraGoto=null,cameraExportName=null;
+  let hud=null,runtime=null,cameraPanel=null,cameraGoto=null,cameraExportName=null,botAudit=null;
   if(startGame){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
@@ -105,7 +105,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    const botBeforeById=new Map(botBefore.map(bot=>[bot.id,bot]));
    const movingBots=botAfter.filter(bot=>{const before=botBeforeById.get(bot.id);return before&&Math.hypot(bot.position.x-before.position.x,bot.position.z-before.position.z)>.35;}).length;
    if(movingBots<3)throw new Error(name+': bot AI simulation did not move enough soldiers after 1.5 simulated seconds: '+JSON.stringify({movingBots,simulatedSeconds:botStep.advanced*.05,before:botBefore,after:botAfter}));
-   const botAudit={count:botAfter.length,movingBots,simulatedSeconds:botStep.advanced*.05,roles:botAfter.reduce((counts,bot)=>{counts[bot.role]=(counts[bot.role]||0)+1;return counts;},{}),states:botAfter.reduce((counts,bot)=>{counts[bot.combatState]=(counts[bot.combatState]||0)+1;return counts;},{})};
+   botAudit={count:botAfter.length,movingBots,simulatedSeconds:botStep.advanced*.05,roles:botAfter.reduce((counts,bot)=>{counts[bot.role]=(counts[bot.role]||0)+1;return counts;},{}),states:botAfter.reduce((counts,bot)=>{counts[bot.combatState]=(counts[bot.combatState]||0)+1;return counts;},{})};
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
     const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
