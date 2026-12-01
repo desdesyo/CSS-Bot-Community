@@ -95,8 +95,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  terrain.updateVerticesData(B.VertexBuffer.PositionKind,positions);const normals=new Float32Array(positions.length);B.VertexData.ComputeNormals(positions,indices,normals);terrain.setVerticesData(B.VertexBuffer.NormalKind,normals,true);terrain.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
  terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=new B.Color3(1,1,1);terrain.checkCollisions=true;terrain.receiveShadows=true;
  terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:132,segments:88,minX:-88,maxX:88,minZ:-66,maxZ:66}};terrain.refreshBoundingInfo(true);
- const water=ground('PR toxic river',0,0,17.2,124,materials.water,.05);water.material.alpha=.84;water.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;water.isPickable=false;
- for(const z of [-60,-40,-20,0,20,40,60])for(const side of [-1,1]){const x=side*9.25;box('PR river bank retaining edge',x,samplePoisonRiverHeight(x,z),z,.42,.52,.9,materials.concreteDark,true);}
+ const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.alpha=.84;water.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;water.isPickable=false;
+ for(const side of [-1,1]){const x=side*9.25,bankY=samplePoisonRiverHeight(x,0),wall=box('PR river bank retaining edge',x,bankY,0,.42,.9,124,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY};}
  // Bridge deck and both terrain-matched approach ramps.
  const bridgeY=.55;box('PR left bridge deck',0,.15,-44,19.2,.4,5.6,materials.steel,true);
  ramp('PR bridge west approach ramp',-17.2,samplePoisonRiverHeight(-17.2,-44),-9.6,bridgeY,-44,5.6,.28,materials.steel);
