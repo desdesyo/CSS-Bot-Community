@@ -7,11 +7,11 @@
 <div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Кнопки A/B/MID фокусируют ключевые зоны. «Коллизии» показывает реальные collision AABB, а аудит отдельно отмечает поверхности без коллизий. Это рабочий прототип, не игровая карта.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-const BABYLON=window.BABYLON;
-if(typeof BABYLON?.Engine!=='function')throw new Error('Babylon.js UMD global failed to load; check the CDN script.');
 import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-map.mjs?v=poison-river-geometry-r2';
+const BABYLON=window.BABYLON;
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
 try{
+ if(typeof BABYLON?.Engine!=='function')throw new Error('Babylon.js UMD global failed to load; check the CDN script.');
  const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
  const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});
  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.035,.055,.06,1);
