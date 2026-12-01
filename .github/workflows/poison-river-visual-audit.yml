@@ -1,0 +1,59 @@
+name: Poison River geometry visual acceptance
+
+on:
+  push:
+    branches:
+      - feature/solo-geometry-lab-poison-river-r2
+    paths:
+      - 'engine/v2/poison-river-map.mjs'
+      - 'engine/v2/poison-river-map.test.mjs'
+      - 'engine/v2/poison-river-workbench.html'
+      - 'tools/poison-river-capture.mjs'
+      - '.github/workflows/poison-river-visual-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poison-river-visual-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  geometry-and-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run geometry acceptance tests
+        run: node --test engine/v2/poison-river-map.test.mjs
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Serve isolated workbench
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-server.log 2>&1 &
+          echo $! >/tmp/poison-river-server.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/poison-river-server.log
+          exit 1
+      - name: Capture top-down, perspective, objectives, crossings, forest and mobile
+        env:
+          POISON_RIVER_ARTIFACT_DIR: artifacts/poison-river-visual-audit
+          POISON_RIVER_URL: http://127.0.0.1:4173/engine/v2/poison-river-workbench.html
+        run: node tools/poison-river-capture.mjs
+      - name: Upload visual acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poison-river-geometry-visual-audit-${{ github.run_number }}
+          path: artifacts/poison-river-visual-audit/
+          if-no-files-found: warn
+          retention-days: 14
