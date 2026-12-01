@@ -102,8 +102,29 @@ export function validatePoisonRiverLayout(scene){
  const missing=required.filter(p=>!names.some(n=>n===p||n.startsWith(p+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:(scene?.meshes||[]).filter(m=>m.name.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
+function createPoisonRiverSky(B,scene){
+ const sky=B.MeshBuilder.CreateSphere('PR dusk sky atmosphere',{diameter:420,segments:32,sideOrientation:B.Mesh.BACKSIDE},scene);
+ const positions=sky.getVerticesData(B.VertexBuffer.PositionKind),colors=new Float32Array(positions.length/3*4);
+ const blend=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+ const horizon=[.46,.25,.17],middle=[.18,.17,.27],zenith=[.025,.045,.12],nadir=[.035,.045,.085];
+ for(let i=0,j=0;i<positions.length;i+=3,j+=4){
+  const y=positions[i+1]/210;let color;
+  if(y>=.42)color=blend(middle,zenith,Math.min(1,(y-.42)/.58));
+  else if(y>=0)color=blend(horizon,middle,y/.42);
+  else color=blend(horizon,nadir,Math.min(1,-y/.55));
+  colors[j]=color[0];colors[j+1]=color[1];colors[j+2]=color[2];colors[j+3]=1;
+ }
+ sky.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
+ const material=new B.StandardMaterial('PR dusk sky material',scene);
+ material.disableLighting=true;material.backFaceCulling=false;material.useVertexColors=true;
+ material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(1,1,1);material.specularColor=new B.Color3(0,0,0);
+ sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.applyFog=false;sky.renderingGroupId=0;sky.alwaysSelectAsActiveMesh=true;
+ scene.clearColor=new B.Color4(.025,.035,.07,1);
+ return sky;
+}
 export function buildPoisonRiverMap(B,scene,mobile=false){
  const start=scene.meshes.length;
+ createPoisonRiverSky(B,scene);
  const mat=(name,color,roughness=.82,metallic=0)=>{const m=new B.PBRMaterial('PR material '+name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.16;m.clearCoat.roughness=.38;}return m;};
  const materials={
  ground:mat('continuous sculpted terrain','#ffffff',.98),grass:mat('dark forest foliage','#263b2c',.96),bark:mat('wet tree bark','#493426',.94),
@@ -112,6 +133,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  rust:mat('rust','#80513b',.72,.32),yellow:mat('hazard paint','#c5a345',.58,.18),glass:mat('dark glass','#203b40',.22,.28),
  water:mat('toxic water','#123d35',.88,0),waterGlow:mat('toxic water glow','#397c58',.3,0),sand:mat('path gravel','#565c4d',.98),
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
+ plasticBlue:mat('plastic safety blue','#1679bd',.32,.02),plasticOrange:mat('plastic safety orange','#d86c2e',.34,.02),plasticGreen:mat('plastic safety green','#3d9b63',.34,.02),plasticYellow:mat('plastic safety yellow','#d9b936',.32,.02),
  black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
  };
  const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#061a12');toxicWater.specularColor=B.Color3.FromHexString('#010604');toxicWater.emissiveColor=B.Color3.FromHexString('#020b06');toxicWater.alpha=1;materials.water=toxicWater;
