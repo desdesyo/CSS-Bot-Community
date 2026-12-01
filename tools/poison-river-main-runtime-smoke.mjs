@@ -16,7 +16,7 @@ try{
   const before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
-  if(!before.mapStats?.geometry?.ramps?.passed||!before.mapStats?.geometry?.sniperPlatforms?.passed)throw new Error('Poison River ramp/platform walk-surface audit failed: '+JSON.stringify(before.mapStats?.geometry));
+  if(!before.mapStats?.geometry?.ramps?.passed||!before.mapStats?.geometry?.sniperPlatforms?.passed||!before.mapStats?.geometry?.sky?.passed||!before.mapStats?.geometry?.jumpCubes?.passed)throw new Error('Poison River walk-surface/sky/plastic-cube audit failed: '+JSON.stringify(before.mapStats?.geometry));
   await page.locator('#start').click();
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const rampChecks=await page.evaluate(()=>window.__SOLO_PLAYER_TEST_HOOK__.testRampTraversal());
