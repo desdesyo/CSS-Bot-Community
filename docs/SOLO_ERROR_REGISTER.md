@@ -279,3 +279,16 @@
 **Fix:** add the missing `#stats` element beside the workbench title. Keep the existing runtime validation and preview checks unchanged.
 
 **Status:** fix committed to the current-main integration branch; rerun the full browser suite.
+
+
+### ERR-016 — soldier models and Biped clips requested from a nonexistent local asset directory (2026-12-01)
+
+**Symptom:** browser acceptance recorded repeated HTTP 404 responses for `/engine/v2/assets/military-male-01.glb` through `military-male-04.glb`, `military-female-01.glb`, `military-female-02.glb`, and the idle/walk/run clips. The runtime silently substituted procedural soldier meshes, so the match appeared populated but did not use the authored skinned characters.
+
+**Confirmed cause:** the source files are published by CodeLove under separate `/models/` and `/animations/` roots, but `human-bots.mjs` resolved every file against a local `./assets/` directory that does not contain those files.
+
+**Fix:** point model and animation loading at the exact MIT-licensed CodeLove asset URLs, return explicit model/clip load diagnostics, and retain procedural fallback only as resilience. Browser acceptance now requires all six model variants and idle/walk/run clips to load successfully. The first-person viewmodel also requests the existing local rigged arms asset by default, with `?viewmodel=procedural` as a diagnostic override.
+
+**Attribution:** see `ASSET_CREDITS.md`. No external binary copies were added to the repository.
+
+**Status:** fix committed; verify CORS, successful GLB parsing, rigged-arm load, zero asset 404s and mobile rendering in the next UI Acceptance run.
