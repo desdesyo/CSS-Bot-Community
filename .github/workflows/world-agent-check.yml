@@ -1,0 +1,25 @@
+name: WORLD ARCHITECT AI — Poison River checks
+on:
+  push:
+    branches: [feature/poison-river-waa-test]
+    paths:
+      - 'engine/world-agent/**'
+      - '.github/workflows/world-agent-check.yml'
+  pull_request:
+    paths:
+      - 'engine/world-agent/**'
+      - '.github/workflows/world-agent-check.yml'
+jobs:
+  syntax-and-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check WAA JavaScript syntax
+        run: node --input-type=module --check < engine/world-agent/agent.js
+      - name: Run WAA Poison River task tests
+        run: node --test engine/world-agent/poison-river-task.test.mjs
+      - name: Run original Poison River layout tests
+        run: node --test engine/v2/poison-river-map.test.mjs
