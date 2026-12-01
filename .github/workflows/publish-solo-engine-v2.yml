@@ -99,8 +99,12 @@ jobs:
           mkdir -p engine/v2/vendor
           cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
           cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
-          cp node_modules/babylonjs/LICENSE engine/v2/vendor/BABYLON-LICENSE.txt
-          cp node_modules/babylonjs-loaders/LICENSE engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
+          BABYLON_LICENSE="$(find node_modules/babylonjs -maxdepth 2 -type f -iname 'license*' | head -n 1)"
+          LOADERS_LICENSE="$(find node_modules/babylonjs-loaders -maxdepth 2 -type f -iname 'license*' | head -n 1)"
+          test -n "$BABYLON_LICENSE" && test -n "$LOADERS_LICENSE"
+          cp "$BABYLON_LICENSE" engine/v2/vendor/BABYLON-LICENSE.txt
+          cp "$LOADERS_LICENSE" engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
+          test -s engine/v2/vendor/BABYLON-LICENSE.txt && test -s engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
           test -s engine/v2/vendor/babylon.js
           test -s engine/v2/vendor/babylonjs.loaders.min.js
           npx playwright install --with-deps chromium
