@@ -33,6 +33,23 @@ export function samplePoisonRiverHeight(x,z){
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
  return height+undulation+landform(-70,20,20,3.0)+landform(70,-20,18,2.8)+landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
 }
+
+/** Walkable surface height, including the raised bridge and submerged tunnel ramps. */
+export function samplePoisonRiverWalkHeight(x,z){
+ const terrain=samplePoisonRiverHeight(x,z);
+ if(!Number.isFinite(terrain))return NaN;
+ if(Math.abs(z+44)<=2.8){
+  if(x>=-17.2&&x< -9.6){const t=(x+17.2)/7.6;return lerp(samplePoisonRiverHeight(-17.2,-44),1.2,t);}
+  if(x>=-9.6&&x<=9.6)return 1.2;
+  if(x>9.6&&x<=17.2){const t=(x-9.6)/7.6;return lerp(1.2,samplePoisonRiverHeight(17.2,-44),t);}
+ }
+ if(Math.abs(z-43)<=2.4){
+  if(x>=-9&&x< -4)return lerp(samplePoisonRiverHeight(-9,43),-2.9,(x+9)/5);
+  if(x>=-4&&x<=4)return -2.9;
+  if(x>4&&x<=9)return lerp(-2.9,samplePoisonRiverHeight(9,43),(x-4)/5);
+ }
+ return terrain;
+}
 function sampledRange(x0,z0,width,depth){let min=Infinity,max=-Infinity;for(let x=x0-width/2;x<=x0+width/2+.001;x+=1)for(let z=z0-depth/2;z<=z0+depth/2+.001;z+=1){const h=samplePoisonRiverHeight(x,z);min=Math.min(min,h);max=Math.max(max,h);}return{min,max,spread:max-min};}
 export function auditPoisonRiverGeometry(scene){
  const meshes=scene?.meshes||[],terrain=meshes.find(m=>m.name==='PR terrain');let maxGrade=0;
