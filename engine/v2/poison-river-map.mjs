@@ -115,7 +115,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  for(const z of [-46.55,-41.45])box('PR left bridge rail',0,.55,z,19.2,.65,.16,materials.yellow);
  for(const x of [-7,0,7])box('PR bridge pier',x,-2.35,-44,.85,2.5,1.0,materials.concrete,true);
  for(const z of [-46.25,-41.75])box('PR bridge longitudinal girder',0,-.45,z,19.2,.6,.42,materials.steel,true);
- for(const x of [-6,0,6])box('PR bridge crossbeam',x,-.3,-44,.48,.3,5.2,materials.steel,true);
+ for(const x of [-6,0,6])box('PR bridge crossbeam',x,-.15,-44,.48,.3,5.2,materials.steel,true);
  // Submerged tunnel: floor ramps, flat center, continuous side walls and a roof below water level.
  const tunnelZ=43,tunnelFloor=-2.9;
  ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tunnelZ),-4,tunnelFloor,tunnelZ,4.8,.24,materials.concrete,true);
