@@ -60,7 +60,7 @@ function randomEdge(){return (Math.random()-.5)*60;}
 function add(kind,x=randomEdge(),z=randomEdge()){if(kind==='building')return makeBuilding(x,z,Math.random()<.35?2:1);if(kind==='tree')return makeTree(x,z);if(kind==='boot')return makeBoot(x,z);if(kind==='barrel')return makeBarrel(x,z);if(kind==='lamp')return makeLamp(x,z);if(kind==='road')return makeRoad(x,z);}
 function generate(prompt){clearWorld();const p=prompt.toLowerCase();let n=0;
 if(/город|улиц|район|промышлен|деревн|посёл|двор|дом/.test(p)){for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){if(Math.random()>.16)add('building',i*15+randomEdge()*.12,j*17+randomEdge()*.12);n++;}for(let i=-2;i<=2;i++)add('road',i*15,0);}
-if(/лес|дерев|сос|ель/.test(p)){const match=p.match(/(\\d{1,4})\\s*(?:дерев|сос|ёл|ел)/i);const count=Math.max(1,Math.min(5000,match?Number(match[1]):300));makeTreeBatch(count);}
+if(/лес|дерев|сос|ель/.test(p)){const match=p.match(/(\d{1,4})\s*(?:дерев|сос|ёл|ел)/i);const count=Math.max(1,Math.min(5000,match?Number(match[1]):300));makeTreeBatch(count);}
 if(/сапог|сопог|ботин/.test(p))add('boot',2,2);
 if(/бочк|баррел/.test(p))for(let i=0;i<5;i++)add('barrel',randomEdge()*.35,randomEdge()*.35);
 if(/фонар|ноч|переул/.test(p))for(let i=0;i<8;i++)add('lamp',randomEdge()*.65,randomEdge()*.65);
