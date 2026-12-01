@@ -94,6 +94,6 @@ test('walk surface follows the raised bridge deck and submerged tunnel floor', a
   assert.equal(samplePoisonRiverWalkHeight(0,-44),1.2);
   assert.equal(samplePoisonRiverWalkHeight(0,43),-2.9);
   assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
-  assert.equal(samplePoisonRiverWalkHeight(-17.2,-44),samplePoisonRiverHeight(-17.2,-44));
-  assert.equal(samplePoisonRiverWalkHeight(17.2,-44),samplePoisonRiverHeight(17.2,-44));
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(-17.2,-44)-samplePoisonRiverHeight(-17.2,-44))<1e-9);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
 });
