@@ -132,17 +132,17 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  // 128 trees: shared instanced render geometry and terrain-following collision proxies.
  const treePlacements=[];
  const trees=(label,cx,count,spreadX,spreadZ,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
-  const trunk=B.MeshBuilder.CreateCylinder('PR forest '+label+' trunk instances',{diameter:1,height:1,tessellation:8},scene);trunk.material=materials.bark;trunk.isPickable=false;
-  const canopy=B.MeshBuilder.CreateCylinder('PR forest '+label+' canopy instances',{height:1,diameterTop:.08,diameterBottom:1,tessellation:mobile?7:9},scene);canopy.convertToFlatShadedMesh();canopy.material=materials.grass;canopy.isPickable=false;
-  let trunkCount=0,canopyCount=0;
-  const placeTrunk=(x,y,z,diameter,height,yaw)=>{const m=trunkCount++===0?trunk:trunk.createInstance('PR forest '+label+' trunk instance '+trunkCount);m.position.set(x,y,z);m.scaling.set(diameter,height,diameter);m.rotation.y=yaw;m.isPickable=false;};
-  const placeCanopy=(x,y,z,sx,sy,sz,yaw)=>{const m=canopyCount++===0?canopy:canopy.createInstance('PR forest '+label+' canopy instance '+canopyCount);m.position.set(x,y,z);m.scaling.set(sx,sy,sz);m.rotation.y=yaw;m.isPickable=false;};
+  const trunk=B.MeshBuilder.CreateCylinder('PR forest '+label+' trunk instances',{diameter:1,height:1,tessellation:8},scene);trunk.material=materials.bark;trunk.isPickable=false;trunk.position.y=-1000;trunk.computeWorldMatrix(true);
+  const canopy=B.MeshBuilder.CreateCylinder('PR forest '+label+' canopy instances',{height:1,diameterTop:.08,diameterBottom:1,tessellation:mobile?7:9},scene);canopy.convertToFlatShadedMesh();canopy.material=materials.grass;canopy.isPickable=false;canopy.position.y=-1000;canopy.computeWorldMatrix(true);
+  const trunkMatrices=[],canopyMatrices=[];
   for(let i=0;i<count;i++){const x=cx+(rand()-.5)*spreadX,z=(rand()-.5)*spreadZ,baseY=samplePoisonRiverHeight(x,z),trunkH=3.2+rand()*2.1,diameter=.34+rand()*.18,yaw=rand()*Math.PI*2;
-   placeTrunk(x,baseY+trunkH/2,z,diameter,trunkH,yaw);
-   const crownScale=.86+rand()*.28,layers=[{diameter:3.1,height:2.1,offset:1.05},{diameter:2.45,height:1.85,offset:2.0},{diameter:1.65,height:1.5,offset:2.85}];for(const layer of layers){const size=layer.diameter*crownScale,height=layer.height*crownScale;placeCanopy(x+(rand()-.5)*.32,baseY+trunkH+layer.offset,z+(rand()-.5)*.32,size,height,size,rand()*Math.PI*2);}
+   const tm=B.Matrix.Compose(new B.Vector3(diameter,trunkH,diameter),B.Quaternion.RotationYawPitchRoll(yaw,0,0),new B.Vector3(x,baseY+trunkH/2+1000,z));trunkMatrices.push(...tm.m);
+   const crownScale=.86+rand()*.28,layers=[{diameter:3.1,height:2.1,offset:1.05},{diameter:2.45,height:1.85,offset:2.0},{diameter:1.65,height:1.5,offset:2.85}];
+   for(const layer of layers){const size=layer.diameter*crownScale,height=layer.height*crownScale,cm=B.Matrix.Compose(new B.Vector3(size,height,size),B.Quaternion.RotationYawPitchRoll(rand()*Math.PI*2,0,0),new B.Vector3(x+(rand()-.5)*.32,baseY+trunkH+layer.offset+1000,z+(rand()-.5)*.32));canopyMatrices.push(...cm.m);}
    const collider=cylinder('PR forest trunk collider '+label+' '+(i+1),x,baseY,z,diameter,trunkH,materials.collider,8);collider.visibility=0;collider.isPickable=false;collider.checkCollisions=true;treePlacements.push({label,x,z,baseY,trunkH});
   }
-  trunk.metadata={instanceCount:count,sharedGeometry:true};canopy.metadata={instanceCount:count*3,sharedGeometry:true};
+  trunk.thinInstanceSetBuffer('matrix',new Float32Array(trunkMatrices),16,true);canopy.thinInstanceSetBuffer('matrix',new Float32Array(canopyMatrices),16,true);trunk.thinInstanceRefreshBoundingInfo(true);canopy.thinInstanceRefreshBoundingInfo(true);
+  trunk.metadata={instanceCount:count,sharedGeometry:true,sourceOffsetY:-1000};canopy.metadata={instanceCount:count*3,sharedGeometry:true,sourceOffsetY:-1000};
  };
  trees('west',-69,64,24,116,1337);trees('east',69,64,24,116,7331);scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTreePlacements=treePlacements;
  // A laboratory pad and B server lowland are level over their full footprints.
