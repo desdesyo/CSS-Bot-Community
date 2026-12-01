@@ -149,6 +149,8 @@ test('runtime ramps are visual walk surfaces, never oversized AABB collision blo
   assert.match(source,/tunnelRoof\.passed/);
   assert.match(source,/PR tunnel west roof panel/);
   assert.match(source,/PR tunnel east roof panel/);
+  assert.match(source,/PR tunnel warning lamp emissive material/);
+  assert.match(source,/floorAt\+2\.12/);
   assert.match(source,/#0b3826/);
 });
 
