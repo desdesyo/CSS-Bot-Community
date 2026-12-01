@@ -1073,6 +1073,15 @@ test('manual camera placement accepts any valid user-selected point on the playa
  assert.match(save, /return true/);
  assert.match(engine, /save\.dataset\.saved=slot&&!slot\.skipped\?'true':'false'/);
 });
+test('manual camera ground audit measures eye height relative to local terrain and fails low views', async () => {
+ const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+ const capture = engine.slice(engine.indexOf('async function captureMapAreaContactSheet'), engine.indexOf('function setMapOverviewStatus'));
+ assert.match(capture, /samplePoisonRiverWalkHeight\\(slot\\.x,slot\\.z\\)/);
+ assert.match(capture, /const eyeHeightMeters=slot\\.y-groundY/);
+ assert.match(capture, /passed:eyeHeightValid/);
+ assert.match(capture, /invalidEyeHeightCameraIds=tiles\\.filter/);
+ assert.match(capture, /passed:invalidEyeHeightCameraIds\\.length===0/);
+});
 test('manual camera placement button is explicitly labelled and describes user-selected audit points', async () => {
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  assert.match(html, /id="cameraPlaceHere" class="camera-save"[^>]*>● 01<\/button>/);
