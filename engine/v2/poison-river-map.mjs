@@ -73,6 +73,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
  black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
  };
+ const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#061a12');toxicWater.specularColor=B.Color3.FromHexString('#010604');toxicWater.emissiveColor=B.Color3.FromHexString('#020b06');toxicWater.alpha=1;materials.water=toxicWater;
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
  const terrainPath=(name,points,width,material)=>{const positions=[],indices=[];for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],p=points[i],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,px=-dz/length*width/2,pz=dx/length*width/2;for(const side of [-1,1]){const x=p[0]+px*side,z=p[1]+pz*side;positions.push(x,samplePoisonRiverHeight(x,z)+.045,z);}if(i>0){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=true;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={role:'terrain-following-gravel-road',width};return mesh;};
@@ -113,8 +114,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  ramp('PR bridge west approach ramp',-17.2,samplePoisonRiverHeight(-17.2,-44),-9.6,bridgeY,-44,5.6,.28,materials.steel);
  ramp('PR bridge east approach ramp',9.6,bridgeY,17.2,samplePoisonRiverHeight(17.2,-44),-44,5.6,.28,materials.steel);
  for(const z of [-46.55,-41.45])box('PR left bridge rail',0,1.2,z,19.2,.65,.16,materials.yellow);
- for(const x of [-7,0,7])box('PR bridge pier',x,-2.35,-44,.85,3.15,1.0,materials.concrete,true);
- for(const z of [-46.25,-41.75])box('PR bridge longitudinal girder',0,.2,z,19.2,.6,.42,materials.steel,true);
+ for(const x of [-7,7])for(const z of [-47.2,-40.8])box('PR bridge pier',x,-2.35,z,.85,3.15,1.0,materials.concrete,true);
+ for(const z of [-47.2,-40.8])box('PR bridge longitudinal girder',0,.2,z,19.2,.6,.42,materials.steel,true);
  for(const x of [-6,0,6])box('PR bridge crossbeam',x,.5,-44,.48,.3,5.2,materials.steel,true);
  // Submerged tunnel: floor ramps, flat center, continuous side walls and a roof below water level.
  const tunnelZ=43,tunnelFloor=-2.9;
