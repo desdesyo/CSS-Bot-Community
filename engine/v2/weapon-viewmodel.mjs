@@ -3,10 +3,10 @@
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const root = new B.TransformNode('solo-fps-viewmodel', scene);
   root.parent = camera;
-  root.position.set(.16, -.27, .68);
+  root.position.set(.18, -.30, .75);
   // The arms stay in their authored orientation; each weapon mesh is flipped independently below to face the camera's +Z forward axis.
   root.rotation.set(0, 0, 0);
-  root.scaling.setAll(1.0);
+  root.scaling.setAll(.84);
 
   const material = (name, hex, roughness = .7, metallic = 0) => {
     const m = new B.PBRMaterial(name, scene);
