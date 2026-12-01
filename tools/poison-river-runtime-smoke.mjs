@@ -31,7 +31,7 @@ try{
  if(before.assets?.models!==6||!['idle','walk','run'].every(name=>before.assets.animations?.includes(name)))throw new Error('The full rigged soldier/animation set did not load: '+JSON.stringify(before.assets));
  if(!before.mapStats?.valid)throw new Error('Poison River geometry validation failed: '+JSON.stringify(before.mapStats));
  if(before.navigation.length!==11||before.navigation.some(bot=>!bot.spawned||!bot.navigation.reachable))throw new Error('One or more bots cannot route to their authored objective: '+JSON.stringify(before.navigation));
- if(!before.crossings['left-bridge']?.passed||!before.crossings['right-underwater-tunnel']?.passed)throw new Error('Bridge or tunnel route is blocked in the playable navigation grid: '+JSON.stringify(before.crossings));
+ if(!before.crossings['left-bridge']?.passed||!before.crossings['right-underwater-tunnel']?.passed||!before.crossings['mid-container-jump']?.passed)throw new Error('One or more river crossings are blocked in the playable navigation grid: '+JSON.stringify(before.crossings));
  await page.evaluate(()=>window.__SOLO_CAPTURE_API__.start());
  const jumpTest=await page.evaluate(()=>window.__SOLO_CAPTURE_API__.testJumpTraversal());
  await page.waitForTimeout(9000);
