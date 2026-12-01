@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, incrementTeamScore, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
@@ -170,6 +170,12 @@ test('minimap player arrow points in the same world direction as the camera', ()
   assert.ok(Math.abs(minimapArrowCanvasAngle({x:1,z:0})-Math.PI/2)<1e-9);
   assert.ok(Math.abs(minimapArrowCanvasAngle({x:-1,z:0})+Math.PI/2)<1e-9);
 });
+test('round score increments the winner only and preserves the other side', () => {
+  assert.deepEqual(incrementTeamScore({T:0,CT:0},'CT'),{T:0,CT:1});
+  assert.deepEqual(incrementTeamScore({T:2,CT:1},'T'),{T:3,CT:1});
+  assert.throws(()=>incrementTeamScore({T:0,CT:0},'none'),/winnerTeam must be T or CT/);
+});
+
 
 
 import { moveWithAabbCollisions } from './engine-core.mjs';
@@ -201,6 +207,18 @@ test('player can walk out of a collider that already overlaps the spawn position
   const result=moveWithAabbCollisions({x:0,y:1.72,z:2.2},{x:0,z:-1},wall,.36,1.72,.1);
   assert.ok(result.z<1.64,JSON.stringify(result));
 });
+test('minimap draw path uses the tested camera-forward projection helper', async () => {
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
+});
+test('round end updates both team score counters from the actual winner', async () => {
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/incrementTeamScore\(\{T:state\.scoreT,CT:state\.scoreCT\},winnerTeam\)/);
+  assert.match(engine,/\$\('hudScoreT'\)\.textContent=String\(state\.scoreT\)/);
+  assert.match(engine,/\$\('hudScoreCT'\)\.textContent=String\(state\.scoreCT\)/);
+  assert.match(engine,/round-score-updated/);
+});
+
 test('player cannot deepen an existing collider overlap while escaping', () => {
   const wall=[{name:'overlapping wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
   const result=moveWithAabbCollisions({x:0,y:1.72,z:2.2},{x:0,z:.5},wall,.36,1.72,.1);
