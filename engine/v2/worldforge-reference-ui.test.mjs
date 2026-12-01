@@ -19,3 +19,5 @@ test('inline browser module has valid JavaScript syntax',()=>{
  try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
  finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('generated 3D form keeps the original cutout as a textured front face',()=>{assert.match(html,/auto-cutout-texture/);assert.match(html,/Auto textured object face/);assert.match(html,/useAlphaFromDiffuseTexture/)});
