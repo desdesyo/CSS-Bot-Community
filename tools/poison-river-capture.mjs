@@ -9,9 +9,9 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enabl
 const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1});
- page.on('pageerror',error=>errors.push(String(error?.stack||error)));
+ page.on('pageerror',error=>errors.push('page: '+String(error?.stack||error)));\n page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});\n page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
  await page.goto(url,{waitUntil:'networkidle',timeout:90000});
- await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});
+ try{await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});}catch(error){const diagnostics=await page.evaluate(()=>({error:document.getElementById('error')?.textContent,loading:document.getElementById('loading')?.textContent,body:document.body.innerText}));throw new Error('Workbench initialization failed: '+JSON.stringify({diagnostics,errors}));}
  await page.waitForTimeout(1200);
  const initial=await page.evaluate(()=>({result:window.__POISON_RIVER_PREVIEW__.result,metrics:window.__POISON_RIVER_PREVIEW__.metrics()}));
  const views=['top','perspective','lab','server','bridge','tunnel','forest'];
@@ -22,9 +22,9 @@ try{
  }
  const desktopAudit=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.audit());
  const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- mobile.on('pageerror',error=>errors.push('mobile: '+String(error?.stack||error)));
+ mobile.on('pageerror',error=>errors.push('mobile page: '+String(error?.stack||error)));\n mobile.on('console',message=>{if(message.type()==='error')errors.push('mobile console: '+message.text());});
  await mobile.goto(url,{waitUntil:'networkidle',timeout:90000});
- await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});
+ try{await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});}catch(error){const diagnostics=await mobile.evaluate(()=>({error:document.getElementById('error')?.textContent,loading:document.getElementById('loading')?.textContent,body:document.body.innerText}));throw new Error('Mobile workbench initialization failed: '+JSON.stringify({diagnostics,errors}));}
  await mobile.waitForTimeout(1000);
  await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
  await mobile.waitForTimeout(600);
