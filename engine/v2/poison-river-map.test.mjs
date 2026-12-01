@@ -35,7 +35,7 @@ test('west-bank collector matches the double concrete culvert reference without 
   assert.equal(POISON_RIVER_COLLECTOR_SPEC.decorative,true);
   assert.equal(POISON_RIVER_SPEC.crossings[1].id,'right-underwater-tunnel');
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
-  for(const marker of ['PR collector headwall lintel','PR collector headwall sill','PR collector pipe 1 interior','PR collector pipe 2 interior','PR collector portal ring 1','PR collector portal ring 2','PR collector outlet flow','decorative-culvert-inner-wall','collectorPassed'])assert.ok(source.includes(marker),marker);
+  for(const marker of ['PR collector headwall lintel','PR collector headwall sill','PR collector pipe 1 interior','PR collector pipe 2 interior','PR collector portal ring 1','PR collector portal ring 2','PR collector outlet flow','collectorFlow:mat(\'culvert outlet water\'','decorative-culvert-inner-wall','collectorPassed'])assert.ok(source.includes(marker),marker);
   assert.ok(source.includes("side===-1?[[-62,-47],[-41,-3],[3,13],[27,40],[46,62]]"),'west retaining wall must leave a clear collector opening');
 });
 
