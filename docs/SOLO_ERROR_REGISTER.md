@@ -208,3 +208,14 @@
 **Fix:** align both `engine.test.mjs` and `wg2-city-v3.test.mjs` with the actual supported runtime map list, explicitly assert Poison River remains disabled, and assert `MAP_EDIT_MODE=false`. Keep the separate menu/workbench coverage intact; do not enable an unaccepted map merely to satisfy the historical test.
 
 **Status:** expectation corrected; awaiting source, map and UI regression reruns.
+
+
+### ERR-010 — UI Acceptance expected a workbench-only map in the playable map selector (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46627207726](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627207726), job [142572090200](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46627207726/job/142572090200), failed at `tools/ui-smoke.mjs:68` on commit `b06fca7fd653a82e5f53d6fedfc8e8bae35ab093`. Actual selector entries were `city-v3` and `stable-wg2`; the test demanded a third `poison-river` entry.
+
+**Confirmed cause:** Poison River is deliberately kept in the separate geometry workbench pending visual acceptance. The playable game runtime and map selector currently expose only City V3 and Stable WG2. Engine and map source tests were already corrected to this runtime contract, but the browser acceptance assertion retained the older three-map expectation.
+
+**Fix:** browser acceptance now requires exactly City V3 and Stable WG2, still verifies City V3 is the only default selection, and leaves the separate workbench checks intact. Do not expose the unaccepted map in the playable selector to satisfy a stale assertion.
+
+**Status:** assertion corrected; awaiting complete UI Acceptance rerun.
