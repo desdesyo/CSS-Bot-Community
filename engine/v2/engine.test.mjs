@@ -894,7 +894,7 @@ test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two
 
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-character-animation-r1'));
 });
 
 
@@ -924,7 +924,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
-  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r3'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-character-animation-r1'));
 });
 
 
@@ -1673,5 +1673,31 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-character-hit-reactions-r3/);
+  assert.match(html, /engine\.js\?v=20261201-character-animation-r2/);
+});
+
+
+test('soldier animation overlays support crouch, jump, firing and reload without replacing source locomotion clips', async () => {
+  const bots=await readFile(new URL('./human-bots.mjs',import.meta.url),'utf8');
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const animation=await readFile(new URL('./character-animation.mjs',import.meta.url),'utf8');
+  assert.ok(bots.includes('onBeforeAnimationsObservable'));
+  assert.ok(bots.includes('onBeforeRenderObservable'));
+  assert.ok(bots.includes('getCharacterBonePoseOffset'));
+  assert.ok(bots.includes('export function updateHumanBotAnimation'));
+  assert.ok(engine.includes('updateHumanBotAnimation(bot.rig,dt'));
+  assert.ok(engine.includes('crouched:bot.combatState==='));
+  assert.ok(engine.includes('reloading:(bot.reloadUntil||0)>animationNow'));
+  assert.ok(animation.includes('export function getCharacterBonePoseOffset'));
+});
+
+test('custom weapon viewmodels can be registered with per-weapon animation profiles', async () => {
+  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+  const animation=await readFile(new URL('./weapon-animation.mjs',import.meta.url),'utf8');
+  assert.ok(weapon.includes('function registerWeapon(slot,modelRoot,options={})'));
+  assert.ok(weapon.includes('function unregisterWeapon(slot)'));
+  assert.ok(weapon.includes('customWeapons:[...customWeapons.keys()]'));
+  assert.ok(weapon.includes("triggerWeaponAnimation(custom.state,'fire')"));
+  assert.ok(animation.includes('export function createWeaponAnimationProfile'));
+  assert.ok(animation.includes('export function stepWeaponAnimation'));
 });
