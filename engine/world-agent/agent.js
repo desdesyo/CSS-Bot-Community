@@ -17,7 +17,7 @@ const mats={
  glass:new THREE.MeshStandardMaterial({color:0x78969a,roughness:.25,metalness:.2}),wood:new THREE.MeshStandardMaterial({color:0x594536,roughness:1}),
  metal:new THREE.MeshStandardMaterial({color:0x596266,metalness:.72,roughness:.42}),dark:new THREE.MeshStandardMaterial({color:0x252a2a,roughness:.85})
 };
-const world=new THREE.Group();scene.add(world);const objects=[];const colliders=[];let selected=null,mode='select',paintMode=false,terrain=null,terrainGeo=null,terrainHeights=null;
+const world=new THREE.Group();scene.add(world);const objects=[];const colliders=[];let grassTestGeometry=null,grassTestMaterial=null;let selected=null,mode='select',paintMode=false,terrain=null,terrainGeo=null,terrainHeights=null;
 let terrainWidth=100,terrainDepth=100;const SEG=80;let grid=null,cloudGroup=null,terrainMat=null;
 function buildTerrain(width=terrainWidth,depth=terrainDepth,segmentsX=SEG,segmentsZ=SEG,heightFn=null){
  terrainWidth=width;terrainDepth=depth;
@@ -123,13 +123,13 @@ function mapBox(group,x,y,z,w,h,d,material){return box(group,x,y,z,w,h,d,materia
 function addMapObject(name,kind,build,collider=true){
  const g=new THREE.Group();g.name=name;g.userData.label=name;build(g);register(g,kind,collider);g.name=name;return g;
 }
-function addSpawnSet(team,z,color){
+function addSpawnSet(team,xCenter,z,color){
  const xs=[-7,-3.5,0,3.5,7];
  for(let i=0;i<xs.length;i++){
   addMapObject('PR '+team+' spawn '+(i+1),'spawn',g=>{
-   const marker=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.14,8),new THREE.MeshStandardMaterial({color,roughness:.75}));
-   marker.position.set(xs[i],poisonHeight(xs[i],z)+.12,z);g.add(marker);
-   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.9,6),marker.material);stem.position.set(xs[i],poisonHeight(xs[i],z)+.62,z);g.add(stem);
+   const x=xCenter+xs[i],marker=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.14,8),new THREE.MeshStandardMaterial({color,roughness:.75}));
+   marker.position.set(x,poisonHeight(x,z)+.12,z);g.add(marker);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.9,6),marker.material);stem.position.set(x,poisonHeight(x,z)+.62,z);g.add(stem);
   },false);
  }
 }
@@ -153,7 +153,7 @@ function makeGrassGeometry(){
 }
 function buildGrassBatches(count=1600){
  for(const o of [...objects])if(o.userData.kind==='grass-batch'){world.remove(o);const i=objects.indexOf(o);if(i>=0)objects.splice(i,1);}
- const geo=makeGrassGeometry(),mat=new THREE.MeshStandardMaterial({color:0x667a48,roughness:1,side:THREE.DoubleSide});
+ if(!grassTestGeometry)grassTestGeometry=makeGrassGeometry();if(!grassTestMaterial)grassTestMaterial=new THREE.MeshStandardMaterial({color:0x667a48,roughness:1,side:THREE.DoubleSide});const geo=grassTestGeometry,mat=grassTestMaterial;
  let seed=91357;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  const cells=new Map();
  for(let i=0;i<count;i++){
@@ -191,7 +191,7 @@ function buildPoisonRiverTest(grassCount=1600){
  makeMapBuilding('PR B server room blockout',42,-35,17,13,5.2,mats.dark,-1.35,false);
  for(let i=0;i<6;i++)addMapObject('PR B server rack '+(i+1),'server-rack',g=>mapBox(g,36+(i%3)*3.1,.4,-38+Math.floor(i/3)*5.1,1.05,3.5,1.2,mats.metal));
  addMapObject('PR B Gazelle service van','vehicle',g=>{mapBox(g,25,.55,-19,5.4,2.7,3.1,mats.concrete);mapBox(g,25,.72,-22.2,2.5,2.35,2.7,mats.metal);for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.34,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,-.45,z);g.add(w);}});
- addSpawnSet('T',-59,0xc56d4e);addSpawnSet('CT',59,0x6b91c5);
+ addSpawnSet('T',-22,-59,0xc56d4e);addSpawnSet('CT',22,59,0x6b91c5);
  // River channel, toxic water surface and banks.
  addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,-.58,0);g.add(water);},false);
  for(const x of [-9.4,9.4])addMapObject('PR river retaining bank','retaining-wall',g=>mapBox(g,x,-.65,0,.65,.75,124,mats.concrete));
@@ -228,8 +228,8 @@ if(/фонар|ноч|переул/.test(p))for(let i=0;i<8;i++)add('lamp',rando
 if(/вода|луж|мокр|дожд/.test(p)){const pool=mesh(new THREE.CircleGeometry(4,24),mats.water,-5,.035,3,world);pool.rotation.x=-Math.PI/2;pool.userData.kind='water';}
 if(/пес|карьер|пустын/.test(p))terrain.material=mats.sand;else if(/гряз|болот/.test(p))terrain.material=mats.mud;else terrain.material=mats.grass;
 $('status').textContent='Генерация завершена: '+objects.length+' объектов. Выбери объект или продолжай редактирование.';refreshReport();}
-function clearWorld(){for(const o of [...objects]){world.remove(o);disposeGroup(o);}objects.length=0;colliders.length=0;selected=null;for(const o of [...world.children])if(o.userData.kind==='water'){world.remove(o);o.geometry.dispose();}}
-function disposeGroup(g){g.traverse(o=>{if(o.geometry&&![TREE_TRUNK,TREE_CROWN,TREE_TRUNK_LOD1,TREE_CROWN_LOD1,TREE_LOD2].includes(o.geometry))o.geometry.dispose();});}
+function clearWorld(){for(const o of [...objects]){world.remove(o);disposeGroup(o);}objects.length=0;colliders.length=0;selected=null;if(cloudGroup){scene.remove(cloudGroup);cloudGroup=null;}for(const o of [...world.children])if(o.userData.kind==='water'){world.remove(o);o.geometry.dispose();}}
+function disposeGroup(g){g.traverse(o=>{if(o.geometry&&![TREE_TRUNK,TREE_CROWN,TREE_TRUNK_LOD1,TREE_CROWN_LOD1,TREE_LOD2,grassTestGeometry].includes(o.geometry))o.geometry.dispose();});}
 function setMode(m){mode=m;for(const id of ['select','move','delete'])$(id).classList.toggle('active',id===(m==='select'?'select':m==='move'?'move':'delete'));}
 function pick(ev){const r=canvas.getBoundingClientRect();pointer.x=(ev.clientX-r.left)/r.width*2-1;pointer.y=-(ev.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(world.children,true);return hits[0]||null;}
 function rootOf(o){while(o&&o.parent!==world)o=o.parent;return o;}
