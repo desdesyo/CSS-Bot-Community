@@ -32,7 +32,7 @@ function drawTrace(){ctx.clearRect(0,0,trace.width,trace.height);ctx.fillStyle='
 function pointerPoint(e){const r=trace.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
 trace.addEventListener('pointerdown',e=>{trace.setPointerCapture(e.pointerId);current.push(pointerPoint(e));drawTrace()});
 trace.addEventListener('pointermove',e=>{if(e.buttons!==1)return;const p=pointerPoint(e),last=current.at(-1);if(!last||Math.hypot(p.x-last.x,p.y-last.y)>.006){current.push(p);drawTrace()}});
-$('image').onchange=()=>{const f=$('image').files[0];if(!f)return;const url=URL.createObjectURL(f);loadReference(url);const old=image;const watcher=()=>URL.revokeObjectURL(url);if(image)image.addEventListener('load',watcher,{once:true});};
+$('image').onchange=()=>{const f=$('image').files[0];if(!f)return;loadReference(URL.createObjectURL(f));};
 $('finish').onclick=()=>{if(current.length<2){status.textContent='Для контура нужно минимум 2 точки.';return}if($('mode').value==='outline'&&current.length<3){status.textContent='Для замкнутой поверхности нужно минимум 3 точки.';return}strokes.push({mode:$('mode').value,points:current});current=[];drawTrace();status.textContent='Сохранено контуров: '+strokes.length};
 $('undo').onclick=()=>{current.pop();drawTrace()};
 $('clear').onclick=()=>{current=[];strokes=[];drawTrace();status.textContent='Контуры очищены.'};
