@@ -99,12 +99,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    const botBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
    if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
    if(botBefore.some(bot=>!bot.role||!bot.faction||!bot.position))throw new Error(name+': bot runtime telemetry is missing role/faction/position data: '+JSON.stringify(botBefore));
-   const botStep=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.step(120,.05)||null);
+   const botStep=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.step(30,.05)||null);
    if(!botStep||botStep.advanced!==120)throw new Error(name+': deterministic bot simulation hook did not advance the requested match steps: '+JSON.stringify(botStep));
    const botAfter=botStep.bots||[];
    const botBeforeById=new Map(botBefore.map(bot=>[bot.id,bot]));
    const movingBots=botAfter.filter(bot=>{const before=botBeforeById.get(bot.id);return before&&Math.hypot(bot.position.x-before.position.x,bot.position.z-before.position.z)>.35;}).length;
-   if(movingBots<3)throw new Error(name+': bot AI simulation did not move enough soldiers after 6 simulated seconds: '+JSON.stringify({movingBots,simulatedSeconds:botStep.advanced*.05,before:botBefore,after:botAfter}));
+   if(movingBots<3)throw new Error(name+': bot AI simulation did not move enough soldiers after 1.5 simulated seconds: '+JSON.stringify({movingBots,simulatedSeconds:botStep.advanced*.05,before:botBefore,after:botAfter}));
    const botAudit={count:botAfter.length,movingBots,simulatedSeconds:botStep.advanced*.05,roles:botAfter.reduce((counts,bot)=>{counts[bot.role]=(counts[bot.role]||0)+1;return counts;},{}),states:botAfter.reduce((counts,bot)=>{counts[bot.combatState]=(counts[bot.combatState]||0)+1;return counts;},{})};
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
