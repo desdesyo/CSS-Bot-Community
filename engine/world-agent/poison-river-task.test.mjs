@@ -37,9 +37,11 @@ test('repeated grass stress test uses shared GPU instances and spatial cells',()
 test('cloudy weather, weak sun and full reset path exist',()=>{
  assert.match(agent,/scene\.fog=new THREE\.Fog\(0x879397,105,245\)/);
  assert.match(agent,/sun\.intensity=\.82/);
+ assert.match(agent,/sunDisk=new THREE\.Mesh/);
  assert.match(agent,/function buildPoisonRiverTest/);
  assert.match(agent,/data\.map\?\.id==='poison-river'/);
  assert.match(agent,/terrainGeo\.attributes\.position\.array\.set\(data\.terrain\.positions\)/);
+ assert.match(agent,/version:3,map:window\.__WAA_POISON_RIVER__/);
  assert.match(agent,/clearWorld\(\)/);
 });
 
