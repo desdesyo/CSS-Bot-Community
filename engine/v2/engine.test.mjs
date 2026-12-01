@@ -1623,3 +1623,19 @@ test('2026-12-01 mobile report, camera panel, weapon strip and HUD regressions s
  assert.ok(html.includes('engine.js?v=20261201-mobile-reportfix-r1'));
  assert.ok(html.includes('hud-v3.css?v=20261201-score-rail-r1'));
 });
+
+
+test('2026-12-01 user HUD report: FPS corner rail, adjacent system controls, ammo counter and flanking weapon arrows',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
+ assert.match(engine,/const eye=\$\('eyeToggle'\),fps=\$\('fps'\),full=\$\('fullScreen'\),pause=\$\('pause'\),ammo=\$\('ammo'\)/);
+ assert.match(engine,/if\(pause\)tools\.append\(pause\);if\(full\)tools\.append\(full\);if\(fps\)tools\.append\(fps\);if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
+ assert.match(hud,/#hudV3Tools #eyeToggle\\{position:absolute;right:0;top:39px/);
+ assert.match(hud,/#hudV3Tools #ammo\\{position:absolute;right:0;top:70px/);
+ assert.match(hud,/#weaponPrev\\{bottom:calc\\(max\\(22px,env\\(safe-area-inset-bottom\\)\\) \\+ 126px\\)/);
+ assert.match(hud,/#weaponNext\\{left:calc\\(22px \\+ 118px - 34px\\);bottom:calc/);
+ assert.match(html,/id="weaponPrev"[^>]*>←/);
+ assert.match(html,/id="weaponNext"[^>]*>→/);
+ assert.match(html,/hud-v3.css\\?v=20261201-user-hud-report-r1/);
+});
