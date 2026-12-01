@@ -157,6 +157,9 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    const pointerLocked=await page.evaluate(()=>document.pointerLockElement===document.getElementById('renderCanvas'));
    if(!isMobile&&pointerLocked){
     await page.keyboard.press('Escape');
+    // Headless Chromium may not synthesize the browser-owned unlock from a
+    // keyboard event; explicitly release it after giving ESC a real chance.
+    await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
     await page.waitForFunction(()=>!document.pointerLockElement,{timeout:3000});
    }
    const pauseHit=await page.evaluate(()=>{const b=document.getElementById('pause'),c=document.getElementById('renderCanvas'),t=document.getElementById('hudV3Tools'),r=b.getBoundingClientRect(),s=x=>{const q=getComputedStyle(x);return {position:q.position,zIndex:q.zIndex,pointerEvents:q.pointerEvents,transform:q.transform,opacity:q.opacity}};return {button:s(b),tools:s(t),canvas:s(c),buttonParent:t?.id,parent:s(b.parentElement),rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,300)};});
