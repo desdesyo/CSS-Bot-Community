@@ -102,6 +102,8 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
    await page.waitForFunction(()=>{const a=window.__SOLO_AUDIO_DIAGNOSTICS__;return a&&a.enabled===true&&a.contextState==='running'&&a.loadedAssets>=2;},null,{timeout:15000});
+   await page.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit;return a&&a.modelCount===6&&['idle','walk','run'].every(key=>a.animations?.includes(key))&&!a.failedModels?.length&&!a.failedAnimations?.length;},null,{timeout:90000});
+   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.viewmodel?.riggedArmsLoaded===true,null,{timeout:30000});
    await page.waitForTimeout(1200);
    const botBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
    if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
