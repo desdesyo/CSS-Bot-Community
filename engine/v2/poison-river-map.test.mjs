@@ -136,10 +136,10 @@ test('walkable ramps are surfaces, never solid AABB blockers',async()=>{
 
 test('central crossing uses four fixed zig-zag platforms with valid walk tops',()=>{
   assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
-  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]]);
-  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
+  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5,-2.2],[-2,2.2],[1,-2.2],[4,2.2]]);
+  for(const p of POISON_RIVER_JUMP_PLATFORMS){assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),.85);assert.equal(p.halfWidth,2);assert.equal(p.halfDepth,2);}
   assert.equal(samplePoisonRiverWalkHeight(0,0),samplePoisonRiverHeight(0,0));
-  assert.equal(samplePoisonRiverWalkHeight(9,0),1.45,'east-bank landing surface must be level with the cargo cubes');
+  assert.equal(samplePoisonRiverWalkHeight(9,0),.85,'east-bank landing surface must be level with the low plastic cubes');
 });
 
 test('Poison River runtime has player and bot jump physics plus mobile jump input',async()=>{
@@ -158,9 +158,9 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
 
 test('navigation grid connects the west shore to the east shore through all four jump platforms',()=>{
   const pads=POISON_RIVER_JUMP_PLATFORMS;
-  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
-  const walkable=(x,z)=>Math.abs(x)>=8.8||pads.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
-  const jumpLinks=[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]];
+  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-p.halfWidth,maxX:p.x+p.halfWidth,minZ:p.z-p.halfDepth,maxZ:p.z+p.halfDepth,minY:.05,maxY:p.top}));
+  const walkable=(x,z)=>Math.abs(x)>=8.8||pads.some(p=>Math.abs(x-p.x)<=p.halfWidth-.38&&Math.abs(z-p.z)<=p.halfDepth-.38);
+  const route=[{x:-9,z:0},...pads.map(({x,z})=>({x,z})),{x:9,z:0}],jumpLinks=route.slice(1).map((p,i)=>[route[i],p]);
   const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
   const path=findPathAStar({x:-9,z:0},{x:9,z:0},grid,.38,1.5);
   assert.ok(path.length>=5,'the central jump route should link both shores via four platforms: '+JSON.stringify(path));
