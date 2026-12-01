@@ -947,7 +947,7 @@ test('soldier GLB roots are grounded from measured mesh bounds', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(bots, /mesh\.isDescendantOf\(root\)/);
   assert.match(bots, /const floorOffset = computeGroundingOffset\(modelMinY\)/);
-  assert.match(engine, /root\.position\.set\(x,human\.floorOffset,z\)/);
+  assert.match(engine, /root\.position\.set\(x,\(POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(x,z\):0\)\+human\.floorOffset,z\)/);
 });
 
 test('movement stick does not pointer-capture the first touch and keeps independent multi-touch controls reachable', async () => {
