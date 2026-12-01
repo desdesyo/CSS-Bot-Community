@@ -99,7 +99,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=new B.Color3(1,1,1);terrain.checkCollisions=true;terrain.receiveShadows=true;
  terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:132,segments:88,minX:-88,maxX:88,minZ:-66,maxZ:66}};terrain.refreshBoundingInfo(true);
  const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.alpha=.84;water.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;water.isPickable=false;
- const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62]];\n for(const side of [-1,1])for(const [startZ,endZ] of bankSegments){const x=side*9.25,z=(startZ+endZ)/2,bankY=samplePoisonRiverHeight(x,z),wall=box('PR river bank retaining edge',x,bankY,z,.42,.9,endZ-startZ,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY,startZ,endZ,side};}
+ const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62 ]];
+ for(const side of [-1,1])for(const [startZ,endZ] of bankSegments){const x=side*9.25,z=(startZ+endZ)/2,bankY=samplePoisonRiverHeight(x,z),wall=box('PR river bank retaining edge',x,bankY,z,.42,.9,endZ-startZ,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY,startZ,endZ,side};}
  // Bridge deck and both terrain-matched approach ramps.
  const bridgeY=.55;box('PR left bridge deck',0,.15,-44,19.2,.4,5.6,materials.steel,true);
  ramp('PR bridge west approach ramp',-17.2,samplePoisonRiverHeight(-17.2,-44),-9.6,bridgeY,-44,5.6,.28,materials.steel);
