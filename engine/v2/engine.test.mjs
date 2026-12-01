@@ -1145,3 +1145,14 @@ test('Poison River runtime uses expanded terrain-aware navigation, authored spaw
   assert.match(engine, /samplePoisonRiverWalkHeight/);
   assert.match(engine, /PR \(\?:bridge\|tunnel\).*approach ramp/);
 });
+
+
+test('navigation grid can mark hazardous terrain cells as non-walkable independently of colliders', async () => {
+  const { buildNavigationGrid, findPathAStar } = await import('./engine-core.mjs');
+  const grid=buildNavigationGrid([], .38, 1, {
+    minX:-4,maxX:4,minZ:-4,maxZ:4,
+    isWalkableAt:(x,z)=>!(Math.abs(x)<1.1&&Math.abs(z)<2.1)
+  });
+  assert.equal(findPathAStar({x:-3,z:0},{x:3,z:0},grid,.38,1).length>1,true);
+  assert.equal(grid.walkable[4*grid.width+4],0);
+});
