@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
@@ -164,6 +164,13 @@ test('camera-relative forward movement matches Babylon camera direction', () => 
   assert.ok(Math.abs(cameraRelativeMovement(Math.PI,0,1).x + 1) < 1e-9);
 });
 
+test('minimap player arrow points in the same world direction as the camera', () => {
+  assert.ok(Math.abs(minimapArrowCanvasAngle({x:0,z:1})-Math.PI)<1e-9); // world +Z is down on the map
+  assert.ok(Math.abs(minimapArrowCanvasAngle({x:0,z:-1}))<1e-9); // world -Z is up on the map
+  assert.ok(Math.abs(minimapArrowCanvasAngle({x:1,z:0})-Math.PI/2)<1e-9);
+  assert.ok(Math.abs(minimapArrowCanvasAngle({x:-1,z:0})+Math.PI/2)<1e-9);
+});
+
 
 import { moveWithAabbCollisions } from './engine-core.mjs';
 
@@ -186,6 +193,18 @@ test('player collision slides along a wall', () => {
   const result = moveWithAabbCollisions({x:0,y:1.72,z:0},{x:2,z:3},wall,.36,1.72,.1);
   assert.ok(result.z < 1.65);
   assert.ok(result.x > 1.9);
+  assert.equal(result.blockedZ,true);
+});
+
+test('player can walk out of a collider that already overlaps the spawn position', () => {
+  const wall=[{name:'overlapping wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
+  const result=moveWithAabbCollisions({x:0,y:1.72,z:2.2},{x:0,z:-1},wall,.36,1.72,.1);
+  assert.ok(result.z<1.64,JSON.stringify(result));
+});
+test('player cannot deepen an existing collider overlap while escaping', () => {
+  const wall=[{name:'overlapping wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
+  const result=moveWithAabbCollisions({x:0,y:1.72,z:2.2},{x:0,z:.5},wall,.36,1.72,.1);
+  assert.equal(result.z,2.2);
   assert.equal(result.blockedZ,true);
 });
 test('player does not collide with objects outside standing height', () => {
