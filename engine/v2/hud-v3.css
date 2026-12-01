@@ -10,7 +10,7 @@
 #hudV3Top .roundInfo{display:grid;gap:2px;color:#f2f1e8;font:800 11px/1.2 system-ui;letter-spacing:.7px}
 #hudV3Top #hudV3Timer{font:700 10px ui-monospace,monospace;color:#d1dadd}
 #hudV3Tools{position:fixed;z-index:34;top:calc(env(safe-area-inset-top,0px) + 7px);right:8px;display:flex;align-items:center;gap:5px;pointer-events:auto}
-#hudV3Tools #fps{display:block!important;position:static!important;padding:6px 7px;background:rgba(8,16,22,.82);border:1px solid #64736d;border-radius:7px;color:#d6e9e5;font:800 10px ui-monospace,monospace;white-space:nowrap}
+#hudV3Tools #fps{display:block!important;position:static!important;width:58px!important;min-width:58px!important;text-align:center;padding:6px 7px;background:rgba(8,16,22,.82);border:1px solid #64736d;border-radius:7px;color:#d6e9e5;font:800 10px ui-monospace,monospace;white-space:nowrap}
 #hudV3Tools button{width:30px;height:30px;min-height:30px;padding:0!important;border:1px solid #71878d;border-radius:7px;background:#101a20e8;color:#edf4f1;font:800 16px system-ui;pointer-events:auto!important;touch-action:manipulation}
 #hudV3Tools #eyeToggle{display:flex!important;align-items:center;justify-content:center;color:#ffad59;border-color:#bd7d43!important}
 #hudV3Tools #eyeToggle svg{width:21px;height:16px}
@@ -168,7 +168,7 @@
 /* HUD repair r2: right-aligned FPS, adjacent fullscreen/pause, diagnostics toggle below. */
 #hudV3Tools{
   display:grid!important;
-  grid-template-columns:30px 30px max-content;
+  grid-template-columns:30px 30px 58px;
   grid-template-rows:30px 24px 24px;
   align-items:center;
   justify-items:stretch;
@@ -248,7 +248,7 @@ html,body{isolation:isolate}
 #renderCanvas{z-index:-1!important}
 #hudV3Tools{
   position:fixed!important;
-  z-index:2147483647!important;
+  z-index:34!important;
   isolation:isolate!important;
   pointer-events:none!important;
 }
@@ -264,8 +264,12 @@ html,body{isolation:isolate}
    clicks on #pause through to the canvas. */
 #renderCanvas{z-index:0!important}
 #hudV3Tools{
-  z-index:2147483647!important;
+  z-index:34!important;
   isolation:auto!important;
   pointer-events:auto!important;
 }
 #hudV3Tools button,#hudV3Tools #fps{pointer-events:auto!important}
+
+
+/* The menu/loading/pause overlay must cover every gameplay HUD layer. */
+#overlay{z-index:100000!important}
