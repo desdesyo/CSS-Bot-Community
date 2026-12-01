@@ -115,7 +115,7 @@ function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*
 function poisonHeight(x,z){
  const west=Math.exp(-(((x+42)/35)**2+((z-34)/38)**2));
  const east=Math.exp(-(((x-42)/38)**2+((z+34)/34)**2));
- const channel=Math.exp(-Math.pow(x/10.7,4));
+ const channel=1-smoothstep(0,10.5,Math.abs(x));
  const rolling=.22*Math.sin(x*.075)*Math.cos(z*.052)+.12*Math.sin(z*.11+x*.035);
  return .35+4.8*west-1.62*east-3.0*channel+rolling;
 }
@@ -193,11 +193,11 @@ function buildPoisonRiverTest(grassCount=1600){
  addMapObject('PR B Gazelle service van','vehicle',g=>{mapBox(g,25,.55,-19,5.4,2.7,3.1,mats.concrete);mapBox(g,25,.72,-22.2,2.5,2.35,2.7,mats.metal);for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.34,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,-.45,z);g.add(w);}});
  addSpawnSet('T',-22,-59,0xc56d4e);addSpawnSet('CT',22,59,0x6b91c5);
  // River channel, toxic water surface and banks.
- addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,-.58,0);g.add(water);},false);
+ addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,.05,0);g.add(water);},false);
  for(const x of [-9.4,9.4])addMapObject('PR river retaining bank','retaining-wall',g=>mapBox(g,x,-.65,0,.65,.75,124,mats.concrete));
  // Left bridge, right submerged tunnel and the central container crossing.
  addMapObject('PR left bridge crossing','bridge',g=>{mapBox(g,0,.78,-44,19.2,.48,5.6,mats.metal);for(const z of [-46.55,-41.45])mapBox(g,0,1.25,z,19.2,.65,.16,mats.yellow);for(const x of [-7,7])for(const z of [-46,-42])mapBox(g,x,-.9,z,.38,2.5,.38,mats.metal);});
- addMapObject('PR right underwater tunnel','tunnel',g=>{mapBox(g,0,-1.55,43,19.2,.28,5.2,mats.concrete);for(const z of [40.45,45.55])mapBox(g,0,-.75,z,19.2,1.6,.38,mats.concrete);mapBox(g,0,.03,43,19.2,.25,5.2,mats.concrete);for(const x of [-7,0,7])mapBox(g,x,-.42,43,.7,.12,.12,mats.yellow);});
+ addMapObject('PR right underwater tunnel','tunnel',g=>{mapBox(g,0,-2.45,43,19.2,.25,5.2,mats.concrete);for(const z of [40.45,45.55])mapBox(g,0,-1.4225,z,19.2,1.805,.38,mats.concrete);mapBox(g,0,-.42,43,19.2,.2,5.2,mats.concrete);for(const x of [-7,0,7])mapBox(g,x,-.72,43,.7,.12,.12,mats.yellow);for(const side of [-1,1]){const ramp=new THREE.Mesh(new THREE.BoxGeometry(4.5,.28,4.5),mats.concrete);ramp.position.set(side*11.4,-1.1,43);ramp.rotation.z=side*.28;g.add(ramp);}});
  addMapObject('PR MID container jump','container-crossing',g=>{mapBox(g,-4.8,1.75,0,5.2,2.8,5.5,mats.rust);mapBox(g,0,4.6,0,5.2,2.8,5.5,mats.metal);mapBox(g,4.8,1.75,0,5.2,2.8,5.5,mats.rust);});
  makeMapBuilding('PR west ruined building',-48,-28,14,12,7.5,mats.brick,0,true);
  makeMapBuilding('PR east intact building',49,27,15,13,7,mats.concrete,0,false);
