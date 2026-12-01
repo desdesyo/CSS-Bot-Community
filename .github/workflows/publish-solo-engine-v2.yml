@@ -92,9 +92,17 @@ jobs:
       - name: Run map-report pipeline tests
         run: node --test engine/v2/map-report-pipeline.test.mjs
 
-      - name: Install browser automation for visual acceptance
+      - name: Install local Babylon runtime and browser automation
         run: |
-          npm install --no-save playwright
+          set -euo pipefail
+          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3
+          mkdir -p engine/v2/vendor
+          cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
+          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
+          cp node_modules/babylonjs/LICENSE engine/v2/vendor/BABYLON-LICENSE.txt
+          cp node_modules/babylonjs-loaders/LICENSE engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
+          test -s engine/v2/vendor/babylon.js
+          test -s engine/v2/vendor/babylonjs.loaders.min.js
           npx playwright install --with-deps chromium
 
       - name: Serve repository for desktop/mobile UI audit
@@ -147,6 +155,10 @@ jobs:
           test -s dist/engine/v2/wg2-map.mjs
           test -s dist/engine/v2/wg2-city-v3.mjs
           test -s dist/engine/v2/assets/fps-arms-rigged.glb
+          test -s dist/engine/v2/vendor/babylon.js
+          test -s dist/engine/v2/vendor/babylonjs.loaders.min.js
+          test -s dist/engine/v2/vendor/BABYLON-LICENSE.txt
+          test -s dist/engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
           test -s dist/engine/v2/assets/solo-menu-cover.jpeg
           test -s dist/engine/v2/map-workbench.html
           test -s dist/engine/v2/wet-ground-map.mjs
