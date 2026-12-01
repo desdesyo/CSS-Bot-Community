@@ -283,7 +283,7 @@ async function setBotMode(enabled){
 let weaponRoot, muzzleFlash, weaponViewmodel;
 function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
-  window.__SOLO_WEAPON_VIEWMODEL__=weaponViewmodel;
+  window.__SOLO_WEAPON_VIEWMODEL__=weaponViewmodel;window.__SOLO_SCENE__=scene;window.__SOLO_BABYLON__=BABYLON;
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
   rifleRoot=weaponViewmodel.rifle;
