@@ -22,7 +22,7 @@ test('map browser keeps City V3 and Stable WG2 playable while Poison River remai
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.ok(source.includes("const MAP_OPTIONS=['city-v3','stable-wg2'];"));
  assert.match(source,/const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
- assert.match(source,/CITY_V3_MODE\\?await buildWG2CityV3/);
+ assert.ok(source.includes('CITY_V3_MODE?await buildWG2CityV3'));
  assert.match(source,/:await buildWG2Map/);
  assert.match(source,/solo_selected_map_v1/);
  assert.doesNotMatch(source,/buildPoisonRiverMap|POISON_RIVER_MODE|poison-river/);
