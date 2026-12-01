@@ -31,7 +31,7 @@ export function samplePoisonRiverHeight(x,z){
  for(const pad of PAD_DEFINITIONS){const weight=rectBlend(x,z,pad.x,pad.z,pad.halfWidth,pad.halfDepth,pad.blend);if(weight>0)height=lerp(height,pad.height,weight);strongestPad=Math.max(strongestPad,weight);}
  const outsideRiver=smooth01((Math.abs(x)-10)/8),undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver*(1-strongestPad);
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
- return height+undulation+landform(-70,20,20,2.2)+landform(70,-20,18,1.9)+landform(-70,-38,16,-1.15)+landform(70,38,16,-.95);
+ return height+undulation+landform(-70,20,20,3.0)+landform(70,-20,18,2.8)+landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
 }
 function sampledRange(x0,z0,width,depth){let min=Infinity,max=-Infinity;for(let x=x0-width/2;x<=x0+width/2+.001;x+=1)for(let z=z0-depth/2;z<=z0+depth/2+.001;z+=1){const h=samplePoisonRiverHeight(x,z);min=Math.min(min,h);max=Math.max(max,h);}return{min,max,spread:max-min};}
 export function auditPoisonRiverGeometry(scene){
