@@ -168,3 +168,32 @@
 - Уточнены assertions для размещения FPS, полноэкранного режима, паузы, переключателей оружия и счётчика патронов.
 
 **Статус:** исправление подготовлено в отдельной ветке; не закрывать инцидент до зелёных source checks, полного UI Acceptance и успешной публикации Pages с проверкой опубликованного cache-busting URL.
+
+
+### ERR-003 — 2026-12-01 — Character hit/death implementation CI regressions
+
+**Статус:** исправлено; исходные проверки и unit suites повторно прошли. Браузерная UI Acceptance для последней проверенной ревизии отдельно ожидает завершения.
+
+**Контекст**
+- PR: [#219](https://github.com/desdesyo/CSS-Bot-Community/pull/219), ветка `feature/character-hit-reaction-ragdoll-r1`.
+- Проверяемые commits: `b088424ded8dece822b0b0650c8f746786668afa`, `d29839dbe5f45cb3ba547663375af57f37d50123`, `e569345423b98b9c54828fdbc70effbf095f0d7a`.
+- Первый source-check run: [46619166667](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46619166667), job `test` ID `142544043871`.
+- Второй source-check run: [46619733998](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46619733998), job `test` ID `142546000092).
+- Успешный source-check run: [46619839657](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46619839657), job `test` ID `142546361255`.
+
+**Наблюдаемые ошибки и подтверждённые причины**
+1. В первом прогоне новый тест ожидал остаток каски 42.5, тогда как заданная формула износа корректно возвращала 27.5. Ошибка была в ожидаемом значении теста, а не в runtime-расчёте. Исправлено ожидаемое значение.
+2. Во втором прогоне в `character-combat.mjs` между двумя выражениями оказался буквальный символный набор `\\n`, а не перевод строки. `node --check` подтвердил синтаксическую ошибку. Заменено реальным переводом строки.
+3. После добавления проверки раздельного порога пробития брони тот же тип ошибочной вставки `\\n` попал в `character-combat.test.mjs`; импорт теста завершался SyntaxError. Исправлено заменой literal escape на реальные переводы строк.
+4. Параллельные source/map/mobile тесты также выявили устаревшие cache-version assertions после намеренного обновления URL `human-bots.mjs` и точки входа `engine.js`. Обновлены обе проверки и версия HTML entry point; assertions сохранены, не отключались.
+
+**Повторная проверка**
+- В успешном source-check run `46619839657` все шаги прошли: syntax checks, character hit/death tests (включая броню и пределы движения), 159 engine tests, audio, map-report, 30-camera, City V3 и rigged-arms asset checks.
+- Для того же commit `e569345423b98b9c54828fdbc70effbf095f0d7a` mobile render validation завершилась SUCCESS: run [46619839755](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46619839755); map validation и Core CI также завершились SUCCESS.
+- UI Acceptance run [46619839644](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46619839644) на момент записи ещё выполняется; его результат не подменять успешным source-check.
+
+**Повторно используемое решение**
+- Сверять фактическую арифметику теста с формулой, а не менять runtime только ради неверного ожидания.
+- После программной вставки multiline-кода проверять source вокруг вставки и выполнять `node --check` для изменённого модуля.
+- При изменении module cache token обновлять конкретные version assertions и HTML entry point; не удалять тесты.
+- Считать инцидент закрытым для исходных unit/source checks только после полного успешного повторного прогона. UI Acceptance и реальная визуальная проверка анимации/устройства — отдельные критерии.
