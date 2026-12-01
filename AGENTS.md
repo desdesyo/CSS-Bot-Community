@@ -60,3 +60,12 @@ These rules govern every automated or assistant-driven change in this repository
 - Work in the order the user specified. Do not silently expand scope or switch the active project mode.
 - Keep status messages short and factual. State what changed, what passed, what remains unverified, and provide the current test/deploy link.
 - Never say a build is ready before its Pages deployment succeeds.
+
+
+## 7. Character, weapon-viewmodel, animation and hit-physics specialist
+- For first-person viewmodels, weapon/player models, skeletons, animation, hit reactions or ragdolls, read [docs/CHARACTER_VIEWMODEL_ANIMATION_SPEC.md](docs/CHARACTER_VIEWMODEL_ANIMATION_SPEC.md) before editing.
+- Treat it as the engineering playbook: inspect existing assets/code first, preserve source-game identity, build reusable data-driven pipelines, and prove behavior with tests and visual/runtime reports.
+- Do not claim a model, animation, hitbox, ragdoll or FPS target is complete based only on file existence, successful conversion or CI. Require in-engine visual and performance acceptance on the target device/resolution.
+- Keep first-person viewmodel animation and third-person character animation as separate presentation rigs. Share weapon definitions and event timing, not necessarily skeletons or clips.
+- For damage/death, use deterministic damage events and authored hit reactions blended with bounded physical impulses. Never apply an unbounded raw bullet impulse to a whole ragdoll; clamp energy, enforce collision bounds and test edge cases so bodies cannot launch off-map.
+- Preserve the active map-authoring mode unless the user explicitly requests a gameplay-mode change. This specification does not itself enable bots, rounds or combat in the current map preview.
