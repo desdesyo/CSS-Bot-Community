@@ -1857,3 +1857,13 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(smoke,/jumpTraversal\.landings<4/);
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
 });
+
+
+test('round score increments only the winning team and does not mutate the previous score', async () => {
+  const { incrementTeamScore } = await import('./engine-core.mjs');
+  const before = { T: 2, CT: 4 };
+  assert.deepEqual(incrementTeamScore(before, 'T'), { T: 3, CT: 4 });
+  assert.deepEqual(incrementTeamScore(before, 'CT'), { T: 2, CT: 5 });
+  assert.deepEqual(before, { T: 2, CT: 4 });
+  assert.throws(() => incrementTeamScore(before, 'NONE'), /winnerTeam must be T or CT/);
+});
