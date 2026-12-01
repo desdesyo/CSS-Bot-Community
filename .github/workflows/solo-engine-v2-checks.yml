@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/solo-wg-tactical-cover-r1
     paths:
       - "engine/v2/**"
       - ".github/workflows/solo-engine-v2-checks.yml"
