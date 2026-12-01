@@ -64,6 +64,7 @@ test('forest, spawn, crossing and continuous-heightfield implementations are pre
   for(const marker of ['thinInstanceSetBuffer','sourceOffsetY:-1000','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR bridge pier','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road',"CreateCylinder('PR forest '+label+' canopy instances",'landform(-70,20','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
   assert.ok(source.includes('canopyCount===384'),'all canopy instances must be present');
   assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
+  assert.ok(source.includes("new B.StandardMaterial('PR toxic water material'"),'toxic river must use a controlled matte material');
   assert.doesNotMatch(source,/\.createInstance\(/,'forest must not allocate one render mesh per tree part');
 });
 
@@ -80,4 +81,5 @@ test('Poison River remains a standalone workbench and is not imported into the g
   assert.ok(workbench.includes('https://cdn.babylonjs.com/babylon.js'));
   assert.ok(workbench.includes("isVisible=mode!=='tunnel'"));
   assert.ok(workbench.includes("mesh.name.includes('south wall')"),'objective cutaway must open the front facade');
+  assert.ok(workbench.includes('tunnel:{alpha:0'),'tunnel inspection camera must face along the crossing');
 });
