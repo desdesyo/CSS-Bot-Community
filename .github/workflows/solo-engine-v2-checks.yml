@@ -51,6 +51,7 @@ jobs:
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/map-report-pipeline.mjs
+          node --check engine/v2/runtime-network-audit.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
           node --check engine/v2/poison-river-map.mjs
           node --check engine/v2/wg2-city-v3.mjs
@@ -59,6 +60,9 @@ jobs:
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
+
+      - name: Run runtime network audit tests
+        run: node --test engine/v2/runtime-network-audit.test.mjs
 
       - name: Run tactical cover tests
         run: node --test engine/v2/bot-cover.test.mjs

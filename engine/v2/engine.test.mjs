@@ -891,6 +891,8 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(html, /id="cameraPlaceHere"/);
   assert.match(html, /id="cameraReport"/);
   assert.match(html, /id="mapOverviewQuick"/);
+  assert.match(html,/ОБЗОР КАРТЫ/);
+  assert.match(html,/Готов к сбору общего вида и 30 снимков зон ботов/);
   assert.match(engine, /MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1'/);
   assert.match(engine, /layout:'user-audited-30-camera-points'/);
   assert.match(engine, /function initManualCameraTools\(\)/);
@@ -902,7 +904,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
   assert.match(engine, /capture:'independent-user-positioned-eye-level-render'/);
   assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
-  assert.match(engine, /topDownCaptured:false/);
+  assert.match(engine, /topDownCaptured:!!overviewCapture.base64/);
   assert.match(engine, /viewmodelReference:\{path:viewmodelPath/);
   assert.match(engine, /lightingAudit:runtimeAudit\?\.lighting/);
   assert.match(engine, /lighting:scene\.lights\.map/);
@@ -911,7 +913,14 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(report.includes('validateManualCameraLayout(slots)'));
   assert.ok(report.includes('captureMapAreaContactSheet(points'));
   assert.ok(report.includes('individualImages:imageRecords'));
-  assert.ok(!report.includes('captureMapOverviewScreenshot()'));
+  assert.ok(report.includes('captureMapOverviewScreenshot()'));
+  assert.ok(report.includes('overviewPath'));
+  assert.ok(report.includes('networkAudit:runtimeNetworkAudit.snapshot()'));
+  assert.ok(report.includes('failedAssets:runtimeNetworkAudit.snapshot().filter(item=>/\\.(?:glb|gltf)$/i.test(item.url))'));
+  assert.ok(report.includes("build:'2026-12-02-collector-overview-network-audit-r1'"));
+  assert.ok(report.includes('complete:!!overviewCapture.base64&&contactSheet.images.length===30'));
+  assert.match(engine,/createRuntimeNetworkAudit\(\{target:window,limit:160\}\)/);
+  assert.match(engine,/modelAudit:window\.__SOLO_WG2_AUDIT__\|\|null/);
   assert.ok(!report.includes('captureBotCameraViews('));
  });
 test('soldier GLBs load from the MIT source roots with a 30-second timeout and bounded concurrency', async () => {
@@ -1577,7 +1586,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
  assert.match(engine,/poison-river-map\.mjs\?v=20261201-ramp-sky-r2/);
- assert.match(index,/engine\.js\?v=20261201-poison-river-ramp-release-r2/);
+ assert.match(index,/engine\.js\?v=20261202-collector-overview-network-audit-r1/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-geometry-r6/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
@@ -1741,7 +1750,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-poison-river-ramp-release-r2/);
+  assert.match(html, /engine\.js\?v=20261202-collector-overview-network-audit-r1/);
 });
 
 
