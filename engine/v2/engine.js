@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
