@@ -1,6 +1,5 @@
 /**
- * Poison River — isolated Babylon.js geometry acceptance scene.
- * This module is deliberately NOT imported by the game runtime.
+ * Poison River — shared Babylon.js geometry builder for the playable runtime and visual workbench.
  */
 export const POISON_RIVER_SPEC = Object.freeze({
   id:'poison-river',version:2,
@@ -10,7 +9,7 @@ export const POISON_RIVER_SPEC = Object.freeze({
   crossings:Object.freeze([Object.freeze({id:'left-bridge',type:'bridge'}),Object.freeze({id:'right-underwater-tunnel',type:'underwater-tunnel'}),Object.freeze({id:'mid-container-jump',type:'high-risk-jump'})]),
   sniperPositions:Object.freeze([Object.freeze({id:'west-high',bank:'west',elevation:8.4}),Object.freeze({id:'east-low',bank:'east',elevation:4.1})]),
   spawnAnchors:Object.freeze({T:Object.freeze({x:-22,z:-59}),CT:Object.freeze({x:22,z:59})}),
-  forestTreeCount:192,status:'geometry-acceptance-preview'
+  forestTreeCount:192,status:'runtime-integrated-preview'
 });
 const HEIGHT_PROFILE=Object.freeze([[-88,3],[-68,4],[-54,4.9],[-42,5.2],[-28,5.2],[-9,-.8],[0,-2.35],[9,-.8],[12,-.1],[22,.35],[30,-.6],[42,-1.35],[54,-1.1],[68,-.5],[88,.2]]);
 const clamp01=v=>Math.max(0,Math.min(1,v)),smooth01=v=>{const t=clamp01(v);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
@@ -147,7 +146,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  box('PR container jump stack',-4.8,.35,0,5.2,2.8,5.5,materials.rust,true);box('PR jump container upper',0,3.15,0,5.2,2.8,5.5,materials.steel,true);box('PR jump container east',4.8,.35,0,5.2,2.8,5.5,materials.rust,true);
  box('PR jump launch west',-8.5,.1,0,3.2,.7,4.8,materials.yellow,true);box('PR jump landing east',8.5,.1,0,3.2,.7,4.8,materials.yellow,true);
  ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-10.1,.8,0,4.8,.22,materials.sand);ramp('PR jump east bank approach ramp',10.1,.8,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
- // 128 trees: shared instanced render geometry and terrain-following collision proxies.
+ // 192 trees: shared instanced render geometry and terrain-following collision proxies.
  const treePlacements=[];
  const trees=(label,cx,count,spreadX,spreadZ,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
   const trunk=B.MeshBuilder.CreateCylinder('PR forest '+label+' trunk instances',{diameter:1,height:1,tessellation:8},scene);trunk.material=materials.bark;trunk.isPickable=false;trunk.position.y=-1000;trunk.computeWorldMatrix(true);
