@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { createSiteHoldRoute, getBotTacticalRole } from './bot-tactics.mjs';
 
 
 
@@ -1663,4 +1664,34 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
   assert.match(html, /engine\.js\?v=20261201-bot-mode-pistol-r1/);
+});
+
+
+test('bot site-hold sectors are deterministic and distribute all six soldiers instead of stacking at one point', () => {
+  for (const faction of ['T','CT']) {
+    const routes = Array.from({length:6},(_,index)=>createSiteHoldRoute(faction,index+1,BOMB_SITE));
+    const anchors = routes.map(route=>route[0]);
+    assert.equal(new Set(anchors.map(point=>point.x+','+point.z)).size,6);
+    assert.ok(routes.every(route=>route.length===3&&route.every(point=>Number.isFinite(point.x)&&Number.isFinite(point.z))));
+    assert.ok(anchors.every(point=>point.x>=-12&&point.x<=12&&point.z>=14&&point.z<=32));
+    assert.equal(new Set(Array.from({length:6},(_,index)=>getBotTacticalRole(faction,index+1))).size,6);
+  }
+});
+
+test('T and CT receive different site sectors and allied bot IDs map to stable roster slots', () => {
+  for(let id=1;id<=6;id++){
+    const t=createSiteHoldRoute('T',id,BOMB_SITE)[0];
+    const ct=createSiteHoldRoute('CT',id,BOMB_SITE)[0];
+    assert.notDeepEqual(t,ct);
+  }
+  assert.equal(getBotTacticalRole('T',7),getBotTacticalRole('T',1));
+  assert.equal(getBotTacticalRole('CT',11),getBotTacticalRole('CT',5));
+});
+
+test('completed ingress routes transition both factions to role-specific site patrols', async () => {
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/role:getBotTacticalRole\(z<0\?'T':'CT',id\)/);
+  assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,BOMB_SITE\)/);
+  assert.match(engine,/phase:'site-hold',role:bot\.role,anchor:bot\.waypoints\[0\]/);
+  assert.doesNotMatch(engine,/bot\.waypoints=\[\[-4,20\],\[-4,26\],\[4,26\],\[4,20\]\]/);
 });
