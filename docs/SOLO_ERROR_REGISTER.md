@@ -205,3 +205,11 @@
 - Исправление внесено в commit `f1e3774c405a15da77c13edcbdf9799f397627d8`.
 - Новый workflow run ожидается после push этого commit. До получения нового лога и screenshot artifact инцидент остаётся открытым.
 - Не считать геометрию визуально проверенной; не переносить сцену в Babylon runtime и не публиковать её.
+
+
+**Дополнение к ERR-004 — подтверждённая первопричина и исправление**
+- После добавления browser diagnostics в run [46614393859](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46614393859), job `syntax-and-spec` (142527569704), был зафиксирован page error: `TypeError: Failed to resolve module specifier "three". Relative references must start with either "/", "./", or "../".`
+- Подтверждённая первопричина: Three.js `OrbitControls` импортирует пакет через bare specifier `three`, а standalone WAA HTML не объявлял import map. Поэтому модуль агента не завершал инициализацию, обработчик кнопки не регистрировался, и состояние GENERATED не могло появиться. Это не проблема генератора рельефа и не проблема локального HTTP-сервера.
+- Исправление внесено: `engine/world-agent/index.html` теперь объявляет import map для `three` на ту же версию jsDelivr 0.160.0; регрессионный тест проверяет наличие mapping.
+- Дополнительно оставлен явный `window.__WAA_EDITOR_READY__` handshake: браузерный тест ждёт завершения загрузки модулей и регистрации UI-обработчиков до клика по «Собрать карту по ТЗ».
+- Проверка импорта и браузерного запуска ожидает нового workflow run после commit `c30d3a6bea4cf7d6730821dc77e5769f9e75679f`. Инцидент остаётся открытым до успешного capture и проверки screenshot artifact.
