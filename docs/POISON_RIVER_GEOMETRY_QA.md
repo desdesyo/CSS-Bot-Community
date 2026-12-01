@@ -21,9 +21,9 @@
 - T spawn anchor (-22, -59) and CT spawn anchor (+22, +59) are on dry terrain, each with five individually terrain-aligned markers.
 - Bridge and both approaches connect to the sampled terrain; the underwater tunnel has portal ramps, side walls, a sealed roof and a continuous floor; the container jump has bank approaches. Retaining walls have verified openings at all three crossings.
 - Two accessible sniper perches retain different elevations and receive access ramps.
-- 128 perimeter trees use shared instanced trunk geometry, 384 shared canopy instances and 128 terrain-following trunk collision proxies.
+- 128 perimeter conifers use shared instanced trunk geometry, 384 shared tapered-canopy instances and 128 terrain-following trunk collision proxies; raised ridges and shallow depressions add relief beneath the forest.
 - Buildings have collision-ready floor slabs; tanks, truck, barrels, pipe racks, cable supports and QA markers are aligned to sampled terrain or explicit levelled pads.
-- The workbench adds an overcast sky, softer lighting, camera presets and a geometry audit panel.
+- Two terrain-following gravel roads connect both spawn areas to their objectives. The workbench adds darker toxic water, overcast lighting, conifer-focused forest views, laboratory/server/tunnel cutaways, camera presets and live geometry/performance instrumentation.
 
 ## Automated acceptance gates
 
@@ -38,4 +38,4 @@
 
 ## Release boundary
 
-Passing source tests and screenshot generation does not by itself mean the map is approved. The screenshots and metrics must be visually reviewed. Only after that review should the scene be considered for a separate runtime-integration change. Water damage, bot risk decisions, navigation and combat collision tuning remain out of scope for this geometry stage.
+The CI screenshot renderer uses headless software WebGL; its frame-time figures are smoke-test measurements, not a real-device performance benchmark. Passing source tests and screenshot generation does not by itself mean the map is approved. The screenshots and metrics must be visually reviewed. Only after that review should the scene be considered for a separate runtime-integration change. Water damage, bot risk decisions, navigation and combat collision tuning remain out of scope for this geometry stage.
