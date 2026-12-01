@@ -523,7 +523,7 @@ function updateBotMotion(dt) {
       // Collision helper queries the same spatial hash per swept substep, avoiding
       // repeated scans of even the bot's prefiltered collider list.
       const botFloor=bot.jumpOffset>0?(bot.jumpBaseHeight??activeMapHeight(bot.root.position.x,bot.root.position.z)):activeMapHeight(bot.root.position.x,bot.root.position.z);
-      const resolved=moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72+bot.jumpOffset,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+      const resolved=bot.jumpOffset>0?moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72+bot.jumpOffset,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex):moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
       if(!activeMapWalkable(resolved.x,resolved.z)&&bot.jumpOffset<=0){resolved.x=bot.root.position.x;resolved.z=bot.root.position.z;resolved.blockedX=true;resolved.blockedZ=true;}
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:activeMapHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8){
@@ -852,7 +852,7 @@ function pollGamepadInput(dt){
   if(!trigger&&state.gamepadFire&&state.fireInputSource==='gamepad-trigger'){state.firing=false;state.fireInputSource='';}
   state.gamepadFire=trigger;
   if(rising(2))reload();
-  if(rising(0)){if(ACTIVE_MAP_ID==='poison-river')state.jumpButtonPressed=true;else selectWeapon('rifle','gamepad-a');}
+  if(ACTIVE_MAP_ID==='poison-river'&&rising(0))state.jumpButtonPressed=true;else if(rising(0))selectWeapon('rifle','gamepad-a');
   if(rising(1))selectWeapon('pistol','gamepad-b');
   if(rising(3))selectWeapon('knife','gamepad-y');
   if(rising(4)||rising(5))state.keys.add('ShiftLeft');else if(!down(4)&&!down(5))state.keys.delete('ShiftLeft');
