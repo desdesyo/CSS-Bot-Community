@@ -235,3 +235,14 @@
 **Fix:** run the browser acceptance URL with `?qa=1` and add a regression assertion that the harness retains the opt-in. Production URLs and normal game sessions remain unchanged.
 
 **Status:** harness corrected; awaiting full desktop/mobile UI Acceptance rerun.
+
+
+### ERR-012 — desktop pause click waited indefinitely in headless Chromium (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46630412984](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630412984), job [142583192164](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630412984/job/142583192164), failed at `tools/ui-smoke.mjs:184` on commit `2587e2891280e313bfcdfbeb9716a29c42fb284e`. The pause button was visible, enabled, had pointer events enabled, and was the top element returned by `document.elementsFromPoint` at its center, but Playwright `locator.click()` timed out while waiting for the element to become stable.
+
+**Confirmed observations:** pointer lock had been released; the pause button's center hit-test resolved to `#pause`, not the canvas or another overlay. This isolates the failure to Playwright's locator actionability/stability wait in the continuously updating desktop HUD. It does not prove a production click defect.
+
+**Fix:** retain the explicit live hit-target assertion, then use `page.mouse.click()` at the measured button center. This sends a real browser pointer sequence and exercises the actual pause handler without bypassing hit testing or forcing the locator.
+
+**Status:** fix committed; rerun full desktop/mobile UI Acceptance. Do not mark verified until the pause menu opens, resume works, and the complete workflow passes.
