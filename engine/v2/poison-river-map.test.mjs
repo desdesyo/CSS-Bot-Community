@@ -111,8 +111,8 @@ test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps'
     [13.4,-44,(1.2+samplePoisonRiverHeight(17.2,-44))/2],
     [-6.5,43,(samplePoisonRiverHeight(-9,43)-2.9)/2],
     [6.5,43,(-2.9+samplePoisonRiverHeight(9,43))/2],
-    [-12.4,0,(samplePoisonRiverHeight(-15,0)+.12)/2],
-    [12.4,0,(.12+samplePoisonRiverHeight(15,0))/2],
+    [-12.3,0,(samplePoisonRiverHeight(-15,0)+.24)/2],
+    [12.6,0,(1.45+samplePoisonRiverHeight(15,0))/2],
     [-35.875,-12,(samplePoisonRiverHeight(-40,-12)+8.4)/2],
     [35.875,13,(samplePoisonRiverHeight(40,13)+4.1)/2]
   ];
@@ -120,6 +120,7 @@ test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps'
   assert.equal(samplePoisonRiverWalkHeight(-31.75,-12),8.4,'west ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(31.75,13),4.1,'east ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(-31.5,-12),8.4,'west sniper platform must be sampled as a walk surface');
+  assert.equal(samplePoisonRiverWalkHeight(-9,0),.24,'west launch pad must be level with its approach ramp');
   assert.equal(samplePoisonRiverWalkHeight(31.5,13),4.1,'east sniper platform must be sampled as a walk surface');
 });
 test('jump arc is lower while retaining enough horizontal range for the four-cube crossing',()=>{
@@ -128,6 +129,8 @@ test('jump arc is lower while retaining enough horizontal range for the four-cub
   const range=flightTime*POISON_RIVER_JUMP_PHYSICS.airSpeed;
   assert.ok(peak<2.5,'jump peak should be below 2.5m: '+peak);
   assert.ok(range>=Math.hypot(3.6,5),'jump range must reach the next diagonal cube: '+range);
+  const rise=2.25-.24,firstJumpTime=(POISON_RIVER_JUMP_PHYSICS.velocity+Math.sqrt(POISON_RIVER_JUMP_PHYSICS.velocity**2-2*POISON_RIVER_JUMP_PHYSICS.gravity*rise))/POISON_RIVER_JUMP_PHYSICS.gravity;
+  assert.ok(POISON_RIVER_JUMP_PHYSICS.airSpeed*firstJumpTime>=Math.hypot(3.6,2.5),'first jump must reach the raised first cube');
 });
 test('runtime ramps are visual walk surfaces, never oversized AABB collision blockers',async()=>{
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
@@ -137,13 +140,18 @@ test('runtime ramps are visual walk surfaces, never oversized AABB collision blo
   assert.match(source,/sniperPlatforms\.passed/);
   assert.match(source,/const POISON_RIVER_WALK_RAMPS=Object\.freeze\(\[/);
   assert.match(source,/ramps\.passed/);
+  assert.match(source,/createPoisonRiverSky/);
+  assert.match(source,/PR dusk sky atmosphere/);
+  assert.match(source,/PR plastic jump cube/);
+  assert.match(source,/fixed-plastic-jump-cube/);
+  assert.match(source,/#0b3826/);
 });
 
 
 test('central crossing uses four fixed zig-zag platforms with valid walk tops',()=>{
   assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
   assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]]);
-  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
+  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),2.25);
   assert.equal(samplePoisonRiverWalkHeight(0,0),samplePoisonRiverHeight(0,0));
   assert.equal(samplePoisonRiverWalkHeight(9,0),1.45,'east-bank landing surface must be level with the cargo cubes');
 });
@@ -158,13 +166,13 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
   assert.match(engine,/bot\.jumpBaseHeight/);
   assert.match(engine,/jumpLinks:\[\[/);
   assert.match(html,/id="jumpButton"/);
-  assert.match(html,/poison-river-mainport1/);
+  assert.match(engine,/poison-river-map\.mjs\?v=20261201-walkable-ramps-r2/);
 });
 
 
 test('navigation grid connects the west shore to the east shore through all four jump platforms',()=>{
   const pads=POISON_RIVER_JUMP_PLATFORMS;
-  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
+  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:2.25}));
   const walkable=(x,z)=>Math.abs(x)>=8.8||pads.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
   const jumpLinks=[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]];
   const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
