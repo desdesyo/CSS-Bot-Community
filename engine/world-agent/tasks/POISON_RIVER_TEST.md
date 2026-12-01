@@ -14,7 +14,7 @@ Follow `docs/POISON_RIVER_SPEC.md` and `engine/v2/poison-river-map.mjs`. Preserv
 4. Add distinct T and CT spawn groups at opposite map ends. Spawn markers must be on dry, walkable bank terrain, not in the river channel. Current preview anchors: T (-22, -59), CT (+22, +59), with five markers per team.
 5. Carve and fill the north-south toxic river, approximately 18 m wide and 2.4 m deep. Keep shoreline transitions continuous.
 6. Build the left bridge, right underwater-tunnel crossing and central container-jump route. Keep their approach geometry connected to the banks. These are separate risk routes, not interchangeable decorative props.
-7. Add the two differently elevated sniper perches, intact and ruined structures, industrial barrels and cable/pipe runs from the source specification.
+7. Add the two differently elevated, accessible sniper perches, intact and ruined structures, industrial barrels and cable/pipe runs from the source specification. Add the 128-tree perimeter forest using shared instanced geometry/materials and place every trunk/collider on the sampled terrain height.
 8. Apply overcast cloudy weather with a weak warm sun, cool grey sky, restrained fog and diffuse lighting. Keep contrast sufficient for player silhouettes and navigation.
 9. Cover the playable land with a simple grass ground material. Do not generate individual blades. Add a single low-poly grass-tuft asset repeated through spatially chunked GPU instancing as the stress-test object.
 
@@ -35,7 +35,7 @@ The editor exposes repeat counts 100, 500, 1,000, 1,600, 5,000 and 10,000. Reuse
 - Verify T and CT spawn groups are outside the river and sit on dry terrain.
 - Verify river orientation, width and depth.
 - Verify bridge/tunnel/jump positions cross the channel and have connected approaches.
-- Verify A/B, both sniper perches, intact/ruined structures and support props exist.
+- Verify A/B, both accessible sniper perches, intact/ruined structures, support props and the terrain-following 128-tree perimeter forest exist.
 - Verify one shared grass geometry/material is reused across all cells.
 - Verify clearing and rebuilding does not duplicate old scene objects or leak per-build cloud/terrain resources.
 - Capture top-down, perspective and close-up views; record FPS, p50/p95 frame time, draw calls and triangles.
