@@ -4,12 +4,22 @@ on:
     branches: [main]
     paths:
       - 'engine/v2/**'
+      - 'logs/30/**'
+      - 'tools/validate-map-report-30*'
       - '.github/workflows/wg2-map-validation.yml'
   push:
     branches: [main]
     paths:
       - 'engine/v2/**'
+      - 'logs/30/**'
+      - 'tools/validate-map-report-30*'
       - '.github/workflows/wg2-map-validation.yml'
+  workflow_dispatch:
+    inputs:
+      report_dir:
+        description: Folder containing the 30-camera report
+        required: true
+        default: logs/30
 concurrency:
   group: wg2-map-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -24,3 +34,35 @@ jobs:
           node-version: 22
       - name: Run SOLO Engine V2 and WG 2.0 regression tests
         run: node --test engine/v2/engine.test.mjs
+      - name: Test strict 30-camera report validator
+        run: node --test tools/validate-map-report-30.test.mjs
+      - name: Validate all 30 approved camera captures and assets
+        run: node tools/validate-map-report-30.mjs "${{ inputs.report_dir || 'logs/30' }}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Decode every JPG fully (Pillow)
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import json
+          root = Path("${{ inputs.report_dir || 'logs/30' }}")
+          reports = [json.loads(p.read_text()) for p in root.glob('*.json')]
+          reports = [r for r in reports if r.get('type') == 'map-ground-level-visual-audit']
+          if not reports:
+              raise SystemExit('No 30-camera visual audit JSON found')
+          report = max(reports, key=lambda r: r.get('createdAt', ''))
+          images = [Path(p) for p in report['pipeline']['uploadedFiles'] if p.lower().endswith(('.jpg', '.jpeg'))]
+          if len([p for p in images if '-zone-' in p.name]) != 30:
+              raise SystemExit('Expected exactly 30 zone JPEGs')
+          for path in images:
+              with Image.open(path) as image:
+                  image.verify()
+              with Image.open(path) as image:
+                  image.load()
+                  if image.width < 1 or image.height < 1:
+                      raise SystemExit(f'Invalid image dimensions: {path}')
+          print(f'Pillow fully decoded {len(images)} JPEGs: 30 zones + atlas')
+          PY
