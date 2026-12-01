@@ -1702,3 +1702,14 @@ test('custom weapon viewmodels can be registered with per-weapon animation profi
   assert.ok(animation.includes('export function createWeaponAnimationProfile'));
   assert.ok(animation.includes('export function stepWeaponAnimation'));
 });
+
+
+test('first-person arms and weapon viewmodel receive the actual player jump state',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ assert.ok(engine.includes('{airborne:state.jumpVelocity!==0}'));
+ assert.ok(weapon.includes('function update(dt, movement = 0, actions = {})'));
+ assert.ok(weapon.includes('const airborne=!!actions.airborne'));
+ assert.ok(weapon.includes('jumpWeight*.025'));
+ assert.ok(weapon.includes('jumpWeight*.14'));
+});
