@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath, beginHumanBotHitReaction, updateHumanBotHitReaction, resetHumanBot } from './human-bots.mjs?v=20261201-hit-reactions-r3';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath, beginHumanBotHitReaction, updateHumanBotHitReaction, updateHumanBotAnimation, resetHumanBot } from './human-bots.mjs?v=20261201-hit-reactions-r3';
 import { classifyHitRegion, resolveHitDamage, createDeathMotion, stepDeathMotion } from './character-combat.mjs?v=20261201-hit-physics-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -486,6 +486,7 @@ function updateBotAI() {
             spawnProjectile(origin.add(direction.scale(.42)),direction,bot.team,isPistol?36:42,bot.id,isPistol?12:9);
             gameLogEvent('bot-shot',{id:bot.id,team:bot.team,target:chosen.kind==='player'?'player':chosen.bot?.id||null,weapon:bot.activeWeapon,distance:+chosenDistance.toFixed(2),ammo:bot[magazine]});
             bot.weaponKick=Math.min(.16,bot.weaponKick+(isPistol?.09:.055));
+            bot.animationFirePending=true;
           }
         }
       }
@@ -507,6 +508,7 @@ function updateBotAI() {
   }
 }
 function updateBotMotion(dt) {
+  const animationNow=performance.now();
   for(const bot of state.bots) {
     if(!bot.alive){
       if(bot.deathMotion){
@@ -575,8 +577,14 @@ function updateBotMotion(dt) {
           else if(bot.combatState!=='patrol')bot.combatSide=-(bot.combatSide||1);
         }
       }
-      animateHumanBot(bot.rig,actualMove>.02,bot.speed>2.7&&actualMove>.02);
-    }else animateHumanBot(bot.rig,false,false);
+      const moving=actualMove>.02,running=bot.speed>2.7&&moving;
+      animateHumanBot(bot.rig,moving,running);
+      updateHumanBotAnimation(bot.rig,dt,{moving,running,crouched:bot.combatState==='fire'&&bot.id%3===0,airborne:(bot.jumpUntil||0)>animationNow,reloading:(bot.reloadUntil||0)>animationNow,fired:!!bot.animationFirePending});
+      bot.animationFirePending=false;
+    }else{
+      animateHumanBot(bot.rig,false,false);
+      updateHumanBotAnimation(bot.rig,dt,{moving:false,running:false,airborne:(bot.jumpUntil||0)>animationNow,reloading:(bot.reloadUntil||0)>animationNow});
+    }
     let lookAt=null;
     if(bot.target?.kind==='player')lookAt=bot.target.position;
     else if(bot.target?.bot)lookAt=bot.target.bot.root.position;
