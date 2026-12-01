@@ -52,7 +52,7 @@ test('Poison River remains isolated in its standalone workbench until visual acc
  assert.match(html,/data-menu-tab=\"maps\"/);
  assert.match(html,/data-map-choice=\"city-v3\"/);
  assert.match(html,/data-map-choice=\"stable-wg2\"/);
- assert.match(html,/data-map-choice=\"poison-river\"/);
+ assert.doesNotMatch(html,/data-map-choice=\"poison-river\"/);
 });
 
 
