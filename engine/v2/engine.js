@@ -1700,6 +1700,18 @@ function chooseMapSnapshotPoints(){
  validateManualCameraLayout(slots);
  return slots.map(slot=>({x:slot.x,z:slot.z,index:slot.id,source:'manual-camera',manualCamera:true}));
 }
+function getManualCameraSupport(slot){
+ const ray=new BABYLON.Ray(new BABYLON.Vector3(slot.x,slot.y+.02,slot.z),new BABYLON.Vector3(0,-1,0),40);
+ const surfaceName=/(?:terrain|ground|floor|deck|ramp|roof|platform|perch|road|path)/i;
+ const hit=scene.pickWithRay(ray,mesh=>{
+  if(!mesh||!mesh.isPickable||!mesh.isEnabled?.()||!mesh.isVisible||mesh.infiniteDistance)return false;
+  const name=String(mesh.name||'');
+  return (mesh.metadata?.walkableSurface===true||surfaceName.test(name))&&!/collider|trunk|sky|atmosphere|soldier|bot|weapon|projectile|viewmodel|rain/i.test(name);
+ });
+ if(hit?.hit&&Number.isFinite(hit.pickedPoint?.y))return{surfaceY:hit.pickedPoint.y,surfaceName:hit.pickedMesh?.name||null,source:'scene-raycast'};
+ if(POISON_RIVER_MODE){const y=samplePoisonRiverWalkHeight(slot.x,slot.z);if(Number.isFinite(y))return{surfaceY:y,surfaceName:'Poison River walk-heightfield',source:'map-walk-height'};}
+ return{surfaceY:null,surfaceName:null,source:null};
+}
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const slots=readManualCameraLayoutForCapture();validateManualCameraLayout(slots);
  const tileWidth=320,tileHeight=180,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
@@ -1721,8 +1733,11 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    ctx.drawImage(image,x,y,tileWidth,tileHeight);
    ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,92,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('КАМЕРА '+String(i+1).padStart(2,'0'),x+10,y+21);
    const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)};
-   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:slot.y};
-   const validation={userPlaced:true,insidePlayableMap:true,eyeHeightValid:Math.abs(slot.y-1.72)<=.18,passed:true};
+   const support=getManualCameraSupport(slot),eyeHeightMeters=Number.isFinite(support.surfaceY)?slot.y-support.surfaceY:null;
+   const bounds=getMapOverviewBounds(),insidePlayableMap=slot.x>=bounds.minX&&slot.x<=bounds.maxX&&slot.z>=bounds.minZ&&slot.z<=bounds.maxZ;
+   const eyeHeightValid=Number.isFinite(eyeHeightMeters)&&Math.abs(eyeHeightMeters-1.72)<=.18;
+   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),worldY:+slot.y.toFixed(3),surfaceY:Number.isFinite(support.surfaceY)?+support.surfaceY.toFixed(3):null,eyeHeightMeters:Number.isFinite(eyeHeightMeters)?+eyeHeightMeters.toFixed(3):null,supportSurface:support.surfaceName,supportSource:support.source};
+   const validation={userPlaced:true,insidePlayableMap,eyeHeightValid,passed:insidePlayableMap&&eyeHeightValid};
    images.push({index:i+1,world,camera:pose,validation,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
    tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
   }finally{viewCamera.dispose();}
@@ -1732,8 +1747,8 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }finally{weaponRoot?.setEnabled(viewmodelWasEnabled);}
  const data=sheet.toDataURL('image/jpeg',.9);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
- const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,individualResolution:'960x540',topDownCaptured:false};
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-eye-level-render-target-captures'};
+ const cameraAudit={total:30,captured:images.length,manual:true,placement:'exact user-selected world positions and directions; no automatic fallback or zone assignment',nominalPlayerEyeHeightMeters:1.72,validEyeHeightViews:images.filter(item=>item.validation.eyeHeightValid).length,invalidEyeHeightViews:images.filter(item=>!item.validation.eyeHeightValid).map(item=>item.index),allViewsPassed:images.every(item=>item.validation.passed),individualResolution:'960x540',topDownCaptured:false};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-world-position-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
  const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
@@ -1787,13 +1802,13 @@ async function submitMapOverviewReport(){
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const report={
    app:'SOLO: WG 2.0',build:'2026-12-01-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
-   purpose:`Inspect the exact 30 user-positioned first-person street-level camera views on ${ACTIVE_MAP_LABEL}. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.`,
-   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
-   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,placement:'user-selected points and directions across '+ACTIVE_MAP_LABEL,cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+   purpose:`Inspect the exact 30 user-positioned first-person camera views on ${ACTIVE_MAP_LABEL}. Preserve each camera's exact world position and direction; measure eye height relative to the nearest walkable surface instead of treating world Y as eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.`,
+   pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
+   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,nominalPlayerEyeHeightMeters:1.72,placement:'user-selected world positions and directions across '+ACTIVE_MAP_LABEL,cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
    viewmodelReference:{path:viewmodelPath,format:'image/jpeg',width:960,height:540,active:runtimeAudit?.viewmodel||null},
    lightingAudit:runtimeAudit?.lighting||null,
    runtimeAudit,
-   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
+   mapAreaAtlas:{kind:'30-independent-user-positioned-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
    visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
