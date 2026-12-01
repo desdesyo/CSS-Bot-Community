@@ -25,6 +25,8 @@ test('continuous terrain has exact A/B/river anchors and dry T/CT spawn anchors'
   assert.ok(samplePoisonRiverHeight(-22,-59)>=.25);
   assert.ok(samplePoisonRiverHeight(22,59)>=.25);
   for(const [cx,cz] of [[-22,-59],[22,59]])for(const [dx,dz] of [[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]])assert.ok(samplePoisonRiverHeight(cx+dx,cz+dz)>=.25,'spawn marker must be dry');
+  assert.ok(samplePoisonRiverHeight(-70,20)>5.5,'west forest ridge should be visibly raised');
+  assert.ok(samplePoisonRiverHeight(70,-20)>1,'east forest ridge should be visibly raised');
   assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
 });
 
@@ -59,7 +61,7 @@ test('layout validation refuses an empty scene and exposes geometry audit failur
 
 test('forest, spawn, crossing and continuous-heightfield implementations are present',async()=>{
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
-  for(const marker of ['createInstance','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
+  for(const marker of ['createInstance','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road','CreateCylinder(\'PR forest \' + label + \' canopy instances\'','landform(-70,20','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
   assert.ok(source.includes('canopyCount===384'),'all canopy instances must be present');
 });
 
