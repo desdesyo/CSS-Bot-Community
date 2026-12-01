@@ -242,15 +242,17 @@ body.is-portrait-touch #portraitFullscreen{display:block}
 #portraitFullscreen:active{background:linear-gradient(180deg,#a96e38,#5b3b25);border-color:#ffe0ad}
 
 
-/* Ensure live system controls win hit-testing against the full-screen WebGL canvas. */
-#renderCanvas{z-index:0!important}
+/* Keep the full-screen WebGL surface behind the DOM interface.
+   The canvas remains interactive wherever no HUD control is present. */
+html,body{isolation:isolate}
+#renderCanvas{z-index:-1!important}
 #hudV3Tools{
   position:fixed!important;
-  z-index:2147483000!important;
+  z-index:2147483647!important;
   isolation:isolate!important;
-  pointer-events:auto!important;
+  pointer-events:none!important;
 }
-#hudV3Tools button{
+#hudV3Tools button,#hudV3Tools #fps{
   position:relative!important;
   z-index:1!important;
   pointer-events:auto!important;
