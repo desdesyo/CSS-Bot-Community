@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath, beginHumanBotHitReaction, updateHumanBotHitReaction, resetHumanBot } from './human-bots.mjs?v=20261201-hit-reactions-r2';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath, beginHumanBotHitReaction, updateHumanBotHitReaction, resetHumanBot } from './human-bots.mjs?v=20261201-hit-reactions-r3';
 import { classifyHitRegion, resolveHitDamage, createDeathMotion, stepDeathMotion } from './character-combat.mjs?v=20261201-hit-physics-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
