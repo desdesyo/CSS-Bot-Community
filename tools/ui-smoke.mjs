@@ -33,7 +33,8 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   }
  });
  try{
-  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+  const targetUrl=new URL(url);if(!startGame)targetUrl.searchParams.set('assets','skip');
+  await page.goto(targetUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
   await captureScreenshot(page,path.join(out,name+'-01-loading.jpg'),name+':loading');
   await page.waitForFunction(()=>{
    const overlay=document.getElementById('overlay');
@@ -204,6 +205,11 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // Keep the viewport fixed for this browser context. Chromium may report
    // its headless window as maximized/fullscreen after WebGL starts, making
    // Browser.setWindowBounds (used by setViewportSize) fail on CI runners.
+   if(startGame){
+    await page.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit;return a&&((a.modelCount===6&&['idle','walk','run'].every(key=>a.animations?.includes(key)))||a.skipped||a.failedModels?.length||a.failedAnimations?.length);},null,{timeout:90000});
+   }else{
+    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit?.skipped===true,null,{timeout:10000});
+   }
    runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.({captureScale:1})||null);
    // Do not await requestAnimationFrame here: a stalled headless compositor can
    // suspend RAF indefinitely even while the DOM and diagnostics remain usable.
@@ -215,7 +221,8 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='rigged'||!runtime.viewmodel.riggedArmsLoaded||runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': production rigged FPS arms are not active by default: '+JSON.stringify(runtime.viewmodel));
    const botAssetAudit=runtime.botAssetAudit;
-   if(!botAssetAudit||botAssetAudit.modelCount!==6||!['idle','walk','run'].every(key=>botAssetAudit.animations?.includes(key))||botAssetAudit.failedModels?.length||botAssetAudit.failedAnimations?.length)throw new Error(name+': all MIT rigged soldier models and idle/walk/run clips must load without fallback: '+JSON.stringify(botAssetAudit));
+   if(startGame&&(!botAssetAudit||botAssetAudit.skipped||botAssetAudit.modelCount!==6||!['idle','walk','run'].every(key=>botAssetAudit.animations?.includes(key))||botAssetAudit.failedModels?.length||botAssetAudit.failedAnimations?.length))throw new Error(name+': all MIT rigged soldier models and idle/walk/run clips must load without fallback: '+JSON.stringify(botAssetAudit));
+   if(!startGame&&!botAssetAudit?.skipped)throw new Error(name+': non-game QA context did not skip background soldier downloads: '+JSON.stringify(botAssetAudit));
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
@@ -264,7 +271,8 @@ async function auditSettingsLogsAndToolSeparation(){
  captureHttpFailures(page,'settings-logs-tool-separation');
  page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-tool-separation',source:'pageerror',message:String(error?.stack||error)}));
  try{
-  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+  const settingsUrl=new URL(url);settingsUrl.searchParams.set('assets','skip');
+  await page.goto(settingsUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
   await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
   await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -327,7 +335,7 @@ async function auditPoisonRiverIsolation(){
  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-isolation',message:message.text()});});
  page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-isolation',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
  try{
-  const blockedUrl=new URL(url);blockedUrl.searchParams.set('map','poison-river');
+  const blockedUrl=new URL(url);blockedUrl.searchParams.set('map','poison-river');blockedUrl.searchParams.set('assets','skip');
   await page.goto(blockedUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
   const runtime=await page.evaluate(()=>({
