@@ -1,3 +1,4 @@
+// Regression contract for the integrated playable Poison River runtime and standalone workbench.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
