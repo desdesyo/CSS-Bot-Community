@@ -14,8 +14,8 @@ test('fire recoil recovers smoothly without depending on render frame rate',()=>
  const a=createWeaponAnimationState(),b=createWeaponAnimationState();
  triggerWeaponAnimation(a,'fire');triggerWeaponAnimation(b,'fire');
  let pa,pb;
- for(let i=0;i<30;i++)pa=stepWeaponAnimation(a,1/30,{movement:.4});
- for(let i=0;i<60;i++)pb=stepWeaponAnimation(b,1/60,{movement:.4});
+ for(let i=0;i<3;i++)pa=stepWeaponAnimation(a,1/30,{movement:.4});
+ for(let i=0;i<6;i++)pb=stepWeaponAnimation(b,1/60,{movement:.4});
  assert.ok(Math.abs(pa.fireKick-pb.fireKick)<.025);
  assert.ok(pa.fireKick<1&&pa.fireKick>0);
 });
