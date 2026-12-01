@@ -84,3 +84,13 @@ test('Poison River remains a standalone workbench and is not imported into the g
   assert.ok(workbench.includes("mesh.name.includes('south wall')"),'objective cutaway must open the front facade');
   assert.ok(workbench.includes('tunnel:{alpha:0'),'tunnel inspection camera must face along the crossing');
 });
+
+
+test('walk surface follows the raised bridge deck and submerged tunnel floor', async () => {
+  const { samplePoisonRiverWalkHeight, samplePoisonRiverHeight } = await import('./poison-river-map.mjs');
+  assert.equal(samplePoisonRiverWalkHeight(0,-44),1.2);
+  assert.equal(samplePoisonRiverWalkHeight(0,43),-2.9);
+  assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
+  assert.ok(samplePoisonRiverWalkHeight(-17.2,-44)<1.2);
+  assert.ok(samplePoisonRiverWalkHeight(17.2,-44)<1.2);
+});
