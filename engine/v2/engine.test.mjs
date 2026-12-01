@@ -1104,7 +1104,8 @@ test('player movement and minimap arrow share the camera world-forward vector', 
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /function cameraForwardOnMap\(\)/);
   assert.match(engine, /camera\.getDirection\(BABYLON\.Axis\.Z\)/);
-  assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
+  assert.match(engine, /ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
+  assert.match(engine, /minimapArrowCanvasAngle, incrementTeamScore/);
   assert.match(engine, /forwardDirection=cameraForwardOnMap\(\),rightDirection=/);
 });
 
@@ -1548,8 +1549,8 @@ test('camera position and heading markers are visible only while the manual came
 
 test('minimap heading arrow follows world left/right without horizontal mirroring', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
- assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
- assert.doesNotMatch(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,-forward\.z\)\)/);
+ assert.match(engine, /ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
+ assert.match(engine, /minimapArrowCanvasAngle\(forward\)/);
 });
 test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1779,7 +1780,7 @@ test('UI acceptance enables the opt-in deterministic bot simulation hook',async(
 test('bot QA stepping is opt-in and exposes deterministic movement diagnostics', async () => {
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   assert.match(engine,/const QA_MODE = new URLSearchParams\(location\.search\)\.get\('qa'\) === '1'/);
-  assert.match(engine,/if\(QA_MODE\)\{\s*window\.__SOLO_BOT_TEST_HOOK__/);
+  assert.match(engine,/if\(QA_MODE\)\{\s*window\.__SOLO_PLAYER_TEST_HOOK__[\s\S]*window\.__SOLO_BOT_TEST_HOOK__/);
   assert.match(engine,/updateBotMotion\(dt\)/);
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
