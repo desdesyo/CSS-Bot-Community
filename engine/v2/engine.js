@@ -1714,10 +1714,12 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    ctx.drawImage(image,x,y,tileWidth,tileHeight);
    ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,92,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('КАМЕРА '+String(i+1).padStart(2,'0'),x+10,y+21);
    const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)};
-   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:slot.y};
-   const validation={userPlaced:true,insidePlayableMap:true,eyeHeightValid:Math.abs(slot.y-1.72)<=.18,passed:true};
+   const groundY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(slot.x,slot.z):0;
+   const eyeHeightMeters=slot.y-groundY,eyeHeightValid=Math.abs(eyeHeightMeters-1.72)<=.18;
+   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:+eyeHeightMeters.toFixed(3)};
+   const validation={userPlaced:true,insidePlayableMap:true,groundY:+groundY.toFixed(3),eyeHeightValid,passed:eyeHeightValid};
    images.push({index:i+1,world,camera:pose,validation,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
-   tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
+   tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-ground-level-render'});
   }finally{viewCamera.dispose();}
   onProgress(i+1,30);
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -1725,7 +1727,8 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }finally{weaponRoot?.setEnabled(viewmodelWasEnabled);}
  const data=sheet.toDataURL('image/jpeg',.9);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
- const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,individualResolution:'960x540',topDownCaptured:false};
+ const invalidEyeHeightCameraIds=tiles.filter(tile=>!tile.validation.eyeHeightValid).map(tile=>tile.index);
+ const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,eyeLevelCaptures:30-invalidEyeHeightCameraIds.length,invalidEyeHeightCameraIds,passed:invalidEyeHeightCameraIds.length===0,individualResolution:'960x540',topDownCaptured:false};
  return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-eye-level-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
