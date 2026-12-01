@@ -127,3 +127,21 @@ export function applyAlphaMask(imageData,alpha){
  const data=new Uint8ClampedArray(imageData.data);for(let i=0;i<alpha.length;i++)data[i*4+3]=Math.round(data[i*4+3]*alpha[i]/255);
  return typeof ImageData!=='undefined'?new ImageData(data,imageData.width,imageData.height):{width:imageData.width,height:imageData.height,data};
 }
+
+export function extractMaskContours(alpha,width,height,{threshold=128,minArea=12,simplify=1.5}={}){
+ if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height||width<1||height<1)throw new TypeError('Некорректная маска силуэта.');
+ const edges=[],outgoing=new Map(),key=p=>p[0]+','+p[1],add=(a,b)=>{const e={a,b,used:false};edges.push(e);const k=key(a);if(!outgoing.has(k))outgoing.set(k,[]);outgoing.get(k).push(e)};
+ const opaque=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&alpha[y*width+x]>=threshold;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(opaque(x,y)){
+  if(!opaque(x,y-1))add([x,y],[x+1,y]);
+  if(!opaque(x+1,y))add([x+1,y],[x+1,y+1]);
+  if(!opaque(x,y+1))add([x+1,y+1],[x,y+1]);
+  if(!opaque(x-1,y))add([x,y+1],[x,y]);
+ }
+ const loops=[];
+ for(const first of edges){if(first.used)continue;const points=[first.a],start=key(first.a);let edge=first,guard=edges.length+1;
+  while(guard-->0){edge.used=true;points.push(edge.b);const end=key(edge.b);if(end===start)break;const candidates=(outgoing.get(end)||[]).filter(e=>!e.used);if(!candidates.length)break;edge=candidates[0]}
+  if(points.length>=4&&key(points[0])===key(points.at(-1))){points.pop();let area=0;for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a[0]*b[1]-b[0]*a[1]}area=Math.abs(area/2);if(area>=minArea){let poly=points.map(p=>({x:p[0],y:p[1]}));let changed=true;while(changed&&poly.length>3){changed=false;for(let i=0;i<poly.length;i++){const a=poly[(i+poly.length-1)%poly.length],b=poly[i],c=poly[(i+1)%poly.length],dx=c.x-a.x,dy=c.y-a.y,len=Math.hypot(dx,dy)||1,dist=Math.abs(dy*b.x-dx*b.y+c.x*a.y-c.y*a.x)/len;if(dist<=simplify){poly.splice(i,1);changed=true;break}}}loops.push({points:poly,area})}}
+ }
+ return loops.sort((a,b)=>b.area-a.area);
+}
