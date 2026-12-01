@@ -737,7 +737,7 @@ test('mobile scene batches late-authored static map details without dropping dyn
 });
 test('bot movement passes eye height to the collision solver', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /moveWithAabbCollisions\(\{x:startX,y:1\.72,z:startZ\}/);
+  assert.match(source, /moveWithAabbCollisions\(\{x:startX,y:botFloor\+1\.72\+bot\.jumpOffset,z:startZ\}/);
 });
 test('spectator and timed round result UI exists in the shipped page', async () => {
   const source = await readFile(new URL('./index.html', import.meta.url), 'utf8');
