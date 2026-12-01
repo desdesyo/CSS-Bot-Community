@@ -231,7 +231,7 @@ test('30 manual camera slots are map-aware labels and use 1.72m above the active
 });
 test('bot jump graph includes both bank pads as well as the four central cubes',async()=>{
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
-  assert.match(engine,/const PR_JUMP_PADS=\[\[-9,0,\.6,2\.4\],\.\.\.POISON_RIVER_JUMP_PLATFORMS\.map\(p=>\[p\.x,p\.z,1\.42,1\.42\]\),\[9,0,1\.2,2\.4\]\]/);
+  assert.match(engine,/const PR_JUMP_PADS=\[\[-9,0,\.56,2\.36\],\.\.\.POISON_RIVER_JUMP_PLATFORMS\.map\(p=>\[p\.x,p\.z,1\.42,1\.42\]\),\[9,0,1\.18,2\.32\]\]/);
   assert.match(engine,/PR_JUMP_PADS\.some\(\(\[px,pz,rx,rz\]\)/);
   assert.match(engine,/findIndex\(\(\[px,pz,rx,rz\]\)/);
 });
