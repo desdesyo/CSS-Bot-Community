@@ -131,5 +131,5 @@ test('navigation grid connects the west shore to the east shore through all four
   const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
   const path=findPathAStar({x:-9,z:0},{x:9,z:0},grid,.38,1.5);
   assert.ok(path.length>=5,'the central jump route should link both shores via four platforms: '+JSON.stringify(path));
-  for(const [x,z] of pads)assert.ok(path.some(p=>Math.hypot(p.x-x,p.z-z)<=2.2),'route must visit cube near '+x+','+z);
+  for(const pad of pads)assert.ok(path.some(p=>Math.hypot(p.x-pad.x,p.z-pad.z)<=2.2),'route must visit cube near '+pad.x+','+pad.z);
 });
