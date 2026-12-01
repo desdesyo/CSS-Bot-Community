@@ -85,13 +85,17 @@ export function auditPoisonRiverGeometry(scene){
  const rampMeshes=meshes.filter(m=>/ramp/i.test(m.name));
  const rampSamples=POISON_RIVER_WALK_RAMPS.map(ramp=>{const x=(ramp.x1+ramp.x2)/2,expected=lerp(ramp.y1,ramp.y2,.5),actual=samplePoisonRiverWalkHeight(x,ramp.z);return{id:ramp.id,expected:+expected.toFixed(3),actual:+actual.toFixed(3),passed:Math.abs(expected-actual)<.02};});
  const ramps={expected:POISON_RIVER_WALK_RAMPS.length,meshes:rampMeshes.length,collidable:rampMeshes.filter(m=>m.checkCollisions).length,samples:rampSamples,passed:rampMeshes.length===POISON_RIVER_WALK_RAMPS.length&&rampMeshes.every(m=>!m.checkCollisions)&&rampSamples.every(s=>s.passed)};
+ const sniperPlatformMeshes=meshes.filter(m=>m.name==='PR west sniper perch platform'||m.name==='PR east sniper perch platform');
+ const sniperPlatforms={expected:2,meshes:sniperPlatformMeshes.length,collidable:sniperPlatformMeshes.filter(m=>m.checkCollisions).length,
+  westHeight:samplePoisonRiverWalkHeight(-31.5,-12),eastHeight:samplePoisonRiverWalkHeight(31.5,13),
+  passed:sniperPlatformMeshes.length===2&&sniperPlatformMeshes.every(m=>!m.checkCollisions)&&samplePoisonRiverWalkHeight(-31.5,-12)===8.4&&samplePoisonRiverWalkHeight(31.5,13)===4.1};
  return{heightfield:!!terrain?.metadata?.heightfield,heightfieldSegments:terrain?.metadata?.heightfield?.segments||0,maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,gradePassed:maxGrade<=.48,
  objectivePads:{A:padA,B:padB,maxAllowedSpread:.03,passed:padA.spread<=.03&&padB.spread<=.03},
  spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),minMarkerHeight:+minT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),minMarkerHeight:+minCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5},
  forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===192&&canopyCount===576&&treeColliders===192},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- ramps,
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed};
+ ramps,sniperPlatforms,
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed&&sniperPlatforms.passed};
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
