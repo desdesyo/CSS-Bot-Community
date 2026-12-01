@@ -168,3 +168,40 @@
 - Уточнены assertions для размещения FPS, полноэкранного режима, паузы, переключателей оружия и счётчика патронов.
 
 **Статус:** исправление подготовлено в отдельной ветке; не закрывать инцидент до зелёных source checks, полного UI Acceptance и успешной публикации Pages с проверкой опубликованного cache-busting URL.
+
+
+### ERR-004 — 2026-12-01 — Poison River browser capture times out before scene status
+
+**Статус:** диагностика исправлена в harness; причина отсутствия GENERATED-состояния пока не доказана; требуется повторный browser run.
+
+**Контекст запуска**
+- Репозиторий: `desdesyo/CSS-Bot-Community`.
+- Workflow: `WORLD ARCHITECT AI — Poison River checks`.
+- Run: [46613861414](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46613861414).
+- Job: `syntax-and-spec`, job ID `142525712498`.
+- Ветка: `feature/poison-river-geometry-acceptance-r1`.
+- Проверяемый commit: `5ae6eb0ee3da69351afe45e82160655dc53eaaf2`.
+
+**Наблюдаемая последовательность**
+1. JavaScript syntax check прошёл.
+2. WAA Poison River task tests прошли.
+3. Исходные Poison River layout tests прошли.
+4. Playwright и Chromium установились успешно.
+5. Шаг запуска локального HTTP-сервера завершился успешно; первый запрос curl получил connection refused внутри цикла ожидания, последующая проверка сервера прошла.
+6. Шаг `Build Poison River and capture desktop/mobile views` завершился ошибкой: `page.waitForFunction: Timeout 30000ms exceeded`, файл `tools/world-agent-capture.mjs:18`.
+7. Browser artifact не создан, так как ожидание статуса GENERATED завершилось до первого screenshot. Job завершился failure.
+
+**Подтверждённая причина ошибки harness**
+- Вызов Playwright `page.waitForFunction(pageFunction, { timeout: 90000 })` передавал объект настроек как второй аргумент функции, а не как третий аргумент options. Поэтому фактически использовался стандартный timeout 30 секунд. Это объясняет несоответствие заявленного и фактического таймаута.
+- Эта ошибка harness сама по себе не объясняет, почему preview не выставил статус `GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED`; первопричина поведения страницы пока не установлена.
+
+**Исправление**
+- Вызов обновлён до `page.waitForFunction(predicate, null, { timeout: 90000 })`.
+- Добавлены сбор ошибок страницы, console errors и failed network requests.
+- При повторном таймауте script сохраняет debug screenshot и печатает DOM/status diagnostics, чтобы отличить сетевой сбой импорта Three.js, ошибку сборки сцены и проблему обработчика кнопки.
+- Сборка по-прежнему обязана достигать GENERATED-состояния; assertion не ослаблен и не удалён.
+
+**Повторная проверка**
+- Исправление внесено в commit `f1e3774c405a15da77c13edcbdf9799f397627d8`.
+- Новый workflow run ожидается после push этого commit. До получения нового лога и screenshot artifact инцидент остаётся открытым.
+- Не считать геометрию визуально проверенной; не переносить сцену в Babylon runtime и не публиковать её.
