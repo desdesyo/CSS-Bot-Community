@@ -7,6 +7,7 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
+import { chooseBotCoverPosition } from './bot-cover.mjs';
 
 
 
@@ -1722,4 +1723,13 @@ test('bot QA stepping is opt-in and exposes deterministic movement diagnostics',
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
   assert.match(engine,/simTime:\+state\.simTime\.toFixed\(2\),fps:state\.fps,lastUpdateMs/);
+});
+
+
+test('bot cover decisions require occlusion, reachability and deterministic scoring',()=>{
+ const selected=chooseBotCoverPosition({position:{x:0,z:0},target:{x:0,z:12},candidates:[{id:'open',x:0,z:4},{id:'blocked-path',x:2,z:5},{id:'cover-west',x:-2,z:5},{id:'cover-east',x:2,z:5.5}],hasLineOfSight:p=>p.id==='open',isReachable:p=>p.id!=='blocked-path'});
+ assert.equal(selected.id,'cover-west');assert.ok(selected.travelDistance>0);assert.equal(selected.targetDistance,Math.hypot(2,7));
+});
+test('runtime sends critically wounded bots to validated cover and retains a short last-seen target',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');assert.match(engine,/function findBotCoverPlan\(bot,target\)/);assert.match(engine,/bot\.health<=48&&now>=bot\.nextCoverScanAt/);assert.match(engine,/bot\.coverTarget&&now<bot\.coverUntil/);assert.match(engine,/hasBotLineOfSight\(new BABYLON\.Vector3\(point\.x,1\.48,point\.z\),targetAim\)/);assert.match(engine,/gameLogEvent\('bot-cover-selected'/);assert.match(engine,/bot\.combatState='cover'/);
 });
