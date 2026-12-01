@@ -184,7 +184,7 @@ function makeBot(id, team, x,z, waypoints) {
   const human=createHumanBot(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile);
   root.position.set(x,activeMapHeight(x,z)+human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
-  state.bots.push({id,team,root,floorOffset:human.floorOffset,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},faction:z<0?'T':'CT',waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,routeCompleted:false,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
+  state.bots.push({id,team,root,floorOffset:human.floorOffset,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},faction:z<0?'T':'CT',waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
@@ -215,7 +215,7 @@ function buildBots() {
   const roster=createTeamRoster(state.playerTeam);
   const poisonRoutes={
     T:[
-      [[-22,-54],[-17,-48],[-12,-44],[0,-44],[18,-38],[30,-35],[42,-35]],
+      [[-22,-54],[-17,-48],[-12,-12],[-9,0],[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5],[9,0],[18,-8],[30,-20],[42,-35]],
       [[-25,-57],[-20,-50],[-10,-44],[0,-44],[12,-30],[28,-35],[42,-35]],
       [[-22,-55],[-17,-44],[-8,-44],[0,-44],[10,-20],[28,-30],[42,-35]],
       [[-25,-58],[-17,-50],[-12,-44],[0,-44],[12,-5],[30,-20],[42,-35]],
