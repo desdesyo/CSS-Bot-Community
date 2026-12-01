@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, incrementTeamScore, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
@@ -45,7 +45,7 @@ async function initializeGameAudio(){
 }
 
 const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168;
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, scoreT:0, scoreCT:0, roundEnding:false, roundEndAt:0, spectatorBotId:null };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -1387,6 +1387,12 @@ function endRound(won,reason='ROUND COMPLETE'){
   state.roundEnding=true;state.roundEndAt=performance.now()+5200;state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
   $('spectatorHud').hidden=true;$('weaponBar').style.display='none';
   const winnerTeam=won?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
+  const nextScore=incrementTeamScore({T:state.scoreT,CT:state.scoreCT},winnerTeam);
+  state.scoreT=nextScore.T;state.scoreCT=nextScore.CT;
+  $('hudScoreT').textContent=String(state.scoreT);
+  $('hudScoreCT').textContent=String(state.scoreCT);
+  $('hudRound').textContent='РАУНД '+String(state.roundNumber).padStart(2,'0');
+  gameLogEvent('round-score-updated',{winner:winnerTeam,scoreT:state.scoreT,scoreCT:state.scoreCT,round:state.roundNumber});
   $('roundWinner').textContent=winnerTeam==='CT'?'COUNTER-TERRORISTS WIN':'TERRORISTS WIN';
   $('roundWinner').dataset.winner=winnerTeam;
   $('roundReason').textContent=reason==='TIME EXPIRED'?'ВРЕМЯ РАУНДА ИСТЕКЛО':reason==='TEAM ELIMINATED'?'КОМАНДА УНИЧТОЖЕНА':reason==='ALL ENEMIES ELIMINATED'?'ВСЕ ПРОТИВНИКИ УСТРАНЕНЫ':reason;
