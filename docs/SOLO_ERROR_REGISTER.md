@@ -246,3 +246,14 @@
 **Fix:** retain the explicit live hit-target assertion, then use `page.mouse.click()` at the measured button center. This sends a real browser pointer sequence and exercises the actual pause handler without bypassing hit testing or forcing the locator.
 
 **Status:** fix committed; rerun full desktop/mobile UI Acceptance. Do not mark verified until the pause menu opens, resume works, and the complete workflow passes.
+
+
+### ERR-013 — UI Acceptance opened the Poison River preview where it expected the map editor (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46631182264](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631182264), job [142585863575](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631182264/job/142585863575), failed after the desktop, mobile and gameplay checks at the standalone-tool separation assertion. The page title was `POISON RIVER — Geometry Workbench`, the preview canvas existed, but the expected `#editor` element did not.
+
+**Confirmed cause:** the combined UI harness reused `poison-river-workbench.html` in the earlier map-editor check, then correctly checked the Poison River preview again in a separate acceptance context. The first check expected the original `map-workbench.html` (title containing “Map Workbench” and `#editor`), but navigated to the newer Poison River geometry preview instead. The product pages are separate and neither is broken.
+
+**Fix:** point the map-editor separation test to `map-workbench.html`; keep the dedicated Poison River preview validation on `poison-river-workbench.html` unchanged.
+
+**Status:** fix committed; rerun the complete UI Acceptance suite and verify both independent workbenches.
