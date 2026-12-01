@@ -188,6 +188,18 @@ test('player collision slides along a wall', () => {
   assert.ok(result.x > 1.9);
   assert.equal(result.blockedZ,true);
 });
+
+test('player can escape a pre-existing overlap with a solid wall',()=>{
+  const wall=[{name:'overlapped wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
+  const result=moveWithAabbCollisions({x:0,y:1.72,z:2.2},{x:0,z:-1},wall,.36,1.72,.1);
+  assert.ok(result.z<1.65,JSON.stringify(result));
+});
+test('player cannot move deeper into a collider while recovering from overlap',()=>{
+  const wall=[{name:'overlapped wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
+  const result=moveWithAabbCollisions({x:0,y:1.72,z:2.1},{x:0,z:.3},wall,.36,1.72,.1);
+  assert.equal(result.z,2.1);
+  assert.equal(result.blockedZ,true);
+});
 test('player does not collide with objects outside standing height', () => {
   const overhead = [{ name:'beam', minX:-5, maxX:5, minY:3, maxY:4, minZ:1, maxZ:2 }];
   const result = moveWithAabbCollisions({x:0,y:1.72,z:0},{x:0,z:3},overhead,.36,1.72,.1);
