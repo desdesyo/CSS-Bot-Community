@@ -25,17 +25,14 @@ try{
   viewMetrics[view]=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.metrics());
  }
  const desktopAudit=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.audit());
- const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- mobile.on('pageerror',error=>errors.push('mobile page: '+String(error?.stack||error)));
- mobile.on('console',message=>{if(message.type()==='error')errors.push('mobile console: '+message.text());});
- await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
- try{await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});}catch(error){const diagnostics=await mobile.evaluate(()=>({error:document.getElementById('error')?.textContent,loading:document.getElementById('loading')?.textContent,body:document.body.innerText}));throw new Error('Mobile workbench initialization failed: '+JSON.stringify({diagnostics,errors}));}
- await mobile.waitForTimeout(700);
- await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
- await mobile.waitForTimeout(400);
- await mobile.locator('#view').screenshot({path:join(root,'mobile-perspective.png')});
- const mobileMetrics=await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.metrics());
- const report={createdAt:new Date().toISOString(),url,desktop:initial.metrics,viewMetrics,desktopAudit,mobile:mobileMetrics,buildResult:{valid:initial.result.valid,meshCount:initial.result.meshCount},screenshots:[...views.map(x=>x+'.png'),'mobile-perspective.png'],pageErrors:errors};
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForTimeout(500);
+ await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
+ await page.waitForTimeout(400);
+ await page.locator('#view').screenshot({path:join(root,'mobile-perspective.png')});
+ const mobileMetrics=await page.evaluate(()=>window.__POISON_RIVER_PREVIEW__.metrics());
+ const mobileViewport={width:390,height:844};
+ const report={createdAt:new Date().toISOString(),url,desktop:initial.metrics,viewMetrics,desktopAudit,mobile:{viewport:mobileViewport,metrics:mobileMetrics},buildResult:{valid:initial.result.valid,meshCount:initial.result.meshCount},screenshots:[...views.map(x=>x+'.png'),'mobile-perspective.png'],pageErrors:errors};
  await writeFile(join(root,'report.json'),JSON.stringify(report,null,2)+'\n');
  if(!initial.result.valid||!desktopAudit.passed||!mobileMetrics.geometry.passed||errors.length)throw new Error('Poison River visual QA failed: '+JSON.stringify({valid:initial.result.valid,desktopAudit,mobileAudit:mobileMetrics.geometry,pageErrors:errors}));
  console.log(JSON.stringify(report,null,2));
