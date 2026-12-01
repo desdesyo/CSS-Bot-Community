@@ -45,7 +45,7 @@ let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], col
 function getActiveMapSpawn(team){return ACTIVE_MAP_ID==='poison-river'?{...POISON_RIVER_SPEC.spawnAnchors[team]}:getPlayerSpawn(team);}
 function activeMapHeight(x,z){return ACTIVE_MAP_ID==='poison-river'?samplePoisonRiverHeight(x,z):0;}
 function activeMapBounds(){return ACTIVE_MAP_ID==='poison-river'?{minX:-88,maxX:88,minZ:-66,maxZ:66}:{minX:-53,maxX:53,minZ:-42,maxZ:42};}
-function activeMapSpawnSlots(team){const a=getActiveMapSpawn(team),offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]];return offsets.map(([dx,dz])=>({x:a.x+dx,z:a.z+dz}));}
+function activeMapSpawnSlots(team){const a=getActiveMapSpawn(team),offsets=[[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,-5.0]];return offsets.map(([dx,dz])=>({x:a.x+dx,z:a.z+dz}));}
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
   const m = BABYLON.MeshBuilder.CreateBox(name,{width:sx,height:sy,depth:sz},scene);
   m.position.set(x,y,z); m.material=material; m.receiveShadows=!mobile; m.checkCollisions=!!collide; m.isPickable=!!collide;
