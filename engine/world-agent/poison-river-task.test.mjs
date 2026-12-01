@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const agent=await readFile(new URL('./agent.js',import.meta.url),'utf8');
 const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
 const task=await readFile(new URL('./tasks/POISON_RIVER_TEST.md',import.meta.url),'utf8');
-const { POISON_RIVER_WAA_SPEC, poisonRiverHeightAt } = await import('./poison-river-spec.mjs');
+const { POISON_RIVER_WAA_SPEC, poisonRiverHeightAt, auditPoisonRiverTerrain } = await import('./poison-river-spec.mjs');
 
 test('WAA builds the full Poison River bounds and sculpted heightfield',()=>{
  assert.match(agent,/buildTerrain\(POISON_RIVER_WAA_SPEC\.bounds\.width,POISON_RIVER_WAA_SPEC\.bounds\.depth,132,99,poisonHeight\)/);
@@ -55,4 +55,38 @@ test('editor exposes direct build and repeat-test controls without an agent chat
 
 test('task preserves required authoring sequence and honest integration status',()=>{
  for(const phrase of ['Remove every previously generated scene object','sculpted terrain heightfield','T and CT spawn groups','underwater-tunnel','overcast cloudy weather','GENERATED'])assert.ok(task.includes(phrase),phrase);
+});
+
+test('terrain has level objective pads, controlled slopes and dry spawn groups',()=>{
+ const audit=auditPoisonRiverTerrain(1);
+ assert.equal(audit.nonFiniteSamples,0);
+ assert.ok(Math.abs(audit.anchors.A-5.2)<.001);
+ assert.ok(Math.abs(audit.anchors.B+1.35)<.001);
+ assert.ok(Math.abs(audit.anchors.river+2.35)<.1);
+ assert.ok(audit.maxSlope<=.48,'maximum terrain grade '+audit.maxSlope);
+ for(const team of ['T','CT']){
+  assert.equal(audit.spawnHeights[team].length,5);
+  assert.ok(Math.min(...audit.spawnHeights[team])>.2,team+' spawn group must be dry');
+ }
+ for(const [x,z] of [[-50,29],[-34,29],[-50,41],[-34,41]])assert.ok(Math.abs(poisonRiverHeightAt(x,z)-5.2)<.001,'A pad must be level');
+ for(const [x,z] of [[34,-41],[50,-41],[34,-29],[50,-29]])assert.ok(Math.abs(poisonRiverHeightAt(x,z)+1.35)<.001,'B pad must be level');
+});
+
+test('bridge and underwater tunnel have continuous terrain-connected approach ramps',()=>{
+ const source=agent;
+ assert.match(source,/mapRamp\(g,westX,westY,-9\.6,deckTop/);
+ assert.match(source,/mapRamp\(g,9\.6,deckTop,eastX,eastY/);
+ assert.match(source,/portalWest=-30,portalEast=30/);
+ assert.match(source,/mapRamp\(g,portalWest,westY,innerWest,floorY/);
+ assert.match(source,/mapRamp\(g,innerEast,floorY,portalEast,eastY/);
+ assert.match(source,/mapRampWall\(g,portalWest,westY,innerWest,floorY/);
+});
+
+test('building entrances are real openings and static collision is compound per mesh',()=>{
+ assert.match(agent,/group\.traverse\(child=>/);
+ assert.match(agent,/colliders\.push\(\{object:group,mesh:child,box\}\)/);
+ assert.match(agent,/const wall=\.35,doorW=2\.1,doorH=2\.3/);
+ assert.match(agent,/mapBox\(g,x-\(doorW\+sideW\)\/2/);
+ assert.match(agent,/mapBox\(g,x\+\(doorW\+sideW\)\/2/);
+ assert.doesNotMatch(agent,/mapBox\(g,x,baseY\+h\/2,z,w,h,d\*\.12,material\)/);
 });
