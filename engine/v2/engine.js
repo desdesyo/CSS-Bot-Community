@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath, resetHumanBot } from './human-bots.mjs?v=20261201-death-poses-r1';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, beginHumanBotDeath, animateHumanBotDeath, beginHumanBotHitReaction, updateHumanBotHitReaction, resetHumanBot } from './human-bots.mjs?v=20261201-death-poses-r1';
 import { classifyHitRegion, resolveHitDamage, createDeathMotion, stepDeathMotion } from './character-combat.mjs?v=20261201-hit-physics-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-pistol-viewmodel-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -600,7 +600,7 @@ function updateBotMotion(dt) {
       if(bot.rig.leftHand){bot.rig.leftHand.rotation.x=bot.activeWeapon==='knife'?.08:-.28;bot.rig.leftHand.rotation.z=bot.activeWeapon==='knife'?-.12:.16;}
     }
     
-    bot.phase+=dt*7;
+    updateHumanBotHitReaction(bot.rig,dt);\n    bot.phase+=dt*7;
   }
 }
 function spawnProjectile(origin,direction,ownerTeam,speed,ownerId=null,damage=34) {
@@ -677,7 +677,7 @@ function damageBot(bot,damage,credit=false,hitInfo={}) {
   bot.lastHitDirection=hitInfo.direction||{x:0,y:0,z:1};
   bot.lastHitImpact=Math.max(0,Math.min(1,hitInfo.impact??.55));
   gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+resolved.damage.toFixed(1),rawDamage:damage,region,penetrated:resolved.penetrated,armor:bot.armor,helmet:bot.helmet,previousHp,remainingHp:bot.health,credited:credit});
-  if(bot.health===0)killBot(bot,credit);
+  if(bot.health===0)killBot(bot,credit);\n  else beginHumanBotHitReaction(bot.rig,region,bot.lastHitDirection);
 }
 function resolvePlayerHitscan(slot) {
   // Resolve the shot against the same center-screen direction the player is aiming.
