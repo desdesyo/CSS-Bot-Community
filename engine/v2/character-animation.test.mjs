@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCharacterAnimationState,updateCharacterAnimationState,getCharacterBonePoseOffset,getCharacterAnimationDiagnostics} from './character-animation.mjs';
+import {createCharacterAnimationState,updateCharacterAnimationState,getCharacterBonePoseOffset,getCharacterAnimationDiagnostics,writeCharacterBonePoseOffset} from './character-animation.mjs';
 
 test('character action layers blend toward crouch, air, fire and reload without frame-rate dependent jumps',()=>{
  const a=createCharacterAnimationState(),b=createCharacterAnimationState();
@@ -51,6 +51,7 @@ test('diagnostics are finite, clamped and serializable',()=>{
 test('pose writer reuses the supplied output object for allocation-free bone sampling',()=>{
  const state=createCharacterAnimationState(),out={x:0,y:0,z:0};
  updateCharacterAnimationState(state,1/60,{crouched:true});
- const returned=getCharacterBonePoseOffset(state,'thigh');
+ const returned=writeCharacterBonePoseOffset(state,'thigh',out);
+ assert.equal(returned,out);
  assert.ok(returned.x<0);
 });
