@@ -894,7 +894,7 @@ test('soldier GLBs use module-relative URLs, a 90-second timeout and bounded two
 
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r2'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r3'));
 });
 
 
@@ -924,7 +924,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
-  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r2'));
+  assert.ok(engine.includes('./human-bots.mjs?v=20261201-hit-reactions-r3'));
 });
 
 
@@ -1673,5 +1673,5 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-character-hit-reactions-r2/);
+  assert.match(html, /engine\.js\?v=20261201-character-hit-reactions-r3/);
 });
