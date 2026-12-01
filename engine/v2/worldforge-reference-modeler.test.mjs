@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,applyAlphaMask,extractMaskContours} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -44,3 +44,6 @@ test('alpha mask extracts a simplified closed silhouette contour',()=>{
  const contours=extractMaskContours(mask,8,6,{minArea:1,simplify:0});
  assert.equal(contours.length,1);assert.equal(contours[0].area,16);assert.equal(contours[0].points.length,4);
 });
+
+test('automatic perimeter segmentation removes uniform background without seeds',()=>{const bg=[240,240,240],fg=[30,80,180],im=rgba([[bg,bg,bg,bg,bg,bg],[bg,bg,fg,fg,bg,bg],[bg,fg,fg,fg,fg,bg],[bg,bg,fg,fg,bg,bg],[bg,bg,bg,bg,bg,bg]]);const m=segmentBackgroundAuto(im,{tolerance:12,feather:0});assert.equal(m[0],0);assert.equal(m[14],255);assert.equal(m[13],255)});
+test('automatic segmentation rejects malformed image data',()=>assert.throws(()=>segmentBackgroundAuto({width:2,height:2,data:new Uint8Array(3)}),/RGBA/));
