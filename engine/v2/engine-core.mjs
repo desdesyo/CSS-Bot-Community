@@ -172,7 +172,7 @@ export function buildNavigationGrid(colliders = [], radius = 0.42, cellSize = 1.
     }
     walkable[z*width+x]=clear?1:0;
   }
-  return {kind:'solo-nav-grid-v1',minX,minZ,maxX,maxZ,width,height,cellSize,walkable};
+  return {kind:'solo-nav-grid-v1',minX,minZ,maxX,maxZ,width,height,cellSize,walkable,jumpLinks:Array.isArray(options.jumpLinks)?options.jumpLinks:[]};
 }
 
 /** A* navigation over a cached static walkability grid. */
@@ -206,6 +206,7 @@ export function findPathAStar(start, target, colliders = [], radius = 0.42, cell
   push({...startCell,g:0,f:Math.hypot(goal.x-startCell.x,goal.z-startCell.z)});
   const came=new Map(),cost=new Map([[startKey,0]]),closed=new Set();
   const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const jumpLinks=(grid?.jumpLinks||[]).map(([a,b])=>[toCell(a),toCell(b)]);
   let found=false,iterations=0;
   while(open.length&&iterations++<width*height){
     const cur=pop(),ck=key(cur.x,cur.z);
@@ -220,6 +221,13 @@ export function findPathAStar(start, target, colliders = [], radius = 0.42, cell
       if(ng>=(cost.get(k)??Infinity))continue;
       cost.set(k,ng);came.set(k,ck);
       push({x,z,g:ng,f:ng+Math.hypot(goal.x-x,goal.z-z)});
+    }
+    for(const [a,b] of jumpLinks){
+      const next=a.x===cur.x&&a.z===cur.z?b:b.x===cur.x&&b.z===cur.z?a:null;
+      if(!next)continue;
+      const k=key(next.x,next.z);if(closed.has(k)||blocked(next.x,next.z))continue;
+      const ng=cur.g+4.25;if(ng>=(cost.get(k)??Infinity))continue;
+      cost.set(k,ng);came.set(k,ck);push({x:next.x,z:next.z,g:ng,f:ng+Math.hypot(goal.x-next.x,goal.z-next.z)});
     }
   }
   if(!found)return [];
