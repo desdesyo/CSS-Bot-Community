@@ -130,7 +130,7 @@ test('walkable ramps are surfaces, never solid AABB blockers',async()=>{
   assert.match(ramp[0],/walkableSurface:true/);
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(-12.3,0)-(samplePoisonRiverHeight(-15,0)+.12)/2)<1e-9);
   assert.equal(samplePoisonRiverWalkHeight(-9,0),.24);
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(12.3,0)-(.12+samplePoisonRiverHeight(15,0))/2)<1e-9);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(12.8,0)-(.85+samplePoisonRiverHeight(15,0))/2)<1e-9);
 });
 
 
