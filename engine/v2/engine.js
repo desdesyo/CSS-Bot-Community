@@ -382,6 +382,7 @@ function updateBotAI() {
   const now=performance.now();
   for(const bot of state.bots) {
     if(!bot.alive)continue;
+    if(bot.jumpTestActive)continue;
     if(bot.reloadUntil&&now>=bot.reloadUntil){
       if(bot.activeWeapon==='rifle'){const n=Math.min(30-bot.ammo,bot.reserve);bot.ammo+=n;bot.reserve-=n;}
       else if(bot.activeWeapon==='pistol'){const n=Math.min(12-bot.pistolAmmo,bot.pistolReserve);bot.pistolAmmo+=n;bot.pistolReserve-=n;}
@@ -501,7 +502,7 @@ function updateBotMotion(dt) {
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
       if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=10;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
-      if(bot.jumpOffset>0){bot.jumpVelocity-=18*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=18*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
@@ -525,7 +526,9 @@ function updateBotMotion(dt) {
       const botFloor=bot.jumpOffset>0?(bot.jumpBaseHeight??activeMapHeight(bot.root.position.x,bot.root.position.z)):activeMapHeight(bot.root.position.x,bot.root.position.z);
       const resolved=bot.jumpOffset>0?moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72+bot.jumpOffset,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex):moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
       if(!activeMapWalkable(resolved.x,resolved.z)&&bot.jumpOffset<=0){resolved.x=bot.root.position.x;resolved.z=bot.root.position.z;resolved.blockedX=true;resolved.blockedZ=true;}
-      bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:activeMapHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
+      bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
+      if(bot.jumpOffset>0&&bot.jumpVelocity<0&&bot.jumpTargetPad>=0&&jumpPadAt(resolved.x,resolved.z)===bot.jumpTargetPad){bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:bot.jumpTargetPad,x:+resolved.x.toFixed(2),z:+resolved.z.toFixed(2),platformSnap:true});bot.jumpTargetPad=null;}
+      bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:activeMapHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
         bot.blockedLogged=true;bot.navPath=[];bot.navGoal=null;bot.repathAt=0;bot.pathFailures=(bot.pathFailures||0)+1;
@@ -1611,6 +1614,8 @@ async function boot() {
           'mid-container-jump':{checked:true,passed:jump.length>=5&&jumpPlatforms,routePoints:jump.length,platformsVisited:jumpPlatforms,status:'jump-link route available; live traversal still requires same-run gameplay evidence'}
         };
       },
+      testJumpTraversal:()=>{if(ACTIVE_MAP_ID!=='poison-river'||!MAP_CAPTURE_MODE)throw new Error('Jump traversal test is available only in Poison River capture mode');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available for jump traversal test');bot.root.position.set(-9,activeMapHeight(-9,0)+(bot.floorOffset||0),0);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:9,z:0}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return {botId:bot.id,start:{x:-9,z:0},route:bot.navPath};},
+      jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.x>8.2&&Math.abs(bot.root.position.z)<1}:null;},
       botRoster:()=>state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,x:b.root.position.x,y:b.root.position.y,z:b.root.position.z})),
       metrics:()=>({started:state.started,bots:state.bots.length,alive:state.bots.filter(b=>b.alive).length,meshes:scene.meshes.length,fps:state.fps,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs,canvas:{width:canvas.width,height:canvas.height}}),
       errors:()=>({map:window.__SOLO_MAP_STATS__||null})
