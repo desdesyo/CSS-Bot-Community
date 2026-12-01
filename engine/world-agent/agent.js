@@ -1,5 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { poisonRiverHeightAt as poisonHeight, POISON_RIVER_WAA_SPEC } from './poison-river-spec.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('view');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aabb0);scene.fog=new THREE.Fog(0x9aabb0,65,180);
@@ -111,14 +112,6 @@ function makeLamp(x=0,z=0){const g=new THREE.Group();g.position.set(x,0,z);mesh(
 function makeRoad(x=0,z=0){const g=new THREE.Group();g.position.set(x,.025,z);box(g,0,0,0,22,.05,6,mats.asphalt);for(let i=-9;i<10;i+=4)box(g,i,.04,0,1.5,.012,.09,mats.sand);return register(g,'road',false);}
 function randomEdge(){return (Math.random()-.5)*60;}
 function add(kind,x=randomEdge(),z=randomEdge()){if(kind==='building')return makeBuilding(x,z,Math.random()<.35?2:1);if(kind==='tree')return makeTree(x,z);if(kind==='boot')return makeBoot(x,z);if(kind==='barrel')return makeBarrel(x,z);if(kind==='lamp')return makeLamp(x,z);if(kind==='road')return makeRoad(x,z);}
-function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
-function poisonHeight(x,z){
- const west=Math.exp(-(((x+42)/35)**2+((z-34)/38)**2));
- const east=Math.exp(-(((x-42)/38)**2+((z+34)/34)**2));
- const channel=1-smoothstep(0,10.5,Math.abs(x));
- const rolling=.22*Math.sin(x*.075)*Math.cos(z*.052)+.12*Math.sin(z*.11+x*.035);
- return .35+4.8*west-1.62*east-3.0*channel+rolling;
-}
 function mapBox(group,x,y,z,w,h,d,material){return box(group,x,y,z,w,h,d,material);}
 function addMapObject(name,kind,build,collider=true){
  const g=new THREE.Group();g.name=name;g.userData.label=name;build(g);register(g,kind,collider);g.name=name;return g;
@@ -181,7 +174,7 @@ function buildPoisonRiverTest(grassCount=1600){
  if(terrain){world.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();terrain=null;}
  if(grid){world.remove(grid);grid.geometry.dispose();grid.material.dispose();grid=null;}
  if(cloudGroup){scene.remove(cloudGroup);cloudGroup=null;}
- buildTerrain(176,132,132,99,poisonHeight);
+ buildTerrain(POISON_RIVER_WAA_SPEC.bounds.width,POISON_RIVER_WAA_SPEC.bounds.depth,132,99,poisonHeight);
  grid=new THREE.GridHelper(176,44,0x596963,0x53625a);grid.position.y=-2.65;world.add(grid);
  // Two objectives are placed first on the sculpted banks.
  makeMapBuilding('PR A laboratory blockout',-42,35,17,13,6.2,mats.concrete,5.2,false);
@@ -191,7 +184,7 @@ function buildPoisonRiverTest(grassCount=1600){
  makeMapBuilding('PR B server room blockout',42,-35,17,13,5.2,mats.dark,-1.35,false);
  for(let i=0;i<6;i++)addMapObject('PR B server rack '+(i+1),'server-rack',g=>mapBox(g,36+(i%3)*3.1,.4,-38+Math.floor(i/3)*5.1,1.05,3.5,1.2,mats.metal));
  addMapObject('PR B Gazelle service van','vehicle',g=>{mapBox(g,25,.55,-19,5.4,2.7,3.1,mats.concrete);mapBox(g,25,.72,-22.2,2.5,2.35,2.7,mats.metal);for(const x of [23.2,26.8])for(const z of [-23,-17.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.34,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,-.45,z);g.add(w);}});
- addSpawnSet('T',-22,-59,0xc56d4e);addSpawnSet('CT',22,59,0x6b91c5);
+ addSpawnSet('T',POISON_RIVER_WAA_SPEC.spawns.T.x,POISON_RIVER_WAA_SPEC.spawns.T.z,0xc56d4e);addSpawnSet('CT',POISON_RIVER_WAA_SPEC.spawns.CT.x,POISON_RIVER_WAA_SPEC.spawns.CT.z,0x6b91c5);
  // River channel, toxic water surface and banks.
  addMapObject('PR toxic river','water',g=>{const water=new THREE.Mesh(new THREE.PlaneGeometry(17.2,124,1,24),new THREE.MeshStandardMaterial({color:0x347b70,roughness:.22,metalness:.08,transparent:true,opacity:.86,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(0,.05,0);g.add(water);},false);
  for(const x of [-9.4,9.4])addMapObject('PR river retaining bank','retaining-wall',g=>mapBox(g,x,-.65,0,.65,.75,124,mats.concrete));
@@ -218,7 +211,7 @@ function buildPoisonRiverTest(grassCount=1600){
  for(let i=0;i<22;i++){const a=i*2.399,x=Math.cos(a)*90,z=Math.sin(a)*70;dummy.position.set(x,42+(i%4)*2,z);dummy.scale.set(18+(i%3)*5,2.5+(i%2),9+(i%4)*2);dummy.rotation.set(0,a*.12,0);dummy.updateMatrix();cloud.setMatrixAt(i,dummy.matrix);}
  cloud.instanceMatrix.needsUpdate=true;cloud.renderOrder=2;cloudGroup.add(cloud);const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8),new THREE.MeshBasicMaterial({color:0xf2dfbd,transparent:true,opacity:.24,depthWrite:false}));sunDisk.position.set(-58,61,-92);cloudGroup.add(sunDisk);scene.add(cloudGroup);
  camera.position.set(125,112,142);controls.target.set(0,0,0);controls.maxDistance=280;controls.update();
- window.__WAA_POISON_RIVER__={id:'poison-river',version:1,bounds:{width:176,depth:132},terrain:{method:'sculpted heightfield',segments:[132,99],westObjectiveElevation:5.2,eastObjectiveElevation:-1.35,riverBed:-2.35},spawns:{T:{x:-22,z:-59},CT:{x:22,z:59}},river:{width:18,depth:2.4},crossings:['left-bridge','right-underwater-tunnel','mid-container-jump'],weather:'overcast-cloudy-weak-sun',grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
+ window.__WAA_POISON_RIVER__={...POISON_RIVER_WAA_SPEC,terrain:{...POISON_RIVER_WAA_SPEC.terrain,segments:[132,99]},grassCount:window.__WAA_REPEAT_TEST__.created,repeatTest:window.__WAA_REPEAT_TEST__,status:'GENERATED_PREVIEW_NOT_RUNTIME_INTEGRATED'};
  $('status').textContent='POISON RIVER: рельеф, A/B, T/CT, река, мост, тоннель, облачность и трава созданы. Повторяемых объектов: '+window.__WAA_REPEAT_TEST__.created+'.';
  refreshReport();
 }
