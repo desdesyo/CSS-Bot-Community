@@ -33,6 +33,15 @@ try{
     if(jumpTraversal?.finished)break;
   }
   if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
+  const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
+  let tunnelSteps=0,tunnelTraversal=null;
+  for(let batch=0;batch<8;batch++){
+    const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
+    tunnelSteps+=stepped.advanced;
+    tunnelTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.tunnelTraversalStatus());
+    if(tunnelTraversal?.finished)break;
+  }
+  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the underwater tunnel ramp: '+JSON.stringify({tunnelTest,tunnelSteps,tunnelTraversal}));
   const cameraViews=[
     {id:'t-spawn',x:-22,z:-59,tx:-22,tz:-30},
     {id:'west-bank-road',x:-32,z:-48,tx:-42,tz:-28},
@@ -85,7 +94,7 @@ try{
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
-  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,mapStats:before.mapStats,rampChecks,jumpTest,simulatedSteps,jumpTraversal,mapSweep,after,errors:pageErrors};
+  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,mapStats:before.mapStats,rampChecks,jumpTest,simulatedSteps,jumpTraversal,tunnelTest,tunnelSteps,tunnelTraversal,mapSweep,after,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
   console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
