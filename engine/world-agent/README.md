@@ -14,19 +14,20 @@ Open `/engine/world-agent/`. Three.js and OrbitControls are loaded from jsDelivr
 ## Implemented in this increment
 - 3D viewport with orbit / zoom and mobile-friendly responsive controls.
 - Procedural starter generation from Russian descriptions: urban blocks, houses, roads, forest, wet ground/water, lamps, barrels and a low-poly old boot.
-- Forests use GPU instancing: a thousand trees are stored as instance transforms and rendered in two shared geometry/material batches (trunk and crown), rather than creating thousands of separate tree mesh objects.
-- Forest instance transforms and collision bounds are preserved in scene JSON export/import.
+- Forests use GPU instancing and spatial cells (32×32 world units): trees are grouped by cell, so distant/out-of-view parts of a large forest can be culled independently.
+- Three distance bands are implemented for forest rendering: high detail nearby (two instanced batches), simplified mid-distance (two low-poly batches), and a single-mesh silhouette at long range. LOD switches only when a chunk crosses a distance band.
+- Forest instance transforms and per-instance collision bounds are preserved in scene JSON export/import; clicking an instanced tree reports its instance index and coordinates.
 - Shared lightweight materials and simple procedural geometry.
 - Terrain material presets and sculpt / flatten brush.
 - Object selection, move mode, delete mode.
 - Static bounding-box collider records for generated solid props and buildings; terrain and roads are non-blocking editor surfaces.
 - Scene JSON export/import.
-- Live FPS, draw-call and triangle counters.
+- Live FPS, draw-call and triangle counters, rolling frame-time p50/p95, and active-cell tree counts.
 - Google Maps search link for opening a real-world location and switching to Street View manually.
 
 ## Performance architecture
 
-The editor now demonstrates the core rule: repeated static vegetation is batched with Three.js InstancedMesh. Increasing tree count increases instance data and triangles, but does not create one draw call per tree. The current prototype still uses a single forest batch for the generated forest; production integration must partition large worlds into spatial visibility cells, add per-instance picking and broadphase collision (spatial hash/BVH), and implement LOD/impostors. Other repeated prop categories have not yet been converted to instancing.
+The editor now demonstrates the core rule: repeated static vegetation is batched with Three.js InstancedMesh. Increasing tree count increases instance data and triangles, but does not create one draw call per tree. Forest batches are now partitioned into 32×32 world-unit cells. Each cell has three distance bands and its own frustum-cullable instanced meshes. The current editor reports active-cell instances, not exact GPU-visible instances after per-mesh frustum clipping. Per-instance click inspection is available; direct per-instance move/delete editing is not yet implemented. Collision boxes are still metadata and have not yet been connected to a spatial hash/BVH or runtime physics. Other repeated prop categories have not yet been converted to instancing.
 
 The target architecture requires profiling at 100 / 500 / 1,000 / 5,000 / 10,000 instances, with draw calls, visible instances, triangles, CPU/GPU frame time, p50/p95 frame time and memory measured. A mobile-performance claim requires a real device test.
 
