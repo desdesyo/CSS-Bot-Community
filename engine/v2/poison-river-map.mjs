@@ -35,10 +35,10 @@ export function samplePoisonRiverHeight(x,z){
 
 /** Walkable surface height, including the raised bridge and submerged tunnel ramps. */
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([
- Object.freeze({id:'cube-1',x:-5.4,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
- Object.freeze({id:'cube-2',x:-1.8,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
- Object.freeze({id:'cube-3',x:1.8,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
- Object.freeze({id:'cube-4',x:5.4,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45})
+ Object.freeze({id:'cube-1',x:-5.4,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:2.25}),
+ Object.freeze({id:'cube-2',x:-1.8,z:2.5,halfWidth:1.8,halfDepth:1.8,top:2.25}),
+ Object.freeze({id:'cube-3',x:1.8,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:2.25}),
+ Object.freeze({id:'cube-4',x:5.4,z:2.5,halfWidth:1.8,halfDepth:1.8,top:2.25})
 ]);
 export const POISON_RIVER_JUMP_PHYSICS=Object.freeze({velocity:9.8,gravity:20,airSpeed:6.4});
 const POISON_RIVER_WALK_RAMPS=Object.freeze([
@@ -46,14 +46,15 @@ const POISON_RIVER_WALK_RAMPS=Object.freeze([
  {id:'bridge-east',x1:9.6,x2:17.2,y1:1.2,y2:samplePoisonRiverHeight(17.2,-44),z:-44,width:5.6},
  {id:'tunnel-west',x1:-9,x2:-4,y1:samplePoisonRiverHeight(-9,43),y2:-2.9,z:43,width:4.8},
  {id:'tunnel-east',x1:4,x2:9,y1:-2.9,y2:samplePoisonRiverHeight(9,43),z:43,width:4.8},
- {id:'jump-west-bank',x1:-15,x2:-9.8,y1:samplePoisonRiverHeight(-15,0),y2:.12,z:0,width:4.8},
- {id:'jump-east-bank',x1:9.8,x2:15,y1:.12,y2:samplePoisonRiverHeight(15,0),z:0,width:4.8},
+ {id:'jump-west-bank',x1:-15,x2:-9.6,y1:samplePoisonRiverHeight(-15,0),y2:.24,z:0,width:4.8},
+ {id:'jump-east-bank',x1:10.2,x2:15,y1:1.45,y2:samplePoisonRiverHeight(15,0),z:0,width:4.8},
  {id:'sniper-west',x1:-40,x2:-31.75,y1:samplePoisonRiverHeight(-40,-12),y2:8.4,z:-12,width:3.4},
  {id:'sniper-east',x1:40,x2:31.75,y1:samplePoisonRiverHeight(40,13),y2:4.1,z:13,width:3.4}
 ]);
 export function samplePoisonRiverWalkHeight(x,z){
  const terrain=samplePoisonRiverHeight(x,z);
  if(!Number.isFinite(terrain))return NaN;
+ if(Math.abs(x+9)<=.56&&Math.abs(z)<=2.36)return .24;
  if(Math.abs(x-9)<=1.18&&Math.abs(z)<=2.32)return 1.45;
  if(Math.abs(x+28)<=3.75&&Math.abs(z+12)<=4)return 8.4;
  if(Math.abs(x-28)<=3.75&&Math.abs(z-13)<=4)return 4.1;
@@ -98,7 +99,7 @@ export function auditPoisonRiverGeometry(scene){
  passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0&&blockedBankCrossings.length===0&&ramps.passed&&sniperPlatforms.passed};
 }
 export function validatePoisonRiverLayout(scene){
- const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
+ const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR plastic jump cube','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
  const missing=required.filter(p=>!names.some(n=>n===p||n.startsWith(p+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:(scene?.meshes||[]).filter(m=>m.name.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
@@ -136,7 +137,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  plasticBlue:mat('plastic safety blue','#1679bd',.32,.02),plasticOrange:mat('plastic safety orange','#d86c2e',.34,.02),plasticGreen:mat('plastic safety green','#3d9b63',.34,.02),plasticYellow:mat('plastic safety yellow','#d9b936',.32,.02),
  black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
  };
- const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#061a12');toxicWater.specularColor=B.Color3.FromHexString('#010604');toxicWater.emissiveColor=B.Color3.FromHexString('#020b06');toxicWater.alpha=1;materials.water=toxicWater;
+ const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#0b3826');toxicWater.specularColor=B.Color3.FromHexString('#3c7754');toxicWater.emissiveColor=B.Color3.FromHexString('#082619');toxicWater.specularPower=72;toxicWater.alpha=1;materials.water=toxicWater;
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
  const terrainPath=(name,points,width,material)=>{const positions=[],indices=[];for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],p=points[i],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,px=-dz/length*width/2,pz=dx/length*width/2;for(const side of [-1,1]){const x=p[0]+px*side,z=p[1]+pz*side;positions.push(x,samplePoisonRiverHeight(x,z)+.045,z);}if(i>0){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={role:'terrain-following-gravel-road',width};return mesh;};
@@ -193,20 +194,20 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  // The route starts at the centre of the west bank, steps diagonally left to cube 1,
  // then diagonally right across cubes 2–4, and exits diagonally left to the east bank.
  const jumpPlatforms=[
-  {id:1,x:-5.4,z:-2.5,material:materials.rust},
-  {id:2,x:-1.8,z:2.5,material:materials.steel},
-  {id:3,x:1.8,z:-2.5,material:materials.rust},
-  {id:4,x:5.4,z:2.5,material:materials.steel}
+  {id:1,x:-5.4,z:-2.5,material:materials.plasticBlue},
+  {id:2,x:-1.8,z:2.5,material:materials.plasticOrange},
+  {id:3,x:1.8,z:-2.5,material:materials.plasticGreen},
+  {id:4,x:5.4,z:2.5,material:materials.plasticYellow}
  ];
  for(const p of jumpPlatforms){
-  const cube=box(p.id===1?'PR container jump stack':'PR jump cube '+p.id,p.x,.05,p.z,3.6,1.4,3.6,p.material,true);
-  cube.metadata={crossing:'mid-container-jump',platformId:p.id,walkTop:1.45,stationary:true};
-  for(const side of [-1,1])box('PR jump cube '+p.id+' corner brace '+side,p.x+side*1.55,.12,p.z+side*1.55,.12,1.48,.12,materials.yellow,false,false);
+  const cube=box('PR plastic jump cube '+p.id,p.x,.05,p.z,3.6,2.2,3.6,p.material,true);
+  cube.metadata={crossing:'mid-container-jump',platformId:p.id,walkTop:2.25,stationary:true,material:'plastic'};
+  for(const side of [-1,1])box('PR plastic jump cube '+p.id+' corner brace '+side,p.x+side*1.55,.12,p.z+side*1.55,.12,2.24,.12,materials.yellow,false,false);
  }
  box('PR jump launch west',-9,.08,0,1.2,.16,4.8,materials.yellow,false,false);
  box('PR jump landing east',9,.05,0,2.4,1.4,4.8,materials.sand,true,true);
- ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-9.8,.12,0,4.8,.22,materials.sand);
- ramp('PR jump east bank approach ramp',9.8,.12,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
+ ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-9.6,.24,0,4.8,.22,materials.sand);
+ ramp('PR jump east bank approach ramp',10.2,1.45,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
  // 192 trees: shared instanced render geometry and terrain-following collision proxies.
  const treePlacements=[];
  const trees=(label,cx,count,spreadX,spreadZ,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
