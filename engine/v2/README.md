@@ -91,3 +91,8 @@ The live game selector currently exposes City V3 and Stable WG2. Poison River re
 - The game keeps procedural fallback only for resilience when the upstream host is unavailable. This fallback is not the target visual quality.
 - The existing local `fps-arms-rigged.glb` is now requested by default for the first-person viewmodel, with an explicit `?viewmodel=procedural` diagnostic override. Its original provenance/license still requires separate verification before redistribution.
 - The external CodeLove host is a runtime dependency. A future self-hosted mirror must preserve the embedded MIT copyright/license notice and pass the same asset and performance checks.
+
+
+## Poison River (main runtime integration)
+
+Poison River is selectable from the current map browser. It uses the same player, weapons, combat and round runtime as City V3. The current integration includes terrain-aware player and bot movement, 11 authored CT/T bot spawns, A/B site routes, bridge and underwater tunnel crossings, and a four-cube central jump route with jump-aware A* links. Release acceptance remains blocked until the Playwright live-bot traversal test and same-run full-match evidence pass.
