@@ -117,7 +117,6 @@ export function cameraRelativeMovement(yaw, forward, strafe) {
   };
 }
 
-/** Canvas minimap arrows start pointing up; world +Z projects down the map. */
 /** Return a fresh score record with exactly one point awarded to the round winner. */
 export function incrementTeamScore(scores, winnerTeam) {
   if (winnerTeam !== 'T' && winnerTeam !== 'CT') throw new Error('winnerTeam must be T or CT');
@@ -127,6 +126,7 @@ export function incrementTeamScore(scores, winnerTeam) {
   };
 }
 
+/** Canvas minimap arrows start pointing up; world +Z projects down the map. */
 export function minimapArrowCanvasAngle(forward) {
   const x=Number.isFinite(forward?.x)?forward.x:0;
   const z=Number.isFinite(forward?.z)?forward.z:0;
