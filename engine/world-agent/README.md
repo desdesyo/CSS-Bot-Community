@@ -41,6 +41,10 @@ The target architecture requires profiling at 100 / 500 / 1,000 / 5,000 / 10,000
 
 There is intentionally no chat interface for the user. The supervising assistant translates natural-language requests into the agent's structured instructions.
 
+## Visual and geometry acceptance
+
+The Poison River preset now has flat A/B foundation pads, a numeric heightfield/slope audit, dry five-player spawn groups, terrain-connected bridge and tunnel ramps, actual open building doorways, and compound per-mesh collision metadata. These are preview/editor geometry checks only; collision metadata is not connected to runtime physics. The browser acceptance workflow captures perspective and top-down desktop views plus a mobile viewport and stores renderer diagnostics as a GitHub Actions artifact. A green source test is not visual acceptance; the screenshots still require human inspection.
+
 ## Honest limitations
 This is a working first editor slice, not yet a full autonomous LLM agent or a production map pipeline. POISON RIVER currently renders in the standalone Three.js WAA preview only; it has not been converted into or integrated with the Babylon.js runtime scene. The first map pass is a measurable blockout, not a final playable level. Prompt interpretation is currently deterministic keyword-based. The scene uses simple procedural geometry; model baking, UV unwrap, texture painting, navmesh, physics-engine collision, material library, asset search and direct Street View image ingestion are not implemented yet. Collision boxes are editor metadata and are not yet connected to the game runtime physics. FPS is measured in the editor viewport, not on the user's Redmi 12.
 
