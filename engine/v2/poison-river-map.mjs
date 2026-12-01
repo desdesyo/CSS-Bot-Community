@@ -125,9 +125,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  water:mat('toxic water','#123d35',.88,0),waterGlow:mat('toxic water glow','#397c58',.3,0),sand:mat('path gravel','#565c4d',.98),
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
  black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1),
- culvertInterior:mat('dark culvert interior','#353b38',.94)
+ culvertInterior:mat('dark culvert interior','#353b38',.94),collectorFlow:mat('culvert outlet water','#1c4b39',.7)
  };
- materials.culvertInterior.backFaceCulling=false;
+ materials.culvertInterior.backFaceCulling=false;materials.collectorFlow.alpha=.34;materials.collectorFlow.emissiveColor=B.Color3.FromHexString('#08291d');
  const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#0b3025');toxicWater.specularColor=B.Color3.FromHexString('#12392c');toxicWater.emissiveColor=B.Color3.FromHexString('#08261b');toxicWater.alpha=1;materials.water=toxicWater;
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
@@ -190,10 +190,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   const ring=B.MeshBuilder.CreateTorus('PR collector portal ring '+index,{diameter:collector.outerRadius*2,thickness:.34,tessellation:32},scene);
   ring.position.set(collectorFaceX+.08,pipe.y,pipe.z);ring.rotation.y=Math.PI/2;ring.material=materials.concrete;
   ring.checkCollisions=false;ring.isPickable=false;ring.receiveShadows=true;ring.metadata={role:'decorative-culvert-portal',pipe:index,outerRadius:collector.outerRadius};
-  const flow=ground('PR collector outlet flow '+index,-6.55,pipe.z,4.7,.72,materials.waterGlow,.067);
-  flow.material.alpha=.34;flow.isPickable=false;flow.metadata={role:'decorative-water-outflow',pipe:index};
+  const flow=ground('PR collector outlet flow '+index,-6.55,pipe.z,4.7,.72,materials.collectorFlow,.067);flow.isPickable=false;flow.metadata={role:'decorative-water-outflow',pipe:index};
   const ripple=B.MeshBuilder.CreateTorus('PR collector outlet ripple '+index,{diameter:2.0,thickness:.055,tessellation:24},scene);
-  ripple.position.set(-5.4,.075,pipe.z);ripple.rotation.x=Math.PI/2;ripple.material=materials.waterGlow;ripple.material.alpha=.28;ripple.checkCollisions=false;ripple.isPickable=false;
+  ripple.position.set(-5.4,.075,pipe.z);ripple.rotation.x=Math.PI/2;ripple.material=materials.collectorFlow;ripple.checkCollisions=false;ripple.isPickable=false;
  }
  terrainPath('PR west bank access road',[[-22,-59],[-30,-40],[-38,-20],[-40,0],[-44,20],[-42,43]],4.2,materials.sand);
  terrainPath('PR east bank access road',[[22,59],[30,40],[35,20],[38,0],[42,-15],[42,-22]],4.2,materials.sand);
