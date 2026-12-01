@@ -10,7 +10,7 @@ export const POISON_RIVER_SPEC = Object.freeze({
   crossings:Object.freeze([Object.freeze({id:'left-bridge',type:'bridge'}),Object.freeze({id:'right-underwater-tunnel',type:'underwater-tunnel'}),Object.freeze({id:'mid-container-jump',type:'high-risk-jump'})]),
   sniperPositions:Object.freeze([Object.freeze({id:'west-high',bank:'west',elevation:8.4}),Object.freeze({id:'east-low',bank:'east',elevation:4.1})]),
   spawnAnchors:Object.freeze({T:Object.freeze({x:-22,z:-59}),CT:Object.freeze({x:22,z:59})}),
-  forestTreeCount:128,status:'geometry-acceptance-preview'
+  forestTreeCount:192,status:'geometry-acceptance-preview'
 });
 const HEIGHT_PROFILE=Object.freeze([[-88,3],[-68,4],[-54,4.9],[-42,5.2],[-28,5.2],[-9,-.8],[0,-2.35],[9,-.8],[12,-.1],[22,.35],[30,-.6],[42,-1.35],[54,-1.1],[68,-.5],[88,.2]]);
 const clamp01=v=>Math.max(0,Math.min(1,v)),smooth01=v=>{const t=clamp01(v);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
@@ -52,7 +52,7 @@ export function auditPoisonRiverGeometry(scene){
  return{heightfield:!!terrain?.metadata?.heightfield,heightfieldSegments:terrain?.metadata?.heightfield?.segments||0,maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,gradePassed:maxGrade<=.48,
  objectivePads:{A:padA,B:padB,maxAllowedSpread:.03,passed:padA.spread<=.03&&padB.spread<=.03},
  spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),minMarkerHeight:+minT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),minMarkerHeight:+minCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5},
- forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===128&&canopyCount===384&&treeColliders===128},
+ forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===192&&canopyCount===576&&treeColliders===192},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
  passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===128&&canopyCount===384&&treeColliders===128&&missingConnections.length===0&&blockedBankCrossings.length===0};
 }
@@ -145,7 +145,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   trunk.thinInstanceSetBuffer('matrix',new Float32Array(trunkMatrices),16,true);canopy.thinInstanceSetBuffer('matrix',new Float32Array(canopyMatrices),16,true);trunk.thinInstanceRefreshBoundingInfo(true);canopy.thinInstanceRefreshBoundingInfo(true);
   trunk.metadata={instanceCount:count,sharedGeometry:true,sourceOffsetY:-1000};canopy.metadata={instanceCount:count*3,sharedGeometry:true,sourceOffsetY:-1000};
  };
- trees('west',-69,64,24,116,1337);trees('east',69,64,24,116,7331);scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTreePlacements=treePlacements;
+ trees('west',-69,96,24,116,1337);trees('east',69,96,24,116,7331);scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTreePlacements=treePlacements;
  // A laboratory pad and B server lowland are level over their full footprints.
  ground('PR laboratory apron',-42,35,18,14,materials.concrete,5.22);building('PR laboratory main',-42,35,17,13,6.2,materials.lab,false,5.2);
  for(const x of [-46.5,-37.5])box('PR laboratory interior bench',x,5.2,34,4.2,.92,1.25,materials.steel,true);
