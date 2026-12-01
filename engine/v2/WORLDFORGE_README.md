@@ -40,3 +40,16 @@ Do not restore the rejected prototype or add a primitive placeholder as a substi
 ## Tests
 
 Run `node --test engine/v2/worldforge-pipeline.test.mjs`.
+
+
+## Reference-guided geometry workbench
+
+Open `worldforge-reference.html` through the same local static server to use the independent reference modeler.
+
+- Load a photograph as a tracing underlay.
+- Draw separate strokes and choose their type independently: smooth swept curves or closed extruded outlines.
+- Convert traced strokes into original Babylon.js geometry with adjustable thickness, curve smoothness and radial segments.
+- Enforce a per-sweep triangle budget; the model is generated from the traced contours rather than downloaded.
+- Export the authored scene as GLB.
+
+This is the first implemented authoring stage, not automatic AI image understanding. The current workflow requires the operator to trace visible contours; automatic object segmentation, multi-view reconstruction and AI-assisted completion remain future work. A single photograph cannot reveal hidden geometry, so hidden sides must not be described as photographically verified.
