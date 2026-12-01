@@ -27,7 +27,7 @@ export function updateCharacterAnimationState(state,dt,input={}){
 }
 
 /** Small additive offsets in radians, applied after source locomotion animation evaluation. */
-export function getCharacterBonePoseOffset(state,boneName=""){
+export function writeCharacterBonePoseOffset(state,boneName="",out={x:0,y:0,z:0}){
  const s=state||createCharacterAnimationState(),n=String(boneName).toLowerCase();
  const c=clamp(s.crouch),a=clamp(s.airborne),f=clamp(s.firing),r=clamp(s.reloading),land=clamp(s.landing);
  let x=0,y=0,z=0;
@@ -53,7 +53,10 @@ export function getCharacterBonePoseOffset(state,boneName=""){
    if(r)x+=(left?-.28:-.08)*r;
  }
  if(/finger|thumb/.test(n)&&r)x+=(left?-.12:.04)*r;
- return {x,y,z};
+ out.x=x;out.y=y;out.z=z;return out;
+}
+export function getCharacterBonePoseOffset(state,boneName=""){
+ return writeCharacterBonePoseOffset(state,boneName,{x:0,y:0,z:0});
 }
 
 export function getCharacterAnimationDiagnostics(state){
