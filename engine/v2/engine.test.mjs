@@ -1742,6 +1742,7 @@ test('squad suppression uses only recent allied damage reports and emits a bound
  assert.match(engine,/bot\.lastThreatPosition=\{x:source\.root\.position\.x/);
  assert.match(engine,/damageBot\(bot,hit\.pickedMesh\.name\.startsWith\('head-'\)\?Math\.max\(85,p\.damage\*2\):p\.damage,p\.ownerId==='player',p\.ownerId\)/);
  assert.match(engine,/selectSquadSuppressionTarget\(\{bot:/);
+ assert.match(engine,/if\(!chosen&&!bot\.coverGoal\)/);
  assert.match(engine,/bot\.combatState='suppress'/);
  assert.match(engine,/gameLogEvent\('bot-suppressive-fire'/);
  assert.match(engine,/bot\.lastThreatPosition=null;bot\.lastThreatAt=0;bot\.lastThreatId=null/);
