@@ -916,6 +916,8 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.ok(report.includes('captureMapOverviewScreenshot()'));
   assert.ok(report.includes('overviewPath'));
   assert.ok(report.includes('networkAudit:runtimeNetworkAudit.snapshot()'));
+  assert.ok(report.includes('failedAssets:runtimeNetworkAudit.snapshot().filter(item=>/\\.(?:glb|gltf)$/i.test(item.url))'));
+  assert.ok(report.includes("build:'2026-12-02-collector-overview-network-audit-r1'"));
   assert.ok(report.includes('complete:!!overviewCapture.base64&&contactSheet.images.length===30'));
   assert.match(engine,/createRuntimeNetworkAudit\(\{target:window,limit:160\}\)/);
   assert.match(engine,/modelAudit:window\.__SOLO_WG2_AUDIT__\|\|null/);
