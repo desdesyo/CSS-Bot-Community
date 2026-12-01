@@ -1562,6 +1562,15 @@ test('manual camera audit measures eye height above the actual support surface a
  assert.match(capture,/validEyeHeightViews/);
  assert.match(engine,/nominalPlayerEyeHeightMeters:1\.72/);
 });
+test('manual camera and problem marker data are isolated by the selected map',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/solo_manual_camera_layout_'\+MAP_SELECTION/);
+ assert.match(engine,/solo_problem_points_'\+MAP_SELECTION/);
+ assert.match(engine,/logs\/map-problem-points\/'\+MAP_SELECTION\+'\.json/);
+ assert.match(engine,/map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL/);
+ assert.match(engine,/anchor\.download=MAP_SELECTION\+'-manual-cameras-30\.json'/);
+ assert.match(engine,/poisonRiverLayout/);
+});
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const save=engine.slice(engine.indexOf('function saveCurrentManualCamera'),engine.indexOf('function skipManualCamera'));
