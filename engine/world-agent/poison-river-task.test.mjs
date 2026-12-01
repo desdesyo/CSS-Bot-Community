@@ -95,3 +95,16 @@ test('Three.js import map resolves OrbitControls bare module imports',()=>{
  assert.match(html,/<script type="importmap">/);
  assert.match(html,/"three":"https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.js"/);
 });
+
+test('Poison River preview has terrain-following instanced forest and unobstructed map framing',()=>{
+ assert.equal(POISON_RIVER_WAA_SPEC.forest.defaultTrees,128);
+ assert.equal(POISON_RIVER_WAA_SPEC.forest.cellSize,32);
+ assert.match(agent,/function buildPoisonRiverForest\(\)/);
+ assert.match(agent,/makeTreeBatch\(positions.length,positions,poisonHeight\)/);
+ assert.match(agent,/const forestCount=buildPoisonRiverForest\(\)/);
+ assert.match(agent,/baseY=heightFn\?heightFn\(p.x,p.z\):0/);
+ assert.match(agent,/const c=new THREE.Color\(y<-1\?/);
+ assert.match(agent,/Math\.cos\(a\)\*220/);
+ assert.match(agent,/opacity:\.34/);
+ assert.match(html,/#stats\{top:58px/);
+});
