@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
-import { createSiteHoldRoute, getBotTacticalRole } from './bot-tactics.mjs';
+import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 
 
 
@@ -1694,4 +1694,21 @@ test('completed ingress routes transition both factions to role-specific site pa
   assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,BOMB_SITE\)/);
   assert.match(engine,/phase:'site-hold',role:bot\.role,anchor:bot\.waypoints\[0\]/);
   assert.doesNotMatch(engine,/bot\.waypoints=\[\[-4,20\],\[-4,26\],\[4,26\],\[4,20\]\]/);
+});
+
+
+test('bot combat plans create role-specific spacing and flanking decisions', () => {
+  const position={x:0,z:0},target={x:0,z:24};
+  const support=getBotCombatPlan('support',position,target,1);
+  const anchor=getBotCombatPlan('west-anchor',position,target,1);
+  const entryLeft=getBotCombatPlan('entry-left',position,target,1);
+  const entryRight=getBotCombatPlan('entry-right',position,target,1);
+  assert.equal(support.preferredDistance,18);
+  assert.equal(anchor.preferredDistance,15);
+  assert.equal(support.mode,'approach');
+  assert.equal(getBotCombatPlan('west-anchor',{x:0,z:19},target,1).mode,'reposition');
+  assert.ok(entryLeft.flankBias<0);
+  assert.ok(entryRight.flankBias>0);
+  assert.notDeepEqual(entryLeft.goal,entryRight.goal);
+  assert.equal(getBotCombatPlan('entry-center',{x:0,z:12},target,1).mode,'engage');
 });
