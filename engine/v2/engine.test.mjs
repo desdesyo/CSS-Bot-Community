@@ -1684,7 +1684,7 @@ test('soldier animation overlays support crouch, jump, firing and reload without
   const animation=await readFile(new URL('./character-animation.mjs',import.meta.url),'utf8');
   assert.ok(bots.includes('onBeforeAnimationsObservable'));
   assert.ok(bots.includes('onBeforeRenderObservable'));
-  assert.ok(bots.includes('getCharacterBonePoseOffset'));
+  assert.ok(bots.includes('writeCharacterBonePoseOffset'));
   assert.ok(bots.includes('export function updateHumanBotAnimation'));
   assert.ok(engine.includes('updateHumanBotAnimation(bot.rig,dt'));
   assert.ok(engine.includes('crouched:bot.combatState==='));
