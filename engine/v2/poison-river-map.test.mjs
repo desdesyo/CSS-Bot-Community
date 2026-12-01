@@ -47,7 +47,7 @@ test('Poison River is selectable in the game runtime and retains its standalone 
  assert.match(engine,/solo_selected_map_v1/);
  assert.match(engine,/getSelectedMapSpawn/);
  assert.match(page,/buildPoisonRiverMap/);
- assert.match(page,/poison-river-geometry-r2/);
+ assert.match(page,/poison-river-geometry-r4/);
  assert.match(html,/data-menu-tab=\"maps\"/);
  assert.match(html,/data-map-choice=\"city-v3\"/);
  assert.match(html,/data-map-choice=\"stable-wg2\"/);
