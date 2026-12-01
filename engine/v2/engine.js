@@ -1129,8 +1129,8 @@ function pollGamepadInput(dt){
 }
 function installHudV3(){
  const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
- const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause');
- if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);
+ const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause'),ammo=$('ammo');
+ if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);if(ammo)tools.append(ammo);
  for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
   const el=$(id);if(el)actions.append(el);
  }
