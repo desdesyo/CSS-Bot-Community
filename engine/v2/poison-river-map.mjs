@@ -19,6 +19,7 @@ function rectBlend(x,z,cx,cz,halfWidth,halfDepth,blend){return (1-smooth01((Math
 const PAD_DEFINITIONS=[
 {x:-42,z:35,halfWidth:8.5,halfDepth:6.5,blend:3,height:5.2},
 {x:42,z:-35,halfWidth:8.5,halfDepth:6.5,blend:3,height:-1.35},
+{x:22,z:59,halfWidth:5.5,halfDepth:4.5,blend:8,height:.35},
 {x:-48,z:-28,halfWidth:7,halfDepth:6,blend:6,height:baseTerrainHeight(-48)},
 {x:49,z:27,halfWidth:7.5,halfDepth:6.5,blend:6,height:baseTerrainHeight(49)},
 {x:48,z:-3,halfWidth:6,halfDepth:5,blend:6,height:baseTerrainHeight(48)},
@@ -36,7 +37,8 @@ export function auditPoisonRiverGeometry(scene){
  const meshes=scene?.meshes||[],terrain=meshes.find(m=>m.name==='PR terrain');let maxGrade=0;
  for(let x=-87;x<=87;x+=2)for(let z=-65;z<=65;z+=2){const dx=(samplePoisonRiverHeight(x+1,z)-samplePoisonRiverHeight(x-1,z))/2,dz=(samplePoisonRiverHeight(x,z+1)-samplePoisonRiverHeight(x,z-1))/2;maxGrade=Math.max(maxGrade,Math.hypot(dx,dz));}
  const markers=meshes.filter(m=>m.name.startsWith('PR T spawn marker')||m.name.startsWith('PR CT spawn marker'));
- const tMarkers=markers.filter(m=>m.name.startsWith('PR T spawn marker')).length,ctMarkers=markers.filter(m=>m.name.startsWith('PR CT spawn marker')).length;
+ const tGroup=markers.filter(m=>m.name.startsWith('PR T spawn marker')),ctGroup=markers.filter(m=>m.name.startsWith('PR CT spawn marker'));
+ const tMarkers=tGroup.length,ctMarkers=ctGroup.length,minT=tGroup.length?Math.min(...tGroup.map(m=>m.metadata?.groundHeight??-Infinity)):-Infinity,minCT=ctGroup.length?Math.min(...ctGroup.map(m=>m.metadata?.groundHeight??-Infinity)):-Infinity;
  const treeColliders=meshes.filter(m=>m.name.startsWith('PR forest trunk collider')).length;
  const trunks=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('trunk instances')),canopies=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances'));
  const treeCount=trunks.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0),canopyCount=canopies.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
@@ -45,10 +47,10 @@ export function auditPoisonRiverGeometry(scene){
  const missingConnections=required.filter(name=>!meshes.some(m=>m.name===name));
  return{heightfield:!!terrain?.metadata?.heightfield,heightfieldSegments:terrain?.metadata?.heightfield?.segments||0,maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,gradePassed:maxGrade<=.48,
  objectivePads:{A:padA,B:padB,maxAllowedSpread:.03,passed:padA.spread<=.03&&padB.spread<=.03},
- spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:spawnT>=.25&&spawnCT>=.25&&tMarkers===5&&ctMarkers===5},
+ spawn:{T:{x:-22,z:-59,height:+spawnT.toFixed(3),minMarkerHeight:+minT.toFixed(3),markerCount:tMarkers},CT:{x:22,z:59,height:+spawnCT.toFixed(3),minMarkerHeight:+minCT.toFixed(3),markerCount:ctMarkers},waterSurface:.05,dryClearance:.2,passed:minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5},
  forest:{trees:treeCount,canopyInstances:canopyCount,trunkColliders:treeColliders,passed:treeCount===128&&treeColliders===128},
  crossings:{missingConnections,passed:missingConnections.length===0},
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&spawnT>=.25&&spawnCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===128&&treeColliders===128&&missingConnections.length===0};
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===128&&treeColliders===128&&missingConnections.length===0};
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
