@@ -13,6 +13,26 @@ async function captureScreenshot(page,file,contextName){
  catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
+async function captureBlobDownload(page,selector){
+ return page.evaluate(async selector=>{
+  let capturedBlob=null,filename=null;
+  const create=URL.createObjectURL,revoke=URL.revokeObjectURL,anchorClick=HTMLAnchorElement.prototype.click;
+  try{
+   URL.createObjectURL=blob=>{capturedBlob=blob;return 'blob:solo-ui-acceptance';};
+   URL.revokeObjectURL=()=>{};
+   HTMLAnchorElement.prototype.click=function(){if(this.download){filename=this.download;return;}return anchorClick.call(this);};
+   const button=document.querySelector(selector);
+   if(!button)throw new Error('Download control is missing: '+selector);
+   button.click();
+   await Promise.resolve();
+   const text=capturedBlob?await capturedBlob.text():null;
+   return {filename,content:text};
+  }finally{
+   URL.createObjectURL=create;URL.revokeObjectURL=revoke;HTMLAnchorElement.prototype.click=anchorClick;
+  }
+ },selector);
+}
+
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
@@ -37,6 +57,15 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),weaponButtons:[...document.querySelectorAll('#weaponBar [data-weapon]')].map(x=>x.dataset.weapon),mapMode:window.__SOLO_MAP_MODE__||null};
   });
   if(boot.state!=='ready')throw new Error(name+': engine failed to reach ready state: '+JSON.stringify(boot));
+  if(name==='mobile-portrait'){
+   const guard=await page.evaluate(()=>{
+    const button=document.getElementById('portraitFullscreen');
+    const style=button?getComputedStyle(button):null;
+    return {present:!!button,portraitClass:document.body.classList.contains('is-portrait-touch'),display:style?.display||null,pointerEvents:style?.pointerEvents||null,zIndex:Number(style?.zIndex||0),promptZ:Number(getComputedStyle(document.body,'::after').zIndex||0)};
+   });
+   if(!guard.present||!guard.portraitClass||guard.display==='none'||guard.pointerEvents!=='auto'||guard.zIndex<=guard.promptZ)throw new Error(name+': fullscreen button is missing or covered by the portrait rotate prompt: '+JSON.stringify(guard));
+   report.contexts.push({name:'portrait-fullscreen-guard',guard});
+  }
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
   if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
   if(!boot.menuTabs.includes('maps'))throw new Error(name+': main menu is missing the MAPS tab');
@@ -84,7 +113,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
     const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
-    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarHidden:bar.hidden,weaponBarAriaHidden:bar.getAttribute('aria-hidden'),weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null,hudV3Top:getComputedStyle(document.getElementById('hudV3Top')).display!=='none',scores:{t:document.getElementById('hudScoreT')?.textContent,ct:document.getElementById('hudScoreCT')?.textContent},toolIds:[...(tools?.children||[])].map(x=>x.id),actionsInitiallyClosed:!actions?.classList.contains('open'),weaponArrows:!!document.getElementById('weaponPrev')&&!!document.getElementById('weaponNext'),jumpButton:!!document.getElementById('jumpButton')};
+    return {overlayDisplay:getComputedStyle(document.getElementById('overlay')).display,weaponBarDisplay:getComputedStyle(bar).display,weaponBarHidden:bar.hidden,weaponBarAriaHidden:bar.getAttribute('aria-hidden'),weaponBarChildren:bar.children.length,weaponName:document.getElementById('weaponName')?.textContent,touchDisplay:getComputedStyle(touch).display,canvasWidth:document.getElementById('renderCanvas')?.width,canvasHeight:document.getElementById('renderCanvas')?.height,audio:window.__SOLO_AUDIO_DIAGNOSTICS__||null,hudV3Top:getComputedStyle(document.getElementById('hudV3Top')).display!=='none',scores:{t:document.getElementById('hudScoreT')?.textContent,ct:document.getElementById('hudScoreCT')?.textContent},toolIds:[...(tools?.children||[])].map(x=>x.id),ammo:{parentId:document.getElementById('ammo')?.parentElement?.id||null,text:document.getElementById('ammo')?.textContent||'',display:getComputedStyle(document.getElementById('ammo')).display},actionsInitiallyClosed:!actions?.classList.contains('open'),weaponArrows:!!document.getElementById('weaponPrev')&&!!document.getElementById('weaponNext'),jumpButton:!!document.getElementById('jumpButton')};
    });
    if(hud.overlayDisplay!=='none')throw new Error(name+': start button did not close the menu');
    if(hud.weaponBarDisplay!=='none'||!hud.weaponBarHidden||hud.weaponBarAriaHidden!=='true')throw new Error(name+': retired three-button weapon strip is visible or interactive: '+JSON.stringify(hud));
@@ -92,10 +121,13 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
    if(!hud.hudV3Top||hud.scores.t!=='0'||hud.scores.ct!=='0'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile test-scene HUD state is inaccurate or incomplete: '+JSON.stringify(hud));
    if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
+   if(hud.toolIds.join(',')!=='fullScreen,pause,fps,eyeToggle,ammo')throw new Error(name+': top-right HUD order is incorrect: '+JSON.stringify(hud.toolIds));
+   if(hud.ammo.parentId!=='hudV3Tools'||hud.ammo.display==='none'||!hud.ammo.text.includes('/'))throw new Error(name+': live ammo counter is missing from the HUD tool rail: '+JSON.stringify(hud.ammo));
    if(isMobile){
-    const multitouch=await page.evaluate(()=>{
+    const multitouch=await page.evaluate(async()=>{
      const stick=document.getElementById('stick'),next=document.getElementById('weaponNext'),prev=document.getElementById('weaponPrev');
      const sr=stick.getBoundingClientRect(),nr=next.getBoundingClientRect(),pr=prev.getBoundingClientRect();
+     const arrowsFlankStick=pr.left<sr.left+sr.width/2&&nr.left>sr.left+sr.width/2&&pr.top<sr.top&&nr.top<sr.top;
      stick.dispatchEvent(new PointerEvent('pointerdown',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2,clientY:sr.top+sr.height/2,bubbles:true,cancelable:true}));
      window.dispatchEvent(new PointerEvent('pointermove',{pointerId:501,pointerType:'touch',isPrimary:true,clientX:sr.left+sr.width/2+20,clientY:sr.top+sr.height/2,bubbles:true}));
      next.dispatchEvent(new PointerEvent('pointerdown',{pointerId:502,pointerType:'touch',isPrimary:false,clientX:nr.left+nr.width/2,clientY:nr.top+nr.height/2,bubbles:true,cancelable:true}));
@@ -105,14 +137,17 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
      const returnedToRifle=document.getElementById('weaponName').textContent==='M4 CARBINE';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
      const fire=document.getElementById('fire');fire.setPointerCapture=()=>{};
+     const ammoBefore=document.getElementById('ammo').textContent;
      fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
+     await new Promise(resolve=>setTimeout(resolve,180));
      fire.dispatchEvent(new PointerEvent('pointerup',{pointerId:504,pointerType:'touch',bubbles:true}));
+     const ammoAfter=document.getElementById('ammo').textContent,ammoConsumed=ammoBefore!==ammoAfter;
      document.getElementById('reload').click();
      const reloadStarted=document.getElementById('reload').textContent==='RELOADING…';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:501,pointerType:'touch',isPrimary:true,bubbles:true}));
-     return {switched,returnedToRifle,reloadStarted,stickCapture:stick.hasPointerCapture?.(501)||false};
+     return {switched,returnedToRifle,reloadStarted,ammoBefore,ammoAfter,ammoConsumed,arrowsFlankStick,stickCapture:stick.hasPointerCapture?.(501)||false};
     });
-    if(!multitouch.switched||!multitouch.returnedToRifle||!multitouch.reloadStarted||multitouch.stickCapture)throw new Error(name+': previous/next weapon and reload controls failed while movement stick was held: '+JSON.stringify(multitouch));
+    if(!multitouch.switched||!multitouch.returnedToRifle||!multitouch.reloadStarted||!multitouch.ammoConsumed||!multitouch.arrowsFlankStick||multitouch.stickCapture)throw new Error(name+': weapon arrows, firing/ammo consumption and reload failed while movement stick was held: '+JSON.stringify(multitouch));
     await page.waitForTimeout(1350);
    }
 
@@ -138,10 +173,11 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
-    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
-    await page.locator('#cameraExport').click();
-    const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
-    if(cameraExportName!=='wg2-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
+    const cameraExport=await captureBlobDownload(page,'#cameraExport');
+    cameraExportName=cameraExport.filename;
+    if(cameraExportName!=='wg2-manual-cameras-30.json'||!cameraExport.content)throw new Error(name+': manual camera layout export did not produce the expected JSON file: '+JSON.stringify({filename:cameraExportName,hasContent:!!cameraExport.content}));
+    const cameraExportPayload=JSON.parse(cameraExport.content);
+    if(cameraExportPayload.format!==3||cameraExportPayload.slots?.length!==30)throw new Error(name+': manual camera export must contain the 30-slot format-3 payload');
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
@@ -200,11 +236,10 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.locator('#logsStart').click();
   const logging=await page.locator('#logsStatus').textContent();
   if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
-  const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
-  await page.locator('#logsDownload').click();
-  const logDownload=await logDownloadPromise;
+  const logDownload=await captureBlobDownload(page,'#logsDownload');
   await page.locator('#logsStart').click();
-  if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
+  if(!logDownload.filename?.endsWith('.json')||!logDownload.content)throw new Error('Log export did not produce a JSON Blob: '+JSON.stringify({filename:logDownload.filename,hasContent:!!logDownload.content}));
+  JSON.parse(logDownload.content);
   await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
   await page.locator('#start').click();
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
@@ -227,7 +262,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
   if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
-  report.contexts.push({name:'settings-logs-tool-separation',settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench});
+  report.contexts.push({name:'settings-logs-tool-separation',settings,problemTools,logging,logDownload:logDownload.filename,embeddedEditor,workbench});
  }finally{await context.close();}
 }
 

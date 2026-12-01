@@ -3,7 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261129-glb-fallback3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261130-css-m4a1-grip6';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-cc0-rifle-default-r2';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
@@ -1129,8 +1129,10 @@ function pollGamepadInput(dt){
 }
 function installHudV3(){
  const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
- const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause');
- if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);
+ const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause'),ammo=$('ammo');
+ // Compact right-corner rail: pause, fullscreen, FPS; reports toggle and ammo sit beneath it.
+ if(full)tools.append(full);if(pause)tools.append(pause);if(fps)tools.append(fps);if(eye)tools.append(eye);if(ammo)tools.append(ammo);
+ if(ammo){ammo.setAttribute('aria-label','Остаток патронов в магазине и запас');ammo.setAttribute('role','status');}
  for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
   const el=$(id);if(el)actions.append(el);
  }
