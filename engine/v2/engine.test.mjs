@@ -1095,7 +1095,7 @@ test('player movement and minimap arrow share the camera world-forward vector', 
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /function cameraForwardOnMap\(\)/);
   assert.match(engine, /camera\.getDirection\(BABYLON\.Axis\.Z\)/);
-  assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
+  assert.match(engine, /ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
   assert.match(engine, /forwardDirection=cameraForwardOnMap\(\),rightDirection=/);
 });
 
@@ -1537,10 +1537,12 @@ test('camera position and heading markers are visible only while the manual came
 });
 
 
-test('minimap heading arrow follows world left/right without horizontal mirroring', async () => {
+test('minimap heading arrow uses the world-to-canvas direction transform', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
- assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
- assert.doesNotMatch(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,-forward\.z\)\)/);
+ const core = await readFile(new URL('./engine-core.mjs', import.meta.url), 'utf8');
+ assert.match(engine, /ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
+ assert.match(core, /return Math\.atan2\(x,-z\)/);
+ assert.doesNotMatch(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
 });
 test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
