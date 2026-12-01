@@ -71,9 +71,13 @@ test('forest, spawn, crossing and continuous-heightfield implementations are pre
   const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
   for(const marker of ['thinInstanceSetBuffer','sourceOffsetY:-1000','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR bridge pier','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road',"CreateCylinder('PR forest '+label+' canopy instances",'landform(-70,20','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
   assert.ok(source.includes('treeCount===192&&canopyCount===576&&treeColliders===192'),'forest audit must validate all 192 trees and 576 canopy instances');
-  assert.ok(source.includes('&&treeCount===192&&canopyCount===576&&treeColliders===192&&missingConnections.length===0'),'top-level validity gate must use the same forest counts');
+  assert.ok(source.includes('&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0'),'top-level validity gate must use the same forest counts and require sky/nonblocking ramps');
   assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
   assert.ok(source.includes("new B.StandardMaterial('PR toxic water material'"),'toxic river must use a controlled matte material');
+  assert.ok(source.includes("CreateSphere('PR dusk sky'"),'Poison River must render its own dusk sky dome');
+  assert.ok(source.includes("m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true}"),'walkable ramps must not enter the solid collision index');
+  assert.ok(source.includes('collidableWalkableRamps.length===0'),'map audit must reject collidable walkable ramps');
+  assert.ok(source.includes('if(!mobile&&m.clearCoat)'),'mobile map materials must skip expensive clearcoat');
   assert.doesNotMatch(source,/\.createInstance\(/,'forest must not allocate one render mesh per tree part');
 });
 
@@ -86,6 +90,11 @@ test('Poison River is registered in the playable runtime while retaining its geo
   assert.match(engine,/navigationGrid=POISON_RIVER_MODE\?buildNavigationGrid/);
   assert.match(engine,/jumpLinks:/);
   assert.match(engine,/samplePoisonRiverWalkHeight/);
+  assert.match(engine,/solo_manual_camera_layout_['+]?\+?MAP_SELECTION/);
+  assert.match(engine,/mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL/);
+  assert.match(engine,/on \$\{ACTIVE_MAP_LABEL\}/);
+  assert.match(engine,/getMeshByName\('V3 sunset sky atmosphere'\)\|\|scene\.getMeshByName\('PR dusk sky'\)/);
+  assert.match(engine,/const savedMap=Array\.isArray\(data\)\?null:data\?\.map/);
   assert.match(html,/data-map-choice="poison-river"/);
   assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
   assert.match(workbench,/id="top"/);
@@ -113,6 +122,17 @@ test('walk surface follows the raised bridge deck and submerged tunnel floor', a
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
 });
 
+test('walkable ramps are surfaces, never solid AABB blockers',async()=>{
+  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+  const ramp=source.match(/const ramp=\([\s\S]*?return m;\};/);
+  assert.ok(ramp,'shared ramp builder must exist');
+  assert.match(ramp[0],/m\.checkCollisions=false/);
+  assert.match(ramp[0],/walkableSurface:true/);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(-12.3,0)-(samplePoisonRiverHeight(-15,0)+.12)/2)<1e-9);
+  assert.equal(samplePoisonRiverWalkHeight(-9,0),.24);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(12.3,0)-(.12+samplePoisonRiverHeight(15,0))/2)<1e-9);
+});
+
 
 test('central crossing uses four fixed zig-zag platforms with valid walk tops',()=>{
   assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
@@ -132,7 +152,7 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
   assert.match(engine,/bot\.jumpBaseHeight/);
   assert.match(engine,/jumpLinks:\[\[/);
   assert.match(html,/id="jumpButton"/);
-  assert.match(html,/poison-river-mainport1/);
+  assert.match(html,/poison-river-ramp-release-r2/);
 });
 
 

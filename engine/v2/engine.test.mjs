@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
@@ -164,6 +164,22 @@ test('camera-relative forward movement matches Babylon camera direction', () => 
   assert.ok(Math.abs(cameraRelativeMovement(Math.PI,0,1).x + 1) < 1e-9);
 });
 
+test('minimap arrow points in the same direction as the camera on all four axes',()=>{
+  const cases=[
+    [{x:0,z:1},Math.PI],   // world south / map down
+    [{x:0,z:-1},0],        // world north / map up
+    [{x:1,z:0},Math.PI/2], // world east / map right
+    [{x:-1,z:0},-Math.PI/2]
+  ];
+  for(const [forward,expected] of cases)assert.ok(Math.abs(minimapArrowCanvasAngle(forward)-expected)<1e-9);
+  for(const yaw of [-Math.PI,-Math.PI/2,0,Math.PI/2,Math.PI]){
+    const forward=cameraRelativeMovement(yaw,1,0);
+    const angle=minimapArrowCanvasAngle(forward);
+    const screenX=Math.sin(angle),screenY=-Math.cos(angle);
+    assert.ok(Math.abs(screenX-forward.x)<1e-9&&Math.abs(screenY-forward.z)<1e-9);
+  }
+});
+
 
 import { moveWithAabbCollisions } from './engine-core.mjs';
 
@@ -186,6 +202,18 @@ test('player collision slides along a wall', () => {
   const result = moveWithAabbCollisions({x:0,y:1.72,z:0},{x:2,z:3},wall,.36,1.72,.1);
   assert.ok(result.z < 1.65);
   assert.ok(result.x > 1.9);
+  assert.equal(result.blockedZ,true);
+});
+
+test('player can escape a pre-existing overlap with a solid wall',()=>{
+  const wall=[{name:'overlapped wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
+  const result=moveWithAabbCollisions({x:0,y:1.72,z:2.2},{x:0,z:-1},wall,.36,1.72,.1);
+  assert.ok(result.z<1.65,JSON.stringify(result));
+});
+test('player cannot move deeper into a collider while recovering from overlap',()=>{
+  const wall=[{name:'overlapped wall',minX:-5,maxX:5,minY:0,maxY:4,minZ:2,maxZ:2.5}];
+  const result=moveWithAabbCollisions({x:0,y:1.72,z:2.1},{x:0,z:.3},wall,.36,1.72,.1);
+  assert.equal(result.z,2.1);
   assert.equal(result.blockedZ,true);
 });
 test('player does not collide with objects outside standing height', () => {
@@ -1067,7 +1095,7 @@ test('player movement and minimap arrow share the camera world-forward vector', 
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /function cameraForwardOnMap\(\)/);
   assert.match(engine, /camera\.getDirection\(BABYLON\.Axis\.Z\)/);
-  assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
+  assert.match(engine, /ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
   assert.match(engine, /forwardDirection=cameraForwardOnMap\(\),rightDirection=/);
 });
 
@@ -1509,10 +1537,12 @@ test('camera position and heading markers are visible only while the manual came
 });
 
 
-test('minimap heading arrow follows world left/right without horizontal mirroring', async () => {
+test('minimap heading arrow uses the world-to-canvas direction transform', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
- assert.match(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
- assert.doesNotMatch(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,-forward\.z\)\)/);
+ const core = await readFile(new URL('./engine-core.mjs', import.meta.url), 'utf8');
+ assert.match(engine, /ctx\.rotate\(minimapArrowCanvasAngle\(forward\)\)/);
+ assert.match(core, /return Math\.atan2\(x,-z\)/);
+ assert.doesNotMatch(engine, /ctx\.rotate\(Math\.atan2\(forward\.x,forward\.z\)\)/);
 });
 test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1521,6 +1551,34 @@ test('manual camera slots are labels, not fixed 5x6 map zones', async () => {
  assert.doesNotMatch(validation,/getMapOverviewBounds|bounds\.min|Math\.abs|1\.72/);
  const draw=engine.slice(engine.indexOf('function drawMinimap'),engine.indexOf('function gamepadAxis'));
  assert.doesNotMatch(draw,/cellW|cellD|column=index%5|row=Math\.floor/);
+});
+test('manual camera audit measures eye height above the actual support surface and cannot pass invalid views',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const capture=engine.slice(engine.indexOf('function getManualCameraSupport'),engine.indexOf('function setMapOverviewStatus'));
+ assert.match(capture,/scene\.pickWithRay/);
+ assert.match(capture,/slot\.y-support\.surfaceY/);
+ assert.match(capture,/passed:insidePlayableMap&&eyeHeightValid/);
+ assert.doesNotMatch(capture,/eyeHeightValid:Math\.abs\(slot\.y-1\.72\)/);
+ assert.match(capture,/validEyeHeightViews/);
+ assert.match(engine,/nominalPlayerEyeHeightMeters:1\.72/);
+});
+test('manual camera and problem marker data are isolated by the selected map',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/solo_manual_camera_layout_'\+MAP_SELECTION/);
+ assert.match(engine,/solo_problem_points_'\+MAP_SELECTION/);
+ assert.match(engine,/logs\/map-problem-points\/'\+MAP_SELECTION\+'\.json/);
+ assert.match(engine,/map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL/);
+ assert.match(engine,/anchor\.download=MAP_SELECTION\+'-manual-cameras-30\.json'/);
+ assert.match(engine,/poisonRiverLayout/);
+});
+test('Poison River runtime and geometry imports bust stale browser caches',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
+ assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
+ assert.match(engine,/poison-river-map\.mjs\?v=20261201-ramp-sky-r2/);
+ assert.match(index,/engine\.js\?v=20261201-poison-river-ramp-release-r2/);
+ assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-geometry-r6/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1683,7 +1741,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-poison-river-mainport1/);
+  assert.match(html, /engine\.js\?v=20261201-poison-river-ramp-release-r2/);
 });
 
 

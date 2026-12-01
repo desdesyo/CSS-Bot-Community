@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261128-hidden-bot-gameplay2';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
@@ -14,7 +14,7 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-mainport1';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-ramp-sky-r2';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
@@ -77,7 +77,9 @@ function publishBotAssetAudit(){
     sources:a.assetSources||null
   }:null;
 }
-const MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const MANUAL_CAMERA_STORAGE_KEY='solo_manual_camera_layout_'+MAP_SELECTION+'_v1';
+const LEGACY_MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
+const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
 
@@ -1038,12 +1040,21 @@ function setManualCameraStatus(message,stateName='info'){
 function persistManualCameraSlots(){
  try{
   const payload=manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null);
-  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'user-audited-30-camera-points',slots:payload}));
+  localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify({format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,layout:'user-audited-30-camera-points',slots:payload}));
   drawMinimap();return true;
  }catch(error){setManualCameraStatus('Не удалось сохранить камеры в этом браузере: '+String(error?.message||error),'error');return false;}
 }
 function restoreManualCameraSlots(){
  let data=null;try{data=JSON.parse(localStorage.getItem(MANUAL_CAMERA_STORAGE_KEY)||'null');}catch{}
+ if(!data){
+  try{const legacy=JSON.parse(localStorage.getItem(LEGACY_MANUAL_CAMERA_STORAGE_KEY)||'null');
+   const legacySlots=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.slots)?legacy.slots:[]);
+   const poisonRiverLayout=legacySlots.some(p=>p&&!p.skipped&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));
+   const legacyBelongsHere=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||legacy?.map==='city-v3'||Array.isArray(legacy))&&!poisonRiverLayout||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
+   if(legacyBelongsHere){data={...legacy,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,slots:legacySlots};localStorage.setItem(MANUAL_CAMERA_STORAGE_KEY,JSON.stringify(data));}
+  }catch{}
+ }
+ const savedMap=Array.isArray(data)?null:data?.map;if(savedMap&&savedMap!==MAP_SELECTION)return;
  const slots=Array.isArray(data)?data:(Array.isArray(data?.slots)?data.slots:[]);
  for(const item of slots){
   const id=Number(item?.id);if(!Number.isInteger(id)||id<1||id>30)continue;
@@ -1098,9 +1109,9 @@ function goToManualCamera(){
  drawMinimap();return true;
 }
 function exportManualCameraSlots(){
- const payload={format:3,map:'WG 2.0 City V3',createdAt:new Date().toISOString(),rules:{eyeHeightMeters:1.72,placement:'user-selected-anywhere-inside-playable-map-bounds'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
+ const payload={format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,createdAt:new Date().toISOString(),rules:{nominalPlayerEyeHeightMeters:1.72,placement:'user-selected-world-position-and-direction'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
- anchor.href=url;anchor.download='wg2-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ anchor.href=url;anchor.download=MAP_SELECTION+'-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setManualCameraStatus('Экспортированы 30 номеров: '+manualCameraSlots.filter(Boolean).length+' заполнено/пропущено.','success');
 }
 function readManualCameraLayoutForCapture(){
@@ -1155,9 +1166,20 @@ function initManualCameraTools(){
 }
 
 
-const PROBLEM_POINTS_KEY='solo_wg2_problem_points_v1',PROBLEM_POINTS_PATH='logs/map-problem-points/active.json';
+const PROBLEM_POINTS_KEY='solo_problem_points_'+MAP_SELECTION+'_v1',LEGACY_PROBLEM_POINTS_KEY='solo_wg2_problem_points_v1',PROBLEM_POINTS_PATH='logs/map-problem-points/'+MAP_SELECTION+'.json',LEGACY_PROBLEM_POINTS_PATH='logs/map-problem-points/active.json';
 const problemPoints=Array(5).fill(null);let problemPointsBusy=false;
-function restoreProblemPoints(){try{const a=JSON.parse(localStorage.getItem(PROBLEM_POINTS_KEY)||'[]');if(Array.isArray(a))for(const p of a){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p}}catch{}}
+function restoreProblemPoints(){
+ try{
+  let a=JSON.parse(localStorage.getItem(PROBLEM_POINTS_KEY)||'null');
+  if(!Array.isArray(a)){
+   const legacy=JSON.parse(localStorage.getItem(LEGACY_PROBLEM_POINTS_KEY)||'null'),items=Array.isArray(legacy)?legacy:(Array.isArray(legacy?.points)?legacy.points:[]);
+   const poisonRiverLayout=items.some(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));
+   const belongs=MAP_SELECTION==='city-v3'&&(legacy?.map==='WG 2.0 City V3'||Array.isArray(legacy))&&!poisonRiverLayout||MAP_SELECTION==='poison-river'&&poisonRiverLayout;
+   if(belongs){a=items;localStorage.setItem(PROBLEM_POINTS_KEY,JSON.stringify(a));}
+  }
+  if(Array.isArray(a))for(const p of a){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p;}
+ }catch{}
+}
 function persistProblemPointsLocal(){try{localStorage.setItem(PROBLEM_POINTS_KEY,JSON.stringify(problemPoints.filter(Boolean)))}catch{}}
 function drawProblemPointMarkers(ctx,px,py){for(const p of problemPoints){if(!p)continue;const x=px(p.x),y=py(p.z);ctx.beginPath();ctx.fillStyle='#ffc44d';ctx.strokeStyle='#38240a';ctx.lineWidth=1.6;ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#201606';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(p.id),x,y)}}
 function setProblemPointsStatus(m,s='info'){const el=$('problemPointsStatus');if(el){el.textContent=m;el.dataset.state=s}}
@@ -1165,11 +1187,11 @@ async function syncProblemPointsGitHub(){
  let token=await requestReportToken();if(!token)throw Error('Синхронизация отменена');
  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},url='https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+PROBLEM_POINTS_PATH+'?ref='+encodeURIComponent(GAME_LOG_BRANCH);
  const get=await fetch(url,{headers});let current=null;if(get.status===200)current=await get.json();else if(get.status!==404)throw Error('GitHub GET '+get.status);
- const payload={format:1,map:'WG 2.0 City V3',updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
+ const payload={format:2,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
  const body={message:'Update active map problem points',content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2)))),branch:GAME_LOG_BRANCH};if(current?.sha)body.sha=current.sha;
  const put=await fetch(url,{method:'PUT',headers,body:JSON.stringify(body)}),result=await put.json();if(!put.ok)throw Error(result.message||('GitHub PUT '+put.status));return result;
 }
-async function loadProblemPointsFromGitHub(){const token=savedGameplayToken();if(!token)return;try{const r=await fetch('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+PROBLEM_POINTS_PATH+'?ref='+encodeURIComponent(GAME_LOG_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'}});if(r.status===404)return;if(!r.ok)throw Error('HTTP '+r.status);const f=await r.json(),data=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\\s/g,'')))));if(!Array.isArray(data.points))return;problemPoints.fill(null);for(const p of data.points){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p}persistProblemPointsLocal();drawMinimap();renderProblemPoints()}catch(err){setProblemPointsStatus('Не удалось загрузить отметки из GitHub: '+err.message,'warning')}}
+async function loadProblemPointsFromGitHub(){const token=savedGameplayToken();if(!token)return;try{let response=null,data=null;for(const path of [PROBLEM_POINTS_PATH,LEGACY_PROBLEM_POINTS_PATH]){const r=await fetch('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+path+'?ref='+encodeURIComponent(GAME_LOG_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'}});if(r.status===404)continue;if(!r.ok)throw Error('HTTP '+r.status);const f=await r.json(),candidate=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\\s/g,'')))));const items=Array.isArray(candidate.points)?candidate.points:[];const poisonRiverLayout=items.some(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));const belongs=candidate.map===MAP_SELECTION||path===LEGACY_PROBLEM_POINTS_PATH&&(MAP_SELECTION==='city-v3'&&candidate.map==='WG 2.0 City V3'||MAP_SELECTION==='poison-river'&&poisonRiverLayout);if(!belongs)continue;response=r;data=candidate;break;}if(!response||!data||!Array.isArray(data.points))return;problemPoints.fill(null);for(const p of data.points){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p}persistProblemPointsLocal();drawMinimap();renderProblemPoints()}catch(err){setProblemPointsStatus('Не удалось загрузить отметки из GitHub: '+err.message,'warning')}}
 function renderProblemPoints(){const list=$('problemPointsList');if(!list)return;list.replaceChildren();const active=problemPoints.filter(Boolean);if(!active.length){list.textContent='Активных проблемных точек нет.';return}for(const p of active){const row=document.createElement('article');row.className='problem-point-row';const title=document.createElement('strong');title.textContent='ТОЧКА №'+p.id;const desc=document.createElement('p');desc.textContent=p.description;const coords=document.createElement('small');coords.textContent='X '+p.x.toFixed(2)+' · Z '+p.z.toFixed(2)+' · направление '+p.yaw.toFixed(2);const actions=document.createElement('div');actions.className='problem-point-actions';const go=document.createElement('button');go.type='button';go.textContent='ПЕРЕЙТИ';go.onclick=()=>{camera.position.set(p.x,p.y,p.z);camera.rotation.set(p.pitch,p.yaw,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0))};const accept=document.createElement('button');accept.type='button';accept.textContent='ПРИНЯТЬ И УДАЛИТЬ';accept.onclick=async()=>{if(!confirm('Ты принимаешь исправление точки №'+p.id+'? Она будет удалена из активных проблемных зон.'))return;problemPoints[p.id-1]=null;persistProblemPointsLocal();try{await syncProblemPointsGitHub();setProblemPointsStatus('Точка №'+p.id+' закрыта и удалена из GitHub.','success')}catch(err){problemPoints[p.id-1]=p;persistProblemPointsLocal();setProblemPointsStatus('Не удалось закрыть точку в GitHub: '+err.message,'error')}renderProblemPoints();drawMinimap()};actions.append(go,accept);row.append(title,desc,coords,actions);list.append(row)}}
 async function createProblemPoint(){activateReportPresentation();if(!camera||problemPointsBusy)return;const slot=problemPoints.findIndex(p=>!p);if(slot<0){setProblemPointsStatus('Лимит: 5 активных точек. Сначала прими исправление одной из них.','warning');$('problemPointsPanel').hidden=false;renderProblemPoints();return}const details=await requestReportForm({title:'ОТМЕТИТЬ ПРОБЛЕМНУЮ ЗОНУ',descriptionLabel:'Что нужно проверить в этой точке?',placeholder:'Опиши проблему на карте…'});if(!details)return;const description=details.description;if(!description.trim()){setProblemPointsStatus('Описание обязательно. Точка не сохранена.','warning');return}const p={id:slot+1,x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),yaw:+camera.rotation.y.toFixed(4),pitch:+camera.rotation.x.toFixed(4),description:description.trim(),status:'active',createdAt:new Date().toISOString()};problemPoints[slot]=p;persistProblemPointsLocal();drawMinimap();renderProblemPoints();$('problemPointsPanel').hidden=false;problemPointsBusy=true;setProblemPointsStatus('Сохраняю точку №'+p.id+' в GitHub…','working');try{await syncProblemPointsGitHub();setProblemPointsStatus('Точка №'+p.id+' сохранена. На миникарте она отмечена номером '+p.id+'.','success')}catch(err){problemPoints[slot]=null;persistProblemPointsLocal();drawMinimap();renderProblemPoints();setProblemPointsStatus('GitHub не принял точку: '+err.message+'.','error')}finally{problemPointsBusy=false}}
 function initProblemPointTools(){restoreProblemPoints();renderProblemPoints();$('problemPointQuick')?.addEventListener('click',createProblemPoint);$('problemPointsOpen')?.addEventListener('click',()=>{$('problemPointsPanel').hidden=!$('problemPointsPanel').hidden;renderProblemPoints()});$('problemPointsClose')?.addEventListener('click',()=>$('problemPointsPanel').hidden=true);void loadProblemPointsFromGitHub()}
@@ -1221,7 +1243,7 @@ function drawMinimap(){
     }
   }
   const x=px(camera.position.x),y=py(camera.position.z),forward=cameraForwardOnMap();
-  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(forward.x,forward.z));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.rotate(minimapArrowCanvasAngle(forward));ctx.fillStyle='#fff';ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
 function gamepadAxis(value){
  const n=Math.abs(value||0);if(n<.16)return 0;
@@ -1689,6 +1711,18 @@ function chooseMapSnapshotPoints(){
  validateManualCameraLayout(slots);
  return slots.map(slot=>({x:slot.x,z:slot.z,index:slot.id,source:'manual-camera',manualCamera:true}));
 }
+function getManualCameraSupport(slot){
+ const ray=new BABYLON.Ray(new BABYLON.Vector3(slot.x,slot.y+.02,slot.z),new BABYLON.Vector3(0,-1,0),40);
+ const surfaceName=/(?:terrain|ground|floor|deck|ramp|roof|platform|perch|road|path)/i;
+ const hit=scene.pickWithRay(ray,mesh=>{
+  if(!mesh||!mesh.isPickable||!mesh.isEnabled?.()||!mesh.isVisible||mesh.infiniteDistance)return false;
+  const name=String(mesh.name||'');
+  return (mesh.metadata?.walkableSurface===true||surfaceName.test(name))&&!/collider|trunk|sky|atmosphere|soldier|bot|weapon|projectile|viewmodel|rain/i.test(name);
+ });
+ if(hit?.hit&&Number.isFinite(hit.pickedPoint?.y))return{surfaceY:hit.pickedPoint.y,surfaceName:hit.pickedMesh?.name||null,source:'scene-raycast'};
+ if(POISON_RIVER_MODE){const y=samplePoisonRiverWalkHeight(slot.x,slot.z);if(Number.isFinite(y))return{surfaceY:y,surfaceName:'Poison River walk-heightfield',source:'map-walk-height'};}
+ return{surfaceY:null,surfaceName:null,source:null};
+}
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  const slots=readManualCameraLayoutForCapture();validateManualCameraLayout(slots);
  const tileWidth=320,tileHeight=180,columns=5,rows=6,width=tileWidth*columns,height=tileHeight*rows;
@@ -1710,8 +1744,11 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
    ctx.drawImage(image,x,y,tileWidth,tileHeight);
    ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x+5,y+5,92,22);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('КАМЕРА '+String(i+1).padStart(2,'0'),x+10,y+21);
    const world={x:+slot.x.toFixed(3),y:+slot.y.toFixed(3),z:+slot.z.toFixed(3)};
-   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),eyeHeightMeters:slot.y};
-   const validation={userPlaced:true,insidePlayableMap:true,eyeHeightValid:Math.abs(slot.y-1.72)<=.18,passed:true};
+   const support=getManualCameraSupport(slot),eyeHeightMeters=Number.isFinite(support.surfaceY)?slot.y-support.surfaceY:null;
+   const bounds=getMapOverviewBounds(),insidePlayableMap=slot.x>=bounds.minX&&slot.x<=bounds.maxX&&slot.z>=bounds.minZ&&slot.z<=bounds.maxZ;
+   const eyeHeightValid=Number.isFinite(eyeHeightMeters)&&Math.abs(eyeHeightMeters-1.72)<=.18;
+   const pose={yaw:+slot.yaw.toFixed(4),pitch:+slot.pitch.toFixed(4),worldY:+slot.y.toFixed(3),surfaceY:Number.isFinite(support.surfaceY)?+support.surfaceY.toFixed(3):null,eyeHeightMeters:Number.isFinite(eyeHeightMeters)?+eyeHeightMeters.toFixed(3):null,supportSurface:support.surfaceName,supportSource:support.source};
+   const validation={userPlaced:true,insidePlayableMap,eyeHeightValid,passed:insidePlayableMap&&eyeHeightValid};
    images.push({index:i+1,world,camera:pose,validation,width:960,height:540,format:'image/jpeg',base64:url.split(',')[1]});
    tiles.push({index:i+1,world,camera:pose,validation,tile:{x,y,width:tileWidth,height:tileHeight},capture:'independent-user-positioned-eye-level-render'});
   }finally{viewCamera.dispose();}
@@ -1721,8 +1758,8 @@ async function captureMapAreaContactSheet(points,onProgress=()=>{}){
  }finally{weaponRoot?.setEnabled(viewmodelWasEnabled);}
  const data=sheet.toDataURL('image/jpeg',.9);
  if(!data.startsWith('data:image/jpeg;base64,')||data.length<10000)throw new Error('Контактный лист 30 камер пуст.');
- const cameraAudit={total:30,captured:images.length,manual:true,placement:'all positions and directions selected by the user; no automatic fallback or zone assignment',eyeHeightMeters:1.72,individualResolution:'960x540',topDownCaptured:false};
- return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-eye-level-render-target-captures'};
+ const cameraAudit={total:30,captured:images.length,manual:true,placement:'exact user-selected world positions and directions; no automatic fallback or zone assignment',nominalPlayerEyeHeightMeters:1.72,validEyeHeightViews:images.filter(item=>item.validation.eyeHeightValid).length,invalidEyeHeightViews:images.filter(item=>!item.validation.eyeHeightValid).map(item=>item.index),allViewsPassed:images.every(item=>item.validation.passed),individualResolution:'960x540',topDownCaptured:false};
+ return {base64:data.split(',')[1],width,height,columns,rows,tileWidth,tileHeight,tiles,images,cameraAudit,manualCameraLayout:true,skippedSnapshots:0,method:'30-independent-manual-world-position-render-target-captures'};
 }
 function setMapOverviewStatus(message,state='info'){
  const status=$('mapOverviewStatus'); if(status){status.textContent=message;status.dataset.state=state;}
@@ -1775,14 +1812,14 @@ async function submitMapOverviewReport(){
   const atlasPath='logs/30/'+stamp+'-'+id+'-ground-views.jpg',viewmodelPath='logs/30/'+stamp+'-'+id+'-first-person-viewmodel.jpg',jsonPath='logs/30/'+stamp+'-'+id+'.json';
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:'logs/30/'+stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg',world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const report={
-   app:'SOLO: WG 2.0',build:'2026-11-30-manual-camera-audit-r1',format:6,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),
-   purpose:'Inspect the exact 30 user-positioned first-person street-level camera views on City V3. Every camera is assigned to one 5x6 map cell, constrained to <=6m from its cell center and saved at 1.72m eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.',
-   pipeline:{version:5,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
-   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,eyeHeightMeters:1.72,placement:'user-selected points and directions across the new map',cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+   app:'SOLO: WG 2.0',build:'2026-12-01-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
+   purpose:`Inspect the exact 30 user-positioned first-person camera views on ${ACTIVE_MAP_LABEL}. Preserve each camera's exact world position and direction; measure eye height relative to the nearest walkable surface instead of treating world Y as eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.`,
+   pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString()},
+   capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,nominalPlayerEyeHeightMeters:1.72,placement:'user-selected world positions and directions across '+ACTIVE_MAP_LABEL,cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
    viewmodelReference:{path:viewmodelPath,format:'image/jpeg',width:960,height:540,active:runtimeAudit?.viewmodel||null},
    lightingAudit:runtimeAudit?.lighting||null,
    runtimeAudit,
-   mapAreaAtlas:{kind:'30-independent-user-positioned-ground-level-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
+   mapAreaAtlas:{kind:'30-independent-user-positioned-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
    visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
    render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
@@ -1793,7 +1830,7 @@ async function submitMapOverviewReport(){
    if(btn)btn.textContent='ОТПРАВКА '+done+'/'+total+'…';
    setMapOverviewStatus('Подготовка файлов '+done+'/'+total+' — '+path.split('/').pop()+'.','working');
   });
-  if(gameLogRecording)gameLogEvent('manual-camera-ground-report',{id,jsonPath,atlasPath,capturedSnapshots:30,placement:'user-selected',eyeHeightMeters:1.72,complete:true});
+  if(gameLogRecording)gameLogEvent('manual-camera-ground-report',{id,jsonPath,atlasPath,capturedSnapshots:30,placement:'user-selected',nominalPlayerEyeHeightMeters:1.72,complete:true});
   const commit=batchResult.commit;
   if(btn){btn.textContent='✓ 30/30 ОТПРАВЛЕНО';btn.title='30 отдельных JPEG 960×540, контактный лист и JSON-манифест отправлены.';}
   setMapOverviewStatus('ГОТОВО: 30/30 отдельных ракурсов отправлены. Commit '+String(commit).slice(0,10)+'.','success');
@@ -2165,11 +2202,13 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
-    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:+state.simTime.toFixed(2),fps:state.fps,lastUpdateMs:+(state.lastUpdateMs||0).toFixed(2),lastRenderMs:+(state.lastRenderMs||0).toFixed(2),aiAccumulator:+state.aiAccumulator.toFixed(3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal:bot.navGoal?{x:+bot.navGoal.x.toFixed(2),z:+bot.navGoal.z.toFixed(2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?+light.intensity.toFixed(3):null,diffuse:light.diffuse?{r:+light.diffuse.r.toFixed(3),g:+light.diffuse.g.toFixed(3),b:+light.diffuse.b.toFixed(3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
+    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR dusk sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:+state.simTime.toFixed(2),fps:state.fps,lastUpdateMs:+(state.lastUpdateMs||0).toFixed(2),lastRenderMs:+(state.lastRenderMs||0).toFixed(2),aiAccumulator:+state.aiAccumulator.toFixed(3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal:bot.navGoal?{x:+bot.navGoal.x.toFixed(2),z:+bot.navGoal.z.toFixed(2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?+light.intensity.toFixed(3):null,diffuse:light.diffuse?{r:+light.diffuse.r.toFixed(3),g:+light.diffuse.g.toFixed(3),b:+light.diffuse.b.toFixed(3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
     if(QA_MODE){
       window.__SOLO_BOT_TEST_HOOK__={
         testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.root.position.set(-9,samplePoisonRiverWalkHeight(-9,0)+(bot.floorOffset||0),0);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:9,z:0}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
         jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.x>8.2&&Math.abs(bot.root.position.z)<1}:null;},
+        testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the tunnel test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.root.position.set(9,samplePoisonRiverWalkHeight(9,43)+(bot.floorOffset||0),43);bot.navPath=[{x:-9,z:43}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from:{x:9,z:43},to:{x:-9,z:43}});return{botId:bot.id,from:{x:9,z:43},to:{x:-9,z:43}};},
+        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished:bot.navPath.length===0&&bot.root.position.x< -8.2&&Math.abs(bot.root.position.z-43)<.8&&!(bot.pathFailures||0)&&!bot.blockedLogged}:null;},
         step:(steps=1,stepSeconds=.05)=>{
           const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1)));
           const dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));
