@@ -1174,7 +1174,7 @@ async function syncProblemPointsGitHub(){
  let token=await requestReportToken();if(!token)throw Error('Синхронизация отменена');
  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},url='https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+PROBLEM_POINTS_PATH+'?ref='+encodeURIComponent(GAME_LOG_BRANCH);
  const get=await fetch(url,{headers});let current=null;if(get.status===200)current=await get.json();else if(get.status!==404)throw Error('GitHub GET '+get.status);
- const payload={format:1,map:'WG 2.0 City V3',updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
+ const payload={format:2,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
  const body={message:'Update active map problem points',content:btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2)))),branch:GAME_LOG_BRANCH};if(current?.sha)body.sha=current.sha;
  const put=await fetch(url,{method:'PUT',headers,body:JSON.stringify(body)}),result=await put.json();if(!put.ok)throw Error(result.message||('GitHub PUT '+put.status));return result;
 }
@@ -1202,7 +1202,7 @@ function drawMinimap(){
   ctx.strokeStyle='#8b9a91';ctx.lineWidth=1;ctx.strokeRect(projection.left,projection.top,projection.width,projection.height);
   ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),projection.top);ctx.lineTo(px(0),projection.top+projection.height);ctx.moveTo(projection.left,py(0));ctx.lineTo(projection.left+projection.width,py(0));ctx.stroke();
   // Draw only collision geometry from the active world; stale hand-drawn map
-  // coordinates made the old radar disagree with City V3's actual streets.
+  // coordinates made the old radar disagree with the active map's actual streets.
   ctx.fillStyle='#9aa69b88';
   for(const b of collisionBoxes){
     const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);
