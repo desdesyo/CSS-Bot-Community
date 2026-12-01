@@ -68,3 +68,8 @@
 - Отдельный просмотр геометрии: [`poison-river-workbench.html`](./poison-river-workbench.html).
 - Исходник и проверки: `poison-river-map.mjs`, `poison-river-map.test.mjs`.
 - Poison River подключён как выбираемый прототип карты в игровом runtime; City V3 остаётся картой по умолчанию. Геометрия и базовые коллизии объектов загружаются при выборе Poison River. Периодический урон токсичной воды и риск-ориентированная навигация ботов остаются следующими этапами.
+
+
+## Tactical cover
+
+Critically wounded bots (48 HP or lower) periodically evaluate nearby collision-backed cover candidates. A position is accepted only when it is walkable, reachable through the navigation grid, and blocks the target line of sight. Candidates are scored by travel distance and preferred engagement distance. Bots retain a short last-seen target while moving into cover, hold briefly once concealed, then return to their normal combat loop. The runtime emits `bot-cover-selected` events for QA; this is a first tactical-cover layer, not a complete suppression/peek system.
