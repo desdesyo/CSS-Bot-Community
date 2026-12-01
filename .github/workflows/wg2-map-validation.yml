@@ -1,7 +1,7 @@
 name: WG 2.0 Map Validation
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/solo-wg-tactical-cover-r1]
     paths:
       - 'engine/v2/**'
       - 'logs/30/**'
