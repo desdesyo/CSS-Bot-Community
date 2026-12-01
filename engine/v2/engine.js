@@ -70,6 +70,7 @@ function publishBotAssetAudit(){
     animations:Object.keys(a.animations||{}),
     failedModels:a.failedModels||[],
     failedAnimations:a.failedAnimations||[],
+    skipped:!!a.skipped,
     sources:a.assetSources||null
   }:null;
 }
