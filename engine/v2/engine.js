@@ -8,7 +8,7 @@ import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-shot-tail
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=20261130-shot-tail1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildWetGroundMap } from './wet-ground-map.mjs?v=20261130-sky-camera-fix2';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-runtime1';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-runtime2';
 const ACTIVE_MAP_ID=new URLSearchParams(location.search).get('map')==='poison-river'?'poison-river':'wet-ground-street-panorama-v2';
 const MAP_CAPTURE_MODE=new URLSearchParams(location.search).get('capture')==='1';
 const MAP_EDIT_MODE=!MAP_CAPTURE_MODE&&ACTIVE_MAP_ID!=='poison-river'; // Poison River opens as a playable 6v6 map; Wet Ground keeps its authoring default.
@@ -501,8 +501,8 @@ function updateBotMotion(dt) {
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
-      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=10;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
-      if(bot.jumpOffset>0){bot.jumpVelocity-=18*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=14;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=26*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
@@ -869,8 +869,8 @@ function updatePlayer(dt) {
   const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
   const now=performance.now(),jumpRequested=ACTIVE_MAP_ID==='poison-river'&&(state.keys.has('Space')||state.jumpButtonPressed);
   state.jumpButtonPressed=false;
-  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=10;state.jumpOffset=.001;state.jumpBaseHeight=activeMapHeight(camera.position.x,camera.position.z);state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
-  if(state.jumpOffset>0){state.jumpVelocity-=18*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;state.jumpBaseHeight=null;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
+  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=14;state.jumpOffset=.001;state.jumpBaseHeight=activeMapHeight(camera.position.x,camera.position.z);state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
+  if(state.jumpOffset>0){state.jumpVelocity-=26*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;state.jumpBaseHeight=null;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
   // Use the camera's actual world-space forward vector for movement and the map arrow.
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
