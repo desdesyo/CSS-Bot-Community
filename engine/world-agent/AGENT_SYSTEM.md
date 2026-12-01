@@ -27,6 +27,7 @@ When the supervisor selects the POISON RIVER task, use `tasks/POISON_RIVER_TEST.
 7. Run scene diagnostics: object count, draw calls, triangles, texture memory estimate, collider coverage, invalid transforms, terrain slope, blocked routes, z-fighting risks and visibility.
 8. Capture repeatable views: top-down, first-person, panorama, facade close-up and interior close-up. Compare with references and correct measurable mismatches.
 9. Export a reversible scene diff and preserve the previous stable scene. Never silently overwrite the only working map.
+10. Do not transfer a generated scene into the Babylon game runtime until its screenshots have been inspected, its geometry/collision audit passes, and the user accepts the visual result. A source test or successful build is not visual acceptance.
 
 ## Physical correctness
 
