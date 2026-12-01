@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111a20"><title>WORLD ARCHITECT AI — SOLO Engine</title>
+<style>
+:root{color-scheme:dark;--bg:#111a20;--panel:#1a272d;--line:#35474d;--gold:#d7ad6c;--muted:#9aadb0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#e8eeee;font:14px system-ui,sans-serif}
+#app{height:100%;display:grid;grid-template-columns:320px 1fr;grid-template-rows:52px 1fr}
+header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 16px;background:#0c1419;border-bottom:1px solid var(--line)}
+header strong{letter-spacing:1.5px;color:var(--gold)}header small{color:var(--muted)}
+aside{overflow:auto;padding:12px;background:var(--panel);border-right:1px solid var(--line)}
+section{margin-bottom:14px}h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin:5px 0 8px}
+textarea,input,select{width:100%;background:#0f191e;border:1px solid var(--line);border-radius:7px;color:#eef4f2;padding:9px;font:inherit}
+textarea{min-height:84px;resize:vertical}button{background:#263940;border:1px solid #496069;border-radius:7px;color:#edf4f1;padding:9px 10px;font:inherit;cursor:pointer}button:active{transform:translateY(1px)}button.primary{background:#765b37;border-color:#b38a52}button.active{outline:2px solid var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.row{display:flex;gap:7px}.row>*{flex:1}.hint{font-size:11px;color:var(--muted);line-height:1.45}
+#viewport{position:relative;min-width:0;min-height:0}#view{display:block;width:100%;height:100%;touch-action:none}
+#stats{position:absolute;top:10px;right:10px;background:#10191dcc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:11px ui-monospace,monospace;pointer-events:none}
+#status{position:absolute;bottom:10px;left:10px;background:#10191dcc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#c8d5d1;font-size:11px;max-width:70%;pointer-events:none}
+#toolbar{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:70%}
+#toolbar button{padding:7px 9px;background:#17252bdc}
+@media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:48px 1fr 210px}header{grid-column:1}aside{grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;border-right:0;border-top:1px solid var(--line);padding:8px}section{margin:0}#viewport{grid-row:2}#toolbar{max-width:85%}#stats{font-size:10px}}
+</style>
+</head>
+<body><main id="app">
+<header><strong>WORLD ARCHITECT AI</strong><small>SOLO Engine · генератор и редактор окружения</small><span style="margin-left:auto" class="hint">v0.1 · локальная сцена</span></header>
+<aside>
+<section><h3>Задание агенту</h3><textarea id="prompt" placeholder="Например: старый промышленный район, мокрая улица, двухэтажные кирпичные дома, лес за окраиной, старый сапог у стены..."></textarea><div class="row" style="margin-top:7px"><button class="primary" id="generate">Сгенерировать мир</button><button id="clear">Очистить</button></div></section>
+<section><h3>Добавить объект</h3><div class="grid"><button data-add="building">Дом</button><button data-add="tree">Дерево</button><button data-add="road">Дорога</button><button data-add="boot">Старый сапог</button><button data-add="barrel">Бочка</button><button data-add="lamp">Фонарь</button></div></section>
+<section><h3>Материалы и рельеф</h3><select id="material"><option value="asphalt">Асфальт</option><option value="grass">Трава / грунт</option><option value="sand">Песок</option><option value="mud">Грязь</option><option value="water">Вода</option><option value="concrete">Бетон</option></select><div class="row" style="margin-top:7px"><button id="paint">Кисть рельефа</button><button id="flatten">Выровнять</button></div><p class="hint">Выбери материал и нажми на поверхность. Кисть поднимает или опускает рельеф; повторное нажатие меняет режим.</p></section>
+<section><h3>Референс реального места</h3><input id="reference" placeholder="Адрес, район или описание места"><button id="maps" style="width:100%;margin-top:7px">Открыть Google Maps / Street View</button><p class="hint">Панорамы используются как визуальный ориентир. Текстуры и модели создаются отдельно, без копирования защищённых изображений Google.</p></section>
+<section><h3>Экспорт и диагностика</h3><div class="grid"><button id="export">Экспорт JSON</button><button id="import">Импорт JSON</button></div><input id="file" type="file" accept=".json,application/json" hidden><p id="report" class="hint">Объекты: 0 · коллайдеры: 0 · draw calls: —</p></section>
+</aside>
+<div id="viewport"><canvas id="view"></canvas><div id="toolbar"><button id="select" class="active">Выбор</button><button id="move">Перемещение</button><button id="delete">Удалить</button></div><div id="stats">FPS: —<br>Draw calls: —<br>Triangles: —</div><div id="status">ЛКМ — выбрать / разместить · перетаскивание — обзор · колесо — масштаб</div></div>
+</main><script type="module" src="./agent.js"></script></body></html>
