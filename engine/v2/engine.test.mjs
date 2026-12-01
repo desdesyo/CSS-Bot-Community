@@ -1636,8 +1636,8 @@ test('2026-12-01 user HUD report: FPS corner rail, adjacent system controls, amm
  assert.match(engine,/if\(pause\)tools\.append\(pause\);if\(full\)tools\.append\(full\);if\(fps\)tools\.append\(fps\);if\(eye\)tools\.append\(eye\);if\(ammo\)tools\.append\(ammo\)/);
  const fireBlock=engine.slice(engine.indexOf('function fire()'),engine.indexOf('function resolvePlayerMeleeImpact'));
  const reloadBlock=engine.slice(engine.indexOf('function reload()'),engine.indexOf('const CONTROL_LAYOUT_KEY'));
- assert.doesNotMatch(fireBlock,/if\(MAP_EDIT_MODE\)return;/);
- assert.doesNotMatch(reloadBlock,/if\(MAP_EDIT_MODE\)return;/);
+ assert.match(fireBlock,/if\(MAP_EDIT_MODE\)return;/);
+ assert.match(reloadBlock,/if\(MAP_EDIT_MODE\)return;/);
  assert.match(fireBlock,/state\.weaponAmmo\[slot\]--/);
  assert.match(fireBlock,/\$\('ammo'\)\.textContent=state\.weaponAmmo\[slot\]/);
  assert.match(reloadBlock,/state\.weaponReserve\[slot\]-=n/);
