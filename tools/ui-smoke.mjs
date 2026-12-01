@@ -92,6 +92,25 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&hud.touchDisplay==='none')throw new Error(name+': mobile touch controls are not visible');
    if(!hud.hudV3Top||hud.scores.t!=='0'||hud.scores.ct!=='0'||!hud.weaponArrows||!hud.jumpButton||!hud.actionsInitiallyClosed)throw new Error(name+': mobile test-scene HUD state is inaccurate or incomplete: '+JSON.stringify(hud));
    if(!['fps','fullScreen','pause','eyeToggle'].every(id=>hud.toolIds.includes(id)))throw new Error(name+': HUD system buttons are not mounted in the top-right tool row: '+JSON.stringify(hud.toolIds));
+   const hudLayout=await page.evaluate((mobileMode)=>{
+    const rect=id=>{const el=document.getElementById(id);if(!el)return null;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,display:s.display,text:el.textContent.trim()};};
+    const full=rect('fullScreen'),pause=rect('pause'),fps=rect('fps'),eye=rect('eyeToggle'),ammo=rect('ammo');
+    const close=(a,b,tolerance=4)=>Math.abs(a-b)<=tolerance;
+    const result={
+     fullscreenBeforePause:!!full&&!!pause&&full.right<=pause.left+3,
+     pauseBeforeFps:!!pause&&!!fps&&pause.right<=fps.left+3,
+     fpsAtFarRight:!!fps&&close(window.innerWidth-fps.right,8,14),
+     eyeBelowFps:!!eye&&!!fps&&eye.top>=fps.bottom-1&&close(eye.right,fps.right,4),
+     ammoBelowEye:!!ammo&&!!eye&&ammo.top>=eye.bottom-1&&close(ammo.right,fps.right,4),
+     ammoVisible:!!ammo&&ammo.width>0&&ammo.height>0&&ammo.display!=='none'&&ammo.text.length>0
+    };
+    if(mobileMode){
+     const prev=rect('weaponPrev'),next=rect('weaponNext');
+     result.weaponButtonsHorizontal=!!prev&&!!next&&close(prev.top,next.top,3)&&prev.right<=next.left+3;
+    }
+    return result;
+   },isMobile);
+   if(Object.values(hudLayout).some(value=>value!==true))throw new Error(name+': HUD visual geometry does not match the approved FPS / fullscreen / pause / diagnostics / ammo / weapon layout: '+JSON.stringify(hudLayout));
    if(isMobile){
     const multitouch=await page.evaluate(()=>{
      const stick=document.getElementById('stick'),next=document.getElementById('weaponNext'),prev=document.getElementById('weaponPrev');
