@@ -57,9 +57,9 @@ test('Poison River remains isolated in its standalone workbench until visual acc
 
 
 test('mesa, basin and river terrain use continuous world-space elevations',()=>{
- assert.equal(samplePoisonRiverTerrainHeight(-39,34),5.2);
- assert.equal(samplePoisonRiverTerrainHeight(39,-34),-1.35);
- assert.equal(samplePoisonRiverTerrainHeight(0,0),-.18);
+ assert.ok(Math.abs(samplePoisonRiverTerrainHeight(-39,34)-5.2)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverTerrainHeight(39,-34)+1.35)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverTerrainHeight(0,0)+.18)<1e-9);
  const transition=samplePoisonRiverTerrainHeight(-15,34);
  assert.ok(transition>-.18&&transition<5.2);
 });
