@@ -522,7 +522,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const smooth = v => {v=clamp01(v);return v*v*(3-2*v)};
   function fire() {
     const custom=customWeapons.get(selected);
-    if(custom){triggerWeaponAnimation(custom.state,'fire');return true;}
+    if(custom){recoil=Math.min(1.8,recoil+.68);fireT=1;triggerWeaponAnimation(custom.state,'fire');return true;}
     if (selected === 'knife') {
       if (meleeT > 0) return false;
       // A knife swing is a dedicated melee animation, never a leftover firearm recoil.
