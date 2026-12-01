@@ -13,7 +13,13 @@ try{
  page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource/.test(message.text()))errors.push('console: '+message.text());});
  page.on('requestfailed',request=>{const u=new URL(request.url());if(u.hostname==='127.0.0.1'&&!u.pathname.endsWith('/fps-arms-rigged.glb'))errors.push('request: '+request.url()+' '+request.failure()?.errorText);});
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
- await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:210000});
+ try{await page.waitForFunction(()=>!!window.__SOLO_CAPTURE_API__,null,{timeout:90000});}
+ catch(error){
+  const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,overlay:document.querySelector('#overlay')?.dataset?.engineState||null,api:!!window.__SOLO_CAPTURE_API__,mapStats:window.__SOLO_MAP_STATS__||null,assetStatus:window.__SOLO_BOT_ASSET_STATUS__||null,runtimeAudit:window.__SOLO_RUNTIME_AUDIT__?.()||null,scriptErrors:window.__SOLO_BOOT_ERROR__||null}));
+  await page.screenshot({path:join(root,'poison-river-boot-failure.png'),fullPage:false}).catch(()=>{});
+  await writeFile(join(root,'boot-diagnostic.json'),JSON.stringify({diagnostic,errors},null,2)+'\\n');
+  throw new Error('Poison River runtime did not initialize capture API: '+JSON.stringify({diagnostic,errors,lastError:String(error)}));
+ }
  const bootstrap=await page.evaluate(()=>({mapId:window.__SOLO_CAPTURE_API__.mapId(),metrics:window.__SOLO_CAPTURE_API__.metrics()}));
  if(bootstrap.mapId!=='poison-river')throw new Error('Wrong map loaded before bot check: '+JSON.stringify(bootstrap));
  await page.waitForFunction(()=>window.__SOLO_CAPTURE_API__?.metrics?.().bots===11,null,{timeout:210000});
