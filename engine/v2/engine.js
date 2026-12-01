@@ -500,8 +500,8 @@ function updateBotMotion(dt) {
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
-      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&targetPad>=0&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=8.2;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
-      if(bot.jumpOffset>0){bot.jumpVelocity-=16*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&targetPad>=0&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=10;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=18*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
@@ -866,8 +866,8 @@ function updatePlayer(dt) {
   const len=Math.hypot(forward,strafe)||1, speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*dt;
   const now=performance.now(),jumpRequested=ACTIVE_MAP_ID==='poison-river'&&(state.keys.has('Space')||state.jumpButtonPressed);
   state.jumpButtonPressed=false;
-  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=8.2;state.jumpOffset=.001;state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
-  if(state.jumpOffset>0){state.jumpVelocity-=16*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
+  if(jumpRequested&&state.jumpOffset<=.001&&now>=state.jumpCooldownUntil){state.jumpVelocity=10;state.jumpOffset=.001;state.jumpCooldownUntil=now+360;gameLogEvent('player-jump-start',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}
+  if(state.jumpOffset>0){state.jumpVelocity-=18*dt;state.jumpOffset=Math.max(0,state.jumpOffset+state.jumpVelocity*dt);if(state.jumpOffset===0){state.jumpVelocity=0;gameLogEvent('player-jump-land',{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2),floor:+activeMapHeight(camera.position.x,camera.position.z).toFixed(2)});}}
   // Use the camera's actual world-space forward vector for movement and the map arrow.
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
