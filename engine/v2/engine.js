@@ -283,6 +283,7 @@ async function setBotMode(enabled){
 let weaponRoot, muzzleFlash, weaponViewmodel;
 function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
+  window.__SOLO_WEAPON_VIEWMODEL__=weaponViewmodel;
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
   rifleRoot=weaponViewmodel.rifle;
@@ -583,7 +584,8 @@ function updateBotMotion(dt) {
       bot.animationFirePending=false;
     }else{
       animateHumanBot(bot.rig,false,false);
-      updateHumanBotAnimation(bot.rig,dt,{moving:false,running:false,airborne:(bot.jumpUntil||0)>animationNow,reloading:(bot.reloadUntil||0)>animationNow});
+      updateHumanBotAnimation(bot.rig,dt,{moving:false,running:false,crouched:bot.combatState==='fire'&&bot.id%3===0,airborne:(bot.jumpUntil||0)>animationNow,reloading:(bot.reloadUntil||0)>animationNow,fired:!!bot.animationFirePending});
+      bot.animationFirePending=false;
     }
     let lookAt=null;
     if(bot.target?.kind==='player')lookAt=bot.target.position;
