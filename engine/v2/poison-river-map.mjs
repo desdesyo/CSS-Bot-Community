@@ -47,15 +47,24 @@ export function validatePoisonRiverLayout(scene) {
     'PR forest west trunk', 'PR forest east trunk', 'PR ruined building west', 'PR intact building east'
   ];
   const missing = required.filter(prefix => !names.some(name => name === prefix || name.startsWith(prefix + ' ')));
+  const terrain=scene.meshes.find(mesh=>mesh.name==='PR terrain');
+  terrain?.computeWorldMatrix?.(true);
+  const terrainBounds=terrain?.getBoundingInfo?.()?.boundingBox;
+  const heightRange=terrainBounds?terrainBounds.maximumWorld.y-terrainBounds.minimumWorld.y:0;
+  const laboratoryHeight=samplePoisonRiverTerrainHeight(-39,34);
+  const serverHeight=samplePoisonRiverTerrainHeight(39,-34);
+  const elevationValid=Math.abs(laboratoryHeight-5.2)<.08&&Math.abs(serverHeight+1.35)<.08;
+  const terrainValid=!!terrain&&heightRange>5.5&&elevationValid;
   return {
-    valid: missing.length === 0,
+    valid: missing.length === 0 && terrainValid,
     missing,
+    geometry:{terrainValid,heightRange:+heightRange.toFixed(3),laboratoryHeight:+laboratoryHeight.toFixed(3),serverHeight:+serverHeight.toFixed(3)},
     meshCount: scene.meshes.filter(mesh => mesh.name.startsWith('PR ')).length,
     spec: POISON_RIVER_SPEC
   };
 }
 
-export function buildPoisonRiverMap(B, scene, mobile = false) {
+export function buildPoisonRiverMap(B, scene, mobile = false, shadowGen = null) {
   const start = scene.meshes.length;
   const mat = (name, color, roughness = .82, metallic = 0) => {
     const m = new B.PBRMaterial('PR material ' + name, scene);
@@ -255,7 +264,12 @@ export function buildPoisonRiverMap(B, scene, mobile = false) {
     marker.position.set(x, y, z); marker.material = materials.yellow; marker.isPickable = true;
   }
   const meshes = scene.meshes.slice(start);
-  for (const mesh of meshes) mesh.computeWorldMatrix(true);
+  for (const mesh of meshes) {
+    mesh.computeWorldMatrix(true);
+    if (shadowGen && mesh.name !== 'PR terrain' && !/water|glow seam|status LED|route /.test(mesh.name)) shadowGen.addShadowCaster(mesh);
+  }
+  terrain.receiveShadows=true;
+  for (const path of meshes.filter(mesh=>mesh.name.includes('approach'))) path.receiveShadows=true;
   scene.metadata = scene.metadata || {};
   scene.metadata.poisonRiver = POISON_RIVER_SPEC;
   return {
