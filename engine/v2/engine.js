@@ -233,8 +233,10 @@ function updateBotModeMenu(){
  const on=$('botsOn'),off=$('botsOff');
  on?.classList.toggle('selected',BOT_SYSTEM_ENABLED);on?.setAttribute('aria-pressed',String(BOT_SYSTEM_ENABLED));
  off?.classList.toggle('selected',!BOT_SYSTEM_ENABLED);off?.setAttribute('aria-pressed',String(!BOT_SYSTEM_ENABLED));
- const hint=$('modeHint');
+ const hint=$('modeHint'),round=$('round'),timer=$('timer'),hudRound=$('hudRound'),hudTimer=$('hudV3Timer');
  if(hint&&!MAP_EDIT_MODE)hint.textContent=BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ В МАТЧЕ':'БОТЫ ОТКЛЮЧЕНЫ · СВОБОДНЫЙ ОСМОТР';
+ if(hudRound)hudRound.textContent=BOT_SYSTEM_ENABLED?(round?.textContent||'РАУНД'):'СВОБОДНЫЙ ОСМОТР';
+ if(hudTimer)hudTimer.textContent=BOT_SYSTEM_ENABLED?(timer?.textContent||'00:00'):'БОТЫ ОТКЛЮЧЕНЫ';
 }
 async function setBotMode(enabled){
  if(state.started||MAP_EDIT_MODE)return false;
