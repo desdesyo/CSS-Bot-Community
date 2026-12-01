@@ -15,7 +15,7 @@ test('city v3 is an isolated new map with open skyline and no minimap markers',a
 });
 test('city v3 has separate urban blocks, frontage systems and street hierarchy',async()=>{
  const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
- for(const feature of ['main avenue','west connector','east connector','north cross street','south cross street','recessed window bay','return facade window surround','skyline illuminated window','shopfront glass','roof parapet','linear storm drain','localized rain puddle','parked vehicle','bench seat timber slat'])assert.ok(source.includes(feature),feature);
+ for(const feature of ['main avenue','west connector','east connector','north cross street','south cross street','recessed window bay','return facade window surround','skyline illuminated window','shopfront glass','roof parapet','linear storm drain','irregular rain puddle','parked vehicle','bench seat timber slat'])assert.ok(source.includes(feature),feature);
 });
 test('map browser selects City V3 by default and keeps the legacy renderer available as Stable WG2',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
@@ -59,4 +59,20 @@ test('City V3 sky dome follows the active camera and does not depth-occlude city
  assert.ok(source.includes('sky.renderingGroupId=0'));
  assert.ok(source.includes('scene.onBeforeRenderObservable.add(followCamera)'));
  assert.ok(source.includes('skyFollowsCamera:true'));
+});
+
+test('City V3 map refinement keeps the 30-view layout while improving street assets',async()=>{
+ const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
+ assert.equal(WG2_APPROVED_VIEWS.length,30);
+ assert.match(source,/continuous narrow avenue curb/);
+ assert.match(source,/continuous narrow frontage curb/);
+ assert.match(source,/door hinge/);
+ assert.match(source,/brass door handle/);
+ assert.match(source,/vehicle windshield/);
+ assert.match(source,/vehicle alloy wheel hub/);
+ assert.match(source,/irregular rain puddle/);
+ assert.match(source,/puddleGeometry:'irregular-perturbed-disc'/);
+ assert.match(source,/sunsetHalo:true/);
+ assert.match(source,/sunsetHalo=skyContext\.createRadialGradient/);
+ assert.doesNotMatch(source,/block.?stream|chunk.?stream/i);
 });
