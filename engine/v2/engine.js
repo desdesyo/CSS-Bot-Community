@@ -44,7 +44,9 @@ let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAsset
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getActiveMapSpawn('CT'), projectileMaterial;
 function getActiveMapSpawn(team){return ACTIVE_MAP_ID==='poison-river'?{...POISON_RIVER_SPEC.spawnAnchors[team]}:getPlayerSpawn(team);}
 function activeMapHeight(x,z){return ACTIVE_MAP_ID==='poison-river'?samplePoisonRiverWalkHeight(x,z):0;}
-function activeMapWalkable(x,z){if(ACTIVE_MAP_ID!=='poison-river'||Math.abs(x)>=8.8)return true;if((z>=-47&&z<=-41)||(z>=40.5&&z<=45.5))return true;return [[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]].some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+const PR_JUMP_PADS=[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]];
+function jumpPadAt(x,z){if(ACTIVE_MAP_ID!=='poison-river')return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+function activeMapWalkable(x,z){if(ACTIVE_MAP_ID!=='poison-river'||Math.abs(x)>=8.8)return true;if((z>=-47&&z<=-41)||(z>=40.5&&z<=45.5))return true;return jumpPadAt(x,z)>=0;}
 function activeMapBounds(){return ACTIVE_MAP_ID==='poison-river'?{minX:-88,maxX:88,minZ:-66,maxZ:66}:{minX:-53,maxX:53,minZ:-42,maxZ:42};}
 function activeMapSpawnSlots(team){const a=getActiveMapSpawn(team),offsets=[[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,-5.0],[0,0]];return offsets.map(([dx,dz])=>({x:a.x+dx,z:a.z+dz}));}
 function box(name, x,y,z, sx,sy,sz, material, cast=true, collide=true) {
@@ -497,7 +499,10 @@ function updateBotMotion(dt) {
     }
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
-      const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.combatState==='patrol'?bot.speed:bot.speed*1.12,dt);
+      const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
+      if(ACTIVE_MAP_ID==='poison-river'&&bot.jumpOffset<=0&&targetPad>=0&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=8.2;bot.jumpBaseHeight=activeMapHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=16*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){gameLogEvent('bot-jump-land',{botId:bot.id,pad:jumpPadAt(bot.root.position.x,bot.root.position.z),x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?6.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
       let avoidX=0,avoidZ=0;
@@ -517,10 +522,10 @@ function updateBotMotion(dt) {
       const moveZ=next.z-bot.root.position.z+(avoidZ/Math.max(.001,avoidLength))*steer;
       // Collision helper queries the same spatial hash per swept substep, avoiding
       // repeated scans of even the bot's prefiltered collider list.
-      const botFloor=activeMapHeight(bot.root.position.x,bot.root.position.z);
-      const resolved=moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
-      if(!activeMapWalkable(resolved.x,resolved.z)){resolved.x=bot.root.position.x;resolved.z=bot.root.position.z;resolved.blockedX=true;resolved.blockedZ=true;}
-      bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;bot.root.position.y=activeMapHeight(resolved.x,resolved.z)+(bot.floorOffset||0);
+      const botFloor=bot.jumpOffset>0?(bot.jumpBaseHeight??activeMapHeight(bot.root.position.x,bot.root.position.z)):activeMapHeight(bot.root.position.x,bot.root.position.z);
+      const resolved=moveWithAabbCollisions({x:bot.root.position.x,y:botFloor+1.72+bot.jumpOffset,z:bot.root.position.z},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
+      if(!activeMapWalkable(resolved.x,resolved.z)&&bot.jumpOffset<=0){resolved.x=bot.root.position.x;resolved.z=bot.root.position.z;resolved.blockedX=true;resolved.blockedZ=true;}
+      bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:activeMapHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
         bot.blockedLogged=true;bot.navPath=[];bot.navGoal=null;bot.repathAt=0;bot.pathFailures=(bot.pathFailures||0)+1;
