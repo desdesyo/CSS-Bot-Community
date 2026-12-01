@@ -167,7 +167,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   for(const side of [-1,1])box('PR jump cube '+p.id+' corner brace '+side,p.x+side*1.55,.12,p.z+side*1.55,.12,1.48,.12,materials.yellow,false,false);
  }
  box('PR jump launch west',-9,.08,0,1.2,.16,4.8,materials.yellow,false,false);
- box('PR jump landing east',9,.08,0,1.2,.16,4.8,materials.yellow,false,false);
+ box('PR jump landing east',9,.05,0,2.4,1.4,4.8,materials.sand,true,true);
  ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-9.8,.12,0,4.8,.22,materials.sand);
  ramp('PR jump east bank approach ramp',9.8,.12,15,samplePoisonRiverHeight(15,0),0,4.8,.22,materials.sand);
  // 192 trees: shared instanced render geometry and terrain-following collision proxies.
