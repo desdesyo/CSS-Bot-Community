@@ -257,3 +257,14 @@
 **Fix:** point the map-editor separation test to `map-workbench.html`; keep the dedicated Poison River preview validation on `poison-river-workbench.html` unchanged.
 
 **Status:** fix committed; rerun the complete UI Acceptance suite and verify both independent workbenches.
+
+
+### ERR-014 — standalone Poison River workbench failed to expose its preview in browser acceptance (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46631864590](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631864590), job [142588207979](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46631864590/job/142588207979), timed out waiting for `window.__POISON_RIVER_PREVIEW__` after the map-editor separation check had been corrected.
+
+**Confirmed code-path issue:** the standalone page imported the Babylon.js CDN UMD build as an ES module namespace (`import * as BABYLON`), while the supported workbench loader and map preview use the browser global `window.BABYLON`. The startup catch hid initialization errors in the page's error panel, but the acceptance harness waited the full 120 seconds without checking that panel or collecting request failures.
+
+**Fix:** load the Babylon.js CDN as a classic script, bind the global explicitly, and make UI Acceptance wait for either the preview or the visible startup error. Capture console and failed-request diagnostics in the isolated workbench context.
+
+**Status:** fix committed; full desktop/mobile/workbench acceptance must pass before closing this incident.
