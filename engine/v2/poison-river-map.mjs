@@ -194,7 +194,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const westRoof=ramp('PR tunnel west roof panel',-9,samplePoisonRiverHeight(-9,tunnelZ)+2.575,-4,tunnelFloor+2.575,tunnelZ,4.8,.25,materials.concrete);westRoof.checkCollisions=true;westRoof.metadata={role:'tunnel-roof',crossing:'underwater-tunnel',clearance:2.325,section:'west'};
  const eastRoof=ramp('PR tunnel east roof panel',4,tunnelFloor+2.575,9,samplePoisonRiverHeight(9,tunnelZ)+2.575,tunnelZ,4.8,.25,materials.concrete);eastRoof.checkCollisions=true;eastRoof.metadata={role:'tunnel-roof',crossing:'underwater-tunnel',clearance:2.325,section:'east'};
  for(const x of [-8.9,8.9]){const floorAt=samplePoisonRiverHeight(x,tunnelZ),portalCenterY=floorAt+1.1625;for(const z of [41.0,45.0]){const jamb=box('PR tunnel portal jamb',x,portalCenterY,z,.25,2.325,.25,materials.yellow,true);jamb.metadata={role:'tunnel-portal-jamb',crossing:'underwater-tunnel'};}const lintel=box('PR tunnel portal lintel',x,floorAt+2.45,tunnelZ,.25,.25,4.8,materials.yellow,true);lintel.metadata={role:'tunnel-portal-lintel',crossing:'underwater-tunnel',clearance:2.325};}
- for(const x of [-6,0,6])box('PR tunnel warning light',x,-.82,tunnelZ,.5,.12,.12,materials.yellow);
+ const tunnelLamp=new B.StandardMaterial('PR tunnel warning lamp emissive material',scene);tunnelLamp.disableLighting=true;tunnelLamp.diffuseColor=B.Color3.FromHexString('#d59a55');tunnelLamp.emissiveColor=B.Color3.FromHexString('#c77b42');tunnelLamp.specularColor=new B.Color3(0,0,0);
+ for(const x of [-6,0,6]){const floorAt=samplePoisonRiverWalkHeight(x,tunnelZ);box('PR tunnel warning light',x,floorAt+2.12,tunnelZ,.5,.12,.12,tunnelLamp,false);}
  // Four fixed low-profile plastic cargo cubes form the central zig-zag crossing.
  // The route starts at the centre of the west bank, steps diagonally left to cube 1,
  // then diagonally right across cubes 2–4, and exits diagonally left to the east bank.
