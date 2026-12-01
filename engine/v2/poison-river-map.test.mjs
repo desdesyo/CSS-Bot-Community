@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import {
   POISON_RIVER_SPEC,
   samplePoisonRiverHeight,
+  samplePoisonRiverWalkHeight,
+  POISON_RIVER_JUMP_PLATFORMS,
   auditPoisonRiverGeometry,
   validatePoisonRiverLayout
 } from './poison-river-map.mjs';
@@ -96,4 +98,23 @@ test('walk surface follows the raised bridge deck and submerged tunnel floor', a
   assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(-17.2,-44)-samplePoisonRiverHeight(-17.2,-44))<1e-9);
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
+});
+
+
+test('central crossing uses four fixed zig-zag platforms with valid walk tops',()=>{
+  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
+  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]]);
+  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
+  assert.equal(samplePoisonRiverWalkHeight(0,0),samplePoisonRiverHeight(0,0));
+});
+
+test('Poison River runtime has player and bot jump physics plus mobile jump input',async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+  assert.match(engine,/player-jump-start/);
+  assert.match(engine,/bot-jump-start/);
+  assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
+  assert.match(engine,/state\.jumpOffset/);
+  assert.match(html,/id="jump"/);
+  assert.match(html,/20261201-poison-river-jump1/);
 });
