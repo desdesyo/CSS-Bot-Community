@@ -28,7 +28,7 @@ try{
  const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  mobile.on('pageerror',error=>errors.push('mobile page: '+String(error?.stack||error)));
  mobile.on('console',message=>{if(message.type()==='error')errors.push('mobile console: '+message.text());});
- await mobile.goto(url,{waitUntil:'networkidle',timeout:90000});
+ await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
  try{await mobile.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:60000});}catch(error){const diagnostics=await mobile.evaluate(()=>({error:document.getElementById('error')?.textContent,loading:document.getElementById('loading')?.textContent,body:document.body.innerText}));throw new Error('Mobile workbench initialization failed: '+JSON.stringify({diagnostics,errors}));}
  await mobile.waitForTimeout(1000);
  await mobile.evaluate(()=>window.__POISON_RIVER_PREVIEW__.setView('perspective'));
