@@ -145,6 +145,7 @@ test('runtime ramps are visual walk surfaces, never oversized AABB collision blo
   assert.match(source,/PR dusk sky atmosphere/);
   assert.match(source,/PR plastic jump cube/);
   assert.match(source,/fixed-plastic-jump-cube/);
+  assert.match(source,/water\.passed/);
   assert.match(source,/#0b3826/);
 });
 
