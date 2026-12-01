@@ -120,8 +120,8 @@ test('walk surface follows all eight bridge, tunnel, jump-bank and sniper ramps'
   assert.equal(samplePoisonRiverWalkHeight(-31.75,-12),8.4,'west ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(31.75,13),4.1,'east ramp must meet the platform top');
   assert.equal(samplePoisonRiverWalkHeight(-31.5,-12),8.4,'west sniper platform must be sampled as a walk surface');
-  assert.equal(samplePoisonRiverWalkHeight(-9,0),.24,'west launch pad must meet its approach ramp');
   assert.equal(samplePoisonRiverWalkHeight(-9,0),.24,'west launch pad must be level with its approach ramp');
+  assert.equal(samplePoisonRiverWalkHeight(0,43),-2.9,'underwater tunnel floor must match the physical floor collider');
   assert.equal(samplePoisonRiverWalkHeight(31.5,13),4.1,'east sniper platform must be sampled as a walk surface');
 });
 test('jump arc is lower while retaining enough horizontal range for the four-cube crossing',()=>{
@@ -146,6 +146,9 @@ test('runtime ramps are visual walk surfaces, never oversized AABB collision blo
   assert.match(source,/PR plastic jump cube/);
   assert.match(source,/fixed-plastic-jump-cube/);
   assert.match(source,/water\.passed/);
+  assert.match(source,/tunnelRoof\.passed/);
+  assert.match(source,/PR tunnel west roof panel/);
+  assert.match(source,/PR tunnel east roof panel/);
   assert.match(source,/#0b3826/);
 });
 
