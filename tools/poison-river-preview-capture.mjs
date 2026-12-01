@@ -1,0 +1,55 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const out='artifacts/poison-river-preview';
+await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+const consoleErrors=[],pageErrors=[],failedRequests=[];
+page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
+page.on('pageerror',e=>pageErrors.push(String(e?.stack||e)));
+page.on('requestfailed',r=>failedRequests.push({url:r.url(),error:r.failure()?.errorText||'failed'}));
+try{
+ await page.goto('http://127.0.0.1:4173/engine/v2/poison-river-workbench.html',{waitUntil:'domcontentloaded',timeout:60000});
+ await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__,null,{timeout:120000});
+ await page.waitForTimeout(1800);
+ const initial=await page.evaluate(()=>({
+  valid:window.__POISON_RIVER_PREVIEW__.result.valid,
+  missing:window.__POISON_RIVER_PREVIEW__.result.missing,
+  geometry:window.__POISON_RIVER_PREVIEW__.result.geometry,
+  meshCount:window.__POISON_RIVER_PREVIEW__.result.meshCount,
+  renderer:window.__POISON_RIVER_PREVIEW__.engine.webGLVersion,
+  canvas:{width:document.querySelector('#view').width,height:document.querySelector('#view').height}
+ }));
+ const views=[
+  {label:'01-top-down',alpha:-Math.PI/2,beta:.035,radius:168,target:[0,1.4,0]},
+  {label:'02-overview',alpha:-Math.PI/2,beta:1.08,radius:145,target:[0,1.4,0]},
+  {label:'03-north-bank',alpha:-Math.PI/2,beta:1.2,radius:78,target:[0,1,45]},
+  {label:'04-south-bank',alpha:Math.PI/2,beta:1.2,radius:78,target:[0,1,-45]},
+  {label:'05-laboratory',alpha:-Math.PI/2,beta:1.05,radius:34,target:[-39,5.2,34]},
+  {label:'06-server-room',alpha:Math.PI/2,beta:1.05,radius:34,target:[39,-1.35,-34]},
+  {label:'07-left-bridge',alpha:0,beta:1.05,radius:25,target:[0,0,-44]},
+  {label:'08-underwater-tunnel',alpha:0,beta:1.05,radius:25,target:[0,-1.8,43]},
+  {label:'09-container-jump',alpha:-Math.PI/2,beta:1.05,radius:25,target:[0,2,0]}
+ ];
+ const captures=[];
+ for(const view of views){
+  await page.evaluate(v=>{
+   const c=window.__POISON_RIVER_PREVIEW__.camera;
+   c.alpha=v.alpha;c.beta=v.beta;c.radius=v.radius;c.target.set(...v.target);
+   c.getViewMatrix(true);c.getProjectionMatrix(true);
+   window.__POISON_RIVER_PREVIEW__.scene.render();
+  },view);
+  await page.waitForTimeout(250);
+  const rect=await page.locator('#view').evaluate(el=>{const r=el.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}});
+  const file=path.join(out,view.label+'.png');
+  await page.screenshot({path:file,clip:rect,animations:'disabled',timeout:60000});
+  captures.push({label:view.label,path:file,bytes:(await fs.stat(file)).size,camera:view});
+ }
+ const report={schema:'poison-river-visual-review-v1',createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured':'needs-review'};
+ await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report,null,2));
+ if(!initial.valid)throw new Error('Poison River geometry validator did not pass: '+JSON.stringify(initial));
+ if(pageErrors.length)throw new Error('Browser page errors detected.');
+}finally{await browser.close();}
