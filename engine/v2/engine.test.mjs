@@ -1804,7 +1804,9 @@ test('bot QA stepping is opt-in and exposes deterministic movement diagnostics',
   assert.match(engine,/updateBotMotion\(dt\)/);
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
-  assert.match(engine,/simTime:\+state\.simTime\.toFixed\(2\),fps:state\.fps,lastUpdateMs/);
+  assert.match(engine,/const rounded=\(value,digits=2\)=>Number\.isFinite\(value\)\?Number\(value\.toFixed\(digits\)\):null/);
+  assert.match(engine,/simTime:rounded\(state\.simTime\),fps:state\.fps,lastUpdateMs/);
+  assert.match(engine,/position:\{x:rounded\(bot\.root\?\.position\?\.x\),z:rounded\(bot\.root\?\.position\?\.z\)\}/);
 });
 
 
@@ -1856,4 +1858,25 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(smoke,/step\(240,\.05\)/);
  assert.match(smoke,/jumpTraversal\.landings<4/);
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
+});
+
+
+test('round score increments only the winning team and does not mutate the previous score', async () => {
+  const { incrementTeamScore } = await import('./engine-core.mjs');
+  const before = { T: 2, CT: 4 };
+  assert.deepEqual(incrementTeamScore(before, 'T'), { T: 3, CT: 4 });
+  assert.deepEqual(incrementTeamScore(before, 'CT'), { T: 2, CT: 5 });
+  assert.deepEqual(before, { T: 2, CT: 4 });
+  assert.throws(() => incrementTeamScore(before, 'NONE'), /winnerTeam must be T or CT/);
+});
+
+
+test('round winner integration updates the visible scoreboard and records the awarded score', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const endRound = engine.slice(engine.indexOf('function endRound'), engine.indexOf('function start()'));
+  assert.match(endRound, /incrementTeamScore\(\{T:state\.scoreT,CT:state\.scoreCT\},winnerTeam\)/);
+  assert.match(endRound, /\$\('hudScoreT'\)\.textContent=String\(state\.scoreT\)/);
+  assert.match(endRound, /\$\('hudScoreCT'\)\.textContent=String\(state\.scoreCT\)/);
+  assert.match(endRound, /round-score-updated/);
+  assert.match(engine, /\$\('hudRound'\)\.textContent='РАУНД '\+String\(state\.roundNumber\)\.padStart\(2,'0'\)/);
 });

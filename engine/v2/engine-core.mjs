@@ -117,6 +117,15 @@ export function cameraRelativeMovement(yaw, forward, strafe) {
   };
 }
 
+/** Return a fresh score record with exactly one point awarded to the round winner. */
+export function incrementTeamScore(scores, winnerTeam) {
+  if (winnerTeam !== 'T' && winnerTeam !== 'CT') throw new Error('winnerTeam must be T or CT');
+  return {
+    T: Math.max(0, Number(scores?.T) || 0) + (winnerTeam === 'T' ? 1 : 0),
+    CT: Math.max(0, Number(scores?.CT) || 0) + (winnerTeam === 'CT' ? 1 : 0)
+  };
+}
+
 /** Canvas minimap arrows start pointing up; world +Z projects down the map. */
 export function minimapArrowCanvasAngle(forward) {
   const x=Number.isFinite(forward?.x)?forward.x:0;
