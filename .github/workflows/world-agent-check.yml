@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 20
       - name: Check editor JavaScript syntax
-        run: node --check engine/world-agent/agent.js
+        run: node --input-type=module --check < engine/world-agent/agent.js
       - name: Check HTML entrypoint exists
         run: test -s engine/world-agent/index.html
       - name: Check agent contract exists
