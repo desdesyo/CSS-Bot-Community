@@ -9,6 +9,7 @@ const task=await readFile(new URL('./tasks/POISON_RIVER_TEST.md',import.meta.url
 test('WAA builds the full Poison River bounds and sculpted heightfield',()=>{
  assert.match(agent,/buildTerrain\(176,132,132,99,poisonHeight\)/);
  assert.match(agent,/function poisonHeight/);
+ assert.match(agent,/const channel=1-smoothstep\(0,10\.5,Math\.abs\(x\)\)/);
  assert.match(agent,/westObjectiveElevation:5\.2/);
  assert.match(agent,/eastObjectiveElevation:-1\.35/);
  assert.match(agent,/riverBed:-2\.35/);
@@ -26,6 +27,8 @@ test('river crossings and objective blockout are generated',()=>{
 
 test('repeated grass stress test uses shared GPU instances and spatial cells',()=>{
  assert.match(agent,/new THREE\.InstancedMesh\(geo,mat,cell\.items\.length\)/);
+ assert.match(agent,/water\.position\.set\(0,\.05,0\)/);
+ assert.match(agent,/PR right underwater tunnel/);
  assert.match(agent,/Math\.floor\(\(x\+88\)\/32\)/);
  assert.match(html,/value="10000"/);
  assert.match(agent,/created:/);
