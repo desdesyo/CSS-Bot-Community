@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements,
+  seededRandom, validateAssetRecord, validateWorldForgeDocument
+} from './worldforge-pipeline.mjs';
+
+test('heightfield creates a complete indexed terrain grid with normals-ready geometry', () => {
+  const result = buildHeightfieldGeometry({ width: 100, depth: 80, segmentsX: 2, segmentsZ: 2, heights: [0,.2,0,.3,1,.3,0,.2,0], minHeight: -2, maxHeight: 18 });
+  assert.equal(result.vertexCount, 9);
+  assert.equal(result.triangleCount, 8);
+  assert.equal(result.positions.length, 27);
+  assert.equal(result.uvs.length, 18);
+  assert.equal(result.positions[13], 18);
+  assert.equal(Math.min(...result.positions.filter((_,i)=>i%3===1)), -2);
+});
+
+test('heightfield rejects malformed samples and dimensions', () => {
+  assert.throws(() => buildHeightfieldGeometry({ width: 0, depth: 10, segmentsX: 1, segmentsZ: 1, heights: [0,0,0,0] }), /Invalid heightfield/);
+  assert.throws(() => buildHeightfieldGeometry({ width: 10, depth: 10, segmentsX: 1, segmentsZ: 1, heights: [0] }), /sample count/);
+});
+
+test('seeded scatter is deterministic and bounded', () => {
+  const options = { count: 64, bounds: { minX: -20, maxX: 30, minZ: 10, maxZ: 90 }, seed: 77 };
+  const a = makeScatterPlacements(options), b = makeScatterPlacements(options);
+  assert.deepEqual(a, b);
+  assert.equal(a.length, 64);
+  assert.ok(a.every(p => p.x >= -20 && p.x <= 30 && p.z >= 10 && p.z <= 90));
+  assert.equal(seededRandom(4)(), seededRandom(4)());
+});
+
+test('asset provenance is mandatory', () => {
+  assert.throws(() => validateAssetRecord({ id: 'tree' }), /requires name/);
+  const asset = validateAssetRecord({ id: 'tree-01', name: 'Oak', url: 'https://assets.example/oak.glb', author: 'Studio', license: 'CC-BY-4.0' });
+  assert.equal(asset.category, 'environment');
+});
+
+test('scene document round trips through schema validation', () => {
+  const asset = { id: 'oak', name: 'Oak', url: 'https://assets.example/oak.glb', author: 'Studio', license: 'CC-BY-4.0' };
+  const doc = createWorldForgeDocument({ name: 'Forest test', assets: [asset], placements: [{ x: 1, y: 0, z: 2 }] });
+  assert.equal(validateWorldForgeDocument(doc), doc);
+  assert.throws(() => validateWorldForgeDocument({ ...doc, version: 9 }), /Unsupported/);
+});
