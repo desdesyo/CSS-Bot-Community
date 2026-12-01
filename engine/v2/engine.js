@@ -1197,10 +1197,11 @@ function drawMinimap(){
     ctx.fillRect(x,y,w,h);
   }
   const site=ACTIVE_BOMB_SITE;
+  if(POISON_RIVER_MODE){ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(-42-7),py(35-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(-42-1.8),py(35-1.8),3.6*scale,3.6*scale);}
   ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;
   if(site&&Number.isFinite(site.x+site.z)){ctx.strokeRect(px(site.x-7),py(site.z-7),14*scale,14*scale);ctx.fillStyle='#e6b44f';ctx.fillRect(px(site.x-1.8),py(site.z-1.8),3.6*scale,3.6*scale);}
   for(const [team,color] of [['T','#a75c4d'],['CT','#527b9c']]){
-    const spawn=getPlayerSpawn(team);
+    const spawn=POISON_RIVER_MODE?getSelectedMapSpawn(team):getPlayerSpawn(team);
     if(spawn&&Number.isFinite(spawn.x+spawn.z)){ctx.fillStyle=color;ctx.beginPath();ctx.arc(px(spawn.x),py(spawn.z),3.2,0,Math.PI*2);ctx.fill();}
   }
   for(const bot of state.bots){if(!bot.alive)continue;ctx.beginPath();ctx.fillStyle=bot.team==='ally'?'#73b9e8':'#ed7468';ctx.arc(px(bot.root.position.x),py(bot.root.position.z),2.7,0,Math.PI*2);ctx.fill();}
@@ -1381,7 +1382,7 @@ function start() {
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
     state.hp=100;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
-    for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,bot.floorOffset,bot.spawn.z);bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
+    for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
@@ -1588,6 +1589,7 @@ async function captureIssueScreenshot(){
  return null;
 }
 function getMapOverviewBounds(){
+ if(POISON_RIVER_MODE)return{minX:-88,maxX:88,minZ:-66,maxZ:66,maxY:14};
  // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
  const foundation=scene.getMeshByName('Wet Ground district foundation');
  if(foundation&&!foundation.isDisposed?.()){
