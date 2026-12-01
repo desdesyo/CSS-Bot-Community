@@ -1,5 +1,6 @@
 // Regression contract for the integrated playable Poison River runtime and standalone workbench.
 // Menu markup and runtime query selection are checked as separate interfaces.
+// Workbench regression checks follow the current top/orbit/fit controls and validation panel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
