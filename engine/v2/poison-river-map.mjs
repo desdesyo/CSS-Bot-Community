@@ -47,9 +47,9 @@ export function samplePoisonRiverWalkHeight(x,z){
  if(Math.abs(z)<=2.32){
   if(x>=-15&&x< -9.6)return lerp(samplePoisonRiverHeight(-15,0),.12,(x+15)/5.4);
   if(x>=-9.6&&x<=-8.4)return .24;
-  if(x>9.6&&x<=15)return lerp(.12,samplePoisonRiverHeight(15,0),(x-9.6)/5.4);
+  if(x>10.6&&x<=15)return lerp(.85,samplePoisonRiverHeight(15,0),(x-10.6)/4.4);
  }
- if(Math.abs(x-9)<=1.58&&Math.abs(z)<=2.32)return .85;
+ if(Math.abs(x-9)<=1.6&&Math.abs(z)<=2.32)return .85;
  for(const platform of POISON_RIVER_JUMP_PLATFORMS){
   if(Math.abs(x-platform.x)<=platform.halfWidth-.08&&Math.abs(z-platform.z)<=platform.halfDepth-.08)return platform.top;
  }
