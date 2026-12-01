@@ -38,3 +38,9 @@ test('segmentation validates inputs',()=>{
  const im=rgba([[[0,0,0]]]);assert.throws(()=>segmentBackground(im),/точку/);
  assert.throws(()=>segmentBackground({width:1,height:1,data:new Uint8Array(2)},{backgroundSeeds:[{x:0,y:0}]}),/RGBA/);
 });
+
+test('alpha mask extracts a simplified closed silhouette contour',()=>{
+ const mask=new Uint8Array(8*6);for(let y=1;y<5;y++)for(let x=2;x<6;x++)mask[y*8+x]=255;
+ const contours=extractMaskContours(mask,8,6,{minArea:1,simplify:0});
+ assert.equal(contours.length,1);assert.equal(contours[0].area,16);assert.equal(contours[0].points.length,4);
+});
