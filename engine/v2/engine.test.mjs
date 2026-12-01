@@ -909,7 +909,7 @@ test('30-camera report captures exact user-placed eye-level views instead of cro
   assert.match(engine, /function readManualCameraLayoutForCapture\(\)/);
   assert.match(engine, /function getManualCameraPlacementError\(id,x,z,y\)/);
   assert.match(engine, /CreateScreenshotUsingRenderTargetAsync\(engine,viewCamera,\{width:960,height:540\},'image\/jpeg'\)/);
-  assert.match(engine, /capture:'independent-user-positioned-eye-level-render'/);
+  assert.match(engine, /capture:'independent-user-positioned-ground-level-render'/);
   assert.match(engine, /type:'manual-camera-ground-level-visual-audit'/);
   assert.match(engine, /topDownCaptured:false/);
   assert.match(engine, /viewmodelReference:\{path:viewmodelPath/);
