@@ -224,3 +224,14 @@
 **Follow-up to ERR-009/ERR-010 — 2026-12-01:** source checks and WG 2.0 map validation passed on PR #227 (run [46629622570](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622570) and [46629622714](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622714)). The first browser rerun [46629622561](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622561), job [142580400814](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46629622561/job/142580400814), failed at the map selector: the actual DOM still contained a third `data-map-choice="poison-river"` button even though the runtime correctly exposed only City V3 and Stable WG2. Confirmed cause: the playable `index.html` still contained a stale workbench-only map button. Fix: synchronize the playable index with the latest approved main version, removing that button while retaining the standalone Poison River workbench. Rerun required before marking UI acceptance passed.
 
 **ERR-009 status:** VERIFIED by SOLO Engine V2 source checks and WG 2.0 Map Validation on PR #227; both passed after the runtime map assertions were corrected.
+
+
+### ERR-011 — UI Acceptance did not enable the opt-in deterministic bot simulation hook (2026-12-01)
+
+**Symptom:** SOLO UI Acceptance run [46630009623](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630009623), job [142581804332](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/46630009623/job/142581804332), failed at `tools/ui-smoke.mjs:103` with `deterministic bot simulation hook did not advance the requested match steps: null` on commit `7178c3589787919610e9602ed947d80d693718da`.
+
+**Confirmed cause:** the runtime exposes `window.__SOLO_BOT_TEST_HOOK__` only when the explicit opt-in query parameter `?qa=1` is present. The browser harness opened the normal production URL without that parameter, then incorrectly expected the QA-only hook. Production behavior was correctly gated; the test harness did not opt in.
+
+**Fix:** run the browser acceptance URL with `?qa=1` and add a regression assertion that the harness retains the opt-in. Production URLs and normal game sessions remain unchanged.
+
+**Status:** harness corrected; awaiting full desktop/mobile UI Acceptance rerun.
