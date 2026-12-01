@@ -315,3 +315,4 @@ let prev=performance.now();function loop(now){requestAnimationFrame(loop);const 
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(loop);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){select(null);paintMode=false;$('paint').classList.remove('active');}});
 refreshReport();
+window.__WAA_EDITOR_READY__=true;
