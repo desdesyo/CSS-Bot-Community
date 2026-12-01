@@ -414,9 +414,10 @@ body:has(#overlay:not([style*="display: none"])) #reload{display:none!important;
 
 
 /* Touch devices show a rotate prompt in portrait; gameplay remains landscape-only. */
-body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:auto}
-</style><link rel="stylesheet" href="./hud-v3.css?v=20261201-hud-repair-r2"></head>
+body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A ИГРА ДОСТУПНА ТОЛЬКО В ГОРИЗОНТАЛЬНОМ РЕЖИМЕ";white-space:pre-line;position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;background:linear-gradient(145deg,#101b22,#050a0e);color:#f0d4ae;font:800 18px/1.7 system-ui,sans-serif;letter-spacing:1.2px;pointer-events:none}
+</style><link rel="stylesheet" href="./hud-v3.css?v=20261201-overlay-visibility-r1"></head>
 <body>
+<button id="portraitFullscreen" type="button" aria-label="Включить полноэкранный режим" title="Включить полноэкранный режим">⛶ ПОЛНЫЙ ЭКРАН</button>
 <canvas id="renderCanvas" touch-action="none"></canvas>
 <div id="hudV3Top" aria-label="Счёт команд и время раунда"><div class="teamScore t"><small>T</small><span id="hudScoreT">0</span></div><div class="roundInfo"><span id="hudRound">СВОБОДНЫЙ ОСМОТР</span><span id="hudV3Timer">БОТЫ ОТКЛЮЧЕНЫ</span></div><div class="teamScore ct"><span id="hudScoreCT">0</span><small>CT</small></div></div>
 <div id="hudV3Tools" aria-label="Системные кнопки"></div>
@@ -472,7 +473,7 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
   </div>
   <div class="issue-report-actions"><button id="issueReportCancel" type="button">ОТМЕНА</button><button id="issueReportSubmit" type="submit">СОБРАТЬ И ОТПРАВИТЬ</button></div>
  </form>
-</section><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div><button id="weaponPrev" type="button" aria-label="Предыдущее оружие">↑</button><button id="weaponNext" type="button" aria-label="Следующее оружие">↓</button><button id="jumpButton" type="button" aria-label="Прыжок">J</button>
+</section><button id="reload" type="button">RELOAD · R</button><div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="fire" type="button"><span id="fireNub"></span><span id="fireLabel">FIRE</span></button></div><button id="weaponPrev" type="button" aria-label="Предыдущее оружие">←</button><button id="weaponNext" type="button" aria-label="Следующее оружие">→</button><button id="jumpButton" type="button" aria-label="Прыжок">J</button>
 <div id="spectatorHud" hidden><button id="spectatorPrev" type="button" aria-label="Предыдущий живой бот">◀</button><span id="spectatorLabel">НАБЛЮДЕНИЕ</span><span>Q / E</span><button id="spectatorNext" type="button" aria-label="Следующий живой бот">▶</button></div>
 <div id="roundEnd" hidden><div id="roundEndCard"><p style="margin:0 0 10px;color:#aab8b8;font:700 10px ui-monospace,monospace;letter-spacing:3px">SOLO · WG 2.0</p><h2 id="roundWinner">COUNTER-TERRORISTS WIN</h2><p id="roundReason">ROUND COMPLETE</p><div id="roundCountdown">СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5</div></div></div>
 <div id="overlay" class="is-loading"><div id="card">
@@ -555,6 +556,21 @@ loadingFullscreenButton?.addEventListener('click',()=>{
   }).catch(error=>{console.warn('[SOLO] Loading-screen fullscreen blocked',error);const status=document.getElementById('loadState');if(status)status.textContent='Браузер не разрешил полный экран. Попробуй ещё раз.';});
  }catch(error){console.warn('[SOLO] Loading-screen fullscreen failed',error);}
 });
+const portraitFullscreenButton=document.getElementById('portraitFullscreen');
+const syncPortraitFullscreenButton=()=>{
+ const active=!!document.fullscreenElement;
+ if(portraitFullscreenButton){portraitFullscreenButton.textContent=active?'⤢ ПОЛНЫЙ ЭКРАН ВКЛЮЧЁН':'⛶ ПОЛНЫЙ ЭКРАН';portraitFullscreenButton.setAttribute('aria-label',active?'Полноэкранный режим активен':'Включить полноэкранный режим');}
+};
+portraitFullscreenButton?.addEventListener('click',()=>{
+ if(document.fullscreenElement){if(screen.orientation?.lock){screen.orientation.lock('landscape').catch?.(error=>console.info('[SOLO] Portrait fullscreen orientation lock unavailable',error));}syncPortraitFullscreenButton();return;}
+ try{
+  const request=document.documentElement.requestFullscreen?.({navigationUI:'hide'});
+  if(!request){portraitFullscreenButton.textContent='ПОЛНЫЙ ЭКРАН НЕДОСТУПЕН';return;}
+  request.then(async()=>{if(screen.orientation?.lock){try{await screen.orientation.lock('landscape');}catch(error){console.info('[SOLO] Portrait fullscreen orientation lock unavailable',error);}}syncPortraitFullscreenButton();})
+   .catch(error=>{console.warn('[SOLO] Portrait fullscreen blocked',error);portraitFullscreenButton.textContent='ПОВТОРИТЬ · ПОЛНЫЙ ЭКРАН';});
+ }catch(error){console.warn('[SOLO] Portrait fullscreen failed',error);portraitFullscreenButton.textContent='ПОВТОРИТЬ · ПОЛНЫЙ ЭКРАН';}
+});
+document.addEventListener('fullscreenchange',syncPortraitFullscreenButton);
 document.addEventListener('fullscreenchange',syncLoadingFullscreenButton);
 document.addEventListener('fullscreenerror',syncLoadingFullscreenButton);
 const status=document.getElementById('loadState');
@@ -588,7 +604,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20261201-hud-repair-r2');
+ await import('./engine.js?v=20261201-overlay-visibility-r1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed',error);
  const failedOverlay=document.getElementById('overlay');
