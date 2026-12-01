@@ -262,7 +262,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
   if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
-  report.contexts.push({name:'settings-logs-tool-separation',settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench});
+  report.contexts.push({name:'settings-logs-tool-separation',settings,problemTools,logging,logDownload:logDownload.filename,embeddedEditor,workbench});
  }finally{await context.close();}
 }
 
