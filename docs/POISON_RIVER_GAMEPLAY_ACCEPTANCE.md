@@ -21,7 +21,7 @@ Exit codes: 0 = evidence contract passed; 1 = failed/incomplete evidence; 2 = un
 
 ## Evidence JSON contract
 
-Top-level fields: `schemaVersion: 1`, `mapId: "poison-river"`, `runId`, `buildCommit`, `startedAt`, `endedAt`, `botRoster` (11 entries with `id`, `spawned: true`, and `navigation: { checked: true, reachable: true, routePoints: number >= 2 }`), `crossings` (bridge/container-jump/underwater-tunnel entries with `passed: true` and matching `runId`), `objectiveRoutes` (A/B entries with `passed: true` and matching `runId`), `gameLog`, `screenshots.firstPerson`, `screenshots.overview`, and `performance.fps` / `performance.frameTimeP95Ms` as measured positive numbers.
+Top-level fields: `schemaVersion: 1`, `mapId: "poison-river"`, `runId`, `buildCommit`, `startedAt`, `endedAt`, `botRoster` (11 entries with `id`, `spawned: true`, and `navigation: { checked: true, reachable: true, routePoints: number >= 2 }`), `crossings` (`left-bridge`, `mid-container-jump`, and `right-underwater-tunnel` entries with `passed: true` and matching `runId`), `objectiveRoutes` (A/B entries with `passed: true` and matching `runId`), `gameLog`, `screenshots.firstPerson`, `screenshots.overview`, and `performance.fps` / `performance.frameTimeP95Ms` as measured positive numbers.
 
 ## Runtime integration status
 
