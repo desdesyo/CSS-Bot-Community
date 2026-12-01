@@ -82,3 +82,12 @@ When a soldier is hit by an enemy bot projectile or melee attack, it records the
 ## Playable map selection
 
 The live game selector currently exposes City V3 and Stable WG2. Poison River remains in the separate geometry workbench until its visual and gameplay acceptance is complete; it is not selectable in the playable match runtime. Map-editor mode remains disabled in the normal game.
+
+
+## Character asset sources and runtime policy
+
+- Six skinned soldier variants (four male, two female) and shared Biped idle/walk/run clips are loaded from the CodeLove Rigged Professions / Character Animations libraries under the MIT license. Exact source URLs and attribution are recorded in `ASSET_CREDITS.md`.
+- The browser acceptance suite requires all six model variants and all three shared clips to load; a silent procedural fallback is not considered visual acceptance.
+- The game keeps procedural fallback only for resilience when the upstream host is unavailable. This fallback is not the target visual quality.
+- The existing local `fps-arms-rigged.glb` is now requested by default for the first-person viewmodel, with an explicit `?viewmodel=procedural` diagnostic override. Its original provenance/license still requires separate verification before redistribution.
+- The external CodeLove host is a runtime dependency. A future self-hosted mirror must preserve the embedded MIT copyright/license notice and pass the same asset and performance checks.
