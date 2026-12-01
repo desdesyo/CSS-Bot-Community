@@ -320,6 +320,7 @@ export function resetHumanBot(rig) {
   if(!rig)return;
   for(const item of rig.deathPose?.targets||[])item.node.rotation.copyFrom(item.base);
   rig.deathPose=null;
+  rig.hitReaction=null;
   rig.current="";
   setAnimation(rig,"idle");
 }
