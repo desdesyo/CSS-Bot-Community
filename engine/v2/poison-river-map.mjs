@@ -30,7 +30,8 @@ export function samplePoisonRiverHeight(x,z){
  let height=baseTerrainHeight(x),strongestPad=0;
  for(const pad of PAD_DEFINITIONS){const weight=rectBlend(x,z,pad.x,pad.z,pad.halfWidth,pad.halfDepth,pad.blend);if(weight>0)height=lerp(height,pad.height,weight);strongestPad=Math.max(strongestPad,weight);}
  const outsideRiver=smooth01((Math.abs(x)-10)/8),undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver*(1-strongestPad);
- return height+undulation;
+ const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
+ return height+undulation+landform(-70,20,20,2.2)+landform(70,-20,18,1.9)+landform(-70,-38,16,-1.15)+landform(70,38,16,-.95);
 }
 function sampledRange(x0,z0,width,depth){let min=Infinity,max=-Infinity;for(let x=x0-width/2;x<=x0+width/2+.001;x+=1)for(let z=z0-depth/2;z<=z0+depth/2+.001;z+=1){const h=samplePoisonRiverHeight(x,z);min=Math.min(min,h);max=Math.max(max,h);}return{min,max,spread:max-min};}
 export function auditPoisonRiverGeometry(scene){
@@ -64,11 +65,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const start=scene.meshes.length;
  const mat=(name,color,roughness=.82,metallic=0)=>{const m=new B.PBRMaterial('PR material '+name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.16;m.clearCoat.roughness=.38;}return m;};
  const materials={
- ground:mat('continuous sculpted terrain','#ffffff',.98),grass:mat('dark forest foliage','#34483a',.96),bark:mat('wet tree bark','#423a30',.94),
+ ground:mat('continuous sculpted terrain','#ffffff',.98),grass:mat('dark forest foliage','#263b2c',.96),bark:mat('wet tree bark','#493426',.94),
  concrete:mat('industrial concrete','#72766f',.9),concreteDark:mat('ruined concrete','#484e4a',.95),brick:mat('weathered brick','#66564b',.94),
  plaster:mat('aged plaster','#969083',.94),roof:mat('roof','#343a38',.95),steel:mat('steel','#3d4848',.48,.62),
  rust:mat('rust','#80513b',.72,.32),yellow:mat('hazard paint','#c5a345',.58,.18),glass:mat('dark glass','#203b40',.22,.28),
- water:mat('toxic water','#286b62',.18,.08),waterGlow:mat('toxic water glow','#6cc9a0',.3,.05),sand:mat('path gravel','#686b59',.98),
+ water:mat('toxic water','#123d35',.88,0),waterGlow:mat('toxic water glow','#397c58',.3,0),sand:mat('path gravel','#565c4d',.98),
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
  black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
  };
@@ -95,11 +96,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  };
  const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:132,subdivisions:88,updatable:true},scene);
  const positions=terrain.getVerticesData(B.VertexBuffer.PositionKind),indices=terrain.getIndices(),colors=new Float32Array((positions.length/3)*4);
- for(let i=0,v=0;i<positions.length;i+=3,v++){const x=positions[i],z=positions[i+2],h=samplePoisonRiverHeight(x,z);positions[i+1]=h;const forest=Math.abs(x)>55,slope=Math.abs(samplePoisonRiverHeight(x+.5,z)-samplePoisonRiverHeight(x-.5,z)),rock=clamp01((slope-.12)*2.8),variation=.94+.06*Math.sin(x*.17+z*.11),base=forest?[.27,.36,.28]:[.39,.39,.34],grey=[.43,.42,.38];colors[v*4]=lerp(base[0],grey[0],rock)*variation;colors[v*4+1]=lerp(base[1],grey[1],rock)*variation;colors[v*4+2]=lerp(base[2],grey[2],rock)*variation;colors[v*4+3]=1;}
+ for(let i=0,v=0;i<positions.length;i+=3,v++){const x=positions[i],z=positions[i+2],h=samplePoisonRiverHeight(x,z);positions[i+1]=h;const forest=Math.abs(x)>55,slope=Math.abs(samplePoisonRiverHeight(x+.5,z)-samplePoisonRiverHeight(x-.5,z)),rock=clamp01((slope-.12)*2.8),variation=.84+.16*(.5+.5*Math.sin(x*.17+z*.11)*Math.cos(z*.13-x*.09)),base=forest?[.15,.23,.16]:[.25,.29,.22],grey=[.31,.32,.29];colors[v*4]=lerp(base[0],grey[0],rock)*variation;colors[v*4+1]=lerp(base[1],grey[1],rock)*variation;colors[v*4+2]=lerp(base[2],grey[2],rock)*variation;colors[v*4+3]=1;}
  terrain.updateVerticesData(B.VertexBuffer.PositionKind,positions);const normals=new Float32Array(positions.length);B.VertexData.ComputeNormals(positions,indices,normals);terrain.setVerticesData(B.VertexBuffer.NormalKind,normals,true);terrain.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
  terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=new B.Color3(1,1,1);terrain.checkCollisions=true;terrain.receiveShadows=true;
  terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:132,segments:88,minX:-88,maxX:88,minZ:-66,maxZ:66}};terrain.refreshBoundingInfo(true);
- const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.alpha=.84;water.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;water.isPickable=false;
+ const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.alpha=.92;water.material.emissiveColor=B.Color3.FromHexString('#061d18');water.material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;water.isPickable=false;
  const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62 ]];
  for(const side of [-1,1])for(const [startZ,endZ] of bankSegments){const x=side*9.25,z=(startZ+endZ)/2,bankY=samplePoisonRiverHeight(x,z),wall=box('PR river bank retaining edge',x,bankY,z,.42,.9,endZ-startZ,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY,startZ,endZ,side};}
  // Bridge deck and both terrain-matched approach ramps.
@@ -125,13 +126,13 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const treePlacements=[];
  const trees=(label,cx,count,spreadX,spreadZ,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
   const trunk=B.MeshBuilder.CreateCylinder('PR forest '+label+' trunk instances',{diameter:1,height:1,tessellation:8},scene);trunk.material=materials.bark;trunk.isPickable=false;
-  const canopy=B.MeshBuilder.CreateSphere('PR forest '+label+' canopy instances',{diameter:1,segments:mobile?7:9},scene);canopy.convertToFlatShadedMesh();canopy.material=materials.grass;canopy.isPickable=false;
+  const canopy=B.MeshBuilder.CreateCylinder('PR forest '+label+' canopy instances',{height:1,diameterTop:.08,diameterBottom:1,tessellation:mobile?7:9},scene);canopy.convertToFlatShadedMesh();canopy.material=materials.grass;canopy.isPickable=false;
   let trunkCount=0,canopyCount=0;
   const placeTrunk=(x,y,z,diameter,height,yaw)=>{const m=trunkCount++===0?trunk:trunk.createInstance('PR forest '+label+' trunk instance '+trunkCount);m.position.set(x,y,z);m.scaling.set(diameter,height,diameter);m.rotation.y=yaw;m.isPickable=false;};
   const placeCanopy=(x,y,z,sx,sy,sz,yaw)=>{const m=canopyCount++===0?canopy:canopy.createInstance('PR forest '+label+' canopy instance '+canopyCount);m.position.set(x,y,z);m.scaling.set(sx,sy,sz);m.rotation.y=yaw;m.isPickable=false;};
   for(let i=0;i<count;i++){const x=cx+(rand()-.5)*spreadX,z=(rand()-.5)*spreadZ,baseY=samplePoisonRiverHeight(x,z),trunkH=3.2+rand()*2.1,diameter=.34+rand()*.18,yaw=rand()*Math.PI*2;
    placeTrunk(x,baseY+trunkH/2,z,diameter,trunkH,yaw);
-   for(let j=0;j<3;j++){const size=2.3+rand()*1.2;placeCanopy(x+(rand()-.5)*.8,baseY+trunkH+.55+j*.42,z+(rand()-.5)*.8,size,size*(.72+rand()*.22),size*(.82+rand()*.16),rand()*Math.PI*2);}
+   const crownScale=.86+rand()*.28,layers=[{diameter:3.1,height:2.1,offset:1.05},{diameter:2.45,height:1.85,offset:2.0},{diameter:1.65,height:1.5,offset:2.85}];for(const layer of layers){const size=layer.diameter*crownScale,height=layer.height*crownScale;placeCanopy(x+(rand()-.5)*.32,baseY+trunkH+layer.offset,z+(rand()-.5)*.32,size,height,size,rand()*Math.PI*2);}
    const collider=cylinder('PR forest trunk collider '+label+' '+(i+1),x,baseY,z,diameter,trunkH,materials.collider,8);collider.visibility=0;collider.isPickable=false;collider.checkCollisions=true;treePlacements.push({label,x,z,baseY,trunkH});
   }
   trunk.metadata={instanceCount:count,sharedGeometry:true};canopy.metadata={instanceCount:count*3,sharedGeometry:true};
