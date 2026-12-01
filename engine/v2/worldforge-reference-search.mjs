@@ -1,7 +1,7 @@
 // Free reference discovery through Wikimedia Commons.
 // This retrieves photographs only; WorldForge never downloads ready-made 3D meshes.
-const ALLOWED_LICENSE = /^(CC0|Public domain|PD|CC BY(?:-SA)?(?:\\s|$))/i;
-const clean = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#039;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\\s+/g,' ').trim();
+const ALLOWED_LICENSE = /^(CC0|Public domain|PD|CC BY(?:-SA)?(?:\s|$))/i;
+const clean = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#039;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
 
 export async function searchCommonsImages(query, { fetchImpl = globalThis.fetch, limit = 16 } = {}) {
   const term = String(query ?? '').trim();
