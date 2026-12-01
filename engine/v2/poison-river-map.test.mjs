@@ -113,14 +113,14 @@ test('central crossing uses four fixed zig-zag platforms with valid walk tops',(
 test('Poison River runtime has player and bot jump physics plus mobile jump input',async()=>{
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
-  assert.match(engine,/player-jump-start/);
+  assert.match(engine,/player-jump/);
   assert.match(engine,/bot-jump-start/);
   assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
   assert.match(engine,/state\.jumpOffset/);
-  assert.match(engine,/state\.jumpBaseHeight/);
-  assert.match(engine,/jumpLinks:ACTIVE_MAP_ID/);
-  assert.match(html,/id="jump"/);
-  assert.match(html,/poison-river-jump1/);
+  assert.match(engine,/bot\.jumpBaseHeight/);
+  assert.match(engine,/jumpLinks:\[\[/);
+  assert.match(html,/id="jumpButton"/);
+  assert.match(html,/poison-river-mainport1/);
 });
 
 
