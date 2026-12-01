@@ -107,6 +107,7 @@ test('central crossing uses four fixed zig-zag platforms with valid walk tops',(
   assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]]);
   for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
   assert.equal(samplePoisonRiverWalkHeight(0,0),samplePoisonRiverHeight(0,0));
+  assert.equal(samplePoisonRiverWalkHeight(9,0),1.45,'east-bank landing surface must be level with the cargo cubes');
 });
 
 test('Poison River runtime has player and bot jump physics plus mobile jump input',async()=>{
