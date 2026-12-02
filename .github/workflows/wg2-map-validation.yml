@@ -34,6 +34,8 @@ jobs:
           node-version: 22
       - name: Run SOLO Engine V2 and WG 2.0 regression tests
         run: node --test engine/v2/engine.test.mjs
+      - name: Validate clean Poison River rebuild spatial contract
+        run: node --test engine/v2/poison-river-rebuild.test.mjs
       - name: Test strict 30-camera report validator
         run: node --test tools/validate-map-report-30.test.mjs
       - name: Validate all 30 approved camera captures and assets
