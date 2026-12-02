@@ -99,7 +99,7 @@ export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,th
   let boundaryEdges=0,nonManifoldEdges=0;for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n!==2)nonManifoldEdges++;}
   return {positions,uvs,indices,frontIndexCount,backIndexCount,sideIndexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells:occupied,sourcePixels,crop:{minX,minY,maxX,maxY,width:cropW,height:cropH},worldWidth,worldHeight,boundsAudit:{boundaryEdges,nonManifoldEdges,closed:boundaryEdges===0&&nonManifoldEdges===0},maxDepth:Math.max(...depths)};
 }
-export function createMP5A3PhotoSolid(B,scene,sourceCanvas){
+export async function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   if(!B?.MeshBuilder||!scene||!sourceCanvas)throw new TypeError('Babylon scene and source canvas are required.');
   const ctx=sourceCanvas.getContext('2d',{willReadFrequently:true}),image=ctx.getImageData(0,0,sourceCanvas.width,sourceCanvas.height);
   const alpha=new Uint8Array(sourceCanvas.width*sourceCanvas.height);
@@ -109,8 +109,12 @@ export function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   cropCanvas.getContext('2d').drawImage(sourceCanvas,geometry.crop.minX,geometry.crop.minY,geometry.crop.width,geometry.crop.height,0,0,geometry.crop.width,geometry.crop.height);
   const backCanvas=document.createElement('canvas');backCanvas.width=cropCanvas.width;backCanvas.height=cropCanvas.height;
   const backCtx=backCanvas.getContext('2d');backCtx.translate(backCanvas.width,0);backCtx.scale(-1,1);backCtx.drawImage(cropCanvas,0,0);
-  const frontTexture=new B.DynamicTexture('MP5A3 source photo texture',cropCanvas,scene,false);
-  frontTexture.hasAlpha=true;frontTexture.update();
+  const dataUrl=cropCanvas.toDataURL('image/png');
+  let frontTexture;
+  await new Promise((resolve,reject)=>{
+    frontTexture=new B.Texture(dataUrl,scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>resolve(),message=>reject(new Error('Photo texture load failed: '+message)));
+    frontTexture.hasAlpha=true;
+  });
   frontTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;frontTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   const frontMat=new B.StandardMaterial('MP5A3 photo-faithful surface',scene);
   frontMat.diffuseTexture=frontTexture;frontMat.useAlphaFromDiffuseTexture=true;
