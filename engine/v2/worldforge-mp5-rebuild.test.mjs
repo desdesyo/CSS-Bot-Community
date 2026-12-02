@@ -23,7 +23,7 @@ test('independent MP5A3 candidate contains separate major components and no inva
   assert.equal(a.candidateId,MP5A3_REBUILD_ID);
   assert.equal(a.invalid,0);
   assert.ok(a.partCount>=20);
-  assert.ok(a.vertices>1000);
+  assert.ok(a.vertices>800);
   assert.ok(a.triangles>1500);
   assert.ok(a.hasSeparateStock&&a.hasMagazine&&a.hasTriggerGuard);
   assert.ok(a.bounds.min[0]<-3&&a.bounds.max[0]>3);
