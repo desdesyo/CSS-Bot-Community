@@ -44,13 +44,13 @@ jobs:
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-mp5-rebuild.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
-          node --check engine/v2/worldforge-mp5-rebuild.test.mjs engine/v2/worldforge-mp5a3-r4.test.mjs
+          node --check engine/v2/worldforge-mp5-rebuild.test.mjs
           node --check engine/v2/worldforge-mp5a3-r4.mjs
           node --check engine/v2/worldforge-mp5a3-r4.test.mjs
           node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
           node --check .github/scripts/worldforge-build-mp5-rebuild.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs engine/v2/worldforge-mp5a3-r4.test.mjs
 
   build-independent-mp5a3-candidate:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -67,7 +67,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Build and inspect independent MP5A3 candidate
-        run: node .github/scripts/worldforge-build-mp5-rebuild.mjs
+        run: node .github/scripts/worldforge-build-mp5a3-r4.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
