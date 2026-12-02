@@ -37,7 +37,7 @@ const P = [
   profile('upper-receiver', [[-.158,.142],[-.151,.197],[-.127,.215],[.071,.215],[.116,.196],[.137,.157],[.113,.137],[-.117,.133]], .067, 'phosphate', .003),
   profile('lower-receiver', [[-.094,.137],[-.061,.148],[.089,.145],[.112,.122],[.098,.094],[.062,.083],[-.035,.084],[-.086,.103]], .060, 'polymer', .002),
   profile('handguard', [[-.316,.126],[-.303,.158],[-.284,.174],[-.171,.174],[-.151,.157],[-.151,.119],[-.177,.105],[-.292,.105]], .061, 'polymer', .003),
-  profile('barrel-sleeve', [[-.357,.139],[-.351,.146],[-.153,.146],[-.153,.132],[-.351,.132]], .016, 'steel', .001),
+  profile('barrel-sleeve', [[-.349,.139],[-.345,.146],[-.153,.146],[-.153,.132],[-.345,.132]], .016, 'steel', .001),
   profile('magazine', [[-.051,.093],[-.035,.079],[-.027,.035],[-.012,.014],[.018,.014],[.025,.025],[.011,.093]], .031, 'magazine', .002),
   profile('magazine-floorplate', [[-.018,.013],[.019,.013],[.024,.006],[-.022,.006]], .035, 'steel', .001),
   profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.004],[.060,.012],[.046,.056]], .040, 'polymer', .003),
@@ -65,7 +65,7 @@ export function createMP5A3R4Meshes(B,scene){
  const tube=(name,points,r,mat)=>{const path=points.map(p=>new B.Vector3(...p)),m=B.MeshBuilder.CreateTube(name,{path,radius:r,tessellation:12,cap:B.Mesh.CAP_ALL},scene);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  // Barrel, muzzle and front-sight hood.
  cyl('barrel-core',[-.254,.139,0],.0065,.205,'steel');
- cyl('muzzle-crown',[-.36,.139,0],.009,.012,'steel');
+ cyl('muzzle-crown',[-.35,.139,0],.009,.012,'steel');
  cyl('front-sight-post',[-.318,.191,0],.0025,.031,'steel','y',16);
  tube('front-sight-hoop',[[-.329,.171,-.014],[-.329,.197,-.014],[-.329,.205,0],[-.329,.197,.014],[-.329,.171,.014]],.003,'steel');
  // Retractable stock rods and cross-braces.
