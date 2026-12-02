@@ -70,7 +70,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Publish MP5 model and RawGitHack viewer
-        if: github.event_name == 'push' && success()
+        if: github.event_name == 'workflow_dispatch' && success()
         run: |
           mkdir -p engine/v2/generated
           cp artifacts/worldforge-mp5.glb engine/v2/generated/worldforge-mp5.glb
