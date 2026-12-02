@@ -335,7 +335,7 @@ export function analyzeMaskPart(mask,width,height,{threshold=128}={}){
  const trace=xx+yy,disc=Math.sqrt(Math.max(0,(xx-yy)*(xx-yy)+4*xy*xy)),major=Math.max(1e-9,(trace+disc)/2),minor=Math.max(1e-9,(trace-disc)/2),aspect=Math.sqrt(major/minor),angle=.5*Math.atan2(2*xy,xx-yy);
  const bw=maxX-minX,bh=maxY-minY,fill=area/(bw*bh),circularity=perimeter?Math.min(1,4*Math.PI*area/(perimeter*perimeter)):0;
  let kind='irregular',confidence=.35;
- if(circularity>=.72&&aspect<1.45){kind='round';confidence=Math.min(.98,.55+circularity*.4+(1-Math.min(1,Math.abs(1-aspect)))*.1)}
+ if(circularity>=.55&&aspect<1.35){kind='round';confidence=Math.min(.95,.5+circularity*.35+(1-Math.min(1,Math.abs(1-aspect)))*.1)}
  else if(aspect>=2.4){kind='elongated';confidence=Math.min(.95,.5+Math.min(.45,(aspect-2.4)*.12))}
  else if(fill>=.72&&aspect<1.8){kind='block-like';confidence=Math.min(.9,.5+fill*.4)}
  else confidence=Math.min(.75,.35+fill*.25);
