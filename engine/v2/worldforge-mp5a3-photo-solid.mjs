@@ -121,9 +121,9 @@ export async function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   frontTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;frontTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   const frontMat=new B.StandardMaterial('MP5A3 photo-faithful surface',scene);
   frontTexture.hasAlpha=false;
-  frontMat.diffuseTexture=null;frontMat.useAlphaFromDiffuseTexture=false;
+  frontMat.diffuseTexture=frontTexture;frontMat.useAlphaFromDiffuseTexture=false;
   frontMat.transparencyMode=B.StandardMaterial.MATERIAL_OPAQUE;
-  frontMat.disableLighting=true;frontMat.diffuseColor=new B.Color3(.82,.18,.12);frontMat.emissiveColor=new B.Color3(.82,.18,.12);
+  frontMat.disableLighting=true;frontMat.diffuseColor=B.Color3.White();frontMat.emissiveColor=B.Color3.White();
   frontMat.specularColor=new B.Color3(.04,.04,.04);frontMat.backFaceCulling=false;frontMat.alpha=1;
   const mesh=new B.Mesh('MP5A3 photo-faithful variable-depth solid C2',scene),vd=new B.VertexData();
   vd.positions=geometry.positions;vd.indices=geometry.indices;vd.uvs=geometry.uvs;vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
