@@ -390,3 +390,19 @@ export function isPrimitiveSupportEligible(fit,{minConfidence=.86}={}){
  if(!finite(minConfidence)||minConfidence<0||minConfidence>1)throw new RangeError('Порог уверенности должен быть от 0 до 1.');
  return finite(fit.confidence)&&fit.confidence>=minConfidence&&fit.dimensions&&finite(fit.dimensions.major)&&finite(fit.dimensions.minor)&&fit.dimensions.major>0&&fit.dimensions.minor>0;
 }
+
+
+/** Connected groups of parts form transformable subassemblies; isolated parts remain their own groups. */
+export function buildPartAssemblies(partCount,relationships){
+ if(!Number.isInteger(partCount)||partCount<0)throw new RangeError('Количество частей должно быть неотрицательным целым числом.');
+ if(!Array.isArray(relationships))throw new TypeError('Связи частей должны быть массивом.');
+ const parent=Array.from({length:partCount},(_,i)=>i);
+ const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
+ for(const edge of relationships){
+  if(!edge||!Number.isInteger(edge.from)||!Number.isInteger(edge.to)||edge.from<0||edge.to<0||edge.from>=partCount||edge.to>=partCount||edge.from===edge.to)throw new RangeError('Связь ссылается на неизвестную часть.');
+  const a=find(edge.from),b=find(edge.to);if(a!==b)parent[b]=a;
+ }
+ const groups=new Map();
+ for(let i=0;i<partCount;i++){const root=find(i);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(i)}
+ return [...groups.values()].sort((a,b)=>a[0]-b[0]).map((parts,index)=>({id:index,parts,connected:parts.length>1}));
+}
