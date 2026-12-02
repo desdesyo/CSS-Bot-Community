@@ -217,3 +217,15 @@ test('MP5-style relief shell fills front-to-back volume and seals inner and oute
  assert.equal(g.smoothing.passes,2);
  assert.ok(g.smoothing.strength>0);
 });
+
+test('diagonally touching photo-mask islands remain separate watertight shells',()=>{
+ const w=3,h=3,alpha=new Uint8Array(w*h),rgba=new Uint8ClampedArray(w*h*4);
+ alpha[0]=255;alpha[4]=255;
+ for(let i=0;i<w*h;i++)rgba.set([110+i*5,120,130,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:100,worldWidth:1,worldHeight:1});
+ const audit=auditClosedTriangleGeometry(g.positions,g.indices);
+ assert.equal(g.occupiedCells,2);
+ assert.equal(audit.closed,true);
+ assert.equal(audit.boundaryEdges,0);
+ assert.equal(audit.nonManifoldEdges,0);
+});
