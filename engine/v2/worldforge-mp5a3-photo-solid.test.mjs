@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MP5A3_PHOTO_ID,MP5A3_PHOTO_SOURCE,MP5A3_PHOTO_DIMENSIONS,buildMP5A3PhotoSolidGeometry} from './worldforge-mp5a3-photo-solid.mjs';
+import {MP5A3_PHOTO_ID,MP5A3_PHOTO_SOURCE,MP5A3_PHOTO_DIMENSIONS,MP5A3_REFERENCE_SET,MP5A3_ALTERNATE_PUBLISHED_DIMENSIONS,buildMP5A3PhotoSolidGeometry} from './worldforge-mp5a3-photo-solid.mjs';
 
 test('photo solid retains source silhouette and builds a closed variable-depth volume',()=>{
   const width=40,height=20,alpha=new Uint8Array(width*height);
@@ -21,4 +21,7 @@ test('MP5A3 photo source carries attribution and share-alike license metadata',(
   assert.ok(MP5A3_PHOTO_SOURCE.page.includes('commons.wikimedia.org'));
   assert.equal(MP5A3_PHOTO_DIMENSIONS.collapsedLength,.535);
   assert.equal(MP5A3_PHOTO_DIMENSIONS.maxWidth,.05);
+  assert.ok(MP5A3_REFERENCE_SET.some(s=>s.id==='armsweb-full-profile'));
+  assert.equal(MP5A3_ALTERNATE_PUBLISHED_DIMENSIONS.extendedLength,.660);
+  assert.equal(MP5A3_ALTERNATE_PUBLISHED_DIMENSIONS.collapsedLength,.500);
 });
