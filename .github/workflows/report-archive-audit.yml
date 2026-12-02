@@ -1,0 +1,58 @@
+name: In-game Report Archive Audit
+
+on:
+  push:
+    branches: [feature/solo-engine-v2]
+    paths:
+      - "logs/**"
+      - "tools/validate-report-archive.mjs"
+      - "tools/validate-report-archive.test.mjs"
+      - ".github/workflows/report-archive-audit.yml"
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-archive-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Determine newly uploaded report files
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" > /tmp/report-changed.txt
+          else
+            : > /tmp/report-changed.txt
+          fi
+          {
+            echo 'REPORT_CHANGED_PATHS<<EOF'
+            cat /tmp/report-changed.txt
+            echo 'EOF'
+          } >> "$GITHUB_ENV"
+      - name: Test report archive validator
+        run: node --test tools/validate-report-archive.test.mjs
+      - name: Audit every stored report and attachment
+        run: node tools/validate-report-archive.mjs .
+      - name: Upload audit result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solo-report-archive-audit-${{ github.run_number }}
+          path: report-audit.json
+          if-no-files-found: warn
+          retention-days: 30
