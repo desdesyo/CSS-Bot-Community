@@ -22,14 +22,14 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import {segmentBackgroundAuto} from './worldforge-reference-modeler.mjs';
-import {createVisualHullMesh,normalizeSilhouetteMask,transformSilhouetteMask,paintSilhouetteMask} from './worldforge-visual-hull.mjs';
+import {createVisualHullMesh,normalizeSilhouetteMask,transformSilhouetteMask,paintSilhouetteMask,paintSilhouetteStroke} from './worldforge-visual-hull.mjs';
 const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.025,.045,.06,1);
 const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.08,4.8,B.Vector3.Zero(),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=1;camera.upperRadiusLimit=20;scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.9;const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.intensity=1.1;
 let model=null,lastGeometry=null;
 function say(s){$('status').textContent=s}
-const previewCache=new Map(); let activeEditPrefix='front',brushForeground=true,painting=false,paintLast=null;
+const previewCache=new Map(); let activeEditPrefix='front',brushForeground=true,painting=false,paintLast=null,paintLastPoint=null;
 function drawPreview(prefix,mask){
  const canvas=$(prefix==='top'?'topViewPreview':prefix+'Preview'),ctx=canvas.getContext('2d');
  const image=ctx.createImageData(256,256);
@@ -75,8 +75,8 @@ async function makeMask(file,direction,tolerance){
 }
 function previewCanvas(prefix){return $(prefix==='top'?'topViewPreview':prefix+'Preview')}
 function activeCache(){return previewCache.get(activeEditPrefix)}
-function paintAt(event){const cached=activeCache(),target=previewCanvas(activeEditPrefix);if(!cached)return;const rect=target.getBoundingClientRect(),x=(event.clientX-rect.left)*256/rect.width,y=(event.clientY-rect.top)*256/rect.height;const current=cached.edited||transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(activeEditPrefix));cached.edited=paintSilhouetteMask(current,256,256,x,y,Number($('brushSize').value)/2,brushForeground);drawPreview(activeEditPrefix,cached.edited)}
-for(const prefix of ['front','side','top']){const target=previewCanvas(prefix);target.addEventListener('pointerdown',event=>{activeEditPrefix=prefix;const cached=activeCache();if(!cached)return;cached.undo.push(new Uint8Array(cached.edited||transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(prefix))));if(cached.undo.length>30)cached.undo.shift();painting=true;paintLast=prefix;target.setPointerCapture(event.pointerId);paintAt(event);event.preventDefault()});target.addEventListener('pointermove',event=>{if(painting&&paintLast===prefix)paintAt(event)});const stop=()=>{painting=false;paintLast=null};target.addEventListener('pointerup',stop);target.addEventListener('pointercancel',stop);target.addEventListener('lostpointercapture',stop);target.addEventListener('click',()=>{activeEditPrefix=prefix;for(const p of ['front','side','top'])previewCanvas(p).classList.toggle('selected',p===prefix)})}
+function paintAt(event){const cached=activeCache(),target=previewCanvas(activeEditPrefix);if(!cached)return;const rect=target.getBoundingClientRect(),point={x:(event.clientX-rect.left)*256/rect.width,y:(event.clientY-rect.top)*256/rect.height};const current=cached.edited||transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(activeEditPrefix));const from=paintLastPoint||point;cached.edited=paintSilhouetteStroke(current,256,256,from.x,from.y,point.x,point.y,Number($('brushSize').value)/2,brushForeground);paintLastPoint=point;drawPreview(activeEditPrefix,cached.edited)}
+for(const prefix of ['front','side','top']){const target=previewCanvas(prefix);target.addEventListener('pointerdown',event=>{activeEditPrefix=prefix;const cached=activeCache();if(!cached)return;cached.undo.push(new Uint8Array(cached.edited||transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(prefix))));if(cached.undo.length>30)cached.undo.shift();painting=true;paintLast=prefix;paintLastPoint=null;target.setPointerCapture(event.pointerId);paintAt(event);event.preventDefault()});target.addEventListener('pointermove',event=>{if(painting&&paintLast===prefix)paintAt(event)});const stop=()=>{painting=false;paintLast=null;paintLastPoint=null};target.addEventListener('pointerup',stop);target.addEventListener('pointercancel',stop);target.addEventListener('lostpointercapture',stop);target.addEventListener('click',()=>{activeEditPrefix=prefix;for(const p of ['front','side','top'])previewCanvas(p).classList.toggle('selected',p===prefix)})}
 $('brushRestore').onclick=()=>{brushForeground=true;$('brushRestore').classList.add('primary');$('brushErase').classList.remove('primary')};
 $('brushErase').onclick=()=>{brushForeground=false;$('brushErase').classList.add('primary');$('brushRestore').classList.remove('primary')};
 $('brushSize').oninput=()=>{$('brushSizeLabel').textContent=$('brushSize').value+' px'};
