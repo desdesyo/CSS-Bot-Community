@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { evaluateMP5A3Candidate } from '../../engine/v2/worldforge-improvement-loop.mjs';
+import { lookupCommonsImageByTitle } from '../../engine/v2/worldforge-reference-search.mjs';
 
 const root=process.cwd(),out=join(root,'artifacts/mp5a3-independent-rebuild-r2');
 await mkdir(out,{recursive:true});
@@ -20,7 +21,31 @@ try{
  if(!nav||nav.status()>=400)throw Error('MP5 rebuild viewer did not load');
  await page.waitForFunction(()=>window.__MP5A3_REBUILD__?.audit,{timeout:30000});
  const data=await page.evaluate(()=>({manifest:window.__MP5A3_REBUILD__.manifest,audit:window.__MP5A3_REBUILD__.audit}));
- const improvement=evaluateMP5A3Candidate({geometry:await page.evaluate(()=>window.__MP5A3_REBUILD__.geometry),audit:data.audit});
+ // Compare an actual orthographic candidate render with an openly licensed MP5A3 side reference.
+ // The reference photo is not treated as a photogrammetry set or as proof of a matching physical specimen.
+ const silhouetteComparisons=[],referenceEvidence=[];
+ try{
+  const reference=await lookupCommonsImageByTitle('MP5A3.jpg');
+  if(reference){
+   const response=await fetch(reference.thumbnailUrl);
+   if(!response.ok)throw Error('Reference image download HTTP '+response.status);
+   const refBytes=Buffer.from(await response.arrayBuffer());
+   await page.evaluate(()=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=Math.PI/2;c.beta=Math.PI/2;c.radius=8;});
+   await page.waitForTimeout(300);
+   const candidateShot=await page.locator('#view').screenshot({type:'png'});
+   const compared=await page.evaluate(async({referenceData,candidateData})=>{
+    const mod=await import('/engine/v2/worldforge-silhouette-match.mjs');
+    const decode=async(src)=>{const img=new Image();img.src=src;await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);return {data:x.getImageData(0,0,c.width,c.height).data,width:c.width,height:c.height};};
+    const [r,c]=await Promise.all([decode(referenceData),decode(candidateData)]);
+    const rm=mod.extractForegroundMask(r),cm=mod.extractForegroundMask(c);
+    return {referenceValid:rm.valid,candidateValid:cm.valid,metrics:rm.valid&&cm.valid?mod.compareSilhouetteMasks(rm,cm):null,referenceAspect:rm.aspectRatio,candidateAspect:cm.aspectRatio};
+   },{referenceData:'data:image/'+(reference.thumbnailUrl.match(/\.png/i)?'png':'jpeg')+';base64,'+refBytes.toString('base64'),candidateData:'data:image/png;base64,'+candidateShot.toString('base64')});
+   if(compared.metrics)silhouetteComparisons.push({view:'side',referenceTitle:reference.title,sourceUrl:reference.sourceUrl,license:reference.license,...compared.metrics});
+   referenceEvidence.push({view:'side',url:reference.sourceUrl,variantMatch:true,license:reference.license,title:reference.title,comparisonValid:!!compared.metrics});
+  }
+ }catch(error){referenceEvidence.push({view:'side',url:null,variantMatch:false,error:error.message});}
+ const improvement=evaluateMP5A3Candidate({geometry:await page.evaluate(()=>window.__MP5A3_REBUILD__.geometry),audit:data.audit,referenceEvidence,silhouetteComparisons});
+ await writeFile(join(out,'silhouette-comparison.json'),JSON.stringify({referenceEvidence,silhouetteComparisons},null,2));
  await writeFile(join(out,'improvement.json'),JSON.stringify(improvement,null,2));
  if(data.audit.invalid!==0||data.audit.degenerateFaces!==0||data.audit.boundaryEdges!==0||data.audit.nonManifoldEdges!==0)throw Error('Geometry/topology audit failed: '+JSON.stringify(data.audit));
  if(data.audit.partCount<20||data.audit.vertices<800||data.audit.triangles<1500)throw Error('Candidate geometry below minimum structural budget');
