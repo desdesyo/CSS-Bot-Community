@@ -74,6 +74,7 @@ These rules govern every automated or assistant-driven change in this repository
 
 ## 7. Character, weapon-viewmodel, animation and hit-physics specialist
 - For first-person viewmodels, weapon/player models, skeletons, animation, hit reactions or ragdolls, read [docs/CHARACTER_VIEWMODEL_ANIMATION_SPEC.md](docs/CHARACTER_VIEWMODEL_ANIMATION_SPEC.md) before editing.
+- For first-person arms/hands templates, weapon grip sockets, reload/throw/knife/stock-strike clips, rare malfunction behavior, animation events, Babylon.js integration and the dedicated acceptance gates, also read [docs/SOLO_VIEWMODEL_MASTER.md](docs/SOLO_VIEWMODEL_MASTER.md). This is the mandatory specialist playbook for all viewmodel tasks.
 - Treat it as the engineering playbook: inspect existing assets/code first, preserve source-game identity, build reusable data-driven pipelines, and prove behavior with tests and visual/runtime reports.
 - Do not claim a model, animation, hitbox, ragdoll or FPS target is complete based only on file existence, successful conversion or CI. Require in-engine visual and performance acceptance on the target device/resolution.
 - Keep first-person viewmodel animation and third-person character animation as separate presentation rigs. Share weapon definitions and event timing, not necessarily skeletons or clips.
