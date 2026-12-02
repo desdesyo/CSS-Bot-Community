@@ -100,12 +100,14 @@ function addBuilding(B,scene,mats,name,x,z,w,d,h,base,ruined=false) {
   box(B,scene,name+' concrete floor',x,base,z,w,0.35,d,mats.concrete,true);
   const wall=ruined?mats.ruin:mats.wall, t=0.42;
   box(B,scene,name+' north wall',x,base+0.35,z-d/2,w,h,t,wall,true);
-  box(B,scene,name+' south wall',x,base+0.35,z+d/2,w,h,t,wall,true);
+  // South-facing entrance is a real opening, not a doorway painted over a solid wall.
+  const doorWidth=Math.min(4.2,w*0.42), sideWidth=(w-doorWidth)/2;
+  box(B,scene,name+' south wall left',x-(doorWidth+sideWidth)/2,base+0.35,z+d/2,sideWidth,h,t,wall,true);
+  box(B,scene,name+' south wall right',x+(doorWidth+sideWidth)/2,base+0.35,z+d/2,sideWidth,h,t,wall,true);
   box(B,scene,name+' west wall',x-w/2,base+0.35,z,t,h,d,wall,true);
   box(B,scene,name+' east wall',x+w/2,base+0.35,z,t,h,d,wall,true);
   box(B,scene,name+' roof',x,base+h+0.35,z,w,0.35,d,mats.roof,true);
-  // Large open doorway, lintel and visible interior partitioning.
-  box(B,scene,name+' doorway lintel',x,base+h-0.1,z+d/2,doorWidth,0.35,0.5,mats.concrete);
+  box(B,scene,name+' doorway lintel',x,base+h-0.1,z+d/2,doorWidth,0.35,0.5,mats.concrete,true);
 }
 function addTree(B,scene,mats,x,z,scale=1) {
   const y=samplePoisonRiverRebuildHeight(x,z);
