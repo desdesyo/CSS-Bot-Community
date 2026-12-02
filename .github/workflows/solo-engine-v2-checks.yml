@@ -50,6 +50,7 @@ jobs:
           node --check engine/v2/surface-grid.mjs
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/weapon-viewmodel.mjs
+          node --check engine/v2/weapon-pack-runtime.mjs
           node --check engine/v2/map-report-pipeline.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
           node --check engine/v2/poison-river-map.mjs
@@ -83,5 +84,8 @@ jobs:
 
       - name: Validate rigged FPS arms asset
         run: node --test engine/v2/weapon-viewmodel.test.mjs
+
+      - name: Validate non-destructive weapon pack runtime
+        run: node --test engine/v2/weapon-pack-runtime.test.mjs
 
 # The main-branch publisher deploys only after these checks pass.
