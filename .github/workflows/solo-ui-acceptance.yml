@@ -10,6 +10,8 @@ on:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
+      - "tools/poison-river-main-runtime-smoke.mjs"
       - ".github/workflows/solo-ui-acceptance.yml"
       - ".github/workflows/publish-solo-engine-v2.yml"
 
@@ -64,6 +66,12 @@ jobs:
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
+      - name: Run live Poison River gameplay, bot landing and tunnel traversal smoke
+        run: node tools/poison-river-main-runtime-smoke.mjs
+
+      - name: Capture Poison River terrain, objectives, crossings and horizon views
+        run: node tools/poison-river-preview-capture.mjs
+
       - name: Upload browser screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,5 +79,7 @@ jobs:
           name: solo-ui-acceptance-${{ github.run_number }}
           path: |
             artifacts/ui-audit/
+            artifacts/poison-river-runtime/
+            artifacts/poison-river-preview/
           if-no-files-found: warn
           retention-days: 14
