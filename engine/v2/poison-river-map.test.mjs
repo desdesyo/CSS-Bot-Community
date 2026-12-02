@@ -38,6 +38,18 @@ test('terrain retains level A/B pads, dry spawns and natural hill stream relief'
  assert.ok(source.includes('PR hill stream west gravel bank'));
  assert.ok(source.includes('PR hill stream east gravel bank'));
 });
+test('river source relief eases into a lower outlet basin and objective floors do not overlap terrain planes',async()=>{
+ const sourceHeight=samplePoisonRiverHeight(0,-60),outletHeight=samplePoisonRiverHeight(0,48);
+ assert.ok(sourceHeight>outletHeight+1.0,'source must be visibly higher than outlet: '+sourceHeight+' vs '+outletHeight);
+ const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.ok(map.includes('sourceShoulder=2.25'));
+ assert.ok(map.includes('outletBasin=1.65'));
+ assert.ok(!map.includes("ground('PR server lowland'"));
+ assert.ok(!map.includes("ground('PR laboratory apron'"));
+ assert.ok(map.includes("baseY-.14,z,w,.2,d,materials.concrete"));
+ assert.ok(map.includes('subdivisions:mobile?72:110'));
+});
+
 test('sampled terrain grade stays within the 0.48 traversal limit',()=>{
  let max=0;
  for(let x=-87;x<=87;x+=2)for(let z=-73;z<=73;z+=2){
@@ -100,6 +112,9 @@ test('layout audit requires the new concrete tunnel, sniper nests, forests and h
  for(const marker of ['PR horizontal map root','rotationDegrees:90','dry-concrete-passage','PR tunnel portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR tunnel west approach ramp'])assert.ok(source.includes(marker),marker);
  assert.ok(source.includes('clearHeight:3.1'));
  assert.ok(source.includes('instanceCount:count*3'));
+ assert.ok(source.includes('sky.parent=null'));
+ assert.ok(source.includes('sky.alwaysSelectAsActiveMesh=true'));
+ assert.ok(source.includes('if(mesh!==sky)mesh.parent=root'));
 });
 test('runtime, workbench and mobile game keep Poison River selectable',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
@@ -112,6 +127,7 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  assert.match(engine,/Math\.abs\(z\)>=8\.8/);
  assert.match(engine,/Math\.abs\(x-43\)<=2\.4/);
  assert.match(engine,/jumpLinks:\[\[/);
+ assert.match(engine,/jumpPadAt\(resolved\.x,resolved\.z\)>=0/);
  assert.match(html,/data-map-choice="poison-river"/);
  assert.match(html,/id="jumpButton"/);
  assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
