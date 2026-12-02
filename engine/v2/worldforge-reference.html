@@ -40,14 +40,16 @@ function autoCreateModel(){
   const classified=classifyMaskContours(loops),holes=classified.filter(loop=>loop.kind==='hole');
   const components=extractMaskComponents(alphaMask,sourceCanvas.width,sourceCanvas.height,{minArea:Math.max(30,sourceCanvas.width*sourceCanvas.height*.00008)});
   if(!components.length)throw Error('Не найдены отдельные компоненты предмета.');
+  const detectedColorRegions=extractColorRegions(pixels,alphaMask,sourceCanvas.width,sourceCanvas.height,{threshold:46,minArea:12,maxRegions:12});
   const bounds=components.reduce((b,c)=>({minX:Math.min(b.minX,c.bounds.minX),minY:Math.min(b.minY,c.bounds.minY),maxX:Math.max(b.maxX,c.bounds.maxX),maxY:Math.max(b.maxY,c.bounds.maxY)}),{minX:sourceCanvas.width,minY:sourceCanvas.height,maxX:0,maxY:0});
   const span=Math.max(bounds.maxX-bounds.minX,bounds.maxY-bounds.minY)||1,scale=3.6/span;
   for(const o of objects)o.dispose();objects=[];
   const depth=Math.max(.08,Math.min(.35,Number($('thickness').value)*2));let totalVertices=0,totalTriangles=0,totalCells=0;
   let partCount=0,relationshipCount=0,primitiveSupports=0,subassemblyCount=0;const shapeCounts={round:0,elongated:0,'block-like':0,irregular:0};
   components.forEach((component,index)=>{
-   // Keep each connected silhouette as one watertight photo-derived solid. Colour segmentation is useful for analysis, but splitting it into separate meshes creates visible seams and gaps between adjacent colour regions.\n   const regions=[{id:0,area:component.area,bounds:component.bounds,mask:component.mask}];
-   const assemblyRoot=new B.TransformNode('Photo assembly '+(index+1),scene);assemblyRoot.metadata={worldForge:{component:index,partCount:regions.length}};
+   // Keep each connected silhouette as one watertight photo-derived solid. Colour segmentation is useful for analysis, but splitting it into separate meshes creates visible seams and gaps between adjacent colour regions.
+   const regions=[{id:0,area:component.area,bounds:component.bounds,mask:component.mask}];
+   const assemblyRoot=new B.TransformNode('Photo assembly '+(index+1),scene);assemblyRoot.metadata={worldForge:{component:index,partCount:regions.length,detectedColorRegions:detectedColorRegions.length}};
    const partGraph=analyzePartRelationships(regions.map(region=>region.mask),sourceCanvas.width,sourceCanvas.height,{nearDistance:3});relationshipCount+=partGraph.relationships.length;assemblyRoot.metadata.worldForge.partGraph=partGraph;const partAssemblies=buildPartAssemblies(regions.length,partGraph.relationships);assemblyRoot.metadata.worldForge.subassemblies=partAssemblies;const partNodes=new Map();partAssemblies.forEach(group=>{const node=new B.TransformNode('Subassembly '+(index+1)+'-'+(group.id+1),scene);node.parent=assemblyRoot;node.metadata={worldForge:{subassemblyId:group.id,partIds:group.parts,connected:group.connected}};group.parts.forEach(id=>partNodes.set(id,node));subassemblyCount++;});
    regions.forEach((region,partIndex)=>{
     const b=region.bounds,bw=b.maxX-b.minX,bh=b.maxY-b.minY,worldWidth=bw*scale,worldHeight=bh*scale,shape=analyzeMaskPart(region.mask,sourceCanvas.width,sourceCanvas.height),primitiveFit=fitMaskPrimitive(region.mask,sourceCanvas.width,sourceCanvas.height);
