@@ -40,8 +40,8 @@ export function samplePoisonRiverHeight(x,z){
  const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
  // A continuous natural mound: the channel floor is recessed, while both shoulders
  // rise smoothly over 4.2 m. The outer toe and stream ends fade into the surrounding terrain.
- const longitudinalFade=smooth01(z/16)*(1-smooth01((z-35)/16));
- const outerToe=1-smooth01((dx-4.2)/24);
+ const longitudinalFade=smooth01(z/20)*(1-smooth01((z-35)/20));
+ const outerToe=1-smooth01((dx-4.2)/30);
  const flattenWeight=outerToe*longitudinalFade;
  const hillBase=baseTerrainHeight(hill.center.x);
  const leveledBase=lerp(base,hillBase,flattenWeight);
