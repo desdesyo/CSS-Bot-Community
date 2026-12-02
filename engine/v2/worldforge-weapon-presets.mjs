@@ -35,7 +35,7 @@ export function createMP5GameProp(B, scene, options = {}) {
   cyl("Barrel",.68,.105,[1.78,.065,0],mats.metal);
   cyl("Front sight base",.13,.23,[1.47,.23,0],mats.metal,[0,0,0]);
   box("Front sight ears", [.075,.28,.075],[1.47,.37,-.105],mats.edge);
-  box("Front sight ears far", [.075,.28,.075],[1.47,.37,.105],mats.edge);
+  box("Front sight ears far", [.075,.28,.075],[1.47,.37,.105],mats.edge);\n  box("Front sight insert", [.025,.12,.025],[1.47,.39,0],mats.sight);
   cyl("Muzzle collar",.11,.16,[2.12,.065,0],mats.edge);
   cyl("Muzzle opening",.018,.09,[2.18,.065,0],mats.polymer);
   // Rear diopter sight and charging handle.
