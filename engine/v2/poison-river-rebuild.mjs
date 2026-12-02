@@ -36,7 +36,6 @@ export function samplePoisonRiverRebuildHeight(x, z) {
   const rz = riverZ(x);
   const d = Math.abs(z - rz);
   const channel = -3.2 + 0.12 * Math.sin(x * 0.13);
-  const riverValley = lerp(channel, 2.1, smooth((d - 4.5) / 13));
   const broad = 1.45 + 0.75 * Math.sin(x * 0.027 + 0.4) + 0.55 * Math.cos(z * 0.038);
   const northRise = 2.6 * smooth((z - 13) / 33);
   const southRise = 1.1 * smooth((-z - 18) / 24);
@@ -45,7 +44,7 @@ export function samplePoisonRiverRebuildHeight(x, z) {
     + 2.6 * gauss(x,z,-78,24,20,18)
     + 2.1 * gauss(x,z,78,-12,22,20)
     - 1.8 * gauss(x,z,-15,-35,23,18);
-  let h = Math.max(riverValley, natural);
+  let h = lerp(channel, natural, smooth((d - 4.5) / 13));
   // Distinct playable pads, blended into the terrain rather than floating slabs.
   const pads = [
     [-59,43,10,8,0.7], [61,46,12,9,4.2], [-8,-57,12,9,1.2], [55,-43,13,10,8.4]
