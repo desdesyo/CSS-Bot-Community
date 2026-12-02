@@ -129,23 +129,14 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  rust:mat('rust','#80513b',.72,.32),yellow:mat('hazard paint','#c5a345',.58,.18),glass:mat('dark glass','#203b40',.22,.28),
  water:mat('toxic water','#123d35',.88,0),waterGlow:mat('toxic water glow','#397c58',.3,0),sand:mat('path gravel','#565c4d',.98),
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
- black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1),
- culvertInterior:mat('dark culvert interior','#353b38',.94),collectorFlow:mat('culvert outlet water','#1c4b39',.7)
+ black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
  };
- materials.culvertInterior.backFaceCulling=false;materials.collectorFlow.alpha=.34;materials.collectorFlow.emissiveColor=B.Color3.FromHexString('#08291d');
+
  const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#0b3025');toxicWater.specularColor=B.Color3.FromHexString('#12392c');toxicWater.emissiveColor=B.Color3.FromHexString('#08261b');toxicWater.alpha=1;materials.water=toxicWater;
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
  const terrainPath=(name,points,width,material)=>{const positions=[],indices=[];for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],p=points[i],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,px=-dz/length*width/2,pz=dx/length*width/2;for(const side of [-1,1]){const x=p[0]+px*side,z=p[1]+pz*side;positions.push(x,samplePoisonRiverHeight(x,z)+.045,z);}if(i>0){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={role:'terrain-following-gravel-road',width};return mesh;};
  const cylinder=(name,x,y,z,diameter,height,material,tessellation=12)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation},scene);m.position.set(x,y+height/2,z);m.material=material;m.isPickable=true;return m;};
- const culvertInterior=(name,xStart,xEnd,centerY,centerZ,radius)=>{
-  const axialSegments=24,circumferenceSegments=32,positions=[],indices=[];
-  for(let i=0;i<=axialSegments;i++){const x=xStart+(xEnd-xStart)*i/axialSegments;for(let j=0;j<=circumferenceSegments;j++){const angle=j/circumferenceSegments*Math.PI*2;positions.push(x,centerY+Math.cos(angle)*radius,centerZ+Math.sin(angle)*radius);}}
-  for(let i=0;i<axialSegments;i++)for(let j=0;j<circumferenceSegments;j++){const a=i*(circumferenceSegments+1)+j,b=a+1,c=a+circumferenceSegments+1,d=c+1;indices.push(a,c,b,b,c,d);}
-  const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(mesh,true);
-  mesh.material=materials.culvertInterior;mesh.checkCollisions=false;mesh.isPickable=false;mesh.receiveShadows=true;
-  mesh.metadata={role:'decorative-culvert-inner-wall',radius,length:xEnd-xStart,centerY,centerZ};return mesh;
- };
  const ramp=(name,x1,y1,x2,y2,z,width,thickness,material)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true};m.isPickable=true;m.receiveShadows=true;return m;};
  const building=(name,x,z,w,d,h,material,ruined=false,baseY=0)=>{
   const wall=.55,doorWidth=2.8,doorHeight=2.35,sideWidth=(w-doorWidth)/2;
@@ -182,7 +173,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const stream=ground('PR hilltop toxic stream',cx,cz,hs.water.width,hs.water.length,materials.water,streamY);
  stream.material=materials.water;stream.isPickable=false;stream.checkCollisions=false;
  stream.metadata={role:'toxic-stream-on-natural-hill',channelCarvedIntoTerrain:true,width:hs.water.width,length:hs.water.length,surfaceY:streamY};
- for(const [side,x] of [['left',cx-hs.channel.halfWidth-.12],['right',cx+hs.channel.halfWidth+.12]]){
+ for(const [side,x] of [['left',cx-hs.channel.halfWidth+1.25],['right',cx+hs.channel.halfWidth+1.25]]){
   const bank=terrainPath('PR hill stream bank '+side,[[x,cz-hs.channel.length/2],[x,cz],[x,cz+hs.channel.length/2]],.72,materials.grass);
   bank.metadata={role:'natural-hill-stream-bank',side,terrainFollowing:true};
  }
