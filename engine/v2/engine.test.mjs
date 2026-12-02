@@ -1804,7 +1804,7 @@ test('bot QA stepping is opt-in and exposes deterministic movement diagnostics',
   assert.match(engine,/updateBotMotion\(dt\)/);
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
-  assert.match(engine,/simTime:\+state\.simTime\.toFixed\(2\),fps:state\.fps,lastUpdateMs/);
+  assert.match(engine,/simTime:fmt\(state\.simTime,2\),fps:state\.fps,lastUpdateMs/);
 });
 
 

@@ -1,12 +1,20 @@
 /**
  * Poison River — shared Babylon.js geometry builder for the playable runtime and visual workbench.
  */
+export const POISON_RIVER_HILL_STREAM_SPEC=Object.freeze({
+ id:'west-natural-hill-stream',center:Object.freeze({x:-34,z:-10}),
+ hill:Object.freeze({halfWidth:55,halfLength:38,shoulderHeight:5.4,baseLevelOffset:-5}),
+ channel:Object.freeze({halfWidth:2.1,depth:2.8,length:29,transition:10}),
+ water:Object.freeze({width:5.2,length:27,surfaceOffset:.12}),
+ naturalTerrain:true,concreteStructures:false
+});
 export const POISON_RIVER_SPEC = Object.freeze({
   id:'poison-river',version:2,
   bounds:Object.freeze({width:176,depth:132}),
   objectives:Object.freeze({A:Object.freeze({name:'LABORATORY',elevation:5.2,side:'west-bank'}),B:Object.freeze({name:'SERVER ROOM',elevation:-1.35,side:'east-bank'})}),
   river:Object.freeze({width:18,depth:2.4,crossingRisk:'high',waterSurface:.05,riverBed:-2.35,damage:Object.freeze({perSecond:null,intervalMs:null,status:'pending-balance'})}),
   crossings:Object.freeze([Object.freeze({id:'left-bridge',type:'bridge'}),Object.freeze({id:'right-underwater-tunnel',type:'underwater-tunnel'}),Object.freeze({id:'mid-container-jump',type:'high-risk-jump'})]),
+  hillStream:POISON_RIVER_HILL_STREAM_SPEC,
   sniperPositions:Object.freeze([Object.freeze({id:'west-high',bank:'west',elevation:8.4}),Object.freeze({id:'east-low',bank:'east',elevation:4.1})]),
   spawnAnchors:Object.freeze({T:Object.freeze({x:-22,z:-59}),CT:Object.freeze({x:22,z:59})}),
   forestTreeCount:192,status:'runtime-integrated-preview'
@@ -16,21 +24,43 @@ const clamp01=v=>Math.max(0,Math.min(1,v)),smooth01=v=>{const t=clamp01(v);retur
 function baseTerrainHeight(x){if(x<=HEIGHT_PROFILE[0][0])return HEIGHT_PROFILE[0][1];for(let i=1;i<HEIGHT_PROFILE.length;i++){const [x1,h1]=HEIGHT_PROFILE[i],[x0,h0]=HEIGHT_PROFILE[i-1];if(x<=x1)return lerp(h0,h1,smooth01((x-x0)/(x1-x0)));}return HEIGHT_PROFILE.at(-1)[1];}
 function rectBlend(x,z,cx,cz,halfWidth,halfDepth,blend){return (1-smooth01((Math.abs(x-cx)-halfWidth)/blend))*(1-smooth01((Math.abs(z-cz)-halfDepth)/blend));}
 const PAD_DEFINITIONS=[
-{x:-42,z:35,halfWidth:8.5,halfDepth:6.5,blend:3,height:5.2},
-{x:42,z:-35,halfWidth:8.5,halfDepth:6.5,blend:3,height:-1.35},
+{x:-42,z:35,halfWidth:8.5,halfDepth:6.5,blend:8,height:5.2},
+{x:42,z:-35,halfWidth:8.5,halfDepth:6.5,blend:8,height:-1.35},
 {x:22,z:59,halfWidth:5.5,halfDepth:4.5,blend:8,height:.35},
-{x:-48,z:-28,halfWidth:7,halfDepth:6,blend:6,height:baseTerrainHeight(-48)},
-{x:49,z:27,halfWidth:7.5,halfDepth:6.5,blend:6,height:baseTerrainHeight(49)},
-{x:48,z:-3,halfWidth:6,halfDepth:5,blend:6,height:baseTerrainHeight(48)},
-{x:-48,z:5,halfWidth:6,halfDepth:5,blend:6,height:baseTerrainHeight(-48)}
+{x:-48,z:-28,halfWidth:7,halfDepth:6,blend: 10,height:baseTerrainHeight(-48)},
+{x:49,z:27,halfWidth:7.5,halfDepth:6.5,blend: 10,height:baseTerrainHeight(49)},
+{x:48,z:-3,halfWidth:6,halfDepth:5,blend: 10,height:baseTerrainHeight(48)},
+{x:-48,z:5,halfWidth:6,halfDepth:5,blend: 10,height:baseTerrainHeight(-48)}
 ];
 export function samplePoisonRiverHeight(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return NaN;
- let height=baseTerrainHeight(x),strongestPad=0;
- for(const pad of PAD_DEFINITIONS){const weight=rectBlend(x,z,pad.x,pad.z,pad.halfWidth,pad.halfDepth,pad.blend);if(weight>0)height=lerp(height,pad.height,weight);strongestPad=Math.max(strongestPad,weight);}
- const outsideRiver=smooth01((Math.abs(x)-10)/8),undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver*(1-strongestPad);
+ const base=baseTerrainHeight(x),outsideRiver=smooth01((Math.abs(x)-10)/8);
+ const undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver;
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
- return height+undulation+landform(-70,20,20,3.0)+landform(70,-20,18,2.8)+landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
+ const hill=POISON_RIVER_HILL_STREAM_SPEC,dz=z-hill.center.z;
+ // A broad elliptical earth mound rises out of the surrounding terrain.
+ // Its crown is cut by a shallow, meandering channel; the cut is part of the
+ // heightfield itself, not a separate flat water plane or decorative trench.
+ const channelCenterX=hill.center.x+.65*Math.sin(dz*.16);
+ const dx=Math.abs(x-channelCenterX);
+ const moundRadius=Math.sqrt((dx/hill.hill.halfWidth)**2+(dz/hill.hill.halfLength)**2);
+ const moundProfile=1-smooth01(moundRadius);
+ // Keep the mound on the west bank: its east toe eases into the existing
+ // central river valley instead of lifting the river-bed anchor at (0, 0).
+ const westBankMask=smooth01(Math.max(0,-x)/40);
+ const hillBlend=moundProfile*westBankMask;
+ const hillBase=baseTerrainHeight(hill.center.x)+hill.hill.baseLevelOffset;
+ const leveledBase=lerp(base,hillBase,hillBlend);
+ const channelLongitudinalFade=1-smooth01((Math.abs(dz)-hill.channel.length/2)/hill.channel.transition);
+ const channelProfile=1-smooth01(dx/(hill.channel.halfWidth+hill.channel.transition));
+ const hillRelief=hill.hill.shoulderHeight*hillBlend;
+ const channelCut=hill.channel.depth*channelProfile*channelLongitudinalFade*westBankMask;
+ let height=leveledBase+undulation+hillRelief-channelCut
+  +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
+  +landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
+ // Apply level objective/spawn pads after all sculpting so no hill shoulder can tilt a floor.
+ for(const pad of PAD_DEFINITIONS){const weight=rectBlend(x,z,pad.x,pad.z,pad.halfWidth,pad.halfDepth,pad.blend);if(weight>0)height=lerp(height,pad.height,weight);}
+ return height;
 }
 
 /** Walkable surface height, including the raised bridge and submerged tunnel ramps. */
@@ -75,6 +105,13 @@ export function auditPoisonRiverGeometry(scene){
  const treeColliders=meshes.filter(m=>m.name.startsWith('PR forest trunk collider')).length;
  const trunks=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('trunk instances')),canopies=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances'));
  const treeCount=trunks.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0),canopyCount=canopies.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
+ const hillStream=meshes.find(m=>m.name==='PR hilltop toxic stream');
+ const hillStreamBanks=meshes.filter(m=>m.metadata?.role==='natural-hill-stream-bank');
+ const hillSpec=POISON_RIVER_HILL_STREAM_SPEC,hillX=hillSpec.center.x,hillZ=hillSpec.center.z;
+ const channelFloor=samplePoisonRiverHeight(hillX,hillZ),shoulderLeft=samplePoisonRiverHeight(hillX-8,hillZ),shoulderRight=samplePoisonRiverHeight(hillX+8,hillZ),surroundingTerrain=samplePoisonRiverHeight(hillX+40,hillZ);
+ const shoulderRise=Math.min(shoulderLeft,shoulderRight)-channelFloor,surroundingRise=Math.min(shoulderLeft,shoulderRight)-surroundingTerrain;
+ const hillShapePassed=shoulderRise>=1.2&&surroundingRise>=.8;
+ const hillStreamPassed=!!hillStream&&hillStreamBanks.length===2&&hillStream.metadata?.channelCarvedIntoTerrain===true&&hillShapePassed;
  const walkableRamps=meshes.filter(m=>m.metadata?.walkableSurface===true),collidableWalkableRamps=walkableRamps.filter(m=>m.checkCollisions);
  const padA=sampledRange(-42,35,17,13),padB=sampledRange(42,-35,17,13),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
  const required=['PR west bank access road','PR east bank access road','PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp'];
@@ -89,10 +126,11 @@ export function auditPoisonRiverGeometry(scene){
  sky:{exists:!!skybox,passed:!!skybox},
  ramps:{walkableSurfaces:walkableRamps.length,collidableSurfaces:collidableWalkableRamps.length,passed:collidableWalkableRamps.length===0},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0};
+ hillStream:{exists:!!hillStream,bankCount:hillStreamBanks.length,channelCarved:!!hillStream?.metadata?.channelCarvedIntoTerrain,channelFloor:+channelFloor.toFixed(3),shoulderLeft:+shoulderLeft.toFixed(3),shoulderRight:+shoulderRight.toFixed(3),shoulderRise:+shoulderRise.toFixed(3),surroundingTerrain:+surroundingTerrain.toFixed(3),surroundingRise:+surroundingRise.toFixed(3),shapePassed:hillShapePassed,passed:hillStreamPassed},
+ passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0&&hillStreamPassed};
 }
 export function validatePoisonRiverLayout(scene){
- const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
+ const names=(scene?.meshes||[]).map(m=>m.name),required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR hilltop toxic stream','PR hill stream bank left','PR hill stream bank right','PR container jump stack','PR laboratory main','PR server room main','PR Gazelle service truck cargo body','PR west sniper perch','PR east sniper perch','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker'];
  const missing=required.filter(p=>!names.some(n=>n===p||n.startsWith(p+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:(scene?.meshes||[]).filter(m=>m.name.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
@@ -105,7 +143,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const skyContext=skyTexture.getContext(),skyGradient=skyContext.createLinearGradient(0,0,0,256);
  skyGradient.addColorStop(0,'#101a32');skyGradient.addColorStop(.48,'#37384d');skyGradient.addColorStop(.76,'#805747');skyGradient.addColorStop(1,'#c17b53');
  skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,512,256);skyTexture.update(false);
- const skyMaterial=new B.StandardMaterial('PR dusk sky material',scene);skyMaterial.backFaceCulling=false;skyMaterial.disableLighting=true;skyMaterial.diffuseTexture=skyTexture;skyMaterial.emissiveTexture=skyTexture;skyMaterial.specularColor=B.Color3.Black();skyMaterial.fogEnabled=false;
+ const skyMaterial=new B.StandardMaterial('PR dusk sky material',scene);skyMaterial.backFaceCulling=false;skyMaterial.disableLighting=true;skyMaterial.diffuseColor=B.Color3.White();skyMaterial.emissiveColor=B.Color3.White();skyMaterial.diffuseTexture=skyTexture;skyMaterial.emissiveTexture=skyTexture;skyMaterial.specularColor=B.Color3.Black();skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;
  sky.material=skyMaterial;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.receiveShadows=false;
  const materials={
  ground:mat('continuous sculpted terrain','#ffffff',.98),grass:mat('dark forest foliage','#263b2c',.96),bark:mat('wet tree bark','#493426',.94),
@@ -116,6 +154,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  lab:mat('lab clean panels','#a8b0a5',.55,.12),server:mat('server panels','#202d35',.42,.35),truck:mat('service van paint','#89928b',.56,.18),
  black:mat('rubber','#171b1b',.92),collider:mat('invisible collision proxy','#171b1b',1)
  };
+
  const toxicWater=new B.StandardMaterial('PR toxic water material',scene);toxicWater.diffuseColor=B.Color3.FromHexString('#0b3025');toxicWater.specularColor=B.Color3.FromHexString('#12392c');toxicWater.emissiveColor=B.Color3.FromHexString('#08261b');toxicWater.alpha=1;materials.water=toxicWater;
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
  const ground=(name,x,z,w,d,material,y=0)=>{const m=B.MeshBuilder.CreateGround(name,{width:w,height:d,subdivisions:1},scene);m.position.set(x,y,z);m.material=material;m.isPickable=true;return m;};
@@ -148,8 +187,34 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:132,segments:88,minX:-88,maxX:88,minZ:-66,maxZ:66}};terrain.refreshBoundingInfo(true);
  const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.alpha=1;water.material.emissiveColor=B.Color3.FromHexString('#061d18');water.material.transparencyMode=B.Material.MATERIAL_OPAQUE;water.isPickable=false;materials.waterGlow.emissiveColor=B.Color3.FromHexString('#123c27');
  const glowWest=ground('PR toxic river glow west',-8.78,0,.18,120,materials.waterGlow,.065),glowEast=ground('PR toxic river glow east',8.78,0,.18,120,materials.waterGlow,.065);glowWest.material.alpha=.58;glowEast.material.alpha=.58;
- const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62 ]];
+ const bankSegments=[[-62,-47],[-41,-3],[3,40],[46,62]];
  for(const side of [-1,1])for(const [startZ,endZ] of bankSegments){const x=side*9.25,z=(startZ+endZ)/2,bankY=samplePoisonRiverHeight(x,z),wall=box('PR river bank retaining edge',x,bankY,z,.42,.9,endZ-startZ,materials.concreteDark,true);wall.metadata={role:'river-embankment',terrainHeight:bankY,startZ,endZ,side};}
+ // Natural raised earth mound with a broad toxic stream cut into its crown.
+ // No concrete headwall, pipes, outlets or man-made tunnel portals.
+ const hs=POISON_RIVER_HILL_STREAM_SPEC,cx=hs.center.x,cz=hs.center.z;
+ // Build a subdivided water ribbon that follows the carved heightfield instead of
+ // floating as a flat rectangle above the natural slope at either end of the hill.
+ const stream=B.MeshBuilder.CreateGround('PR hilltop toxic stream',{width:hs.water.width,height:hs.water.length,subdivisions:24,updatable:true},scene);
+ stream.position.set(cx,0,cz);
+ const streamPositions=stream.getVerticesData(B.VertexBuffer.PositionKind);
+ for(let i=0;i<streamPositions.length;i+=3){
+  const localZ=streamPositions[i+2],worldZ=cz+localZ;
+  const centerlineOffset=.65*Math.sin(localZ*.16);
+  streamPositions[i]+=centerlineOffset;
+  streamPositions[i+1]=samplePoisonRiverHeight(cx+streamPositions[i],worldZ)+hs.water.surfaceOffset;
+ }
+ stream.updateVerticesData(B.VertexBuffer.PositionKind,streamPositions);
+ const streamNormals=new Float32Array(streamPositions.length);
+ B.VertexData.ComputeNormals(streamPositions,stream.getIndices(),streamNormals);
+ stream.setVerticesData(B.VertexBuffer.NormalKind,streamNormals,true);
+ stream.material=materials.water;stream.isPickable=false;stream.checkCollisions=false;stream.receiveShadows=false;
+ stream.metadata={role:'toxic-stream-on-natural-hill',channelCarvedIntoTerrain:true,width:hs.water.width,length:hs.water.length,terrainFollowing:true,surfaceOffset:hs.water.surfaceOffset};
+ for(const side of ['left','right']){
+  const sign=side==='left'?-1:1,offset=sign*(hs.channel.halfWidth+hs.channel.transition*.75);
+  const bankPoints=[cz-hs.channel.length/2,cz,cz+hs.channel.length/2].map(z=>[cx+.65*Math.sin((z-cz)*.16)+offset,z]);
+  const bank=terrainPath('PR hill stream bank '+side,bankPoints,1.35,materials.grass);
+  bank.metadata={role:'natural-hill-stream-bank',side,terrainFollowing:true,meandering:true};
+ }
  terrainPath('PR west bank access road',[[-22,-59],[-30,-40],[-38,-20],[-40,0],[-44,20],[-42,43]],4.2,materials.sand);
  terrainPath('PR east bank access road',[[22,59],[30,40],[35,20],[38,0],[42,-15],[42,-22]],4.2,materials.sand);
  // Bridge deck and both terrain-matched approach ramps.

@@ -108,6 +108,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!loadedBotAssets||loadedBotAssets.modelCount!==6||!['idle','walk','run'].every(key=>loadedBotAssets.animations?.includes(key))||loadedBotAssets.failedModels?.length||loadedBotAssets.failedAnimations?.length)throw new Error(name+': real MIT soldier assets failed to load: '+JSON.stringify(loadedBotAssets));
    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.viewmodel?.riggedArmsLoaded===true,null,{timeout:30000});
    await page.waitForTimeout(1200);
+   // Validate the spawn orientation before pause/resume and HUD pointer interactions.
+   // Those interactions can legitimately move the FPS camera, so sampling later
+   // would confuse player input with an incorrect initial spawn orientation.
+   const spawnCamera=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
+   if(!spawnCamera)throw new Error(name+': spawn camera diagnostics are missing');
+   if(!isMobile&&Math.abs(spawnCamera.rotation?.x??Infinity)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(spawnCamera.rotation));
    const botBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
    if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
    if(botBefore.some(bot=>!bot.role||!bot.faction||!bot.position))throw new Error(name+': bot runtime telemetry is missing role/faction/position data: '+JSON.stringify(botBefore));
@@ -216,7 +222,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.waitForTimeout(200);
    if(!runtime)throw new Error(name+': runtime visual diagnostics are missing');
    if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the City V3 sky dome');
-   if(!isMobile&&Math.abs(runtime.camera.rotation.x)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(runtime.camera.rotation));
+
    if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
    if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='rigged'||!runtime.viewmodel.riggedArmsLoaded||runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': production rigged FPS arms are not active by default: '+JSON.stringify(runtime.viewmodel));
@@ -358,7 +364,10 @@ async function auditPoisonRiverRuntime(){
   });
   if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky)throw new Error('Standalone Poison River workbench failed geometry review: '+JSON.stringify(preview));
   await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
-  report.contexts.push({name:'poison-river-runtime',runtime,preview});
+  await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.42;c.radius=92;c.target.set(-34,3, -10);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
+  await page.waitForTimeout(500);
+  await captureScreenshot(page,path.join(out,'poison-river-workbench-hill-orbit.jpg'),'poison-river-workbench:hill-orbit');
+  report.contexts.push({name:'poison-river-runtime',runtime,preview,hillOrbit:{captured:true,target:{x:-34,y:3,z:-10},beta:1.42,radius:92}});
  }finally{await context.close();}
 }
 
