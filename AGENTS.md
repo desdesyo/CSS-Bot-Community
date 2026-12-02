@@ -110,3 +110,34 @@ These rules govern every automated or assistant-driven change in this repository
 - Apply contour cleanup, feature-preserving surface smoothing, geometric bevels and normal smoothing as separate stages. Fill the actual volume between sides; do not leave a textured sheet or two disconnected flat skins.
 - Produce a rotatable viewer for the actual exported GLB and inspect front, rear, left, right, top, bottom and oblique views. Verify colour/material regions, silhouette, component alignment, holes, topology, UVs and GLB round-trip.
 - The new candidate is not accepted merely because CI passes or a GLB exists. Keep the old accepted MP5 active until the user visually accepts the new candidate. Never auto-publish or overwrite the baseline.
+
+
+## 8. WorldForge cartographer — mandatory world-design knowledge
+- Before any substantial map/world-generation task, read `docs/WORLDFORGE_WORLD_DESIGN_KNOWLEDGE_BASE.md` and the map-specific brief.
+- The knowledge base is the mandatory design/engineering reference for urbanism, street layout, construction, architecture, interiors, landscape, terrain, planting, water/hydrology, drainage, lighting, public furniture, environmental storytelling, gameplay-space design, asset authoring and Babylon.js optimization.
+- Do not treat a generic procedural scatter or primitive blockout as a finished world. Build a coherent site plan and spatial hierarchy first; justify object placement by function, context, scale, circulation, ecology and visual composition.
+- For each task, cite the relevant knowledge-base sections in design notes and define measurable acceptance criteria before implementation.
+- Research current authoritative references for the specific climate, jurisdiction, material, discipline or Babylon.js API involved. Record source, date/version, applicability and caveats; do not claim the document contains all internet knowledge.
+- Capability is demonstrated by a complete authored scene, actual viewport inspection, gameplay/collision/navigation validation, and measured performance—not by reading documentation or green CI alone.
+
+
+## 9. Reference intelligence and evidence-led asset authoring
+- Before authoring any requested place/object, read `docs/WORLDFORGE_REFERENCE_INTELLIGENCE_SYSTEM.md` in addition to the world-design knowledge base.
+- Parse natural-language requests into semantic object types, function, context, scale, components, materials, required views and gameplay constraints.
+- Retrieve multiple relevant visual and technical references; distinguish inspected evidence from search snippets; record source, author/publisher, URL, retrieval date, license status and confidence.
+- For distinctive assets (buildings, bridges, culverts, vehicles, hero props), use reference-led bespoke modelling or a suitable licensed imported model. Do not substitute generic procedural primitives or primitive stacks for finished assets.
+- Procedural methods are permitted for controlled parametric assemblies and context-aware distribution only after the typology/design has been selected.
+- Every reference-led asset must be checked from multiple angles and compared with references in the actual Babylon.js viewport; GLB export or CI success alone is not acceptance.
+- Preserve reusable concepts, reference records, approved assets and design recipes in their respective catalogues. Never claim automatic visual retrieval, image embeddings, reconstruction, or learning exists until implemented and tested.
+
+## 10. WorldForge World Knowledge Law — binding
+- Before any substantial WorldForge map, environment, architecture, landscape, infrastructure, interior/exterior, ecology, soundscape or asset-authoring task, read `docs/WORLDFORGE_WORLD_KNOWLEDGE_LAW.md`. This is the binding charter for the cartographer's professional knowledge branches and world-design reasoning.
+- Maintain and consult all applicable branches: regional/urban planning; landscape architecture; geomorphology/geology; hydrology/river/coastal engineering; civil infrastructure; architecture and history; structural/construction technology; interior architecture; exterior/facade design; ecology/biodiversity; botany/arboriculture; zoology/ornithology; public furniture; street/traffic design; lighting; soundscape/acoustics; climate/meteorology; materials/weathering; industrial/product design; cultural heritage; environmental psychology/accessibility; environmental storytelling; game-level design; art direction; surveying/GIS; 3D asset production/reconstruction; digital technical art; construction/maintenance; fire/emergency safety; building services; transportation/logistics; agriculture/forestry; marine/coastal; snow/ice; desert and underground environments.
+- Build a context profile and keep the possible-world inventory separate from the selected-scene inventory. The cartographer must know what plausibly belongs in a place without automatically spawning every known object, plant, animal or sound.
+- Treat environmental audio as a first-class knowledge domain. Store habitat/species/context, season/time, provenance and license metadata; only use recordings whose rights permit the intended use.
+- Use evidence-led research for distinctive objects and places. Record inspected sources, provenance, uncertainty and inferred details. Do not claim a source was inspected when only a search snippet was available.
+- Every placed element must have a contextual reason: function, ecology, construction, circulation, narrative, composition or gameplay. Avoid arbitrary scatter and obvious repeated grids.
+- Placeholder primitives are greybox only, never finished authored assets. Procedural systems may create controlled parametric assemblies and context-aware distribution after the correct typology has been selected.
+- This law defines required knowledge and behaviour; it does not magically implement search crawlers, visual embeddings, audio recognition, photogrammetry or autonomous learning. Claim each capability only after it exists and passes representative tests.
+- Validate actual scenes in Babylon.js: inspect representative views, check terrain/water/building/path continuity, collision/navigation, gameplay readability, soundscape and measured performance. CI success alone is not visual or gameplay acceptance.
+- Preserve the law as a versioned project standard. Project-specific briefs may add constraints but must not silently weaken it.

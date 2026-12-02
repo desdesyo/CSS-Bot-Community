@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements, sampleHeightfieldHeight,
-  seededRandom, validateAssetRecord, validateWorldForgeDocument
+  seededRandom, sculptHeightfield, heightfieldWorldToGrid, validateAssetRecord, validateWorldForgeDocument
 } from './worldforge-pipeline.mjs';
 
 test('heightfield creates a complete indexed terrain grid with normals-ready geometry', () => {
@@ -49,4 +49,23 @@ test('height sampling bilinearly follows the authored heightmap and clamps at it
   assert.equal(sampleHeightfieldHeight({ x: -5, z: 5, ...cfg }), 20);
   assert.equal(sampleHeightfieldHeight({ x: 5, z: 5, ...cfg }), 0);
   assert.equal(sampleHeightfieldHeight({ x: 0, z: 0, ...cfg }), 10);
+});
+
+test('terrain sculpt raises and lowers a smooth local area without changing distant vertices', () => {
+  const base = Array(25).fill(.5);
+  const raised = sculptHeightfield({ heights: base, segmentsX: 4, segmentsZ: 4, centerX: 2, centerZ: 2, radius: 2, strength: .4, direction: 1 });
+  assert.equal(raised.heights[12], .9); assert.equal(raised.heights[0], .5);
+  assert.ok(raised.heights[11] > .5 && raised.heights[11] < .9);
+  const lowered = sculptHeightfield({ heights: raised.heights, segmentsX: 4, segmentsZ: 4, centerX: 2, centerZ: 2, radius: 2, strength: .2, direction: -1 });
+  assert.equal(lowered.heights[12], .7); assert.equal(lowered.heights[0], .5);
+});
+
+test('terrain sculpt clamps heights and rejects invalid brush settings', () => {
+  const high = sculptHeightfield({ heights: Array(9).fill(.95), segmentsX: 2, segmentsZ: 2, centerX: 1, centerZ: 1, radius: 2, strength: 1 });
+  assert.ok(high.heights.every(v => v <= 1));
+  assert.throws(() => sculptHeightfield({ heights: [0], segmentsX: 2, segmentsZ: 2, centerX: 1, centerZ: 1, radius: 2, strength: 1 }), /Invalid terrain sculpt/);
+});
+
+test('terrain world coordinates map to the segmented height grid', () => {
+  assert.deepEqual(heightfieldWorldToGrid({ x: 0, z: 0, width: 100, depth: 100, segmentsX: 20, segmentsZ: 10 }), { x: 10, z: 5 });
 });
