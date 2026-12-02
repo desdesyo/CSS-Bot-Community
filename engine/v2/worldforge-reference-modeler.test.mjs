@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,decontaminateMaskEdges,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+
+test('photo relief smoothing keeps the silhouette and produces a watertight closed shell',()=>{
+ const width=7,height=7,alpha=new Uint8Array(width*height);alpha.fill(0);
+ for(let y=1;y<6;y++)for(let x=1;x<6;x++)alpha[y*width+x]=255;
+ const rgba=new Uint8ClampedArray(width*height*4);for(let i=0;i<width*height;i++){rgba[i*4]=120;rgba[i*4+1]=130;rgba[i*4+2]=140;rgba[i*4+3]=255}
+ const geometry=buildReliefMaskGeometry({width,height,data:rgba},alpha,width,height,{depth:.2,maxCells:1000,worldWidth:2,worldHeight:2});
+ assert.equal(geometry.topologyAudit.closed,true);
+ assert.equal(geometry.topologyAudit.boundaryEdges,0);
+ assert.equal(geometry.topologyAudit.nonManifoldEdges,0);
+ assert.equal(geometry.smoothing.passes,2);
+ assert.ok(geometry.vertexCount>0&&geometry.triangleCount>0);
+});
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -183,4 +195,106 @@ test('part assembly grouping creates connected groups and preserves isolated par
 });
 test('part assembly grouping rejects invalid relationship endpoints',()=>{
  assert.throws(()=>buildPartAssemblies(2,[{from:0,to:2}]),/неизвестную часть/);
+});
+
+test('MP5-style relief shell fills front-to-back volume and seals inner and outer walls',()=>{
+ const w=5,h=5,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;
+  if(!(x===2&&y===2))alpha[i]=255;
+  const shade=x<2?45:x>2?210:125;
+  rgba.set([shade,shade,shade,255],i*4);
+ }
+ const depth=.28;
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth,maxCells:100,worldWidth:2,worldHeight:2});
+ const audit=auditClosedTriangleGeometry(g.positions,g.indices);
+ assert.equal(audit.closed,true);
+ assert.equal(audit.boundaryEdges,0);
+ assert.equal(audit.nonManifoldEdges,0);
+ assert.equal(g.occupiedCells,24);
+ const zs=g.positions.filter((_,i)=>i%3===2);
+ assert.ok(Math.max(...zs)-Math.min(...zs)>=depth*.99);
+ assert.equal(g.smoothing.passes,2);
+ assert.ok(g.smoothing.strength>0);
+});
+
+test('diagonally touching photo-mask islands remain separate watertight shells',()=>{
+ const w=3,h=3,alpha=new Uint8Array(w*h),rgba=new Uint8ClampedArray(w*h*4);
+ alpha[0]=255;alpha[4]=255;
+ for(let i=0;i<w*h;i++)rgba.set([110+i*5,120,130,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:100,worldWidth:1,worldHeight:1});
+ const audit=auditClosedTriangleGeometry(g.positions,g.indices);
+ assert.equal(g.occupiedCells,2);
+ assert.equal(audit.closed,true);
+ assert.equal(audit.boundaryEdges,0);
+ assert.equal(audit.nonManifoldEdges,0);
+});
+
+test('local diagonal contacts stay split even inside one globally connected silhouette',()=>{
+ const w=5,h=5,alpha=new Uint8Array(w*h),rgba=new Uint8ClampedArray(w*h*4);
+ const cells=[[1,1],[2,2],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,2],[4,1],[3,1],[3,0],[2,0]];
+ for(const [x,y] of cells)alpha[y*w+x]=255;
+ for(let i=0;i<w*h;i++)rgba.set([120,130,140,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:100,worldWidth:1,worldHeight:1});
+ const audit=auditClosedTriangleGeometry(g.positions,g.indices);
+ assert.equal(g.occupiedCells,cells.length);
+ assert.equal(audit.closed,true);
+ assert.equal(audit.boundaryEdges,0);
+ assert.equal(audit.nonManifoldEdges,0);
+});
+
+
+test('rear sheet mirrors the photo while the front sheet keeps the original UV orientation',()=>{
+ const w=3,h=2,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([90,110,130,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:20,worldWidth:3,worldHeight:2});
+ const front=g.positions.findIndex((v,i)=>i%3===0&&Math.abs(v+1.5)<1e-8&&g.positions[i+2]>-.1);
+ const back=g.positions.findIndex((v,i)=>i%3===0&&Math.abs(v+1.5)<1e-8&&Math.abs(g.positions[i+2]+.1)<1e-8);
+ assert.ok(front>=0&&back>=0);
+ assert.ok(Math.abs(g.uvs[(front/3)*2]-0)<1e-8);
+ assert.ok(Math.abs(g.uvs[(back/3)*2]-1)<1e-8);
+ assert.equal(g.topologyAudit.closed,true);
+});
+
+
+test('silhouette smoothing removes isolated cutout spikes while retaining a solid body',()=>{
+ const w=5,h=5,a=new Uint8Array(w*h);
+ for(let y=0;y<3;y++)for(let x=0;x<3;x++)a[y*w+x]=255;
+ a[4*w+4]=255;
+ const smoothed=smoothSilhouetteMask(a,w,h,{passes:1});
+ assert.equal(smoothed[4*w+4],0);
+ assert.equal(smoothed[1*w+1],255);
+ assert.equal(smoothed.length,a.length);
+});
+
+test('mirrored photo shell separates surface and edge material ranges and samples edge colour',()=>{
+ const w=4,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([40,80,120,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:40,worldWidth:2,worldHeight:1});
+ assert.ok(g.surfaceIndexCount>0&&g.sideIndexCount>0);
+ assert.equal(g.surfaceIndexCount+g.sideIndexCount,g.indices.length);
+ assert.ok(g.edgeColor.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+ assert.ok(Math.abs(g.edgeColor[0]-40/255)<1e-8);
+ assert.equal(g.topologyAudit.closed,true);
+});
+
+
+test('edge fill samples the interior base colour instead of anti-aliased background pixels',()=>{
+ const w=3,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([220,220,220,255],i*4);
+ rgba.set([20,30,40,255],(1*w+1)*4);
+ const edge=estimateMaskEdgeColor({width:w,height:h,data:rgba},alpha,w,h);
+ assert.ok(Math.abs(edge[0]-20/255)<1e-8);
+ assert.ok(Math.abs(edge[1]-30/255)<1e-8);
+ assert.ok(Math.abs(edge[2]-40/255)<1e-8);
+});
+
+
+test('silhouette RGB decontamination removes bright background fringe from the cut edge',()=>{
+ const w=3,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([230,230,230,255],i*4);
+ rgba.set([25,35,45,255],(1*w+1)*4);
+ const clean=decontaminateMaskEdges({width:w,height:h,data:rgba},alpha,w,h);
+ assert.deepEqual([...clean.data.slice(0,3)],[25,35,45]);
+ assert.deepEqual([...clean.data.slice((1*w+1)*4,(1*w+1)*4+3)],[25,35,45]);
 });

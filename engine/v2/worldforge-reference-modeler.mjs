@@ -139,6 +139,61 @@ export function segmentBackgroundAuto(imageData,{tolerance=34,feather=1,maxPalet
  const radius=segClamp(Math.floor(feather),0,3);if(!radius)return alpha;const softened=alpha.slice();
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x;if(alpha[i]===0)continue;let bg=0,total=0;for(let oy=-radius;oy<=radius;oy++)for(let ox=-radius;ox<=radius;ox++){const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=width||yy>=height)continue;total++;if(alpha[yy*width+xx]===0)bg++}if(bg)softened[i]=Math.round(255*(1-bg/(total+1)*.72))}return softened;
 }
+/** Conservative 3x3 silhouette cleanup: removes isolated pixel spikes and rounds tiny contour steps. */
+export function smoothSilhouetteMask(alpha,width,height,{passes=1,threshold=128}={}){
+ if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height||width<1||height<1)throw new TypeError('Некорректная маска для сглаживания силуэта.');
+ if(!Number.isInteger(passes)||passes<1||passes>3||!finite(threshold)||threshold<0||threshold>255)throw new RangeError('Параметры сглаживания силуэта заданы неверно.');
+ let current=Uint8Array.from(alpha,v=>v>=threshold?255:0);
+ const kernel=[1,2,1,2,4,2,1,2,1];
+ for(let pass=0;pass<passes;pass++){
+  const next=current.slice();
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   let score=0,total=0,k=0;
+   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++,k++){
+    const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=width||yy>=height)continue;
+    const weight=kernel[k];total+=weight;if(current[yy*width+xx])score+=weight;
+   }
+   if(score>total/2)next[y*width+x]=255;
+   else if(score<total/2)next[y*width+x]=0;
+  }
+  current=next;
+ }
+ return current;
+}
+
+/** Replaces background-contaminated silhouette RGB with nearby interior subject colour. */
+export function decontaminateMaskEdges(imageData,alpha,width,height,{threshold=128}={}){
+ if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4||alpha?.length!==width*height)throw new TypeError('Размер изображения не совпадает с маской очистки краёв.');
+ const data=new Uint8ClampedArray(imageData.data),solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&alpha[y*width+x]>=threshold;
+ const boundary=(x,y)=>solid(x,y)&&(!solid(x-1,y)||!solid(x+1,y)||!solid(x,y-1)||!solid(x,y+1));
+ const updates=[];
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(boundary(x,y)){
+  let r=0,g=0,b=0,count=0;
+  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(ox||oy){
+   const xx=x+ox,yy=y+oy;if(!solid(xx,yy)||boundary(xx,yy))continue;
+   const p=(yy*width+xx)*4;r+=imageData.data[p];g+=imageData.data[p+1];b+=imageData.data[p+2];count++;
+  }
+  if(count){const p=(y*width+x)*4;updates.push([p,r/count,g/count,b/count])}
+ }
+ for(const [p,r,g,b] of updates){data[p]=Math.round(r);data[p+1]=Math.round(g);data[p+2]=Math.round(b)}
+ return typeof ImageData!=='undefined'?new ImageData(data,width,height):{width,height,data};
+}
+
+/** Mean RGB colour of the cut boundary, used to close the gap between mirrored sheets. */
+export function estimateMaskEdgeColor(imageData,alpha,width,height,{threshold=128}={}){
+ if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4||alpha?.length!==width*height)throw new TypeError('Размер изображения не совпадает с маской края.');
+ let r=0,g=0,b=0,count=0;
+ const solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&alpha[y*width+x]>=threshold;
+ const boundary=(x,y)=>solid(x,y)&&(!solid(x-1,y)||!solid(x+1,y)||!solid(x,y-1)||!solid(x,y+1));
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(boundary(x,y)){
+  // Sample just inside the cut edge, not the anti-aliased fringe mixed with the background.
+  const inner=[];for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(ox||oy){const xx=x+ox,yy=y+oy;if(solid(xx,yy)&&!boundary(xx,yy))inner.push([xx,yy])}
+  const samples=inner.length?inner:[[x,y]];
+  for(const [xx,yy] of samples){const p=(yy*width+xx)*4;r+=imageData.data[p];g+=imageData.data[p+1];b+=imageData.data[p+2];count++}
+ }
+ return count?[r/count/255,g/count/255,b/count/255]:[.12,.12,.12];
+}
+
 export function applyAlphaMask(imageData,alpha){
  if(!imageData?.data||alpha?.length!==imageData.width*imageData.height)throw new TypeError('Размер маски не совпадает с изображением.');
  const data=new Uint8ClampedArray(imageData.data);for(let i=0;i<alpha.length;i++)data[i*4+3]=Math.round(data[i*4+3]*alpha[i]/255);
@@ -266,6 +321,38 @@ export function estimatePhotoReliefField(luminance,solid,width,height,{detailStr
  * Builds a closed, photo-derived relief solid. Brightness only estimates shallow
  * front-surface relief; it cannot recover hidden geometry or semantic parts.
  */
+export function auditClosedTriangleGeometry(positions, indices) {
+ if(!Array.isArray(positions)||!Array.isArray(indices)||positions.length%3||indices.length%3) throw new TypeError('Triangle geometry arrays are malformed.');
+ const edges=new Map();
+ for(let i=0;i<indices.length;i+=3){
+  const tri=[indices[i],indices[i+1],indices[i+2]];
+  if(tri.some(v=>!Number.isInteger(v)||v<0||v>=positions.length/3)) throw new RangeError('Triangle index is outside the vertex array.');
+  for(let e=0;e<3;e++){const a=tri[e],b=tri[(e+1)%3],key=a<b?a+':'+b:b+':'+a;edges.set(key,(edges.get(key)||0)+1)}
+ }
+ let boundaryEdges=0,nonManifoldEdges=0;
+ for(const count of edges.values()){if(count===1)boundaryEdges++;else if(count!==2)nonManifoldEdges++}
+ return {closed:boundaryEdges===0&&nonManifoldEdges===0,boundaryEdges,nonManifoldEdges,uniqueEdges:edges.size};
+}
+function smoothReliefHeights(heights,solid,width,height,passes=2,strength=.34){
+ let current=heights.slice();
+ for(let pass=0;pass<passes;pass++){
+  const next=current.slice();
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const i=y*width+x;if(!solid[i])continue;
+   let sum=current[i]*4,weight=4;
+   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+    if(!ox&&!oy)continue;const xx=x+ox,yy=y+oy;
+    if(xx<0||yy<0||xx>=width||yy>=height)continue;
+    const j=yy*width+xx;if(!solid[j])continue;
+    const w=(ox===0||oy===0)?2:1;sum+=current[j]*w;weight+=w;
+   }
+   next[i]=current[i]+(sum/weight-current[i])*strength;
+  }
+  current=next;
+ }
+ return current;
+}
+
 export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,maxCells=10000,threshold=128,worldWidth=1,worldHeight=1,bounds=null}={}){
  if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4)throw new TypeError('Размер фотографии не совпадает с альфа-маской.');
  if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height)throw new TypeError('Некорректная альфа-маска рельефа.');
@@ -282,22 +369,51 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
  const relief=estimatePhotoReliefField(lum,solid,cols,rows,{detailStrength:.18,edgeStrength:.08});
  for(let i=0;i<solid.length;i++)if(solid[i]){occupiedCells++;heights[i]=zBack+depth*(.28+.72*relief[i])}
  if(!occupiedCells)throw new TypeError('Маска не содержит непрозрачных пикселей.');
- const positions=[],uvs=[],indices=[],vmap=new Map();
- const vertex=(x,y,z)=>{const key=x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
- const quad=(a,b,c,d)=>{const ia=vertex(...a),ib=vertex(...b),ic=vertex(...c),id=vertex(...d);indices.push(ia,ib,ic,ia,ic,id)};
+ // Smooth relief height variation without shrinking the silhouette or changing the closed side/back shell.
+ const smoothedHeights=smoothReliefHeights(heights,solid,cols,rows,2,.34);
+ for(let i=0;i<heights.length;i++)if(solid[i])heights[i]=smoothedHeights[i];
+ const positions=[],uvs=[],indices=[],surfaceIndices=[],sideIndices=[],vmap=new Map();
  const isSolid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&solid[y*cols+x]===1;
- // Shared corner heights average adjacent occupied cells: smooths the top
- // without closing alpha-mask holes or changing the outer silhouette.
- const cornerHeight=(x,y)=>{
+ // Label 4-connected islands. Diagonal-only contacts must remain separate shells:
+ // welding their corner vertices creates a four-face non-manifold vertical edge.
+ const componentAt=new Int32Array(cols*rows);componentAt.fill(-1);
+ const queue=new Int32Array(cols*rows);let componentCount=0;
+ for(let start=0;start<solid.length;start++)if(solid[start]&&componentAt[start]===-1){
+  let head=0,tail=0;queue[tail++]=start;componentAt[start]=componentCount;
+  while(head<tail){const i=queue[head++],x=i%cols,y=(i/cols)|0,ns=[x?i-1:-1,x+1<cols?i+1:-1,y?i-cols:-1,y+1<rows?i+cols:-1];
+   for(const j of ns)if(j>=0&&solid[j]&&componentAt[j]===-1){componentAt[j]=componentCount;queue[tail++]=j}
+  }
+  componentCount++;
+ }
+ // At each grid corner, split diagonal-only local fans even when their cells
+ // reconnect elsewhere in the silhouette. Global island IDs alone are insufficient.
+ const cornerFan=(x,y,cellX,cellY)=>{
+  const occupied=(cx,cy)=>isSolid(cx,cy)&&componentAt[cy*cols+cx]===componentAt[cellY*cols+cellX];
+  const cells=[[x-1,y-1],[x,y-1],[x-1,y],[x,y]],start=(cellY<y?0:2)+(cellX<x?0:1);
+  const seen=new Set([start]),stack=[start];
+  while(stack.length){const q=stack.pop(),cx=q%2,cy=(q/2)|0;
+   for(const n of [cx? q-1:-1,cx<1?q+1:-1,cy?q-2:-1,cy<1?q+2:-1]){
+    if(n<0||seen.has(n))continue;const p=cells[n];if(occupied(p[0],p[1])){seen.add(n);stack.push(n)}
+   }
+  }
+  return [...seen].sort((a,b)=>a-b).join('');
+ };
+ const vertex=(x,y,z,component,cellX,cellY)=>{const fan=cornerFan(x,y,cellX,cellY),key=component+':'+x+','+y+':'+fan+':'+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);
+  // The rear sheet is the mirrored copy of the source photo. Boundary-wall UVs
+  // stay attached to the sampled edge colour so the gap between both sheets is sealed.
+  const backFace=Math.abs(z-zBack)<1e-7;uvs.push(backFace?1-x/cols:x/cols,1-y/rows);vmap.set(key,id);return id};
+ const quad=(a,b,c,d,component,cellX,cellY,target=surfaceIndices)=>{const ia=vertex(...a,component,cellX,cellY),ib=vertex(...b,component,cellX,cellY),ic=vertex(...c,component,cellX,cellY),id=vertex(...d,component,cellX,cellY);target.push(ia,ib,ic,ia,ic,id)};
+ // Shared corner heights are averaged only within the same 4-connected island.
+ const cornerHeight=(x,y,component)=>{
   let sum=0,count=0;
-  for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++){const cx=x+ox,cy=y+oy;if(isSolid(cx,cy)){sum+=heights[cy*cols+cx];count++}}
+  for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++){const cx=x+ox,cy=y+oy;if(isSolid(cx,cy)&&componentAt[cy*cols+cx]===component){sum+=heights[cy*cols+cx];count++}}
   return count?sum/count:zBack;
  };
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(isSolid(x,y)){
-  const x0=x,y0=y,x1=x+1,y1=y+1;
-  const z00=cornerHeight(x0,y0),z10=cornerHeight(x1,y0),z11=cornerHeight(x1,y1),z01=cornerHeight(x0,y1);
-  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01]);
-  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack]);
+  const component=componentAt[y*cols+x],x0=x,y0=y,x1=x+1,y1=y+1;
+  const z00=cornerHeight(x0,y0,component),z10=cornerHeight(x1,y0,component),z11=cornerHeight(x1,y1,component),z01=cornerHeight(x0,y1,component);
+  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01],component,x,y);
+  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack],component,x,y);
   const edges=[
    {nx:x,ny:y-1,a:[x0,y0,z00],b:[x1,y0,z10]},
    {nx:x+1,ny:y,a:[x1,y0,z10],b:[x1,y1,z11]},
@@ -305,16 +421,22 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
    {nx:x-1,ny:y,a:[x0,y1,z01],b:[x0,y0,z00]}
   ];
   for(const e of edges)if(!isSolid(e.nx,e.ny)){
-   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a);
+   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a,component,x,y,sideIndices);
   }
  }
- return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells,depthRange:{min:lo,max:hi},bounds:{minX,minY,maxX,maxY}};
+ for(const index of surfaceIndices)indices.push(index);
+ for(const index of sideIndices)indices.push(index);
+ const edgeColor=estimateMaskEdgeColor(imageData,alpha,width,height,{threshold});
+ const surfaceIndexCount=surfaceIndices.length,sideIndexCount=sideIndices.length;
+ const topologyAudit=auditClosedTriangleGeometry(positions,indices);
+ if(!topologyAudit.closed)throw new Error('Photo mesh is not watertight: '+topologyAudit.boundaryEdges+' boundary edges, '+topologyAudit.nonManifoldEdges+' non-manifold edges.');
+ return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells,depthRange:{min:lo,max:hi},bounds:{minX,minY,maxX,maxY},topologyAudit,smoothing:{passes:2,strength:.34,method:'edge-preserving-relief-height-and-shared-normal-smoothing'},edgeColor,surfaceIndexCount,sideIndexStart:surfaceIndexCount,sideIndexCount};
 }
 export function createReliefMaskMesh(BABYLON,scene,imageData,options){
  const data=buildReliefMaskGeometry(imageData,options.alpha,options.width,options.height,options),mesh=new BABYLON.Mesh(options.name||'Photo-derived relief solid',scene),vd=new BABYLON.VertexData();
  vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];
  BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
- mesh.metadata={worldForge:{kind:'photo-derived-relief-solid',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells,depthEstimate:'edge-aware-image-heuristic',surfaceSmoothing:'shared-corner-average'}};
+ mesh.metadata={worldForge:{kind:'photo-derived-relief-solid',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells,depthEstimate:'edge-aware-image-heuristic',surfaceSmoothing:'edge-preserving-height-relaxation+shared-vertex-normals',topologyAudit:data.topologyAudit,smoothing:data.smoothing,edgeColor:data.edgeColor,sideMaterial:'sampled-mask-edge-colour'}};
  return {mesh,geometry:data};
 }
 
