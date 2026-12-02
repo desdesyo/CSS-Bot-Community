@@ -82,9 +82,10 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
+ const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
  assert.match(engine,/buildPoisonRiverMap/);
  assert.match(engine,/samplePoisonRiverWalkHeight/);
- assert.match(engine,/orientation:'east-west'/);
+ assert.match(map,/orientation:'east-west'/);
  assert.match(engine,/Math\.abs\(z\)>=8\.8/);
  assert.match(engine,/Math\.abs\(x-43\)<=2\.4/);
  assert.match(engine,/jumpLinks:\[\[/);
