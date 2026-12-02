@@ -2,7 +2,8 @@
 // Geometry is authored for visual use in a game/editor; it contains no firing mechanics.
 export function createMP5GameProp(B, scene, options = {}) {
   if (!B?.MeshBuilder || !scene) throw new TypeError("Babylon.js scene is required.");
-  const root = new B.TransformNode(options.name || "MP5 Semi-Auto Carbine", scene);
+  const root = B.MeshBuilder.CreateBox(options.name || "MP5 Semi-Auto Carbine", {width:.001,height:.001,depth:.001}, scene);
+  root.visibility = 0; root.isPickable = false;
   root.metadata = { worldForge: { preset: "mp5-semi-auto-game-prop", category: "weapon-visual", functional: false, selector: "SAFE / SEMI" } };
   const mats = {
     polymer: new B.StandardMaterial("MP5 polymer", scene),
@@ -17,11 +18,11 @@ export function createMP5GameProp(B, scene, options = {}) {
   const parts = [];
   const box = (name, size, pos, mat, rot = [0,0,0]) => {
     const m = B.MeshBuilder.CreateBox(name, { width:size[0], height:size[1], depth:size[2] }, scene);
-    m.position.set(...pos); m.rotation.set(...rot); m.material=mat; m.parent=root; m.isPickable=true; parts.push(m); return m;
+    m.position.set(...pos); m.rotation.set(...rot); m.material=mat; m.parent=root; m.isPickable=true; m.metadata={worldForge:{assemblyPart:true,preset:root.name}}; parts.push(m); return m;
   };
   const cyl = (name, length, diameter, pos, mat, rot=[0,0,-Math.PI/2], tess=16) => {
     const m=B.MeshBuilder.CreateCylinder(name,{height:length,diameter,tessellation:tess},scene);
-    m.position.set(...pos);m.rotation.set(...rot);m.material=mat;m.parent=root;m.isPickable=true;parts.push(m);return m;
+    m.position.set(...pos);m.rotation.set(...rot);m.material=mat;m.parent=root;m.isPickable=true;m.metadata={worldForge:{assemblyPart:true,preset:root.name}};parts.push(m);return m;
   };
   // Receiver and upper receiver line.
   box("Stamped receiver", [1.34,.39,.34], [.22,.04,0], mats.metal);
@@ -65,5 +66,5 @@ export function createMP5GameProp(B, scene, options = {}) {
   root.position.set(options.x||0,options.y||0,options.z||0);
   root.scaling.setAll(options.scale||1);
   root.computeWorldMatrix(true);
-  return { root, meshes: parts, metadata: root.metadata.worldForge };
+  return { root, meshes: [root,...parts], metadata: root.metadata.worldForge };
 }
