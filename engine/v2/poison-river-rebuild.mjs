@@ -47,7 +47,8 @@ export function samplePoisonRiverRebuildHeight(x, z) {
   let h = lerp(channel, natural, smooth((d - 4.5) / 13));
   // Distinct playable pads, blended into the terrain rather than floating slabs.
   const pads = [
-    [-59,43,10,8,0.7], [61,46,12,9,4.2], [-8,-57,12,9,1.2], [55,-43,13,10,8.4]
+    [-59,43,10,8,0.7], [61,46,12,9,4.2], [-8,-57,12,9,1.2], [55,-43,13,10,8.4],
+    [-48,17,4.2,6.2,1.2], [-48,-17,4.2,6.2,1.2], [45,17,4.2,6.2,1.2], [45,-17,4.2,6.2]
   ];
   for (const [cx,cz,sx,sz,height] of pads) {
     const w = 1 - smooth((Math.max(Math.abs(x-cx)/sx, Math.abs(z-cz)/sz) - 0.72) / 0.7);
@@ -146,17 +147,21 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
     const pts=[];for(let i=0;i<=24;i++){const t=i/24,x=lerp(x1,x2,t),z=lerp(z1,z2,t);pts.push({x,y:samplePoisonRiverRebuildHeight(x,z)+.16,z});}
     strip(B,scene,'PRR '+name,pts,5.4,roadMat);
   }
-  // Accepted bridge: rebuilt as a real deck with abutments, piers and sloped approaches.
-  const bridgeY=2.35,bridgeX=-48;
-  box(B,scene,'PRR accepted bridge deck',bridgeX,bridgeY,riverZ(bridgeX),7.2,0.65,28,mats.concrete,true);
-  for(const z of [-12,-7,7,12])box(B,scene,'PRR bridge pier',bridgeX, samplePoisonRiverRebuildHeight(bridgeX,z),z,1.3,bridgeY-samplePoisonRiverRebuildHeight(bridgeX,z),1.3,mats.concrete,true);
-  for(const side of [-1,1])box(B,scene,'PRR bridge guard rail',bridgeX+side*3.25,bridgeY+.65,riverZ(bridgeX),.28,1.05,28,mats.metal,true);
+  // Preserve the accepted bridge's narrow profile, guard rails and four supports.
+  // Rotate it into the new north/south crossing while retaining a separate route.
+  const bridgeY=1.2,bridgeX=-48,bridgeZ=riverZ(bridgeX);
+  box(B,scene,'PRR accepted bridge deck',bridgeX,bridgeY-.4,bridgeZ,5.6,.4,19.2,mats.concrete,true);
+  for(const side of [-1,1])box(B,scene,'PRR bridge guard rail',bridgeX+side*2.55,bridgeY,bridgeZ,.16,.65,19.2,mats.hazard,true);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    const z=bridgeZ+sz*7,groundY=samplePoisonRiverRebuildHeight(bridgeX+sx*2.8,z);
+    box(B,scene,'PRR bridge pier',bridgeX+sx*2.8,groundY,z,.85,Math.max(.2,bridgeY-.4-groundY),.95,mats.concrete,true);
+  }
   for(const sign of [-1,1]){
-    const ramp=B.MeshBuilder.CreateBox('PRR bridge approach ramp',{width:6.8,height:.45,depth:13},scene);
-    ramp.position.set(bridgeX,bridgeY+.325,riverZ(bridgeX)+sign*19);ramp.rotation.x=sign*.10;ramp.material=mats.concrete;ramp.checkCollisions=true;
+    const ramp=B.MeshBuilder.CreateBox('PRR bridge approach ramp',{width:5.6,height:.28,depth:7.6},scene);
+    ramp.position.set(bridgeX,bridgeY-.14,bridgeZ+sign*13.4);ramp.rotation.x=sign*.08;ramp.material=mats.concrete;ramp.checkCollisions=true;
   }
   // Dry, walk-through concrete collector on the east. It is a raised crossing, not an underwater tunnel.
-  const cx=45,cy=bridgeY+.1;
+  const cx=45,cy=bridgeY-.55;
   box(B,scene,'PRR dry collector floor',cx,cy,riverZ(cx),5.2,.55,27,mats.concrete,true);
   for(const sign of [-1,1]){
     const wall=box(B,scene,'PRR collector side wall',cx+sign*2.45,cy+.55,riverZ(cx),.42,3.5,27,mats.concrete,true);
