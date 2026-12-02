@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>MP5 · интерактивная 3D-модель</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#edf3f5;font:15px system-ui,-apple-system,sans-serif}
+main{position:relative;width:100%;height:100%;height:100dvh;background:radial-gradient(ellipse at 50% 42%,#34434a 0,#17232a 52%,#0b1116 100%)}
+model-viewer{width:100%;height:100%;--poster-color:transparent;background:transparent;touch-action:pan-y}
+header{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 16px 16px;background:linear-gradient(#0b1116dd,transparent);pointer-events:none}
+h1{font-size:17px;margin:0;color:#e6c58e;letter-spacing:.04em}#status{font-size:12px;color:#c5d0d4;margin-top:5px}
+.controls{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+button{border:1px solid #71838a;background:#17252ddd;color:#f4f6f7;border-radius:22px;padding:11px 16px;font:inherit;backdrop-filter:blur(8px)}
+button:active{background:#46545a}#hint{position:absolute;left:0;right:0;bottom:76px;text-align:center;color:#d4dde0aa;font-size:12px;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+<model-viewer id="mp5" src="./worldforge-mp5.glb" alt="Интерактивная 3D-модель MP5" camera-controls auto-rotate rotation-per-second="18deg" shadow-intensity="1.2" exposure="1.15" environment-image="neutral" interaction-prompt="none" camera-orbit="35deg 72deg 105%" min-camera-orbit="auto 10deg 65%" max-camera-orbit="auto 170deg 250%">
+</model-viewer>
+<header><h1>MP5 · WORLD FORGE</h1><div id="status">Загружаю 3D-модель…</div></header>
+<div id="hint">Вращай одним пальцем · приближай двумя</div>
+<div class="controls">
+<button id="rotate">Пауза вращения</button><button id="reset">Сбросить вид</button><button id="zoomIn">Приблизить +</button><button id="zoomOut">Отдалить −</button>
+</div>
+</main>
+<script>
+const v=document.querySelector('#mp5'),s=document.querySelector('#status'),r=document.querySelector('#rotate');
+v.addEventListener('load',()=>{s.textContent='Модель загружена · можно вращать и приближать';});
+v.addEventListener('error',()=>{s.textContent='Не удалось загрузить модель. Проверь подключение и обнови страницу.';});
+let spinning=true;
+r.addEventListener('click',()=>{spinning=!spinning;v.autoRotate=spinning;r.textContent=spinning?'Пауза вращения':'Включить вращение';});
+document.querySelector('#reset').addEventListener('click',()=>{v.cameraOrbit='35deg 72deg 105%';v.fieldOfView='auto';v.autoRotate=true;spinning=true;r.textContent='Пауза вращения';});
+document.querySelector('#zoomIn').addEventListener('click',()=>{const f=parseFloat(v.getAttribute('camera-orbit').split(' ')[2])||105;v.cameraOrbit=v.getAttribute('camera-orbit').replace(/[-\d.]+%$/,Math.max(35,f-15)+'%');});
+document.querySelector('#zoomOut').addEventListener('click',()=>{const f=parseFloat(v.getAttribute('camera-orbit').split(' ')[2])||105;v.cameraOrbit=v.getAttribute('camera-orbit').replace(/[-\d.]+%$/,Math.min(220,f+15)+'%');});
+</script>
+</body></html>
