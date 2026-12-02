@@ -28,7 +28,8 @@ page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
 try {
   await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5side', { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО'), { timeout: 150000 });
+  await page.waitForFunction(() => { const t = document.querySelector('#status')?.textContent || ''; return t.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО') || t.includes('Автосоздание:') || t.includes('Не удалось загрузить'); }, null, { timeout: 120000 });
+  if (!(await page.locator('#status').innerText()).includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО')) throw new Error('WorldForge did not complete photo build: ' + await page.locator('#status').innerText());
   const status = await page.locator('#status').innerText();
   const details = await page.evaluate(() => ({
     reference: window.__WORLDFORGE_REFERENCE__?.reference,
