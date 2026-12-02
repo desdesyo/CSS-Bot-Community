@@ -17,7 +17,7 @@ try{
  const nav=await page.goto('http://127.0.0.1:4182/engine/v2/worldforge-mp5a3-photo-solid.html',{waitUntil:'domcontentloaded',timeout:60000});
  if(!nav||nav.status()>=400)throw Error('photo-solid viewer failed to load');
  await page.waitForFunction(()=>window.__MP5A3_PHOTO__?.candidate?.geometry?.vertexCount>0,null,{timeout:60000});
- const state=await page.evaluate(()=>{const c=window.__MP5A3_PHOTO__,g=c.candidate.geometry;return{id:c.id,vertices:g.vertexCount,triangles:g.triangleCount,grid:[g.gridWidth,g.gridHeight],occupied:g.occupiedCells,dimensions:[g.worldWidth,g.worldHeight,g.maxDepth],topology:g.boundsAudit,source:c.source};});
+ const state=await page.evaluate(()=>{const c=window.__MP5A3_PHOTO__,g=c.candidate.geometry;return{id:c.id,vertices:g.vertexCount,triangles:g.triangleCount,grid:[g.gridWidth,g.gridHeight],occupied:g.occupiedCells,dimensions:[g.worldWidth,g.worldHeight,g.maxDepth],topology:g.boundsAudit,source:c.source,cameraPosition:c.camera.position.asArray(),cameraTarget:c.camera.getTarget().asArray(),meshVisible:c.candidate.mesh.isVisible,meshEnabled:c.candidate.mesh.isEnabled(),meshVisibility:c.candidate.mesh.visibility,materialAlpha:c.candidate.mesh.material.alpha,materialBackFaceCulling:c.candidate.mesh.material.backFaceCulling};});
  if(!state.topology.closed||state.topology.boundaryEdges||state.topology.nonManifoldEdges)throw Error('photo-solid mesh is not closed: '+JSON.stringify(state.topology));
  if(state.vertices<1000||state.triangles<1000)throw Error('photo silhouette mesh too small: '+state.vertices+' vertices');
  const views=[['side-front',[0,0,.85]],['side-back',[0,0,-.85]],['top',[0,.85,.01]],['bottom',[0,-.85,.01]],['muzzle-end',[-.85,0,0]],['stock-end',[.85,0,0]],['oblique',[.65,.35,.65]]];
