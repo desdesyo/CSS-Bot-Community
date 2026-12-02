@@ -51,10 +51,10 @@ test('walk heights match the concrete bridge and tunnel crossings in authored co
  assert.equal(samplePoisonRiverWalkHeight(-44,0),1.2);
  assert.equal(samplePoisonRiverWalkHeight(43,0),-3.4);
  assert.equal(samplePoisonRiverLocalWalkHeight(-9,0),.24);
- assert.equal(samplePoisonRiverLocalWalkHeight(-28,-12),8.4);
- assert.equal(samplePoisonRiverLocalWalkHeight(28,13),4.1);
- assert.equal(samplePoisonRiverLocalWalkHeight(-33.2,-12),8.4);
- assert.equal(samplePoisonRiverLocalWalkHeight(22.8,13),4.1);
+ assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-28,-12)-8.4)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-33.2,-12)-8.4)<1e-9);
+ assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(22.8,13)-4.1)<1e-9);
 });
 test('four stationary central containers form the required diagonal zig-zag route',()=>{
  assert.equal(POISON_RIVER_LOCAL_JUMP_PLATFORMS.length,4);
