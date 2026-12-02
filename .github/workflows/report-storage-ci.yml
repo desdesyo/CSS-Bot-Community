@@ -1,0 +1,42 @@
+name: Report Storage Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/v2/engine.js"
+      - "engine/v2/report-storage.*"
+      - "engine/v2/map-report-pipeline.*"
+      - "tools/validate-map-report-30.*"
+      - ".github/workflows/report-storage-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "engine/v2/engine.js"
+      - "engine/v2/report-storage.*"
+      - "engine/v2/map-report-pipeline.*"
+      - "tools/validate-map-report-30.*"
+      - ".github/workflows/report-storage-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check report code syntax
+        run: |
+          node --check engine/v2/engine.js
+          node --check engine/v2/report-storage.mjs
+          node --check tools/validate-map-report-30.mjs
+      - name: Run report storage and upload pipeline tests
+        run: |
+          node --test engine/v2/report-storage.test.mjs
+          node --test engine/v2/map-report-pipeline.test.mjs
+          node --test tools/validate-map-report-30.test.mjs
