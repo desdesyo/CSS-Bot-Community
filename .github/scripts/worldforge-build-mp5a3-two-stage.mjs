@@ -31,7 +31,7 @@ try{
   await writeFile(join(out,'stage-'+stage+'.glb'),bytes);
   const roundTrip=await page.evaluate(async()=>{
    const B=window.BABYLON,scene=new B.Scene(window.__MP5A3_TWO_STAGE__.scene.getEngine()),source=window.__MP5A3_TWO_STAGE__.scene;
-   const r=await B.GLTF2Export.GLBAsync(source,'roundtrip'),e=Object.values(r.glTFFiles).find(x=>x.name?.endsWith('.glb'))||Object.values(r.glTFFiles)[0],url=URL.createObjectURL(e);
+   const r=await B.GLTF2Export.GLBAsync(source,'roundtrip'),entry=Object.entries(r.glTFFiles).find(([name])=>name.toLowerCase().endsWith('.glb'));if(!entry)throw Error('round-trip GLB export missing');const url=URL.createObjectURL(entry[1]);
    try{await B.AppendSceneAsync(url,scene,{pluginExtension:'.glb'});const ms=scene.meshes.filter(m=>m.getTotalVertices?.()>0);return {meshes:ms.length,vertices:ms.reduce((n,m)=>n+m.getTotalVertices(),0)}}finally{URL.revokeObjectURL(url);scene.dispose();}
   });
   if(roundTrip.meshes<8||roundTrip.vertices<40)throw Error('round-trip failed stage '+stage+': '+JSON.stringify(roundTrip));
