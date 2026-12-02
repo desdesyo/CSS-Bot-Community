@@ -14,7 +14,7 @@ on:
     branches:
       - 'feature/worldforge-authoring-pipeline-r1'
       - 'fix/worldforge-mesh-smoothing-watertight-20261202'
-      - 'feature/worldforge-modeler-main-20261202'
+      - 'feature/worldforge-modeler-main-20261202'\n      - 'feature/worldforge-mp5a3-r4-four-view-20261202'
     paths:
       - 'engine/v2/worldforge-*'
       - '.github/scripts/worldforge-export-mp5.mjs'
@@ -36,7 +36,7 @@ jobs:
           node --check engine/v2/worldforge-editor-ui.test.mjs
           node --check engine/v2/worldforge-pipeline.test.mjs
           node --check engine/v2/worldforge-mp5a3-r3.mjs
-          node --check engine/v2/worldforge-mp5a3-r3.test.mjs
+          node --check engine/v2/worldforge-mp5a3-r3.test.mjs\n          node --check engine/v2/worldforge-mp5a3-r4.mjs\n          node --check engine/v2/worldforge-mp5a3-r4.test.mjs\n          node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
           node --check engine/v2/worldforge-dimensions.mjs
           node --check engine/v2/worldforge-dimensions.test.mjs
           node --check engine/v2/worldforge-dimensions-ui.test.mjs
@@ -74,5 +74,29 @@ jobs:
         with:
           name: mp5a3-visual-r3
           path: artifacts/mp5a3-visual-r3/
+          if-no-files-found: warn
+          retention-days: 30
+
+  build-independent-mp5a3-fourview-r4:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser runtime
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Build and inspect independent MP5A3 four-view R4
+        run: node .github/scripts/worldforge-build-mp5a3-r4.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mp5a3-fourview-r4
+          path: artifacts/mp5a3-fourview-r4/
           if-no-files-found: warn
           retention-days: 30
