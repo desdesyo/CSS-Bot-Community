@@ -4,6 +4,8 @@
 **Repository:** `desdesyo/CSS-Bot-Community`  
 **Timestamp standard:** report `createdAt` in UTC (ISO 8601); filename timestamps are UTC too.
 
+**Full file-by-file catalog:** [REPORTS_CATALOG.json](REPORTS_CATALOG.json) — 231 tracked files with date/category/path and UTC filename timestamps, plus verbatim wording records.
+
 ## Canonical storage from the report-system update
 
 New reports use one date-first tree:
