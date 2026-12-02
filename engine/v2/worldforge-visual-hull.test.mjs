@@ -86,6 +86,6 @@ test('silhouette normalization supports adjustable anchoring without distortion'
   const source=mask(10,10,(x,y)=>x>=2&&x<8&&y>=1&&y<9);
   const result=normalizeSilhouetteMask(source,10,10,{outputSize:100,targetFraction:.8,anchorX:.25,anchorY:.75});
   assert.equal(result.normalizedBounds.minX,10);
-  assert.equal(result.normalizedBounds.minY,54);
+  assert.equal(result.normalizedBounds.minY,15);
   assert.equal(result.normalizedBounds.maxY-result.normalizedBounds.minY,80);
 });
