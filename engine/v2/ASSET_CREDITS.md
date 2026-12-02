@@ -19,3 +19,12 @@ The models and animation clips remain third-party assets. The game code does not
 - Assault Rifle (LOD1 GLB, 12,614 triangles), pinned v1 asset: [tevy.dev/models/assault-rifle](https://tevy.dev/models/assault-rifle).
 - Direct runtime asset: `https://tevy.dev/models/assault-rifle/v1/lod1.glb`.
 - License: CC0 1.0 Universal. Imported through Babylon.js glTF loader. A procedural local fallback remains available if the external model cannot be fetched.
+
+
+## First-person MP5A3 R4 reference
+
+- Visual source: [four-view MP5 reference sheet by Evgeniy Ilnitskiy on ArtStation](https://cdnb.artstation.com/p/assets/images/images/017/583/053/large/evgeniy-ilnitskiy-11.jpg?1556574136), supplied directly by the user.
+- The four projections are interpreted as left, underside, top and right; the pictured fixed-stock variant is retained rather than silently changed to a telescoping stock.
+- The in-game R4 mesh is an independently authored reconstruction. It does not bundle or redistribute the reference image.
+- The reference image's redistribution/license terms have not been verified. Attribution is recorded here; do not treat this as permission to redistribute the original image.
+- The former CC0 assault-rifle GLB remains available only through the explicit ?rifle=legacy-m4-preview diagnostic override and is not the default rifle.
