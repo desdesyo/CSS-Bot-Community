@@ -220,10 +220,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
    box('PR '+label+' side wall '+s,x+s*4.35,top,z,.48,3.1,9.2,metal,true);
   }
   box('PR '+label+' rear wall',x,top,z-4.35,9.2,3.1,.48,metal,true);
-  box('PR '+label+' firing wall left',x-3.1,top,z+4.35,3,3.1,.48,metal,true);
-  box('PR '+label+' firing wall right',x+3.1,top,z+4.35,3,3.1,.48,metal,true);
-  box('PR '+label+' firing slit lintel',x,top+2.62,z+4.35,3.2,.48,.48,metal,true);
-  box('PR '+label+' firing sill',x,top,z+4.35,3.2,.32,.48,materials.concrete,true);
+  box('PR '+label+' firing wall left',x-2.7,top,z+4.35,3.8,3.1,.48,metal,true);
+  box('PR '+label+' firing wall right',x+2.7,top,z+4.35,3.8,3.1,.48,metal,true);
+  box('PR '+label+' firing slit lintel',x,top+2.35,z+4.35,1.6,.75,.48,metal,true);
+  box('PR '+label+' firing sill',x,top,z+4.35,1.6,1.35,.48,materials.concrete,true);
   box('PR '+label+' partial roof',x,top+3.1,z-2.15,9.2,.38,4.7,materials.roof);
   box('PR '+label+' firing bench',x,top+.82,z+1.8,3.2,.18,1,materials.steel,true);
   box('PR '+label+' parapet',x,top,z+4.8,9.2,.95,.45,materials.concrete,true);
