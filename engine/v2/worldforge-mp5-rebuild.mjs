@@ -89,6 +89,8 @@ export function getMP5A3RebuildManifest() {
   return {
     candidateId: MP5A3_REBUILD_ID,
     model: 'Heckler & Koch MP5A3',
+    profileWidthScale: MP5A3_WIDTH_SCALE,
+    finishAccents: 'paired orange receiver stripes on both sides',
     reconstructionMethod: 'independent-constrained-parametric-multireference',
     photogrammetry: false,
     sfmMvsStatus: 'not-run-no-coherent-same-object-orbit-capture',
