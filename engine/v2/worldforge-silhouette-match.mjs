@@ -72,3 +72,29 @@ export function compareSilhouetteMasks(reference,candidate){
  const score=Math.round(clamp((iou*.55+boundaryF1*.3+Math.exp(-aspectDelta)*.15)*100,0,100)*100)/100;
  return {score,iou:Math.round(iou*10000)/10000,boundaryF1:Math.round(boundaryF1*10000)/10000,areaRatio:Math.round(areaRatio*10000)/10000,aspectRatioReference:reference.aspectRatio,aspectRatioCandidate:candidate.aspectRatio,aspectDelta:Math.round(aspectDelta*10000)/10000,method:'normalized-binary-mask-iou-plus-tolerant-boundary-f1',size:reference.size};
 }
+
+export function extractNormalizedEdgeMap(image){
+ const normalized=extractForegroundMask(image);
+ if(!normalized.valid)return {...normalized,edges:new Uint8Array(normalized.size*normalized.size),edgeCount:0};
+ const {data,width}=image,{x,y,width:bw,height:bh}=normalized.bounds,n=normalized.size,gray=new Float32Array(n*n);
+ for(let py=0;py<n;py++)for(let px=0;px<n;px++){
+  if(!normalized.mask[py*n+px])continue;
+  const sx=Math.min(width-1,x+Math.floor((px+0.5)/n*bw)),sy=Math.min(image.height-1,y+Math.floor((py+0.5)/n*bh)),i=(sy*width+sx)*4;
+  gray[py*n+px]=(data[i]*.2126+data[i+1]*.7152+data[i+2]*.0722)/255;
+ }
+ const edges=new Uint8Array(n*n);let edgeCount=0;
+ for(let py=1;py<n-1;py++)for(let px=1;px<n-1;px++){
+  const i=py*n+px;if(!normalized.mask[i])continue;
+  const gx=-gray[i-n-1]+gray[i-n+1]-2*gray[i-1]+2*gray[i+1]-gray[i+n-1]+gray[i+n+1];
+  const gy=-gray[i-n-1]-2*gray[i-n]-gray[i-n+1]+gray[i+n-1]+2*gray[i+n]+gray[i+n+1];
+  if(Math.hypot(gx,gy)>.72){edges[i]=1;edgeCount++;}
+ }
+ return {...normalized,edges,edgeCount};
+}
+export function compareDetailEdgeMaps(reference,candidate,radius=2){
+ if(!reference?.valid||!candidate?.valid||reference.size!==candidate.size)throw new TypeError('Two valid detail maps are required');
+ const n=reference.size,a=reference.edges,b=candidate.edges;
+ const hits=(source,target)=>{let found=0,total=0;for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=y*n+x;if(!source[i])continue;total++;let ok=false;for(let dy=-radius;dy<=radius&&!ok;dy++)for(let dx=-radius;dx<=radius;dx++){if(dx*dx+dy*dy>radius*radius)continue;if(target[(y+dy)*n+x+dx]){ok=true;break;}}if(ok)found++;}return {found,total};};
+ const ab=hits(a,b),ba=hits(b,a),precision=ba.total?ba.found/ba.total:0,recall=ab.total?ab.found/ab.total:0,f1=precision+recall?2*precision*recall/(precision+recall):0;
+ return {score:Math.round(f1*10000)/100,iou:Math.round(((()=>{let i=0,u=0;for(let k=0;k<a.length;k++){if(a[k]&&b[k])i++;if(a[k]||b[k])u++;}return u?i/u:0;})())*10000)/10000,precision:Math.round(precision*10000)/10000,recall:Math.round(recall*10000)/10000,referenceEdges:reference.edgeCount,candidateEdges:candidate.edgeCount,method:'normalized-grayscale-sobel-edge-f1'};
+}
