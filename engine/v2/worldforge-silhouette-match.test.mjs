@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {extractForegroundMask,compareSilhouetteMasks} from './worldforge-silhouette-match.mjs';
+import {extractForegroundMask,compareSilhouetteMasks,extractNormalizedEdgeMap,compareDetailEdgeMaps} from './worldforge-silhouette-match.mjs';
 
 function rgbaMask(width,height,draw){
  const data=new Uint8ClampedArray(width*height*4);
@@ -24,4 +24,12 @@ test('empty image is rejected rather than assigned a fake score',()=>{
  const empty=extractForegroundMask(rgbaMask(40,40,()=>false));
  assert.equal(empty.valid,false);
  assert.throws(()=>compareSilhouetteMasks(empty,empty),/valid/);
+});
+
+test('detail edge maps measure internal geometry and reward exact matches',()=>{
+ const reference=extractNormalizedEdgeMap(rgbaMask(100,60,(x,y)=>x>=10&&x<=89&&y>=15&&y<=44&&(x<18||x>81||y<19||y>40||((x>35&&x<65)&&(y===25||y===34)))));
+ const same=extractNormalizedEdgeMap(rgbaMask(100,60,(x,y)=>x>=10&&x<=89&&y>=15&&y<=44&&(x<18||x>81||y<19||y>40||((x>35&&x<65)&&(y===25||y===34)))));
+ const changed=extractNormalizedEdgeMap(rgbaMask(100,60,(x,y)=>x>=10&&x<=89&&y>=15&&y<=44&&(x<18||x>81||y<19||y>40)));
+ assert.equal(compareDetailEdgeMaps(reference,same).score,100);
+ assert.ok(compareDetailEdgeMaps(reference,changed).score<100);
 });
