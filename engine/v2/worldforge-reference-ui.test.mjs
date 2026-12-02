@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+const html=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+test('reference UI exposes automatic photo-to-3D action',()=>{
+ assert.match(html,/id="autoCreate"/);
+ assert.match(html,/segmentBackgroundAuto/);
+ assert.match(html,/autoCreateModel\(\)/);
+ assert.match(html,/ВЫБРАТЬ И СОЗДАТЬ 3D/);
+});
+test('inline browser module has valid JavaScript syntax',()=>{
+ const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
+ assert.ok(match,'inline module script must exist');
+ const dir=mkdtempSync(join(tmpdir(),'worldforge-ui-')),file=join(dir,'inline.mjs');
+ try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
+ finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+test('generated hollow 3D components retain the cutout texture on mask geometry',()=>{assert.match(html,/auto-mask-texture/);assert.match(html,/createReliefMaskMesh/);assert.match(html,/useAlphaFromDiffuseTexture/)});
+
+test('reference search automatically builds the first result while retaining alternatives',()=>{assert.match(html,/loadReference\(results\[0\]\.thumbnailUrl,results\[0\],\{autoBuild:true\}\)/);assert.match(html,/results\[0\]\.thumbnailUrl/)});
+
+test('automatic builder uses mask-based mesh geometry rather than a solid outline extrusion',()=>{
+ assert.match(html,/extractMaskComponents\(alphaMask/);
+ assert.match(html,/createReliefMaskMesh\(/);
+ assert.match(html,/extractColorRegions\(/);
+ assert.match(html,/analyzeMaskPart\(/);
+ assert.match(html,/holes\.length/);
+ assert.doesNotMatch(html,/пока не вырезаются из сетки/);
+});

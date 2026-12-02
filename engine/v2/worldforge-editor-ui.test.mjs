@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+const html=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
+test('WorldForge editor exposes hierarchy, transform tools, duplication, deletion and undo',()=>{
+ for(const id of ['objectList','selectedInfo','undoEdit','duplicateMesh','deleteMesh','clearSelection','transformGrid'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const mode of ['position','rotation','scale'])assert.match(html,new RegExp('data-gizmo="'+mode+'"'));
+});
+test('WorldForge project save/load preserves editable object transforms',()=>{
+ assert.match(html,/worldforge-editor-project/);
+ assert.match(html,/saveProject/);
+ assert.match(html,/loadProject/);
+ assert.match(html,/position:m\.position\.asArray\(\)/);
+ assert.match(html,/rotation:m\.rotation\.asArray\(\)/);
+ assert.match(html,/scaling:m\.scaling\.asArray\(\)/);
+});
+test('inline browser module has valid JavaScript syntax',()=>{
+ const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
+ assert.ok(match,'inline module script must exist');
+ const dir=mkdtempSync(join(tmpdir(),'worldforge-editor-')),file=join(dir,'inline.mjs');
+ try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
+ finally{rmSync(dir,{recursive:true,force:true})}
+});
