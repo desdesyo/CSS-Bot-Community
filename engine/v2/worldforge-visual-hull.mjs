@@ -48,6 +48,39 @@ export function normalizeSilhouetteMask(mask, width, height, {
     sourceArea:area,scale,anchor:{x:anchorX,y:anchorY}};
 }
 
+/**
+ * Applies a per-view registration transform to a normalized silhouette.
+ * Offsets are fractions of the canvas size; scale is uniform to preserve shape.
+ */
+export function transformSilhouetteMask(mask, width, height, {
+  threshold = 128, rotation = 0, flipX = false, flipY = false,
+  scale = 1, offsetX = 0, offsetY = 0
+} = {}) {
+  if (!(mask instanceof Uint8Array || mask instanceof Uint8ClampedArray) ||
+      !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || mask.length !== width * height) {
+    throw new TypeError('Некорректная маска для выравнивания.');
+  }
+  if (![0,90,180,270].includes(rotation) || typeof flipX !== 'boolean' ||
+      typeof flipY !== 'boolean' || !finite(scale) || scale < 0.5 || scale > 1.5 ||
+      !finite(offsetX) || offsetX < -0.5 || offsetX > 0.5 ||
+      !finite(offsetY) || offsetY < -0.5 || offsetY > 0.5) {
+    throw new RangeError('Параметры выравнивания силуэта вне допустимого диапазона.');
+  }
+  const output = new Uint8Array(width * height);
+  const c=Math.cos(-rotation*Math.PI/180),s=Math.sin(-rotation*Math.PI/180);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    let u=((x+.5)/width-.5-offsetX)/scale;
+    let v=((y+.5)/height-.5-offsetY)/scale;
+    const rx=u*c-v*s, ry=u*s+v*c;
+    u=flipX?-rx:rx;v=flipY?-ry:ry;
+    const sx=Math.floor((u+.5)*width),sy=Math.floor((.5-v)*height);
+    if(sx>=0&&sx<width&&sy>=0&&sy<height&&mask[sy*width+sx]>=threshold)
+      output[y*width+x]=255;
+  }
+  return output;
+}
+
 export function buildVisualHullGeometry(views, {
   resolution = 32,
   dimensions = { x: 2, y: 2, z: 2 },
