@@ -367,7 +367,7 @@ async function auditPoisonRiverRuntime(){
   await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.42;c.radius=92;c.target.set(5,7,58);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
   await page.waitForTimeout(500);
   await captureScreenshot(page,path.join(out,'poison-river-workbench-hill-orbit.jpg'),'poison-river-workbench:hill-orbit');
-  report.contexts.push({name:'poison-river-runtime',runtime,preview,hillOrbit:{captured:true,target:{x:-34,y:3,z:-10},beta:1.42,radius:92}});
+  report.contexts.push({name:'poison-river-runtime',runtime,preview,hillOrbit:{captured:true,target:{x:5,y:7,z:58},beta:1.42,radius:92}});
  }finally{await context.close();}
 }
 
