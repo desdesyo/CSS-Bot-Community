@@ -162,6 +162,13 @@ export function extractMaskContours(alpha,width,height,{threshold=128,minArea=12
  }
  return loops.sort((a,b)=>b.area-a.area);
 }
+export function createExtrudedMaskMesh(BABYLON,scene,options){
+ const data=buildExtrudedMaskGeometry(options),mesh=new BABYLON.Mesh(options.name||'Reference mask extrusion',scene),vd=new BABYLON.VertexData();
+ vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];
+ BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
+ mesh.metadata={worldForge:{kind:'reference-mask-extrusion',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells}};
+ return {mesh,geometry:data};
+}
 /** Even containment depths are solid islands; odd depths are holes. Not semantic part recognition. */
 export function classifyMaskContours(loops){
  if(!Array.isArray(loops))throw new TypeError('Ожидается массив контуров.');
