@@ -39,3 +39,40 @@ test('rejects incorrect atlas grid and top-down policy changes',()=>{
   const g=fixture();g.report.capture.topDownCaptured=true;
   assert.throws(()=>validateReport30(g.report,g),/top-down/);
 });
+
+function manualFixture() {
+  const id='manual-map-ground-report-test';
+  const reportPath='logs/by-date/2026-12-02/30/2026-12-02T12-00-00Z-'+id+'.json';
+  const stem=reportPath.replace(/\\.json$/,'');
+  const uploadedFiles=Array.from({length:30},(_,i)=>stem+'-zone-'+String(i+1).padStart(2,'0')+'.jpg');
+  const atlasPath=stem+'-ground-views.jpg',viewmodelPath=stem+'-first-person-viewmodel.jpg';
+  uploadedFiles.push(atlasPath,viewmodelPath,reportPath);
+  const tiles=Array.from({length:30},(_,i)=>({
+    index:i+1,world:{x:i,y:1.72,z:i},
+    camera:{yaw:0,pitch:0,eyeHeightMeters:1.72},
+    validation:{userPlaced:true,insidePlayableMap:true,eyeHeightValid:true,passed:true},
+    tile:{x:(i%5)*320,y:Math.floor(i/5)*180,width:320,height:180},
+    capture:'independent-user-positioned-eye-level-render-target-captures'
+  }));
+  const layout=Array.from({length:30},(_,i)=>({id:i+1,x:i,y:1.72,z:i,yaw:0,pitch:0}));
+  const report={
+    type:'manual-camera-ground-level-visual-audit',id,createdAt:'2026-12-02T12:00:00Z',
+    pipeline:{expectedSnapshots:30,capturedSnapshots:30,uploadedSnapshots:30,skippedSnapshots:0,complete:true,uploadedFiles},
+    capture:{cameraAudit:{total:30,captured:30,manual:true,allViewsPassed:true},manualCameraLayout:layout,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
+    mapAreaAtlas:{kind:'30-independent-user-positioned-camera-captures',width:1600,height:1080,columns:5,rows:6,tiles,imagePath:atlasPath},
+    viewmodelReference:{path:viewmodelPath}
+  };
+  const files=new Map(uploadedFiles.filter(p=>/\\.jpg$/.test(p)).map(p=>[p,jpeg]));
+  return {report,files,reportPath};
+}
+
+test('accepts the current date-first manual-camera report schema',()=>{
+  const f=manualFixture();const result=validateReport30(f.report,f);
+  assert.equal(result.ok,true);assert.equal(result.zones,30);assert.equal(result.uploadedImages,32);
+});
+test('rejects a manual-camera report with a missing world pose or screenshot',()=>{
+  const f=manualFixture();f.report.mapAreaAtlas.tiles[3].world.y=null;
+  assert.throws(()=>validateReport30(f.report,f),/ручную позу и координаты/);
+  const g=manualFixture();g.files.delete(g.report.mapAreaAtlas.imagePath);
+  assert.throws(()=>validateReport30(g.report,g),/общий атлас/);
+});
