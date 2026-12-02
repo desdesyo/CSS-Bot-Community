@@ -4,11 +4,11 @@
 
 ## Geometry corrections
 
-- One 148 × 176 Babylon.js heightfield. The authored map root rotates 90° so the toxic river runs east–west across the playable world; the highland is +5.2 m, the opposite objective lowland is -1.35 m, and the river bed is -2.35 m.
+- One 148 × 176 Babylon.js heightfield with a tiled terrain microtexture and vertex-colour slope variation. The authored map root rotates 90° so the toxic river runs east–west across the playable world; the highland is +5.2 m, the opposite objective lowland is -1.35 m, and the river bed is -2.35 m.
 - Maximum sampled terrain grade is constrained to 0.48.
 - Laboratory and server building footprints are levelled and checked over their full dimensions.
 - T spawn anchor (-68, -22) and CT spawn anchor (+68, +22) are on dry terrain, each with individually terrain-aligned markers.
-- The west-bank feature is a broad elliptical natural earth mound with a long, rounded footprint. Its crown channel is cut directly into the continuous heightfield, follows a slight natural meander, and sits visibly below both raised shoulders. The toxic water ribbon follows that curved channel floor; it is not a flat floating rectangle or a decorative overlay. The mound and channel transitions are sampled against the unchanged 0.48 maximum-grade limit. No concrete culvert mouths, headwalls, pipes or outlet jets are permitted.
+- The west-bank feature is a broad elliptical natural earth mound with a long, rounded footprint. Its narrow 2.1 m crown stream follows a winding ribbon directly over the channel cut into the continuous heightfield, below both raised shoulders. The main river is a variable-width meandering water ribbon with sloped gravel banks; it is not a flat floating rectangle or a concrete-lined canal. The mound and channel transitions are sampled against the 0.48 maximum-grade limit. No concrete culvert mouths, headwalls, pipes or outlet jets are permitted.
 - The bridge and both approaches connect to terrain. The second crossing is a dry, sealed concrete tunnel with 3.1 m clear interior height, continuous floor, side walls, roof, framed portals and ceiling lights. The central crossing uses four fixed cargo containers in a zig-zag, with a raised landing pad.
 - Two elevated AWP firing nests include access ramps, supports, side/rear walls, firing slits, parapets, partial roofs and firing benches.
 - 192 perimeter conifers use shared thin-instanced trunk geometry, 576 shared tapered-canopy instances and 192 terrain-following trunk collision proxies.
