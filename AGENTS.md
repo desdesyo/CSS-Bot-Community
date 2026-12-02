@@ -89,3 +89,13 @@ These rules govern every automated or assistant-driven change in this repository
 - Rebuild the actual reference image after unit tests. Require: tests pass; 0 boundary edges; 0 non-manifold edges; cell/triangle budgets respected; GLB parses; preview is visually inspected. All evidence must refer to the same head SHA.
 - GitHub Actions `action_required` with no jobs is a run gate, not a source-code failure. Inspect run/check-suite metadata and repository approval/protection state first. Do not guess the gate reason, do not debug application code without a running job, and do not loop reruns before the gate is resolved.
 - Do not publish a stale generated GLB or claim success based on an old artifact. A failed or gated build leaves the last accepted artifact intact and clearly marked as old.
+
+
+## 8. WorldForge professional modeling — mandatory
+- Before changing the reference modeler, read `engine/v2/worldforge-modeling-standard.md`. It defines method selection, image segmentation, geometry construction, surface smoothing vs bevel vs normals, material preservation, topology/export gates, multi-view reconstruction and performance policy.
+- The modeler must select its reconstruction method from the evidence available. One photo means a textured shallow shell/relief unless additional geometric constraints exist; multiple overlapping views can use SfM/MVS. Never describe inferred hidden surfaces as photographically recovered.
+- Preserve silhouette, holes, disconnected details, source colours and material regions. A lower mesh count is not an improvement if it loses visible colour/detail or changes the object's recognizable shape.
+- Make contour smoothing, vertex smoothing, beveling and normal smoothing separate explicit stages. Never globally smooth hard-surface mechanical objects.
+- Final export must pass edge-incidence topology audit (closed shell: every undirected edge occurs exactly twice), index/finite-coordinate/degenerate-face checks, and GLB parse/material/UV checks. Test diagonal-only contacts and disconnected components.
+- Required MP5 acceptance: compare against the last accepted silhouette and proportions; preserve the source colour regions and recognizable parts; fill the gap between front/rear surfaces; add controlled bevels only where the reference shows softened edges; inspect the actual exported GLB from front, rear, both sides and oblique angles. Do not redesign it.
+- Keep WorldForge authoring separate from the published FPS runtime. Do not merge or publish the authoring branch until tests pass and the exported model is visually accepted.
