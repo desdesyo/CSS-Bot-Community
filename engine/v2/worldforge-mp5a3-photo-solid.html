@@ -59,7 +59,7 @@ async function boot(){
  const g=candidate.geometry;
  $('dims').textContent='Длина по фото-профилю: '+(g.worldWidth*1000).toFixed(0)+' мм (приклад выдвинут)\nВысота по сохранённым пропорциям фото: '+(g.worldHeight*1000).toFixed(0)+' мм (H&K 2018: 260 мм)\nМаксимальная толщина: '+(g.maxDepth*1000).toFixed(1)+' мм\nСетка: '+g.gridWidth+' × '+g.gridHeight+' · '+g.vertexCount.toLocaleString()+' вершин · '+g.triangleCount.toLocaleString()+' треугольников';
  setStatus('C2 загружен · '+g.occupiedCells.toLocaleString()+' ячеек силуэта · фон удалён ('+maskStats.removed.toLocaleString()+' px) · замкнутая геометрия · вращай и приближай.');
- window.__MP5A3_PHOTO__={candidate,scene,camera,id:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,dimensions:MP5A3_PHOTO_DIMENSIONS};
+ window.__MP5A3_PHOTO__={candidate,scene,camera,id:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,dimensions:MP5A3_PHOTO_DIMENSIONS,maskStats};
 }
 $('rotate').onclick=()=>{spinning=!spinning;$('rotate').textContent=spinning?'Пауза вращения':'Включить вращение'};
 $('reset').onclick=reset;
