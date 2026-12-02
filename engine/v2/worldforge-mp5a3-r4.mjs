@@ -63,7 +63,9 @@ export function createMP5A3R4Meshes(B,scene){
  const box=(name,pos,size,mat,rot=[0,0,0])=>{const m=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2]},scene);m.position.set(...pos);m.rotation.set(...rot);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const cyl=(name,pos,r,len,mat,axis='x',segments=32)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter:2*r,height:len,tessellation:segments},scene);m.position.set(...pos);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const tube=(name,points,r,mat)=>{const path=points.map(p=>new B.Vector3(...p)),m=B.MeshBuilder.CreateTube(name,{path,radius:r,tessellation:12,cap:B.Mesh.CAP_ALL},scene);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
- // Barrel, muzzle and front-sight hood.
+ // Barrel, cocking tube and front-sight hood.
+ cyl('cocking-tube',[-.236,.183,0],.0105,.17,'steel');
+ cyl('cocking-tube-cap',[-.151,.183,0],.012,.009,'steel');
  cyl('barrel-core',[-.254,.139,0],.0065,.205,'steel');
  cyl('muzzle-crown',[-.35,.139,0],.009,.012,'steel');
  cyl('front-sight-post',[-.318,.191,0],.0025,.031,'steel','y',16);
