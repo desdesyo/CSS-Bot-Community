@@ -1,7 +1,8 @@
 // Independent MP5A3 candidate geometry for WorldForge.
 // This module intentionally does not import or reuse the accepted MP5 asset or its generator.
 // Method: constrained multi-reference parametric reconstruction (not SfM/MVS).
-export const MP5A3_REBUILD_ID = 'mp5a3-independent-20261202-r2';
+export const MP5A3_REBUILD_ID = 'mp5a3-independent-20261202-r2-narrow-orange';
+export const MP5A3_WIDTH_SCALE = 0.92;
 export const MP5A3_REBUILD_SOURCES = Object.freeze([
   { title: 'MP5A3.jpg', url: 'https://commons.wikimedia.org/wiki/File:MP5A3.jpg', license: 'Public domain', role: 'side silhouette and major component proportions' },
   { title: 'MP5side.png', url: 'https://commons.wikimedia.org/wiki/File:MP5side.png', license: 'CC BY-SA 3.0 / GFDL', role: 'independent side-view detail cross-check' },
@@ -123,6 +124,20 @@ export function buildMP5A3RebuildGeometry() {
   }
   details.push({name:'cockingHandle',material:'steel',shape:'cylinder',position:[-.72,.91,0],scale:[.045,.12,.045],rotation:[0,0,Math.PI/2]});
   details.push({name:'muzzleRing',material:'steel',shape:'cylinder',position:[-3.22,.53,0],scale:[.095,.025,.095],rotation:[0,0,Math.PI/2]});
+  // Restrict the complete cross-section width while leaving the MP5A3 length,
+  // height, stock extension and component proportions along X/Y unchanged.
+  for (const mesh of [...parts, ...tubes]) {
+    for (let i=2;i<mesh.positions.length;i+=3) mesh.positions[i] *= MP5A3_WIDTH_SCALE;
+  }
+  for (const detail of details) {
+    detail.position[2] *= MP5A3_WIDTH_SCALE;
+    detail.scale[2] *= MP5A3_WIDTH_SCALE;
+  }
+  // Paired, restrained orange receiver accents on both visible sides.
+  for (const side of [-1, 1]) {
+    details.push({name:'receiverOrangeStripeUpper_'+side,material:'orange',shape:'box',position:[-.16,.66,side*.315],scale:[1.52,.038,.018]});
+    details.push({name:'receiverOrangeStripeLower_'+side,material:'orange',shape:'box',position:[-.22,.59,side*.337],scale:[1.16,.026,.016]});
+  }
   return { candidateId:MP5A3_REBUILD_ID, parts, tubes, details, manifest:getMP5A3RebuildManifest() };
 }
 
@@ -149,7 +164,7 @@ export function auditMP5A3RebuildGeometry(geometry = buildMP5A3RebuildGeometry()
   const xs=[],ys=[],zs=[];
   for(const mesh of meshes)for(let i=0;i<mesh.positions.length;i+=3){xs.push(mesh.positions[i]);ys.push(mesh.positions[i+1]);zs.push(mesh.positions[i+2]);}
   const bounds={min:[Math.min(...xs),Math.min(...ys),Math.min(...zs)],max:[Math.max(...xs),Math.max(...ys),Math.max(...zs)]};
-  return {candidateId:geometry.candidateId,partCount:meshes.length+geometry.details.length,vertices,triangles,invalid,degenerateFaces,boundaryEdges,nonManifoldEdges,bounds,hasSeparateStock:geometry.parts.some(p=>p.name==='stockButt')&&geometry.tubes.some(t=>t.name==='stockRailNear'),hasMagazine:geometry.parts.some(p=>p.name==='magazine'),hasTriggerGuard:geometry.tubes.some(t=>t.name==='triggerGuardNear')};
+  return {candidateId:geometry.candidateId,widthScale:MP5A3_WIDTH_SCALE,orangeStripeCount:geometry.details.filter(d=>d.material==='orange').length,partCount:meshes.length+geometry.details.length,vertices,triangles,invalid,degenerateFaces,boundaryEdges,nonManifoldEdges,bounds,hasSeparateStock:geometry.parts.some(p=>p.name==='stockButt')&&geometry.tubes.some(t=>t.name==='stockRailNear'),hasMagazine:geometry.parts.some(p=>p.name==='magazine'),hasTriggerGuard:geometry.tubes.some(t=>t.name==='triggerGuardNear')};
 }
 
 export function createMP5A3RebuildMeshes(B, scene) {
@@ -158,12 +173,14 @@ export function createMP5A3RebuildMeshes(B, scene) {
     metal:new B.PBRMaterial('MP5A3 receiver polymerized metal',scene),
     steel:new B.PBRMaterial('MP5A3 blued steel',scene),
     polymer:new B.PBRMaterial('MP5A3 black polymer',scene),
-    dark:new B.PBRMaterial('MP5A3 recessed details',scene)
+    dark:new B.PBRMaterial('MP5A3 recessed details',scene),
+    orange:new B.PBRMaterial('MP5A3 orange receiver accents',scene)
   };
   materials.metal.albedoColor=new B.Color3(.17,.18,.19);materials.metal.metallic=.58;materials.metal.roughness=.48;
   materials.steel.albedoColor=new B.Color3(.12,.13,.14);materials.steel.metallic=.78;materials.steel.roughness=.36;
   materials.polymer.albedoColor=new B.Color3(.065,.072,.078);materials.polymer.metallic=.04;materials.polymer.roughness=.72;
   materials.dark.albedoColor=new B.Color3(.012,.014,.016);materials.dark.metallic=.02;materials.dark.roughness=.9;
+  materials.orange.albedoColor=new B.Color3(1,.235,.035);materials.orange.metallic=.18;materials.orange.roughness=.48;
   const root=new B.TransformNode('MP5A3 independent rebuild '+MP5A3_REBUILD_ID,scene),meshes=[];
   const makeMesh=(name,data,material)=>{const mesh=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);mesh.material=material;mesh.parent=root;mesh.isPickable=true;mesh.metadata={candidateId:MP5A3_REBUILD_ID,sourceMethod:'independent-constrained-parametric-multireference'};meshes.push(mesh);return mesh;};
   for(const part of geometry.parts)makeMesh(part.name,part,materials[part.material]);
