@@ -14,10 +14,12 @@ on:
     branches:
       - 'feature/worldforge-authoring-pipeline-r1'
       - 'fix/worldforge-mesh-smoothing-watertight-20261202'
-      - 'feature/worldforge-modeler-main-20261202'\n      - 'feature/worldforge-mp5a3-r4-four-view-20261202'
+      - 'feature/worldforge-modeler-main-20261202'
+      - 'feature/worldforge-mp5a3-r4-four-view-20261202'
     paths:
       - 'engine/v2/worldforge-*'
       - '.github/scripts/worldforge-export-mp5.mjs'
+      - '.github/scripts/worldforge-build-mp5a3-r4.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
 jobs:
   pipeline-tests:
@@ -36,7 +38,13 @@ jobs:
           node --check engine/v2/worldforge-editor-ui.test.mjs
           node --check engine/v2/worldforge-pipeline.test.mjs
           node --check engine/v2/worldforge-mp5a3-r3.mjs
-          node --check engine/v2/worldforge-mp5a3-r3.test.mjs\n          node --check engine/v2/worldforge-mp5a3-r4.mjs\n          node --check engine/v2/worldforge-mp5a3-r4.test.mjs\n          node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
+          node --check engine/v2/worldforge-mp5a3-r3.test.mjs
+          node --check engine/v2/worldforge-mp5a3-r4.mjs
+          node --check engine/v2/worldforge-mp5a3-r4.test.mjs
+          node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
+          node --check engine/v2/worldforge-mp5a3-r4.mjs
+          node --check engine/v2/worldforge-mp5a3-r4.test.mjs
+          node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
           node --check engine/v2/worldforge-dimensions.mjs
           node --check engine/v2/worldforge-dimensions.test.mjs
           node --check engine/v2/worldforge-dimensions-ui.test.mjs
@@ -51,7 +59,7 @@ jobs:
           node --check .github/scripts/worldforge-build-mp5-rebuild.mjs
           node --check .github/scripts/worldforge-build-mp5a3-r3.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-dimensions.test.mjs engine/v2/worldforge-dimensions-ui.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-dimensions.test.mjs engine/v2/worldforge-dimensions-ui.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs engine/v2/worldforge-mp5a3-r4.test.mjs
 
   build-independent-mp5a3-candidate:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
