@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#101820"><title>WorldForge · MP5A3 R3 two-stage</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}
+#layout{height:100%;display:grid;grid-template-columns:minmax(270px,350px) 1fr}aside{overflow:auto;padding:14px;background:#0c1920;border-right:1px solid #526d73}main{position:relative;min-width:0}canvas{width:100%;height:100%;display:block;touch-action:none}
+h2,h3{color:#d9bd89}h2{font-size:17px}h3{font-size:12px;margin:16px 0 7px}p,li{color:#afc0c2;font-size:11px;line-height:1.5}
+button,a{display:block;width:100%;padding:9px;margin:7px 0;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;font:inherit;text-align:center;text-decoration:none}
+button.active{background:#765c36;border-color:#c7a36c}button:disabled{opacity:.5}
+.row{display:flex;gap:6px}.row>*{flex:1}#status{white-space:pre-wrap;background:#101e24;padding:9px;border-radius:7px;margin-top:10px;font-size:11px;line-height:1.5}
+#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#top span{background:#0c1920dd;border:1px solid #526d73;padding:8px;border-radius:7px}#metrics{margin-left:auto;font:11px ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;font-size:11px}td{padding:5px;border-bottom:1px solid #334b52}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){#layout{grid-template-columns:1fr;grid-template-rows:45vh 55vh}aside{grid-row:2;border:0;border-top:1px solid #526d73;padding:10px}main{grid-row:1}}
+</style></head><body>
+<div id="layout"><aside>
+<h2>WORLDFORGE / MP5A3 R3</h2>
+<p><b>Двухэтапная сборка.</b> Прототип (1) фиксирует размерный каркас. Объект (2) строится заново по его измеренному габариту и опорным точкам. Геометрия между этапами не копируется. Это не функциональная и не производственная модель.</p>
+<h3>ВЫБОР ЭТАПА</h3><div class="row"><button id="stage1" class="active">1 · ПРОТОТИП</button><button id="stage2">2 · ОБЪЕКТ</button></div>
+<button id="export">ЭКСПОРТ ВРАЩАЕМОГО GLB</button>
+<h3>ТЕХНИЧЕСКИЕ ПАРАМЕТРЫ · HK CATALOG 2018</h3>
+<table><tr><td>MP5A3, приклад сложен</td><td>535 мм</td></tr><tr><td>MP5A3, приклад выдвинут</td><td>694 мм</td></tr><tr><td>Ширина</td><td>50 мм</td></tr><tr><td>Высота</td><td>260 мм</td></tr><tr><td>Длина ствола</td><td>225 мм</td></tr><tr><td>Прицельная линия</td><td>340 мм</td></tr><tr><td>Масса без магазина</td><td>3250 г</td></tr></table>
+<p>Источник: <a href="https://hk-manuals.s3.amazonaws.com/files/Catalogs/Military/HK_Military_LE_Catalog_2018.pdf#page=41" target="_blank" rel="noopener">H&amp;K Military/LE Catalog 2018, стр. 41</a>.</p>
+<h3>КОНФЛИКТУЮЩИЕ ПУБЛИЧНЫЕ ДАННЫЕ</h3>
+<p>Другой опубликованный лист H&amp;K указывает 550/690 × 67 × 230 мм. Эти значения сохранены отдельно и не усредняются. Для прототипа выбран один согласованный ряд из каталога 2018 года. Это габариты опубликованной спецификации, а не допуски заводского чертежа.</p>
+<p><a href="https://www.culvercitypd.org/files/assets/police/v/1/documents/policies/ccpd-policy-01.08.24_1.pdf#page=848" target="_blank" rel="noopener">H&amp;K MP5 technical data, MP5A3</a> · <a href="https://www.smallarmssurvey.org/sites/default/files/SAS-weapons-sub-machine-guns-Heckler-Koch-MP5.pdf" target="_blank" rel="noopener">Small Arms Survey identification sheet</a></p>
+<h3>КОНТРОЛЬ</h3><div id="status">Создаю прототип…</div>
+<p>Вращение — касание/мышь. Масштаб — жест или колесо. Этап 1 намеренно оставлен измерительным блок-аутом; этап 2 — самостоятельная визуальная итерация, а не финальная детализация.</p>
+</aside><main><canvas id="view"></canvas><div id="top"><span id="title">MP5A3 · ПРОТОТИП (1)</span><span id="metrics">загрузка…</span></div></main></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script type="module">
+import {buildMP5A3Stage1,buildMP5A3Stage2,auditMP5A3TwoStage} from './worldforge-mp5a3-two-stage.mjs';
+const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
+const engine=new B.Engine(canvas,true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.075,.09,1);
+const camera=new B.ArcRotateCamera('orbit',Math.PI/2,1.2,1.25,new B.Vector3(0,.13,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=.25;camera.upperRadiusLimit=3;camera.wheelPrecision=45;
+const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=1.1;
+const key=new B.DirectionalLight('key',new B.Vector3(-.6,-1,.8),scene);key.position=new B.Vector3(1,1,-1);key.intensity=2.1;
+const fill=new B.DirectionalLight('fill',new B.Vector3(.7,-.3,-.6),scene);fill.position=new B.Vector3(-1,.5,1);fill.intensity=.8;
+const mats={};
+for(const [name,color,metal,rough] of [['reference-envelope',[.18,.55,.66],.2,.55],['receiver-reference',[.10,.13,.15],.65,.48],['fore-end-reference',[.06,.08,.09],.1,.82],['magazine-reference',[.10,.12,.13],.5,.62],['grip-reference',[.035,.045,.05],0,.9],['stock-reference',[.12,.15,.17],.55,.5],['barrel-reference',[.12,.14,.16],.8,.35],['phosphate-steel',[.09,.105,.11],.72,.52],['steel',[.19,.21,.22],.78,.38],['polymer',[.035,.045,.05],.02,.86],['magazine-polymer',[.07,.08,.085],.55,.58],['rubber',[.018,.02,.022],0,.95]]){
+ const m=new B.PBRMaterial(name,scene);m.albedoColor=new B.Color3(...color);m.metallic=metal;m.roughness=rough;mats[name]=m;
+}
+let currentRoot=null,currentStage=1,currentModel=null;
+function renderModel(model){
+ if(currentRoot){currentRoot.dispose(false,true);currentRoot=null}
+ currentRoot=new B.TransformNode('candidate-'+model.candidateId,scene);
+ for(const part of model.parts){
+  const mesh=new B.Mesh(part.name,scene),vd=new B.VertexData();vd.positions=part.positions;vd.indices=part.indices;vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
+  mesh.material=mats[part.material]||mats.steel;mesh.parent=currentRoot;mesh.isPickable=true;
+  if(part.material==='reference-envelope')mesh.visibility=.55;
+ }
+ currentModel=model;camera.target.set(0,.13,0);camera.radius=1.15;camera.alpha=Math.PI/2;camera.beta=1.2;
+ const a=model.audit;$('metrics').textContent=a.vertices.toLocaleString('ru-RU')+' вершин · '+a.triangles.toLocaleString('ru-RU')+' треугольников';
+ $('title').textContent=currentStage===1?'MP5A3 · ПРОТОТИП (1)':'MP5A3 · ОБЪЕКТ (2)';
+ $('status').textContent='ID: '+model.candidateId+'\nЭтап: '+model.stage+'\nЧастей: '+a.partCount+'\nГабариты: '+a.actual.lengthMm.toFixed(1)+' × '+a.actual.heightMm.toFixed(1)+' × '+a.actual.widthMm.toFixed(1)+' мм\nСверка габарита: '+(a.dimensionPass?'PASS':'FAIL')+'\nНевалидных мешей: '+a.invalid+'\n'+(model.lineage?'Референс: '+model.referenceCandidateId+'\nМеши/вершины скопированы: НЕТ':'Режим: размерный каркас и landmarks')+'\n\nАудит пары: '+JSON.stringify(auditMP5A3TwoStage());
+}
+function choose(stage){currentStage=stage;const one=buildMP5A3Stage1();renderModel(stage===1?one:buildMP5A3Stage2(one));$('stage1').classList.toggle('active',stage===1);$('stage2').classList.toggle('active',stage===2)}
+$('stage1').onclick=()=>choose(1);$('stage2').onclick=()=>choose(2);
+$('export').onclick=async()=>{try{const result=await B.GLTF2Export.GLBAsync(scene,'mp5a3-r3-stage-'+currentStage);const entry=Object.entries(result.glTFFiles||{}).find(([n])=>n.toLowerCase().endsWith('.glb'));if(!entry)throw Error('GLB exporter did not return a .glb');const blob=entry[1],url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mp5a3-r3-stage-'+currentStage+'.glb';a.click();URL.revokeObjectURL(url);$('status').textContent+='\nGLB экспортирован: '+blob.size+' байт.'}catch(e){$('status').textContent+='\nОшибка экспорта: '+e.message}};
+choose(1);engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+window.__MP5A3_TWO_STAGE__={choose,get model(){return currentModel},get audit(){return currentModel?.audit},get scene(){return scene},get camera(){return camera}};
+</script></body></html>
