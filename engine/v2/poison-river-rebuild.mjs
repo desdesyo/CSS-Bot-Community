@@ -153,7 +153,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   for(const side of [-1,1])box(B,scene,'PRR bridge guard rail',bridgeX+side*3.25,bridgeY+.65,riverZ(bridgeX),.28,1.05,28,mats.metal,true);
   for(const sign of [-1,1]){
     const ramp=B.MeshBuilder.CreateBox('PRR bridge approach ramp',{width:6.8,height:.45,depth:13},scene);
-    ramp.position.set(bridgeX,bridgeY-.2,riverZ(bridgeX)+sign*19);ramp.rotation.x=sign*.10;ramp.material=mats.concrete;ramp.checkCollisions=true;
+    ramp.position.set(bridgeX,bridgeY+.325,riverZ(bridgeX)+sign*19);ramp.rotation.x=sign*.10;ramp.material=mats.concrete;ramp.checkCollisions=true;
   }
   // Dry, walk-through concrete collector on the east. It is a raised crossing, not an underwater tunnel.
   const cx=45,cy=bridgeY+.1;
@@ -170,7 +170,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   }
   for(const sign of [-1,1]){
     const approach=B.MeshBuilder.CreateBox('PRR collector approach ramp',{width:5.0,height:.42,depth:13},scene);
-    approach.position.set(cx,cy-.12,riverZ(cx)+sign*19);approach.rotation.x=sign*.11;approach.material=mats.concrete;approach.checkCollisions=true;
+    approach.position.set(cx,cy+.325,riverZ(cx)+sign*19);approach.rotation.x=sign*.11;approach.material=mats.concrete;approach.checkCollisions=true;
   }
   for(const sign of [-1,1]){
     const pz=riverZ(cx)+sign*13.5;
