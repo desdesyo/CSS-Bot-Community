@@ -12,7 +12,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  }),
  river:Object.freeze({axis:'east-west',width:18,length:124,depth:2.4,waterSurface:.05,riverBed:-2.35}),
  crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'right-concrete-tunnel',type:'dry-concrete-tunnel'},{id:'mid-container-jump',type:'high-risk-jump'}]),
- spawnAnchors:Object.freeze({T:Object.freeze({x:-59,z:22}),CT:Object.freeze({x:59,z:-22})}),
+ spawnAnchors:Object.freeze({T:Object.freeze({x:-59,z:-22}),CT:Object.freeze({x:59,z:22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
  forestTreeCount:192
 });
@@ -263,7 +263,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  trees('west',-69,96,24,116,1337);trees('east',69,96,24,116,7331);
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTreePlacements=treePlacements;
  // Spawn groups and tactical route markers.
- const spawns=[{team:'T',x:-22,z:-59,material:materials.rust},{team:'CT',x:22,z:59,material:materials.lab}],offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]];
+ const spawns=[{team:'T',x:22,z:-59,material:materials.rust},{team:'CT',x:-22,z:59,material:materials.lab}],offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]];
  for(const s of spawns){for(const side of [-1,1]){const x=s.x+side*5.7,y=samplePoisonRiverHeight(x,s.z);box('PR '+s.team+' base barricade',x,y,s.z,.45,1.7,7.6,materials.steel,true);}
   for(let i=0;i<offsets.length;i++){const [dx,dz]=offsets[i],x=s.x+dx,z=s.z+dz,y=samplePoisonRiverHeight(x,z),m=B.MeshBuilder.CreateCylinder('PR '+s.team+' spawn marker '+(i+1),{diameter:.8,height:.12,tessellation:16},scene);m.position.set(x,y+.11,z);m.material=materials.yellow;m.metadata={team:s.team,spawnIndex:i+1,groundHeight:y};}
  }
