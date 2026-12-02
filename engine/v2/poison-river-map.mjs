@@ -48,9 +48,9 @@ function rawHeight(x,z){
  const base=profileHeight(x);
  // The channel falls gently from its raised source reach into a broad lower outlet basin.
  // The influence is confined to the river corridor so objective pads and access roads stay stable.
- const riverCorridor=1-smooth((Math.abs(x)-8)/10),riverFall=-.9*smooth((z-8)/54)*riverCorridor;
+ const riverCorridor=1-smooth((Math.abs(x)-8)/10),riverFall=-.5*smooth((z+62)/106)*(1-smooth((z-44)/24))*riverCorridor;
  const sourceShoulder=1.8*(1-smooth(Math.hypot(x,z+60)/25))*smooth((Math.abs(x)-5)/10);
- const outletBasin=-.2*(1-smooth(Math.hypot(x,z-60)/28));
+ const outletBasin=-.2*(1-smooth(Math.hypot(x,z-44)/30));
  const undulation=.055*Math.sin(z*.071)*Math.cos(x*.053)*smooth((Math.abs(x)-10)/8);
  // Broad natural hill on the west bank with a recessed meandering stream channel.
  const hx=-58,hz=-20,dx=x-(hx+3.3*Math.sin((z-hz)*.1)+.85*Math.sin((z-hz)*.23)),dz=z-hz;
