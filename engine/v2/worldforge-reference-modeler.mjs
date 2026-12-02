@@ -222,3 +222,51 @@ export function classifyMaskContours(loops){
  const inside=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))hit=!hit}return hit};
  return loops.map((loop,index)=>{const p=loop?.points?.[0];if(!p||loop.points.length<3)throw new TypeError('Контур должен содержать минимум три точки.');let depth=0;for(let j=0;j<loops.length;j++)if(j!==index&&loops[j].area>loop.area&&inside(p,loops[j].points))depth++;return {...loop,index,nestingDepth:depth,kind:depth%2?'hole':'solid'}}).sort((a,b)=>a.nestingDepth-b.nestingDepth||b.area-a.area);
 }
+
+
+/**
+ * Builds a closed, photo-derived relief solid. Brightness only estimates shallow
+ * front-surface relief; it cannot recover hidden geometry or semantic parts.
+ */
+export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,maxCells=10000,threshold=128,worldWidth=1,worldHeight=1,bounds=null}={}){
+ if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4)throw new TypeError('Размер фотографии не совпадает с альфа-маской.');
+ if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height)throw new TypeError('Некорректная альфа-маска рельефа.');
+ if(!finite(depth)||depth<=0||!finite(worldWidth)||!finite(worldHeight)||worldWidth<=0||worldHeight<=0)throw new RangeError('Размеры рельефа должны быть положительными.');
+ const b=bounds||{minX:0,minY:0,maxX:width,maxY:height},minX=clamp(Math.floor(b.minX),0,width),minY=clamp(Math.floor(b.minY),0,height),maxX=clamp(Math.ceil(b.maxX),0,width),maxY=clamp(Math.ceil(b.maxY),0,height),bw=maxX-minX,bh=maxY-minY;
+ if(!bw||!bh)throw new TypeError('Область рельефа пуста.');
+ const factor=Math.min(1,Math.sqrt(Math.max(1,Math.floor(maxCells))/(bw*bh))),cols=Math.max(1,Math.floor(bw*factor)),rows=Math.max(1,Math.floor(bh*factor)),solid=new Uint8Array(cols*rows),lum=new Float32Array(cols*rows);let lo=1,hi=0;
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  const x0=minX+Math.floor(gx*bw/cols),x1=minX+Math.ceil((gx+1)*bw/cols),y0=minY+Math.floor(gy*bh/rows),y1=minY+Math.ceil((gy+1)*bh/rows);let count=0,sum=0,occupied=false;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*width+x;if(alpha[i]>=threshold){occupied=true;const p=i*4;sum+=(.2126*imageData.data[p]+.7152*imageData.data[p+1]+.0722*imageData.data[p+2])/255;count++}}
+  const k=gy*cols+gx;if(occupied&&count){solid[k]=1;lum[k]=sum/count;lo=Math.min(lo,lum[k]);hi=Math.max(hi,lum[k])}
+ }
+ const zBack=-depth/2,heights=new Float32Array(cols*rows);let occupiedCells=0;
+ for(let i=0;i<solid.length;i++)if(solid[i]){occupiedCells++;const shade=hi-lo<1e-5?.5:(lum[i]-lo)/(hi-lo);heights[i]=zBack+depth*(.28+.72*shade)}
+ if(!occupiedCells)throw new TypeError('Маска не содержит непрозрачных пикселей.');
+ const positions=[],uvs=[],indices=[],vmap=new Map();
+ const vertex=(x,y,z)=>{const key=x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
+ const quad=(a,b,c,d)=>{const ia=vertex(...a),ib=vertex(...b),ic=vertex(...c),id=vertex(...d);indices.push(ia,ib,ic,ia,ic,id)};
+ const isSolid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&solid[y*cols+x]===1;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(isSolid(x,y)){
+  const k=y*cols+x,z=heights[k],x0=x,y0=y,x1=x+1,y1=y+1;
+  quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]);
+  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack]);
+  const edges=[
+   {nx:x,ny:y-1,a:[x0,y0],b:[x1,y0]},
+   {nx:x+1,ny:y,a:[x1,y0],b:[x1,y1]},
+   {nx:x,ny:y+1,a:[x1,y1],b:[x0,y1]},
+   {nx:x-1,ny:y,a:[x0,y1],b:[x0,y0]}
+  ];
+  for(const e of edges){const nk=e.ny*cols+e.nx,neighbor=isSolid(e.nx,e.ny);if(!neighbor){quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],[e.b[0],e.b[1],z],[e.a[0],e.a[1],z])}
+   else if(nk>k&&Math.abs(z-heights[nk])>1e-5){const nz=heights[nk],low=Math.min(z,nz),high=Math.max(z,nz);quad([e.a[0],e.a[1],low],[e.b[0],e.b[1],low],[e.b[0],e.b[1],high],[e.a[0],e.a[1],high])}
+  }
+ }
+ return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells,depthRange:{min:lo,max:hi},bounds:{minX,minY,maxX,maxY}};
+}
+export function createReliefMaskMesh(BABYLON,scene,imageData,options){
+ const data=buildReliefMaskGeometry(imageData,options.alpha,options.width,options.height,options),mesh=new BABYLON.Mesh(options.name||'Photo-derived relief solid',scene),vd=new BABYLON.VertexData();
+ vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];
+ BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
+ mesh.metadata={worldForge:{kind:'photo-derived-relief-solid',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells,depthEstimate:'image-luminance-heuristic'}};
+ return {mesh,geometry:data};
+}
