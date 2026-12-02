@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -125,4 +125,16 @@ test('primitive fitting selects oriented box for rectangular masks',()=>{
 test('primitive fitting returns a bounded score and dimensions for round masks',()=>{
  const w=13,h=13,a=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if((x-6)**2+(y-6)**2<=25)a[y*w+x]=255;
  const fit=fitMaskPrimitive(a,w,h);assert.ok(['ellipse','capsule','oriented-box'].includes(fit.type));assert.ok(fit.iou>0&&fit.iou<=1);assert.ok(fit.dimensions.major>=fit.dimensions.minor);
+});
+
+test('part relationship graph detects touching and near components',()=>{
+ const w=8,h=5,a=new Uint8Array(w*h),b=new Uint8Array(w*h),c=new Uint8Array(w*h);
+ for(let y=1;y<4;y++){a[y*w+1]=255;a[y*w+2]=255;b[y*w+3]=255;b[y*w+4]=255;c[y*w+6]=255;}
+ const graph=analyzePartRelationships([a,b,c],w,h,{nearDistance:2});
+ assert.equal(graph.relationships[0].relation,'touching');assert.equal(graph.relationships[0].sharedBoundary,3);
+ assert.ok(graph.relationships.some(e=>e.from===1&&e.to===2&&e.relation==='near'));
+});
+test('part relationship graph rejects overlapping masks',()=>{
+ const a=new Uint8Array([255]),b=new Uint8Array([255]);
+ assert.throws(()=>analyzePartRelationships([a,b],1,1),/пересекаются/);
 });
