@@ -23,9 +23,10 @@ const profile = (name, points, depth, material, bevel=0.002) => {
   points=rounded;
   const n=points.length, positions=[], indices=[];
   const cx=points.reduce((s,p)=>s+p[0],0)/n, cy=points.reduce((s,p)=>s+p[1],0)/n;
-  const b=Math.min(bevel,depth*.18);
+  const b=Math.min(bevel,depth*.18),uvs=[];
   const rings=[[-depth/2,.975],[-depth/2+b,1],[depth/2-b,1],[depth/2,.975]];
-  for(const [z,scale] of rings) for(const [x,y] of points) positions.push(cx+(x-cx)*scale,cy+(y-cy)*scale,z);
+  const minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0])),minY=Math.min(...points.map(p=>p[1])),maxY=Math.max(...points.map(p=>p[1]));
+  for(const [z,scale] of rings)for(const [x,y] of points){positions.push(cx+(x-cx)*scale,cy+(y-cy)*scale,z);uvs.push((x-minX)/(maxX-minX||1),(y-minY)/(maxY-minY||1))}
   const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
   const area2=points.reduce((s,p,i)=>{const q=points[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0);
   const sign=area2>=0?1:-1, remaining=[...Array(n).keys()], caps=[];
@@ -53,7 +54,7 @@ const profile = (name, points, depth, material, bevel=0.002) => {
     const j=(i+1)%n,a=r*n+i,bb=r*n+j,c=(r+1)*n+i,d=(r+1)*n+j;
     if(sign>0)indices.push(a,bb,c,bb,d,c);else indices.push(a,c,bb,bb,c,d);
   }
-  return {name,material,positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3};
+  return {name,material,positions,indices,uvs,vertexCount:positions.length/3,triangleCount:indices.length/3};
 };
 const P = [
   profile('upper-receiver', [[-.158,.142],[-.151,.197],[-.127,.215],[.071,.215],[.116,.196],[.137,.157],[.113,.137],[-.117,.133]], .067, 'phosphate', .003),
@@ -79,8 +80,9 @@ export function auditMP5A3R4Geometry(g=buildMP5A3R4Geometry()){
 export function createMP5A3R4Meshes(B,scene){
  const palette={phosphate:['#20272b',.72,.52],steel:['#343b40',.86,.34],polymer:['#171c20',.04,.86],magazine:['#252c30',.68,.55],rubber:['#101416',0,.95],recess:['#080b0d',.02,.94]};
  const materials={};for(const [key,[hex,metallic,roughness]] of Object.entries(palette)){const m=new B.PBRMaterial('R4 '+key,scene);m.albedoColor=B.Color3.FromHexString(hex);m.metallic=metallic;m.roughness=roughness;materials[key]=m;}
+ const grain=new B.DynamicTexture('polymer grain',{width:256,height:256},scene,false);{const ctx=grain.getContext(),img=ctx.createImageData(256,256);let seed=74123;for(let i=0;i<img.data.length;i+=4){seed=(seed*1664525+1013904223)>>>0;const v=28+(seed&31);img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=255}ctx.putImageData(img,0,0);grain.update();grain.wrapU=grain.wrapV=B.Texture.WRAP_ADDRESSMODE;grain.uScale=2.2;grain.vScale=2.2;materials.polymer.albedoTexture=grain;materials.polymer.albedoColor=B.Color3.White();}
  const root=new B.TransformNode('MP5A3 R4 four-view visual prop',scene),meshes=[];
- for(const part of P){const mesh=new B.Mesh(part.name,scene),data=new B.VertexData();data.positions=part.positions;data.indices=part.indices;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.material=materials[part.material];mesh.parent=root;mesh.metadata={candidateId:MP5A3_R4_ID,visualOnly:true};meshes.push(mesh);}
+ for(const part of P){const mesh=new B.Mesh(part.name,scene),data=new B.VertexData();data.positions=part.positions;data.indices=part.indices;data.uvs=part.uvs;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.material=materials[part.material];mesh.parent=root;mesh.metadata={candidateId:MP5A3_R4_ID,visualOnly:true};meshes.push(mesh);}
  const box=(name,pos,size,mat,rot=[0,0,0])=>{const m=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2]},scene);m.position.set(...pos);m.rotation.set(...rot);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const cyl=(name,pos,r,len,mat,axis='x',segments=32)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter:2*r,height:len,tessellation:segments},scene);m.position.set(...pos);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const tube=(name,points,r,mat)=>{const path=points.map(p=>new B.Vector3(...p)),m=B.MeshBuilder.CreateTube(name,{path,radius:r,tessellation:12,cap:B.Mesh.CAP_ALL},scene);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
@@ -104,6 +106,8 @@ export function createMP5A3R4Meshes(B,scene){
   box('ejection-port-cover',[ -.012,.187,z*1.015],[.074,.004,.002],'steel');
   for(const x of [-.112,-.067,.073,.112])cyl('receiver-pin-'+x+'-'+z,[x,.145,z],.0038,.0025,'steel','z',20);
   cyl('selector-hub-'+z,[.081,.109,z],.008,.002,'steel','z',24);
+  for(let i=0;i<4;i++)box('selector-red-mark-'+z+'-'+i,[.049+i*.008,.092,z],[.0022,.012,.0012],'redmark');
+  box('selector-white-mark-'+z,[.041,.088,z],[.009,.002,.0012],'whitemark');
   box('selector-lever-'+z,[.067,.118,z],[.027,.003,.002],'steel',[0,0,-.35]);
   box('grip-side-panel-'+z,[.077,.050,z*.57],[.027,.038,.0015],'recess');
  }
