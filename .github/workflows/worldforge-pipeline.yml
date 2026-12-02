@@ -114,5 +114,5 @@ jobs:
           git add engine/v2/generated/worldforge-mp5.glb engine/v2/generated/worldforge-mp5-preview.html engine/v2/generated/worldforge-mp5-report.json engine/v2/generated/worldforge-mp5-attribution.txt
           if ! git diff --cached --quiet; then
             git commit -m "Publish photo-derived MP5A3 WorldForge model"
-            git push origin "HEAD:\${GITHUB_REF_NAME}"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
