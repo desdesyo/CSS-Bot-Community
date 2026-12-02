@@ -14,12 +14,12 @@
 <label>Допуск удаления фона</label><input id="tolerance" type="range" min="5" max="100" value="34"><label>Размер модели X/Y/Z</label><div class="hint">Габариты задаются условно, в относительных единицах.</div>
 <button id="build" class="primary">ПОСТРОИТЬ ОБЪЁМ ИЗ РАКУРСОВ</button><button id="export">ЭКСПОРТ GLB</button>
 <div id="status">Ожидание фотографий.</div>
-<p class="hint">Важно: это visual hull, а не фотограмметрия. Вогнутости, внутренние полости и детали, не видимые в силуэтах, не восстанавливаются. Фотографии должны быть одного объекта, без перспективных искажений и примерно выровнены по вертикали/масштабу. Если маски не совпадут, пересечение объёма будет пустым.</p>
+<p class="hint">Важно: это visual hull, а не фотограмметрия. Вогнутости, внутренние полости и детали, не видимые в силуэтах, не восстанавливаются. Автоматически обрезаются пустые поля, силуэты центрируются и сохраняют пропорции; вертикальный масштаб выравнивается по высоте. Фото должны быть одного объекта, снятого почти ортогонально. Наклон/перспективу нужно исправить до загрузки.</p>
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VISUAL HULL · ORBIT / ZOOM</span><span id="metrics">Ожидание</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import {segmentBackgroundAuto} from './worldforge-reference-modeler.mjs';
-import {createVisualHullMesh} from './worldforge-visual-hull.mjs';
+import {createVisualHullMesh,normalizeSilhouetteMask} from './worldforge-visual-hull.mjs';
 const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.025,.045,.06,1);
 const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.08,4.8,B.Vector3.Zero(),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=1;camera.upperRadiusLimit=20;scene.activeCamera=camera;
@@ -36,7 +36,8 @@ async function makeMask(file,direction,tolerance){
   const pixels=ctx.getImageData(0,0,w,h),mask=segmentBackgroundAuto(pixels,{tolerance,feather:0,maxPalette:4});
   let foreground=0;for(const a of mask)if(a>=128)foreground++;
   if(foreground<8)throw Error('Почти весь кадр удалён как фон. Уменьши допуск или выбери фото с простым фоном.');
-  return {direction,mask,width:w,height:h,foreground};
+  const normalized=normalizeSilhouetteMask(mask,w,h,{outputSize:256,targetFraction:.82});
+  return {direction,...normalized,foreground};
  }finally{URL.revokeObjectURL(url)}
 }
 $('resolution').oninput=()=>{const n=Number($('resolution').value);$('resolutionLabel').textContent=n+' × '+n+' × '+n+' · до '+(n*n*n).toLocaleString('ru-RU')+' ячеек'};
