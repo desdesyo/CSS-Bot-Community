@@ -270,3 +270,48 @@ export function createReliefMaskMesh(BABYLON,scene,imageData,options){
  mesh.metadata={worldForge:{kind:'photo-derived-relief-solid',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells,depthEstimate:'image-luminance-heuristic'}};
  return {mesh,geometry:data};
 }
+
+
+/**
+ * Partitions a foreground mask into connected photo-colour regions.
+ * These are image regions, not semantic object labels (e.g. "wheel" or "handle").
+ * Every foreground pixel is retained; excess/small regions merge into the
+ * closest colour cluster so the resulting meshes do not develop segmentation gaps.
+ */
+export function extractColorRegions(imageData,alpha,width,height,{threshold=46,minArea=12,maxRegions=12}={}){
+ if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4)throw new TypeError('Размер фотографии не совпадает с маской цветовых областей.');
+ if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height)throw new TypeError('Некорректная альфа-маска цветовых областей.');
+ if(!finite(threshold)||threshold<0||!finite(minArea)||minArea<1||!finite(maxRegions)||maxRegions<1)throw new RangeError('Параметры разделения областей заданы неверно.');
+ const n=width*height,labels=new Int32Array(n);labels.fill(-1);const queue=new Int32Array(n),regions=[];
+ const colorAt=i=>{const p=i*4;return [imageData.data[p],imageData.data[p+1],imageData.data[p+2]]};
+ const dist2=(a,b)=>{const r=a[0]-b[0],g=a[1]-b[1],bl=a[2]-b[2];return r*r+g*g+bl*bl};
+ const limit=threshold*threshold;
+ for(let seed=0;seed<n;seed++){
+  if(alpha[seed]<128||labels[seed]!==-1)continue;
+  const id=regions.length,base=colorAt(seed);let head=0,tail=0,minX=width,minY=height,maxX=0,maxY=0,sumR=0,sumG=0,sumB=0;
+  queue[tail++]=seed;labels[seed]=id;
+  while(head<tail){
+   const i=queue[head++],x=i%width,y=Math.floor(i/width),p=i*4;sumR+=imageData.data[p];sumG+=imageData.data[p+1];sumB+=imageData.data[p+2];minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+1);maxY=Math.max(maxY,y+1);
+   const neighbors=[x>0?i-1:-1,x+1<width?i+1:-1,y>0?i-width:-1,y+1<height?i+width:-1];
+   for(const j of neighbors)if(j>=0&&labels[j]===-1&&alpha[j]>=128&&dist2(colorAt(j),base)<=limit){labels[j]=id;queue[tail++]=j}
+  }
+  regions.push({id,area:tail,bounds:{minX,minY,maxX,maxY},meanColor:[sumR/tail,sumG/tail,sumB/tail]});
+ }
+ if(!regions.length)return [];
+ const parent=regions.map((_,i)=>i),find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
+ const merge=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[a]=b};
+ const active=new Set(regions.map((_,i)=>i));
+ const target=Math.max(1,Math.floor(maxRegions));
+ const adjacency=new Map();
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x,a=labels[i];if(a<0)continue;if(x+1<width){const b=labels[i+1];if(b>=0&&a!==b){const k=a+','+b;adjacency.set(k,(adjacency.get(k)||0)+1)}}if(y+1<height){const b=labels[i+width];if(b>=0&&a!==b){const k=a+','+b;adjacency.set(k,(adjacency.get(k)||0)+1)}}}
+ const boundary=new Map();for(const [key,count] of adjacency){const [a,b]=key.split(',').map(Number);const k=a+','+b;boundary.set(k,count)}
+ const mergeCandidate=id=>{
+  const source=regions[id];let best=-1,bestScore=Infinity;
+  for(const other of active){if(other===id)continue;const a=source.meanColor,b=regions[other].meanColor,score=dist2(a,b);if(score<bestScore){bestScore=score;best=other}}
+  if(best>=0){merge(id,best);active.delete(id)}
+ };
+ for(const r of [...regions].sort((a,b)=>a.area-b.area))if(active.has(r.id)&&(r.area<minArea||active.size>target))mergeCandidate(r.id);
+ const groups=new Map();
+ for(let i=0;i<n;i++)if(labels[i]>=0){const root=find(labels[i]);let g=groups.get(root);if(!g){g={area:0,minX:width,minY:height,maxX:0,maxY:0,mask:new Uint8Array(n),sumR:0,sumG:0,sumB:0};groups.set(root,g)}g.mask[i]=255;g.area++;const x=i%width,y=Math.floor(i/width),p=i*4;g.minX=Math.min(g.minX,x);g.minY=Math.min(g.minY,y);g.maxX=Math.max(g.maxX,x+1);g.maxY=Math.max(g.maxY,y+1);g.sumR+=imageData.data[p];g.sumG+=imageData.data[p+1];g.sumB+=imageData.data[p+2]}
+ return [...groups.values()].map((g,index)=>({id:index,area:g.area,bounds:{minX:g.minX,minY:g.minY,maxX:g.maxX,maxY:g.maxY},mask:g.mask,meanColor:[g.sumR/g.area,g.sumG/g.area,g.sumB/g.area]})).sort((a,b)=>b.area-a.area);
+}
