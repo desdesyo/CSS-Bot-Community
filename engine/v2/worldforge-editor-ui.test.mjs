@@ -30,7 +30,7 @@ test('WorldForge receives modeler GLBs and supports coordinate-based point place
  assert.match(html,/worldforge-bridge\.mjs/);
  assert.match(html,/getLatestGeneratedAsset/);
  assert.match(html,/subscribeGeneratedAssets/);
- assert.match(html,/setPlacementPoint/);
+ assert.match(html,/setPlacementPoint/);\n assert.match(html,/objectRequest/);\n assert.match(html,/encodeURIComponent\(request\)/);\n assert.match(html,/ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ/);
  assert.match(html,/markPlacementPoint\(point\)/);
  assert.match(html,/placePendingBridgeAsset\(\)/);
  assert.match(html,/SceneLoader\.ImportMeshAsync/);
