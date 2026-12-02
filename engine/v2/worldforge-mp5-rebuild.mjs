@@ -1,7 +1,7 @@
 // Independent MP5A3 candidate geometry for WorldForge.
 // This module intentionally does not import or reuse the accepted MP5 asset or its generator.
 // Method: constrained multi-reference parametric reconstruction (not SfM/MVS).
-export const MP5A3_REBUILD_ID = 'mp5a3-independent-20261202-r1';
+export const MP5A3_REBUILD_ID = 'mp5a3-independent-20261202-r2';
 export const MP5A3_REBUILD_SOURCES = Object.freeze([
   { title: 'MP5A3.jpg', url: 'https://commons.wikimedia.org/wiki/File:MP5A3.jpg', license: 'Public domain', role: 'side silhouette and major component proportions' },
   { title: 'MP5side.png', url: 'https://commons.wikimedia.org/wiki/File:MP5side.png', license: 'CC BY-SA 3.0 / GFDL', role: 'independent side-view detail cross-check' },
@@ -73,12 +73,13 @@ export function buildTubeGeometry(points, radius, radialSegments = 10) {
 }
 
 const PARTS = Object.freeze([
-  { name:'receiver', material:'metal', stations:[[-1.42,.48,.34,.31],[-1.28,.49,.43,.36],[-.95,.5,.46,.38],[-.25,.5,.45,.38],[.55,.5,.44,.37],[1.03,.48,.4,.34],[1.22,.46,.34,.3]], sides:24, exponent:3.2 },
-  { name:'barrel', material:'steel', stations:[[-3.25,.53,.085,.085],[-3.08,.53,.09,.09],[-1.36,.53,.09,.09]], sides:16, exponent:2 },
-  { name:'handguard', material:'polymer', stations:[[-2.42,.39,.24,.29],[-2.32,.39,.29,.34],[-1.52,.39,.29,.34],[-1.4,.4,.25,.31]], sides:24, exponent:2.7 },
-  { name:'magazine', material:'steel', stations:[[-.82,-.03,.13,.19],[-.8,-.23,.16,.2],[-.72,-.52,.17,.2],[-.61,-.84,.16,.18],[-.48,-1.06,.12,.14]], sides:20, exponent:2.1 },
+  { name:'receiver', material:'metal', stations:[[-1.42,.48,.28,.29],[-1.34,.49,.36,.34],[-1.18,.5,.39,.36],[-.92,.51,.39,.36],[-.55,.52,.38,.36],[-.1,.52,.38,.36],[.38,.51,.38,.36],[.78,.5,.37,.35],[1.04,.48,.35,.33],[1.2,.46,.29,.29]], sides:32, exponent:3.7 },
+  { name:'lowerReceiver', material:'polymer', stations:[[-.42,.18,.16,.25],[-.25,.16,.22,.28],[.2,.15,.23,.29],[.68,.15,.23,.29],[1.02,.18,.19,.25],[1.14,.2,.12,.2]], sides:24, exponent:3.1 },
+  { name:'barrel', material:'steel', stations:[[-3.3,.53,.065,.065],[-3.22,.53,.078,.078],[-3.08,.53,.085,.085],[-1.36,.53,.09,.09]], sides:20, exponent:2 },
+  { name:'handguard', material:'polymer', stations:[[-2.46,.39,.22,.27],[-2.38,.39,.27,.32],[-2.18,.39,.29,.34],[-1.82,.39,.29,.34],[-1.52,.39,.28,.33],[-1.4,.4,.23,.29]], sides:28, exponent:3.0 },
+  { name:'magazine', material:'steel', stations:[[-.82,-.02,.12,.17],[-.86,-.22,.15,.19],[-.83,-.46,.17,.2],[-.75,-.7,.17,.19],[-.62,-.92,.14,.17],[-.48,-1.08,.1,.13]], sides:24, exponent:2.2 },
   { name:'grip', material:'polymer', stations:[[.7,.12,.13,.18],[.76,-.1,.18,.2],[.87,-.42,.23,.2],[.98,-.69,.2,.16],[1.02,-.78,.12,.12]], sides:20, exponent:2.4 },
-  { name:'stockButt', material:'polymer', stations:[[2.82,.49,.36,.29],[3.04,.49,.39,.3],[3.32,.49,.37,.28],[3.42,.49,.31,.25]], sides:20, exponent:2.8 },
+  { name:'stockButt', material:'polymer', stations:[[2.82,.5,.22,.24],[2.94,.5,.25,.27],[3.24,.5,.25,.27],[3.38,.5,.22,.24],[3.44,.5,.18,.2]], sides:24, exponent:3.0 },
   { name:'frontSightBase', material:'steel', stations:[[-2.72,.55,.17,.17],[-2.58,.55,.17,.17]], sides:16, exponent:2.2 },
   { name:'rearSightBase', material:'steel', stations:[[.94,.78,.12,.16],[1.14,.78,.12,.16]], sides:16, exponent:2.4 }
 ]);
@@ -99,21 +100,29 @@ export function getMP5A3RebuildManifest() {
 export function buildMP5A3RebuildGeometry() {
   const parts = PARTS.map(part => ({ name:part.name, material:part.material, ...buildClosedLoft(part.stations,{sides:part.sides,exponent:part.exponent}) }));
   const tubes = [
-    {name:'stockRailUpper',material:'steel',radius:.055,points:[{x:1.12,y:.7,z:-.18},{x:1.65,y:.78,z:-.18},{x:2.65,y:.7,z:-.18}]},
-    {name:'stockRailLower',material:'steel',radius:.055,points:[{x:1.12,y:.28,z:-.18},{x:1.65,y:.2,z:-.18},{x:2.65,y:.28,z:-.18}]},
-    {name:'stockRailUpperFar',material:'steel',radius:.055,points:[{x:1.12,y:.7,z:.18},{x:1.65,y:.78,z:.18},{x:2.65,y:.7,z:.18}]},
-    {name:'stockRailLowerFar',material:'steel',radius:.055,points:[{x:1.12,y:.28,z:.18},{x:1.65,y:.2,z:.18},{x:2.65,y:.28,z:.18}]},
-    {name:'triggerGuard',material:'steel',radius:.045,points:[{x:.52,y:.22,z:0},{x:.58,y:-.22,z:0},{x:.15,y:-.38,z:0},{x:-.32,y:-.32,z:0},{x:-.42,y:-.08,z:0}]},
-    {name:'frontSightHood',material:'steel',radius:.05,points:[{x:-2.7,y:.78,z:-.22},{x:-2.7,y:.91,z:0},{x:-2.7,y:.78,z:.22}]},
-    {name:'cockingTube',material:'steel',radius:.07,points:[{x:-1.4,y:.85,z:0},{x:-1.08,y:.91,z:0},{x:-.65,y:.91,z:0}]}
+    {name:'stockRailNear',material:'steel',radius:.045,points:[{x:1.12,y:.51,z:-.18},{x:1.72,y:.51,z:-.18},{x:2.78,y:.51,z:-.18}]},
+    {name:'stockRailFar',material:'steel',radius:.045,points:[{x:1.12,y:.51,z:.18},{x:1.72,y:.51,z:.18},{x:2.78,y:.51,z:.18}]},
+    {name:'triggerGuardNear',material:'steel',radius:.035,points:[{x:.55,y:.18,z:-.2},{x:.57,y:-.2,z:-.2},{x:.18,y:-.34,z:-.2},{x:-.27,y:-.3,z:-.2},{x:-.38,y:-.08,z:-.2}]},
+    {name:'triggerGuardFar',material:'steel',radius:.035,points:[{x:.55,y:.18,z:.2},{x:.57,y:-.2,z:.2},{x:.18,y:-.34,z:.2},{x:-.27,y:-.3,z:.2},{x:-.38,y:-.08,z:.2}]},
+    {name:'trigger',material:'steel',radius:.025,points:[{x:.3,y:.12,z:0},{x:.34,y:-.04,z:0},{x:.22,y:-.12,z:0}]},
+    {name:'frontSightHood',material:'steel',radius:.045,points:[{x:-2.7,y:.72,z:-.2},{x:-2.7,y:.88,z:-.16},{x:-2.7,y:.94,z:0},{x:-2.7,y:.88,z:.16},{x:-2.7,y:.72,z:.2}]},
+    {name:'cockingTube',material:'steel',radius:.065,points:[{x:-1.42,y:.82,z:0},{x:-1.12,y:.88,z:0},{x:-.72,y:.88,z:0}]},
+    {name:'rearSightAperture',material:'steel',radius:.035,points:[{x:1.02,y:.88,z:-.12},{x:1.02,y:.99,z:-.08},{x:1.02,y:1.02,z:0},{x:1.02,y:.99,z:.08},{x:1.02,y:.88,z:.12}]}
   ].map(t=>({...t,...buildTubeGeometry(t.points,t.radius,12)}));
   const details = [];
   for (const z of [-.345,.345]) for (let i=0;i<7;i++) {
-    details.push({name:'handguardVent_'+(z<0?'L':'R')+'_'+i,material:'dark',position:[-2.25+i*.105,.4,z],scale:[.052,.085,.012]});
+    details.push({name:'handguardVent_'+(z<0?'L':'R')+'_'+i,material:'dark',shape:'sphere',position:[-2.3+i*.12,.4,z],scale:[.043,.073,.012]});
   }
-  for (const x of [-1.05,-.9,.75,1.02]) for (const z of [-.385,.385]) {
-    details.push({name:'receiverPin_'+x+'_'+z,material:'steel',position:[x,.49,z],scale:[.045,.045,.018]});
+  for (const x of [-1.05,-.9,.72,1.02]) for (const z of [-.375,.375]) {
+    details.push({name:'receiverPin_'+x+'_'+z,material:'steel',shape:'sphere',position:[x,.49,z],scale:[.04,.04,.018]});
   }
+  for (const z of [-.375,.375]) {
+    details.push({name:'ejectionPort_'+z,material:'dark',shape:'box',position:[-.05,.56,z],scale:[.48,.12,.018]});
+    details.push({name:'selector_'+z,material:'steel',shape:'cylinder',position:[.78,.2,z],scale:[.07,.07,.025],rotation:[Math.PI/2,0,0]});
+    details.push({name:'boltCatch_'+z,material:'steel',shape:'box',position:[.35,.06,z],scale:[.16,.045,.025]});
+  }
+  details.push({name:'cockingHandle',material:'steel',shape:'cylinder',position:[-.72,.91,0],scale:[.045,.12,.045],rotation:[0,0,Math.PI/2]});
+  details.push({name:'muzzleRing',material:'steel',shape:'cylinder',position:[-3.22,.53,0],scale:[.095,.025,.095],rotation:[0,0,Math.PI/2]});
   return { candidateId:MP5A3_REBUILD_ID, parts, tubes, details, manifest:getMP5A3RebuildManifest() };
 }
 
@@ -151,15 +160,15 @@ export function createMP5A3RebuildMeshes(B, scene) {
     polymer:new B.PBRMaterial('MP5A3 black polymer',scene),
     dark:new B.PBRMaterial('MP5A3 recessed details',scene)
   };
-  materials.metal.albedoColor=new B.Color3(.105,.115,.12);materials.metal.metallic=.72;materials.metal.roughness=.42;
-  materials.steel.albedoColor=new B.Color3(.075,.085,.09);materials.steel.metallic=.88;materials.steel.roughness=.3;
-  materials.polymer.albedoColor=new B.Color3(.035,.042,.045);materials.polymer.metallic=.08;materials.polymer.roughness=.78;
-  materials.dark.albedoColor=new B.Color3(.008,.01,.012);materials.dark.metallic=.05;materials.dark.roughness=.94;
+  materials.metal.albedoColor=new B.Color3(.17,.18,.19);materials.metal.metallic=.58;materials.metal.roughness=.48;
+  materials.steel.albedoColor=new B.Color3(.12,.13,.14);materials.steel.metallic=.78;materials.steel.roughness=.36;
+  materials.polymer.albedoColor=new B.Color3(.065,.072,.078);materials.polymer.metallic=.04;materials.polymer.roughness=.72;
+  materials.dark.albedoColor=new B.Color3(.012,.014,.016);materials.dark.metallic=.02;materials.dark.roughness=.9;
   const root=new B.TransformNode('MP5A3 independent rebuild '+MP5A3_REBUILD_ID,scene),meshes=[];
   const makeMesh=(name,data,material)=>{const mesh=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);mesh.material=material;mesh.parent=root;mesh.isPickable=true;mesh.metadata={candidateId:MP5A3_REBUILD_ID,sourceMethod:'independent-constrained-parametric-multireference'};meshes.push(mesh);return mesh;};
   for(const part of geometry.parts)makeMesh(part.name,part,materials[part.material]);
   for(const tube of geometry.tubes)makeMesh(tube.name,tube,materials[tube.material]);
-  for(const d of geometry.details){const mesh=B.MeshBuilder.CreateSphere(d.name,{diameter:1,segments:12},scene);mesh.position.set(...d.position);mesh.scaling.set(...d.scale);mesh.material=materials[d.material];mesh.parent=root;mesh.isPickable=true;mesh.metadata={candidateId:MP5A3_REBUILD_ID};meshes.push(mesh);}
+  for(const d of geometry.details){let mesh;if(d.shape==='box')mesh=B.MeshBuilder.CreateBox(d.name,{size:1},scene);else if(d.shape==='cylinder')mesh=B.MeshBuilder.CreateCylinder(d.name,{height:1,diameter:1,tessellation:20},scene);else mesh=B.MeshBuilder.CreateSphere(d.name,{diameter:1,segments:16},scene);mesh.position.set(...d.position);mesh.scaling.set(...d.scale);if(d.rotation)mesh.rotation.set(...d.rotation);mesh.material=materials[d.material];mesh.parent=root;mesh.isPickable=true;mesh.metadata={candidateId:MP5A3_REBUILD_ID};meshes.push(mesh);}
   root.metadata={candidateId:MP5A3_REBUILD_ID,manifest:geometry.manifest,method:'independent-constrained-parametric-multireference'};
   return {root,meshes,geometry,manifest:geometry.manifest};
 }
