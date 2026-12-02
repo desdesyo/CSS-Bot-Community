@@ -18,7 +18,7 @@
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span><span id="metrics">Загрузка…</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
 <script type="module">
-import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
@@ -34,6 +34,7 @@ function autoCreateModel(){
   status.textContent='Автообработка: анализирую фон по краям изображения…';
   const pixels=sourceCtx.getImageData(0,0,sourceCanvas.width,sourceCanvas.height);
   alphaMask=segmentBackgroundAuto(pixels,{tolerance:Number($('tolerance').value),feather:1,maxPalette:4});
+  alphaMask=smoothSilhouetteMask(alphaMask,sourceCanvas.width,sourceCanvas.height,{passes:1});
   const cut=applyAlphaMask(pixels,alphaMask);cutoutCanvas=document.createElement('canvas');cutoutCanvas.width=sourceCanvas.width;cutoutCanvas.height=sourceCanvas.height;cutoutCanvas.getContext('2d').putImageData(cut,0,0);
   const loops=extractMaskContours(alphaMask,sourceCanvas.width,sourceCanvas.height,{minArea:Math.max(30,sourceCanvas.width*sourceCanvas.height*.00008),simplify:Math.max(1.5,Math.min(4,sourceCanvas.width/500))});
   if(!loops.length)throw Error('Не удалось выделить силуэт. Выбери фотографию с более простым фоном.');
@@ -59,7 +60,8 @@ function autoCreateModel(){
     const cropW=Math.max(1,bw),cropH=Math.max(1,bh),texture=new B.DynamicTexture('auto-mask-texture-'+partCount,{width:cropW,height:cropH},scene,false);texture.hasAlpha=true;
     const tx=texture.getContext();tx.clearRect(0,0,cropW,cropH);tx.drawImage(partCanvas,b.minX,b.minY,bw,bh,0,0,cropW,cropH);texture.update();
     const mat=new B.StandardMaterial('auto-mask-texture-material-'+partCount,scene);mat.diffuseTexture=texture;mat.useAlphaFromDiffuseTexture=true;mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);
-    result.mesh.material=mat;result.mesh.position.x=((b.minX+b.maxX)/2-(bounds.minX+bounds.maxX)/2)*scale;
+    const edge=result.geometry.edgeColor||[.12,.12,.12],sideMat=new B.StandardMaterial('auto-mask-edge-material-'+partCount,scene);sideMat.diffuseColor=new B.Color3(edge[0],edge[1],edge[2]);sideMat.specularColor=new B.Color3(.08,.08,.08);sideMat.backFaceCulling=false;
+    const multi=new B.MultiMaterial('auto-mask-multimaterial-'+partCount,scene);multi.subMaterials=[mat,sideMat];result.mesh.material=multi;result.mesh.subMeshes=[];new B.SubMesh(0,0,result.geometry.vertexCount,0,result.geometry.surfaceIndexCount,result.mesh);new B.SubMesh(1,0,result.geometry.vertexCount,result.geometry.sideIndexStart,result.geometry.sideIndexCount,result.mesh);result.mesh.position.x=((b.minX+b.maxX)/2-(bounds.minX+bounds.maxX)/2)*scale;
     result.mesh.position.y=((bounds.minY+bounds.maxY)/2-(b.minY+b.maxY)/2)*scale;objects.push(result.mesh);
     if(isPrimitiveSupportEligible(primitiveFit)){
      let support;
