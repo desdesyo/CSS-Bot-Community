@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -137,4 +137,13 @@ test('part relationship graph detects touching and near components',()=>{
 test('part relationship graph rejects overlapping masks',()=>{
  const a=new Uint8Array([255]),b=new Uint8Array([255]);
  assert.throws(()=>analyzePartRelationships([a,b],1,1),/пересекаются/);
+});
+
+test('primitive support promotion requires a high-confidence valid fit',()=>{
+ const fit={type:'oriented-box',confidence:.9,dimensions:{major:12,minor:4}};
+ assert.equal(isPrimitiveSupportEligible(fit),true);
+ assert.equal(isPrimitiveSupportEligible({...fit,confidence:.85}),false);
+ assert.equal(isPrimitiveSupportEligible({...fit,type:'none'}),false);
+ assert.equal(isPrimitiveSupportEligible({...fit,dimensions:{major:0,minor:4}}),false);
+ assert.throws(()=>isPrimitiveSupportEligible(fit,{minConfidence:2}),/Порог/);
 });
