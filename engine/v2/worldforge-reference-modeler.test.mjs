@@ -242,3 +242,16 @@ test('local diagonal contacts stay split even inside one globally connected silh
  assert.equal(audit.boundaryEdges,0);
  assert.equal(audit.nonManifoldEdges,0);
 });
+
+
+test('rear sheet mirrors the photo while the front sheet keeps the original UV orientation',()=>{
+ const w=3,h=2,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([90,110,130,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:20,worldWidth:3,worldHeight:2});
+ const front=g.positions.findIndex((v,i)=>i%3===0&&Math.abs(v+1.5)<1e-8&&g.positions[i+2]>-.1);
+ const back=g.positions.findIndex((v,i)=>i%3===0&&Math.abs(v+1.5)<1e-8&&Math.abs(g.positions[i+2]+.1)<1e-8);
+ assert.ok(front>=0&&back>=0);
+ assert.ok(Math.abs(g.uvs[(front/3)*2]-0)<1e-8);
+ assert.ok(Math.abs(g.uvs[(back/3)*2]-1)<1e-8);
+ assert.equal(g.topologyAudit.closed,true);
+});
