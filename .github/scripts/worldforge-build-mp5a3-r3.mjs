@@ -20,10 +20,10 @@ try{
  const exported=await page.evaluate(()=>window.__MP5A3_R3__.exportBase64()),bytes=Buffer.from(exported.base64,'base64');
  if(bytes.length<20000||bytes.toString('ascii',0,4)!=='glTF')throw Error('Invalid R3 GLB export: '+bytes.length);
  await writeFile(join(out,'mp5a3-visual-r3.glb'),bytes);
+ const views=[['side',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['front',0,Math.PI/2],['opposite',Math.PI,Math.PI/2],['top',Math.PI/2,.12],['bottom',Math.PI/2,Math.PI-.12],['oblique',Math.PI/4,1.08]];
+ for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_R3__.camera;c.alpha=alpha;c.beta=beta;c.radius=1.25;}, {alpha,beta});await page.waitForTimeout(300);await page.screenshot({path:join(out,name+'.png')});}
  const roundTrip=await page.evaluate(()=>window.__MP5A3_R3__.roundTripExport());
  if(roundTrip.meshCount<30||roundTrip.vertices<1000)throw Error('R3 GLB round-trip lost geometry: '+JSON.stringify(roundTrip));
- const views=[['side',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['front',0,Math.PI/2],['opposite',Math.PI,Math.PI/2],['top',Math.PI/2,.12],['bottom',Math.PI/2,Math.PI-.12],['oblique',Math.PI/4,1.08]];
- for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_R3__.camera;c.alpha=alpha;c.beta=beta;c.radius=1.25;}, {alpha,beta});await page.waitForTimeout(120);await page.screenshot({path:join(out,name+'.png')});}
  const imageStatus=await page.locator('.ref img').evaluateAll(xs=>xs.map(x=>({src:x.src,loaded:x.complete&&x.naturalWidth>0,width:x.naturalWidth})));
  const report={...data,roundTrip,export:{filename:'mp5a3-visual-r3.glb',bytes:bytes.length,glbMagic:bytes.toString('ascii',0,4)},visualChecks:views.map(v=>v[0]),referenceImages:imageStatus,browserErrors:errors,acceptance:'independent non-functional visual game prop; not a factory blueprint'};
  await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
