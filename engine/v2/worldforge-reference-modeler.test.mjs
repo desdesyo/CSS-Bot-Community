@@ -277,3 +277,14 @@ test('mirrored photo shell separates surface and edge material ranges and sample
  assert.ok(Math.abs(g.edgeColor[0]-40/255)<1e-8);
  assert.equal(g.topologyAudit.closed,true);
 });
+
+
+test('edge fill samples the interior base colour instead of anti-aliased background pixels',()=>{
+ const w=3,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([220,220,220,255],i*4);
+ rgba.set([20,30,40,255],(1*w+1)*4);
+ const edge=estimateMaskEdgeColor({width:w,height:h,data:rgba},alpha,w,h);
+ assert.ok(Math.abs(edge[0]-20/255)<1e-8);
+ assert.ok(Math.abs(edge[1]-30/255)<1e-8);
+ assert.ok(Math.abs(edge[2]-40/255)<1e-8);
+});
