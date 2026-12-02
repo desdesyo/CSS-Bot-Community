@@ -79,3 +79,13 @@ These rules govern every automated or assistant-driven change in this repository
 - Keep first-person viewmodel animation and third-person character animation as separate presentation rigs. Share weapon definitions and event timing, not necessarily skeletons or clips.
 - For damage/death, use deterministic damage events and authored hit reactions blended with bounded physical impulses. Never apply an unbounded raw bullet impulse to a whole ragdoll; clamp energy, enforce collision bounds and test edge cases so bodies cannot launch off-map.
 - Preserve the active product mode. The active runtime is the playable Babylon.js FPS; map-authoring tools remain separate. This specification does not itself enable or disable bots, rounds or combat, and must not switch the game into editor mode.
+
+
+## 8. WorldForge mesh quality and blocked Actions — mandatory diagnostic playbook
+- Preserve the last accepted weapon silhouette, proportions and details. For the MP5 task, only smooth hard edges and fill the volume between sides; do not redesign the model.
+- A closed-shell audit must count undirected edge incidence on the final exported triangle indices: count=1 is boundary, count=2 is manifold candidate, count>2 is non-manifold. Zero boundary edges alone is not sufficient.
+- Inspect local face fans at every shared grid corner. Diagonally touching cells can create non-manifold edges even if their silhouettes reconnect elsewhere; split disconnected local fans, not merely global connected components. Test diagonal-only and locally diagonal contacts.
+- Enforce `maxCells` before mesh allocation. If the occupied-cell count exceeds the cap, use deterministic adaptive coarsening that preserves silhouette and holes, or fail explicitly. Never report a cap as respected when the measured count exceeds it.
+- Rebuild the actual reference image after unit tests. Require: tests pass; 0 boundary edges; 0 non-manifold edges; cell/triangle budgets respected; GLB parses; preview is visually inspected. All evidence must refer to the same head SHA.
+- GitHub Actions `action_required` with no jobs is a run gate, not a source-code failure. Inspect run/check-suite metadata and repository approval/protection state first. Do not guess the gate reason, do not debug application code without a running job, and do not loop reruns before the gate is resolved.
+- Do not publish a stale generated GLB or claim success based on an old artifact. A failed or gated build leaves the last accepted artifact intact and clearly marked as old.
