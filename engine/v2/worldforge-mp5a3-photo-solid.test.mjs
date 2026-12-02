@@ -8,6 +8,8 @@ test('photo solid retains source silhouette and builds a closed variable-depth v
   const g=buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth:40,worldWidth:.535});
   assert.ok(g.vertexCount>100);
   assert.ok(g.triangleCount>100);
+  assert.ok(g.frontIndexCount>0&&g.backIndexCount>0&&g.sideIndexCount>0);
+  assert.equal(g.frontIndexCount,g.backIndexCount);
   assert.equal(g.boundsAudit.closed,true);
   assert.equal(g.boundsAudit.boundaryEdges,0);
   assert.equal(g.boundsAudit.nonManifoldEdges,0);
