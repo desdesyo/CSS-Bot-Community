@@ -32,7 +32,7 @@ test('rigged FPS arms are the default and procedural hands remain an explicit fa
 
 test('accepted MP5A3 R4 is the default rifle and legacy M4 stays a reversible preview fallback',async()=>{
  const source=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
- assert.ok(source.includes("import { createMP5A3R4Meshes } from './worldforge-mp5a3-r4.mjs'"));
+ assert.match(source,/import \{ createMP5A3R4Meshes \} from '\.\/worldforge-mp5a3-r4\.mjs\?v=20261202-mp5a3-r4'/);
  assert.ok(source.includes("mp5.name='MP5A3 R4 in-game viewmodel'"));
  assert.ok(source.includes("mp5.setEnabled(slot === 'rifle' && !realisticRifleLoaded)"));
  assert.ok(source.includes("get('rifle')!=='legacy-m4-preview'"));
