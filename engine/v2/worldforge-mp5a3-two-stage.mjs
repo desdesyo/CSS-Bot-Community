@@ -77,6 +77,21 @@ export function buildMP5A3Stage1() {
   return {candidateId:MP5A3_STAGE1_ID,stage:1,kind:'dimension-locked-reference-prototype',functional:false,unit:'m',parts,expected,audit:audit(parts,expected),profile:clone(MP5A3_TECHNICAL_PROFILE),landmarks:{front:[x0,H*.5,0],rear:[x1,H*.5,0],receiverCenter:[-.025,H*.60,0],barrelLengthMm:d.barrelLength.value,stockRetractedLengthMm:d.overallLengthRetracted.value}};
 }
 
+function makeLoftX(name,stations,material,stageId,segments=32){
+ const positions=[],indices=[];
+ for(let i=0;i<stations.length;i++){const [x,cy,ry,rz]=stations[i];for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a),pow=v=>Math.sign(v)*Math.pow(Math.abs(v),.82);positions.push(x,cy+ry*pow(sn),rz*pow(cs));if(i<stations.length-1){const a0=i*segments+j,b0=i*segments+(j+1)%segments;indices.push(a0,a0+segments,b0,b0,a0+segments,b0+segments);}}}
+ const first=positions.length/3;positions.push(stations[0][0],stations[0][1],0);const last=positions.length/3,tail=stations.at(-1);positions.push(tail[0],tail[1],0);
+ for(let j=0;j<segments;j++){const n=(j+1)%segments,a=(stations.length-1)*segments+j,b=(stations.length-1)*segments+n;indices.push(first,n,j,last,b,a);}
+ return {name,material,stageId,positions,indices,vertices:positions.length/3,triangles:indices.length/3};
+}
+function makeLoftY(name,stations,material,stageId,segments=28){
+ const positions=[],indices=[];
+ for(let i=0;i<stations.length;i++){const [y,cx,rx,rz]=stations[i];for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2;positions.push(cx+rx*Math.cos(a),y,rz*Math.sin(a));if(i<stations.length-1){const a0=i*segments+j,b0=i*segments+(j+1)%segments;indices.push(a0,b0,a0+segments,b0,b0+segments,a0+segments);}}}
+ const first=positions.length/3;positions.push(stations[0][1],stations[0][0],0);const last=positions.length/3,tail=stations.at(-1);positions.push(tail[1],tail[0],0);
+ for(let j=0;j<segments;j++){const n=(j+1)%segments,a=(stations.length-1)*segments+j,b=(stations.length-1)*segments+n;indices.push(first,j,n,last,a,b);}
+ return {name,material,stageId,positions,indices,vertices:positions.length/3,triangles:indices.length/3};
+}
+
 // Stage 2: separately authored visual blockout, driven only by Stage 1's measured
 // envelope and landmark record. Geometry buffers are newly allocated and never shared.
 export function buildMP5A3Stage2(reference = buildMP5A3Stage1()) {
@@ -84,21 +99,21 @@ export function buildMP5A3Stage2(reference = buildMP5A3Stage1()) {
   const expected={...reference.expected}, L=mm(expected.lengthMm),H=mm(expected.heightMm),W=mm(expected.widthMm);
   const p=reference.landmarks, xFront=p.front[0], xRear=p.rear[0];
   const parts=[
-    makeBox('upper-receiver-shell',[-.025,H*.61,0],[L*.40,H*.18,W*.94],'phosphate-steel',MP5A3_STAGE2_ID),
-    makeBox('receiver-side-plate-left',[-.025,H*.61,-W*.485],[L*.36,H*.12,W*.03],'steel',MP5A3_STAGE2_ID),
-    makeBox('receiver-side-plate-right',[-.025,H*.61,W*.485],[L*.36,H*.12,W*.03],'steel',MP5A3_STAGE2_ID),
-    makeBox('lower-receiver-shell',[.012,H*.43,0],[L*.27,H*.14,W*.82],'polymer',MP5A3_STAGE2_ID),
-    makeBox('handguard-shell',[-L*.285,H*.51,0],[L*.19,H*.13,W*.91],'polymer',MP5A3_STAGE2_ID),
-    makeCylinderX('barrel-visual',xFront,xFront+mm(reference.profile.dimensions.barrelLength.value),H*.59,0,W*.052,'steel',MP5A3_STAGE2_ID),
-    makeBox('curved-magazine-visual',[-L*.015,H*.235,0],[L*.105,H*.29,W*.44],'magazine-polymer',MP5A3_STAGE2_ID),
-    makeBox('pistol-grip-shell',[L*.105,H*.14,0],[L*.073,H*.28,W*.52],'polymer',MP5A3_STAGE2_ID),
-    makeBox('retractable-stock-butt',[L*.335,H*.59,0],[L*.045,H*.18,W*.70],'rubber',MP5A3_STAGE2_ID),
-    makeBox('stock-extension-rail-left',[L*.31,H*.59,-W*.27],[L*.38,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
-    makeBox('stock-extension-rail-right',[L*.31,H*.59,W*.27],[L*.38,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
-    makeBox('stock-bridge',[L*.245,H*.59,0],[L*.20,H*.045,W*.48],'steel',MP5A3_STAGE2_ID),
+    makeLoftX('upper-receiver-shell',[[-L*.165,H*.61,H*.075,W*.50],[-L*.145,H*.61,H*.082,W*.50],[L*.105,H*.60,H*.078,W*.49],[L*.145,H*.59,H*.060,W*.43]],'phosphate-steel',MP5A3_STAGE2_ID,40),
+    makeLoftX('lower-receiver-shell',[[-L*.055,H*.445,H*.050,W*.39],[L*.02,H*.435,H*.055,W*.41],[L*.115,H*.445,H*.045,W*.38]],'polymer',MP5A3_STAGE2_ID,32),
+    makeLoftX('handguard-shell',[[-L*.325,H*.505,H*.050,W*.43],[-L*.305,H*.505,H*.062,W*.46],[-L*.17,H*.505,H*.060,W*.46],[-L*.155,H*.505,H*.048,W*.42]],'polymer',MP5A3_STAGE2_ID,36),
+    makeCylinderX('barrel-visual',xFront,xFront+mm(reference.profile.dimensions.barrelLength.value),H*.59,0,W*.052,'steel',MP5A3_STAGE2_ID,28),
+    makeLoftY('curved-magazine-visual',[[H*.015,-L*.025,L*.040,W*.22],[H*.10,-L*.022,L*.047,W*.23],[H*.23,-L*.010,L*.044,W*.22],[H*.31,L*.005,L*.034,W*.20]],'magazine-polymer',MP5A3_STAGE2_ID,32),
+    makeLoftY('pistol-grip-shell',[[0,L*.10,L*.032,W*.25],[H*.09,L*.095,L*.038,W*.27],[H*.22,L*.075,L*.040,W*.28],[H*.34,L*.055,L*.030,W*.24]],'polymer',MP5A3_STAGE2_ID,28),
+    makeLoftX('retractable-stock-butt',[[L*.405,H*.59,H*.075,W*.29],[L*.435,H*.59,H*.085,W*.34],[xRear,H*.59,H*.080,W*.34]],'rubber',MP5A3_STAGE2_ID,28),
+    makeCylinderX('stock-extension-rail-left',L*.13,xRear,H*.59,-W*.24,W*.035,'steel',MP5A3_STAGE2_ID,16),
+    makeCylinderX('stock-extension-rail-right',L*.13,xRear,H*.59,W*.24,W*.035,'steel',MP5A3_STAGE2_ID,16),
     makeBox('front-sight-visual',[xFront+L*.07,H*.91,0],[L*.018,H*.18,W*.25],'steel',MP5A3_STAGE2_ID),
-    makeBox('rear-sight-visual',[xRear-L*.30,H*.75,0],[L*.035,H*.07,W*.42],'steel',MP5A3_STAGE2_ID),
-    makeBox('trigger-guard-visual',[L*.04,H*.34,0],[L*.10,H*.012,W*.36],'steel',MP5A3_STAGE2_ID)
+    makeBox('rear-sight-visual',[L*.10,H*.75,0],[L*.035,H*.07,W*.42],'steel',MP5A3_STAGE2_ID),
+    makeBox('trigger-guard-visual',[L*.04,H*.34,0],[L*.10,H*.012,W*.36],'steel',MP5A3_STAGE2_ID),
+    makeBox('magazine-base-plate',[-L*.025,H*.018,0],[L*.075,H*.025,W*.45],'steel',MP5A3_STAGE2_ID),
+    makeBox('receiver-side-control-left',[L*.10,H*.48,-W*.49],[L*.035,H*.018,W*.02],'steel',MP5A3_STAGE2_ID),
+    makeBox('receiver-side-control-right',[L*.10,H*.48,W*.49],[L*.035,H*.018,W*.02],'steel',MP5A3_STAGE2_ID)
   ];
   return {candidateId:MP5A3_STAGE2_ID,stage:2,kind:'independent-reference-derived-visual-build',functional:false,unit:'m',referenceCandidateId:reference.candidateId,referenceAudit:clone(reference.audit),referenceProfileId:reference.profile.id,parts,audit:audit(parts,expected),lineage:{geometryCopied:false,vertexBuffersShared:false,source:'Stage 1 measured envelope + named landmarks',inferredSurfaces:true}};
 }
