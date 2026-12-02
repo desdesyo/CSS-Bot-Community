@@ -44,6 +44,16 @@ Legacy files are not moved or deleted. Their original paths remain valid and are
 
 Totals in the legacy folders: **8** 30-camera JSON reports, **27** gameplay-log JSON files, **57** bug JSON reports, **2** manual screenshot manifests and **1** active map-point snapshot. The 30-camera image count includes all individual zone images, contact sheets and viewmodel images.
 
+## Verbatim archive completeness
+
+All **57 bug JSON reports** have been read and their exact `description` values, exact `createdAt` UTC times and source paths are preserved in `REPORTS_CATALOG.json` and the matching daily indexes. Four reports contain an empty `description`; those are explicitly marked as empty rather than guessed or rewritten.
+
+Two expected bug PNG files are absent from the report branch:
+- 2026-11-27T21:34:46.400Z — «стекло у машины кайф но машина в стене» — JSON exists, PNG missing.
+- 2026-12-02T15:43:26.144Z — «В голову боты не получают урон» — JSON exists, PNG missing.
+
+These are recorded as partial historical uploads. The new uploader now commits bug JSON and its screenshot in a single Git commit, so a half-upload cannot be reported as success.
+
 ## 2026-12-02 — exact incoming user reports
 
 All timestamps below are the exact `createdAt` values from each JSON file. Descriptions are preserved verbatim.
