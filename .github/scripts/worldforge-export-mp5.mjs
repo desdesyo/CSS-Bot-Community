@@ -1,0 +1,62 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = process.cwd();
+const out = join(root, 'artifacts');
+await mkdir(out, { recursive: true });
+const mime = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const relative = normalize(pathname).replace(/^([/\\\\]|\.\.(?:[/\\\\]|$))+/, '');
+    const path = join(root, relative || 'engine/v2/worldforge-reference.html');
+    const bytes = await readFile(path);
+    res.writeHead(200, { 'content-type': mime[extname(path)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
+    res.end(bytes);
+  } catch {
+    res.writeHead(404); res.end('Not found');
+  }
+});
+await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+const errors = [];
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
+try {
+  await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5side', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО'), { timeout: 150000 });
+  const status = await page.locator('#status').innerText();
+  const details = await page.evaluate(() => ({
+    reference: window.__WORLDFORGE_REFERENCE__?.reference,
+    metrics: window.__WORLDFORGE_REFERENCE__?.metrics,
+    meshCount: window.__WORLDFORGE_REFERENCE__?.objects?.length ?? 0,
+    canvas: { width: document.querySelector('#view')?.width, height: document.querySelector('#view')?.height }
+  }));
+  if (!details.meshCount) throw new Error('WorldForge reported success but produced no renderable objects.');
+  await page.screenshot({ path: join(out, 'worldforge-mp5-preview.png'), fullPage: true });
+  const downloadPromise = page.waitForEvent('download', { timeout: 60000 });
+  await page.locator('#export').click();
+  const download = await downloadPromise;
+  await download.saveAs(join(out, 'worldforge-mp5.glb'));
+  const report = {
+    model: 'MP5 photo-derived WorldForge model',
+    source: details.reference,
+    status,
+    metrics: details.metrics,
+    meshCount: details.meshCount,
+    limitations: 'Single-view photo-derived relief/extrusion. This is not full multi-view photogrammetry; hidden surfaces are inferred only as a shallow volume.',
+    browserErrors: errors
+  };
+  const { writeFile, stat } = await import('node:fs/promises');
+  await writeFile(join(out, 'worldforge-mp5-report.json'), JSON.stringify(report, null, 2));
+  const modelStat = await stat(join(out, 'worldforge-mp5.glb'));
+  if (modelStat.size < 10000) throw new Error('GLB output is unexpectedly small: ' + modelStat.size + ' bytes');
+  console.log(JSON.stringify({ ...report, glbBytes: modelStat.size }, null, 2));
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
