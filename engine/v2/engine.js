@@ -1330,7 +1330,7 @@ function updatePlayer(dt) {
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  camera.position.x=Math.max(POISON_RIVER_MODE?-88:-53,Math.min(POISON_RIVER_MODE?88:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-66:-42,mapMaxZ=POISON_RIVER_MODE?66:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
+  camera.position.x=Math.max(POISON_RIVER_MODE?-66:-53,Math.min(POISON_RIVER_MODE?66:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-88:-42,mapMaxZ=POISON_RIVER_MODE?88:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 async function restoreFullscreenLandscapeAfterReport(){
@@ -1617,7 +1617,7 @@ async function captureIssueScreenshot(){
  return null;
 }
 function getMapOverviewBounds(){
- if(POISON_RIVER_MODE)return{minX:-88,maxX:88,minZ:-66,maxZ:66,maxY:14};
+ if(POISON_RIVER_MODE)return{minX:-66,maxX:66,minZ:-88,maxZ:88,maxY:14};
  // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
  const foundation=scene.getMeshByName('Wet Ground district foundation');
  if(foundation&&!foundation.isDisposed?.()){
@@ -2189,7 +2189,7 @@ async function boot() {
     window.__SOLO_GLOW_LAYER__=glowLayer;
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
-    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-88,maxX:88,minZ:-66,maxZ:66,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
+    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-66,maxX:66,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
 
     const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
     const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
