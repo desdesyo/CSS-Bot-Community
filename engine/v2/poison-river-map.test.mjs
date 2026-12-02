@@ -95,7 +95,7 @@ test('tunnel portals use collision-enabled sloped roof transitions and preserve 
 
 test('jump arc clears the 3.8 m bank-to-container elevation change',async()=>{const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');assert.ok(source.includes('bot.jumpVelocity=16.2'));assert.ok(source.includes('state.jumpVelocity=POISON_RIVER_MODE?16.2:6.2'));const apex=16.2*16.2/(2*26);assert.ok(apex>4.8,'jump apex must clear container top with body clearance: '+apex);});
 
-test('river source-to-outlet profile is continuous and descends into a lower basin',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');assert.ok(source.includes('riverFall=-.9*smooth((z-8)/54)*riverCorridor'));assert.ok(source.includes('sourceShoulder=1.8*'));assert.ok(source.includes('outletBasin=-.2*'));assert.ok(source.includes('sourceToOutletDrop:.9'));});
+test('river source-to-outlet profile is continuous and descends into a lower basin',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');assert.ok(source.includes('riverFall=-.5*smooth((z+62)/106)*(1-smooth((z-44)/24))*riverCorridor'));assert.ok(source.includes('sourceShoulder=1.8*'));assert.ok(source.includes('outletBasin=-.2*'));assert.ok(source.includes('sourceToOutletDrop:.9'));});
 
 test('server objective apron is a solid isolated slab, not a coplanar ground overlay',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');assert.ok(source.includes("box('PR server lowland apron slab',42,-1.58,-35,18,.23,14"));assert.ok(!source.includes("ground('PR server lowland'"));});
 
