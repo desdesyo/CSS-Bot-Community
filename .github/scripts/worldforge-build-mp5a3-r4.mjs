@@ -17,7 +17,7 @@ try{
  const audit=await page.evaluate(()=>window.__MP5A3_R4__.audit);
  if(!audit.closedShells||audit.invalid||audit.degenerateFaces||audit.boundaryEdges||audit.nonManifoldEdges)throw Error('R4 shell audit failed: '+JSON.stringify(audit));
  const source=await page.locator('#source').evaluate(x=>({loaded:x.complete&&x.naturalWidth>0,width:x.naturalWidth,height:x.naturalHeight,src:x.src}));
- if(source.loaded){await page.locator('#source').evaluate(x=>{x.style.width=x.naturalWidth+'px';x.style.maxWidth='none';x.style.maxHeight='none';x.style.height='auto'});await page.locator('#source').screenshot({path:join(out,'source-reference.png')});await page.locator('#source').evaluate(x=>{x.style.width='100%';x.style.maxWidth='';x.style.maxHeight='235px';x.style.height='auto'});}
+ if(source.loaded){const refPage=await browser.newPage({viewport:{width:source.width,height:source.height},deviceScaleFactor:1});await refPage.goto(source.src,{waitUntil:'load',timeout:30000});await refPage.screenshot({path:join(out,'source-reference.png')});await refPage.close();}
  const views=['left','right','top','bottom','front','rear','iso'];
  for(const view of views){await page.locator('[data-view="'+view+'"]').click();await page.waitForTimeout(150);await page.screenshot({path:join(out,view+'.png')});}
  const report={candidate:'mp5a3-fourview-r4-20261202',audit,sourceImage:source,views,browserErrors:errors,acceptance:'candidate only; visual approval remains with user'};
