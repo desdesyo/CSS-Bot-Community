@@ -125,7 +125,7 @@ export async function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   const dataUrl=cropCanvas.toDataURL('image/png');
   let frontTexture;
   await new Promise((resolve,reject)=>{
-    frontTexture=new B.Texture(dataUrl,scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>resolve(),message=>reject(new Error('Photo texture load failed: '+message)));
+    frontTexture=new B.Texture(dataUrl,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,()=>resolve(),message=>reject(new Error('Photo texture load failed: '+message)));
     frontTexture.hasAlpha=true;
   });
   frontTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;frontTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
