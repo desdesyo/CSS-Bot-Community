@@ -204,3 +204,11 @@ A green syntax check, successful job exit, non-empty GLB, watertight mesh, or at
 - Compare candidate proportions, silhouette, receiver, stock, grip, barrel, sights, magazine, openings, and material/color regions against the protected baseline and source views. Do not redesign or merge incompatible variants.
 - Inspect the exported candidate from all principal and oblique views. The user must be able to rotate the actual GLB in the viewer before acceptance.
 - Keep the existing asset active until the candidate demonstrably improves true volume and preserves recognizable shape, details, and colours. A technically successful photogrammetry run can still be visually rejected.
+
+
+### 11.10 Independent MP5A3 rebuild candidate R1
+- The first rebuild is isolated at `engine/v2/worldforge-mp5-rebuild.mjs` and `worldforge-mp5-rebuild.html`; it must not import the accepted preset module or old GLB.
+- Current references identify the MP5A3 retractable-stock variant, but they are not one coherent orbit capture of one physical item. Therefore this first candidate is explicitly classified as constrained multi-reference parametric reconstruction, not SfM/MVS. Do not promote it as photogrammetry.
+- Treat the current geometry as a first authoring pass, not final acceptance. Refine against the source views and validate each visible component and both sides. Mark internal/unobserved geometry as inferred.
+- Build automation exports the candidate GLB and captures front/rear/left/right/top/bottom/oblique previews as a downloadable workflow artifact only. It must not overwrite the active asset or publish to Pages automatically.
+- Before any acceptance, inspect the actual exported GLB (not only the in-memory scene), compare it against the source references and protected baseline, and check shape, colour, component separation, negative spaces, normals, topology and target-device performance.
