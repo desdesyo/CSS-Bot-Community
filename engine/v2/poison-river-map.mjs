@@ -107,6 +107,9 @@ export function auditPoisonRiverGeometry(scene){
  const treeCount=trunks.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0),canopyCount=canopies.reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
  const hillStream=meshes.find(m=>m.name==='PR hilltop toxic stream');
  const hillStreamBanks=meshes.filter(m=>m.metadata?.role==='natural-hill-stream-bank');
+ const hillSpec=POISON_RIVER_HILL_STREAM_SPEC,hillX=hillSpec.center.x,hillZ=hillSpec.center.z;
+ const channelFloor=samplePoisonRiverHeight(hillX,hillZ),shoulderLeft=samplePoisonRiverHeight(hillX-8,hillZ),shoulderRight=samplePoisonRiverHeight(hillX+8,hillZ),surroundingTerrain=samplePoisonRiverHeight(hillX+40,hillZ);
+ const shoulderRise=Math.min(shoulderLeft,shoulderRight)-channelFloor,surroundingRise=Math.min(shoulderLeft,shoulderRight)-surroundingTerrain;
  const hillStreamPassed=!!hillStream&&hillStreamBanks.length===2&&hillStream.metadata?.channelCarvedIntoTerrain===true;
  const walkableRamps=meshes.filter(m=>m.metadata?.walkableSurface===true),collidableWalkableRamps=walkableRamps.filter(m=>m.checkCollisions);
  const padA=sampledRange(-42,35,17,13),padB=sampledRange(42,-35,17,13),spawnT=samplePoisonRiverHeight(-22,-59),spawnCT=samplePoisonRiverHeight(22,59);
@@ -122,7 +125,7 @@ export function auditPoisonRiverGeometry(scene){
  sky:{exists:!!skybox,passed:!!skybox},
  ramps:{walkableSurfaces:walkableRamps.length,collidableSurfaces:collidableWalkableRamps.length,passed:collidableWalkableRamps.length===0},
  crossings:{missingConnections,blockedBankCrossings,passed:missingConnections.length===0&&blockedBankCrossings.length===0},
- hillStream:{exists:!!hillStream,bankCount:hillStreamBanks.length,channelCarved:!!hillStream?.metadata?.channelCarvedIntoTerrain,passed:hillStreamPassed},
+ hillStream:{exists:!!hillStream,bankCount:hillStreamBanks.length,channelCarved:!!hillStream?.metadata?.channelCarvedIntoTerrain,channelFloor:+channelFloor.toFixed(3),shoulderLeft:+shoulderLeft.toFixed(3),shoulderRight:+shoulderRight.toFixed(3),shoulderRise:+shoulderRise.toFixed(3),surroundingTerrain:+surroundingTerrain.toFixed(3),surroundingRise:+surroundingRise.toFixed(3),passed:hillStreamPassed},
  passed:!!terrain?.metadata?.heightfield&&maxGrade<=.48&&padA.spread<=.03&&padB.spread<=.03&&minT>=.25&&minCT>=.25&&tMarkers===5&&ctMarkers===5&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0&&blockedBankCrossings.length===0&&hillStreamPassed};
 }
 export function validatePoisonRiverLayout(scene){
