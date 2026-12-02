@@ -1,3 +1,4 @@
+import { createMP5A3R4Meshes } from './worldforge-mp5a3-r4.mjs';
 // First-person weapon viewmodel for SOLO Engine V2 (Babylon.js).
 // Procedural, self-contained asset: no external model downloads or texture requests.
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
@@ -376,6 +377,26 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
 
   const muzzleFlash = sphere('rifle-muzzle-flash', rifle, [0,.018,-.84], [.18,.15,.26], m.flash, 8);
   muzzleFlash.isVisible = false;
+
+  // MP5 R4 is the default rifle viewmodel. Keep the previous M4 assembly intact
+  // but disabled as a reversible fallback; the accepted R4 geometry is not rebuilt
+  // from placeholders or merged into the legacy model.
+  const mp5Asset=createMP5A3R4Meshes(B,scene);
+  const mp5=mp5Asset.root;
+  mp5.name='MP5A3 R4 in-game viewmodel';
+  mp5.parent=root;
+  mp5.rotation.y=Math.PI/2;
+  mp5.scaling.setAll(1.30);
+  mp5.position.set(0,0,0);
+  mp5.setEnabled(false);
+  const mp5MagazinePivot=node('MP5A3 R4 magazine reload pivot',mp5);
+  for(const mesh of mp5Asset.meshes){
+    if(/^magazine(?:-|$)/.test(mesh.name))mesh.parent=mp5MagazinePivot;
+  }
+  mp5MagazinePivot.setEnabled(true);
+  muzzleFlash.parent=mp5;
+  muzzleFlash.position.set(0,.14,.49);
+  muzzleFlash.scaling.set(.12,.12,.20);
   // Detailed compact 9mm service pistol: frame, moving slide, controls and magazine.
   const pistol = node('9mm-service-pistol');
   pistol.rotation.y=Math.PI;
@@ -474,7 +495,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   const realisticRifleReady=(async()=>{
     let modelRoot=null;
     try{
-      if(new URLSearchParams(location.search).get('rifle')!=='glb-preview')return 'procedural-css-m4a1';
+      if(new URLSearchParams(location.search).get('rifle')!=='legacy-m4-preview')return 'mp5a3-r4-default';
       if(!B.SceneLoader?.ImportMeshAsync)throw new Error('Babylon glTF loader is unavailable');
       const asset=await B.SceneLoader.ImportMeshAsync(null,'https://tevy.dev/models/assault-rifle/v1/','lod1.glb',scene);
       modelRoot=new B.TransformNode('tevy CC0 assault rifle LOD1 model',scene);
@@ -502,6 +523,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       muzzleFlash.parent=realRifle;muzzleFlash.position.set(0,0,.47);
       rifle.setEnabled(false);
       realisticRifleLoaded=true;
+      mp5.setEnabled(false);
       realRifle.setEnabled(selected==='rifle');
       console.info('Loaded detailed CC0 assault rifle GLB (LOD1, 12,614 triangles).');
       return 'loaded';
@@ -542,6 +564,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     reloadDuration = duration;
     reloadWeapon = selected;
     magPivot.setEnabled(true);
+    if(selected==='rifle')mp5MagazinePivot.setEnabled(true);
     if(selected==='pistol')pistolMag.setEnabled(true);
   }
   function completeReload() {
@@ -549,6 +572,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     reloadWeapon = null;
     magPivot.position.set(0,-.12,.005);
     magPivot.rotation.set(0,0,0);
+    mp5MagazinePivot.position.set(0,0,0);
+    mp5MagazinePivot.rotation.set(0,0,0);
     pistolMag.position.set(.015,-.14,.085);
     pistolMag.rotation.set(0,0,0);
     pistolSlide.position.set(0,0,0);
@@ -593,8 +618,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     root.rotation.z=-sideSway*.8-sprintT*.025;
 
     // Mechanical response: short impulse, overshoot and spring return.
-    rifle.rotation.x=selected==='rifle'?recoil*.065+fireT*.012:0;
-    rifle.rotation.z=selected==='rifle'?Math.sin(time*23)*recoil*.008:0;
+    mp5.rotation.x=selected==='rifle'?recoil*.065+fireT*.012:0;
+    mp5.rotation.z=selected==='rifle'?Math.sin(time*23)*recoil*.008:0;
     pistol.rotation.x=selected==='pistol'?recoil*.09+fireT*.018:0;
     pistol.rotation.z=selected==='pistol'?Math.sin(time*27)*recoil*.012:0;
     pistolSlide.position.z=Math.max(-.055,Math.min(0,pistolSlide.position.z+d*.95));
@@ -603,9 +628,9 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
 
     const magOut=smooth(clamp01(progress/.34)),magIn=smooth(clamp01((progress-.56)/.34));
     if(reloadWeapon==='rifle'){
-      magPivot.position.y=-.12-magOut*.19+magIn*.19;
-      magPivot.position.z=.005+magOut*.045-magIn*.045;
-      magPivot.rotation.x=magOut*.62-magIn*.62;
+      mp5MagazinePivot.position.y=-magOut*.19+magIn*.19;
+      mp5MagazinePivot.position.z=magOut*.045-magIn*.045;
+      mp5MagazinePivot.rotation.x=magOut*.62-magIn*.62;
     }else if(reloadWeapon==='pistol'){
       pistolMag.position.y=-.14-magOut*.16+magIn*.16;
       pistolMag.position.z=.085+magOut*.035-magIn*.035;
@@ -664,8 +689,9 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     selected = slot;
     switchT=1;
     meleeT=0;meleeHitPending=false;meleeHitReady=false;
-    rifle.setEnabled(slot === 'rifle' && !realisticRifleLoaded);
+    rifle.setEnabled(false);
     realRifle.setEnabled(slot === 'rifle' && realisticRifleLoaded);
+    mp5.setEnabled(slot === 'rifle' && !realisticRifleLoaded);
     pistol.setEnabled(slot === 'pistol');
     knife.setEnabled(slot === 'knife');
     if (slot !== 'rifle') muzzleFlash.isVisible = false;
@@ -678,5 +704,5 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
       rightArm.rotation.z=-.12;leftArm.rotation.z=.08;
     }
   }
-  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged':'procedural-articulated',proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded}) };
+  return { root, rifle:realRifle, pistol, knife, muzzleFlash, pistolFlash, fire, beginReload, completeReload, update, select, consumeMeleeHit, arms, riggedArmsReady, realisticRifleReady, getDiagnostics:()=>({mode:useRiggedArms?'rigged':'procedural-articulated',weapon:'mp5a3-fourview-r4-20261202',weaponMeshes:mp5Asset.meshes.length,proceduralArmsEnabled:arms.isEnabled(),riggedArmsEnabled:riggedArmsRoot.isEnabled(),riggedArmsLoaded}) };
 }
