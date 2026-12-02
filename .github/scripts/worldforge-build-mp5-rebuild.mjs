@@ -23,16 +23,13 @@ try{
  if(!nav||nav.status()>=400)throw Error('MP5 rebuild viewer did not load');
  await page.waitForFunction(()=>window.__MP5A3_REBUILD__?.audit,{timeout:30000});
  const data=await page.evaluate(()=>({manifest:window.__MP5A3_REBUILD__.manifest,audit:window.__MP5A3_REBUILD__.audit}));
- // Discover every view independently. Search text is not itself evidence: the actual
- // Commons filename must explicitly identify both MP5A3 and the requested view.
- for(const spec of MP5A3_VIEW_SPECS){
-  const candidates=[];
-  for(const query of spec.queries){
-   try{candidates.push(...await searchCommonsImages(query,{limit:20}));}catch(error){errors.push('reference search '+spec.view+': '+error.message);}
-  }
-  const unique=new Map(candidates.filter(x=>x?.sourceUrl).map(x=>[x.sourceUrl,x]));
-  refResults[spec.view]=[...unique.values()];
- }
+ // Query Commons once for the exact MP5A3 variant. Reusing the returned candidate
+ // pool avoids API throttling; each view still requires its own explicit caption evidence
+ // and a unique source image before it can be compared.
+ let candidatePool=[];
+ try{candidatePool=await searchCommonsImages('MP5A3',{limit:30});}
+ catch(error){errors.push('MP5A3 reference discovery: '+error.message);}
+ for(const spec of MP5A3_VIEW_SPECS)refResults[spec.view]=candidatePool;
  const selections=selectDistinctMP5A3ViewReferences(refResults);
  const silhouetteComparisons=[],detailComparisons=[],referenceEvidence=[];
  for(const selection of selections){
