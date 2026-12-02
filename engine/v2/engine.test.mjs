@@ -930,7 +930,7 @@ test('soldier GLBs load from the MIT source roots with a 30-second timeout and b
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('./human-bots.mjs?v=20261201-codelove-assets-r1'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261201-rigged-arms-default-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1'));
   assert.ok(engine.includes('botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null'));
 });
 
@@ -1508,13 +1508,13 @@ test('first-person hands use articulated palms, segmented fingers and an opposin
  assert.match(weapon,/armPart\('left forearm sleeve',leftElbow,\[0,0,0\],\[\.22,\.13,\.29\]/);
  assert.match(weapon,/const triggerCurl=knifeActive\?-.12\*slash:reloadActive\?\.16\*reloadWave:\.62/);
 });
-test('default rifle silhouette follows the classic CSS M4A1 profile and does not auto-load the unreviewed external model', async () => {
+test('default rifle uses the accepted four-view MP5A3 R4 and keeps legacy M4 opt-in only', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
- assert.match(weapon,/classic fixed carry handle/);
- assert.match(weapon,/classic-ribbed-handguard/);
- assert.match(weapon,/classic round polymer handguard/);
- assert.match(weapon,/get\('rifle'\)!=='glb-preview'/);
- assert.match(weapon,/procedural-css-m4a1/);
+ assert.match(weapon,/createMP5A3R4Meshes/);
+ assert.match(weapon,/MP5A3 R4 in-game viewmodel/);
+ assert.match(weapon,/get\('rifle'\)!=='legacy-m4-preview'/);
+ assert.match(weapon,/mp5a3-r4-default/);
+ assert.match(weapon,/mp5MagazinePivot/);
 });
 test('9mm pistol viewmodel has a detailed service frame, ejection port, grip texture and pistol reload pose', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
