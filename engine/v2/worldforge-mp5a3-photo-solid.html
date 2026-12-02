@@ -27,8 +27,6 @@ camera.attachControl(canvas,true);camera.lowerRadiusLimit=.30;camera.upperRadius
 const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.intensity=1.15;hemi.groundColor=new B.Color3(.12,.14,.15);
 const key=new B.DirectionalLight('key-light',new B.Vector3(-.6,-1,.4),scene);key.position=new B.Vector3(1.5,2,-2);key.intensity=1.7;
 const fill=new B.DirectionalLight('fill-light',new B.Vector3(.7,-.35,-.6),scene);fill.position=new B.Vector3(-2,1,2);fill.intensity=.75;
-const ground=B.MeshBuilder.CreateGround('studio-ground',{width:4,height:4},scene);ground.position.y=-.17;ground.isPickable=false;
-const gm=new B.StandardMaterial('studio-ground-material',scene);gm.diffuseColor=new B.Color3(.045,.06,.07);gm.specularColor=new B.Color3(.12,.14,.15);ground.material=gm;
 let candidate=null,spinning=true;
 function setStatus(t){$('status').textContent=t}
 function reset(){camera.setTarget(B.Vector3.Zero());camera.setPosition(new B.Vector3(0,0,.72));camera.fov=.8;}
