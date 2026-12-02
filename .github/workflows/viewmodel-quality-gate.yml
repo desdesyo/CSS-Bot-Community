@@ -23,5 +23,7 @@ jobs:
           node-version: 22
       - name: Run viewmodel quality gate regression tests
         run: node --test engine/v2/viewmodel-quality-gate.test.mjs
+      - name: Run MP5 negative-exemplar regression tests
+        run: node --test engine/v2/viewmodel-rejected-exemplars.test.mjs
       - name: Verify quality gate CLI
         run: node tools/viewmodel-quality-gate.mjs --help
