@@ -336,7 +336,7 @@ async function auditPoisonRiverRuntime(){
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
   const live=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,camera:a?.camera||null,meshCount:a?.scene?.meshCount??0,geometryPassed:window.__SOLO_MAP_STATS__?.geometry?.passed===true};});
   if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==false||live.botCount!==0||!live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>88||live.camera.y<0||!live.meshCount||!live.geometryPassed)throw new Error('Poison River failed to start a bot-free playable session or spawned outside the map: '+JSON.stringify(live));
-  await captureScreenshot(page,path.join(out,'poison-river-live-player.jpg'),'poison-river-live-player');
+  try{const imageData=await page.locator('#renderCanvas').evaluate(el=>el.toDataURL('image/jpeg',.82));await fs.writeFile(path.join(out,'poison-river-live-player.jpg'),Buffer.from(imageData.split(',')[1],'base64'));}catch(error){report.screenshotWarnings.push({context:'poison-river-live-player',file:'poison-river-live-player.jpg',message:String(error?.message||error)});}
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
@@ -352,7 +352,7 @@ async function auditPoisonRiverRuntime(){
   await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.25;c.radius=62;c.target.set(-20,10,58);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
   await page.waitForTimeout(500);
   await captureScreenshot(page,path.join(out,'poison-river-workbench-hill-orbit.jpg'),'poison-river-workbench:hill-orbit');
-  report.contexts.push({name:'poison-river-runtime',runtime,preview,hillOrbit:{captured:true,target:{x:-20,y:10,z:58},beta:1.25,radius:62}});
+  report.contexts.push({name:'poison-river-runtime',runtime,live,preview,hillOrbit:{captured:true,target:{x:-20,y:10,z:58},beta:1.25,radius:62}});
  }finally{await context.close();}
 }
 
