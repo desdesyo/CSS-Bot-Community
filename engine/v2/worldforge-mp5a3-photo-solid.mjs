@@ -60,8 +60,11 @@ export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,th
   const grid=new Uint8Array(cols*rows),depths=new Float32Array(cols*rows);
   let occupied=0;
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-    const sx=minX+Math.min(cropW-1,Math.floor((x+.5)*cropW/cols)),sy=minY+Math.min(cropH-1,Math.floor((y+.5)*cropH/rows));
-    const i=y*cols+x;if(alpha[sy*width+sx]>=threshold){grid[i]=1;occupied++;depths[i]=depthAt((x+.5)/cols,(y+.5)/rows);}
+    const x0=minX+Math.floor(x*cropW/cols),x1=minX+Math.max(1,Math.ceil((x+1)*cropW/cols));
+    const y0=minY+Math.floor(y*cropH/rows),y1=minY+Math.max(1,Math.ceil((y+1)*cropH/rows));
+    let maxAlpha=0;
+    for(let sy=y0;sy<Math.min(maxY,y1);sy++)for(let sx=x0;sx<Math.min(maxX,x1);sx++)maxAlpha=Math.max(maxAlpha,alpha[sy*width+sx]);
+    const i=y*cols+x;if(maxAlpha>=threshold){grid[i]=1;occupied++;depths[i]=depthAt((x+.5)/cols,(y+.5)/rows);}
   }
   if(occupied<100)throw new TypeError('Silhouette mask is unexpectedly small after resampling.');
   // Smooth depth values while keeping the original alpha silhouette unchanged.
