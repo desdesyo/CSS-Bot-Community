@@ -8,11 +8,10 @@
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
 <h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
-<h3>3. ФОТО-РЕФЕРЕНС ДЛЯ МОДЕЛИРОВАНИЯ</h3>
-<label>Фотография объекта (PNG / JPG / WEBP)</label><input id="referenceImage" type="file" accept="image/png,image/jpeg,image/webp" class="wide">
-<div class="grid"><div><label>Ширина плоскости</label><input id="referenceWidth" type="number" min=".2" max="30" step=".1" value="3.6"></div><div><label>Прозрачность</label><input id="referenceOpacity" type="number" min=".05" max="1" step=".05" value=".82"></div></div>
-<button id="addReference" class="wide">РАЗМЕСТИТЬ ФОТО В СЦЕНЕ</button><button id="removeReference" class="wide" style="margin-top:5px">УБРАТЬ ФОТО-РЕФЕРЕНС</button>
-<p class="hint">Фотография размещается как справочная плоскость за рабочей зоной. Она не считается 3D-моделью и не попадёт в экспорт GLB. Для точной формы желательно загрузить несколько ракурсов.</p>
+<h3>3. АВТОНОМНЫЙ СОЗДАТЕЛЬ 3D ПО ФОТО</h3>
+<p class="hint">WorldForge сам ищет фотографии предмета в Wikimedia Commons, проверяет открытые лицензии, загружает первый подходящий ракурс, локально удаляет фон, извлекает контуры и строит 3D-геометрию. Для MP5 уже подготовлен поисковый запуск. Модель создаётся в браузере и экспортируется в GLB.</p>
+<button id="openPhotoCreator" class="wide" style="background:#765c36;border-color:#c7a36c">НАЙТИ MP5 В ИНТЕРНЕТЕ И СОЗДАТЬ 3D</button>
+<button id="openMultiView" class="wide" style="margin-top:5px">РЕКОНСТРУКЦИЯ ПО 2–3 РАКУРСАМ</button>
 <h3>3. РЕАЛЬНЫЕ 3D-МОДЕЛИ</h3><label>Импорт GLB / glTF</label><input id="model" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" class="wide">
 <label>Название ассета</label><input id="assetName" type="text" placeholder="Например: дуб, дом, автомобиль">
 <div class="grid"><div><label>Автор</label><input id="assetAuthor" type="text" placeholder="Автор"></div><div><label>Лицензия</label><input id="assetLicense" type="text" placeholder="CC-BY-4.0"></div></div>
@@ -45,36 +44,8 @@ const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scen
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
 const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
 let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null;
-let referencePlane=null,referenceTextureUrl=null;
-let selectedMesh=null,editHistory=[];
-const gizmos=new B.GizmoManager(scene);gizmos.usePointerToAttachGizmos=false;gizmos.clearGizmoOnEmptyPointer=false;gizmos.positionGizmoEnabled=true;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false;
-function removeReferenceImage(){
-  if(referencePlane){referencePlane.dispose(false,true);referencePlane=null;}
-  if(referenceTextureUrl){URL.revokeObjectURL(referenceTextureUrl);referenceTextureUrl=null;}
-  say("Фото-референс удалён.");refreshObjectList();
-}
-$("addReference").onclick=async()=>{
-  try{
-    const file=$("referenceImage").files?.[0];if(!file)throw Error("Сначала выбери фотографию.");
-    if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error("Поддерживаются PNG, JPG и WEBP.");
-    const url=URL.createObjectURL(file),image=new Image();image.src=url;await image.decode();
-    const width=Math.max(.2,Math.min(30,Number($("referenceWidth").value)||3.6));
-    const height=width/(image.naturalWidth/image.naturalHeight);
-    if(referencePlane)referencePlane.dispose(false,true);
-    if(referenceTextureUrl)URL.revokeObjectURL(referenceTextureUrl);
-    referenceTextureUrl=url;
-    const plane=B.MeshBuilder.CreatePlane("Photo reference · "+file.name,{width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);
-    const material=new B.StandardMaterial("Photo reference material",scene);
-    material.diffuseTexture=new B.Texture(url,scene,false,true);material.emissiveColor=new B.Color3(1,1,1);
-    material.disableLighting=true;material.backFaceCulling=false;material.alpha=Math.max(.05,Math.min(1,Number($("referenceOpacity").value)||.82));
-    plane.material=material;plane.position.set(0,0,1.25);plane.isPickable=false;plane.alwaysSelectAsActiveMesh=false;
-    plane.metadata={worldForge:{kind:"reference-image",referenceOnly:true,sourceName:file.name,aspectRatio:image.naturalWidth/image.naturalHeight}};
-    referencePlane=plane;camera.target.set(0,0,0);camera.radius=Math.max(5,width*1.7);
-    say("Фото добавлено как референс: "+file.name+" · "+image.naturalWidth+"×"+image.naturalHeight+". Геометрия 3D-модели не создавалась.");
-  }catch(e){say("Ошибка фото-референса: "+e.message)}
-};
-$("referenceOpacity").onchange=()=>{if(referencePlane?.material)referencePlane.material.alpha=Math.max(.05,Math.min(1,Number($("referenceOpacity").value)||.82))};
-$("removeReference").onclick=removeReferenceImage;
+document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
+document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html","_blank","noopener");
 function editableMeshes(){return scene.meshes.filter(m=>m&&m.getTotalVertices?.()>0&&!m.metadata?.worldForge?.referenceOnly&&!m.metadata?.worldForge?.assemblyPart&&!m.name.startsWith("__")&&m.isVisible!==false)}
 function refreshObjectList(){const list=$("objectList"),items=editableMeshes(),current=selectedMesh?.uniqueId;list.replaceChildren();for(const m of items){const o=document.createElement("option");o.value=String(m.uniqueId);o.textContent=m.name+" · "+m.getTotalVertices()+"v";list.append(o)}if(current&&items.some(m=>m.uniqueId===current))list.value=String(current);else if(!items.length){const o=document.createElement("option");o.value="";o.textContent="Сцена пуста";list.append(o)}}
 function syncTransformFields(){const info=$("selectedInfo");if(!selectedMesh){info.textContent="Выбери объект в списке или щёлкни по модели.";document.querySelectorAll("#transformGrid input").forEach(i=>i.value="");return}info.textContent=selectedMesh.name+" · ID "+selectedMesh.uniqueId;for(const input of document.querySelectorAll("#transformGrid input")){const v=selectedMesh[input.dataset.field].asArray()[Number(input.dataset.axis)];input.value=(input.dataset.field==="rotation"?v*180/Math.PI:v).toFixed(2)}}
