@@ -16,7 +16,7 @@
 <div id="status">Ожидание референса.</div>
 <p id="hint">Автоматический режим строит объёмный силуэт по одному ракурсу. Скрытые стороны и внутреннюю конструкцию нельзя восстановить по одному фото; сложный фон может потребовать ручной коррекции.</p>
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span><span id="metrics">Загрузка…</span></div></main></div>
-<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script src="https://cdn.babylonjs.com/materialsLibrary/babylon.gridMaterial.min.js"></script>
 <script type="module">
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages} from './worldforge-reference-search.mjs';
