@@ -19,7 +19,7 @@ try{
  if(!nav||nav.status()>=400)throw Error('MP5 rebuild viewer did not load');
  await page.waitForFunction(()=>window.__MP5A3_REBUILD__?.audit,{timeout:30000});
  const data=await page.evaluate(()=>({manifest:window.__MP5A3_REBUILD__.manifest,audit:window.__MP5A3_REBUILD__.audit}));
- if(data.audit.invalid!==0)throw Error('Geometry audit failed: '+JSON.stringify(data.audit));
+ if(data.audit.invalid!==0||data.audit.degenerateFaces!==0||data.audit.boundaryEdges!==0||data.audit.nonManifoldEdges!==0)throw Error('Geometry/topology audit failed: '+JSON.stringify(data.audit));
  if(data.audit.partCount<20||data.audit.vertices<1000||data.audit.triangles<1500)throw Error('Candidate geometry below minimum structural budget');
  const views=[['front',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['left',0,Math.PI/2],['right',Math.PI,Math.PI/2],['top',Math.PI/2,.18],['bottom',Math.PI/2,Math.PI-.18],['oblique',Math.PI/4,1.1]];
  for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=alpha;c.beta=beta;c.radius=8;}, {alpha,beta});await page.waitForTimeout(120);await page.screenshot({path:join(out,name+'.png')});}
