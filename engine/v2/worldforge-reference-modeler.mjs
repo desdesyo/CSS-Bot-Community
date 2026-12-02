@@ -404,7 +404,8 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
    quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a,component,x,y,sideIndices);
   }
  }
- indices.push(...surfaceIndices,...sideIndices);
+ for(const index of surfaceIndices)indices.push(index);
+ for(const index of sideIndices)indices.push(index);
  const edgeColor=estimateMaskEdgeColor(imageData,alpha,width,height,{threshold});
  const surfaceIndexCount=surfaceIndices.length,sideIndexCount=sideIndices.length;
  const topologyAudit=auditClosedTriangleGeometry(positions,indices);
