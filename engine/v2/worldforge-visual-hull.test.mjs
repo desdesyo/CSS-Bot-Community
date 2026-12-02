@@ -64,3 +64,28 @@ test('visual hull caps requested voxel resolution to the memory budget', () => {
   assert.ok(g.voxelCount <= 4096);
   assert.ok(g.resolution.x*g.resolution.y*g.resolution.z <= 4096);
 });
+
+import { normalizeSilhouetteMask } from './worldforge-visual-hull.mjs';
+
+test('silhouette normalization removes margins, centres the subject and preserves aspect ratio', () => {
+  const source=mask(20,30,(x,y)=>x>=5&&x<15&&y>=5&&y<25);
+  const result=normalizeSilhouetteMask(source,20,30,{outputSize:100,targetFraction:.8});
+  assert.deepEqual(result.bounds,{minX:5,minY:5,maxX:15,maxY:25});
+  assert.deepEqual(result.normalizedBounds,{minX:30,minY:10,maxX:70,maxY:90});
+  assert.equal(result.width,100);
+  assert.equal(result.height,100);
+  assert.equal(result.sourceArea,200);
+});
+
+test('silhouette normalization rejects empty and malformed masks', () => {
+  assert.throws(()=>normalizeSilhouetteMask(new Uint8Array(20),5,5),/Некорректная маска/);
+  assert.throws(()=>normalizeSilhouetteMask(new Uint8Array(25),5,5),/Силуэт пуст/);
+});
+
+test('silhouette normalization supports adjustable anchoring without distortion', () => {
+  const source=mask(10,10,(x,y)=>x>=2&&x<8&&y>=1&&y<9);
+  const result=normalizeSilhouetteMask(source,10,10,{outputSize:100,targetFraction:.8,anchorX:.25,anchorY:.75});
+  assert.equal(result.normalizedBounds.minX,10);
+  assert.equal(result.normalizedBounds.minY,54);
+  assert.equal(result.normalizedBounds.maxY-result.normalizedBounds.minY,80);
+});
