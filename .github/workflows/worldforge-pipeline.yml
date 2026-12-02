@@ -37,6 +37,33 @@ jobs:
           node --check engine/v2/worldforge-reference-modeler.test.mjs
           node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
-          node --check engine/v2/worldforge-visual-hull.test.mjs
+          node --check engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5a3-clean.test.mjs
+          node --check engine/v2/worldforge-mp5a3-clean.mjs
+          node --check engine/v2/worldforge-mp5a3-clean.test.mjs
+          node --check .github/scripts/worldforge-build-mp5a3-clean.mjs
       - name: Regression tests
         run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs
+
+  build-mp5a3-cleanroom-candidate:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser runtime
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Build, export and inspect actual MP5A3 candidate
+        run: node .github/scripts/worldforge-build-mp5a3-clean.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mp5a3-cleanroom-c1
+          path: artifacts/mp5a3-cleanroom-c1/
+          if-no-files-found: warn
+          retention-days: 30
