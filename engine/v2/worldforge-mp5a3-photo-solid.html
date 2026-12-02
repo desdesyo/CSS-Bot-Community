@@ -22,7 +22,7 @@ import {createMP5A3PhotoSolid,MP5A3_PHOTO_ID,MP5A3_PHOTO_SOURCE,MP5A3_PHOTO_DIME
 const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
 const engine=new B.Engine(canvas,true,{antialias:true,stencil:true,preserveDrawingBuffer:true});
 const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.052,.064,1);
-const camera=new B.ArcRotateCamera('mp5-camera',Math.PI/2,1.10,.92,B.Vector3.Zero(),scene);
+const camera=new B.ArcRotateCamera('mp5-camera',Math.PI/2,1.20,.72,B.Vector3.Zero(),scene);
 camera.attachControl(canvas,true);camera.lowerRadiusLimit=.30;camera.upperRadiusLimit=2.6;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
 const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.intensity=1.15;hemi.groundColor=new B.Color3(.12,.14,.15);
 const key=new B.DirectionalLight('key-light',new B.Vector3(-.6,-1,.4),scene);key.position=new B.Vector3(1.5,2,-2);key.intensity=1.7;
@@ -31,7 +31,7 @@ const ground=B.MeshBuilder.CreateGround('studio-ground',{width:4,height:4},scene
 const gm=new B.StandardMaterial('studio-ground-material',scene);gm.diffuseColor=new B.Color3(.045,.06,.07);gm.specularColor=new B.Color3(.12,.14,.15);ground.material=gm;
 let candidate=null,spinning=true;
 function setStatus(t){$('status').textContent=t}
-function reset(){camera.setTarget(B.Vector3.Zero());camera.alpha=Math.PI/2;camera.beta=1.10;camera.radius=.92;camera.fov=.8;}
+function reset(){camera.setTarget(B.Vector3.Zero());camera.alpha=Math.PI/2;camera.beta=1.20;camera.radius=.72;camera.fov=.8;}
 async function boot(){
  const img=new Image();img.crossOrigin='anonymous';
  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Не удалось загрузить исходный PNG с Wikimedia Commons.'));img.src=MP5A3_PHOTO_SOURCE.image;});
