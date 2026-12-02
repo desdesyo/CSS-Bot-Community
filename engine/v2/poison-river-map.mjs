@@ -3,8 +3,8 @@
  */
 export const POISON_RIVER_HILL_STREAM_SPEC=Object.freeze({
  id:'west-natural-hill-stream',center:Object.freeze({x:-16.5,z:20.5}),
- hill:Object.freeze({halfWidth:8.5,halfLength:17,shoulderHeight:3.5}),
- channel:Object.freeze({halfWidth:2.1,depth:1.8,length:29,transition:7}),
+ hill:Object.freeze({halfWidth:10.5,halfLength:20,shoulderHeight:3.5}),
+ channel:Object.freeze({halfWidth:2.1,depth:1.8,length:29,transition:12}),
  water:Object.freeze({width:3.7,length:27,surfaceOffset:.22}),
  naturalTerrain:true,concreteStructures:false
 });
@@ -24,24 +24,34 @@ const clamp01=v=>Math.max(0,Math.min(1,v)),smooth01=v=>{const t=clamp01(v);retur
 function baseTerrainHeight(x){if(x<=HEIGHT_PROFILE[0][0])return HEIGHT_PROFILE[0][1];for(let i=1;i<HEIGHT_PROFILE.length;i++){const [x1,h1]=HEIGHT_PROFILE[i],[x0,h0]=HEIGHT_PROFILE[i-1];if(x<=x1)return lerp(h0,h1,smooth01((x-x0)/(x1-x0)));}return HEIGHT_PROFILE.at(-1)[1];}
 function rectBlend(x,z,cx,cz,halfWidth,halfDepth,blend){return (1-smooth01((Math.abs(x-cx)-halfWidth)/blend))*(1-smooth01((Math.abs(z-cz)-halfDepth)/blend));}
 const PAD_DEFINITIONS=[
-{x:-42,z:35,halfWidth:8.5,halfDepth:6.5,blend:3,height:5.2},
-{x:42,z:-35,halfWidth:8.5,halfDepth:6.5,blend:3,height:-1.35},
+{x:-42,z:35,halfWidth:8.5,halfDepth:6.5,blend:8,height:5.2},
+{x:42,z:-35,halfWidth:8.5,halfDepth:6.5,blend:8,height:-1.35},
 {x:22,z:59,halfWidth:5.5,halfDepth:4.5,blend:8,height:.35},
-{x:-48,z:-28,halfWidth:7,halfDepth:6,blend:6,height:baseTerrainHeight(-48)},
-{x:49,z:27,halfWidth:7.5,halfDepth:6.5,blend:6,height:baseTerrainHeight(49)},
-{x:48,z:-3,halfWidth:6,halfDepth:5,blend:6,height:baseTerrainHeight(48)},
-{x:-48,z:5,halfWidth:6,halfDepth:5,blend:6,height:baseTerrainHeight(-48)}
+{x:-48,z:-28,halfWidth:7,halfDepth:6,blend: 10,height:baseTerrainHeight(-48)},
+{x:49,z:27,halfWidth:7.5,halfDepth:6.5,blend: 10,height:baseTerrainHeight(49)},
+{x:48,z:-3,halfWidth:6,halfDepth:5,blend: 10,height:baseTerrainHeight(48)},
+{x:-48,z:5,halfWidth:6,halfDepth:5,blend: 10,height:baseTerrainHeight(-48)}
 ];
 export function samplePoisonRiverHeight(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return NaN;
- let height=baseTerrainHeight(x),strongestPad=0;
- for(const pad of PAD_DEFINITIONS){const weight=rectBlend(x,z,pad.x,pad.z,pad.halfWidth,pad.halfDepth,pad.blend);if(weight>0)height=lerp(height,pad.height,weight);strongestPad=Math.max(strongestPad,weight);}
- const outsideRiver=smooth01((Math.abs(x)-10)/8),undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver*(1-strongestPad);
+ const base=baseTerrainHeight(x),outsideRiver=smooth01((Math.abs(x)-10)/8);
+ const undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver;
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
  const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
- const mound=(1-smooth01((dx-hill.hill.halfWidth)/12))*(1-smooth01((dz-hill.hill.halfLength)/12))*hill.hill.shoulderHeight;
- const channel=(1-smooth01((dx-hill.channel.halfWidth)/hill.channel.transition))*(1-smooth01((dz-hill.channel.length/2)/8))*hill.channel.depth;
- return height+undulation+mound-channel+landform(-70,20,20,3.0)+landform(70,-20,18,2.8)+landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
+ // Keep the natural mound on the west bank; its toe fades out before the main river
+ // so the approved river-bed elevation remains exact at the central crossing.
+ const westBankMask=smooth01((-x-8)/4);
+ const mound=(1-smooth01((dx-hill.hill.halfWidth)/24))*(1-smooth01((dz-hill.hill.halfLength)/24))*hill.hill.shoulderHeight*westBankMask;
+ // A broad, shallow transition plus a natural raised shoulder keeps the carved channel
+ // legible without producing a cliff-like cross-section.
+ const channel=(1-smooth01((dx-hill.channel.halfWidth)/hill.channel.transition))*(1-smooth01((dz-hill.channel.length/2)/12))*hill.channel.depth*westBankMask;
+ const shoulderRidge=smooth01(dx/5)*(1-smooth01((dx-6)/8))*1.55*(1-smooth01((dz-hill.channel.length/2)/18))*westBankMask;
+ let height=base+undulation+mound-channel+shoulderRidge
+  +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
+  +landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
+ // Apply level objective/spawn pads after all sculpting so no hill shoulder can tilt a floor.
+ for(const pad of PAD_DEFINITIONS){const weight=rectBlend(x,z,pad.x,pad.z,pad.halfWidth,pad.halfDepth,pad.blend);if(weight>0)height=lerp(height,pad.height,weight);}
+ return height;
 }
 
 /** Walkable surface height, including the raised bridge and submerged tunnel ramps. */
