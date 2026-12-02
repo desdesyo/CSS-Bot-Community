@@ -12,4 +12,7 @@ test('engineering dimensions page keeps browser storage local and source provena
 test('reference modeler links to the engineering dimensions workspace',async()=>{
  const html=await readFile(new URL('./worldforge-reference.html',import.meta.url),'utf8');
  assert.match(html,/worldforge-dimensions\.html/);
+ assert.match(html,/id="knownLengthMm"/);
+ assert.match(html,/id="knownPixelSpan"/);
+ assert.match(html,/worldforge-active-calibration/);
 });
