@@ -82,7 +82,7 @@ test('photo-derived relief creates a closed variable-depth solid from image lumi
 });
 test('photo-derived relief rejects mismatched image and mask dimensions',()=>{
  const a=new Uint8Array(4),rgba=new Uint8ClampedArray(16);
- assert.throws(()=>buildReliefMaskGeometry({width:1,height:1,data:rgba},a,2,2),/не совпадает/);
+ assert.throws(()=>buildReliefMaskGeometry({width:1,height:1,data:rgba},a,2,2),/альфа-маска/);
 });
 
 test('photo colour regions split adjacent contrasting parts and retain every foreground pixel',()=>{
