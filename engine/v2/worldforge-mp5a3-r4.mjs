@@ -86,6 +86,7 @@ export function createMP5A3R4Meshes(B,scene){
  const box=(name,pos,size,mat,rot=[0,0,0])=>{const m=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2]},scene);m.position.set(...pos);m.rotation.set(...rot);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const cyl=(name,pos,r,len,mat,axis='x',segments=32)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter:2*r,height:len,tessellation:segments},scene);m.position.set(...pos);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const tube=(name,points,r,mat)=>{const path=points.map(p=>new B.Vector3(...p)),m=B.MeshBuilder.CreateTube(name,{path,radius:r,tessellation:12,cap:B.Mesh.CAP_ALL},scene);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
+ const addProfile=(name,points,depth,mat,bevel=.002)=>{const p=profile(name,points,depth,mat,bevel),m=new B.Mesh(name,scene),d=new B.VertexData();d.positions=p.positions;d.indices=p.indices;d.uvs=p.uvs;d.normals=[];B.VertexData.ComputeNormals(d.positions,d.indices,d.normals);d.applyToMesh(m,true);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  // Rounded polymer fore-end, cooling/grip rings, barrel and cocking tube.
  // The handguard is now a closed, contoured shell reconstructed from the four-view silhouette; no cylinder placeholder.
  for(let i=0;i<5;i++)cyl('handguard-grip-ring-'+i,[-.311+i*.009,.14,0],.032,.0025,'rubber');
@@ -98,7 +99,7 @@ export function createMP5A3R4Meshes(B,scene){
  // Fixed stock: side seams, cheek contour and buttpad traction ribs.
  for(const z of [-.024,.024]){box('fixed-stock-cheek-seam-'+z,[.224,.124,z],[.105,.0018,.0015],'recess');for(let i=0;i<6;i++)box('fixed-stock-butt-rib-'+z+'-'+i,[.354,.014+i*.008,z],[.0015,.0014,.002],'steel');}
  // Upper receiver rail and transverse serrations, kept as distinct authored details.
- profile('upper-receiver-rail', [[-.119,.213],[-.110,.229],[.096,.229],[.111,.213]], .021, 'steel', .001);
+ addProfile('upper-receiver-rail', [[-.119,.213],[-.110,.229],[.096,.229],[.111,.213]], .021, 'steel', .001);
  for(let i=0;i<13;i++)box('receiver-rail-notch-'+i,[-.103+i*.015,.230,0],[.004,.002,.018],'recess');
  // Rear diopter silhouette and protected aperture.
  cyl('rear-sight-drum',[.122,.222,0],.008,.032,'steel','z');
