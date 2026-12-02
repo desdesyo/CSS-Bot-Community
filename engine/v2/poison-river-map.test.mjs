@@ -79,6 +79,17 @@ test('navigation grid links both horizontal river banks through all four jump pl
  assert.ok(path.length>=5,JSON.stringify(path));
  for(const p of pads)assert.ok(path.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<=2.2));
 });
+test('Poison River uses a textured heightfield, a meandering river ribbon and a narrow natural hill stream',async()=>{
+ const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes("makeStrip('PR toxic river'"));
+ assert.ok(source.includes("role:'natural-meandering-river'"));
+ assert.ok(source.includes("PR natural gravel river bank"));
+ assert.ok(source.includes("makeStrip('PR hilltop toxic stream'"));
+ assert.ok(source.includes("width:2.1,meandering:true"));
+ assert.ok(source.includes("PR terrain microtexture"));
+ assert.ok(!source.includes("ground('PR toxic river'"));
+ assert.ok(!source.includes("PR river bank retaining edge"));
+});
 test('layout audit requires the new concrete tunnel, sniper nests, forests and horizontal root',async()=>{
  const result=validatePoisonRiverLayout({meshes:[]});
  assert.equal(result.valid,false);
