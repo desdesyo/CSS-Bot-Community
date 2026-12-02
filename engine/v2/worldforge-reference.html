@@ -18,7 +18,7 @@
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span><span id="metrics">Загрузка…</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
-import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships} from './worldforge-reference-modeler.mjs';
+import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages} from './worldforge-reference-search.mjs';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
@@ -44,7 +44,7 @@ function autoCreateModel(){
   const span=Math.max(bounds.maxX-bounds.minX,bounds.maxY-bounds.minY)||1,scale=3.6/span;
   for(const o of objects)o.dispose();objects=[];
   const depth=Math.max(.08,Math.min(.35,Number($('thickness').value)*2));let totalVertices=0,totalTriangles=0,totalCells=0;
-  let partCount=0,relationshipCount=0;const shapeCounts={round:0,elongated:0,'block-like':0,irregular:0};
+  let partCount=0,relationshipCount=0,primitiveSupports=0;const shapeCounts={round:0,elongated:0,'block-like':0,irregular:0};
   components.forEach((component,index)=>{
    const regions=extractColorRegions(pixels,component.mask,sourceCanvas.width,sourceCanvas.height,{threshold:46,minArea:Math.max(10,component.area*.002),maxRegions:12});
    const assemblyRoot=new B.TransformNode('Photo assembly '+(index+1),scene);assemblyRoot.metadata={worldForge:{component:index,partCount:regions.length}};
@@ -59,11 +59,21 @@ function autoCreateModel(){
     const mat=new B.StandardMaterial('auto-mask-texture-material-'+partCount,scene);mat.diffuseTexture=texture;mat.useAlphaFromDiffuseTexture=true;mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);
     result.mesh.material=mat;result.mesh.position.x=((b.minX+b.maxX)/2-(bounds.minX+bounds.maxX)/2)*scale;
     result.mesh.position.y=((bounds.minY+bounds.maxY)/2-(b.minY+b.maxY)/2)*scale;objects.push(result.mesh);
+    if(isPrimitiveSupportEligible(primitiveFit)){
+     let support;
+     const major=primitiveFit.dimensions.major*scale,minor=primitiveFit.dimensions.minor*scale,supportDepth=Math.max(.025,depth*.9);
+     if(primitiveFit.type==='ellipse'){support=B.MeshBuilder.CreateSphere('Primitive support '+partCount,{diameter:1,segments:12},scene);support.scaling.set(major,minor,supportDepth);}
+     else if(primitiveFit.type==='capsule'){support=B.MeshBuilder.CreateCapsule('Primitive support '+partCount,{height:major,radius:minor/2,tessellation:8},scene);support.rotation.z=-primitiveFit.orientationRadians+Math.PI/2;}
+     else{support=B.MeshBuilder.CreateBox('Primitive support '+partCount,{width:major,height:minor,depth:supportDepth},scene);support.rotation.z=-primitiveFit.orientationRadians;}
+     const supportMat=new B.StandardMaterial('Primitive support material '+partCount,scene);supportMat.wireframe=true;supportMat.alpha=.28;supportMat.emissiveColor=new B.Color3(.18,.62,.72);support.material=supportMat;
+     support.parent=assemblyRoot;support.position.x=result.mesh.position.x;support.position.y=result.mesh.position.y;support.position.z=-depth*.72;
+     support.metadata={worldForge:{role:'primitive-structural-support',sourcePartId:partIndex,fit:primitiveFit}};objects.push(support);primitiveSupports++;
+    }
     totalVertices+=result.geometry.vertexCount;totalTriangles+=result.geometry.triangleCount;totalCells+=result.geometry.occupiedCells;
    });
   });
   camera.target.set(0,0,0);camera.radius=5.2;$('metrics').textContent=totalVertices.toLocaleString()+' verts · '+totalTriangles.toLocaleString()+' tris';drawTrace();
-  const removed=alphaMask.reduce((n,a)=>n+(a===0),0);status.textContent='АВТОСОЗДАНИЕ ЗАВЕРШЕНО\\nФон удалён: '+removed.toLocaleString()+' пикс.\\nОтдельных силуэтов: '+components.length+'; цветовых частей: '+partCount+'; связей частей: '+relationshipCount+'; отверстий контура: '+holes.length+'\\nЯчеек объёма: '+totalCells+'; лимит 10 000 ячеек на компонент.\\nГеометрия: '+totalVertices+' вершин, '+totalTriangles+' треугольников.\\nПрозрачные области маски сохранены как сквозные отверстия. Передняя поверхность получила неглубокий рельеф по яркости фото (эвристическая оценка, не истинная глубина). Тонкие детали могут теряться; форма каждой части оценена по контуру (округлая/вытянутая/блочная/сложная), для каждой части подобрана геометрическая аппроксимация (эллипс/капсула/ориентированный блок) с IoU-оценкой; исходная маска остаётся основой сетки, аппроксимация не подменяет её; это не семантическое распознавание; скрытые стороны не реконструируются.';
+  const removed=alphaMask.reduce((n,a)=>n+(a===0),0);status.textContent='АВТОСОЗДАНИЕ ЗАВЕРШЕНО\\nФон удалён: '+removed.toLocaleString()+' пикс.\\nОтдельных силуэтов: '+components.length+'; цветовых частей: '+partCount+'; связей частей: '+relationshipCount+'; отверстий контура: '+holes.length+'\\nЯчеек объёма: '+totalCells+'; лимит 10 000 ячеек на компонент.\\nГеометрия: '+totalVertices+' вершин, '+totalTriangles+' треугольников.\\nПрозрачные области маски сохранены как сквозные отверстия. Передняя поверхность получила неглубокий рельеф по яркости фото (эвристическая оценка, не истинная глубина). Тонкие детали могут теряться; форма каждой части оценена по контуру (округлая/вытянутая/блочная/сложная), для каждой части подобрана геометрическая аппроксимация (эллипс/капсула/ориентированный блок) с IoU-оценкой; исходная маска остаётся основой сетки, аппроксимация не подменяет её; примитивы с IoU не ниже 0.86 дополнительно создают отдельные каркасные 3D-опоры позади фото-рельефа; это геометрические опоры, не распознанные детали предмета; это не семантическое распознавание; скрытые стороны не реконструируются.';
   $('maskHint').textContent='Автоматическое выделение по цветам рамки изображения. На сложном или текстурном фоне возможна ручная коррекция.';
  }catch(e){status.textContent='Автосоздание: '+e.message}
 }
