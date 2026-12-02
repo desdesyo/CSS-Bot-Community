@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'engine/v2/worldforge-*'
+      - '.github/scripts/worldforge-export-mp5.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
   push:
     branches:
@@ -48,6 +49,7 @@ jobs:
           node-version: 22
       - name: Install browser runtime
         run: |
+          npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Build MP5 from Commons reference photo in WorldForge
