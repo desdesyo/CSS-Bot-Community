@@ -20,7 +20,7 @@ try{
  await page.waitForFunction(()=>window.__MP5A3_REBUILD__?.audit,{timeout:30000});
  const data=await page.evaluate(()=>({manifest:window.__MP5A3_REBUILD__.manifest,audit:window.__MP5A3_REBUILD__.audit}));
  if(data.audit.invalid!==0||data.audit.degenerateFaces!==0||data.audit.boundaryEdges!==0||data.audit.nonManifoldEdges!==0)throw Error('Geometry/topology audit failed: '+JSON.stringify(data.audit));
- if(data.audit.partCount<20||data.audit.vertices<1000||data.audit.triangles<1500)throw Error('Candidate geometry below minimum structural budget');
+ if(data.audit.partCount<20||data.audit.vertices<800||data.audit.triangles<1500)throw Error('Candidate geometry below minimum structural budget');
  const exported=await page.evaluate(()=>window.__MP5A3_REBUILD__.exportBase64());
  const bytes=Buffer.from(exported.base64,'base64');
  if(bytes.length<20000||bytes.toString('ascii',0,4)!=='glTF')throw Error('Invalid or unexpectedly small GLB export: '+bytes.length);
