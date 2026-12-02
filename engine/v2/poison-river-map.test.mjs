@@ -91,6 +91,18 @@ test('Poison River uses a textured heightfield, a meandering river ribbon and a 
  assert.ok(!source.includes("ground('PR toxic river'"));
  assert.ok(!source.includes("PR river bank retaining edge"));
 });
+
+test('tunnel roof transitions preserve 3.1 m clearance from both sloped portals into the flat passage',async()=>{
+ const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('PR tunnel west roof transition'));
+ assert.ok(source.includes('PR tunnel east roof transition'));
+ assert.ok(source.includes('portalClearHeight:3.1'));
+ assert.ok(source.includes('westRoof.checkCollisions=true'));
+ assert.ok(source.includes('eastRoof.checkCollisions=true'));
+ assert.ok(source.includes('PR tunnel side wall\',0,floor,z,18.2,6.8'));
+ assert.ok(source.includes('PR right tunnel shell\',0,roofY,tz,8.2'));
+});
+
 test('layout audit requires the new concrete tunnel, sniper nests, forests and horizontal root',async()=>{
  const result=validatePoisonRiverLayout({meshes:[]});
  assert.equal(result.valid,false);
