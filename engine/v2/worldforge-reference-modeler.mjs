@@ -365,3 +365,20 @@ export function fitMaskPrimitive(mask,width,height,{threshold=128}={}){
  }
  return {...best,confidence:best.iou,center:centroid,dimensions:{major:halfU*2,minor:halfV*2},orientationRadians};
 }
+
+
+/** Builds a topology graph for segmented parts: contact edges, proximity and relative placement. */
+export function analyzePartRelationships(masks,width,height,{nearDistance=3}={}){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new RangeError('Размеры карты частей заданы неверно.');
+ if(!Array.isArray(masks)||masks.some(mask=>!(mask instanceof Uint8Array||mask instanceof Uint8ClampedArray)||mask.length!==width*height))throw new TypeError('Маски частей имеют несовместимый размер.');
+ if(!finite(nearDistance)||nearDistance<0)throw new RangeError('Порог близости должен быть неотрицательным.');
+ const count=masks.length,labels=new Int16Array(width*height);labels.fill(-1),stats=masks.map((mask,id)=>({id,area:0,sumX:0,sumY:0,minX:width,minY:height,maxX:0,maxY:0}));
+ for(let id=0;id<count;id++)for(let i=0;i<labels.length;i++)if(masks[id][i]>=128){if(labels[i]!==-1)throw new Error('Маски частей пересекаются: нарушена сегментация.');labels[i]=id;const s=stats[id],x=i%width,y=Math.floor(i/width);s.area++;s.sumX+=x+.5;s.sumY+=y+.5;s.minX=Math.min(s.minX,x);s.minY=Math.min(s.minY,y);s.maxX=Math.max(s.maxX,x+1);s.maxY=Math.max(s.maxY,y+1)}
+ const contacts=new Map();
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x,a=labels[i];if(a<0)continue;for(const j of [x+1<width?i+1:-1,y+1<height?i+width:-1])if(j>=0){const b=labels[j];if(b>=0&&a!==b){const key=a<b?a+':'+b:b+':'+a;contacts.set(key,(contacts.get(key)||0)+1)}}}
+ const edges=[];
+ for(let a=0;a<count;a++)for(let b=a+1;b<count;b++){const A=stats[a],B=stats[b],dx=Math.max(0,A.minX-B.maxX,B.minX-A.maxX),dy=Math.max(0,A.minY-B.maxY,B.minY-A.maxY),gap=Math.hypot(dx,dy),sharedBoundary=contacts.get(a+':'+b)||0;
+  if(sharedBoundary||gap<=nearDistance)edges.push({from:a,to:b,relation:sharedBoundary?'touching':'near',sharedBoundary,distance:gap,relativePosition:{x:(B.sumX/Math.max(1,B.area)-A.sumX/Math.max(1,A.area)),y:(B.sumY/Math.max(1,B.area)-A.sumY/Math.max(1,A.area))}});
+ }
+ return {parts:stats.map(s=>({id:s.id,area:s.area,centroid:s.area?{x:s.sumX/s.area,y:s.sumY/s.area}:null,bounds:{minX:s.minX,minY:s.minY,maxX:s.maxX,maxY:s.maxY}})),relationships:edges};
+}
