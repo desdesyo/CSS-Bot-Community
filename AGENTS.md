@@ -119,3 +119,13 @@ These rules govern every automated or assistant-driven change in this repository
 - For each task, cite the relevant knowledge-base sections in design notes and define measurable acceptance criteria before implementation.
 - Research current authoritative references for the specific climate, jurisdiction, material, discipline or Babylon.js API involved. Record source, date/version, applicability and caveats; do not claim the document contains all internet knowledge.
 - Capability is demonstrated by a complete authored scene, actual viewport inspection, gameplay/collision/navigation validation, and measured performance—not by reading documentation or green CI alone.
+
+
+## 9. Reference intelligence and evidence-led asset authoring
+- Before authoring any requested place/object, read `docs/WORLDFORGE_REFERENCE_INTELLIGENCE_SYSTEM.md` in addition to the world-design knowledge base.
+- Parse natural-language requests into semantic object types, function, context, scale, components, materials, required views and gameplay constraints.
+- Retrieve multiple relevant visual and technical references; distinguish inspected evidence from search snippets; record source, author/publisher, URL, retrieval date, license status and confidence.
+- For distinctive assets (buildings, bridges, culverts, vehicles, hero props), use reference-led bespoke modelling or a suitable licensed imported model. Do not substitute generic procedural primitives or primitive stacks for finished assets.
+- Procedural methods are permitted for controlled parametric assemblies and context-aware distribution only after the typology/design has been selected.
+- Every reference-led asset must be checked from multiple angles and compared with references in the actual Babylon.js viewport; GLB export or CI success alone is not acceptance.
+- Preserve reusable concepts, reference records, approved assets and design recipes in their respective catalogues. Never claim automatic visual retrieval, image embeddings, reconstruction, or learning exists until implemented and tested.
