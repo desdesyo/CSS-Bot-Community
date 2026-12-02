@@ -29,7 +29,8 @@ try{
  document.getElementById('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=145;camera.alpha=-Math.PI/2;camera.beta=1.08};
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
  stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
- audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · рельеф '+result.geometry.heightRange+' м\nA: лаборатория · '+result.geometry.laboratoryHeight+' м\nB: серверная · '+result.geometry.serverHeight+' м\nMID: токсичная река · мост / тоннель / прыжок\nЛес: 2 массива · целые и разрушенные здания\nУрон воды: ожидает балансировки';
+ const g=result.geometry,h=g.hillStream,pads=g.objectivePads;
+ audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · уклон '+g.maxGrade.toFixed(3)+' / '+g.gradeLimit+'\\nРУСЛО: '+h.channelFloor.toFixed(2)+' м · плечи '+h.shoulderLeft.toFixed(2)+' / '+h.shoulderRight.toFixed(2)+' м · перепад '+h.shoulderRise.toFixed(2)+' м\\nA: лаборатория · '+pads.A.min.toFixed(2)+' м · B: серверная · '+pads.B.min.toFixed(2)+' м\\nРельеф над окружением: '+h.surroundingRise.toFixed(2)+' м · русло в рельефе: '+(h.channelCarved?'да':'нет')+'\\nЛес: '+g.forest.trees+' деревьев · переправы: '+(g.crossings.passed?'OK':'ошибка')+' · урон воды: ожидает балансировки';
  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
  window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene)};
 }catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}
