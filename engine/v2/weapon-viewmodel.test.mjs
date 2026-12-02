@@ -39,3 +39,13 @@ test('accepted MP5A3 R4 is the default rifle and legacy M4 stays a reversible pr
  assert.ok(source.includes("weapon:'mp5a3-fourview-r4-20261202'"));
  assert.ok(source.includes('mp5MagazinePivot.position.y=-magOut*.19+magIn*.19'));
 });
+
+test('the integrated MP5A3 R4 geometry module is present and passes its closed-shell audit',async()=>{
+ const r4=await import('./worldforge-mp5a3-r4.mjs');
+ const audit=r4.auditMP5A3R4Geometry(r4.buildMP5A3R4Geometry());
+ assert.equal(r4.MP5A3_R4_ID,'mp5a3-fourview-r4-20261202');
+ assert.equal(audit.closedShells,true);
+ assert.equal(audit.invalid,0);
+ assert.equal(audit.degenerateFaces,0);
+ assert.ok(audit.vertices>100&&audit.triangles>100);
+});
