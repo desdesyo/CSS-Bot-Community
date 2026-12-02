@@ -37,5 +37,6 @@ test('reference modeler sends generated GLB directly to the cartographer',()=>{
  assert.match(html,/sendToCartographer/);
  assert.match(html,/publishGeneratedAsset/);
  assert.match(html,/worldforge\.html\?worldforgeReceive=1/);
- assert.match(html,/exportGLBBase64/);\n assert.match(html,/window\.open\('','worldforge_cartographer'\)/);
+ assert.match(html,/exportGLBBase64/);
+ assert.match(html,/window\.open\('','worldforge_cartographer'\)/);
 });
