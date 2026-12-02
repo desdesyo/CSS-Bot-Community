@@ -1045,6 +1045,89 @@
       "successfulResolutions": 1,
       "updatedAt": "2026-12-01T02:25:00+07:00",
       "resolution": "The UI acceptance flow now uses the visible #cameraStepLeft control to select the saved slot, verifies the hidden select's value changed to 1, then clicks Go To and checks the resulting camera position and panel state. This exercises the actual visible interface instead of trying to interact with the hidden native select."
+    },
+    {
+      "id": "WF-MESH-NONMANIFOLD-001",
+      "category": "geometry/worldforge",
+      "fingerprint": "worldforge:photo-relief-nonmanifold-edge",
+      "title": "Photo-derived relief mesh has non-manifold edges",
+      "signature": [
+        "Photo mesh is not watertight",
+        "non-manifold edges",
+        "topologyAudit.nonManifoldEdges"
+      ],
+      "severity": "high",
+      "status": "observed-unresolved",
+      "rootCause": "At least one undirected mesh edge is incident to more than two triangles. Global connected-component labels alone do not guarantee that local corner fans are manifold; diagonal-only contacts can weld multiple face fans onto one edge.",
+      "diagnosis": "Count incident triangles per undirected edge on final exported indices. Distinguish boundary edges (count 1) from non-manifold edges (count >2), then inspect local cell fans and triangle winding.",
+      "safeNextSteps": [
+        "Run the topology audit on final export indices and report boundaryEdges and nonManifoldEdges separately",
+        "Split locally disconnected corner fans even when their cells reconnect elsewhere in the silhouette",
+        "Check degenerate triangles and consistent winding",
+        "Add regression fixtures for diagonal-only contacts and globally connected shapes with local diagonal contacts",
+        "Rebuild the actual reference photo and require zero boundary and zero non-manifold edges before export"
+      ],
+      "doNotDo": [
+        "Do not treat zero boundary edges as proof of watertight manifold geometry",
+        "Do not accept unit tests alone as proof that the real photo build passes",
+        "Do not publish an older GLB as the result of a failed new build"
+      ],
+      "observedCases": [
+        {
+          "runId": null,
+          "commit": "496b5955902fc1f9c66e75c4f1b3f10d8a932c0f",
+          "error": "Photo mesh is not watertight: 0 boundary edges, 1 non-manifold edges"
+        }
+      ],
+      "verification": "Unresolved. PR #238 contains local-fan splitting and regression tests, but its latest workflow runs returned action_required without jobs; no successful MP5 rebuild is confirmed.",
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-02T14:00:00+07:00"
+    },
+    {
+      "id": "CI-GHA-ACTION-REQUIRED-001",
+      "category": "ci/github-actions",
+      "fingerprint": "github-actions:conclusion-action-required-no-jobs",
+      "title": "GitHub Actions run concludes action_required before jobs are available",
+      "signature": [
+        "conclusion: action_required",
+        "action_required",
+        "jobs endpoint returns an empty list"
+      ],
+      "severity": "high",
+      "status": "observed-unresolved",
+      "rootCause": "Execution is gated or requires an action outside the workflow job itself; the run metadata alone does not establish whether approval, environment protection, or repository policy is responsible.",
+      "diagnosis": "Inspect run metadata, check-suite details, event, head SHA, and GitHub UI approval/policy state. Empty jobs means there is no step log to diagnose as a code failure.",
+      "safeNextSteps": [
+        "Verify run head SHA, event, run_attempt, status and conclusion",
+        "Query jobs and check-suite details for the exact run",
+        "If action_required and no jobs, resolve the explicit GitHub approval/protection gate before changing application code",
+        "After approval, verify that jobs actually start, then diagnose the first failed step from logs",
+        "Record the new run ID and commit SHA"
+      ],
+      "doNotDo": [
+        "Do not classify action_required as a test failure",
+        "Do not infer a specific approval reason without check-suite or UI evidence",
+        "Do not repeatedly rerun unchanged workflows while the gate remains",
+        "Do not mark CI green when no jobs ran"
+      ],
+      "sources": [
+        "https://docs.github.com/en/actions/managing-workflow-runs/reviewing-deployments"
+      ],
+      "observedCases": [
+        {
+          "runId": 46832002367,
+          "commit": "496b5955902fc1f9c66e75c4f1b3f10d8a932c0f",
+          "error": "WorldForge Pipeline concluded action_required; jobs list empty"
+        },
+        {
+          "runId": 46832002364,
+          "commit": "496b5955902fc1f9c66e75c4f1b3f10d8a932c0f",
+          "error": "Validate mobile render patch concluded action_required; jobs list empty"
+        }
+      ],
+      "verification": "Observed on 2026-12-02; gate resolution and subsequent execution not yet verified.",
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-02T14:00:00+07:00"
     }
   ]
 }
