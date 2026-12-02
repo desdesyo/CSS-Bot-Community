@@ -7,12 +7,12 @@ const html=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
 test('MP5 preset is a static, selectable assembly with documented semi-auto configuration',()=>{
  assert.match(source,/mp5-semi-auto-game-prop/);
  assert.match(source,/SAFE \/ SEMI/);
- assert.match(source,/functional: false/);
+ assert.match(source,/functional:\\s*false/);
  assert.match(source,/return \{ root, meshes: \[root,\.\.\.parts\]/);
  assert.match(source,/assemblyPart:true/);
 });
 test('MP5 visual assembly includes receiver, handguard, barrel, sights, stock, grip and magazine',()=>{
- for(const part of ['Stamped receiver','Fore-end handguard','Barrel','Front sight base','Rear sight housing','Stock shoulder pad','Grip lower','Magazine body'])assert.ok(source.includes(part),part);
+ for(const part of ['Receiver shell','Handguard body','Barrel','Front sight tower','Rear diopter drum','Stock shoulder pad','Pistol grip body','Curved steel magazine'])assert.ok(source.includes(part),part);
 });
 test('WorldForge UI exposes one-click MP5 creation and GLB export',()=>{
  assert.match(html,/id="createMP5"/);
