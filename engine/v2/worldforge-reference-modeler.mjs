@@ -330,8 +330,21 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
   }
   componentCount++;
  }
- const vertex=(x,y,z,component)=>{const key=component+':'+x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
- const quad=(a,b,c,d,component)=>{const ia=vertex(...a,component),ib=vertex(...b,component),ic=vertex(...c,component),id=vertex(...d,component);indices.push(ia,ib,ic,ia,ic,id)};
+ // At each grid corner, split diagonal-only local fans even when their cells
+ // reconnect elsewhere in the silhouette. Global island IDs alone are insufficient.
+ const cornerFan=(x,y,cellX,cellY)=>{
+  const occupied=(cx,cy)=>isSolid(cx,cy)&&componentAt[cy*cols+cx]===componentAt[cellY*cols+cellX];
+  const cells=[[x-1,y-1],[x,y-1],[x-1,y],[x,y]],start=(cellY<y?0:2)+(cellX<x?0:1);
+  const seen=new Set([start]),stack=[start];
+  while(stack.length){const q=stack.pop(),cx=q%2,cy=(q/2)|0;
+   for(const n of [cx? q-1:-1,cx<1?q+1:-1,cy?q-2:-1,cy<1?q+2:-1]){
+    if(n<0||seen.has(n))continue;const p=cells[n];if(occupied(p[0],p[1])){seen.add(n);stack.push(n)}
+   }
+  }
+  return [...seen].sort((a,b)=>a-b).join('');
+ };
+ const vertex=(x,y,z,component,cellX,cellY)=>{const fan=cornerFan(x,y,cellX,cellY),key=component+':'+x+','+y+':'+fan+':'+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
+ const quad=(a,b,c,d,component,cellX,cellY)=>{const ia=vertex(...a,component,cellX,cellY),ib=vertex(...b,component,cellX,cellY),ic=vertex(...c,component,cellX,cellY),id=vertex(...d,component,cellX,cellY);indices.push(ia,ib,ic,ia,ic,id)};
  // Shared corner heights are averaged only within the same 4-connected island.
  const cornerHeight=(x,y,component)=>{
   let sum=0,count=0;
@@ -341,8 +354,8 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(isSolid(x,y)){
   const component=componentAt[y*cols+x],x0=x,y0=y,x1=x+1,y1=y+1;
   const z00=cornerHeight(x0,y0,component),z10=cornerHeight(x1,y0,component),z11=cornerHeight(x1,y1,component),z01=cornerHeight(x0,y1,component);
-  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01],component);
-  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack],component);
+  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01],component,x,y);
+  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack],component,x,y);
   const edges=[
    {nx:x,ny:y-1,a:[x0,y0,z00],b:[x1,y0,z10]},
    {nx:x+1,ny:y,a:[x1,y0,z10],b:[x1,y1,z11]},
@@ -350,7 +363,7 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
    {nx:x-1,ny:y,a:[x0,y1,z01],b:[x0,y0,z00]}
   ];
   for(const e of edges)if(!isSolid(e.nx,e.ny)){
-   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a,component);
+   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a,component,x,y);
   }
  }
  const topologyAudit=auditClosedTriangleGeometry(positions,indices);
