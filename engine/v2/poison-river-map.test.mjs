@@ -17,6 +17,8 @@ test('Poison River is authored as a 90-degree horizontal east-west river layout'
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','dry-concrete-tunnel','high-risk-jump']);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:-22},CT:{x:68,z:22}});
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
+ assert.equal(POISON_RIVER_SPEC.hillStream.localCenter.z,-20);
+ assert.ok(POISON_RIVER_SPEC.hillStream.minimumRelief>=1.2);
 });
 test('terrain retains level A/B pads, dry spawns and natural hill stream relief',async()=>{
  assert.equal(samplePoisonRiverHeight(-42,35),5.2);
@@ -26,10 +28,15 @@ test('terrain retains level A/B pads, dry spawns and natural hill stream relief'
  assert.ok(samplePoisonRiverHeight(-22,68)>=.25);
  assert.ok(samplePoisonRiverHeight(-70,20)>5.5);
  assert.ok(samplePoisonRiverHeight(70,-20)>1);
+ const hillFloor=samplePoisonRiverHeight(-58,-20),hillShoulder=samplePoisonRiverHeight(-43,-20);
+ assert.ok(hillFloor>7.4);
+ assert.ok(hillShoulder-hillFloor>=1.2);
  assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
  assert.ok(source.includes('PR hilltop toxic stream'));
  assert.ok(source.includes('channelCarvedIntoTerrain'));
+ assert.ok(source.includes('PR hill stream west gravel bank'));
+ assert.ok(source.includes('PR hill stream east gravel bank'));
 });
 test('sampled terrain grade stays within the 0.48 traversal limit',()=>{
  let max=0;
