@@ -23,7 +23,9 @@ jobs:
       - name: Syntax checks
         run: |
           # HTML is validated by the browser-module regression tests below; Node --check does not accept .html files.
+          node --check engine/v2/worldforge-weapon-presets.mjs
           node --check engine/v2/worldforge-pipeline.mjs
+          node --check engine/v2/worldforge-weapon-presets.test.mjs
           node --check engine/v2/worldforge-editor-ui.test.mjs
           node --check engine/v2/worldforge-pipeline.test.mjs
           node --check engine/v2/worldforge-reference-modeler.mjs
@@ -33,4 +35,4 @@ jobs:
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs
