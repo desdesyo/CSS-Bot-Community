@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>MP5A3 · photo solid C2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#e7eeee;font:14px system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+header{position:fixed;z-index:2;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 18px;background:linear-gradient(#0b1116e8,transparent);pointer-events:none}
+h1{font-size:15px;margin:0;color:#e6c58e;letter-spacing:.04em}#status{font-size:11px;color:#c5d0d4;margin-top:5px}
+.controls{position:fixed;z-index:3;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+button{border:1px solid #71838a;background:#17252de8;color:#f4f6f7;border-radius:20px;padding:10px 13px;font:inherit;backdrop-filter:blur(8px)}
+button:active{background:#46545a}
+#details{position:fixed;z-index:4;right:10px;top:calc(62px + env(safe-area-inset-top));max-width:min(350px,calc(100vw - 20px));max-height:56vh;overflow:auto;background:#101a20ee;border:1px solid #52656b;border-radius:9px;padding:10px;font-size:11px;line-height:1.5}
+#details[hidden]{display:none}#details a{color:#e6c58e;overflow-wrap:anywhere}.muted{color:#9fb0b4}
+@media(max-width:600px){.controls button{padding:9px 11px;font-size:12px}#details{top:calc(54px + env(safe-area-inset-top));max-height:43vh}}
+</style></head><body>
+<canvas id="view"></canvas>
+<header><h1>WORLD FORGE · MP5A3 C2 / PHOTO-SOLID</h1><div id="status">Загружаю референс и строю объём…</div></header>
+<section id="details" hidden><b>MP5A3 · фотографическая реконструкция</b><p class="muted">Форма и цвет лицевых поверхностей взяты из исходного фото MP5A3. Вторая сторона зеркальная. Пространство между сторонами заполнено сплошной геометрией с переменной толщиной; ширина ограничена 50 мм.</p><p id="dims"></p><p><b>Источник:</b> <a href="https://commons.wikimedia.org/wiki/File:HK_MP5_noBG.png" target="_blank" rel="noopener">HK MP5 noBG.png · Wikimedia Commons</a><br>Автор: Dybdal / Mattes; derivative upload by Auge=mit.<br>Лицензия: <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Изображение изменено масштабированием и объёмным заполнением; производная модель распространяется на совместимых условиях.</p><p class="muted">Это photo-solid/2.5D, а не SfM/MVS-реконструкция. Внешний силуэт не придуман примитивами. Глубина невидимых сторон — отдельная оценка, а не заводская геометрия.</p></section>
+<div class="controls"><button id="rotate">Пауза вращения</button><button id="reset">Сбросить вид</button><button id="info">Параметры</button><button id="export">Экспорт GLB</button></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script type="module">
+import {createMP5A3PhotoSolid,MP5A3_PHOTO_ID,MP5A3_PHOTO_SOURCE,MP5A3_PHOTO_DIMENSIONS} from './worldforge-mp5a3-photo-solid.mjs';
+const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
+const engine=new B.Engine(canvas,true,{antialias:true,stencil:true,preserveDrawingBuffer:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.052,.064,1);
+const camera=new B.ArcRotateCamera('mp5-camera',Math.PI/2,1.10,.92,B.Vector3.Zero(),scene);
+camera.attachControl(canvas,true);camera.lowerRadiusLimit=.30;camera.upperRadiusLimit=2.6;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
+const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.intensity=1.15;hemi.groundColor=new B.Color3(.12,.14,.15);
+const key=new B.DirectionalLight('key-light',new B.Vector3(-.6,-1,.4),scene);key.position=new B.Vector3(1.5,2,-2);key.intensity=1.7;
+const fill=new B.DirectionalLight('fill-light',new B.Vector3(.7,-.35,-.6),scene);fill.position=new B.Vector3(-2,1,2);fill.intensity=.75;
+const ground=B.MeshBuilder.CreateGround('studio-ground',{width:4,height:4},scene);ground.position.y=-.17;ground.isPickable=false;
+const gm=new B.StandardMaterial('studio-ground-material',scene);gm.diffuseColor=new B.Color3(.045,.06,.07);gm.specularColor=new B.Color3(.12,.14,.15);ground.material=gm;
+let candidate=null,spinning=true;
+function setStatus(t){$('status').textContent=t}
+function reset(){camera.setTarget(B.Vector3.Zero());camera.alpha=Math.PI/2;camera.beta=1.10;camera.radius=.92;camera.fov=.8;}
+async function boot(){
+ const img=new Image();img.crossOrigin='anonymous';
+ await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Не удалось загрузить исходный PNG с Wikimedia Commons.'));img.src=MP5A3_PHOTO_SOURCE.image;});
+ const source=document.createElement('canvas');source.width=img.naturalWidth;source.height=img.naturalHeight;source.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0);
+ candidate=createMP5A3PhotoSolid(B,scene,source);reset();
+ const g=candidate.geometry;
+ $('dims').textContent='Длина по фото-профилю: '+(g.worldWidth*1000).toFixed(0)+' мм (сложенный приклад)\nВысота по сохранённым пропорциям фото: '+(g.worldHeight*1000).toFixed(0)+' мм\nМаксимальная толщина: '+(g.maxDepth*1000).toFixed(1)+' мм\nСетка: '+g.gridWidth+' × '+g.gridHeight+' · '+g.vertexCount.toLocaleString()+' вершин · '+g.triangleCount.toLocaleString()+' треугольников';
+ setStatus('C2 загружен · '+g.occupiedCells.toLocaleString()+' ячеек силуэта · '+g.boundsAudit.closed+' замкнутая геометрия · вращай и приближай.');
+ window.__MP5A3_PHOTO__={candidate,scene,camera,id:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,dimensions:MP5A3_PHOTO_DIMENSIONS};
+}
+$('rotate').onclick=()=>{spinning=!spinning;$('rotate').textContent=spinning?'Пауза вращения':'Включить вращение'};
+$('reset').onclick=reset;
+$('info').onclick=()=>{$('details').hidden=!$('details').hidden};
+$('export').onclick=async()=>{try{if(!candidate)throw Error('Модель ещё не загружена.');const out=await B.GLTF2Export.GLBAsync(scene,'mp5a3-photo-solid-c2',{shouldExportNode:n=>n===candidate.mesh});const entry=Object.entries(out.glTFFiles||{}).find(([n])=>n.toLowerCase().endsWith('.glb'));if(!entry)throw Error('Экспортёр не вернул GLB.');const bytes=new Uint8Array(await entry[1].arrayBuffer()),blob=new Blob([bytes],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mp5a3-photo-solid-c2.glb';a.click();URL.revokeObjectURL(url);setStatus('GLB экспортирован: '+bytes.length+' байт. Кандидат не заменяет игровой MP5.');}catch(e){setStatus('Ошибка экспорта: '+e.message)}};
+boot().catch(e=>setStatus('Ошибка загрузки: '+e.message));
+engine.runRenderLoop(()=>{if(spinning&&candidate)camera.alpha+=.0018;scene.render()});
+addEventListener('resize',()=>engine.resize());
+</script></body></html>
