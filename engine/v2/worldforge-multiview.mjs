@@ -4,8 +4,8 @@
 export const MP5A3_VIEW_SPECS = Object.freeze([
   { view:'front', label:'Front / muzzle end', alpha:Math.PI/2, beta:Math.PI/2, queries:['MP5A3 front view','Heckler Koch MP5A3 front muzzle'] , patterns:[/front/i,/muzzle/i] },
   { view:'rear', label:'Rear / stock end', alpha:-Math.PI/2, beta:Math.PI/2, queries:['MP5A3 rear view','Heckler Koch MP5A3 rear stock end'], patterns:[/rear/i,/back view/i,/stock end/i] },
-  { view:'left', label:'Left side', alpha:0, beta:Math.PI/2, queries:['MP5A3 left side view','MP5A3 left profile'], patterns:[/left/i,/side/i,/profile/i] },
-  { view:'right', label:'Right side', alpha:Math.PI, beta:Math.PI/2, queries:['MP5A3 right side view','MP5A3 right profile'], patterns:[/right/i,/side/i,/profile/i] },
+  { view:'left', label:'Left side', alpha:0, beta:Math.PI/2, queries:['MP5A3 left side view','MP5A3 left profile'], patterns:[/left/i] },
+  { view:'right', label:'Right side', alpha:Math.PI, beta:Math.PI/2, queries:['MP5A3 right side view','MP5A3 right profile'], patterns:[/right/i] },
   { view:'top', label:'Top', alpha:Math.PI/2, beta:.08, queries:['MP5A3 top view','Heckler Koch MP5A3 viewed from above'], patterns:[/top/i,/above/i] },
   { view:'bottom', label:'Bottom', alpha:Math.PI/2, beta:Math.PI-.08, queries:['MP5A3 bottom view','Heckler Koch MP5A3 underside'], patterns:[/bottom/i,/underside/i,/underneath/i] },
   { view:'oblique', label:'Oblique / three-quarter', alpha:Math.PI/4, beta:1.1, queries:['MP5A3 three quarter view','MP5A3 3 4 view oblique'], patterns:[/three[ -]?quarter/i,/3[ -]?4/i,/oblique/i,/perspective/i] }
