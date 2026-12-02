@@ -43,7 +43,7 @@ test('rejects incorrect atlas grid and top-down policy changes',()=>{
 function manualFixture() {
   const id='manual-map-ground-report-test';
   const reportPath='logs/by-date/2026-12-02/30/2026-12-02T12-00-00Z-'+id+'.json';
-  const stem=reportPath.replace(/\\.json$/,'');
+  const stem=reportPath.replace(/\.json$/,'');
   const uploadedFiles=Array.from({length:30},(_,i)=>stem+'-zone-'+String(i+1).padStart(2,'0')+'.jpg');
   const atlasPath=stem+'-ground-views.jpg',viewmodelPath=stem+'-first-person-viewmodel.jpg';
   uploadedFiles.push(atlasPath,viewmodelPath,reportPath);
