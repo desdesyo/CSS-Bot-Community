@@ -22,7 +22,7 @@ jobs:
           node-version: 22
       - name: Syntax checks
         run: |
-          node --check engine/v2/worldforge.html
+          # HTML is validated by the browser-module regression tests below; Node --check does not accept .html files.
           node --check engine/v2/worldforge-pipeline.mjs
           node --check engine/v2/worldforge-editor-ui.test.mjs
           node --check engine/v2/worldforge-pipeline.test.mjs
