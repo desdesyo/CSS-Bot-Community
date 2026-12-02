@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
+import { evaluateMP5A3Candidate } from '../../engine/v2/worldforge-improvement-loop.mjs';
 
 const root=process.cwd(),out=join(root,'artifacts/mp5a3-independent-rebuild-r2');
 await mkdir(out,{recursive:true});
@@ -29,7 +30,8 @@ try{
  if(roundTrip.meshCount<10||roundTrip.vertices<500)throw Error('Exported GLB round-trip lost geometry: '+JSON.stringify(roundTrip));
  const views=[['front',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['left',0,Math.PI/2],['right',Math.PI,Math.PI/2],['top',Math.PI/2,.18],['bottom',Math.PI/2,Math.PI-.18],['oblique',Math.PI/4,1.1]];
  for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=alpha;c.beta=beta;c.radius=8;}, {alpha,beta});await page.waitForTimeout(120);await page.screenshot({path:join(out,name+'.png')});}
- const report={...data,roundTrip,export:{filename:'mp5a3-independent-rebuild-r2-narrow-orange.glb',bytes:bytes.length,glbMagic:bytes.toString('ascii',0,4)},visualChecks:views.map(v=>v[0]),browserErrors:errors,acceptance:'candidate only; not auto-published and not a replacement for accepted MP5'};
+ const improvement=evaluateMP5A3Candidate({geometry:await page.evaluate(()=>window.__MP5A3_REBUILD__.geometry),audit:data.audit});
+ const report={...data,improvement,roundTrip,export:{filename:'mp5a3-independent-rebuild-r2-narrow-orange.glb',bytes:bytes.length,glbMagic:bytes.toString('ascii',0,4)},visualChecks:views.map(v=>v[0]),browserErrors:errors,acceptance:'candidate only; not auto-published and not a replacement for accepted MP5'};
  await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  if(errors.some(e=>e.startsWith('pageerror:')))throw Error('Browser page errors: '+errors.join(' | '));
