@@ -258,10 +258,12 @@ test('rear sheet mirrors the photo while the front sheet keeps the original UV o
 
 
 test('silhouette smoothing removes isolated cutout spikes while retaining a solid body',()=>{
- const w=5,h=5,a=new Uint8Array(w*h);a.fill(255);a[0]=255;
+ const w=5,h=5,a=new Uint8Array(w*h);
+ for(let y=0;y<3;y++)for(let x=0;x<3;x++)a[y*w+x]=255;
+ a[4*w+4]=255;
  const smoothed=smoothSilhouetteMask(a,w,h,{passes:1});
- assert.equal(smoothed[0],0);
- assert.equal(smoothed[2*w+2],255);
+ assert.equal(smoothed[4*w+4],0);
+ assert.equal(smoothed[1*w+1],255);
  assert.equal(smoothed.length,a.length);
 });
 
