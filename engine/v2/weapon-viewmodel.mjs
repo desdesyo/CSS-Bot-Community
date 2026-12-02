@@ -680,7 +680,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     stock.rotation.x=recoil*.025;
 
     if(reloadT===0&&reloadWeapon!==null){
-      if(reloadWeapon==='rifle'){magPivot.position.set(0,-.12,.005);magPivot.rotation.set(0,0,0);}
+      if(reloadWeapon==='rifle'){magPivot.position.set(0,-.12,.005);magPivot.rotation.set(0,0,0);mp5MagazinePivot.position.set(0,0,0);mp5MagazinePivot.rotation.set(0,0,0);}
       if(reloadWeapon==='pistol'){pistolMag.position.set(.015,-.14,.085);pistolMag.rotation.set(0,0,0);}
     }
   }
