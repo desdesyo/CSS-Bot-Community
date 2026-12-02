@@ -137,8 +137,8 @@ export function buildMP5A3RebuildGeometry() {
   }
   // Paired, restrained orange receiver accents on both visible sides.
   for (const side of [-1, 1]) {
-    details.push({name:'receiverOrangeStripeUpper_'+side,material:'orange',shape:'box',position:[-.16,.66,side*.315],scale:[1.52,.038,.018]});
-    details.push({name:'receiverOrangeStripeLower_'+side,material:'orange',shape:'box',position:[-.22,.59,side*.337],scale:[1.16,.026,.016]});
+    details.push({name:'receiverOrangeStripeUpper_'+side,material:'orange',shape:'box',position:[-.16,.66,side*.335],scale:[1.52,.038,.018]});
+    details.push({name:'receiverOrangeStripeLower_'+side,material:'orange',shape:'box',position:[-.22,.59,side*.34],scale:[1.16,.026,.016]});
   }
   return { candidateId:MP5A3_REBUILD_ID, parts, tubes, details, manifest:getMP5A3RebuildManifest() };
 }
