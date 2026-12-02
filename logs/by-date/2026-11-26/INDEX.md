@@ -1,12 +1,12 @@
 # Отчёты за 2026-11-26 (UTC)
 
-Источник: ветка `feature/solo-engine-v2`. Общий реестр: [`logs/REPORTS_INDEX.md`](../../REPORTS_INDEX.md), полный каталог: [`logs/REPORTS_CATALOG.json`](../../REPORTS_CATALOG.json).
+Источник: ветка `feature/solo-engine-v2`. Общий реестр: [`logs/REPORTS_INDEX.md`](../../REPORTS_INDEX.md), полный каталог с дословными формулировками: [`logs/REPORTS_CATALOG.json`](../../REPORTS_CATALOG.json).
 
-## Логи игры
+## Игровые логи
 
 Файлов: 10; JSON: 10; изображений: 0.
 
-**Отчёты:**
+**JSON-отчёты:**
 - `logs/logs/2026-11-26T19-04-24-541Z-session-mwxx8lph-exi5x.json`
 - `logs/logs/2026-11-26T19-05-26-408Z-session-mwxx8x7k-7gx79.json`
 - `logs/logs/2026-11-26T19-09-44-964Z-session-mwxxep7l-x26g1.json`
@@ -20,4 +20,4 @@
 
 ---
 
-*Точные формулировки сохранены без редактирования; времена указаны в UTC.*
+*Формулировки переписаны дословно из JSON; пустые поля отмечены отдельно. Все времена — UTC.*
