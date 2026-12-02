@@ -256,8 +256,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,6.8,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall',interiorClearHeight:3.1};}
  // The ceiling follows both descending approach ramps, preserving 3.1 m clearance at every point.
  const roof=box('PR right tunnel shell',0,roofY,tz,8.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:3.1,portalClearHeight:3.1,crossing:'dry-concrete-passage'};
- const westRoof=ramp('PR tunnel west roof transition',-9,portalWestY,-4,0,tz,width+.48,.3,materials.concrete);westRoof.checkCollisions=true;westRoof.metadata={role:'tunnel-roof-transition',clearance:3.1};
- const eastRoof=ramp('PR tunnel east roof transition',4,0,9,portalEastY,tz,width+.48,.3,materials.concrete);eastRoof.checkCollisions=true;eastRoof.metadata={role:'tunnel-roof-transition',clearance:3.1};
+ const westRoof=ramp('PR tunnel west roof transition',-9,portalWestY,-4,0,tz,width+.48,.3,materials.concrete);westRoof.checkCollisions=false;westRoof.metadata={role:'tunnel-roof-transition',clearance:3.1,collisionHandledBy:'runtime-ceiling-clamp'};
+ const eastRoof=ramp('PR tunnel east roof transition',4,0,9,portalEastY,tz,width+.48,.3,materials.concrete);eastRoof.checkCollisions=false;eastRoof.metadata={role:'tunnel-roof-transition',clearance:3.1,collisionHandledBy:'runtime-ceiling-clamp'};
  for(const x of [-9.05,9.05]){const portalY=x<0?portalWestY:portalEastY;for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,6.8,.55,materials.concrete,true);box('PR tunnel portal lintel',x,portalY-.3,tz,.55,.55,5.7,materials.concrete,true);}
  for(const x of [-6,-3,0,3,6]){box('PR tunnel ceiling light housing',x,-.48,tz,.72,.12,.72,materials.steel);box('PR tunnel ceiling light',x,-.55,tz,.48,.035,.48,materials.yellow);}
  // Fixed four-container zig-zag crossing.
@@ -329,7 +329,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to tunnel',7,.7,-50],['PR route tunnel to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
  for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right tunnel|tunnel |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
- for(const mesh of meshes)mesh.parent=root;
+ for(const mesh of meshes)if(mesh!==sky)mesh.parent=root;
+ sky.parent=null;sky.position.set(0,0,0);sky.infiniteDistance=true;
  root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:90,root:'PR horizontal map root'};
  return{...validatePoisonRiverLayout(scene),mapId:POISON_RIVER_SPEC.id,terrainBands:{northHigh:5.2,southLow:-1.35,riverBed:-2.35},forests:{north:96,south:96,total:192,instanced:true},crossings:POISON_RIVER_SPEC.crossings.map(x=>x.id),objectives:['A laboratory','B server room'],prototype:false,runtimeIntegrated:true};
