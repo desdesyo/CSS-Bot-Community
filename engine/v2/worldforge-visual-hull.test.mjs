@@ -134,7 +134,7 @@ test('silhouette brush restores and erases pixels without mutating the source ma
 
 test('silhouette brush clips at image edges and rejects invalid input', () => {
   const painted = paintSilhouetteMask(new Uint8Array(16), 4, 4, 0, 0, 1.5, true);
-  assert.equal(painted.reduce((n, value) => n + (value >= 128), 0), 3);
+  assert.equal(painted.reduce((n, value) => n + (value >= 128), 0), 4);
   assert.throws(() => paintSilhouetteMask(new Uint8Array(3), 4, 4, 1, 1, 2), /Некорректная маска/);
   assert.throws(() => paintSilhouetteMask(new Uint8Array(16), 4, 4, 1, 1, 0), /Неверные координаты/);
 });
