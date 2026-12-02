@@ -205,3 +205,62 @@ For every request:
 5. Integrate behind a safe feature flag or isolated branch; preserve accepted weapon and fallback.
 6. Run unit/import/clip tests and inspect rendered poses.
 7. Report only completed work, exact evidence, failures and next blocking action. Never say "done" if only the specification or a placeholder has been added.
+
+
+## Fail-closed production technical card (mandatory)
+
+A viewmodel task is a production pipeline, not an open-ended prompt. Execute the following stages in order; record the input, output, tool/version, measured result and decision at every gate. A failed gate stops promotion. Never replace a failed stage with a primitive mock and never label a blockout as a deliverable.
+
+### Stage 0 — source and reference intake
+- Inventory repository assets and branches before creating anything. Identify the exact weapon variant and the intended first-person action.
+- Record source URI/path, SHA-256, license/permission, author, toolchain versions, units, axis convention and missing views.
+- Build a reference board with front, rear, both sides, top, bottom and useful oblique views where available. Record measurable dimensions and uncertainty. One image is not evidence for hidden geometry.
+- Select the method honestly: permitted source adaptation, Blender-authored geometry, constrained multi-view reconstruction, or SfM/MVS only for coherent overlapping captures of the same physical object.
+
+### Stage 1 — geometry design and construction
+- Write a component inventory and dimension table before mesh construction. Weapons must have individually recognizable receiver, barrel, sights, stock, handguard, grip, trigger guard, magazine and visible controls as appropriate to the exact variant.
+- Model in Blender using reference images, orthographic cameras, measured proportions, real thickness, negative spaces, bevel control and separate material regions. Use modifiers and procedural helpers as construction tools, not as the visible final substitute.
+- A box/cylinder/capsule-only assembly, a single extruded silhouette, a textured plane, a shallow photo plate or a generic smooth shape is an automatic rejection. Primitive geometry is allowed only for hidden collision/support helpers or temporary blockout, never as the final visible weapon/hand mesh.
+- Preserve editable .blend source, named objects/collections, applied transforms, clean normals, UVs, PBR materials and deterministic export settings. Record component count, vertex/triangle counts and bounds.
+- For arms, construct deformable anatomy: shoulder/upper arm/elbow/forearm/wrist/palm and articulated thumb plus four fingers on each hand. Do not fake the hands with rigid capsule segments.
+
+### Stage 2 — canonical rig and skinning
+- Build the canonical hierarchy and named sockets defined above. If adapting a source rig, author an explicit canonical-to-source bone map; do not silently assume similar names mean equivalent rest poses.
+- Skin every visible arms primitive to the rig. Validate normalized weights, joint indices, inverse bind matrices, parent hierarchy, rest pose and deformation at shoulder/elbow/wrist/finger extremes.
+- Calibrate right grip, left support grip, sight line and weapon root in local space. The support hand must maintain contact during recoil, reload, throw, melee and stock strike where appropriate.
+- Reject missing sockets, floating grips, unreachable IK, elbow collapse, detached meshes and unweighted visible geometry.
+
+### Stage 3 — animation authoring
+- Author independent Blender Actions at 30 fps, with exact names from the mandatory clip list. Store clip duration and event frame numbers in the manifest.
+- Each clip must have start, contact/action, recovery and return-to-ready phases where relevant. Check neutral, midpoint, maximum extension, contact and final poses. Review at 0.5x, 1x and variable frame rate.
+- Reload: distinguish tactical and empty reload; magazine leaves and enters the magwell at authored markers; bolt action occurs only where the weapon requires it.
+- Throw: hand takes and primes the object, throw_release fires exactly once, projectile receives the release transform, hand follows through and returns to ready.
+- Knife slash/stab and stock strike: define explicit active contact windows. Gameplay hit/trace authority evaluates damage only inside those windows.
+- Jam: evaluate configured probability once per valid shot attempt, not per render frame. A jam prevents the invalid shot, enters VM_Jam, then VM_Unjam; ammo/projectile/game state remain controlled by gameplay code. Zero probability disables the event.
+- Use deterministic seeded tests for jam probability boundaries, interrupted clips, duplicate events, skipped frames, weapon switching and cancellation.
+
+### Stage 4 — export and technical inspection
+- Export GLB 2.0 with skins, inverse bind matrices, named nodes, materials, UVs and every required animation. No lost actions or silent export warnings.
+- Produce a manifest beside the GLB with asset ID/version, provenance/hash, authoring method/evidence, canonical bone map, socket map, clip names, 30 fps rate, event frames, gameplay presentation-only declaration, jam probability, visual review evidence and target-device performance evidence.
+- Run node tools/viewmodel-quality-gate.mjs <candidate.glb> <viewmodel.manifest.json>. The gate rejects primitive-only/unverified construction, insufficient geometry, missing skinning, missing bones/sockets/clips/events, missing material separation, absent visual approval and absent device measurements.
+- Run the existing arm/weapon runtime tests and add regression tests for every defect discovered. Never weaken a threshold to make a candidate pass.
+
+### Stage 5 — in-engine visual and runtime acceptance
+- Load the actual candidate in a dedicated Babylon.js validation scene and then in the playable FPS behind a feature flag. Inspect front/side/oblique views and all animation contact poses at landscape aspect ratios and supported FOV.
+- Verify hand-to-socket distances through every clip, muzzle/sight alignment, no camera clipping, no self-intersection, no mesh pop, no broken event order, no double projectile or damage event, no ammo desync and safe interruption.
+- Capture evidence from the same commit/GLB hash. A manifest cannot claim approval without inspectable evidence; CI only verifies structure and deterministic tests, never artistic quality.
+- Profile on Redmi 12 and record average FPS, 1% low, p95/p99 frame time, draw calls, visible vertices, skeleton/bone count, memory/load cost and hitch count. Do not invent device measurements.
+- Preserve the last accepted in-game asset until the user accepts the candidate. A failing candidate is quarantined; it is never auto-promoted.
+
+## Required tools and their roles
+
+- **Blender**: primary DCC for measured mesh construction, armature editing, weight painting, Actions/NLA, constraints, orthographic review and repeatable GLB export. Deliver editable .blend sources, not only a baked GLB.
+- **glTF 2.0 validator / Khronos specification**: validate container, accessors, indices, skins, inverse bind matrices, animation channels and extension compatibility.
+- **Babylon.js runtime and inspector/debug tooling**: validate imported skeletons, AnimationGroups, node transforms, socket parenting, clipping and actual in-game camera framing against the repository's pinned Babylon version.
+- **Node.js quality gate and node:test**: enforce the fail-closed structural contract in CI and deterministic event/state regressions.
+- **GitHub Actions**: run the gate on every relevant PR/push. Green CI is necessary, never sufficient for visual approval or Redmi 12 performance acceptance.
+- **Reference/measurement tools**: image overlays, orthographic comparisons, dimension tables and multi-view reconstruction tools selected to match source evidence. Do not claim SfM/MVS unless the capture set satisfies its geometric assumptions.
+
+## Fail-closed release contract
+
+The master may output a preview or a clearly labelled blockout during development, but may not call it a finished viewmodel. A release candidate is blocked unless every required technical gate passes and the same candidate has in-engine visual evidence and target-device measurements. Missing data means FAIL / NOT VERIFIED, never an assumed pass. Existing legacy procedural hands/weapons remain fallback only and must not be used to disguise a failed candidate.
