@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 
 test('photo relief smoothing keeps the silhouette and produces a watertight closed shell',()=>{
  const width=7,height=7,alpha=new Uint8Array(width*height);alpha.fill(0);
@@ -253,5 +253,25 @@ test('rear sheet mirrors the photo while the front sheet keeps the original UV o
  assert.ok(front>=0&&back>=0);
  assert.ok(Math.abs(g.uvs[(front/3)*2]-0)<1e-8);
  assert.ok(Math.abs(g.uvs[(back/3)*2]-1)<1e-8);
+ assert.equal(g.topologyAudit.closed,true);
+});
+
+
+test('silhouette smoothing removes isolated cutout spikes while retaining a solid body',()=>{
+ const w=5,h=5,a=new Uint8Array(w*h);a.fill(255);a[0]=255;
+ const smoothed=smoothSilhouetteMask(a,w,h,{passes:1});
+ assert.equal(smoothed[0],0);
+ assert.equal(smoothed[2*w+2],255);
+ assert.equal(smoothed.length,a.length);
+});
+
+test('mirrored photo shell separates surface and edge material ranges and samples edge colour',()=>{
+ const w=4,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([40,80,120,255],i*4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:40,worldWidth:2,worldHeight:1});
+ assert.ok(g.surfaceIndexCount>0&&g.sideIndexCount>0);
+ assert.equal(g.surfaceIndexCount+g.sideIndexCount,g.indices.length);
+ assert.ok(g.edgeColor.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+ assert.ok(Math.abs(g.edgeColor[0]-40/255)<1e-8);
  assert.equal(g.topologyAudit.closed,true);
 });
