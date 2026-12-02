@@ -14,6 +14,7 @@ on:
       - 'feature/worldforge-authoring-pipeline-r1'
       - 'fix/worldforge-mesh-smoothing-watertight-20261202'
       - 'feature/worldforge-modeler-main-20261202'
+      - 'worldforge/mp5a3-r3-two-stage-main-20261202'
     paths:
       - 'engine/v2/worldforge-*'
       - '.github/scripts/worldforge-export-mp5.mjs'
@@ -40,8 +41,11 @@ jobs:
           node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-mp5-rebuild.mjs
+          node --check engine/v2/worldforge-mp5a3-technical-spec.mjs
+          node --check engine/v2/worldforge-mp5a3-two-stage.mjs
+          node --check engine/v2/worldforge-mp5a3-two-stage.test.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
-          node --check engine/v2/worldforge-mp5-rebuild.test.mjs
+          node --check engine/v2/worldforge-mp5-rebuild.test.mjs engine/v2/worldforge-mp5a3-two-stage.test.mjs
           node --check .github/scripts/worldforge-build-mp5-rebuild.mjs
       - name: Regression tests
         run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs
