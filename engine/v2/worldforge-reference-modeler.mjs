@@ -372,7 +372,7 @@ export function analyzePartRelationships(masks,width,height,{nearDistance=3}={})
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new RangeError('Размеры карты частей заданы неверно.');
  if(!Array.isArray(masks)||masks.some(mask=>!(mask instanceof Uint8Array||mask instanceof Uint8ClampedArray)||mask.length!==width*height))throw new TypeError('Маски частей имеют несовместимый размер.');
  if(!finite(nearDistance)||nearDistance<0)throw new RangeError('Порог близости должен быть неотрицательным.');
- const count=masks.length,labels=new Int16Array(width*height);labels.fill(-1),stats=masks.map((mask,id)=>({id,area:0,sumX:0,sumY:0,minX:width,minY:height,maxX:0,maxY:0}));
+ const count=masks.length,labels=new Int16Array(width*height),stats=masks.map((mask,id)=>({id,area:0,sumX:0,sumY:0,minX:width,minY:height,maxX:0,maxY:0}));labels.fill(-1);
  for(let id=0;id<count;id++)for(let i=0;i<labels.length;i++)if(masks[id][i]>=128){if(labels[i]!==-1)throw new Error('Маски частей пересекаются: нарушена сегментация.');labels[i]=id;const s=stats[id],x=i%width,y=Math.floor(i/width);s.area++;s.sumX+=x+.5;s.sumY+=y+.5;s.minX=Math.min(s.minX,x);s.minY=Math.min(s.minY,y);s.maxX=Math.max(s.maxX,x+1);s.maxY=Math.max(s.maxY,y+1)}
  const contacts=new Map();
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x,a=labels[i];if(a<0)continue;for(const j of [x+1<width?i+1:-1,y+1<height?i+width:-1])if(j>=0){const b=labels[j];if(b>=0&&a!==b){const key=a<b?a+':'+b:b+':'+a;contacts.set(key,(contacts.get(key)||0)+1)}}}
