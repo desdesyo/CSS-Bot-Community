@@ -231,6 +231,22 @@ export function createMP5A3CleanMeshes(B,scene){
   for(const z of [-.025,.025]){
     roundedPrism(B,scene,root,parts,'Receiver lower seam',[.16,.0015,.001],[.01,-.002,z],edge,.0005);
   }
+  // Fit the authored exterior envelope to the published MP5A3 dimensions without changing part relationships.
+  root.computeWorldMatrix(true);
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const mesh of parts){
+    mesh.computeWorldMatrix(true);
+    const bb=mesh.getBoundingInfo().boundingBox;
+    const lo=bb.minimumWorld,hi=bb.maximumWorld;
+    min[0]=Math.min(min[0],lo.x);min[1]=Math.min(min[1],lo.y);min[2]=Math.min(min[2],lo.z);
+    max[0]=Math.max(max[0],hi.x);max[1]=Math.max(max[1],hi.y);max[2]=Math.max(max[2],hi.z);
+  }
+  root.scaling.set(
+    MP5A3_PROFILE.overallLengthExtended/(max[0]-min[0]),
+    MP5A3_PROFILE.overallHeight/(max[1]-min[1]),
+    MP5A3_PROFILE.overallWidth/(max[2]-min[2])
+  );
+  root.computeWorldMatrix(true);
   root.metadata={worldForge:{candidateId:MP5A3_CLEAN_ID,profile:MP5A3_PROFILE,sourceCount:MP5A3_REFERENCE_SOURCES.length,method:'constrained-reference-reconstruction',photogrammetry:false,inferred:['hidden surfaces','internal mechanism','unseen underside']},nonFunctional:true};
-  return {root,meshes:[root,...parts],parts,profile:MP5A3_PROFILE,manifest:buildMP5A3CleanGeometry()};
+  return {root,meshes:[root,...parts],parts,profile:MP5A3_PROFILE,manifest:buildMP5A3CleanGeometry(),authoredBounds:{min,max},dimensionFit:{x:MP5A3_PROFILE.overallLengthExtended/(max[0]-min[0]),y:MP5A3_PROFILE.overallHeight/(max[1]-min[1]),z:MP5A3_PROFILE.overallWidth/(max[2]-min[2])}};
 }
