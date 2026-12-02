@@ -33,8 +33,9 @@ function reset(){camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2.7;ca
 function setStatus(t){$('status').textContent=t}
 async function boot(){
  candidate=createMP5A3CleanMeshes(B,scene);reset();
- const b=candidate.root.getHierarchyBoundingVectors(true);
- const size=b.max.subtract(b.min);
+ let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ for(const mesh of candidate.parts){mesh.computeWorldMatrix(true);const bb=mesh.getBoundingInfo().boundingBox,lo=bb.minimumWorld,hi=bb.maximumWorld;min=[Math.min(min[0],lo.x),Math.min(min[1],lo.y),Math.min(min[2],lo.z)];max=[Math.max(max[0],hi.x),Math.max(max[1],hi.y),Math.max(max[2],hi.z)];}
+ const size={x:max[0]-min[0],y:max[1]-min[1],z:max[2]-min[2]};
  $('dims').textContent='Габариты: '+(size.x*1000).toFixed(1)+' × '+(size.y*1000).toFixed(1)+' × '+(size.z*1000).toFixed(1)+' мм\nСтвол: '+(MP5A3_PROFILE.barrelLength*1000)+' мм · база прицела: '+(MP5A3_PROFILE.sightRadius*1000)+' мм · масса по каталогу: '+MP5A3_PROFILE.emptyWeightKg+' кг';
  setStatus('C1 загружен · '+candidate.parts.length+' отдельных деталей · вращай и приближай модель. Габаритный профиль ограничен опубликованными данными H&K.');
  window.__MP5A3_CLEAN__={candidate,scene,camera,profile:MP5A3_PROFILE,id:MP5A3_CLEAN_ID};
