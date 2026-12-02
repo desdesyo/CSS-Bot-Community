@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#101820"><title>WorldForge — Multi-view Reconstruction</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#layout{height:100%;display:grid;grid-template-columns:minmax(280px,360px) 1fr}aside{overflow:auto;padding:14px;background:#0c1920;border-right:1px solid #526d73}main{position:relative;min-width:0}#view{width:100%;height:100%;display:block;touch-action:none}h2,h3{color:#d9bd89}h2{font-size:16px}h3{font-size:12px;margin:16px 0 6px}label{display:block;color:#afc0c2;font-size:11px;margin:8px 0 4px}input,select,button{width:100%;padding:8px;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;font:inherit}button{cursor:pointer;margin-top:8px}button.primary{background:#765c36;border-color:#c7a36c}#status{white-space:pre-wrap;background:#101e24;padding:9px;border-radius:7px;margin-top:10px;font-size:11px;line-height:1.5}#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#top span{background:#0c1920dd;border:1px solid #526d73;padding:8px;border-radius:7px}#metrics{margin-left:auto;font:11px ui-monospace,monospace}.hint{color:#aebfc1;font-size:11px;line-height:1.45}@media(max-width:720px){#layout{grid-template-columns:1fr;grid-template-rows:48vh 52vh}aside{grid-row:2;border:0;border-top:1px solid #526d73}main{grid-row:1}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#layout{height:100%;display:grid;grid-template-columns:minmax(280px,360px) 1fr}aside{overflow:auto;padding:14px;background:#0c1920;border-right:1px solid #526d73}main{position:relative;min-width:0}#view{width:100%;height:100%;display:block;touch-action:none}h2,h3{color:#d9bd89}h2{font-size:16px}h3{font-size:12px;margin:16px 0 6px}label{display:block;color:#afc0c2;font-size:11px;margin:8px 0 4px}input,select,button{width:100%;padding:8px;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;font:inherit}button{cursor:pointer;margin-top:8px}button.primary{background:#765c36;border-color:#c7a36c}#status{white-space:pre-wrap;background:#101e24;padding:9px;border-radius:7px;margin-top:10px;font-size:11px;line-height:1.5}#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#top span{background:#0c1920dd;border:1px solid #526d73;padding:8px;border-radius:7px}#metrics{margin-left:auto;font:11px ui-monospace,monospace}.hint{color:#aebfc1;font-size:11px;line-height:1.45}details.align{margin:5px 0 8px;padding:7px;border:1px solid #31464d;border-radius:7px}details.align summary{cursor:pointer;color:#d9bd89;font-size:11px}details.align label{margin:6px 0 3px}details.align input,details.align select{padding:5px;font-size:11px}details.align .pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}details.align .check{display:flex;align-items:center;gap:6px}details.align .check input{width:auto}@media(max-width:720px){#layout{grid-template-columns:1fr;grid-template-rows:48vh 52vh}aside{grid-row:2;border:0;border-top:1px solid #526d73}main{grid-row:1}}
 </style></head><body><div id="layout"><aside>
 <h2>WORLDFORGE / MULTI-VIEW</h2>
 <p class="hint">Загрузи 2–3 фотографии одного и того же предмета. Выбери ортогональные ракурсы и создай объём по пересечению силуэтов. Фото обрабатываются локально в браузере.</p>
@@ -9,23 +9,35 @@
 <label>Вид спереди (плоскость XY)</label><input id="front" type="file" accept="image/*">
 <label>Вид сбоку (плоскость ZY)</label><input id="side" type="file" accept="image/*">
 <label>Вид сверху (плоскость XZ, необязательно)</label><input id="topView" type="file" accept="image/*">
+<details class="align"><summary>Выравнивание: спереди</summary><label>Поворот</label><select id="frontRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><div class="pair"><label class="check"><input id="frontFlipX" type="checkbox"> Отразить X</label><label class="check"><input id="frontFlipY" type="checkbox"> Отразить Y</label></div><div class="pair"><label>Масштаб<input id="frontScale" type="range" min=".7" max="1.3" step=".01" value="1"></label><label>Смещение X<input id="frontOffsetX" type="range" min="-.25" max=".25" step=".01" value="0"></label></div><label>Смещение Y<input id="frontOffsetY" type="range" min="-.25" max=".25" step=".01" value="0"></label></details>
+<details class="align"><summary>Выравнивание: сбоку</summary><label>Поворот</label><select id="sideRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><div class="pair"><label class="check"><input id="sideFlipX" type="checkbox"> Отразить X</label><label class="check"><input id="sideFlipY" type="checkbox"> Отразить Y</label></div><div class="pair"><label>Масштаб<input id="sideScale" type="range" min=".7" max="1.3" step=".01" value="1"></label><label>Смещение X<input id="sideOffsetX" type="range" min="-.25" max=".25" step=".01" value="0"></label></div><label>Смещение Y<input id="sideOffsetY" type="range" min="-.25" max=".25" step=".01" value="0"></label></details>
+<details class="align"><summary>Выравнивание: сверху</summary><label>Поворот</label><select id="topRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><div class="pair"><label class="check"><input id="topFlipX" type="checkbox"> Отразить X</label><label class="check"><input id="topFlipY" type="checkbox"> Отразить Y</label></div><div class="pair"><label>Масштаб<input id="topScale" type="range" min=".7" max="1.3" step=".01" value="1"></label><label>Смещение X<input id="topOffsetX" type="range" min="-.25" max=".25" step=".01" value="0"></label></div><label>Смещение Y<input id="topOffsetY" type="range" min="-.25" max=".25" step=".01" value="0"></label></details>
 <h3>2 · ПАРАМЕТРЫ</h3>
 <label>Разрешение объёма</label><input id="resolution" type="range" min="12" max="64" step="4" value="32"><div id="resolutionLabel" class="hint">32 × 32 × 32 · до 32 768 ячеек</div>
 <label>Допуск удаления фона</label><input id="tolerance" type="range" min="5" max="100" value="34"><label>Размер модели X/Y/Z</label><div class="hint">Габариты задаются условно, в относительных единицах.</div>
 <button id="build" class="primary">ПОСТРОИТЬ ОБЪЁМ ИЗ РАКУРСОВ</button><button id="export">ЭКСПОРТ GLB</button>
 <div id="status">Ожидание фотографий.</div>
-<p class="hint">Важно: это visual hull, а не фотограмметрия. Вогнутости, внутренние полости и детали, не видимые в силуэтах, не восстанавливаются. Автоматически обрезаются пустые поля, силуэты центрируются и сохраняют пропорции; вертикальный масштаб выравнивается по высоте. Фото должны быть одного объекта, снятого почти ортогонально. Наклон/перспективу нужно исправить до загрузки.</p>
+<p class="hint">Важно: это visual hull, а не фотограмметрия. Вогнутости, внутренние полости и детали, не видимые в силуэтах, не восстанавливаются. Автоматически обрезаются пустые поля, силуэты центрируются и сохраняют пропорции; вертикальный масштаб выравнивается по высоте. Фото должны быть одного объекта, снятого почти ортогонально. Поворот, отражение, масштаб и смещение каждого силуэта можно скорректировать в блоках выравнивания; перспективные искажения автоматически не исправляются.</p>
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VISUAL HULL · ORBIT / ZOOM</span><span id="metrics">Ожидание</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import {segmentBackgroundAuto} from './worldforge-reference-modeler.mjs';
-import {createVisualHullMesh,normalizeSilhouetteMask} from './worldforge-visual-hull.mjs';
+import {createVisualHullMesh,normalizeSilhouetteMask,transformSilhouetteMask} from './worldforge-visual-hull.mjs';
 const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.025,.045,.06,1);
 const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.08,4.8,B.Vector3.Zero(),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=1;camera.upperRadiusLimit=20;scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.9;const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.intensity=1.1;
 let model=null,lastGeometry=null;
 function say(s){$('status').textContent=s}
+function alignmentFor(prefix){
+ return {
+  rotation:Number($(prefix+'Rotation').value),
+  flipX:$(prefix+'FlipX').checked,flipY:$(prefix+'FlipY').checked,
+  scale:Number($(prefix+'Scale').value),
+  offsetX:Number($(prefix+'OffsetX').value),
+  offsetY:Number($(prefix+'OffsetY').value)
+ };
+}
 async function makeMask(file,direction,tolerance){
  if(!file)return null;
  const url=URL.createObjectURL(file);
@@ -45,8 +57,8 @@ $('build').onclick=async()=>{
  try{
   say('Выделяю силуэты локально…');const tolerance=Number($('tolerance').value);
   const views=[];
-  for(const [id,direction] of [['front','front'],['side','left'],['topView','top']]){
-   const file=$(id).files[0];if(file){const v=await makeMask(file,direction,tolerance);views.push(v)}
+  for(const [id,direction,prefix] of [['front','front','front'],['side','left','side'],['topView','top','top']]){
+   const file=$(id).files[0];if(file){const v=await makeMask(file,direction,tolerance);v.mask=transformSilhouetteMask(v.mask,v.width,v.height,alignmentFor(prefix));views.push(v)}
   }
   if(views.length<2)throw Error('Загрузи минимум два ракурса: спереди и сбоку.');
   if(model){model.dispose();model=null}
