@@ -47,9 +47,9 @@ function boundary(mask,size){
  return out;
 }
 function tolerantHits(source,target,size,radius=2){
- const targetBoundary=boundary(target,size);let hits=0,total=0;
+ const sourceBoundary=boundary(source,size),targetBoundary=boundary(target,size);let hits=0,total=0;
  for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
-  const i=y*size+x;if(!source[i])continue;total++;
+  const i=y*size+x;if(!sourceBoundary[i])continue;total++;
   let found=false;
   for(let dy=-radius;dy<=radius&&!found;dy++)for(let dx=-radius;dx<=radius;dx++){
    if(dx*dx+dy*dy>radius*radius)continue;
