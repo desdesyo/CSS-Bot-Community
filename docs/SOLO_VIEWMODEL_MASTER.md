@@ -264,3 +264,20 @@ A viewmodel task is a production pipeline, not an open-ended prompt. Execute the
 ## Fail-closed release contract
 
 The master may output a preview or a clearly labelled blockout during development, but may not call it a finished viewmodel. A release candidate is blocked unless every required technical gate passes and the same candidate has in-engine visual evidence and target-device measurements. Missing data means FAIL / NOT VERIFIED, never an assumed pass. Existing legacy procedural hands/weapons remain fallback only and must not be used to disguise a failed candidate.
+
+
+## Permanent negative-example gallery — MP5
+
+The following historical outputs are regression-negative examples. The master must never reuse their meshes, generator outputs, silhouettes, construction shortcuts or claim them as a completed deliverable:
+- Legacy single-photo relief / shallow shell and mirrored-photo back.
+- MP5A3 R1 early WorldForge reconstruction.
+- MP5A3 R2 parametric rebuild and its narrowed-body / orange receiver-stripe refinement.
+- MP5A3 R3 Stage 1 dimension-locked envelope prototype and Stage 2 independent reference build. R3 was explicitly rejected in visual acceptance.
+- MP5A3 C1 clean-room candidate.
+- MP5A3 C2 photo-solid mirrored-face candidate.
+
+Their failure classes are stored in `engine/v2/viewmodel-rejected-exemplars.mjs`. WorldForge must call `validateWorldForgeViewmodelCandidate` before promoting/exporting a candidate; the viewmodel release gate also checks candidate lineage and construction signatures. A match is a hard rejection, not a warning.
+
+**Protected positive baseline:** MP5A3 R4, the four-view model integrated into the game, is intentionally excluded from the negative registry. Do not edit, replace, blacklist, or use the rejected candidates as its geometry source.
+
+Negative examples are used to prevent regression, not to reproduce the rejected work. If an old binary has already been removed from the repository, preserve its descriptive failure signature and history reference; do not restore the bad model merely to make a gallery of screenshots.
