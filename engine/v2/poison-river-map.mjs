@@ -48,9 +48,9 @@ function rawHeight(x,z){
  const base=profileHeight(x);
  // The channel falls gently from its raised source reach into a broad lower outlet basin.
  // The influence is confined to the river corridor so objective pads and access roads stay stable.
- const riverCorridor=1-smooth((Math.abs(x)-8)/10),riverFall=-.9*smooth((z+62)/124)*riverCorridor;
+ const riverCorridor=1-smooth((Math.abs(x)-8)/10),riverFall=-.9*smooth((z-8)/54)*riverCorridor;
  const sourceShoulder=1.8*(1-smooth(Math.hypot(x,z+60)/25))*smooth((Math.abs(x)-5)/10);
- const outletBasin=-1.1*(1-smooth(Math.hypot(x,z-60)/28));
+ const outletBasin=-.2*(1-smooth(Math.hypot(x,z-60)/28));
  const undulation=.055*Math.sin(z*.071)*Math.cos(x*.053)*smooth((Math.abs(x)-10)/8);
  // Broad natural hill on the west bank with a recessed meandering stream channel.
  const hx=-58,hz=-20,dx=x-(hx+3.3*Math.sin((z-hz)*.1)+.85*Math.sin((z-hz)*.23)),dz=z-hz;
@@ -202,7 +202,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const sky=B.MeshBuilder.CreateSphere('PR dusk sky',{diameter:420,segments:16},scene);
  const skyTex=new B.DynamicTexture('PR dusk gradient',{width:512,height:256},scene,false),ctx=skyTex.getContext(),grad=ctx.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#101a32');grad.addColorStop(.48,'#37384d');grad.addColorStop(.76,'#805747');grad.addColorStop(1,'#c17b53');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);skyTex.update(false);
- const skyMat=new B.StandardMaterial('PR dusk sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.specularColor=B.Color3.Black();skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;
+ const skyMat=new B.StandardMaterial('PR dusk sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.fogEnabled=false;skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.emissiveColor=B.Color3.White();skyMat.specularColor=B.Color3.Black();skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.isVisible=true;sky.visibility=1;sky.alwaysSelectAsActiveMesh=true;sky.renderingGroupId=0;
  const waterMat=new B.StandardMaterial('PR toxic water material',scene);waterMat.diffuseColor=B.Color3.FromHexString('#09251d');waterMat.emissiveColor=B.Color3.FromHexString('#041a13');waterMat.specularColor=B.Color3.FromHexString('#183f31');waterMat.alpha=1;materials.water=waterMat;
  const terrainTexture=new B.DynamicTexture('PR terrain microtexture',{width:512,height:512},scene,false);
  const textureContext=terrainTexture.getContext(),texturePixels=textureContext.createImageData(512,512);let textureSeed=918273;
