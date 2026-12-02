@@ -104,7 +104,7 @@ function addBuilding(B,scene,mats,name,x,z,w,d,h,base,ruined=false) {
   box(B,scene,name+' east wall',x+w/2,base+0.35,z,t,h,d,wall,true);
   box(B,scene,name+' roof',x,base+h+0.35,z,w,0.35,d,mats.roof,true);
   // Large open doorway, lintel and visible interior partitioning.
-  box(B,scene,name+' doorway lintel',x,base+h-0.1,z+d/2,w*0.36,0.35,0.5,mats.concrete);
+  box(B,scene,name+' doorway lintel',x,base+h-0.1,z+d/2,doorWidth,0.35,0.5,mats.concrete);
 }
 function addTree(B,scene,mats,x,z,scale=1) {
   const y=samplePoisonRiverRebuildHeight(x,z);
@@ -166,7 +166,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   roof.metadata={role:'dry-collector-roof',clearHeight:3.5};
   for(let i=0;i<5;i++){
     const arch=B.MeshBuilder.CreateTorus('PRR collector concrete arch rib',{diameter:6.0,thickness:.42,tessellation:20},scene);
-    arch.position.set(cx,cy+2.55,riverZ(cx)-11+i*5.5);arch.material=mats.concrete;arch.checkCollisions=true;
+    arch.position.set(cx,cy+2.55,riverZ(cx)-11+i*5.5);arch.material=mats.concrete;arch.checkCollisions=false;
   }
   for(const sign of [-1,1]){
     const approach=B.MeshBuilder.CreateBox('PRR collector approach ramp',{width:5.0,height:.42,depth:13},scene);
