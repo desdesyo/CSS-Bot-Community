@@ -51,7 +51,7 @@ function depthAt(u,v){
   for(const [d,w] of zones)depth=Math.max(depth,d*w);
   return clamp(depth,.009,.050);
 }
-export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,threshold=72,worldWidth=MP5A3_PHOTO_DIMENSIONS.extendedLength}={}){
+export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=480,threshold=72,worldWidth=MP5A3_PHOTO_DIMENSIONS.extendedLength}={}){
   if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||alpha.length!==width*height)throw new TypeError('Invalid photo alpha mask.');
   let minX=width,minY=height,maxX=0,maxY=0,sourcePixels=0;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(alpha[y*width+x]>=threshold){sourcePixels++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+1);maxY=Math.max(maxY,y+1);}
@@ -107,9 +107,10 @@ export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,th
     if(!solid(x-1,y))quadReverse(sides,fd,fa,ba,bd);
   }
   const indices=[...front,...back,...sides],frontIndexCount=front.length,backIndexCount=back.length,sideIndexCount=sides.length;
+  let maxDepth=0;for(let i=0;i<depths.length;i++)if(depths[i]>maxDepth)maxDepth=depths[i];
   const edges=new Map();for(let i=0;i<indices.length;i+=3)for(const [a,b] of [[indices[i],indices[i+1]],[indices[i+1],indices[i+2]],[indices[i+2],indices[i]]]){const k=a<b?a+':'+b:b+':'+a;edges.set(k,(edges.get(k)||0)+1);}
   let boundaryEdges=0,nonManifoldEdges=0;for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n!==2)nonManifoldEdges++;}
-  return {positions,uvs,indices,frontIndexCount,backIndexCount,sideIndexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells:occupied,sourcePixels,crop:{minX,minY,maxX,maxY,width:cropW,height:cropH},worldWidth,worldHeight,boundsAudit:{boundaryEdges,nonManifoldEdges,closed:boundaryEdges===0&&nonManifoldEdges===0},maxDepth:Math.max(...depths)};
+  return {positions,uvs,indices,frontIndexCount,backIndexCount,sideIndexCount,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells:occupied,sourcePixels,crop:{minX,minY,maxX,maxY,width:cropW,height:cropH},worldWidth,worldHeight,boundsAudit:{boundaryEdges,nonManifoldEdges,closed:boundaryEdges===0&&nonManifoldEdges===0},maxDepth};
 }
 export async function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   if(!B?.MeshBuilder||!scene||!sourceCanvas)throw new TypeError('Babylon scene and source canvas are required.');
