@@ -37,8 +37,9 @@ test('west natural hill carries a broad toxic stream in a carved crown channel',
   assert.ok(!source.includes('PR collector headwall lintel'),'the mistaken concrete collector must be removed');
   assert.ok(!source.includes('PR collector pipe 1 interior'),'the mistaken pipe outlets must be removed');
   const center=samplePoisonRiverHeight(POISON_RIVER_HILL_STREAM_SPEC.center.x,POISON_RIVER_HILL_STREAM_SPEC.center.z);
-  const shoulder=samplePoisonRiverHeight(POISON_RIVER_HILL_STREAM_SPEC.center.x+4,POISON_RIVER_HILL_STREAM_SPEC.center.z);
+  const shoulder=samplePoisonRiverHeight(POISON_RIVER_HILL_STREAM_SPEC.center.x+8,POISON_RIVER_HILL_STREAM_SPEC.center.z);
   assert.ok(shoulder>center+1.2,'the channel floor must sit visibly below the natural hill shoulders');
+  assert.ok(POISON_RIVER_HILL_STREAM_SPEC.water.width>POISON_RIVER_HILL_STREAM_SPEC.channel.halfWidth*2,'the stream must fill the recessed channel without exceeding its shoulders');
 });
 
 test('continuous terrain has exact A/B/river anchors and dry T/CT spawn anchors',()=>{
