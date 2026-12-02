@@ -37,7 +37,7 @@ const inRangeScore=(value,[min,max])=>{
 const scoreWeights=Object.freeze({
   proportions:15, componentCompleteness:10, topology:15,
   geometryBudget:5, widthIntent:5, materialDefinition:5,
-  referenceCoverage:5, silhouetteSimilarity:20, visualReview:20
+  referenceCoverage:5, silhouetteSimilarity:10, detailSimilarity:10, visualReview:20
 });
 
 export function fingerprintCandidate(geometry){
@@ -53,7 +53,7 @@ export function fingerprintCandidate(geometry){
   return (hash>>>0).toString(16).padStart(8,'0');
 }
 
-export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE_PROFILE,visualReview=null,referenceEvidence=[],silhouetteComparisons=[]}={}){
+export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE_PROFILE,visualReview=null,referenceEvidence=[],silhouetteComparisons=[],detailComparisons=[]}={}){
   if(!geometry||!audit)throw new TypeError('geometry and its audit are required');
   const bounds=audit.bounds;
   const length=bounds.max[0]-bounds.min[0],height=bounds.max[1]-bounds.min[1],width=bounds.max[2]-bounds.min[2];
@@ -81,6 +81,8 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
   const coverageScore=clamp(referenceEvidence.filter(e=>e?.url&&e?.variantMatch===true&&e?.view).length/5*100);
   const validSilhouettes=silhouetteComparisons.filter(x=>Number.isFinite(x?.score));
   const silhouetteScore=validSilhouettes.length?validSilhouettes.reduce((n,x)=>n+x.score,0)/validSilhouettes.length:0;
+  const validDetails=detailComparisons.filter(x=>Number.isFinite(x?.score));
+  const detailScore=validDetails.length?validDetails.reduce((n,x)=>n+x.score,0)/validDetails.length:0;
   const review=visualReview||{};
   const reviewItems=reference.visualReview.map((criterion,i)=>({criterion,passed:review[i]===true}));
   const reviewPassed=reviewItems.filter(x=>x.passed).length;
@@ -89,7 +91,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
     proportions:round(proportionScore),componentCompleteness:round(componentScore),
     topology:round(topologyScore),geometryBudget:round(geometryBudgetScore),
     widthIntent:round(widthIntentScore),materialDefinition:round(materialScore),
-    referenceCoverage:round(coverageScore),silhouetteSimilarity:round(silhouetteScore),visualReview:round(visualScore)
+    referenceCoverage:round(coverageScore),silhouetteSimilarity:round(silhouetteScore),detailSimilarity:round(detailScore),visualReview:round(visualScore)
   };
   const total=round(Object.entries(scoreWeights).reduce((sum,[key,weight])=>sum+categories[key]*weight/100,0));
   const hardFailures=[];
@@ -99,6 +101,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
   if(!reviewItems.every(x=>x.passed))hardFailures.push('visual reference review is incomplete');
   if(coverageScore<60)hardFailures.push('need at least three verified same-variant reference views');
   if(!validSilhouettes.length)hardFailures.push('no valid reference silhouette comparison was produced');
+  if(!validDetails.length)hardFailures.push('no valid internal-detail edge comparison was produced');
   const recommendations=[];
   if(proportionScore<90)recommendations.push({priority:'high',area:'proportions',action:'Measure the MP5A3 length/height/width ratios from dimensioned or orthographic same-variant references; adjust only the next candidate.'});
   if(missing.length)recommendations.push({priority:'high',area:'components',action:'Add or correct: '+missing.join(', ')+'.'});
@@ -106,6 +109,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
   if(geometryBudgetScore<90)recommendations.push({priority:'medium',area:'geometry',action:'Increase useful silhouette/detail resolution only where reference evidence supports it; avoid polygon inflation.'});
   if(coverageScore<60)recommendations.push({priority:'high',area:'references',action:'Collect at least five consistent MP5A3 views (left, right, front, rear, top) with variant/license metadata; do not combine incompatible variants as one photogrammetry set.'});
   if(!validSilhouettes.length||silhouetteScore<80)recommendations.push({priority:'high',area:'silhouette',action:'Improve the next candidate against the measured reference silhouette; inspect mask overlap, boundary F1, aspect ratio and the original photo before changing geometry.'});
+  if(!validDetails.length||detailScore<60)recommendations.push({priority:'high',area:'details',action:'Compare normalized edge maps and refine visible component boundaries, apertures, controls and sight details in the next candidate.'});
   if(!reviewItems.every(x=>x.passed))recommendations.push({priority:'high',area:'visual-review',action:'Review the seven rendered views against the checklist; mark each criterion only after inspecting both candidate and reference.'});
   if(widthIntentScore<100)recommendations.push({priority:'medium',area:'width',action:'Keep the requested narrower profile at 0.92 scale unless reference measurements justify a documented change.'});
   const signature=fingerprintCandidate(geometry);
@@ -116,7 +120,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
     components:{missing,required:reference.requiredComponents.length,found:reference.requiredComponents.length-missing.length},
     materials:{missing:missingMaterials},
     referenceEvidence:{verifiedSameVariantViews:referenceEvidence.filter(e=>e?.url&&e?.variantMatch===true&&e?.view).length,score:round(coverageScore)},
-    silhouetteComparisons:validSilhouettes,
+    silhouetteComparisons:validSilhouettes,detailComparisons:validDetails,
     visualReview:{passed:reviewPassed,total:reviewItems.length,items:reviewItems},
     hardFailures,recommendations,
     disposition:hardFailures.length?'needs-improvement':'eligible-for-human-acceptance',
