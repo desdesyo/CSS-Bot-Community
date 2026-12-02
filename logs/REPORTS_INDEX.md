@@ -20,6 +20,16 @@ New reports use one date-first tree:
 
 Legacy files are not moved or deleted. Their original paths remain valid and are catalogued below. The game currently publishes from `main`, while the report uploader writes to `feature/solo-engine-v2`; do not search only the default branch.
 
+## Per-date indexes
+
+- [2026-11-26](by-date/2026-11-26/INDEX.md)
+- [2026-11-27](by-date/2026-11-27/INDEX.md)
+- [2026-11-28](by-date/2026-11-28/INDEX.md)
+- [2026-11-29](by-date/2026-11-29/INDEX.md)
+- [2026-11-30](by-date/2026-11-30/INDEX.md)
+- [2026-12-01](by-date/2026-12-01/INDEX.md)
+- [2026-12-02](by-date/2026-12-02/INDEX.md)
+
 ## Inventory by UTC date
 
 | Date | 30-camera audits | Gameplay logs | Bug reports | Map points | User screenshots |
