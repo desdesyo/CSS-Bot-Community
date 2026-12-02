@@ -85,3 +85,8 @@ Before generating or editing a model, follow [worldforge-modeling-standard.md](w
 - Source geometry is authored independently in `worldforge-mp5-rebuild.mjs`; it does not use the accepted MP5 preset or its GLB.
 - Candidate method is constrained multi-reference parametric reconstruction, **not SfM/MVS**. The available public reference files do not constitute one overlapping photo orbit of the same physical item.
 - GitHub Actions validates geometry and exports the actual GLB plus seven view screenshots as the `mp5a3-independent-rebuild-r1` artifact. It does not publish or replace the accepted game asset.
+
+
+## Mandatory cartographer knowledge base
+
+Before creating or editing any world, the cartographer must read [`docs/WORLDFORGE_WORLD_DESIGN_KNOWLEDGE_BASE.md`](../../docs/WORLDFORGE_WORLD_DESIGN_KNOWLEDGE_BASE.md). It covers urbanism, streets and public space, architecture/construction, interiors, terrain and landscape architecture, vegetation/ecology, rivers/lakes/seas and drainage, city/interior lighting, environmental storytelling, gameplay-space design, asset quality, Babylon.js implementation and optimization. It is a curated living reference—not a substitute for current topic-specific research or visual validation. Each task must identify applicable chapters, cite the principles used, define acceptance criteria and record what remains unverified.
