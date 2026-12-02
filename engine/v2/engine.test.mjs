@@ -1576,9 +1576,9 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=20261201-ramp-sky-r2/);
- assert.match(index,/engine\.js\?v=20261201-poison-river-ramp-release-r2/);
- assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-geometry-r6/);
+ assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r2/);
+ assert.match(index,/engine\.js\?v=20261202-poison-river-horizontal-r2/);
+ assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r2/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1661,7 +1661,7 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/const x=team==='CT'\?22:-22,z=team==='CT'\?59:-59;return\{x,z,y:samplePoisonRiverWalkHeight\(x,z\)\}/);
+ assert.match(engine,/const x=team==='CT'?59:-59,z=team==='CT'?-22:22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
