@@ -382,3 +382,11 @@ export function analyzePartRelationships(masks,width,height,{nearDistance=3}={})
  }
  return {parts:stats.map(s=>({id:s.id,area:s.area,centroid:s.area?{x:s.sumX/s.area,y:s.sumY/s.area}:null,bounds:{minX:s.minX,minY:s.minY,maxX:s.maxX,maxY:s.maxY}})),relationships:edges};
 }
+
+
+/** Only promote a fitted 2D primitive to a structural 3D support when its mask overlap is strong. */
+export function isPrimitiveSupportEligible(fit,{minConfidence=.86}={}){
+ if(!fit||!['ellipse','capsule','oriented-box'].includes(fit.type))return false;
+ if(!finite(minConfidence)||minConfidence<0||minConfidence>1)throw new RangeError('Порог уверенности должен быть от 0 до 1.');
+ return finite(fit.confidence)&&fit.confidence>=minConfidence&&fit.dimensions&&finite(fit.dimensions.major)&&finite(fit.dimensions.minor)&&fit.dimensions.major>0&&fit.dimensions.minor>0;
+}
