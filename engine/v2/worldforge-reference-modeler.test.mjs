@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -53,4 +53,22 @@ test('contour topology distinguishes solid, hole and nested island',()=>{
  const c=classifyMaskContours([rect(0,0,20,20,400),rect(5,5,10,10,100),rect(8,8,4,4,16)]);
  assert.deepEqual(c.map(x=>x.kind),['solid','hole','solid']);
  assert.deepEqual(c.map(x=>x.nestingDepth),[0,1,2]);
+});
+
+test('alpha mask components split disconnected foreground islands',()=>{
+ const a=new Uint8Array(7*5);a[1*7+1]=255;a[1*7+2]=255;a[3*7+5]=255;
+ const c=extractMaskComponents(a,7,5,{minArea:1});
+ assert.equal(c.length,2);assert.deepEqual(c.map(x=>x.area),[2,1]);
+});
+test('mask extrusion preserves a real through-hole in its occupancy grid',()=>{
+ const w=5,h=5,a=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!(x===2&&y===2))a[y*w+x]=255;
+ const g=buildExtrudedMaskGeometry(a,w,h,{depth:.2,maxCells:100});
+ assert.equal(g.gridWidth,5);assert.equal(g.gridHeight,5);assert.equal(g.occupiedCells,24);
+ assert.equal(g.indices.length,g.triangleCount*3);assert.ok(g.triangleCount>24*4);
+});
+test('mask extrusion respects component bounds and rejects empty masks',()=>{
+ const a=new Uint8Array(100);a[5*10+5]=255;a[5*10+6]=255;
+ const g=buildExtrudedMaskGeometry(a,10,10,{bounds:{minX:5,minY:5,maxX:7,maxY:6},worldWidth:2,worldHeight:1});
+ assert.equal(g.gridWidth,2);assert.equal(g.gridHeight,1);assert.equal(g.occupiedCells,2);
+ assert.throws(()=>buildExtrudedMaskGeometry(new Uint8Array(4),2,2),/не содержит/);
 });
