@@ -24,7 +24,8 @@ scene.clearColor=new B.Color4(.065,.078,.09,1);
 const camera=new B.ArcRotateCamera('camera',Math.PI/2,1.2,8,new B.Vector3(0,0,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=2;camera.upperRadiusLimit=18;camera.wheelPrecision=35;camera.panningSensibility=65;
 new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene).intensity=1.2;
 const key=new B.DirectionalLight('key',new B.Vector3(-.6,-1,.8),scene);key.position=new B.Vector3(4,7,-5);key.intensity=1.8;
-const fill=new B.DirectionalLight('fill',new B.Vector3(.7,-.35,-.6),scene);fill.position=new B.Vector3(-4,2,4);fill.intensity=.55;\nlet active=null;
+const fill=new B.DirectionalLight('fill',new B.Vector3(.7,-.35,-.6),scene);fill.position=new B.Vector3(-4,2,4);fill.intensity=.55;
+let active=null;
 function build(){if(active){active.root.dispose(false,true);active=null;}active=createMP5A3RebuildMeshes(B,scene);camera.target.set(.05,.05,0);camera.alpha=Math.PI/2;camera.beta=1.2;camera.radius=8;
 const a=auditMP5A3RebuildGeometry(active.geometry);$('metrics').textContent=a.vertices.toLocaleString('ru-RU')+' вершин · '+a.triangles.toLocaleString('ru-RU')+' треугольников';
 $('status').textContent='Кандидат '+a.candidateId+' создан. Частей: '+a.partCount+'. Ошибок геометрии: '+a.invalid+'. Габариты: '+a.bounds.min.map(v=>v.toFixed(2)).join(', ')+' → '+a.bounds.max.map(v=>v.toFixed(2)).join(', ')+'. Метод: independent parametric multi-reference; SfM/MVS не заявляется.';return a;}
