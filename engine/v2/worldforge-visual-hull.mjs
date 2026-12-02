@@ -7,6 +7,47 @@ const VIEW_PLANE = Object.freeze({
   front: 'xy', back: 'xy', left: 'zy', right: 'zy', top: 'xz', bottom: 'xz'
 });
 
+
+/**
+ * Crops empty image margins and recentres a silhouette without stretching it.
+ * Front/side views are height-normalized so the object's vertical scale matches.
+ * Returns a square mask and source crop metadata for repeatable registration.
+ */
+export function normalizeSilhouetteMask(mask, width, height, {
+  threshold = 128, outputSize = 256, targetFraction = 0.82,
+  anchorX = 0.5, anchorY = 0.5
+} = {}) {
+  if (!(mask instanceof Uint8Array || mask instanceof Uint8ClampedArray) ||
+      !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || mask.length !== width * height) {
+    throw new TypeError('Некорректная маска для нормализации.');
+  }
+  if (!Number.isInteger(outputSize) || outputSize < 8 ||
+      !finite(targetFraction) || targetFraction <= 0 || targetFraction > 1 ||
+      !finite(anchorX) || anchorX < 0 || anchorX > 1 ||
+      !finite(anchorY) || anchorY < 0 || anchorY > 1) {
+    throw new RangeError('Параметры нормализации силуэта заданы неверно.');
+  }
+  let minX=width,minY=height,maxX=0,maxY=0,area=0;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(mask[y*width+x]>=threshold){
+    area++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+1);maxY=Math.max(maxY,y+1);
+  }
+  if(!area)throw new TypeError('Силуэт пуст — нечего нормализовать.');
+  const boxW=maxX-minX,boxH=maxY-minY;
+  const scale=Math.min(outputSize*targetFraction/boxH,outputSize*targetFraction/boxW);
+  const drawW=Math.max(1,Math.round(boxW*scale)),drawH=Math.max(1,Math.round(boxH*scale));
+  const left=Math.round((outputSize-drawW)*anchorX),top=Math.round((outputSize-drawH)*anchorY);
+  const output=new Uint8Array(outputSize*outputSize);
+  for(let oy=0;oy<drawH;oy++)for(let ox=0;ox<drawW;ox++){
+    const sx=minX+Math.min(boxW-1,Math.floor(ox/scale));
+    const sy=minY+Math.min(boxH-1,Math.floor(oy/scale));
+    if(mask[sy*width+sx]>=threshold)output[(top+oy)*outputSize+left+ox]=255;
+  }
+  return {mask:output,width:outputSize,height:outputSize,bounds:{minX,minY,maxX,maxY},
+    normalizedBounds:{minX:left,minY:top,maxX:left+drawW,maxY:top+drawH},
+    sourceArea:area,scale,anchor:{x:anchorX,y:anchorY}};
+}
+
 export function buildVisualHullGeometry(views, {
   resolution = 32,
   dimensions = { x: 2, y: 2, z: 2 },
