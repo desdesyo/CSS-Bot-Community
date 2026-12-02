@@ -247,9 +247,14 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  ramp('PR tunnel west approach ramp',-9,samplePoisonRiverHeight(-9,tz),-4,floor,tz,width,.3,materials.concrete);
  box('PR right tunnel floor',0,floor-.28,tz,8,.28,width,materials.concrete,true);
  ramp('PR tunnel east approach ramp',4,floor,9,samplePoisonRiverHeight(9,tz),tz,width,.3,materials.concrete);
- for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,3.1,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall'};}
- const roof=box('PR right tunnel shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:3.1,crossing:'dry-concrete-passage'};
- for(const x of [-9.05,9.05]){for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,3.1,.55,materials.concrete,true);box('PR tunnel portal lintel',x,roofY,tz,.55,.55,5.7,materials.concrete,true);}
+ const portalWestY=samplePoisonRiverHeight(-9,tz)+3.1,portalEastY=samplePoisonRiverHeight(9,tz)+3.1;
+ for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,6.8,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall',interiorClearHeight:3.1};}
+ // Keep the 3.1 m headroom constant: the roof follows the descending approach ramps
+ // instead of placing a low horizontal lintel across the uphill portal.
+ const roof=box('PR right tunnel shell',0,roofY,tz,8.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:3.1,portalClearHeight:3.1,crossing:'dry-concrete-passage'};
+ const westRoof=ramp('PR tunnel west roof transition',-9,portalWestY,-4,roofY,tz,width+.48,.3,materials.concrete);westRoof.checkCollisions=true;westRoof.metadata={role:'tunnel-roof-transition',clearance:3.1};
+ const eastRoof=ramp('PR tunnel east roof transition',4,roofY,9,portalEastY,tz,width+.48,.3,materials.concrete);eastRoof.checkCollisions=true;eastRoof.metadata={role:'tunnel-roof-transition',clearance:3.1};
+ for(const x of [-9.05,9.05]){const portalY=x<0?portalWestY:portalEastY;for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,6.8,.55,materials.concrete,true);box('PR tunnel portal lintel',x,portalY,tz,.55,.55,5.7,materials.concrete,true);}
  for(const x of [-6,-3,0,3,6]){box('PR tunnel ceiling light housing',x,-.48,tz,.72,.12,.72,materials.steel);box('PR tunnel ceiling light',x,-.55,tz,.48,.035,.48,materials.yellow);}
  // Fixed four-container zig-zag crossing.
  const jumps=[{x:-5.4,z:-2.5},{x:-1.8,z:2.5},{x:1.8,z:-2.5},{x:5.4,z:2.5}];
