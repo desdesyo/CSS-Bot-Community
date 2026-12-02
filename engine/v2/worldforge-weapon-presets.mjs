@@ -26,7 +26,7 @@ export function createMP5GameProp(B, scene, options = {}) {
   // Rounded stamped-metal forms: subdivided box vertices are pushed onto a true
   // rounded-box surface, avoiding the hard voxel-like silhouette of plain boxes.
   function rounded(name,size,pos,material,r=.035,rot=[0,0,0]) {
-    const mesh=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2],subdivisions:6},scene);
+    const mesh=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2],subdivisions:6},scene,true);
     const vd=B.VertexData; const data=mesh.getVerticesData(B.VertexBuffer.PositionKind);
     const h=size.map(v=>v/2), core=h.map(v=>Math.max(.001,v-r));
     for(let i=0;i<data.length;i+=3){
