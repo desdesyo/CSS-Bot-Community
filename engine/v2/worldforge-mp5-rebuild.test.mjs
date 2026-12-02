@@ -27,6 +27,9 @@ test('independent MP5A3 candidate contains separate major components and no inva
   const g=buildMP5A3RebuildGeometry(),a=auditMP5A3RebuildGeometry(g);
   assert.equal(a.candidateId,MP5A3_REBUILD_ID);
   assert.equal(a.invalid,0);
+  assert.equal(a.degenerateFaces,0);
+  assert.equal(a.boundaryEdges,0);
+  assert.equal(a.nonManifoldEdges,0);
   assert.ok(a.partCount>=20);
   assert.ok(a.vertices>800);
   assert.ok(a.triangles>1500);
