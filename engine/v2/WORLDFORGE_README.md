@@ -73,3 +73,8 @@ The reference editor includes a quota-free, on-device background-removal helper:
 - Build a procedural extrusion from that outline, or continue manual curve tracing for additional parts.
 
 This is classical seeded colour segmentation, not semantic object recognition. It works best when the background is reasonably uniform or visually distinct. Complex, textured backgrounds may require several background seeds and manual correction; it can remove similarly coloured parts of the subject. The contour-to-mesh step is a 2.5D silhouette extrusion, not complete multi-view reconstruction. Browser memory and CPU/GPU availability remain device limits, not service quotas.
+
+
+## Mandatory professional modeling standard
+
+Before generating or editing a model, follow [worldforge-modeling-standard.md](worldforge-modeling-standard.md). The standard separates single-view relief, constrained reconstruction and multi-view SfM/MVS; requires source-colour preservation; distinguishes contour/surface smoothing, bevel geometry and normal shading; and defines topology, GLB and visual acceptance gates. The current single-photo path must be reported honestly as a photo-derived shallow shell, not full photogrammetry.
