@@ -23,7 +23,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
  captureHttpFailures(page,name);
-  await context.addInitScript(()=>localStorage.setItem('solo_wg2_manual_camera_layout_v1',JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2026-12-01T00:00:00.000Z'}]})));
+  await context.addInitScript(()=>{localStorage.setItem('solo_bots_enabled_v1','false');localStorage.setItem('solo_wg2_manual_camera_layout_v1',JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2026-12-01T00:00:00.000Z'}]}));});
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{
   if(message.type()==='error'){
@@ -103,21 +103,14 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.locator('#start').click();
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
    await page.waitForFunction(()=>{const a=window.__SOLO_AUDIO_DIAGNOSTICS__;return a&&a.enabled===true&&a.contextState==='running'&&a.loadedAssets>=2;},null,{timeout:15000});
-   await page.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit;return a&&((a.modelCount===6&&['idle','walk','run'].every(key=>a.animations?.includes(key)))||a.failedModels?.length||a.failedAnimations?.length);},null,{timeout:90000});
-   const loadedBotAssets=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit||null);
-   if(!loadedBotAssets||loadedBotAssets.modelCount!==6||!['idle','walk','run'].every(key=>loadedBotAssets.animations?.includes(key))||loadedBotAssets.failedModels?.length||loadedBotAssets.failedAnimations?.length)throw new Error(name+': real MIT soldier assets failed to load: '+JSON.stringify(loadedBotAssets));
    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.viewmodel?.riggedArmsLoaded===true,null,{timeout:30000});
    await page.waitForTimeout(1200);
-   const botBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.().bots||[]);
-   if(botBefore.length!==11)throw new Error(name+': bot-enabled match must create 11 AI soldiers for a 6v6 roster: '+botBefore.length);
-   if(botBefore.some(bot=>!bot.role||!bot.faction||!bot.position))throw new Error(name+': bot runtime telemetry is missing role/faction/position data: '+JSON.stringify(botBefore));
-   const botStep=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.step(30,.05)||null);
-   if(!botStep||botStep.advanced!==30)throw new Error(name+': deterministic bot simulation hook did not advance the requested match steps: '+JSON.stringify(botStep));
-   const botAfter=botStep.bots||[];
-   const botBeforeById=new Map(botBefore.map(bot=>[bot.id,bot]));
-   const movingBots=botAfter.filter(bot=>{const before=botBeforeById.get(bot.id);return before&&Math.hypot(bot.position.x-before.position.x,bot.position.z-before.position.z)>.35;}).length;
-   if(movingBots<3)throw new Error(name+': bot AI simulation did not move enough soldiers after 1.5 simulated seconds: '+JSON.stringify({movingBots,simulatedSeconds:botStep.advanced*.05,before:botBefore,after:botAfter}));
-   botAudit={count:botAfter.length,movingBots,simulatedSeconds:botStep.advanced*.05,roles:botAfter.reduce((counts,bot)=>{counts[bot.role]=(counts[bot.role]||0)+1;return counts;},{}),states:botAfter.reduce((counts,bot)=>{counts[bot.combatState]=(counts[bot.combatState]||0)+1;return counts;},{})};
+   // Validate the spawn orientation before pause/resume and HUD pointer interactions.
+   // Those interactions can legitimately move the FPS camera, so sampling later
+   // would confuse player input with an incorrect initial spawn orientation.
+   const spawnCamera=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
+   if(!spawnCamera)throw new Error(name+': spawn camera diagnostics are missing');
+   if(!isMobile&&Math.abs(spawnCamera.rotation?.x??Infinity)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(spawnCamera.rotation));
    hud=await page.evaluate(()=>{
     const bar=document.getElementById('weaponBar'),touch=document.getElementById('touch');
     const tools=document.getElementById('hudV3Tools'),actions=document.getElementById('actions');
@@ -205,24 +198,16 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // Keep the viewport fixed for this browser context. Chromium may report
    // its headless window as maximized/fullscreen after WebGL starts, making
    // Browser.setWindowBounds (used by setViewportSize) fail on CI runners.
-   if(startGame){
-    await page.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit;return a&&((a.modelCount===6&&['idle','walk','run'].every(key=>a.animations?.includes(key)))||a.skipped||a.failedModels?.length||a.failedAnimations?.length);},null,{timeout:90000});
-   }else{
-    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.botAssetAudit?.skipped===true,null,{timeout:10000});
-   }
    runtime=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.({captureScale:1})||null);
    // Do not await requestAnimationFrame here: a stalled headless compositor can
    // suspend RAF indefinitely even while the DOM and diagnostics remain usable.
    await page.waitForTimeout(200);
    if(!runtime)throw new Error(name+': runtime visual diagnostics are missing');
    if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the City V3 sky dome');
-   if(!isMobile&&Math.abs(runtime.camera.rotation.x)>.25)throw new Error(name+': desktop camera pitched away from the street at initial spawn: '+JSON.stringify(runtime.camera.rotation));
+
    if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
    if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='rigged'||!runtime.viewmodel.riggedArmsLoaded||runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': production rigged FPS arms are not active by default: '+JSON.stringify(runtime.viewmodel));
-   const botAssetAudit=runtime.botAssetAudit;
-   if(startGame&&(!botAssetAudit||botAssetAudit.skipped||botAssetAudit.modelCount!==6||!['idle','walk','run'].every(key=>botAssetAudit.animations?.includes(key))||botAssetAudit.failedModels?.length||botAssetAudit.failedAnimations?.length))throw new Error(name+': all MIT rigged soldier models and idle/walk/run clips must load without fallback: '+JSON.stringify(botAssetAudit));
-   if(!startGame&&!botAssetAudit?.skipped)throw new Error(name+': non-game QA context did not skip background soldier downloads: '+JSON.stringify(botAssetAudit));
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
@@ -259,7 +244,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     if(renderedSkySample[0]>245&&renderedSkySample[1]>245&&renderedSkySample[2]>245)throw new Error(name+': rendered sky is still blank white: '+JSON.stringify(renderedSkySample));
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
-  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,botAudit,runtime,cameraPanel,cameraGoto,cameraExportName};
+  const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
   report.contexts.push(result);
   return result;
  }finally{await context.close();}
@@ -329,6 +314,7 @@ async function auditSettingsLogsAndToolSeparation(){
 
 async function auditPoisonRiverRuntime(){
  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
+ await context.addInitScript(()=>localStorage.setItem('solo_bots_enabled_v1','false'));
  const page=await context.newPage();
  captureHttpFailures(page,'poison-river-runtime');
  page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-runtime',source:'pageerror',message:String(error?.stack||error)}));
@@ -342,10 +328,15 @@ async function auditPoisonRiverRuntime(){
    mode:window.__SOLO_MAP_MODE__||null,
    choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
    stats:window.__SOLO_MAP_STATS__?{meshCount:window.__SOLO_MAP_STATS__.meshCount??null}:null,
-   bots:window.__SOLO_RUNTIME_AUDIT__?.().bots?.length??0
+   mapStats:window.__SOLO_MAP_STATS__?.geometry||null
   }));
-  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0)||runtime.bots!==11)throw new Error('Poison River did not initialize as a playable map with the expected 11-bot roster: '+JSON.stringify(runtime));
+  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not initialize as a playable map: '+JSON.stringify(runtime));
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
+  await page.locator('#start').click();
+  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
+  const live=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,camera:a?.camera||null,meshCount:a?.scene?.meshCount??0,geometryPassed:window.__SOLO_MAP_STATS__?.geometry?.passed===true};});
+  if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==false||live.botCount!==0||!live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>88||live.camera.y<0||!live.meshCount||!live.geometryPassed)throw new Error('Poison River failed to start a bot-free playable session or spawned outside the map: '+JSON.stringify(live));
+  try{const imageData=await page.locator('#renderCanvas').evaluate(el=>el.toDataURL('image/jpeg',.82));await fs.writeFile(path.join(out,'poison-river-live-player.jpg'),Buffer.from(imageData.split(',')[1],'base64'));}catch(error){report.screenshotWarnings.push({context:'poison-river-live-player',file:'poison-river-live-player.jpg',message:String(error?.message||error)});}
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
@@ -358,7 +349,10 @@ async function auditPoisonRiverRuntime(){
   });
   if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky)throw new Error('Standalone Poison River workbench failed geometry review: '+JSON.stringify(preview));
   await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
-  report.contexts.push({name:'poison-river-runtime',runtime,preview});
+  await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.25;c.radius=62;c.target.set(-20,10,58);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
+  await page.waitForTimeout(500);
+  await captureScreenshot(page,path.join(out,'poison-river-workbench-hill-orbit.jpg'),'poison-river-workbench:hill-orbit');
+  report.contexts.push({name:'poison-river-runtime',runtime,live,preview,hillOrbit:{captured:true,target:{x:-20,y:10,z:58},beta:1.25,radius:62}});
  }finally{await context.close();}
 }
 

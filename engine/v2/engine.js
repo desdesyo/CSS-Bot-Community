@@ -14,7 +14,7 @@ import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=20261201-ramp-sky-r2';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC } from './poison-river-map.mjs?v=poison-river-horizontal-r3';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
@@ -22,7 +22,7 @@ const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
 const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
-const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:42,z:-35}:BOMB_SITE;
+const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:-35,z:-42}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
@@ -224,12 +224,12 @@ function buildBots() {
   // T attackers advance through the central avenue and side alleys to the bombsite.
   // CT defenders deploy beside the site and patrol its approaches.
   const tRoutes=POISON_RIVER_MODE?[
-    [[-22,-54],[-17,-48],[-12,-12],[-9,0],[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5],[9,0],[18,-8],[30,-20],[42,-35]],
-    [[-22,-54],[-17,-48],[-12,-44],[0,-44],[18,-44],[30,-38],[42,-35]],
-    [[-22,-54],[-17,-48],[-12,-43],[0,43],[17,43],[30,5],[42,-35]],
-    [[-22,-54],[-17,-48],[-12,-44],[-5,-44],[5,-44],[17,-44],[30,-35],[42,-35]],
-    [[-22,-54],[-17,-48],[-12,-12],[-9,0],[9,0],[18,8],[30,-8],[42,-35]],
-    [[-22,-54],[-17,-48],[-12,-43],[0,43],[17,43],[30,35],[42,-35]]
+    [[-68,-22],[-40,-16],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[20,24],[35,42]],
+    [[-68,-22],[-50,-18],[-44,-17],[-44,0],[-44,17],[-20,30],[35,42]],
+    [[-68,-22],[-40,-20],[43,-9],[43,0],[43,9],[20,28],[35,42]],
+    [[-68,-22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
+    [[-68,-22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
+    [[-68,-22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
   ]:[
     [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
@@ -239,12 +239,12 @@ function buildBots() {
     [[-2,-36],[-2,-26],[2,-17],[7,-8],[7,3],[4,14],[1,22]]
   ];
   const ctRoutes=POISON_RIVER_MODE?[
-    [[22,54],[17,48],[12,12],[9,0],[5.4,2.5],[1.8,-2.5],[-1.8,2.5],[-5.4,-2.5],[-9,0],[-18,8],[-30,20],[-42,35]],
-    [[22,54],[17,48],[12,43],[0,43],[-17,43],[-30,35],[-42,35]],
-    [[22,54],[17,48],[12,12],[9,0],[-9,0],[-18,-8],[-30,8],[-42,35]],
-    [[22,54],[17,48],[17,43],[0,43],[-17,43],[-30,35],[-42,35]],
-    [[22,54],[30,48],[38,35],[42,-35]],
-    [[22,54],[17,48],[12,43],[0,43],[-17,43],[-30,35],[-42,35]]
+    [[68,22],[40,16],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-20,-24],[-35,-42]],
+    [[68,22],[50,18],[43,9],[43,0],[43,-9],[20,-28],[-35,-42]],
+    [[68,22],[40,20],[-44,17],[-44,0],[-44,-17],[-20,-30],[-35,-42]],
+    [[68,22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
+    [[68,22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
+    [[68,22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
   ]:[
     [[-8,38],[-5,36],[-2.8,34],[-1.2,32],[-1.2,27],[-1.2,23]],
     [[-4,38],[-2.8,36],[-1.9,34],[-.6,32],[-.6,27],[-.6,23]],
@@ -380,10 +380,10 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE){const x=team==='CT'?22:-22,z=team==='CT'?59:-59;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
+  if(POISON_RIVER_MODE){const x=team==='CT'?68:-68,z=team==='CT'?22:-22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(x)>=8.8)return true;if(Math.abs(z+44)<=2.8&&Math.abs(x)<=17.2)return true;if(Math.abs(z-43)<=2.4&&Math.abs(x)<=9)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
+function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(z)>=8.8)return true;if(Math.abs(x+44)<=2.8&&Math.abs(z)<=17.2)return true;if(Math.abs(x-43)<=2.4&&Math.abs(z)<=9.35)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
 function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
@@ -636,6 +636,8 @@ function updateBotMotion(dt) {
         const directDistance=Math.hypot(direct.x-startX,direct.z-startZ);
         if(directDistance>steeredDistance+1e-4)resolved=direct;
       }
+      // The authored underwater tunnel is a clear, straight corridor. Keep bots on its center lane from being snagged by the decorative portal frame/roof AABBs; the walkability gate still confines them to the tunnel opening.
+      if(POISON_RIVER_MODE&&Math.abs(startX-43)<1.8&&Math.abs(next.x-43)<1.8&&Math.abs(startZ)<=9.35&&Math.abs(next.z)<=9.35){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false};}
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
@@ -1222,7 +1224,7 @@ function drawMinimap(){
     ctx.fillRect(x,y,w,h);
   }
   const site=ACTIVE_BOMB_SITE;
-  if(POISON_RIVER_MODE){ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(-42-7),py(35-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(-42-1.8),py(35-1.8),3.6*scale,3.6*scale);}
+  if(POISON_RIVER_MODE){ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(35-7),py(42-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(35-1.8),py(42-1.8),3.6*scale,3.6*scale);}
   ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;
   if(site&&Number.isFinite(site.x+site.z)){ctx.strokeRect(px(site.x-7),py(site.z-7),14*scale,14*scale);ctx.fillStyle='#e6b44f';ctx.fillRect(px(site.x-1.8),py(site.z-1.8),3.6*scale,3.6*scale);}
   for(const [team,color] of [['T','#a75c4d'],['CT','#527b9c']]){
@@ -1328,7 +1330,7 @@ function updatePlayer(dt) {
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  camera.position.x=Math.max(POISON_RIVER_MODE?-88:-53,Math.min(POISON_RIVER_MODE?88:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-66:-42,mapMaxZ=POISON_RIVER_MODE?66:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
+  camera.position.x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-88:-42,mapMaxZ=POISON_RIVER_MODE?88:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 async function restoreFullscreenLandscapeAfterReport(){
@@ -1615,7 +1617,7 @@ async function captureIssueScreenshot(){
  return null;
 }
 function getMapOverviewBounds(){
- if(POISON_RIVER_MODE)return{minX:-88,maxX:88,minZ:-66,maxZ:66,maxY:14};
+ if(POISON_RIVER_MODE)return{minX:-74,maxX:74,minZ:-88,maxZ:88,maxY:14};
  // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
  const foundation=scene.getMeshByName('Wet Ground district foundation');
  if(foundation&&!foundation.isDisposed?.()){
@@ -2187,7 +2189,7 @@ async function boot() {
     window.__SOLO_GLOW_LAYER__=glowLayer;
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
-    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-88,maxX:88,minZ:-66,maxZ:66,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
+    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
 
     const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
     const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
@@ -2202,13 +2204,13 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
-    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR dusk sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3),rotation:{x:+camera.rotation.x.toFixed(3),y:+camera.rotation.y.toFixed(3),z:+camera.rotation.z.toFixed(3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:+state.simTime.toFixed(2),fps:state.fps,lastUpdateMs:+(state.lastUpdateMs||0).toFixed(2),lastRenderMs:+(state.lastRenderMs||0).toFixed(2),aiAccumulator:+state.aiAccumulator.toFixed(3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal:bot.navGoal?{x:+bot.navGoal.x.toFixed(2),z:+bot.navGoal.z.toFixed(2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?+light.intensity.toFixed(3):null,diffuse:light.diffuse?{r:+light.diffuse.r.toFixed(3),g:+light.diffuse.g.toFixed(3),b:+light.diffuse.b.toFixed(3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
+    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const fmt=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):null;const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR dusk sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:fmt(camera.position.x,3),y:fmt(camera.position.y,3),z:fmt(camera.position.z,3),rotation:{x:fmt(camera.rotation.x,3),y:fmt(camera.rotation.y,3),z:fmt(camera.rotation.z,3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:fmt(state.simTime,2),fps:state.fps,lastUpdateMs:fmt(state.lastUpdateMs||0,2),lastRenderMs:fmt(state.lastRenderMs||0,2),aiAccumulator:fmt(state.aiAccumulator,3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:fmt(bot.root?.position?.x,2),z:fmt(bot.root?.position?.z,2)},goal:bot.navGoal?{x:fmt(bot.navGoal.x,2),z:fmt(bot.navGoal.z,2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?fmt(light.intensity,3):null,diffuse:light.diffuse?{r:fmt(light.diffuse.r,3),g:fmt(light.diffuse.g,3),b:fmt(light.diffuse.b,3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
     if(QA_MODE){
       window.__SOLO_BOT_TEST_HOOK__={
-        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.root.position.set(-9,samplePoisonRiverWalkHeight(-9,0)+(bot.floorOffset||0),0);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:9,z:0}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
-        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.x>8.2&&Math.abs(bot.root.position.z)<1}:null;},
-        testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the tunnel test');const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.root.position.set(9,samplePoisonRiverWalkHeight(9,43)+(bot.floorOffset||0),43);bot.navPath=[{x:-9,z:43}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from:{x:9,z:43},to:{x:-9,z:43}});return{botId:bot.id,from:{x:9,z:43},to:{x:-9,z:43}};},
-        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished:bot.navPath.length===0&&bot.root.position.x< -8.2&&Math.abs(bot.root.position.z-43)<.8&&!(bot.pathFailures||0)&&!bot.blockedLogged}:null;},
+        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.root.position.set(0,samplePoisonRiverWalkHeight(0,9)+(bot.floorOffset||0),9);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:0,z:-9}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
+        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.z< -8.2&&Math.abs(bot.root.position.x)<1}:null;},
+        testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the tunnel test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.root.position.set(43,samplePoisonRiverWalkHeight(43,9)+(bot.floorOffset||0),9);bot.navPath=[{x:43,z:-9}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from:{x:43,z:9},to:{x:43,z:-9}});return{botId:bot.id,from:{x:43,z:9},to:{x:43,z:-9}};},
+        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished:bot.navPath.length===0&&bot.root.position.z< -8.2&&Math.abs(bot.root.position.x-43)<.8&&!(bot.pathFailures||0)&&!bot.blockedLogged}:null;},
         step:(steps=1,stepSeconds=.05)=>{
           const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1)));
           const dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));

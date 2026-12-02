@@ -1576,9 +1576,9 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=20261201-ramp-sky-r2/);
- assert.match(index,/engine\.js\?v=20261201-poison-river-ramp-release-r2/);
- assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-geometry-r6/);
+ assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r3/);
+ assert.match(index,/engine\.js\?v=20261202-poison-river-horizontal-r3/);
+ assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r3/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1661,7 +1661,7 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/const x=team==='CT'\?22:-22,z=team==='CT'\?59:-59;return\{x,z,y:samplePoisonRiverWalkHeight\(x,z\)\}/);
+ assert.match(engine,/const x=team==='CT'\?68:-68,z=team==='CT'\?22:-22;return\{x,z,y:samplePoisonRiverWalkHeight\(x,z\)\}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
@@ -1741,7 +1741,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261201-poison-river-ramp-release-r2/);
+  assert.match(html, /engine\.js\?v=20261202-poison-river-horizontal-r3/);
 });
 
 
@@ -1804,7 +1804,7 @@ test('bot QA stepping is opt-in and exposes deterministic movement diagnostics',
   assert.match(engine,/updateBotMotion\(dt\)/);
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
-  assert.match(engine,/simTime:\+state\.simTime\.toFixed\(2\),fps:state\.fps,lastUpdateMs/);
+  assert.match(engine,/simTime:fmt\(state\.simTime,2\),fps:state\.fps,lastUpdateMs/);
 });
 
 
@@ -1851,6 +1851,9 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
  const workflow=await readFile(new URL('../../.github/workflows/solo-ui-acceptance.yml',import.meta.url),'utf8');
  assert.match(engine,/testJumpTraversal/);
+ assert.match(engine,/testTunnelTraversal/);
+ assert.match(engine,/bot\.health=100000/);
+ assert.match(engine,/candidate\.jumpTestActive=false/);
  assert.match(engine,/jumpTraversalStatus/);
  assert.match(engine,/bot\.jumpTestActive/);
  assert.match(smoke,/step\(240,\.05\)/);

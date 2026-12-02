@@ -67,7 +67,7 @@
 - Спецификация: [`docs/POISON_RIVER_SPEC.md`](../../docs/POISON_RIVER_SPEC.md).
 - Отдельный просмотр геометрии: [`poison-river-workbench.html`](./poison-river-workbench.html).
 - Исходник и проверки: `poison-river-map.mjs`, `poison-river-map.test.mjs`.
-- Poison River остаётся изолированным геометрическим прототипом в отдельном workbench и не предлагается в игровом меню. Перенос в runtime заблокирован до визуальной приёмки рельефа, 30 ракурсов, переправ, коллизий и игровых маршрутов. Текущий этап исправляет высоты terrain, соединение плато/низины с поверхностью, размещение сервисного автомобиля, освещение и тени. Урон токсичной воды и риск-ориентированная навигация ботов остаются незавершёнными.
+- Poison River подключена к игровому runtime и доступна в меню карт, а также по прямой ссылке `?map=poison-river`. Это отдельный кандидат на визуальную приёмку: бот-навигация и тактика остаются отдельным этапом и не блокируют проверку мира игроком. Геометрия включает горизонтальную реку, холм с узким естественным руслом, сухой бетонный тоннель, мост, центральную переправу, две AWP-позиции и лес. После браузерной проверки обязательна ручная проверка движения, коллизий и производительности на устройстве.
 
 ## Tactical cover
 
@@ -81,7 +81,7 @@ When a soldier is hit by an enemy bot projectile or melee attack, it records the
 
 ## Playable map selection
 
-The live game selector currently exposes City V3 and Stable WG2. Poison River remains in the separate geometry workbench until its visual and gameplay acceptance is complete; it is not selectable in the playable match runtime. Map-editor mode remains disabled in the normal game.
+The live game selector exposes City V3, Stable WG2 and Poison River. Poison River remains a release candidate pending visual and player-movement acceptance; bot navigation is a separate follow-up. Map-editor mode remains disabled in the normal game.
 
 
 ## Character asset sources and runtime policy
