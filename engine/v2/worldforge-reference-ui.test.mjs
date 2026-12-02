@@ -20,13 +20,13 @@ test('inline browser module has valid JavaScript syntax',()=>{
  finally{rmSync(dir,{recursive:true,force:true})}
 });
 
-test('generated hollow 3D components retain the cutout texture on mask geometry',()=>{assert.match(html,/auto-mask-texture/);assert.match(html,/createExtrudedMaskMesh/);assert.match(html,/useAlphaFromDiffuseTexture/)});
+test('generated hollow 3D components retain the cutout texture on mask geometry',()=>{assert.match(html,/auto-mask-texture/);assert.match(html,/createReliefMaskMesh/);assert.match(html,/useAlphaFromDiffuseTexture/)});
 
 test('reference search automatically builds the first result while retaining alternatives',()=>{assert.match(html,/loadReference\(results\[0\]\.thumbnailUrl,results\[0\],\{autoBuild:true\}\)/);assert.match(html,/results\[0\]\.thumbnailUrl/)});
 
 test('automatic builder uses mask-based mesh geometry rather than a solid outline extrusion',()=>{
  assert.match(html,/extractMaskComponents\(alphaMask/);
- assert.match(html,/createExtrudedMaskMesh\(/);
+ assert.match(html,/createReliefMaskMesh\(/);
  assert.match(html,/holes\.length/);
  assert.doesNotMatch(html,/пока не вырезаются из сетки/);
 });
