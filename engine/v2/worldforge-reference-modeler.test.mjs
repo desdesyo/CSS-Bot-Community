@@ -86,7 +86,7 @@ test('relief surface shares smoothed vertices and removes internal voxel walls',
  const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:10,worldWidth:2,worldHeight:1});
  // Two adjacent cells: top + bottom + six outside wall quads; no internal wall.
  assert.equal(g.triangleCount,20);
- const sharedTop=g.positions.reduce((n,v,i)=>n+(i%3===0&&Math.abs(v)<1e-8?1:0),0);
+ let sharedTop=0;for(let i=0;i<g.positions.length;i+=3)if(Math.abs(g.positions[i])<1e-8&&g.positions[i+2]>-.099)sharedTop++;
  assert.equal(sharedTop,2);
 });
 test('smoothed relief keeps a through-hole and seals its inner walls',()=>{
