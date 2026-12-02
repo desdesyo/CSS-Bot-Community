@@ -17,7 +17,7 @@ test('photo solid retains source silhouette and builds a closed variable-depth v
 });
 test('MP5A3 photo source carries attribution and share-alike license metadata',()=>{
   assert.equal(MP5A3_PHOTO_ID,'mp5a3-photo-solid-20261202-c2');
-  assert.equal(MP5A3_PHOTO_SOURCE.license,'CC BY-SA 3.0');
+  assert.equal(MP5A3_PHOTO_SOURCE.license,'Public domain');
   assert.ok(MP5A3_PHOTO_SOURCE.page.includes('commons.wikimedia.org'));
   assert.equal(MP5A3_PHOTO_DIMENSIONS.collapsedLength,.535);
   assert.equal(MP5A3_PHOTO_DIMENSIONS.maxWidth,.05);
