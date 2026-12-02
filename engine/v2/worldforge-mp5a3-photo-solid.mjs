@@ -1,14 +1,14 @@
 // MP5A3 photo-faithful 2.5D exterior solid: exact source silhouette + mirrored faces + variable thickness.
 export const MP5A3_PHOTO_ID='mp5a3-photo-solid-20261202-c2';
 export const MP5A3_PHOTO_SOURCE=Object.freeze({
-  title:'HK MP5 noBG.png',
-  image:'https://upload.wikimedia.org/wikipedia/commons/c/c0/HK_MP5_noBG.png',
-  page:'https://commons.wikimedia.org/wiki/File:HK_MP5_noBG.png',
-  author:'Dybdal / Mattes; derivative upload by Auge=mit',
-  license:'CC BY-SA 3.0',
-  licenseUrl:'https://creativecommons.org/licenses/by-sa/3.0/',
-  sourceDimensions:[1250,550],
-  note:'Transparent-background MP5A3 side photograph. Used as the visible source texture; the back face is mirrored as a separate UV set.'
+  title:'MP5A3.jpg',
+  image:'https://upload.wikimedia.org/wikipedia/commons/e/ec/MP5A3.jpg',
+  page:'https://commons.wikimedia.org/wiki/File:MP5A3.jpg',
+  author:'Mattes; brightness/contrast enhancement by Marekich',
+  license:'Public domain',
+  licenseUrl:'https://commons.wikimedia.org/wiki/File:MP5A3.jpg#Licensing',
+  sourceDimensions:[1200,504],
+  note:'Bright, full side photograph of the MP5A3 with extended retractable stock. Public-domain source; wood background is removed by edge-connected color segmentation.'
 });
 export const MP5A3_REFERENCE_SET=Object.freeze([
   {id:'armsweb-full-profile',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212403960a87d3715fde.jpg',page:'https://armsweb.jp/report/2407.html',role:'full side profile of museum specimen #B31591; visual reference only',rights:'copyrighted editorial image; not redistributed'},
@@ -51,7 +51,7 @@ function depthAt(u,v){
   for(const [d,w] of zones)depth=Math.max(depth,d*w);
   return clamp(depth,.009,.050);
 }
-export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,threshold=72,worldWidth=MP5A3_PHOTO_DIMENSIONS.collapsedLength}={}){
+export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,threshold=72,worldWidth=MP5A3_PHOTO_DIMENSIONS.extendedLength}={}){
   if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||alpha.length!==width*height)throw new TypeError('Invalid photo alpha mask.');
   let minX=width,minY=height,maxX=0,maxY=0,sourcePixels=0;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(alpha[y*width+x]>=threshold){sourcePixels++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+1);maxY=Math.max(maxY,y+1);}
