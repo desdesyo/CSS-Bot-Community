@@ -41,7 +41,7 @@
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 import {getLatestGeneratedAsset,subscribeGeneratedAssets} from './worldforge-bridge.mjs?v=1';
-const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
+window.name='worldforge_cartographer';\nconst B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 if(!B?.Engine)throw Error('Babylon.js не загрузился.');
 const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true}),scene=new B.Scene(engine);
 scene.clearColor=new B.Color4(.025,.045,.06,1);
