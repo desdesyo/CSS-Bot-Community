@@ -86,7 +86,7 @@ function makeLoftX(name,stations,material,stageId,segments=32){
 }
 function makeLoftY(name,stations,material,stageId,segments=28){
  const positions=[],indices=[];
- for(let i=0;i<stations.length;i++){const [y,cx,rx,rz]=stations[i];for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2;positions.push(cx+rx*Math.cos(a),y,rz*Math.sin(a));if(i<stations.length-1){const a0=i*segments+j,b0=i*segments+(j+1)%segments;indices.push(a0,b0,a0+segments,b0,b0+segments,a0+segments);}}}
+ for(let i=0;i<stations.length;i++){const [y,cx,rx,rz]=stations[i];for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2;positions.push(cx+rx*Math.cos(a),y,rz*Math.sin(a));if(i<stations.length-1){const a0=i*segments+j,b0=i*segments+(j+1)%segments;indices.push(a0,a0+segments,b0,b0,a0+segments,b0+segments);}}}
  const first=positions.length/3;positions.push(stations[0][1],stations[0][0],0);const last=positions.length/3,tail=stations.at(-1);positions.push(tail[1],tail[0],0);
  for(let j=0;j<segments;j++){const n=(j+1)%segments,a=(stations.length-1)*segments+j,b=(stations.length-1)*segments+n;indices.push(first,j,n,last,a,b);}
  return {name,material,stageId,positions,indices,vertices:positions.length/3,triangles:indices.length/3};
