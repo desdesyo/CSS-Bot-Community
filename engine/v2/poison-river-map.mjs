@@ -3,9 +3,9 @@
  */
 export const POISON_RIVER_HILL_STREAM_SPEC=Object.freeze({
  id:'west-natural-hill-stream',center:Object.freeze({x:-16.5,z:20.5}),
- hill:Object.freeze({halfWidth:10.5,halfLength:20,shoulderHeight:3.5}),
- channel:Object.freeze({halfWidth:2.1,depth:1.8,length:29,transition:12}),
- water:Object.freeze({width:3.7,length:27,surfaceOffset:.22}),
+ hill:Object.freeze({halfWidth:12.5,halfLength:20,shoulderHeight:5.4}),
+ channel:Object.freeze({halfWidth:2.1,depth:2.6,length:29,transition:8}),
+ water:Object.freeze({width:5.2,length:27,surfaceOffset:.18}),
  naturalTerrain:true,concreteStructures:false
 });
 export const POISON_RIVER_SPEC = Object.freeze({
@@ -38,14 +38,16 @@ export function samplePoisonRiverHeight(x,z){
  const undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver;
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
  const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
- // A continuous natural mound: the channel floor is recessed, while both shoulders
- // rise smoothly over 4.2 m. The outer toe and stream ends fade into the surrounding terrain.
- const longitudinalFade=smooth01(z/20)*(1-smooth01((z-35)/20));
- const outerToe=1-smooth01((dx-4.2)/30);
+ // Broad natural mound with a deliberately recessed crown channel.
+ // The wider shoulder and longer falloff make the landform readable at map scale
+ // while keeping the sampled grade within the existing 0.48 limit.
+ const longitudinalFade=smooth01(z/30)*(1-smooth01((z-35)/30));
+ const outerToe=1-smooth01((dx-12)/30);
  const flattenWeight=outerToe*longitudinalFade;
  const hillBase=baseTerrainHeight(hill.center.x);
  const leveledBase=lerp(base,hillBase,flattenWeight);
- const crossSection=(hill.hill.shoulderHeight-hill.channel.depth)+1.25*smooth01(dx/4.2);
+ const channelProfile=1-smooth01(dx/hill.channel.transition);
+ const crossSection=hill.hill.shoulderHeight-hill.channel.depth*channelProfile;
  const hillRelief=crossSection*outerToe*longitudinalFade;
  let height=leveledBase+undulation+hillRelief
   +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
@@ -131,7 +133,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const skyContext=skyTexture.getContext(),skyGradient=skyContext.createLinearGradient(0,0,0,256);
  skyGradient.addColorStop(0,'#101a32');skyGradient.addColorStop(.48,'#37384d');skyGradient.addColorStop(.76,'#805747');skyGradient.addColorStop(1,'#c17b53');
  skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,512,256);skyTexture.update(false);
- const skyMaterial=new B.StandardMaterial('PR dusk sky material',scene);skyMaterial.backFaceCulling=false;skyMaterial.disableLighting=true;skyMaterial.diffuseTexture=skyTexture;skyMaterial.emissiveTexture=skyTexture;skyMaterial.specularColor=B.Color3.Black();skyMaterial.fogEnabled=false;
+ const skyMaterial=new B.StandardMaterial('PR dusk sky material',scene);skyMaterial.backFaceCulling=false;skyMaterial.disableLighting=true;skyMaterial.diffuseColor=B.Color3.White();skyMaterial.emissiveColor=B.Color3.White();skyMaterial.diffuseTexture=skyTexture;skyMaterial.emissiveTexture=skyTexture;skyMaterial.specularColor=B.Color3.Black();skyMaterial.fogEnabled=false;skyMaterial.disableDepthWrite=true;
  sky.material=skyMaterial;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.receiveShadows=false;
  const materials={
  ground:mat('continuous sculpted terrain','#ffffff',.98),grass:mat('dark forest foliage','#263b2c',.96),bark:mat('wet tree bark','#493426',.94),
@@ -180,12 +182,20 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  // Natural raised earth mound with a broad toxic stream cut into its crown.
  // No concrete headwall, pipes, outlets or man-made tunnel portals.
  const hs=POISON_RIVER_HILL_STREAM_SPEC,cx=hs.center.x,cz=hs.center.z;
- const streamY=samplePoisonRiverHeight(cx,cz)+hs.water.surfaceOffset;
- const stream=ground('PR hilltop toxic stream',cx,cz,hs.water.width,hs.water.length,materials.water,streamY);
- stream.material=materials.water;stream.isPickable=false;stream.checkCollisions=false;
- stream.metadata={role:'toxic-stream-on-natural-hill',channelCarvedIntoTerrain:true,width:hs.water.width,length:hs.water.length,surfaceY:streamY};
- for(const [side,x] of [['left',cx-hs.channel.halfWidth+1.25],['right',cx+hs.channel.halfWidth+1.25]]){
-  const bank=terrainPath('PR hill stream bank '+side,[[x,cz-hs.channel.length/2],[x,cz],[x,cz+hs.channel.length/2]],.72,materials.grass);
+ // Build a subdivided water ribbon that follows the carved heightfield instead of
+ // floating as a flat rectangle above the natural slope at either end of the hill.
+ const stream=B.MeshBuilder.CreateGround('PR hilltop toxic stream',{width:hs.water.width,height:hs.water.length,subdivisions:24,updatable:true},scene);
+ stream.position.set(cx,0,cz);
+ const streamPositions=stream.getVerticesData(B.VertexBuffer.PositionKind);
+ for(let i=0;i<streamPositions.length;i+=3)streamPositions[i+1]=samplePoisonRiverHeight(cx+streamPositions[i],cz+streamPositions[i+2])+hs.water.surfaceOffset;
+ stream.updateVerticesData(B.VertexBuffer.PositionKind,streamPositions);
+ const streamNormals=new Float32Array(streamPositions.length);
+ B.VertexData.ComputeNormals(streamPositions,stream.getIndices(),streamNormals);
+ stream.setVerticesData(B.VertexBuffer.NormalKind,streamNormals,true);
+ stream.material=materials.water;stream.isPickable=false;stream.checkCollisions=false;stream.receiveShadows=false;
+ stream.metadata={role:'toxic-stream-on-natural-hill',channelCarvedIntoTerrain:true,width:hs.water.width,length:hs.water.length,terrainFollowing:true,surfaceOffset:hs.water.surfaceOffset};
+ for(const [side,x] of [['left',cx-hs.channel.halfWidth-hs.channel.transition*.75],['right',cx+hs.channel.halfWidth+hs.channel.transition*.75]]){
+  const bank=terrainPath('PR hill stream bank '+side,[[x,cz-hs.channel.length/2],[x,cz],[x,cz+hs.channel.length/2]],1.35,materials.grass);
   bank.metadata={role:'natural-hill-stream-bank',side,terrainFollowing:true};
  }
  terrainPath('PR west bank access road',[[-22,-59],[-30,-40],[-38,-20],[-40,0],[-44,20],[-42,43]],4.2,materials.sand);
