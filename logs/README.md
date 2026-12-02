@@ -1,3 +1,12 @@
+# SOLO: Wet Ground — report storage pointer
+
+**Do not search only `main` for game uploads.** The game is published from `main`, but its in-game uploader writes report data to branch `feature/solo-engine-v2`.
+
+- **Master report index:** [logs/REPORTS_INDEX.md on the report branch](https://github.com/desdesyo/CSS-Bot-Community/blob/feature/solo-engine-v2/logs/REPORTS_INDEX.md)
+- **Complete file-by-file catalog:** [logs/REPORTS_CATALOG.json on the report branch](https://github.com/desdesyo/CSS-Bot-Community/blob/feature/solo-engine-v2/logs/REPORTS_CATALOG.json)
+
+New reports use `logs/by-date/YYYY-MM-DD/{30,logs,bugs,points,screenshots}/` on the report branch. The categories are separate: 30-camera audits, gameplay logs, exact bug reports, immutable point events and screenshots. Historical records remain in their legacy folders on that same report branch; do not move or overwrite them.
+
 # SOLO: Wet Ground — test uploads
 
 Upload gameplay screenshots and diagnostic captures to this folder. Include a short note with the device, browser, and action shown. The user uploads files directly to GitHub; reviewers must retrieve them from this repository and must not request duplicate chat attachments.
