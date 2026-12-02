@@ -34,7 +34,10 @@ async function boot(){
  const img=new Image();img.crossOrigin='anonymous';
  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Не удалось загрузить исходный PNG с Wikimedia Commons.'));img.src=MP5A3_PHOTO_SOURCE.image;});
  const source=document.createElement('canvas');source.width=img.naturalWidth;source.height=img.naturalHeight;source.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0);
- candidate=await createMP5A3PhotoSolid(B,scene,source);reset();
+ candidate=await createMP5A3PhotoSolid(B,scene,source);
+ const debugBox=B.MeshBuilder.CreateBox('camera diagnostic cube',{size:.08},scene);debugBox.position.x=.36;
+ const debugMat=new B.StandardMaterial('camera diagnostic material',scene);debugMat.disableLighting=true;debugMat.diffuseColor=new B.Color3(1,0,0);debugMat.emissiveColor=new B.Color3(1,0,0);debugBox.material=debugMat;
+ reset();
  const g=candidate.geometry;
  $('dims').textContent='Длина по фото-профилю: '+(g.worldWidth*1000).toFixed(0)+' мм (сложенный приклад)\nВысота по сохранённым пропорциям фото: '+(g.worldHeight*1000).toFixed(0)+' мм\nМаксимальная толщина: '+(g.maxDepth*1000).toFixed(1)+' мм\nСетка: '+g.gridWidth+' × '+g.gridHeight+' · '+g.vertexCount.toLocaleString()+' вершин · '+g.triangleCount.toLocaleString()+' треугольников';
  setStatus('C2 загружен · '+g.occupiedCells.toLocaleString()+' ячеек силуэта · '+g.boundsAudit.closed+' замкнутая геометрия · вращай и приближай.');
