@@ -84,7 +84,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   await page.locator('#selectCT').evaluate(el=>el.click());
   if(!await page.locator('#selectCT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': CT team selection failed');
   const weaponResults={};
-  const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'M4 · ВИНТОВКА'};
+  const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'MP5 · ВИНТОВКА'};
   for(const [slot,label] of Object.entries(expected)){
    await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').evaluate(el=>el.click());
    const current=await page.locator('#weaponChoiceLabel').textContent();
