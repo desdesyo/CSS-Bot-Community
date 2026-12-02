@@ -6,15 +6,14 @@ on:
   pull_request:
     paths:
       - 'engine/v2/worldforge-*'
+      - '.github/scripts/worldforge-build-mp5a3-photo-solid.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
   push:
     branches:
-      - 'feature/worldforge-authoring-pipeline-r1'
-      - 'fix/worldforge-mesh-smoothing-watertight-20261202'
-      - 'feature/worldforge-modeler-main-20261202'
       - 'worldforge/mp5a3-clean-rebuild-20261202'
     paths:
       - 'engine/v2/worldforge-*'
+      - '.github/scripts/worldforge-build-mp5a3-photo-solid.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
 jobs:
   pipeline-tests:
@@ -26,7 +25,6 @@ jobs:
           node-version: 22
       - name: Syntax checks
         run: |
-          # HTML is validated by the browser-module regression tests below; Node --check does not accept .html files.
           node --check engine/v2/worldforge-weapon-presets.mjs
           node --check engine/v2/worldforge-pipeline.mjs
           node --check engine/v2/worldforge-weapon-presets.test.mjs
@@ -38,13 +36,13 @@ jobs:
           node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
-          node --check engine/v2/worldforge-mp5a3-clean.mjs
-          node --check engine/v2/worldforge-mp5a3-clean.test.mjs
-          node --check .github/scripts/worldforge-build-mp5a3-clean.mjs
+          node --check engine/v2/worldforge-mp5a3-photo-solid.mjs
+          node --check engine/v2/worldforge-mp5a3-photo-solid.test.mjs
+          node --check .github/scripts/worldforge-build-mp5a3-photo-solid.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5a3-clean.test.mjs engine/v2/worldforge-mp5a3-clean.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-mp5a3-photo-solid.test.mjs
 
-  build-mp5a3-cleanroom-candidate:
+  build-mp5a3-photo-solid-candidate:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -58,12 +56,12 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Build, export and inspect actual MP5A3 candidate
-        run: node .github/scripts/worldforge-build-mp5a3-clean.mjs
+      - name: Build, export and inspect photo-solid MP5A3 candidate
+        run: node .github/scripts/worldforge-build-mp5a3-photo-solid.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mp5a3-cleanroom-c1
-          path: artifacts/mp5a3-cleanroom-c1/
+          name: mp5a3-photo-solid-c2
+          path: artifacts/mp5a3-photo-solid-c2/
           if-no-files-found: warn
           retention-days: 30
