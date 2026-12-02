@@ -291,7 +291,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  }
  const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to tunnel',7,.7,-50],['PR route tunnel to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
  for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
- const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){if(mesh.isVisible!==false&&mesh.name!=='PR dusk sky'&&mesh.name!=='PR toxic river')shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
+ const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right tunnel|tunnel |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
  for(const mesh of meshes)mesh.parent=root;
  root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:90,root:'PR horizontal map root'};
