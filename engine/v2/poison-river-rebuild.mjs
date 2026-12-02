@@ -156,7 +156,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
     ramp.position.set(bridgeX,bridgeY-.2,riverZ(bridgeX)+sign*19);ramp.rotation.x=sign*.10;ramp.material=mats.concrete;ramp.checkCollisions=true;
   }
   // Dry, walk-through concrete collector on the east. It is a raised crossing, not an underwater tunnel.
-  const cx=45,cy=bridgeY;
+  const cx=45,cy=bridgeY+.1;
   box(B,scene,'PRR dry collector floor',cx,cy,riverZ(cx),5.2,.55,27,mats.concrete,true);
   for(const sign of [-1,1]){
     const wall=box(B,scene,'PRR collector side wall',cx+sign*2.45,cy+.55,riverZ(cx),.42,3.5,27,mats.concrete,true);
@@ -164,6 +164,14 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   }
   const roof=box(B,scene,'PRR dry collector roof',cx,cy+4.05,riverZ(cx),5.5,.55,27,mats.concrete,true);
   roof.metadata={role:'dry-collector-roof',clearHeight:3.5};
+  for(let i=0;i<5;i++){
+    const arch=B.MeshBuilder.CreateTorus('PRR collector concrete arch rib',{diameter:6.0,thickness:.42,tessellation:20},scene);
+    arch.position.set(cx,cy+2.55,riverZ(cx)-11+i*5.5);arch.material=mats.concrete;arch.checkCollisions=true;
+  }
+  for(const sign of [-1,1]){
+    const approach=B.MeshBuilder.CreateBox('PRR collector approach ramp',{width:5.0,height:.42,depth:13},scene);
+    approach.position.set(cx,cy-.12,riverZ(cx)+sign*19);approach.rotation.x=sign*.11;approach.material=mats.concrete;approach.checkCollisions=true;
+  }
   for(const sign of [-1,1]){
     const pz=riverZ(cx)+sign*13.5;
     box(B,scene,'PRR collector portal jamb',cx-2.55,cy+.55,pz,.55,4.05,.7,mats.concrete,true);
@@ -172,7 +180,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   }
   // Four fixed low cargo platforms: distinct from bridge and collector.
   const cubeMat=material(B,scene,'PRR cargo platform paint','#5e625d',.72,.28);
-  const cargo=[[-5.2,-2.8],[-1.8,2.5],[1.8,-2.5],[5.2,2.8]];
+  const cargo=[[-5.2,-5.0],[-1.8,-1.7],[1.8,1.7],[5.2,5.0]];
   cargo.forEach(([x,z],i)=>{
     const y=1.05;
     const c=box(B,scene,'PRR fixed cargo crossing '+(i+1),x,y,z,3.5,.85,3.5,cubeMat,true);
@@ -211,7 +219,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   addBuilding(B,scene,mats,'PRR ruined south workshop',23,-62,15,11,3.2,samplePoisonRiverRebuildHeight(23,-62),true);
   // Forest follows the outer slopes and both river banks, leaving playable lanes.
   const trees=[];
-  for(let z of [-62,-52,-40,-30,-20,20,30,42,54,64])for(let x=-84;x<=84;x+=12){
+  for(let z of [-68,-60,-52,-44,-34,-24,24,34,44,54,64,70])for(let x=-86;x<=86;x+=9){
     if(Math.abs(x+48)<13||Math.abs(x-45)<13||Math.abs(x)<12)continue;
     if((x>-74&&x<-44&&z>31&&z<56)||(x>35&&x<76&&z<-57))continue;
     trees.push([x+(Math.sin(x*z)*2),z+(Math.cos(x+z)*1.5)]);
