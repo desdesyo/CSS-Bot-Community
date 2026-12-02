@@ -1,14 +1,14 @@
 // MP5A3 photo-faithful 2.5D exterior solid: exact source silhouette + mirrored faces + variable thickness.
 export const MP5A3_PHOTO_ID='mp5a3-photo-solid-20261202-c2';
 export const MP5A3_PHOTO_SOURCE=Object.freeze({
-  title:'MP5A3.jpg',
-  image:'https://upload.wikimedia.org/wikipedia/commons/e/ec/MP5A3.jpg',
-  page:'https://commons.wikimedia.org/wiki/File:MP5A3.jpg',
-  author:'Mattes; brightness/contrast enhancement by Marekich',
-  license:'Public domain',
-  licenseUrl:'https://commons.wikimedia.org/wiki/File:MP5A3.jpg#Licensing',
-  sourceDimensions:[1200,504],
-  note:'Bright, full side photograph of the MP5A3 with extended retractable stock. Public-domain source; wood background is removed by edge-connected color segmentation.'
+  title:'HK MP5 noBG.png',
+  image:'https://upload.wikimedia.org/wikipedia/commons/c/c0/HK_MP5_noBG.png',
+  page:'https://commons.wikimedia.org/wiki/File:HK_MP5_noBG.png',
+  author:'Dybdal / Mattes; background-removed derivative uploaded by Auge=mit',
+  license:'CC BY-SA 3.0',
+  licenseUrl:'https://creativecommons.org/licenses/by-sa/3.0/',
+  sourceDimensions:[1250,550],
+  note:'Transparent-background MP5A3 side photograph derived from MP5A3.jpg. Original alpha mask is preserved; RGB is brightness/contrast enhanced for visibility.'
 });
 export const MP5A3_REFERENCE_SET=Object.freeze([
   {id:'armsweb-full-profile',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212403960a87d3715fde.jpg',page:'https://armsweb.jp/report/2407.html',role:'full side profile of museum specimen #B31591; visual reference only',rights:'copyrighted editorial image; not redistributed'},
