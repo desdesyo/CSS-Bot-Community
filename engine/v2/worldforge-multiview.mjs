@@ -12,11 +12,11 @@ export const MP5A3_VIEW_SPECS = Object.freeze([
 ]);
 const normalize = value => String(value ?? '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,' ');
 export function isExplicitMP5A3Reference(item) {
-  const title=normalize(item?.title);
+  const title=normalize([item?.title,item?.description].filter(Boolean).join(' '));
   return /(^| )mp5a3( |$)/.test(title) || /(^| )mp5 a3( |$)/.test(title);
 }
 export function matchesMP5A3View(item, spec) {
-  const title=String(item?.title ?? '');
+  const title=[item?.title,item?.description].filter(Boolean).join(' ');
   return spec.patterns.some(pattern=>pattern.test(title));
 }
 export function selectDistinctMP5A3ViewReferences(resultsByView) {
