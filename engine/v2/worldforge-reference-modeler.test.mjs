@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,decontaminateMaskEdges,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 
 test('photo relief smoothing keeps the silhouette and produces a watertight closed shell',()=>{
  const width=7,height=7,alpha=new Uint8Array(width*height);alpha.fill(0);
@@ -287,4 +287,14 @@ test('edge fill samples the interior base colour instead of anti-aliased backgro
  assert.ok(Math.abs(edge[0]-20/255)<1e-8);
  assert.ok(Math.abs(edge[1]-30/255)<1e-8);
  assert.ok(Math.abs(edge[2]-40/255)<1e-8);
+});
+
+
+test('silhouette RGB decontamination removes bright background fringe from the cut edge',()=>{
+ const w=3,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++)rgba.set([230,230,230,255],i*4);
+ rgba.set([25,35,45,255],(1*w+1)*4);
+ const clean=decontaminateMaskEdges({width:w,height:h,data:rgba},alpha,w,h);
+ assert.deepEqual([...clean.data.slice(0,3)],[25,35,45]);
+ assert.deepEqual([...clean.data.slice((1*w+1)*4,(1*w+1)*4+3)],[25,35,45]);
 });
