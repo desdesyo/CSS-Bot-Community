@@ -209,14 +209,20 @@ def build_model(image: Image.Image, output: Path):
         for i in range(count):
             j = (i + 1) % count
             a, b = offset + i, offset + j
-            side_faces.extend((
-                [a, 2 * total + a, 2 * total + b],
-                [a, 2 * total + b, b],
-                [2 * total + a, 3 * total + a, 3 * total + b],
-                [2 * total + a, 3 * total + b, 2 * total + b],
-                [3 * total + a, total + a, total + b],
-                [3 * total + a, total + b, 3 * total + b],
-            ))
+            if bevel_depth > 0:
+                side_faces.extend((
+                    [a, 2 * total + a, 2 * total + b],
+                    [a, 2 * total + b, b],
+                    [2 * total + a, 3 * total + a, 3 * total + b],
+                    [2 * total + a, 3 * total + b, 2 * total + b],
+                    [3 * total + a, total + a, total + b],
+                    [3 * total + a, total + b, 3 * total + b],
+                ))
+            else:
+                side_faces.extend((
+                    [2 * total + a, 2 * total + b, 3 * total + b],
+                    [2 * total + a, 3 * total + b, 3 * total + a],
+                ))
         offset += count
 
     side = trimesh.Trimesh(vertices=vertices, faces=np.asarray(side_faces), process=True)
