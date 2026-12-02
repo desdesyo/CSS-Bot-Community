@@ -73,16 +73,18 @@ export function buildMP5A3Stage2(reference = buildMP5A3Stage1()) {
   const p=reference.landmarks, xFront=p.front[0], xRear=p.rear[0];
   const parts=[
     makeBox('upper-receiver-shell',[-.025,H*.61,0],[L*.40,H*.18,W*.94],'phosphate-steel',MP5A3_STAGE2_ID),
+    makeBox('receiver-side-plate-left',[-.025,H*.61,-W*.485],[L*.36,H*.12,W*.03],'steel',MP5A3_STAGE2_ID),
+    makeBox('receiver-side-plate-right',[-.025,H*.61,W*.485],[L*.36,H*.12,W*.03],'steel',MP5A3_STAGE2_ID),
     makeBox('lower-receiver-shell',[.012,H*.43,0],[L*.27,H*.14,W*.82],'polymer',MP5A3_STAGE2_ID),
     makeBox('handguard-shell',[-L*.285,H*.51,0],[L*.19,H*.13,W*.91],'polymer',MP5A3_STAGE2_ID),
     makeCylinderX('barrel-visual',xFront+mm(reference.profile.dimensions.barrelLength.value)*.15,xFront+mm(reference.profile.dimensions.barrelLength.value),H*.59,0,W*.052,'steel',MP5A3_STAGE2_ID),
     makeBox('curved-magazine-visual',[-L*.015,H*.235,0],[L*.105,H*.29,W*.44],'magazine-polymer',MP5A3_STAGE2_ID),
-    makeBox('pistol-grip-shell',[L*.105,H*.205,0],[L*.073,H*.29,W*.52],'polymer',MP5A3_STAGE2_ID),
+    makeBox('pistol-grip-shell',[L*.105,H*.14,0],[L*.073,H*.28,W*.52],'polymer',MP5A3_STAGE2_ID),
     makeBox('retractable-stock-butt',[L*.335,H*.59,0],[L*.045,H*.18,W*.70],'rubber',MP5A3_STAGE2_ID),
-    makeBox('stock-extension-rail-left',[L*.22,H*.59,-W*.27],[L*.36,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
-    makeBox('stock-extension-rail-right',[L*.22,H*.59,W*.27],[L*.36,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
+    makeBox('stock-extension-rail-left',[L*.31,H*.59,-W*.27],[L*.38,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
+    makeBox('stock-extension-rail-right',[L*.31,H*.59,W*.27],[L*.38,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
     makeBox('stock-bridge',[L*.245,H*.59,0],[L*.20,H*.045,W*.48],'steel',MP5A3_STAGE2_ID),
-    makeBox('front-sight-visual',[xFront+L*.07,H*.72,0],[L*.018,H*.12,W*.25],'steel',MP5A3_STAGE2_ID),
+    makeBox('front-sight-visual',[xFront+L*.07,H*.91,0],[L*.018,H*.18,W*.25],'steel',MP5A3_STAGE2_ID),
     makeBox('rear-sight-visual',[xRear-L*.30,H*.75,0],[L*.035,H*.07,W*.42],'steel',MP5A3_STAGE2_ID),
     makeBox('trigger-guard-visual',[L*.04,H*.34,0],[L*.10,H*.012,W*.36],'steel',MP5A3_STAGE2_ID)
   ];
