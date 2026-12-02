@@ -46,7 +46,7 @@ try {
   if (!details.meshCount) throw new Error('WorldForge reported success but produced no renderable objects.');
   await page.screenshot({ path: join(out, 'worldforge-mp5-preview.png'), fullPage: true });
   const exported = await page.evaluate(async () => window.__WORLDFORGE_REFERENCE__.exportGLBBase64());
-  const { writeFile } = await import('node:fs/promises');
+  const { writeFile, stat } = await import('node:fs/promises');
   await writeFile(join(out, 'worldforge-mp5.glb'), Buffer.from(exported.base64, 'base64'));
   const report = {
     model: 'MP5 photo-derived WorldForge model',
@@ -57,7 +57,6 @@ try {
     limitations: 'Single-view photo-derived relief/extrusion. This is not full multi-view photogrammetry; hidden surfaces are inferred only as a shallow volume.',
     browserErrors: errors
   };
-  const { writeFile, stat } = await import('node:fs/promises');
   await writeFile(join(out, 'worldforge-mp5-report.json'), JSON.stringify(report, null, 2));
   const modelStat = await stat(join(out, 'worldforge-mp5.glb'));
   if (modelStat.size < 10000) throw new Error('GLB output is unexpectedly small: ' + modelStat.size + ' bytes');
