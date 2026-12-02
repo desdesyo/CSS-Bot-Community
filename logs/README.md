@@ -1,3 +1,20 @@
+# SOLO: Wet Ground — report storage
+
+**Current report sink:** `desdesyo/CSS-Bot-Community`, branch `feature/solo-engine-v2`. The game source is published from `main`; in-game uploads target this report branch. Searching only `main` will miss the actual uploaded reports.
+
+**Master index:** [REPORTS_INDEX.md](REPORTS_INDEX.md)
+
+## Canonical date-first layout
+
+New reports are stored under `logs/by-date/YYYY-MM-DD/` with separate categories:
+- `30/` — 30-camera audits, individual zone captures, contact sheet and viewmodel.
+- `logs/` — gameplay diagnostic JSON.
+- `bugs/` — exact user wording and runtime context.
+- `points/` — immutable map-point creation/closure events.
+- `screenshots/` — user-selected images, bug screenshots and manifests.
+
+Existing historical records are intentionally preserved in their original paths: `logs/30/`, `logs/logs/`, `logs/bugs/`, `logs/map-problem-points/`, and `logs/manual-screenshots/`. Do not move or rewrite these records when adding the new date-first structure.
+
 # SOLO:WG report archive
 
 All tester reports are stored in three command-addressable categories.
