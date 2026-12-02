@@ -86,6 +86,7 @@ test('Poison River uses a textured heightfield, a meandering river ribbon and a 
  assert.ok(source.includes("PR natural gravel river bank"));
  assert.ok(source.includes("makeStrip('PR hilltop toxic stream'"));
  assert.ok(source.includes("width:2.1,meandering:true"));
+ assert.ok(source.includes("PR hill shoulder boulder instances"));
  assert.ok(source.includes("PR terrain microtexture"));
  assert.ok(!source.includes("ground('PR toxic river'"));
  assert.ok(!source.includes("PR river bank retaining edge"));
