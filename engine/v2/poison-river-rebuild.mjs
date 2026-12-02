@@ -53,9 +53,6 @@ export function samplePoisonRiverRebuildHeight(x, z) {
     const w = 1 - smooth((Math.max(Math.abs(x-cx)/sx, Math.abs(z-cz)/sz) - 0.72) / 0.7);
     h = lerp(h, height, w);
   }
-  // A raised natural shoulder around A and a shallow B basin.
-  h += 2.8 * gauss(x,z,55,-43,24,18);
-  h -= 1.1 * gauss(x,z,-59,43,22,17);
   return h;
 }
 
@@ -79,7 +76,7 @@ function terrain(B, scene, mobile, mats) {
   const mesh=B.MeshBuilder.CreateGround('PRR sculpted terrain',{width:184,height:144,subdivisions:mobile?92:144},scene);
   const vd= B.VertexData.ExtractFromMesh(mesh), p=vd.positions;
   for(let i=0;i<p.length;i+=3) p[i+1]=samplePoisonRiverRebuildHeight(p[i],p[i+2]);
-  vd.positions=p;vd.normals=[];vd.applyToMesh(mesh,true);B.VertexData.ComputeNormals(p,vd.indices,vd.normals);mesh.updateVerticesData(B.VertexBuffer.NormalKind,vd.normals);
+  const normals=[];B.VertexData.ComputeNormals(p,vd.indices,normals);vd.positions=p;vd.normals=normals;vd.applyToMesh(mesh,true);
   mesh.material=mats.earth;mesh.checkCollisions=true;mesh.isPickable=true;
   mesh.metadata={role:'continuous-sculpted-heightfield',subdivisions:mobile?92:144};return mesh;
 }
@@ -168,8 +165,10 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   const roof=box(B,scene,'PRR dry collector roof',cx,cy+4.05,riverZ(cx),5.5,.55,27,mats.concrete,true);
   roof.metadata={role:'dry-collector-roof',clearHeight:3.5};
   for(const sign of [-1,1]){
-    const portal=box(B,scene,'PRR collector portal frame',cx,cy+.55,riverZ(cx)+sign*13.5,5.8,4.05,.7,mats.concrete,true);
-    portal.metadata={role:'collector-portal'};
+    const pz=riverZ(cx)+sign*13.5;
+    box(B,scene,'PRR collector portal jamb',cx-2.55,cy+.55,pz,.55,4.05,.7,mats.concrete,true);
+    box(B,scene,'PRR collector portal jamb',cx+2.55,cy+.55,pz,.55,4.05,.7,mats.concrete,true);
+    box(B,scene,'PRR collector portal lintel',cx,cy+3.85,pz,5.6,.55,.7,mats.concrete,true);
   }
   // Four fixed low cargo platforms: distinct from bridge and collector.
   const cubeMat=material(B,scene,'PRR cargo platform paint','#5e625d',.72,.28);
