@@ -7,7 +7,7 @@
 <div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Первая поставка: геометрия, высоты, точки A/B, лес и три варианта переправы. Урон воды и бот-навигация ещё не подключены.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-map.mjs?v=poison-river-horizontal-r1';
+import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-map.mjs?v=poison-river-horizontal-r2';
 const BABYLON=window.BABYLON;
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
 try{
@@ -30,7 +30,7 @@ try{
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
  stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
  const g=result.geometry,h=g.hillStream,pads=g.objectivePads;
- audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · уклон '+g.maxGrade.toFixed(3)+' / '+g.gradeLimit+'\\nРУСЛО: '+h.channelFloor.toFixed(2)+' м · плечи '+h.shoulderLeft.toFixed(2)+' / '+h.shoulderRight.toFixed(2)+' м · перепад '+h.shoulderRise.toFixed(2)+' м\\nA: лаборатория · '+pads.A.min.toFixed(2)+' м · B: серверная · '+pads.B.min.toFixed(2)+' м\\nРельеф над окружением: '+h.surroundingRise.toFixed(2)+' м · русло в рельефе: '+(h.channelCarved?'да':'нет')+'\\nЛес: '+g.forest.trees+' деревьев · переправы: '+(g.crossings.passed?'OK':'ошибка')+' · урон воды: ожидает балансировки';
+ audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · уклон '+g.maxGrade.toFixed(3)+' / 0.48\\nРУСЛО: горизонтально · '+(g.orientation.passed?'OK':'ОШИБКА')+'\\nТОННЕЛЬ: сухой бетонный проход · '+(g.tunnel.sealed?'OK':'ОШИБКА')+' · высота '+g.tunnel.clearHeight+' м\\nAWP: две оборудованные огневые позиции · '+(g.sniperZones.passed?'OK':'ОШИБКА')+'\\nA: лаборатория · '+pads.A.min.toFixed(2)+' м · B: серверная · '+pads.B.min.toFixed(2)+' м\\nЛес: '+g.forest.trees+' деревьев · переправы: '+(g.crossings.passed?'OK':'ошибка');
  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
  window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene)};
 }catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}
