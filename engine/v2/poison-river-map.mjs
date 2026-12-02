@@ -5,7 +5,7 @@
  */
 export const POISON_RIVER_SPEC=Object.freeze({
  id:'poison-river',version:3,orientation:'east-west',mapRotationDegrees:90,
- bounds:Object.freeze({width:176,depth:132}),
+ bounds:Object.freeze({width:132,depth:176}),
  objectives:Object.freeze({
   A:Object.freeze({name:'LABORATORY',x:35,z:42,elevation:5.2,side:'north-bank'}),
   B:Object.freeze({name:'SERVER ROOM',x:-35,z:-42,elevation:-1.35,side:'south-bank'})
