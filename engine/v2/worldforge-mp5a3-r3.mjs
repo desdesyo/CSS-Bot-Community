@@ -36,11 +36,11 @@ function tube(a,b,r,segments=16){
  return {positions:p,indices:idx,uvs:uv,vertexCount:p.length/3,triangleCount:idx.length/3};
 }
 const PARTS=[
- {name:'upperReceiver',material:'receiver',stations:[[-.155,.158,.032,.030],[-.145,.160,.039,.033],[-.11,.160,.040,.033],[.055,.158,.039,.033],[.115,.156,.034,.031],[.132,.153,.026,.027]],sides:48,exp:3.5},
+ {name:'upperReceiver',material:'receiver',stations:[[-.155,.158,.032,.030],[-.145,.160,.039,.0335],[-.11,.160,.040,.0335],[.055,.158,.039,.0335],[.115,.156,.034,.031],[.132,.153,.026,.027]],sides:48,exp:3.5},
  {name:'lowerHousing',material:'polymer',stations:[[-.045,.104,.027,.027],[-.03,.101,.033,.028],[.075,.102,.032,.028],[.12,.108,.025,.024]],sides:36,exp:2.8},
  {name:'foreEnd',material:'polymer',stations:[[-.315,.125,.023,.030],[-.303,.125,.031,.033],[-.265,.125,.032,.033],[-.185,.125,.031,.033],[-.158,.127,.025,.030]],sides:40,exp:3.1},
  {name:'barrelVisual',material:'steel',stations:[[-.35,.139,.006,.006],[-.34,.139,.007,.007],[-.16,.139,.007,.007]],sides:24,exp:2},
- {name:'magazineBody',material:'magazine',stations:[[-.045,.078,.018,.016],[-.044,.055,.021,.016],[-.035,.032,.021,.015],[-.018,.013,.016,.014],[.002,.006,.008,.010]],sides:32,exp:2.2},
+ {name:'magazineBody',material:'magazine',stations:[[-.045,.078,.018,.016],[-.044,.055,.021,.016],[-.035,.032,.021,.015],[-.018,.014,.015,.014],[.002,.008,.006,.010]],sides:32,exp:2.2},
  {name:'pistolGrip',material:'polymer',stations:[[.045,.096,.014,.017],[.055,.075,.022,.018],[.075,.043,.022,.017],[.09,.018,.014,.014],[.092,.012,.008,.011]],sides:32,exp:2.4},
  {name:'stockButtPad',material:'rubber',stations:[[.318,.124,.034,.026],[.33,.124,.038,.028],[.35,.124,.036,.028]],sides:32,exp:2.8},
  {name:'stockBridge',material:'polymer',stations:[[.12,.14,.022,.022],[.14,.14,.023,.022],[.16,.14,.021,.020]],sides:24,exp:2.5},
@@ -63,7 +63,7 @@ for(const z of [-.033,.033]){
  DETAILS.push({name:'sideInset_'+z,material:'dark',shape:'box',position:[-.005,.159,z],scale:[.095,.014,.0012]});
 }
 DETAILS.push({name:'cockingHandleVisual',material:'steel',shape:'box',position:[-.175,.187,0],scale:[.036,.009,.009]});
-DETAILS.push({name:'rearAperture',material:'steel',shape:'cylinder',position:[.117,.209,0],scale:[.008,.008,.008]});
+DETAILS.push({name:'rearAperture',material:'steel',shape:'cylinder',position:[.117,.222,0],scale:[.008,.008,.008]});
 DETAILS.push({name:'muzzleCap',material:'steel',shape:'cylinder',position:[-.348,.139,0],scale:[.008,.008,.008],rotation:[0,0,Math.PI/2]});
 DETAILS.push({name:'magazineBase',material:'steel',shape:'box',position:[-.008,.009,0],scale:[.025,.005,.026]});
 DETAILS.push({name:'buttPad',material:'rubber',shape:'box',position:[.349,.124,0],scale:[.002,.055,.045]});
