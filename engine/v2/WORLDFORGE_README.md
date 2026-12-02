@@ -80,8 +80,8 @@ This is classical seeded colour segmentation, not semantic object recognition. I
 Before generating or editing a model, follow [worldforge-modeling-standard.md](worldforge-modeling-standard.md). The standard separates single-view relief, constrained reconstruction and multi-view SfM/MVS; requires source-colour preservation; distinguishes contour/surface smoothing, bevel geometry and normal shading; and defines topology, GLB and visual acceptance gates. The current single-photo path must be reported honestly as a photo-derived shallow shell, not full photogrammetry.
 
 
-## Independent MP5A3 rebuild candidate
-- Open `worldforge-mp5-rebuild.html` for the isolated rotatable MP5A3 candidate.
+## Independent MP5A3 R2 rebuild candidate
+- Open `worldforge-mp5-rebuild.html` for the isolated rotatable MP5A3 R2 candidate.
 - Source geometry is authored independently in `worldforge-mp5-rebuild.mjs`; it does not use the accepted MP5 preset or its GLB.
 - Candidate method is constrained multi-reference parametric reconstruction, **not SfM/MVS**. The available public reference files do not constitute one overlapping photo orbit of the same physical item.
 - GitHub Actions validates geometry and exports the actual GLB plus seven view screenshots as the `mp5a3-independent-rebuild-r1` artifact. It does not publish or replace the accepted game asset.
