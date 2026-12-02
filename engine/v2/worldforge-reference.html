@@ -18,7 +18,7 @@
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span><span id="metrics">Загрузка…</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
-import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible} from './worldforge-reference-modeler.mjs';
+import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages} from './worldforge-reference-search.mjs';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
@@ -44,15 +44,15 @@ function autoCreateModel(){
   const span=Math.max(bounds.maxX-bounds.minX,bounds.maxY-bounds.minY)||1,scale=3.6/span;
   for(const o of objects)o.dispose();objects=[];
   const depth=Math.max(.08,Math.min(.35,Number($('thickness').value)*2));let totalVertices=0,totalTriangles=0,totalCells=0;
-  let partCount=0,relationshipCount=0,primitiveSupports=0;const shapeCounts={round:0,elongated:0,'block-like':0,irregular:0};
+  let partCount=0,relationshipCount=0,primitiveSupports=0,subassemblyCount=0;const shapeCounts={round:0,elongated:0,'block-like':0,irregular:0};
   components.forEach((component,index)=>{
    const regions=extractColorRegions(pixels,component.mask,sourceCanvas.width,sourceCanvas.height,{threshold:46,minArea:Math.max(10,component.area*.002),maxRegions:12});
    const assemblyRoot=new B.TransformNode('Photo assembly '+(index+1),scene);assemblyRoot.metadata={worldForge:{component:index,partCount:regions.length}};
-   const partGraph=analyzePartRelationships(regions.map(region=>region.mask),sourceCanvas.width,sourceCanvas.height,{nearDistance:3});relationshipCount+=partGraph.relationships.length;assemblyRoot.metadata.worldForge.partGraph=partGraph;
+   const partGraph=analyzePartRelationships(regions.map(region=>region.mask),sourceCanvas.width,sourceCanvas.height,{nearDistance:3});relationshipCount+=partGraph.relationships.length;assemblyRoot.metadata.worldForge.partGraph=partGraph;const partAssemblies=buildPartAssemblies(regions.length,partGraph.relationships);assemblyRoot.metadata.worldForge.subassemblies=partAssemblies;const partNodes=new Map();partAssemblies.forEach(group=>{const node=new B.TransformNode('Subassembly '+(index+1)+'-'+(group.id+1),scene);node.parent=assemblyRoot;node.metadata={worldForge:{subassemblyId:group.id,partIds:group.parts,connected:group.connected}};group.parts.forEach(id=>partNodes.set(id,node));subassemblyCount++;});
    regions.forEach((region,partIndex)=>{
     const b=region.bounds,bw=b.maxX-b.minX,bh=b.maxY-b.minY,worldWidth=bw*scale,worldHeight=bh*scale,shape=analyzeMaskPart(region.mask,sourceCanvas.width,sourceCanvas.height),primitiveFit=fitMaskPrimitive(region.mask,sourceCanvas.width,sourceCanvas.height);
     const result=createReliefMaskMesh(B,scene,pixels,{name:'Photo '+shape.kind+' part '+(++partCount),alpha:region.mask,width:sourceCanvas.width,height:sourceCanvas.height,bounds:b,depth,worldWidth,worldHeight,maxCells:10000});
-    result.mesh.parent=assemblyRoot;result.mesh.metadata.worldForge.shapeAnalysis=shape;result.mesh.metadata.worldForge.primitiveFit=primitiveFit;result.mesh.metadata.worldForge.partId=partIndex;shapeCounts[shape.kind]=(shapeCounts[shape.kind]||0)+1;
+    result.mesh.parent=partNodes.get(partIndex)||assemblyRoot;result.mesh.metadata.worldForge.shapeAnalysis=shape;result.mesh.metadata.worldForge.primitiveFit=primitiveFit;result.mesh.metadata.worldForge.partId=partIndex;shapeCounts[shape.kind]=(shapeCounts[shape.kind]||0)+1;
     const partPixels=applyAlphaMask(pixels,region.mask),partCanvas=document.createElement('canvas');partCanvas.width=sourceCanvas.width;partCanvas.height=sourceCanvas.height;partCanvas.getContext('2d').putImageData(partPixels,0,0);
     const cropW=Math.max(1,bw),cropH=Math.max(1,bh),texture=new B.DynamicTexture('auto-mask-texture-'+partCount,{width:cropW,height:cropH},scene,false);texture.hasAlpha=true;
     const tx=texture.getContext();tx.clearRect(0,0,cropW,cropH);tx.drawImage(partCanvas,b.minX,b.minY,bw,bh,0,0,cropW,cropH);texture.update();
@@ -66,7 +66,7 @@ function autoCreateModel(){
      else if(primitiveFit.type==='capsule'){support=B.MeshBuilder.CreateCapsule('Primitive support '+partCount,{height:major,radius:minor/2,tessellation:8},scene);support.rotation.z=-primitiveFit.orientationRadians+Math.PI/2;}
      else{support=B.MeshBuilder.CreateBox('Primitive support '+partCount,{width:major,height:minor,depth:supportDepth},scene);support.rotation.z=-primitiveFit.orientationRadians;}
      const supportMat=new B.StandardMaterial('Primitive support material '+partCount,scene);supportMat.wireframe=true;supportMat.alpha=.28;supportMat.emissiveColor=new B.Color3(.18,.62,.72);support.material=supportMat;
-     support.parent=assemblyRoot;support.position.x=result.mesh.position.x;support.position.y=result.mesh.position.y;support.position.z=-depth*.72;
+     support.parent=partNodes.get(partIndex)||assemblyRoot;support.position.x=result.mesh.position.x;support.position.y=result.mesh.position.y;support.position.z=-depth*.72;
      support.metadata={worldForge:{role:'primitive-structural-support',sourcePartId:partIndex,fit:primitiveFit}};objects.push(support);primitiveSupports++;
     }
     totalVertices+=result.geometry.vertexCount;totalTriangles+=result.geometry.triangleCount;totalCells+=result.geometry.occupiedCells;
