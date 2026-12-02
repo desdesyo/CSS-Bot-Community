@@ -18,7 +18,7 @@
 </aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span><span id="metrics">Загрузка…</span></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
-import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours} from './worldforge-reference-modeler.mjs';
+import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages} from './worldforge-reference-search.mjs';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
@@ -37,20 +37,23 @@ function autoCreateModel(){
   const cut=applyAlphaMask(pixels,alphaMask);cutoutCanvas=document.createElement('canvas');cutoutCanvas.width=sourceCanvas.width;cutoutCanvas.height=sourceCanvas.height;cutoutCanvas.getContext('2d').putImageData(cut,0,0);
   const loops=extractMaskContours(alphaMask,sourceCanvas.width,sourceCanvas.height,{minArea:Math.max(30,sourceCanvas.width*sourceCanvas.height*.00008),simplify:Math.max(1.5,Math.min(4,sourceCanvas.width/500))});
   if(!loops.length)throw Error('Не удалось выделить силуэт. Выбери фотографию с более простым фоном.');
-  const contour=loops[0].points;if(contour.length<3)throw Error('Недостаточно точек для построения формы.');
-  const minX=Math.min(...contour.map(p=>p.x)),maxX=Math.max(...contour.map(p=>p.x)),minY=Math.min(...contour.map(p=>p.y)),maxY=Math.max(...contour.map(p=>p.y)),span=Math.max(maxX-minX,maxY-minY)||1,scale=3.6/span;
-  const points=contour.map(p=>({x:(p.x-(minX+maxX)/2)*scale,y:((minY+maxY)/2-p.y)*scale}));
+  const classified=classifyMaskContours(loops),solids=classified.filter(loop=>loop.kind==='solid');
+  if(!solids.length)throw Error('Не найдены внешние контуры предмета.');
+  const all=solids.flatMap(loop=>loop.points),minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y)),span=Math.max(maxX-minX,maxY-minY)||1,scale=3.6/span;
   for(const o of objects)o.dispose();objects=[];
-  const depth=Math.max(.08,Math.min(.35,Number($('thickness').value)*2));
-  const result=createExtrudedPolygonMesh(B,scene,{name:'Auto silhouette form',points,depth});
-  const mat=new B.PBRMaterial('auto-silhouette-material',scene);mat.albedoColor=new B.Color3(.68,.48,.25);mat.roughness=.76;result.mesh.material=mat;objects.push(result.mesh);
-  const cropW=Math.max(1,Math.ceil(maxX-minX)),cropH=Math.max(1,Math.ceil(maxY-minY));
-  const texture=new B.DynamicTexture('auto-cutout-texture',{width:cropW,height:cropH},scene,false);texture.hasAlpha=true;
-  const tx=texture.getContext();tx.clearRect(0,0,cropW,cropH);tx.drawImage(cutoutCanvas,minX,minY,cropW,cropH,0,0,cropW,cropH);texture.update();
-  const face=B.MeshBuilder.CreatePlane('Auto textured object face',{width:(maxX-minX)*scale,height:(maxY-minY)*scale,sideOrientation:B.Mesh.DOUBLESIDE},scene);
-  face.position.z=-depth/2-.006;const faceMat=new B.StandardMaterial('auto-cutout-face-material',scene);faceMat.diffuseTexture=texture;faceMat.useAlphaFromDiffuseTexture=true;faceMat.backFaceCulling=false;faceMat.disableLighting=true;face.material=faceMat;face.metadata={worldForge:{kind:'reference-photo-face'}};objects.push(face);
-  camera.target.set(0,0,0);camera.radius=5.2;$('metrics').textContent=result.geometry.vertexCount.toLocaleString()+' verts · '+result.geometry.triangleCount.toLocaleString()+' tris';drawTrace();
-  const removed=alphaMask.reduce((n,a)=>n+(a===0),0);status.textContent='АВТОСОЗДАНИЕ ЗАВЕРШЕНО\\nФон удалён: '+removed.toLocaleString()+' пикс.\\nКонтур: '+contour.length+' точек\\n3D-форма: '+result.geometry.vertexCount+' вершин, '+result.geometry.triangleCount+' треугольников.\\nСозданы объёмный силуэт, боковая толщина и фото-текстура лицевой стороны. Скрытая геометрия не реконструируется.';
+  const depth=Math.max(.08,Math.min(.35,Number($('thickness').value)*2));let totalVertices=0,totalTriangles=0;
+  solids.forEach((loop,index)=>{const contour=loop.points;if(contour.length<3)return;
+   const points=contour.map(p=>({x:(p.x-(minX+maxX)/2)*scale,y:((minY+maxY)/2-p.y)*scale}));
+   const result=createExtrudedPolygonMesh(B,scene,{name:'Auto silhouette component '+(index+1),points,depth});
+   const mat=new B.PBRMaterial('auto-silhouette-material-'+index,scene);mat.albedoColor=new B.Color3(.68,.48,.25);mat.roughness=.76;result.mesh.material=mat;objects.push(result.mesh);totalVertices+=result.geometry.vertexCount;totalTriangles+=result.geometry.triangleCount;
+   const bx=Math.min(...contour.map(p=>p.x)),rx=Math.max(...contour.map(p=>p.x)),by=Math.min(...contour.map(p=>p.y)),ry=Math.max(...contour.map(p=>p.y)),cropW=Math.max(1,Math.ceil(rx-bx)),cropH=Math.max(1,Math.ceil(ry-by));
+   const texture=new B.DynamicTexture('auto-cutout-texture-'+index,{width:cropW,height:cropH},scene,false);texture.hasAlpha=true;const tx=texture.getContext();tx.clearRect(0,0,cropW,cropH);tx.drawImage(cutoutCanvas,bx,by,cropW,cropH,0,0,cropW,cropH);texture.update();
+   const face=B.MeshBuilder.CreatePlane('Auto textured component face '+index,{width:(rx-bx)*scale,height:(ry-by)*scale,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+   face.position.x=((bx+rx)/2-(minX+maxX)/2)*scale;face.position.y=((minY+maxY)/2-(by+ry)/2)*scale;face.position.z=-depth/2-.006;
+   const faceMat=new B.StandardMaterial('auto-cutout-face-material-'+index,scene);faceMat.diffuseTexture=texture;faceMat.useAlphaFromDiffuseTexture=true;faceMat.backFaceCulling=false;faceMat.disableLighting=true;face.material=faceMat;face.metadata={worldForge:{kind:'reference-photo-face',component:index}};objects.push(face);
+  });
+  camera.target.set(0,0,0);camera.radius=5.2;$('metrics').textContent=totalVertices.toLocaleString()+' verts · '+totalTriangles.toLocaleString()+' tris';drawTrace();
+  const removed=alphaMask.reduce((n,a)=>n+(a===0),0);status.textContent='АВТОСОЗДАНИЕ ЗАВЕРШЕНО\\nФон удалён: '+removed.toLocaleString()+' пикс.\\nКомпонентов: '+solids.length+'; отверстий: '+classified.filter(loop=>loop.kind==='hole').length+' (пока не вырезаются из сетки).\\nГеометрия: '+totalVertices+' вершин, '+totalTriangles+' треугольников.\\nКаждый внешний остров получил отдельный объём и текстуру. Скрытые стороны не реконструируются.';
   $('maskHint').textContent='Автоматическое выделение по цветам рамки изображения. На сложном или текстурном фоне возможна ручная коррекция.';
  }catch(e){status.textContent='Автосоздание: '+e.message}
 }
