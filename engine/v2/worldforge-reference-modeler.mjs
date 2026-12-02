@@ -286,18 +286,26 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
  const vertex=(x,y,z)=>{const key=x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
  const quad=(a,b,c,d)=>{const ia=vertex(...a),ib=vertex(...b),ic=vertex(...c),id=vertex(...d);indices.push(ia,ib,ic,ia,ic,id)};
  const isSolid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&solid[y*cols+x]===1;
+ // Shared corner heights average adjacent occupied cells: smooths the top
+ // without closing alpha-mask holes or changing the outer silhouette.
+ const cornerHeight=(x,y)=>{
+  let sum=0,count=0;
+  for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++){const cx=x+ox,cy=y+oy;if(isSolid(cx,cy)){sum+=heights[cy*cols+cx];count++}}
+  return count?sum/count:zBack;
+ };
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(isSolid(x,y)){
-  const k=y*cols+x,z=heights[k],x0=x,y0=y,x1=x+1,y1=y+1;
-  quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]);
+  const x0=x,y0=y,x1=x+1,y1=y+1;
+  const z00=cornerHeight(x0,y0),z10=cornerHeight(x1,y0),z11=cornerHeight(x1,y1),z01=cornerHeight(x0,y1);
+  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01]);
   quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack]);
   const edges=[
-   {nx:x,ny:y-1,a:[x0,y0],b:[x1,y0]},
-   {nx:x+1,ny:y,a:[x1,y0],b:[x1,y1]},
-   {nx:x,ny:y+1,a:[x1,y1],b:[x0,y1]},
-   {nx:x-1,ny:y,a:[x0,y1],b:[x0,y0]}
+   {nx:x,ny:y-1,a:[x0,y0,z00],b:[x1,y0,z10]},
+   {nx:x+1,ny:y,a:[x1,y0,z10],b:[x1,y1,z11]},
+   {nx:x,ny:y+1,a:[x1,y1,z11],b:[x0,y1,z01]},
+   {nx:x-1,ny:y,a:[x0,y1,z01],b:[x0,y0,z00]}
   ];
-  for(const e of edges){const nk=e.ny*cols+e.nx,neighbor=isSolid(e.nx,e.ny);if(!neighbor){quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],[e.b[0],e.b[1],z],[e.a[0],e.a[1],z])}
-   else if(nk>k&&Math.abs(z-heights[nk])>1e-5){const nz=heights[nk],low=Math.min(z,nz),high=Math.max(z,nz);quad([e.a[0],e.a[1],low],[e.b[0],e.b[1],low],[e.b[0],e.b[1],high],[e.a[0],e.a[1],high])}
+  for(const e of edges)if(!isSolid(e.nx,e.ny)){
+   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a);
   }
  }
  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells,depthRange:{min:lo,max:hi},bounds:{minX,minY,maxX,maxY}};
@@ -306,7 +314,7 @@ export function createReliefMaskMesh(BABYLON,scene,imageData,options){
  const data=buildReliefMaskGeometry(imageData,options.alpha,options.width,options.height,options),mesh=new BABYLON.Mesh(options.name||'Photo-derived relief solid',scene),vd=new BABYLON.VertexData();
  vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];
  BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
- mesh.metadata={worldForge:{kind:'photo-derived-relief-solid',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells,depthEstimate:'image-luminance-heuristic'}};
+ mesh.metadata={worldForge:{kind:'photo-derived-relief-solid',vertexCount:data.vertexCount,triangleCount:data.triangleCount,gridWidth:data.gridWidth,gridHeight:data.gridHeight,occupiedCells:data.occupiedCells,depthEstimate:'edge-aware-image-heuristic',surfaceSmoothing:'shared-corner-average'}};
  return {mesh,geometry:data};
 }
 
