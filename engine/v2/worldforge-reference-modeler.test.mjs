@@ -196,3 +196,24 @@ test('part assembly grouping creates connected groups and preserves isolated par
 test('part assembly grouping rejects invalid relationship endpoints',()=>{
  assert.throws(()=>buildPartAssemblies(2,[{from:0,to:2}]),/неизвестную часть/);
 });
+
+test('MP5-style relief shell fills front-to-back volume and seals inner and outer walls',()=>{
+ const w=5,h=5,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;
+  if(!(x===2&&y===2))alpha[i]=255;
+  const shade=x<2?45:x>2?210:125;
+  rgba.set([shade,shade,shade,255],i*4);
+ }
+ const depth=.28;
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth,maxCells:100,worldWidth:2,worldHeight:2});
+ const audit=auditClosedTriangleGeometry(g.positions,g.indices);
+ assert.equal(audit.closed,true);
+ assert.equal(audit.boundaryEdges,0);
+ assert.equal(audit.nonManifoldEdges,0);
+ assert.equal(g.occupiedCells,24);
+ const zs=g.positions.filter((_,i)=>i%3===2);
+ assert.ok(Math.max(...zs)-Math.min(...zs)>=depth*.99);
+ assert.equal(g.smoothing.passes,2);
+ assert.ok(g.smoothing.strength>0);
+});
