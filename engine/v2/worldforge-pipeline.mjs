@@ -74,6 +74,26 @@ export function sampleHeightfieldHeight({ x, z, width, depth, segmentsX, segment
   return minHeight + clamp(top + (bottom - top) * tz, 0, 1) * (maxHeight - minHeight);
 }
 
+// Smooth, bounded sculpting of the segmented normalized heightfield.
+export function sculptHeightfield({ heights, segmentsX, segmentsZ, centerX, centerZ, radius, strength, direction = 1, falloff = 'smooth' }) {
+  if (!Array.isArray(heights) && !ArrayBuffer.isView(heights)) throw new TypeError('Heightfield samples must be an array.');
+  if (![segmentsX, segmentsZ, centerX, centerZ, radius, strength, direction].every(finite) || !Number.isInteger(segmentsX) || !Number.isInteger(segmentsZ) || segmentsX < 1 || segmentsZ < 1 || radius <= 0 || strength < 0 || heights.length !== (segmentsX + 1) * (segmentsZ + 1)) throw new RangeError('Invalid terrain sculpt parameters.');
+  const next = Array.from(heights), stride = segmentsX + 1;
+  const minX = Math.max(0, Math.floor(centerX - radius)), maxX = Math.min(segmentsX, Math.ceil(centerX + radius));
+  const minZ = Math.max(0, Math.floor(centerZ - radius)), maxZ = Math.min(segmentsZ, Math.ceil(centerZ + radius));
+  let changed = 0;
+  for (let z = minZ; z <= maxZ; z++) for (let x = minX; x <= maxX; x++) {
+    const distance = Math.hypot(x - centerX, z - centerZ); if (distance > radius) continue;
+    const t = 1 - distance / radius, weight = falloff === 'linear' ? t : t * t * (3 - 2 * t), i = z * stride + x;
+    next[i] = clamp(next[i] + direction * strength * weight, 0, 1); changed++;
+  }
+  return { heights: next, changed };
+}
+
+export function heightfieldWorldToGrid({ x, z, width, depth, segmentsX, segmentsZ }) {
+  if (![x,z,width,depth,segmentsX,segmentsZ].every(finite) || width <= 0 || depth <= 0 || segmentsX < 1 || segmentsZ < 1) throw new RangeError('Invalid terrain coordinate mapping.');
+  return { x: clamp((x / width + .5) * segmentsX, 0, segmentsX), z: clamp((z / depth + .5) * segmentsZ, 0, segmentsZ) };
+}
 export function createHeightfieldTerrain(BABYLON, scene, options) {
   const data = buildHeightfieldGeometry(options);
   const mesh = new BABYLON.Mesh(options.name || 'WorldForge terrain', scene);
