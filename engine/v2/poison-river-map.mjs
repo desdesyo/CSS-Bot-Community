@@ -14,6 +14,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'right-concrete-tunnel',type:'dry-concrete-tunnel'},{id:'mid-container-jump',type:'high-risk-jump'}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:-22}),CT:Object.freeze({x:68,z:22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
+ hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:1.2}),
  forestTreeCount:192
 });
 const LOCAL_JUMPS=Object.freeze([
@@ -38,22 +39,22 @@ const PADS=[
  {x:42,z:-35,hw:8.5,hd:6.5,blend:8,height:-1.35},
  {x:22,z:-68,hw:5.5,hd:4.5,blend:19,height:.734016139},
  {x:-22,z:68,hw:5.5,hd:4.5,blend:19,height:2.834483861},
- {x:-48,z:-28,hw:7,hd:6,blend:8,height:profileHeight(-48)},
+ 
  {x:49,z:27,hw:7.5,hd:6.5,blend:8,height:profileHeight(49)},
  {x:48,z:-3,hw:6,hd:5,blend:8,height:profileHeight(48)},
- {x:-48,z:-48,hw:6,hd:5,blend:8,height:profileHeight(-48)}
+ {x:-78,z:-48,hw:7,hd:6,blend:8,height:5.583387243251964}
 ];
 function rawHeight(x,z){
  const base=profileHeight(x);
  const undulation=.055*Math.sin(z*.071)*Math.cos(x*.053)*smooth((Math.abs(x)-10)/8);
  // Broad natural hill on the west bank with a recessed meandering stream channel.
- const hx=-58,hz=5,dx=x-(hx+.8*Math.sin((z-hz)*.12)),dz=z-hz;
- const radius=Math.sqrt((dx/29)**2+(dz/36)**2);
+ const hx=-58,hz=-20,dx=x-(hx+2.4*Math.sin((z-hz)*.1)),dz=z-hz;
+ const radius=Math.sqrt((dx/42)**2+(dz/48)**2);
  const hillBlend=(1-smooth(radius))*smooth((-x-18)/20);
- const mound=5.1*hillBlend;
- const channelAcross=smooth((Math.abs(dx)-2.2)/8.5);
+ const mound=8.0*hillBlend;
+ const channelAcross=smooth((Math.abs(dx)-2.6)/24);
  const channelAlong=1-smooth((Math.abs(dz)-17)/12);
- const channelCut=2.35*(1-channelAcross)*channelAlong*hillBlend;
+ const channelCut=5.5*(1-channelAcross)*channelAlong*hillBlend;
  return base+undulation+mound-channelCut
   +3.0*(1-smooth(Math.hypot(x+72,z-25)/22))
   +2.7*(1-smooth(Math.hypot(x-72,z+20)/20))
@@ -187,13 +188,16 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   const edge=box('PR river bank retaining edge',x,y,z,.42,.9,b-a,materials.concreteDark,true);edge.metadata={startZ:a,endZ:b,side};
  }
  // Natural hill and a stream carved into its crown, not a pipe or concrete drain.
- const hillX=-58,hillZ=5,stream=B.MeshBuilder.CreateGround('PR hilltop toxic stream',{width:5.2,height:34,subdivisions:28,updatable:true},scene);
+ const hillX=-58,hillZ=-20,stream=B.MeshBuilder.CreateGround('PR hilltop toxic stream',{width:5.2,height:34,subdivisions:28,updatable:true},scene);
  stream.position.set(hillX,0,hillZ);const sp=stream.getVerticesData(B.VertexBuffer.PositionKind);
- for(let i=0;i<sp.length;i+=3){const lz=sp[i+2],wx=hillX+sp[i]+.8*Math.sin(lz*.12);sp[i]+=.8*Math.sin(lz*.12);sp[i+1]=samplePoisonRiverHeight(wx,hillZ+lz)+.12;}
+ for(let i=0;i<sp.length;i+=3){const lz=sp[i+2],wx=hillX+sp[i]+2.4*Math.sin(lz*.1);sp[i]+=2.4*Math.sin(lz*.1);sp[i+1]=samplePoisonRiverHeight(wx,hillZ+lz)+.12;}
  stream.updateVerticesData(B.VertexBuffer.PositionKind,sp);const sn=new Float32Array(sp.length);B.VertexData.ComputeNormals(sp,stream.getIndices(),sn);stream.setVerticesData(B.VertexBuffer.NormalKind,sn,true);stream.material=materials.water;stream.isPickable=false;stream.metadata={channelCarvedIntoTerrain:true,role:'natural-hill-stream'};
  const path=(name,points,width,material)=>{const ps=[],is=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],p=points[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;for(const s of [-1,1]){const x=p[0]-dz/l*width*.5*s,z=p[1]+dx/l*width*.5*s;ps.push(x,samplePoisonRiverHeight(x,z)+.04,z);}if(i){const q=i*2;is.push(q-2,q,q-1,q-1,q,q+1);}}const mesh=new B.Mesh(name,scene),n=[];B.VertexData.ComputeNormals(ps,is,n);const vd=new B.VertexData();vd.positions=ps;vd.indices=is;vd.normals=n;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;return mesh;};
- path('PR west bank access road',[[-22,-59],[-30,-40],[-38,-20],[-40,0],[-44,20],[-42,43]],4.2,materials.gravel);
- path('PR east bank access road',[[22,59],[30,40],[35,20],[38,0],[42,-15],[42,-22]],4.2,materials.gravel);
+ const hillBankPoints=side=>Array.from({length:13},(_,i)=>{const z=hillZ-17+i*(34/12);return[hillX+2.4*Math.sin((z-hillZ)*.1)+side*9.5,z];});
+ path('PR hill stream west gravel bank',hillBankPoints(-1),1.8,materials.gravel);
+ path('PR hill stream east gravel bank',hillBankPoints(1),1.8,materials.gravel);
+ path('PR west bank access road',[[-22,68],[-30,55],[-36,44],[-42,35]],4.2,materials.gravel);
+ path('PR east bank access road',[[22,-68],[30,-55],[36,-44],[42,-35]],4.2,materials.gravel);
  // Bridge route.
  const bridgeY=1.2;box('PR left bridge deck',0,.8,-44,19.2,.4,5.6,materials.steel,true);
  ramp('PR bridge west approach ramp',-17.2,samplePoisonRiverHeight(-17.2,-44),-9.6,bridgeY,-44,5.6,.28,materials.steel);
@@ -245,10 +249,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  ground('PR server lowland',42,-35,18,14,materials.concreteDark,-1.33);building('PR server room main',42,-35,17,13,5.2,materials.server,false,-1.35);
  for(let i=0;i<6;i++){const x=36+(i%3)*3.1,z=-38+Math.floor(i/3)*5.1;box('PR server rack',x,-1.35,z,1.05,3.5,1.2,materials.server,true);}
  // Worker housing, abandoned structures and service yard.
- building('PR ruined building west',-48,-28,14,12,7.5,materials.brick,true,samplePoisonRiverHeight(-48,-28));
+ building('PR ruined building west',-78,-48,14,12,5.6,materials.brick,true,samplePoisonRiverHeight(-78,-48));
  building('PR intact building east',49,27,15,13,7,materials.plaster,false,samplePoisonRiverHeight(49,27));
  building('PR ruined pump house east',48,-3,12,10,5.4,materials.concreteDark,true,samplePoisonRiverHeight(48,-3));
- building('PR intact worker housing west',-48,-48,16,12,6.2,materials.plaster,false,samplePoisonRiverHeight(-48,-48));
+
  const vanY=samplePoisonRiverHeight(25,-19);
  box('PR Gazelle service truck cargo body',25,vanY+.35,-19,5.4,2.7,3.1,materials.truck);
  box('PR Gazelle service truck cab',25,vanY+.35,-22.2,2.5,2.35,2.7,materials.truck);
