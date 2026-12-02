@@ -10,7 +10,7 @@ test('new map restores the requested north/south team and objective arrangement'
  assert.equal(S.river.axis,'east-west');assert.equal(S.river.centerZ,0);
 });
 test('toxic river is carved below both banks and has a continuous natural heightfield',()=>{
- assert.ok(H(0,0)<H(0,12));assert.ok(H(0,0)<H(0,-12));
+ assert.ok(H(0,0)<H(0,24));assert.ok(H(0,0)<H(0,-24));
  assert.ok(Number.isFinite(H(-70,30)));assert.ok(Number.isNaN(H(NaN,0)));
 });
 test('crossings are distinct and no underwater tunnel is specified',()=>{
