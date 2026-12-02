@@ -119,15 +119,28 @@ export function buildMP5A3RebuildGeometry() {
 
 export function auditMP5A3RebuildGeometry(geometry = buildMP5A3RebuildGeometry()) {
   const meshes=[...geometry.parts,...geometry.tubes];
-  let vertices=0,triangles=0,invalid=0;
-  for(const mesh of meshes){vertices+=mesh.vertexCount;triangles+=mesh.triangleCount;
+  let vertices=0,triangles=0,invalid=0,boundaryEdges=0,nonManifoldEdges=0,degenerateFaces=0;
+  for(const mesh of meshes){
+    vertices+=mesh.vertexCount;triangles+=mesh.triangleCount;
     if(mesh.positions.some(v=>!finite(v))||mesh.indices.some(i=>!Number.isInteger(i)||i<0||i>=mesh.vertexCount))invalid++;
-    for(let i=0;i<mesh.indices.length;i+=3)if(mesh.indices[i]===mesh.indices[i+1]||mesh.indices[i+1]===mesh.indices[i+2]||mesh.indices[i]===mesh.indices[i+2])invalid++;
+    const edges=new Map();
+    for(let i=0;i<mesh.indices.length;i+=3){
+      const ia=mesh.indices[i],ib=mesh.indices[i+1],ic=mesh.indices[i+2];
+      if(ia===ib||ib===ic||ia===ic){invalid++;continue;}
+      const ax=mesh.positions[ia*3],ay=mesh.positions[ia*3+1],az=mesh.positions[ia*3+2];
+      const bx=mesh.positions[ib*3],by=mesh.positions[ib*3+1],bz=mesh.positions[ib*3+2];
+      const cx=mesh.positions[ic*3],cy=mesh.positions[ic*3+1],cz=mesh.positions[ic*3+2];
+      const ab=[bx-ax,by-ay,bz-az],ac=[cx-ax,cy-ay,cz-az];
+      const area2=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);
+      if(!finite(area2)||area2<1e-10)degenerateFaces++;
+      for(const [u,v] of [[ia,ib],[ib,ic],[ic,ia]]){const key=u<v?u+':'+v:v+':'+u;edges.set(key,(edges.get(key)||0)+1);}
+    }
+    if(geometry.parts.includes(mesh))for(const count of edges.values()){if(count===1)boundaryEdges++;else if(count!==2)nonManifoldEdges++;}
   }
   const xs=[],ys=[],zs=[];
   for(const mesh of meshes)for(let i=0;i<mesh.positions.length;i+=3){xs.push(mesh.positions[i]);ys.push(mesh.positions[i+1]);zs.push(mesh.positions[i+2]);}
   const bounds={min:[Math.min(...xs),Math.min(...ys),Math.min(...zs)],max:[Math.max(...xs),Math.max(...ys),Math.max(...zs)]};
-  return {candidateId:geometry.candidateId,partCount:meshes.length+geometry.details.length,vertices,triangles,invalid,bounds,hasSeparateStock:geometry.parts.some(p=>p.name==='stockButt')&&geometry.tubes.some(t=>t.name==='stockRailUpper'),hasMagazine:geometry.parts.some(p=>p.name==='magazine'),hasTriggerGuard:geometry.tubes.some(t=>t.name==='triggerGuard')};
+  return {candidateId:geometry.candidateId,partCount:meshes.length+geometry.details.length,vertices,triangles,invalid,degenerateFaces,boundaryEdges,nonManifoldEdges,bounds,hasSeparateStock:geometry.parts.some(p=>p.name==='stockButt')&&geometry.tubes.some(t=>t.name==='stockRailUpper'),hasMagazine:geometry.parts.some(p=>p.name==='magazine'),hasTriggerGuard:geometry.tubes.some(t=>t.name==='triggerGuard')};
 }
 
 export function createMP5A3RebuildMeshes(B, scene) {
