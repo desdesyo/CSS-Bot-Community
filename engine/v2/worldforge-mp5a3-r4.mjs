@@ -5,7 +5,8 @@ export const MP5A3_R4_ID = 'mp5a3-fourview-r4-20261202';
 export const MP5A3_R4_REFERENCE = Object.freeze({
   url: 'https://cdnb.artstation.com/p/assets/images/images/017/583/053/large/evgeniy-ilnitskiy-11.jpg?1556574136',
   author: 'Evgeniy Ilnitskiy',
-  source: 'ArtStation four-view reference sheet supplied by the user',\n  license: 'Not verified; reference link only, original image is not redistributed',
+  source: 'ArtStation four-view reference sheet supplied by the user',
+  license: 'Not verified; reference link only, original image is not redistributed',
   views: ['left', 'bottom', 'top', 'right'],
   viewNote: 'The second projection is the underside, not the rear.',
   method: 'orthographic-constrained authored reconstruction; not SfM/MVS',
