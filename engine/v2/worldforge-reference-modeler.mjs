@@ -169,7 +169,7 @@ export function estimateMaskEdgeColor(imageData,alpha,width,height,{threshold=12
  const boundary=(x,y)=>solid(x,y)&&(!solid(x-1,y)||!solid(x+1,y)||!solid(x,y-1)||!solid(x,y+1));
  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(boundary(x,y)){
   // Sample just inside the cut edge, not the anti-aliased fringe mixed with the background.
-  const inner=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([xx,yy])=>solid(xx,yy)&&!boundary(xx,yy));
+  const inner=[];for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(ox||oy){const xx=x+ox,yy=y+oy;if(solid(xx,yy)&&!boundary(xx,yy))inner.push([xx,yy])}
   const samples=inner.length?inner:[[x,y]];
   for(const [xx,yy] of samples){const p=(yy*width+xx)*4;r+=imageData.data[p];g+=imageData.data[p+1];b+=imageData.data[p+2];count++}
  }
