@@ -79,3 +79,13 @@ These rules govern every automated or assistant-driven change in this repository
 - Keep first-person viewmodel animation and third-person character animation as separate presentation rigs. Share weapon definitions and event timing, not necessarily skeletons or clips.
 - For damage/death, use deterministic damage events and authored hit reactions blended with bounded physical impulses. Never apply an unbounded raw bullet impulse to a whole ragdoll; clamp energy, enforce collision bounds and test edge cases so bodies cannot launch off-map.
 - Preserve the active product mode. The active runtime is the playable Babylon.js FPS; map-authoring tools remain separate. This specification does not itself enable or disable bots, rounds or combat, and must not switch the game into editor mode.
+
+
+## 8. WorldForge professional modeling — mandatory
+- Before changing the reference modeler, read `engine/v2/worldforge-modeling-standard.md`. It defines method selection, image segmentation, geometry construction, surface smoothing vs bevel vs normals, material preservation, topology/export gates, multi-view reconstruction and performance policy.
+- The modeler must select its reconstruction method from the evidence available. One photo means a textured shallow shell/relief unless additional geometric constraints exist; multiple overlapping views can use SfM/MVS. Never describe inferred hidden surfaces as photographically recovered.
+- Preserve silhouette, holes, disconnected details, source colours and material regions. A lower mesh count is not an improvement if it loses visible colour/detail or changes the object's recognizable shape.
+- Make contour smoothing, vertex smoothing, beveling and normal smoothing separate explicit stages. Never globally smooth hard-surface mechanical objects.
+- Final export must pass edge-incidence topology audit (closed shell: every undirected edge occurs exactly twice), index/finite-coordinate/degenerate-face checks, and GLB parse/material/UV checks. Test diagonal-only contacts and disconnected components.
+- Required MP5 acceptance: compare against the last accepted silhouette and proportions; preserve the source colour regions and recognizable parts; fill the gap between front/rear surfaces; add controlled bevels only where the reference shows softened edges; inspect the actual exported GLB from front, rear, both sides and oblique angles. Do not redesign it.
+- Keep WorldForge authoring separate from the published FPS runtime. Do not merge or publish the authoring branch until tests pass and the exported model is visually accepted.
