@@ -8,6 +8,7 @@ export const MP5A3_REBUILD_SOURCES = Object.freeze([
   { title: 'MP5side.png', url: 'https://commons.wikimedia.org/wiki/File:MP5side.png', license: 'CC BY-SA 3.0 / GFDL', role: 'independent side-view detail cross-check' },
   { title: 'Heckler & Koch MP5.jpg', url: 'https://commons.wikimedia.org/wiki/File:Heckler_%26_Koch_MP5.jpg', license: 'Wikimedia Commons free-use permission', role: 'MP5A3 variant and component appearance cross-check' }
 ]);
+export const LEGACY_MP5_REFERENCE_POLICY = Object.freeze({ geometry: 'rejected-do-not-import-or-reuse', retainedAsset: 'cropped-png-only-if-present-in-repository', textureUse: 'optional-source-image-after-UV-unwrapping-and-projection-validation' });
 
 const finite = Number.isFinite;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -95,6 +96,8 @@ export function getMP5A3RebuildManifest() {
     photogrammetry: false,
     sfmMvsStatus: 'not-run-no-coherent-same-object-orbit-capture',
     sources: MP5A3_REBUILD_SOURCES.map(s => ({...s})),
+    legacyAssetPolicy: {...LEGACY_MP5_REFERENCE_POLICY},
+    texturePipeline: ['retain original cropped PNG unchanged','unwrap candidate mesh into UV islands','project/paint source image onto UV coordinates','inspect seams, scale, distortion and texel density','export texture maps and verify in GLB viewer'],
     inferredRegions: ['hidden receiver surfaces','internal mechanisms','unseen stock interiors','fine rear-side markings'],
     parts: PARTS.map(p => p.name)
   };
