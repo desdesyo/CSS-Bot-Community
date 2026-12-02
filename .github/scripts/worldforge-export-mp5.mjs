@@ -45,10 +45,9 @@ try {
   }));
   if (!details.meshCount) throw new Error('WorldForge reported success but produced no renderable objects.');
   await page.screenshot({ path: join(out, 'worldforge-mp5-preview.png'), fullPage: true });
-  const downloadPromise = page.waitForEvent('download', { timeout: 60000 });
-  await page.locator('#export').click();
-  const download = await downloadPromise;
-  await download.saveAs(join(out, 'worldforge-mp5.glb'));
+  const exported = await page.evaluate(async () => window.__WORLDFORGE_REFERENCE__.exportGLBBase64());
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(join(out, 'worldforge-mp5.glb'), Buffer.from(exported.base64, 'base64'));
   const report = {
     model: 'MP5 photo-derived WorldForge model',
     source: details.reference,
@@ -62,7 +61,7 @@ try {
   await writeFile(join(out, 'worldforge-mp5-report.json'), JSON.stringify(report, null, 2));
   const modelStat = await stat(join(out, 'worldforge-mp5.glb'));
   if (modelStat.size < 10000) throw new Error('GLB output is unexpectedly small: ' + modelStat.size + ' bytes');
-  console.log(JSON.stringify({ ...report, glbBytes: modelStat.size }, null, 2));
+  console.log(JSON.stringify({ ...report, glbBytes: modelStat.size, exportFilename: exported.filename }, null, 2));
 } catch (error) {
   const diagnostics = { error: error.message, pageStatus: await page.locator('#status').innerText().catch(() => 'missing'), searchStatus: await page.locator('#searchStatus').innerText().catch(() => 'missing'), browserErrors: errors };
   await page.screenshot({ path: join(out, 'worldforge-mp5-preview.png'), fullPage: true }).catch(() => {});
