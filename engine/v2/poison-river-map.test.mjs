@@ -18,7 +18,7 @@ test('Poison River is authored as a 90-degree horizontal east-west river layout'
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-59,z:-22},CT:{x:59,z:22}});
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
 });
-test('terrain retains level A/B pads, dry spawns and natural hill stream relief',()=>{
+test('terrain retains level A/B pads, dry spawns and natural hill stream relief',async()=>{
  assert.equal(samplePoisonRiverHeight(-42,35),5.2);
  assert.equal(samplePoisonRiverHeight(42,-35),-1.35);
  assert.equal(samplePoisonRiverHeight(0,0),-2.35);
