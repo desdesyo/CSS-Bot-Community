@@ -1406,42 +1406,58 @@
     {
       "createdAtUTC": "2026-12-02T15:37:29.340Z",
       "description": "Здесь должно быть углубление в ландшафте для корректного входа в тоннель",
-      "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.json"
+      "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:38:14.257Z",
       "description": "Тоннель заполнен текстурой земли",
-      "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.json"
+      "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:39:35.606Z",
       "description": "В тоннель так же нельзя зайти потому что его блокирует текстура",
-      "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.json"
+      "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:40:26.591Z",
       "description": "В воде невозможно передвигаться",
-      "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.json"
+      "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:41:22.823Z",
       "description": "Очень медленный прижок и очень медленное приземление это не естественно",
-      "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json"
+      "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:42:00.486Z",
       "description": "Вода не наносит урон",
-      "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json"
+      "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:43:14.245Z",
       "description": "Пропало авто прицеливание",
-      "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json"
+      "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-12-02T15:43:26.144Z",
       "description": "В голову боты не получают урон",
-      "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json"
+      "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.png",
+      "screenshotPresent": false
     },
     {
       "createdAtUTC": "2026-12-02T15:38:47.782Z",
@@ -1460,6 +1476,15 @@
       "description": "Не работает счетчик раундов",
       "path": "logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/manifest.json",
       "kind": "manual-screenshot-note"
+    }
+  ],
+  "uploadIntegrityNotes": [
+    {
+      "createdAtUTC": "2026-12-02T15:43:26.144Z",
+      "reportPath": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json",
+      "expectedScreenshotPath": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.png",
+      "status": "partial-upload",
+      "evidence": "JSON exists and declares screenshot.captured=true, but the PNG blob is absent from the report branch tree."
     }
   ]
 }
