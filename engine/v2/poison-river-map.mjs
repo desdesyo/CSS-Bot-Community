@@ -40,12 +40,12 @@ export function samplePoisonRiverHeight(x,z){
  const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
  // Keep the natural mound on the west bank; its toe fades out before the main river
  // so the approved river-bed elevation remains exact at the central crossing.
- const westBankMask=smooth01((-x-8)/4);
+ const westBankMask=smooth01((-x-4)/12);
  const mound=(1-smooth01((dx-hill.hill.halfWidth)/24))*(1-smooth01((dz-hill.hill.halfLength)/24))*hill.hill.shoulderHeight*westBankMask;
  // A broad, shallow transition plus a natural raised shoulder keeps the carved channel
  // legible without producing a cliff-like cross-section.
  const channel=(1-smooth01((dx-hill.channel.halfWidth)/hill.channel.transition))*(1-smooth01((dz-hill.channel.length/2)/12))*hill.channel.depth*westBankMask;
- const shoulderRidge=smooth01(dx/5)*(1-smooth01((dx-6)/8))*1.55*(1-smooth01((dz-hill.channel.length/2)/18))*westBankMask;
+ const shoulderRidge=smooth01(dx/5)*(1-smooth01((dx-6)/18))*2.6*(1-smooth01((dz-hill.channel.length/2)/18))*westBankMask;
  let height=base+undulation+mound-channel+shoulderRidge
   +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
   +landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
