@@ -85,6 +85,12 @@ export function samplePoisonRiverLocalWalkHeight(x,z){
   if(x>=-4&&x<=4)return -3.4;
   if(x>4&&x<=9)return lerp(-3.4,samplePoisonRiverHeight(9,43),(x-4)/5);
  }
+ // AWP towers have traversable ramps and level fighting platforms.
+ const westRampStart=samplePoisonRiverHeight(-42,-12),eastRampStart=samplePoisonRiverHeight(14,13);
+ if(Math.abs(z+12)<=1.9&&x>=-42&&x<=-33.2)return lerp(westRampStart,8.4,(x+42)/8.8);
+ if(Math.abs(z-13)<=1.9&&x>=14&&x<=22.8)return lerp(eastRampStart,4.1,(x-14)/8.8);
+ if(x>=-34.2&&x<=-23.4&&Math.abs(z+12)<=4.6)return 8.4;
+ if(x>=21.8&&x<=32.6&&Math.abs(z-13)<=4.6)return 4.1;
  return h;
 }
 /** World-space terrain height after the map-root 90° rotation: (x,z) = (localZ,-localX). */
@@ -213,7 +219,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  // Real elevated AWP nests with enclosed firing rooms and slit openings.
  const sniper=(side,x,z,base,metal)=>{
   const label=side+' sniper perch',top=base+.5;
-  ramp('PR '+label+' access ramp',x-14,samplePoisonRiverHeight(x-14,z),x-5.2,base,z,3.8,.32,materials.concrete);
+  ramp('PR '+label+' access ramp',x-14,samplePoisonRiverHeight(x-14,z),x-5.2,base+.5,z,3.8,.32,materials.concrete);
   box('PR '+label+' platform',x,base,z,9.2,.5,9.2,materials.concrete,true);
   for(const s of [-1,1]){
    box('PR '+label+' support '+s,x+s*3.8,top,z-3.8,.55,3.1,.55,materials.concrete,true);
