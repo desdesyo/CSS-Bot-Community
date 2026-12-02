@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -116,4 +116,13 @@ test('shape analysis estimates principal axis for elongated regions',()=>{
 test('shape analysis handles empty masks and rejects malformed masks',()=>{
  assert.equal(analyzeMaskPart(new Uint8Array(4),2,2).kind,'empty');
  assert.throws(()=>analyzeMaskPart(new Uint8Array(2),2,2),/маска/);
+});
+
+test('primitive fitting selects oriented box for rectangular masks',()=>{
+ const w=16,h=10,a=new Uint8Array(w*h);for(let y=3;y<7;y++)for(let x=2;x<14;x++)a[y*w+x]=255;
+ const fit=fitMaskPrimitive(a,w,h);assert.equal(fit.type,'oriented-box');assert.ok(fit.iou>.9);
+});
+test('primitive fitting returns a bounded score and dimensions for round masks',()=>{
+ const w=13,h=13,a=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if((x-6)**2+(y-6)**2<=25)a[y*w+x]=255;
+ const fit=fitMaskPrimitive(a,w,h);assert.ok(['ellipse','capsule','oriented-box'].includes(fit.type));assert.ok(fit.iou>0&&fit.iou<=1);assert.ok(fit.dimensions.major>=fit.dimensions.minor);
 });
