@@ -57,13 +57,13 @@ const profile = (name, points, depth, material, bevel=0.002) => {
   return {name,material,positions,indices,uvs,vertexCount:positions.length/3,triangleCount:indices.length/3};
 };
 const P = [
+  profile('handguard', [[-.333,.120],[-.326,.168],[-.314,.179],[-.190,.179],[-.177,.165],[-.177,.114],[-.190,.103],[-.316,.103]], .064, 'polymer', .003),
   profile('upper-receiver', [[-.158,.142],[-.151,.197],[-.127,.215],[.071,.215],[.116,.196],[.137,.157],[.113,.137],[-.117,.133]], .067, 'phosphate', .003),
   profile('lower-receiver', [[-.094,.137],[-.061,.148],[.089,.145],[.112,.122],[.098,.094],[.062,.083],[-.035,.084],[-.086,.103]], .060, 'polymer', .002),
     profile('magazine', [[-.035,.139],[-.075,.112],[-.124,.061],[-.145,.025],[-.126,.010],[-.098,.021],[-.046,.091],[.012,.139]], .031, 'magazine', .002),
   profile('magazine-floorplate', [[-.148,.026],[-.126,.009],[-.096,.020],[-.104,.030]], .035, 'steel', .001),
   profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.000],[.060,.012],[.046,.056]], .040, 'polymer', .003),
-  profile('fixed-stock-upper-beam', [[.105,.160],[.150,.150],[.260,.105],[.320,.075],[.350,.075],[.350,.105],[.300,.125],[.170,.180],[.105,.180]], .047, 'polymer', .003),
-  profile('fixed-stock-lower-beam', [[.105,.090],[.160,.070],[.270,.025],[.350,.000],[.360,.025],[.310,.050],[.180,.110],[.105,.120]], .047, 'polymer', .003),
+  profile('fixed-stock-body', [[.105,.158],[.145,.157],[.214,.126],[.300,.087],[.343,.082],[.361,.067],[.361,.024],[.345,.006],[.312,.009],[.228,.047],[.145,.082],[.105,.092]], .050, 'polymer', .004),
   profile('fixed-stock-buttpad', [[.344,.065],[.359,.065],[.359,.000],[.344,.000]], .050, 'rubber', .0015),
   profile('rear-sight-base', [[.091,.203],[.108,.222],[.137,.222],[.151,.204],[.143,.192],[.101,.192]], .034, 'steel', .0015),
   profile('front-sight-base', [[-.337,.147],[-.331,.177],[-.309,.177],[-.303,.147]], .028, 'steel', .0015),
@@ -78,7 +78,7 @@ export function auditMP5A3R4Geometry(g=buildMP5A3R4Geometry()){
  return {candidateId:g.candidateId,partCount:g.meshes.length,vertices,triangles,boundaryEdges,nonManifoldEdges,invalid,degenerateFaces,closedShells:boundaryEdges===0&&nonManifoldEdges===0&&invalid===0&&degenerateFaces===0};
 }
 export function createMP5A3R4Meshes(B,scene){
- const palette={phosphate:['#20272b',.72,.52],steel:['#343b40',.86,.34],polymer:['#171c20',.04,.86],magazine:['#252c30',.68,.55],rubber:['#101416',0,.95],recess:['#080b0d',.02,.94]};
+ const palette={phosphate:['#20272b',.72,.52],steel:['#343b40',.86,.34],polymer:['#171c20',.04,.86],magazine:['#252c30',.68,.55],rubber:['#101416',0,.95],recess:['#080b0d',.02,.94],redmark:['#a33b32',.12,.72],whitemark:['#d7d7ce',.05,.8]};
  const materials={};for(const [key,[hex,metallic,roughness]] of Object.entries(palette)){const m=new B.PBRMaterial('R4 '+key,scene);m.albedoColor=B.Color3.FromHexString(hex);m.metallic=metallic;m.roughness=roughness;materials[key]=m;}
  const grain=new B.DynamicTexture('polymer grain',{width:256,height:256},scene,false);{const ctx=grain.getContext(),img=ctx.createImageData(256,256);let seed=74123;for(let i=0;i<img.data.length;i+=4){seed=(seed*1664525+1013904223)>>>0;const v=28+(seed&31);img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=255}ctx.putImageData(img,0,0);grain.update();grain.wrapU=grain.wrapV=B.Texture.WRAP_ADDRESSMODE;grain.uScale=2.2;grain.vScale=2.2;materials.polymer.albedoTexture=grain;materials.polymer.albedoColor=B.Color3.White();}
  const root=new B.TransformNode('MP5A3 R4 four-view visual prop',scene),meshes=[];
@@ -87,7 +87,7 @@ export function createMP5A3R4Meshes(B,scene){
  const cyl=(name,pos,r,len,mat,axis='x',segments=32)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter:2*r,height:len,tessellation:segments},scene);m.position.set(...pos);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  const tube=(name,points,r,mat)=>{const path=points.map(p=>new B.Vector3(...p)),m=B.MeshBuilder.CreateTube(name,{path,radius:r,tessellation:12,cap:B.Mesh.CAP_ALL},scene);m.material=materials[mat];m.parent=root;meshes.push(m);return m};
  // Rounded polymer fore-end, cooling/grip rings, barrel and cocking tube.
- cyl('handguard-body',[-.251,.14,0],.031,.132,'polymer');
+ // The handguard is now a closed, contoured shell reconstructed from the four-view silhouette; no cylinder placeholder.
  for(let i=0;i<5;i++)cyl('handguard-grip-ring-'+i,[-.311+i*.009,.14,0],.032,.0025,'rubber');
  cyl('cocking-tube',[-.236,.183,0],.0105,.17,'steel');
  cyl('cocking-tube-cap',[-.151,.183,0],.012,.009,'steel');
@@ -96,7 +96,10 @@ export function createMP5A3R4Meshes(B,scene){
  cyl('front-sight-post',[-.318,.191,0],.0025,.031,'steel','y',16);
  tube('front-sight-hoop',[[-.329,.171,-.014],[-.329,.197,-.014],[-.329,.205,0],[-.329,.197,.014],[-.329,.171,.014]],.003,'steel');
  // Fixed stock: side seams, cheek contour and buttpad traction ribs.
- for(const z of [-.024,.024]){box('fixed-stock-upper-seam-'+z,[.235,.115,z],[.110,.0018,.0015],'recess');for(let i=0;i<5;i++)box('fixed-stock-butt-rib-'+z+'-'+i,[.354,.010+i*.011,z],[.0015,.0014,.002],'steel');}
+ for(const z of [-.024,.024]){box('fixed-stock-cheek-seam-'+z,[.224,.124,z],[.105,.0018,.0015],'recess');for(let i=0;i<6;i++)box('fixed-stock-butt-rib-'+z+'-'+i,[.354,.014+i*.008,z],[.0015,.0014,.002],'steel');}
+ // Upper receiver rail and transverse serrations, kept as distinct authored details.
+ profile('upper-receiver-rail', [[-.119,.213],[-.110,.229],[.096,.229],[.111,.213]], .021, 'steel', .001);
+ for(let i=0;i<13;i++)box('receiver-rail-notch-'+i,[-.103+i*.015,.230,0],[.004,.002,.018],'recess');
  // Rear diopter silhouette and protected aperture.
  cyl('rear-sight-drum',[.122,.222,0],.008,.032,'steel','z');
  cyl('rear-sight-aperture',[.122,.225,0],.004,.034,'recess','z');
