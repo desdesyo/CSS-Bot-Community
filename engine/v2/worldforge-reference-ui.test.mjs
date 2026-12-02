@@ -23,3 +23,10 @@ test('inline browser module has valid JavaScript syntax',()=>{
 test('generated 3D form keeps the original cutout as a textured front face',()=>{assert.match(html,/auto-cutout-texture/);assert.match(html,/Auto textured object face/);assert.match(html,/useAlphaFromDiffuseTexture/)});
 
 test('reference search automatically builds the first result while retaining alternatives',()=>{assert.match(html,/loadReference\(results\[0\]\.thumbnailUrl,results\[0\],\{autoBuild:true\}\)/);assert.match(html,/results\[0\]\.thumbnailUrl/)});
+
+test('automatic builder uses mask-based mesh geometry rather than a solid outline extrusion',()=>{
+ assert.match(html,/extractMaskComponents\(alphaMask/);
+ assert.match(html,/createExtrudedMaskMesh\(/);
+ assert.match(html,/holes\.length/);
+ assert.doesNotMatch(html,/пока не вырезаются из сетки/);
+});
