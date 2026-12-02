@@ -110,7 +110,7 @@ export function auditPoisonRiverGeometry(scene){
   heightfield:!!terrain?.metadata?.heightfield,maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,
   objectivePads:{A:padsA,B:padsB,maxAllowedSpread:.03,passed:padsA.spread<=.03&&padsB.spread<=.03},
   spawn:{T:{count:t.length},CT:{count:ct.length},passed:t.length===5&&ct.length===5},
-  forest:{trees,trunkInstances:trunk,canopyInstances:canopy,passed:trees===192&&trunk===192&&canopy===576},
+  forest:{trees,trunkInstances:trunk,canopyInstances:canopy,passed:trees===192&&trunk===192&&canopy===576},\n  sky:{exists:!!sky,passed:!!sky},\n  ramps:{walkableSurfaces:ramps.length,collidableSurfaces:collidableRamps.length,passed:collidableRamps.length===0},
   orientation:{axis:scene?.metadata?.poisonRiverOrientation?.axis||null,rotationDegrees:scene?.metadata?.poisonRiverOrientation?.rotationDegrees||null,passed:orientation},
   tunnel:{exists:!!tunnel,sealed:!!tunnel?.metadata?.sealedInterior,clearHeight:tunnel?.metadata?.clearHeight||null},
   sniperZones:{accessRamps:awp,passed:awp},
