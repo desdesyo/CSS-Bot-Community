@@ -11,7 +11,7 @@ on:
     branches:
       - 'feature/worldforge-authoring-pipeline-r1'
       - 'fix/worldforge-mesh-smoothing-watertight-20261202'
-      - 'feature/worldforge-modeler-main-20261202'
+      - 'feature/worldforge-modeler-main-20261202'\n      - 'main'
     paths:
       - 'engine/v2/worldforge-*'
       - '.github/workflows/worldforge-pipeline.yml'
@@ -27,7 +27,7 @@ jobs:
         run: |
           # HTML is validated by the browser-module regression tests below; Node --check does not accept .html files.
           node --check engine/v2/worldforge-weapon-presets.mjs
-          node --check engine/v2/worldforge-pipeline.mjs
+          node --check engine/v2/worldforge-pipeline.mjs\n          node --check engine/v2/worldforge-bridge.mjs
           node --check engine/v2/worldforge-weapon-presets.test.mjs
           node --check engine/v2/worldforge-editor-ui.test.mjs
           node --check engine/v2/worldforge-pipeline.test.mjs
