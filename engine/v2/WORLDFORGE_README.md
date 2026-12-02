@@ -90,3 +90,7 @@ Before generating or editing a model, follow [worldforge-modeling-standard.md](w
 ## Mandatory cartographer knowledge base
 
 Before creating or editing any world, the cartographer must read [`docs/WORLDFORGE_WORLD_DESIGN_KNOWLEDGE_BASE.md`](../../docs/WORLDFORGE_WORLD_DESIGN_KNOWLEDGE_BASE.md). It covers urbanism, streets and public space, architecture/construction, interiors, terrain and landscape architecture, vegetation/ecology, rivers/lakes/seas and drainage, city/interior lighting, environmental storytelling, gameplay-space design, asset quality, Babylon.js implementation and optimization. It is a curated living reference—not a substitute for current topic-specific research or visual validation. Each task must identify applicable chapters, cite the principles used, define acceptance criteria and record what remains unverified.
+
+
+## Reference-led modelling (mandatory)
+Read [`docs/WORLDFORGE_REFERENCE_INTELLIGENCE_SYSTEM.md`](../../docs/WORLDFORGE_REFERENCE_INTELLIGENCE_SYSTEM.md) before authoring distinctive objects or places. The cartographer must recognize semantic typologies, retrieve multiple visual and technical references, record provenance and rights, then author complete assets from evidence. A concrete culvert under a stream requires a coherent inlet/barrel/outlet, channel and terrain integration; a small white elongated building with a brown roof requires a real architectural typology, openings, roof construction and multi-angle reference comparison. Generic primitive assemblies are greybox only, never final assets.
