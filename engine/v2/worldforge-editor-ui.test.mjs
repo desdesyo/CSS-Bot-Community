@@ -25,3 +25,13 @@ test('inline browser module has valid JavaScript syntax',()=>{
  try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
  finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('WorldForge receives modeler GLBs and supports coordinate-based point placement',()=>{
+ assert.match(html,/worldforge-bridge\.mjs/);
+ assert.match(html,/getLatestGeneratedAsset/);
+ assert.match(html,/subscribeGeneratedAssets/);
+ assert.match(html,/setPlacementPoint/);
+ assert.match(html,/markPlacementPoint\(point\)/);
+ assert.match(html,/placePendingBridgeAsset\(\)/);
+ assert.match(html,/SceneLoader\.ImportMeshAsync/);
+});
