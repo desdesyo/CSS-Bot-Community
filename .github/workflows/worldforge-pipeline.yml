@@ -40,6 +40,8 @@ jobs:
           node --check engine/v2/worldforge-reference-modeler.test.mjs
           node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
+          node --check engine/v2/worldforge-multiview.mjs
+          node --check engine/v2/worldforge-multiview.test.mjs
           node --check engine/v2/worldforge-silhouette-match.mjs
           node --check engine/v2/worldforge-silhouette-match.test.mjs
           node --check engine/v2/worldforge-improvement-loop.mjs
@@ -50,7 +52,7 @@ jobs:
           node --check engine/v2/worldforge-mp5-rebuild.test.mjs
           node --check .github/scripts/worldforge-build-mp5-rebuild.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-improvement-loop.test.mjs engine/v2/worldforge-silhouette-match.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-improvement-loop.test.mjs engine/v2/worldforge-silhouette-match.test.mjs engine/v2/worldforge-multiview.test.mjs engine/v2/worldforge-mp5-rebuild.test.mjs
 
   build-independent-mp5a3-candidate:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
