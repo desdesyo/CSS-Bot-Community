@@ -11,6 +11,11 @@ test('closed loft creates finite capped geometry with valid indices',()=>{
   assert.equal(mesh.indices.length%3,0);
   assert.ok(mesh.positions.every(Number.isFinite));
   assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount));
+  const edges=new Map();
+  for(let i=0;i<mesh.indices.length;i+=3)for(const [a,b] of [[mesh.indices[i],mesh.indices[i+1]],[mesh.indices[i+1],mesh.indices[i+2]],[mesh.indices[i+2],mesh.indices[i]]]){
+    const key=a<b?a+':'+b:b+':'+a;edges.set(key,(edges.get(key)||0)+1);
+  }
+  assert.ok([...edges.values()].every(count=>count===2),'loft must be a closed two-manifold surface');
 });
 
 test('loft rejects malformed stations and tube rejects invalid radius',()=>{
