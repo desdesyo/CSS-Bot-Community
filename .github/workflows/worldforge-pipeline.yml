@@ -17,6 +17,7 @@ on:
       - 'feature/worldforge-modeler-main-20261202'
       - 'feature/worldforge-mp5a3-r4-four-view-main-20261202'
     paths:
+      - '.github/scripts/worldforge-build-mp5a3-r4.mjs'
       - 'engine/v2/worldforge-*'
       - '.github/scripts/worldforge-export-mp5.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
