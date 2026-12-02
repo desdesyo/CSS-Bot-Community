@@ -7,6 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findRejectedViewmodelLineage } from '../engine/v2/viewmodel-rejected-exemplars.mjs';
 
 export const REQUIRED_BONES = [
   'VM_Root',
@@ -49,6 +50,8 @@ export function inspectViewmodelPackage(gltf, manifest) {
   const nodeNames=new Set(nodes.map(n=>n.name).filter(Boolean));
   const nodeIndexByName=new Map(nodes.map((n,i)=>[n.name,i]).filter(([name])=>name));
   const failIf=(condition,message)=>{if(condition)fail(errors,message);};
+  const rejectedLineage=findRejectedViewmodelLineage(manifest);
+  for(const rejected of rejectedLineage) fail(errors, 'Historical rejected MP5 exemplar matched: '+rejected.id+'. '+rejected.rejection);
   failIf(manifest?.version!==1,'Manifest version must be 1.');
   failIf(manifest?.kind!=='arms-viewmodel','Manifest kind must be arms-viewmodel.');
   failIf(!manifest?.assetId,'Manifest assetId is required.');
