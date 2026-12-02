@@ -162,3 +162,9 @@ export function extractMaskContours(alpha,width,height,{threshold=128,minArea=12
  }
  return loops.sort((a,b)=>b.area-a.area);
 }
+/** Even containment depths are solid islands; odd depths are holes. Not semantic part recognition. */
+export function classifyMaskContours(loops){
+ if(!Array.isArray(loops))throw new TypeError('Ожидается массив контуров.');
+ const inside=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))hit=!hit}return hit};
+ return loops.map((loop,index)=>{const p=loop?.points?.[0];if(!p||loop.points.length<3)throw new TypeError('Контур должен содержать минимум три точки.');let depth=0;for(let j=0;j<loops.length;j++)if(j!==index&&loops[j].area>loop.area&&inside(p,loops[j].points))depth++;return {...loop,index,nestingDepth:depth,kind:depth%2?'hole':'solid'}}).sort((a,b)=>a.nestingDepth-b.nestingDepth||b.area-a.area);
+}
