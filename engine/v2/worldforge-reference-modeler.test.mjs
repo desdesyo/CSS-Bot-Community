@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -79,6 +79,18 @@ test('photo-derived relief creates a closed variable-depth solid from image lumi
  const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:20});
  assert.equal(g.occupiedCells,6);assert.equal(g.gridWidth,3);assert.ok(g.vertexCount>0);assert.ok(g.triangleCount>g.occupiedCells*2);
  assert.ok(g.depthRange.max>g.depthRange.min);
+});
+test('edge-aware relief field smooths mild texture but retains strong boundaries',()=>{
+ const w=5,h=3,lum=new Float32Array(w*h),solid=new Uint8Array(w*h);solid.fill(1);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)lum[y*w+x]=x<2?.2+(y===1?.025:0):.8+(y===1?-.025:0);
+ const field=estimatePhotoReliefField(lum,solid,w,h);
+ assert.ok(field[1*w+1]<field[1*w+3]);
+ assert.ok(Math.abs(field[1*w+1]-field[1*w+3])>.4);
+ assert.ok(field.every(v=>v>=0&&v<=1));
+});
+test('edge-aware relief field rejects invalid dimensions and strengths',()=>{
+ assert.throws(()=>estimatePhotoReliefField(new Float32Array(3),new Uint8Array(4),2,2),/карты глубины/);
+ assert.throws(()=>estimatePhotoReliefField(new Float32Array(4),new Uint8Array(4),2,2,{edgeStrength:2}),/Сила деталей/);
 });
 test('photo-derived relief rejects mismatched image and mask dimensions',()=>{
  const a=new Uint8Array(4),rgba=new Uint8ClampedArray(16);
