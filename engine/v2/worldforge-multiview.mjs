@@ -1,0 +1,31 @@
+// Strict per-view reference matching for the independent MP5A3 candidate.
+// A photograph is accepted only when its file title explicitly identifies MP5A3
+// and explicitly signals the requested view. Query wording alone is not evidence.
+export const MP5A3_VIEW_SPECS = Object.freeze([
+  { view:'front', label:'Front / muzzle end', alpha:Math.PI/2, beta:Math.PI/2, queries:['MP5A3 front view','Heckler Koch MP5A3 front muzzle'] , patterns:[/front/i,/muzzle/i] },
+  { view:'rear', label:'Rear / stock end', alpha:-Math.PI/2, beta:Math.PI/2, queries:['MP5A3 rear view','Heckler Koch MP5A3 rear stock end'], patterns:[/rear/i,/back view/i,/stock end/i] },
+  { view:'left', label:'Left side', alpha:0, beta:Math.PI/2, queries:['MP5A3 left side view','MP5A3 left profile'], patterns:[/left/i,/side/i,/profile/i] },
+  { view:'right', label:'Right side', alpha:Math.PI, beta:Math.PI/2, queries:['MP5A3 right side view','MP5A3 right profile'], patterns:[/right/i,/side/i,/profile/i] },
+  { view:'top', label:'Top', alpha:Math.PI/2, beta:.08, queries:['MP5A3 top view','Heckler Koch MP5A3 viewed from above'], patterns:[/top/i,/above/i] },
+  { view:'bottom', label:'Bottom', alpha:Math.PI/2, beta:Math.PI-.08, queries:['MP5A3 bottom view','Heckler Koch MP5A3 underside'], patterns:[/bottom/i,/underside/i,/underneath/i] },
+  { view:'oblique', label:'Oblique / three-quarter', alpha:Math.PI/4, beta:1.1, queries:['MP5A3 three quarter view','MP5A3 3 4 view oblique'], patterns:[/three[ -]?quarter/i,/3[ -]?4/i,/oblique/i,/perspective/i] }
+]);
+const normalize = value => String(value ?? '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,' ');
+export function isExplicitMP5A3Reference(item) {
+  const title=normalize(item?.title);
+  return /(^| )mp5a3( |$)/.test(title) || /(^| )mp5 a3( |$)/.test(title);
+}
+export function matchesMP5A3View(item, spec) {
+  const title=String(item?.title ?? '');
+  return spec.patterns.some(pattern=>pattern.test(title));
+}
+export function selectDistinctMP5A3ViewReferences(resultsByView) {
+  const used=new Set(), selected=[];
+  for(const spec of MP5A3_VIEW_SPECS){
+    const candidates=resultsByView?.[spec.view] ?? [];
+    const match=candidates.find(item=>item?.sourceUrl&&!used.has(item.sourceUrl)&&isExplicitMP5A3Reference(item)&&matchesMP5A3View(item,spec));
+    if(match){used.add(match.sourceUrl);selected.push({view:spec.view,label:spec.label,status:'matched',variantMatch:true,viewMatch:true,reference:match});}
+    else selected.push({view:spec.view,label:spec.label,status:'unavailable',variantMatch:false,viewMatch:false,reference:null,reason:'No distinct openly licensed photograph explicitly identifying MP5A3 and this view was found.'});
+  }
+  return selected;
+}
