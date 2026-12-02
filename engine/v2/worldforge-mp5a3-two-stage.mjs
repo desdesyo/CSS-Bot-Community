@@ -89,7 +89,7 @@ export function buildMP5A3Stage2(reference = buildMP5A3Stage1()) {
     makeBox('receiver-side-plate-right',[-.025,H*.61,W*.485],[L*.36,H*.12,W*.03],'steel',MP5A3_STAGE2_ID),
     makeBox('lower-receiver-shell',[.012,H*.43,0],[L*.27,H*.14,W*.82],'polymer',MP5A3_STAGE2_ID),
     makeBox('handguard-shell',[-L*.285,H*.51,0],[L*.19,H*.13,W*.91],'polymer',MP5A3_STAGE2_ID),
-    makeCylinderX('barrel-visual',xFront+mm(reference.profile.dimensions.barrelLength.value)*.15,xFront+mm(reference.profile.dimensions.barrelLength.value),H*.59,0,W*.052,'steel',MP5A3_STAGE2_ID),
+    makeCylinderX('barrel-visual',xFront,xFront+mm(reference.profile.dimensions.barrelLength.value),H*.59,0,W*.052,'steel',MP5A3_STAGE2_ID),
     makeBox('curved-magazine-visual',[-L*.015,H*.235,0],[L*.105,H*.29,W*.44],'magazine-polymer',MP5A3_STAGE2_ID),
     makeBox('pistol-grip-shell',[L*.105,H*.14,0],[L*.073,H*.28,W*.52],'polymer',MP5A3_STAGE2_ID),
     makeBox('retractable-stock-butt',[L*.335,H*.59,0],[L*.045,H*.18,W*.70],'rubber',MP5A3_STAGE2_ID),
