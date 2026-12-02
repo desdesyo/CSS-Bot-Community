@@ -1,4 +1,4 @@
-import { createMP5A3R4Meshes } from './worldforge-mp5a3-r4.mjs';
+import { createMP5A3R4Meshes } from './worldforge-mp5a3-r4.mjs?v=20261202-mp5a3-r4';
 // First-person weapon viewmodel for SOLO Engine V2 (Babylon.js).
 // Procedural, self-contained asset: no external model downloads or texture requests.
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
