@@ -1536,8 +1536,8 @@ function updateLogStatus(){
  el.textContent=(gameLogRecording?'● ЗАПИСЬ ИДЁТ':'○ ЗАПИСЬ ОСТАНОВЛЕНА')+' · '+gameLogRecords.length+' срезов · '+gameLogEvents.length+' событий · ~'+Math.round(estimatedBytes/1024)+' КБ · '+gameLogPerf.frames+' кадров';
  const start=$('logsStart');if(start)start.textContent=gameLogRecording?'ОСТАНОВИТЬ ЗАПИСЬ':'НАЧАТЬ ЗАПИСЬ';
 }
-function buildGameplayLogPayload(){
- return {app:'SOLO: Wet Ground',build:'2026-11-28-mapoverview11',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt:new Date().toISOString(),durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
+function buildGameplayLogPayload(createdAt=new Date().toISOString()){
+ return {app:'SOLO: Wet Ground',build:'2026-11-28-mapoverview11',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt,durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
 }
 function downloadGameplayLog(){
  const payload=buildGameplayLogPayload(),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -1551,8 +1551,8 @@ async function stopAndUploadGameplayLog(){
  gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();
  if(!gameLogRecords.length&&!gameLogEvents.length){$('logsQuick').textContent='● ЛОГИ';return}
  let token=await requestReportToken();if(!token){$('logsQuick').textContent='↻ ПОВТОРИТЬ ОТПРАВКУ';return}
- const stamp=new Date().toISOString().replace(/[:.]/g,'-'),session='v2-'+Date.now().toString(36),path=datedReportPath('logs',reportDateFolder(),stamp+'-'+session+'-game-diagnostics.json');
- const payload=buildGameplayLogPayload();
+ const reportCreatedAt=new Date().toISOString(),stamp=reportCreatedAt.replace(/[:.]/g,'-'),session='v2-'+Date.now().toString(36),path=datedReportPath('logs',reportDateFolder(reportCreatedAt),stamp+'-'+session+'-game-diagnostics.json');
+ const payload=buildGameplayLogPayload(reportCreatedAt);
  gameLogUploading=true;const btn=$('logsQuick');btn.disabled=true;btn.textContent='ОТПРАВКА…';
  try{
   const result=await uploadIssueFile(path,encodeGameplayLog(JSON.stringify(payload)),'Add SOLO: Wet Ground gameplay diagnostics',token);
@@ -1809,12 +1809,12 @@ async function submitMapOverviewReport(){
   await paintMapOverviewStatus(btn,'АУДИТ СЦЕНЫ…','Проверяю геометрию, материалы, текстуры, количество объектов и производительность…');
   const viewmodelUrl=await BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,{width:960,height:540},'image/jpeg');
   if(!viewmodelUrl?.startsWith('data:image/jpeg;base64,'))throw new Error('Не удалось снять отдельный кадр активной вьюмодели.');
-  const visualAudit=collectMapVisualAudit(),runtimeAudit=window.__SOLO_RUNTIME_AUDIT__?.()||null,stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
-  const reportDate=reportDateFolder(),atlasPath=datedReportPath('30',reportDate,stamp+'-'+id+'-ground-views.jpg'),viewmodelPath=datedReportPath('30',reportDate,stamp+'-'+id+'-first-person-viewmodel.jpg'),jsonPath=datedReportPath('30',reportDate,stamp+'-'+id+'.json');
+  const visualAudit=collectMapVisualAudit(),runtimeAudit=window.__SOLO_RUNTIME_AUDIT__?.()||null,reportCreatedAt=new Date().toISOString(),stamp=reportCreatedAt.replace(/[:.]/g,'-'),id='map-ground-report-'+Date.now().toString(36);
+  const reportDate=reportDateFolder(reportCreatedAt),atlasPath=datedReportPath('30',reportDate,stamp+'-'+id+'-ground-views.jpg'),viewmodelPath=datedReportPath('30',reportDate,stamp+'-'+id+'-first-person-viewmodel.jpg'),jsonPath=datedReportPath('30',reportDate,stamp+'-'+id+'.json');
   const imageRecords=contactSheet.images.map(image=>({index:image.index,path:datedReportPath('30',reportDate,stamp+'-'+id+'-zone-'+String(image.index).padStart(2,'0')+'.jpg'),world:image.world,camera:image.camera,validation:image.validation,width:image.width,height:image.height,format:'image/jpeg',uploaded:true}));
   const uploadedPaths=[...imageRecords.map(image=>image.path),atlasPath,viewmodelPath,jsonPath];
   const report={
-   app:'SOLO: WG 2.0',build:'2026-12-01-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:new Date().toISOString(),mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
+   app:'SOLO: WG 2.0',build:'2026-12-01-manual-camera-audit-r2',format:7,type:'manual-camera-ground-level-visual-audit',id,createdAt:reportCreatedAt,mapSelection:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,
    purpose:`Inspect the exact 30 user-positioned first-person camera views on ${ACTIVE_MAP_LABEL}. Preserve each camera's exact world position and direction; measure eye height relative to the nearest walkable surface instead of treating world Y as eye height. Each view is captured as an independent 960x540 JPEG. No top-down overview or automatic replacement camera is used.`,
    pipeline:{version:6,expectedSnapshots:30,capturedSnapshots:contactSheet.images.length,skippedSnapshots:0,uploadedSnapshots:contactSheet.images.length,stages:['github-preflight','manual-camera-layout-validation','30-independent-first-person-captures','active-viewmodel-reference-capture','scene-audit','atomic-git-commit'],complete:true,completedAt:new Date().toISOString(),uploadedFiles:uploadedPaths},
    capture:{kind:'30-user-positioned-first-person-camera-views',format:'image/jpeg',width:960,height:540,nominalPlayerEyeHeightMeters:1.72,placement:'user-selected world positions and directions across '+ACTIVE_MAP_LABEL,cameraAudit:contactSheet.cameraAudit,manualCameraLayout:slots,topDownRequested:false,topDownCaptured:false,topDownUploaded:false},
@@ -1956,11 +1956,11 @@ async function submitIssueReport(){
   // A bug marker must not trigger a second 1280x960 GPU render. Top-down and 30-zone
   // captures belong to the dedicated map-overview action, not the lightweight bug report.
   const mapCapture={base64:null,error:'Top-down capture skipped in bug report to keep the live render loop responsive.'};
-  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36),reportDate=reportDateFolder();
+  const reportCreatedAt=new Date().toISOString(),stamp=reportCreatedAt.replace(/[:.]/g,'-'),id='issue-'+Date.now().toString(36),reportDate=reportDateFolder(reportCreatedAt);
   const jsonPath=datedReportPath('bugs',reportDate,stamp+'-'+id+'.json'),imagePath=screenshot?datedReportPath('screenshots',reportDate,stamp+'-'+id+'.png'):null;
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:'2026-11-29-map-mode-realmodel1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:new Date().toISOString(),description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:imagePath,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-29-map-mode-realmodel1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:reportCreatedAt,description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:imagePath,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const reportFiles=[{path:jsonPath,base64:encodeGameplayLog(JSON.stringify(report))}];if(screenshot)reportFiles.push({path:imagePath,base64:screenshot});
@@ -2042,7 +2042,7 @@ async function sendManualScreenshots(){
  manualScreensBusy=true;issueReportBusy=true;const send=$('manualScreensSend'),choose=$('manualScreensChoose'),status=$('manualScreensStatus');
  send.disabled=true;choose.disabled=true;send.textContent='ПОДГОТОВКА…';status.textContent='Читаю '+files.length+' изображений…';
  try{
-  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='manual-'+Date.now().toString(36),reportDate=reportDateFolder();
+  const reportCreatedAt=new Date().toISOString(),stamp=reportCreatedAt.replace(/[:.]/g,'-'),id='manual-'+Date.now().toString(36),reportDate=reportDateFolder(reportCreatedAt);
   const imageFiles=[];
   for(let i=0;i<files.length;i++){
    const file=files[i];
@@ -2051,7 +2051,7 @@ async function sendManualScreenshots(){
    imageFiles.push({path:datedReportPath('screenshots',reportDate,stamp+'-'+id+'/'+safeManualScreenshotName(file.name,i)),base64});
    status.textContent='Подготовлено '+(i+1)+'/'+files.length+' изображений…';
   }
-  const manifest={app:'SOLO: Wet Ground',type:'user-selected-screenshots',format:1,id,createdAt:new Date().toISOString(),note,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,position:camera?{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}:null},files:imageFiles.map((file,index)=>({path:file.path,name:files[index].name,type:files[index].type,size:files[index].size}))};
+  const manifest={app:'SOLO: Wet Ground',type:'user-selected-screenshots',format:1,id,createdAt:reportCreatedAt,note,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,position:camera?{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}:null},files:imageFiles.map((file,index)=>({path:file.path,name:files[index].name,type:files[index].type,size:files[index].size}))};
   const manifestPath=datedReportPath('screenshots',reportDate,stamp+'-'+id+'/manifest.json');
   const batch=[...imageFiles,{path:manifestPath,base64:encodeGameplayLog(JSON.stringify(manifest))}];
   send.textContent='ОТПРАВКА 0/'+batch.length;
