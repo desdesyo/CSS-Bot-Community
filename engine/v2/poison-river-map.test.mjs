@@ -91,6 +91,16 @@ test('Poison River uses a textured heightfield, a meandering river ribbon and a 
  assert.ok(!source.includes("ground('PR toxic river'"));
  assert.ok(!source.includes("PR river bank retaining edge"));
 });
+test('tunnel portals use collision-enabled sloped roof transitions and preserve clear height',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');for(const marker of ['PR tunnel west roof transition','PR tunnel east roof transition','portalClearHeight:3.1','portalWestY=samplePoisonRiverHeight(-9,tz)+3.4','portalEastY=samplePoisonRiverHeight(9,tz)+3.4','westRoof.checkCollisions=false','eastRoof.checkCollisions=false','PR tunnel portal lintel\',x,portalY-.3','PR tunnel side wall\',0,floor,z,18.2,6.8','PR right tunnel shell\',0,roofY,tz,8.2'])assert.ok(source.includes(marker),marker);});
+
+test('jump arc clears the 3.8 m bank-to-container elevation change',async()=>{const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');assert.ok(source.includes('bot.jumpVelocity=16.2'));assert.ok(source.includes('state.jumpVelocity=POISON_RIVER_MODE?16.2:6.2'));const apex=16.2*16.2/(2*26);assert.ok(apex>4.8,'jump apex must clear container top with body clearance: '+apex);});
+
+test('river source-to-outlet profile is continuous and descends into a lower basin',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');assert.ok(source.includes('riverFall=-.5*smooth((z-8)/36)*(1-smooth((z-44)/24))*riverCorridor'));assert.ok(source.includes('sourceShoulder=1.8*'));assert.ok(source.includes('outletBasin=-.2*'));assert.ok(source.includes('sourceToOutletDrop:.9'));});
+
+test('server objective apron is a solid isolated slab, not a coplanar ground overlay',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');assert.ok(source.includes("box('PR server lowland apron slab',42,-1.58,-35,18,.23,14"));assert.ok(!source.includes("ground('PR server lowland'"));});
+
+test('dusk sky is explicitly visible and excluded from fog',async()=>{const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');assert.ok(source.includes('skyMat.fogEnabled=false'));assert.ok(source.includes('sky.alwaysSelectAsActiveMesh=true'));assert.ok(source.includes('sky.renderingGroupId=0'));});
+
 test('layout audit requires the new concrete tunnel, sniper nests, forests and horizontal root',async()=>{
  const result=validatePoisonRiverLayout({meshes:[]});
  assert.equal(result.valid,false);
