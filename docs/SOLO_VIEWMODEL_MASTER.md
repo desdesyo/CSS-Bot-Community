@@ -281,3 +281,8 @@ Their failure classes are stored in `engine/v2/viewmodel-rejected-exemplars.mjs`
 **Protected positive baseline:** MP5A3 R4, the four-view model integrated into the game, is intentionally excluded from the negative registry. Do not edit, replace, blacklist, or use the rejected candidates as its geometry source.
 
 Negative examples are used to prevent regression, not to reproduce the rejected work. If an old binary has already been removed from the repository, preserve its descriptive failure signature and history reference; do not restore the bad model merely to make a gallery of screenshots.
+
+
+### Additional legacy baseline exclusion
+
+The earlier WorldForge MP5 preview / old in-game geometry is also a negative example, based on the user's explicit rejection of that model. Its cropped PNG may be retained solely as a texture reference; its mesh and generator are forbidden as geometry sources. This exclusion does not apply to MP5A3 R4.
