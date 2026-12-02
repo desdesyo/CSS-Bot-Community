@@ -8,6 +8,7 @@ on:
     paths:
       - 'engine/v2/worldforge-*'
       - '.github/scripts/worldforge-export-mp5.mjs'
+      - '.github/scripts/worldforge-build-mp5a3-r3.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
   push:
     branches:
