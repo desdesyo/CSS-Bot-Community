@@ -36,3 +36,28 @@ jobs:
           node --check engine/v2/worldforge-visual-hull.test.mjs
       - name: Regression tests
         run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs
+
+  build-mp5-from-photo:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Build MP5 from Commons reference photo in WorldForge
+        run: node .github/scripts/worldforge-export-mp5.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worldforge-mp5-photo-model
+          path: |
+            artifacts/worldforge-mp5.glb
+            artifacts/worldforge-mp5-preview.png
+            artifacts/worldforge-mp5-report.json
+          if-no-files-found: error
+          retention-days: 14
