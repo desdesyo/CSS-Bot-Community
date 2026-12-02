@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>MP5A3 · clean-room candidate C1</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#e7eeee;font:14px system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+header{position:fixed;z-index:2;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 18px;background:linear-gradient(#0b1116e8,transparent);pointer-events:none}
+h1{font-size:15px;margin:0;color:#e6c58e;letter-spacing:.04em}#status{font-size:11px;color:#c5d0d4;margin-top:5px}
+.controls{position:fixed;z-index:3;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+button{border:1px solid #71838a;background:#17252de8;color:#f4f6f7;border-radius:20px;padding:10px 13px;font:inherit;backdrop-filter:blur(8px)}
+button:active{background:#46545a}#details{position:fixed;z-index:4;right:10px;top:calc(62px + env(safe-area-inset-top));max-width:min(330px,calc(100vw - 20px));max-height:55vh;overflow:auto;background:#101a20e8;border:1px solid #52656b;border-radius:9px;padding:10px;font-size:11px;line-height:1.5}
+#details[hidden]{display:none}#details a{color:#e6c58e;overflow-wrap:anywhere}.muted{color:#9fb0b4}
+@media(max-width:600px){.controls button{padding:9px 11px;font-size:12px}#details{top:calc(54px + env(safe-area-inset-top));max-height:42vh}}
+</style></head><body>
+<canvas id="view"></canvas>
+<header><h1>WORLD FORGE · MP5A3 C1 / CLEAN-ROOM CANDIDATE</h1><div id="status">Загружаю фактическую геометрию…</div></header>
+<section id="details" hidden><b>MP5A3 · выдвижной приклад</b><p class="muted">Независимая наружная геометрия. Принятый игровой MP5 не импортируется и не изменяется. Не функциональная модель.</p><p id="dims"></p><p><b>Референсы:</b><br><a href="https://www.iwm.org.uk/collections/item/object/30030054" target="_blank" rel="noopener">Imperial War Museums · один музейный экземпляр, обе стороны</a><br><a href="https://hk-manuals.s3.amazonaws.com/files/Catalogs/Product_Flyers/HK_Weapons_Systems.pdf#page=21" target="_blank" rel="noopener">H&K MP5A3 product flyer</a><br><a href="https://hk-manuals.s3.amazonaws.com/files/Catalogs/Military/HK_Military_LE_Catalog_2018.pdf#page=41" target="_blank" rel="noopener">H&K Military/LE dimensions</a><br><a href="https://commons.wikimedia.org/wiki/File:MP5A3.jpg" target="_blank" rel="noopener">Commons side silhouette · Public Domain</a></p><p class="muted">Метод: constrained reference reconstruction, не SfM/MVS. Скрытые поверхности помечены как выведенные по ограничениям.</p></section>
+<div class="controls"><button id="rotate">Пауза вращения</button><button id="reset">Сбросить вид</button><button id="info">Параметры</button><button id="export">Экспорт GLB</button></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script type="module">
+import {createMP5A3CleanMeshes,MP5A3_PROFILE,MP5A3_CLEAN_ID} from './worldforge-mp5a3-clean.mjs';
+const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
+const engine=new B.Engine(canvas,true,{antialias:true,stencil:true,preserveDrawingBuffer:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.052,.064,1);
+const camera=new B.ArcRotateCamera('mp5-camera',-Math.PI/2.7,1.22,1.08,new B.Vector3(0,0,0),scene);
+camera.attachControl(canvas,true);camera.lowerRadiusLimit=.36;camera.upperRadiusLimit=2.8;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
+const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.intensity=1.0;hemi.groundColor=new B.Color3(.12,.14,.15);
+const key=new B.DirectionalLight('key-light',new B.Vector3(-.6,-1,.4),scene);key.position=new B.Vector3(1.5,2,-2);key.intensity=2.0;
+const fill=new B.DirectionalLight('fill-light',new B.Vector3(.7,-.35,-.6),scene);fill.position=new B.Vector3(-2,1,2);fill.intensity=.65;
+const ground=B.MeshBuilder.CreateGround('studio-ground',{width:4,height:4},scene);ground.position.y=-.17;ground.isPickable=false;
+const gm=new B.StandardMaterial('studio-ground-material',scene);gm.diffuseColor=new B.Color3(.045,.06,.07);gm.specularColor=new B.Color3(.12,.14,.15);ground.material=gm;
+let candidate=null,spinning=true;
+function reset(){camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2.7;camera.beta=1.22;camera.radius=1.08;camera.fov=.8;}
+function setStatus(t){$('status').textContent=t}
+async function boot(){
+ candidate=createMP5A3CleanMeshes(B,scene);reset();
+ const b=candidate.root.getHierarchyBoundingVectors(true);
+ const size=b.max.subtract(b.min);
+ $('dims').textContent='Габариты: '+(size.x*1000).toFixed(1)+' × '+(size.y*1000).toFixed(1)+' × '+(size.z*1000).toFixed(1)+' мм\nСтвол: '+(MP5A3_PROFILE.barrelLength*1000)+' мм · база прицела: '+(MP5A3_PROFILE.sightRadius*1000)+' мм · масса по каталогу: '+MP5A3_PROFILE.emptyWeightKg+' кг';
+ setStatus('C1 загружен · '+candidate.parts.length+' отдельных деталей · вращай и приближай модель. Габаритный профиль ограничен опубликованными данными H&K.');
+ window.__MP5A3_CLEAN__={candidate,scene,camera,profile:MP5A3_PROFILE,id:MP5A3_CLEAN_ID};
+}
+$('rotate').onclick=()=>{spinning=!spinning;$('rotate').textContent=spinning?'Пауза вращения':'Включить вращение'};
+$('reset').onclick=reset;
+$('info').onclick=()=>{$('details').hidden=!$('details').hidden};
+$('export').onclick=async()=>{try{if(!candidate)throw Error('Модель ещё не загружена.');const out=await B.GLTF2Export.GLBAsync(scene,'mp5a3-cleanroom-c1',{shouldExportNode:n=>n===candidate.root||n.parent===candidate.root});const entry=Object.entries(out.glTFFiles||{}).find(([n])=>n.toLowerCase().endsWith('.glb'));if(!entry)throw Error('Экспортёр не вернул GLB.');const bytes=new Uint8Array(await entry[1].arrayBuffer());const blob=new Blob([bytes],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mp5a3-cleanroom-c1.glb';a.click();URL.revokeObjectURL(url);setStatus('GLB экспортирован: '+bytes.length+' байт. Кандидат не принят и не опубликован в игре.');}catch(e){setStatus('Ошибка экспорта: '+e.message)}};
+boot().catch(e=>setStatus('Ошибка загрузки: '+e.message));
+engine.runRenderLoop(()=>{if(spinning&&candidate)camera.alpha+=.0018;scene.render()});
+addEventListener('resize',()=>engine.resize());
+</script></body></html>
