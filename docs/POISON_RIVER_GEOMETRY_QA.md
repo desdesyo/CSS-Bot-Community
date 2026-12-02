@@ -8,7 +8,7 @@
 - Maximum sampled terrain grade is constrained to 0.48.
 - Laboratory and server building footprints are levelled and checked over their full dimensions.
 - T spawn anchor (-22, -59) and CT spawn anchor (+22, +59) are on dry terrain, each with individually terrain-aligned markers.
-- The west-bank feature is a natural raised earth mound with a broad toxic stream running along its crown in a recessed channel cut into the hill. The water sits below the grassy shoulders; there are no concrete culvert mouths, headwalls, pipes or outlet jets.
+- The west-bank feature is a broad, raised natural earth mound with a visibly recessed crown channel. The toxic stream is a subdivided terrain-following ribbon, not a flat floating rectangle; its surface follows the channel floor and remains below the raised grassy shoulders. No concrete culvert mouths, headwalls, pipes or outlet jets are permitted.
 - Bridge and both approaches connect to the walk surface. The underwater tunnel has portal ramps, side walls, a sealed roof and a continuous floor. The central crossing now has four fixed cargo cubes in a zig-zag, with a raised east-bank landing pad.
 - Two accessible sniper perches retain different elevations and receive access ramps.
 - 192 perimeter conifers use shared thin-instanced trunk geometry, 576 shared tapered-canopy instances and 192 terrain-following trunk collision proxies.
