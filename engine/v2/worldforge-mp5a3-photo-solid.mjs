@@ -66,6 +66,15 @@ export function buildMP5A3PhotoSolidGeometry(alpha,width,height,{maxWidth=320,th
     for(let sy=y0;sy<Math.min(maxY,y1);sy++)for(let sx=x0;sx<Math.min(maxX,x1);sx++)maxAlpha=Math.max(maxAlpha,alpha[sy*width+sx]);
     const i=y*cols+x;if(maxAlpha>=threshold){grid[i]=1;occupied++;depths[i]=depthAt((x+.5)/cols,(y+.5)/rows);}
   }
+  // Close diagonal-only contacts: a 2x2 checkerboard would create a non-manifold vertical edge.
+  for(let y=0;y<rows-1;y++)for(let x=0;x<cols-1;x++){
+    const a=y*cols+x,b=a+1,c=a+cols,d=c+1;
+    if(grid[a]&&grid[d]&&!grid[b]&&!grid[c]){
+      grid[b]=grid[c]=1;depths[b]=depthAt((x+1.5)/cols,(y+.5)/rows);depths[c]=depthAt((x+.5)/cols,(y+1.5)/rows);occupied+=2;
+    }else if(grid[b]&&grid[c]&&!grid[a]&&!grid[d]){
+      grid[a]=grid[d]=1;depths[a]=depthAt((x+.5)/cols,(y+.5)/rows);depths[d]=depthAt((x+1.5)/cols,(y+1.5)/rows);occupied+=2;
+    }
+  }
   if(occupied<100)throw new TypeError('Silhouette mask is unexpectedly small after resampling.');
   // Smooth depth values while keeping the original alpha silhouette unchanged.
   for(let pass=0;pass<3;pass++){
