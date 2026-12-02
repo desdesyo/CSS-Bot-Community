@@ -31,7 +31,7 @@ const ground=B.MeshBuilder.CreateGround('studio-ground',{width:4,height:4},scene
 const gm=new B.StandardMaterial('studio-ground-material',scene);gm.diffuseColor=new B.Color3(.045,.06,.07);gm.specularColor=new B.Color3(.12,.14,.15);ground.material=gm;
 let candidate=null,spinning=true;
 function setStatus(t){$('status').textContent=t}
-function reset(){camera.setTarget(B.Vector3.Zero());camera.alpha=Math.PI/2;camera.beta=1.20;camera.radius=.72;camera.fov=.8;}
+function reset(){camera.setTarget(B.Vector3.Zero());camera.setPosition(new B.Vector3(0,0,.72));camera.fov=.8;}
 async function boot(){
  const img=new Image();img.crossOrigin='anonymous';
  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Не удалось загрузить исходный PNG с Wikimedia Commons.'));img.src=MP5A3_PHOTO_SOURCE.image;});
