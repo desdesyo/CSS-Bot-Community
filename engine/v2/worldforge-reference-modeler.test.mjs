@@ -72,3 +72,15 @@ test('mask extrusion respects component bounds and rejects empty masks',()=>{
  assert.equal(g.gridWidth,2);assert.equal(g.gridHeight,1);assert.equal(g.occupiedCells,2);
  assert.throws(()=>buildExtrudedMaskGeometry(new Uint8Array(4),2,2),/не содержит/);
 });
+
+test('photo-derived relief creates a closed variable-depth solid from image luminance',()=>{
+ const w=3,h=2,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let i=0;i<w*h;i++){rgba[i*4]=i*40;rgba[i*4+1]=i*40;rgba[i*4+2]=i*40;rgba[i*4+3]=255}
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:20});
+ assert.equal(g.occupiedCells,6);assert.equal(g.gridWidth,3);assert.ok(g.vertexCount>0);assert.ok(g.triangleCount>g.occupiedCells*2);
+ assert.ok(g.depthRange.max>g.depthRange.min);
+});
+test('photo-derived relief rejects mismatched image and mask dimensions',()=>{
+ const a=new Uint8Array(4),rgba=new Uint8ClampedArray(16);
+ assert.throws(()=>buildReliefMaskGeometry({width:1,height:1,data:rgba},a,2,2),/не совпадает/);
+});
