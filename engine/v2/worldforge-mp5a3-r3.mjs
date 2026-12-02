@@ -66,6 +66,22 @@ DETAILS.push({name:'cockingHandleVisual',material:'steel',shape:'box',position:[
 DETAILS.push({name:'rearAperture',material:'steel',shape:'cylinder',position:[.117,.226,0],scale:[.008,.008,.008]});
 DETAILS.push({name:'muzzleCap',material:'steel',shape:'cylinder',position:[-.346,.139,0],scale:[.008,.008,.008],rotation:[0,0,Math.PI/2]});
 DETAILS.push({name:'magazineBase',material:'steel',shape:'box',position:[-.008,.009,0],scale:[.025,.005,.026]});
+DETAILS.push({name:'receiverLowerSeamLeft',material:'dark',shape:'box',position:[-.005,.119,-.029],scale:[.15,.002,.001]});
+DETAILS.push({name:'receiverLowerSeamRight',material:'dark',shape:'box',position:[-.005,.119,.029],scale:[.15,.002,.001]});
+DETAILS.push({name:'selectorDiscLeft',material:'steel',shape:'cylinder',position:[.083,.111,-.034],scale:[.009,.009,.002],rotation:[Math.PI/2,0,0]});
+DETAILS.push({name:'selectorDiscRight',material:'steel',shape:'cylinder',position:[.083,.111,.034],scale:[.009,.009,.002],rotation:[Math.PI/2,0,0]});
+DETAILS.push({name:'selectorMarkLeft',material:'dark',shape:'box',position:[.074,.119,-.035],scale:[.022,.002,.001]});
+DETAILS.push({name:'selectorMarkRight',material:'dark',shape:'box',position:[.074,.119,.035],scale:[.022,.002,.001]});
+DETAILS.push({name:'gripPanelLeft',material:'dark',shape:'box',position:[.073,.055,-.018],scale:[.028,.044,.001]});
+DETAILS.push({name:'gripPanelRight',material:'dark',shape:'box',position:[.073,.055,.018],scale:[.028,.044,.001]});
+DETAILS.push({name:'stockCollarLeft',material:'steel',shape:'box',position:[.143,.144,-.023],scale:[.012,.047,.003]});
+DETAILS.push({name:'stockCollarRight',material:'steel',shape:'box',position:[.143,.144,.023],scale:[.012,.047,.003]});
+DETAILS.push({name:'stockCrossbar',material:'steel',shape:'cylinder',position:[.19,.145,0],scale:[.007,.007,.042],rotation:[Math.PI/2,0,0]});
+DETAILS.push({name:'magazineStampedRibLeft',material:'dark',shape:'box',position:[-.02,.048,-.014],scale:[.032,.0015,.0008]});
+DETAILS.push({name:'magazineStampedRibRight',material:'dark',shape:'box',position:[-.02,.048,.014],scale:[.032,.0015,.0008]});
+DETAILS.push({name:'magazineStampedRib2Left',material:'dark',shape:'box',position:[-.015,.034,-.014],scale:[.027,.0012,.0008]});
+DETAILS.push({name:'magazineStampedRib2Right',material:'dark',shape:'box',position:[-.015,.034,.014],scale:[.027,.0012,.0008]});
+
 DETAILS.push({name:'buttPad',material:'rubber',shape:'box',position:[.349,.124,0],scale:[.002,.055,.045]});
 export function getMP5A3R3Manifest(){return {candidateId:MP5A3_R3_ID,model:'MP5A3 visual game prop',functional:false,method:'dimension-constrained multi-reference parametric reconstruction',unit:'metres',envelopeMm:{lengthExtended:700,lengthRetracted:550,height:230,width:67},dimensionEvidence:Object.entries(MP5A3_R3_DIMENSIONS).map(([key,v])=>({key,...v})),sources:MP5A3_R3_SOURCES.map(s=>({...s})),knownConflicts:[{parameter:'barrel length',valuesMm:[225,255],note:'published references disagree; visual envelope uses 225 mm as cross-reference, not a verified MP5A3-specific factory drawing'},{parameter:'width',valuesMm:[50,60,67],note:'different references report differing model/configuration widths; 67 mm used as conservative external envelope'}],inferred:['hidden surfaces','small fasteners and seams','stock rail internal details','surface markings'],limitations:['No coherent same-object orbit capture; SfM/MVS not claimed','Not a functional or manufacturing model','Published family-level dimensions do not fully define every MP5A3 component']};}
 export function buildMP5A3R3Geometry(){return {candidateId:MP5A3_R3_ID,parts:PARTS.map(p=>({name:p.name,material:p.material,...loft(p.stations,p.sides,p.exp)})),tubes:TUBES.map(t=>({name:t.name,material:t.material,...tube(t.a,t.b,t.r)})),details:DETAILS.map(d=>({...d,position:[...d.position],scale:[...d.scale]})),manifest:getMP5A3R3Manifest()};}
