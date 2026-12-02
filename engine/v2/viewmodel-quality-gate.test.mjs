@@ -4,8 +4,8 @@ import { inspectViewmodelPackage, REQUIRED_BONES, REQUIRED_SOCKETS, REQUIRED_CLI
 
 function validFixture() {
   const names=[...REQUIRED_BONES,...REQUIRED_SOCKETS];
-  const nodes=names.map(name=>({name}));
-  const joints=REQUIRED_BONES.map(name=>names.indexOf(name));
+  const nodes=[...names,...Array.from({length:51-names.length},(_,i)=>({name:'VM_ExtraJoint_'+i}))];
+  const joints=Array.from({length:51},(_,i)=>i);
   const gltf={
     nodes,skins:[{name:'VM_Arms',joints}],
     meshes:[{name:'Arms',primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],
@@ -31,7 +31,7 @@ test('complete authored rigged and animated viewmodel passes structural gate',()
   const {gltf,manifest}=validFixture();
   const result=inspectViewmodelPackage(gltf,manifest);
   assert.equal(result.ok,true,result.errors.join('\n'));
-  assert.equal(result.metrics.joints,REQUIRED_BONES.length);
+  assert.equal(result.metrics.joints,51);
 });
 
 test('primitive-only result is rejected even if it has enough polygons',()=>{
