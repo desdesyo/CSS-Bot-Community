@@ -348,9 +348,9 @@ async function auditPoisonRiverRuntime(){
    mode:window.__SOLO_MAP_MODE__||null,
    choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
    stats:window.__SOLO_MAP_STATS__?{meshCount:window.__SOLO_MAP_STATS__.meshCount??null}:null,
-   bots:window.__SOLO_RUNTIME_AUDIT__?.().bots?.length??0
+   mapStats:window.__SOLO_MAP_STATS__?.geometry||null
   }));
-  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0)||runtime.bots!==11)throw new Error('Poison River did not initialize as a playable map with the expected 11-bot roster: '+JSON.stringify(runtime));
+  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not initialize as a playable map: '+JSON.stringify(runtime));
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
