@@ -129,17 +129,20 @@ export async function createMP5A3PhotoSolid(B,scene,sourceCanvas){
     frontTexture.hasAlpha=true;
   });
   frontTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;frontTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
-  const frontMat=new B.StandardMaterial('MP5A3 photo-faithful surface',scene);
-  frontTexture.hasAlpha=true;
-  frontMat.diffuseTexture=frontTexture;frontMat.useAlphaFromDiffuseTexture=true;
-  frontMat.transparencyMode=B.StandardMaterial.MATERIAL_ALPHABLEND;frontMat.forceDepthWrite=true;
-  frontMat.disableLighting=true;frontMat.diffuseColor=B.Color3.White();frontMat.emissiveColor=B.Color3.White();
-  frontMat.specularColor=new B.Color3(.04,.04,.04);frontMat.backFaceCulling=false;frontMat.alpha=1;
+  const photoMat=new B.StandardMaterial('MP5A3 photographed front and mirrored back',scene);
+  frontTexture.hasAlpha=true;photoMat.diffuseTexture=frontTexture;photoMat.useAlphaFromDiffuseTexture=true;
+  photoMat.transparencyMode=B.StandardMaterial.MATERIAL_ALPHABLEND;photoMat.forceDepthWrite=true;
+  photoMat.disableLighting=true;photoMat.diffuseColor=B.Color3.White();photoMat.emissiveColor=B.Color3.White();
+  photoMat.specularColor=new B.Color3(.04,.04,.04);photoMat.backFaceCulling=false;photoMat.alpha=1;
+  const sideMat=new B.StandardMaterial('MP5A3 opaque filled sidewalls',scene);
+  sideMat.disableLighting=false;sideMat.diffuseColor=new B.Color3(.075,.085,.082);sideMat.specularColor=new B.Color3(.22,.24,.24);sideMat.backFaceCulling=false;
   const mesh=new B.Mesh('MP5A3 photo-faithful variable-depth solid C2',scene),vd=new B.VertexData();
   vd.positions=geometry.positions;vd.indices=geometry.indices;vd.uvs=geometry.uvs;vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
-  // One texture is used on both sides; the back-face UVs are mirrored in the geometry.
-  // Boundary faces sample the edge pixels, visually closing the photographed shell.
-  mesh.material=frontMat;
+  const multi=new B.MultiMaterial('MP5A3 photo surfaces plus solid sidewalls',scene);multi.subMaterials=[photoMat,photoMat,sideMat];
+  mesh.material=multi;mesh.subMeshes=[];
+  new B.SubMesh(0,0,geometry.vertexCount,0,geometry.frontIndexCount,mesh);
+  new B.SubMesh(1,0,geometry.vertexCount,geometry.frontIndexCount,geometry.backIndexCount,mesh);
+  new B.SubMesh(2,0,geometry.vertexCount,geometry.frontIndexCount+geometry.backIndexCount,geometry.sideIndexCount,mesh);
   mesh.metadata={worldForge:{candidateId:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,referenceSet:MP5A3_REFERENCE_SET,alternateDimensions:MP5A3_ALTERNATE_PUBLISHED_DIMENSIONS,method:'photo silhouette extrusion with mirrored faces and variable depth',photogrammetry:false,geometry:{vertices:geometry.vertexCount,triangles:geometry.triangleCount,closed:geometry.boundsAudit.closed,depthRangeMetres:[.009,geometry.maxDepth]},nonFunctional:true}};
   return {mesh,geometry,source:MP5A3_PHOTO_SOURCE};
 }
