@@ -45,12 +45,16 @@ export function samplePoisonRiverHeight(x,z){
  const dx=Math.abs(x-channelCenterX);
  const moundRadius=Math.sqrt((dx/hill.hill.halfWidth)**2+(dz/hill.hill.halfLength)**2);
  const moundProfile=1-smooth01(moundRadius);
+ // Keep the mound on the west bank: its east toe eases into the existing
+ // central river valley instead of lifting the river-bed anchor at (0, 0).
+ const westBankMask=smooth01(Math.max(0,-x)/27);
+ const hillBlend=moundProfile*westBankMask;
  const hillBase=baseTerrainHeight(hill.center.x);
- const leveledBase=lerp(base,hillBase,moundProfile);
+ const leveledBase=lerp(base,hillBase,hillBlend);
  const channelLongitudinalFade=1-smooth01((Math.abs(dz)-hill.channel.length/2)/hill.channel.transition);
  const channelProfile=1-smooth01(dx/(hill.channel.halfWidth+hill.channel.transition));
- const hillRelief=hill.hill.shoulderHeight*moundProfile;
- const channelCut=hill.channel.depth*channelProfile*channelLongitudinalFade;
+ const hillRelief=hill.hill.shoulderHeight*hillBlend;
+ const channelCut=hill.channel.depth*channelProfile*channelLongitudinalFade*westBankMask;
  let height=leveledBase+undulation+hillRelief-channelCut
   +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
   +landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
