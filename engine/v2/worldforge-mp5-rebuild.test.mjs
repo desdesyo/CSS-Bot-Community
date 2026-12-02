@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  MP5A3_REBUILD_ID, buildClosedLoft, buildTubeGeometry,
+  buildMP5A3RebuildGeometry, auditMP5A3RebuildGeometry, getMP5A3RebuildManifest
+} from './worldforge-mp5-rebuild.mjs';
+
+test('closed loft creates finite capped geometry with valid indices',()=>{
+  const mesh=buildClosedLoft([[0,0,1,.5],[1,.1,.9,.45],[2,0,.7,.4]]);
+  assert.equal(mesh.vertexCount,50);
+  assert.equal(mesh.indices.length%3,0);
+  assert.ok(mesh.positions.every(Number.isFinite));
+  assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount));
+});
+
+test('loft rejects malformed stations and tube rejects invalid radius',()=>{
+  assert.throws(()=>buildClosedLoft([[0,0,0,1],[1,0,1,1]]),/Loft stations/);
+  assert.throws(()=>buildTubeGeometry([{x:0,y:0,z:0},{x:1,y:0,z:0}],0),/positive radius/);
+});
+
+test('independent MP5A3 candidate contains separate major components and no invalid triangles',()=>{
+  const g=buildMP5A3RebuildGeometry(),a=auditMP5A3RebuildGeometry(g);
+  assert.equal(a.candidateId,MP5A3_REBUILD_ID);
+  assert.equal(a.invalid,0);
+  assert.ok(a.partCount>=20);
+  assert.ok(a.vertices>1000);
+  assert.ok(a.triangles>1500);
+  assert.ok(a.hasSeparateStock&&a.hasMagazine&&a.hasTriggerGuard);
+  assert.ok(a.bounds.min[0]<-3&&a.bounds.max[0]>3);
+  assert.ok(a.bounds.min[1]<-1&&a.bounds.max[1]>.8);
+});
+
+test('candidate manifest explicitly avoids false photogrammetry claims and identifies sources',()=>{
+  const m=getMP5A3RebuildManifest();
+  assert.equal(m.photogrammetry,false);
+  assert.equal(m.sfmMvsStatus,'not-run-no-coherent-same-object-orbit-capture');
+  assert.equal(m.sources.length,3);
+  assert.ok(m.inferredRegions.length>=3);
+});
