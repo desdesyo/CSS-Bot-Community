@@ -26,7 +26,7 @@ test('evaluation is read-only and reports fingerprint, weighted criteria and imp
 
 test('visual review and verified references are required before eligibility',()=>{
  const review=MP5A3_REFERENCE_PROFILE.visualReview.map(()=>true);
- const evidence=['left','right','front','rear','top'].map(view=>({url:'https://example.invalid/'+view,view,variantMatch:true}));
+ const evidence=['left','right','front','rear','top','bottom','oblique'].map(view=>({url:'https://example.invalid/'+view,view,variantMatch:true,comparisonValid:true}));
  const report=evaluateMP5A3Candidate({geometry,audit,visualReview:review,referenceEvidence:evidence,silhouetteComparisons:[{view:'side',score:92,iou:.9,boundaryF1:.9}],detailComparisons:[{view:'side',score:85,iou:.8}]});
  assert.equal(report.disposition,'eligible-for-human-acceptance');
  assert.equal(report.hardFailures.length,0);
