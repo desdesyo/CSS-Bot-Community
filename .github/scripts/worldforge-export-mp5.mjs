@@ -29,8 +29,9 @@ page.on('requestfailed', r => errors.push('requestfailed: ' + r.url() + ' :: ' +
 page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
 try {
   await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5side', { waitUntil: 'commit', timeout: 60000 });
-  await page.waitForFunction(() => { const t = document.querySelector('#status')?.textContent || ''; return t.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО') || t.includes('Автосоздание:') || t.includes('Не удалось загрузить'); }, null, { timeout: 120000 });
-  if (!(await page.locator('#status').innerText()).includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО')) throw new Error('WorldForge did not complete photo build: ' + await page.locator('#status').innerText());
+  await page.waitForFunction(() => window.__WORLDFORGE_REFERENCE__ !== undefined, null, { timeout: 30000 }).catch(e => { throw new Error('WorldForge page failed to initialize: ' + e.message); });
+  await page.waitForFunction(() => { const t = document.querySelector('#status')?.textContent || ''; const q = document.querySelector('#searchStatus')?.textContent || ''; return t.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО') || t.includes('Автосоздание:') || t.includes('Не удалось загрузить') || q.includes('не найдено') || q.includes('Поиск не удался'); }, null, { timeout: 120000 });
+  if (!(await page.locator('#status').innerText()).includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО')) throw new Error('WorldForge did not complete photo build. Status: ' + await page.locator('#status').innerText() + '; search: ' + await page.locator('#searchStatus').innerText() + '; errors: ' + errors.join(' | '));
   const status = await page.locator('#status').innerText();
   const details = await page.evaluate(() => ({
     reference: window.__WORLDFORGE_REFERENCE__?.reference,
