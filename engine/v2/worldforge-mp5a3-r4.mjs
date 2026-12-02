@@ -18,6 +18,9 @@ const V = (x,y,z)=>[x,y,z];
 const clone = p=>p.map(q=>[...q]);
 const profile = (name, points, depth, material, bevel=0.002) => {
   // Closed bevelled prism. Supports concave silhouettes through ear-clipped caps.
+  const rounded=[];
+  for(let i=0;i<points.length;i++){const p=points[i],prev=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length],cut=.16;const a=[p[0]+(prev[0]-p[0])*cut,p[1]+(prev[1]-p[1])*cut],b=[p[0]+(next[0]-p[0])*cut,p[1]+(next[1]-p[1])*cut];for(let s=0;s<=3;s++){const t=s/3,u=1-t;rounded.push([u*u*a[0]+2*u*t*p[0]+t*t*b[0],u*u*a[1]+2*u*t*p[1]+t*t*b[1]])}}
+  points=rounded;
   const n=points.length, positions=[], indices=[];
   const cx=points.reduce((s,p)=>s+p[0],0)/n, cy=points.reduce((s,p)=>s+p[1],0)/n;
   const b=Math.min(bevel,depth*.18);
