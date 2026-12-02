@@ -42,9 +42,6 @@ jobs:
           node --check engine/v2/worldforge-mp5a3-r4.mjs
           node --check engine/v2/worldforge-mp5a3-r4.test.mjs
           node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
-          node --check engine/v2/worldforge-mp5a3-r4.mjs
-          node --check engine/v2/worldforge-mp5a3-r4.test.mjs
-          node --check .github/scripts/worldforge-build-mp5a3-r4.mjs
           node --check engine/v2/worldforge-dimensions.mjs
           node --check engine/v2/worldforge-dimensions.test.mjs
           node --check engine/v2/worldforge-dimensions-ui.test.mjs
