@@ -32,3 +32,10 @@ test('automatic builder uses mask-based mesh geometry rather than a solid outlin
  assert.match(html,/holes\.length/);
  assert.doesNotMatch(html,/пока не вырезаются из сетки/);
 });
+
+test('reference modeler sends generated GLB directly to the cartographer',()=>{
+ assert.match(html,/sendToCartographer/);
+ assert.match(html,/publishGeneratedAsset/);
+ assert.match(html,/worldforge\.html\?worldforgeReceive=1/);
+ assert.match(html,/exportGLBBase64/);
+});
