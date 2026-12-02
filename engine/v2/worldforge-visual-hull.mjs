@@ -107,6 +107,39 @@ export function paintSilhouetteMask(mask, width, height, x, y, radius, foregroun
   return output;
 }
 
+
+/**
+ * Paints a continuous circular-brush stroke between two mask-space points.
+ * Spacing is at most half the brush radius, preventing gaps during fast pointer movement.
+ */
+export function paintSilhouetteStroke(mask, width, height, fromX, fromY, toX, toY, radius, foreground = false) {
+  if (!(mask instanceof Uint8Array || mask instanceof Uint8ClampedArray) ||
+      !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || mask.length !== width * height) {
+    throw new TypeError('Некорректная маска для кисти.');
+  }
+  if (![fromX, fromY, toX, toY, radius].every(finite) || radius <= 0 ||
+      typeof foreground !== 'boolean') {
+    throw new RangeError('Неверные координаты или размер кисти.');
+  }
+  const output = new Uint8Array(mask);
+  const dx = toX - fromX, dy = toY - fromY;
+  const distance = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(distance / Math.max(1, radius * 0.5)));
+  const r2 = radius * radius;
+  for (let step = 0; step <= steps; step++) {
+    const t = step / steps, cx = fromX + dx * t, cy = fromY + dy * t;
+    const minX = Math.max(0, Math.floor(cx - radius));
+    const maxX = Math.min(width - 1, Math.ceil(cx + radius));
+    const minY = Math.max(0, Math.floor(cy - radius));
+    const maxY = Math.min(height - 1, Math.ceil(cy + radius));
+    for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+      if ((x - cx) ** 2 + (y - cy) ** 2 <= r2) output[y * width + x] = foreground ? 255 : 0;
+    }
+  }
+  return output;
+}
+
 export function buildVisualHullGeometry(views, {
   resolution = 32,
   dimensions = { x: 2, y: 2, z: 2 },
