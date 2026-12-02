@@ -80,6 +80,22 @@ test('photo-derived relief creates a closed variable-depth solid from image lumi
  assert.equal(g.occupiedCells,6);assert.equal(g.gridWidth,3);assert.ok(g.vertexCount>0);assert.ok(g.triangleCount>g.occupiedCells*2);
  assert.ok(g.depthRange.max>g.depthRange.min);
 });
+test('relief surface shares smoothed vertices and removes internal voxel walls',()=>{
+ const w=2,h=1,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ rgba.set([0,0,0,255],0);rgba.set([255,255,255,255],4);
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:10,worldWidth:2,worldHeight:1});
+ // Two adjacent cells: top + bottom + six outside wall quads; no internal wall.
+ assert.equal(g.triangleCount,20);
+ const sharedTop=g.positions.reduce((n,v,i)=>n+(i%3===0&&Math.abs(v)<1e-8?1:0),0);
+ assert.equal(sharedTop,2);
+});
+test('smoothed relief keeps a through-hole and seals its inner walls',()=>{
+ const w=3,h=3,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);alpha[4]=0;
+ for(let i=0;i<w*h;i++){rgba[i*4]=100;rgba[i*4+1]=100;rgba[i*4+2]=100;rgba[i*4+3]=255}
+ const g=buildReliefMaskGeometry({width:w,height:h,data:rgba},alpha,w,h,{depth:.2,maxCells:20});
+ assert.equal(g.occupiedCells,8);
+ assert.ok(g.triangleCount>=8*4);
+});
 test('edge-aware relief field smooths mild texture but retains strong boundaries',()=>{
  const w=5,h=3,lum=new Float32Array(w*h),solid=new Uint8Array(w*h);solid.fill(1);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)lum[y*w+x]=x<2?.2+(y===1?.025:0):.8+(y===1?-.025:0);
