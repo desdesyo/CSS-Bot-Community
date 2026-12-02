@@ -6,6 +6,13 @@
  */
 export const REJECTED_VIEWMODEL_EXEMPLARS = Object.freeze([
   {
+    id:'mp5-legacy-worldforge-baseline',
+    label:'Earlier legacy MP5 WorldForge model (pre-R4)',
+    aliases:['legacy-worldforge-mp5-preview','mp5a3-worldforge-legacy','old-accepted-mp5-geometry','mp5a3-legacy-game-model'],
+    signatures:['legacy-mp5-game-prop'],
+    rejection:'The earlier in-game/WorldForge MP5 geometry was explicitly described as poor. Only its cropped PNG may be retained as a texture reference; never reuse its mesh or generator.'
+  },
+  {
     id:'mp5-legacy-photo-relief',
     label:'Legacy single-photo relief / shallow shell MP5',
     aliases:['mp5-photo-relief','single-photo-relief','photo-shell','solidified-photo','mp5a3-photo-shell'],
@@ -36,14 +43,14 @@ export const REJECTED_VIEWMODEL_EXEMPLARS = Object.freeze([
   {
     id:'mp5-r3-stage-one',
     label:'MP5A3 R3 dimension-locked Stage 1 envelope prototype',
-    aliases:['mp5a3-r3-stage1','mp5-r3-prototype-1','r3-dimension-locked-envelope'],
+    aliases:['mp5a3-r3-stage1','mp5a3-r3-stage-1','mp5-r3-prototype-1','r3-dimension-locked-envelope'],
     signatures:['dimension-locked-envelope-only','mp5-r3-stage-one'],
     rejection:'An external-envelope prototype is not a complete weapon model.'
   },
   {
     id:'mp5-r3-stage-two',
     label:'MP5A3 R3 Stage 2 independent reference build',
-    aliases:['mp5a3-r3-stage2','mp5-r3-prototype-2','r3-independent-reference-build'],
+    aliases:['mp5a3-r3-stage2','mp5a3-r3-stage-2','mp5-r3-prototype-2','r3-independent-reference-build'],
     signatures:['r3-stage-two-landmark-rebuild','mp5-r3-stage-two'],
     rejection:'The R3 independent rebuild was explicitly rejected in visual acceptance and must not be continued or published.'
   },
