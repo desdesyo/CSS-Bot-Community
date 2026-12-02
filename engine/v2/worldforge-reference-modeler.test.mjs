@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -83,4 +83,20 @@ test('photo-derived relief creates a closed variable-depth solid from image lumi
 test('photo-derived relief rejects mismatched image and mask dimensions',()=>{
  const a=new Uint8Array(4),rgba=new Uint8ClampedArray(16);
  assert.throws(()=>buildReliefMaskGeometry({width:1,height:1,data:rgba},a,2,2),/не совпадает/);
+});
+
+test('photo colour regions split adjacent contrasting parts and retain every foreground pixel',()=>{
+ const w=4,h=2,rgba=new Uint8ClampedArray(w*h*4),alpha=new Uint8Array(w*h);alpha.fill(255);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,v=x<2?20:220;rgba[i]=v;rgba[i+1]=v;rgba[i+2]=v;rgba[i+3]=255}
+ const regions=extractColorRegions({width:w,height:h,data:rgba},alpha,w,h,{threshold:40,minArea:1,maxRegions:8});
+ assert.equal(regions.length,2);assert.deepEqual(regions.map(r=>r.area),[4,4]);assert.equal(regions.reduce((n,r)=>n+r.area,0),w*h);
+});
+test('photo colour region overflow merges clusters without losing mask pixels',()=>{
+ const w=6,h=1,rgba=new Uint8ClampedArray(w*4),alpha=new Uint8Array(w);alpha.fill(255);
+ for(let x=0;x<w;x++){rgba[x*4]=x*40;rgba[x*4+1]=0;rgba[x*4+2]=0;rgba[x*4+3]=255}
+ const regions=extractColorRegions({width:w,height:h,data:rgba},alpha,w,h,{threshold:1,minArea:1,maxRegions:2});
+ assert.ok(regions.length<=2);assert.equal(regions.reduce((n,r)=>n+r.area,0),w);
+});
+test('photo colour regions reject mismatched image and alpha dimensions',()=>{
+ assert.throws(()=>extractColorRegions({width:1,height:1,data:new Uint8ClampedArray(4)},new Uint8Array(2),1,1),/не совпадает/);
 });
