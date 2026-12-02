@@ -58,7 +58,9 @@ const P = [
     profile('magazine', [[-.035,.139],[-.075,.112],[-.124,.061],[-.145,.025],[-.126,.010],[-.098,.021],[-.046,.091],[.012,.139]], .031, 'magazine', .002),
   profile('magazine-floorplate', [[-.148,.026],[-.126,.009],[-.096,.020],[-.104,.030]], .035, 'steel', .001),
   profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.000],[.060,.012],[.046,.056]], .040, 'polymer', .003),
-  profile('fixed-polymer-stock', [[.105,.153],[.161,.133],[.276,.058],[.341,.018],[.351,.014],[.351,.053],[.333,.079],[.235,.143],[.151,.171]], .047, 'polymer', .003),
+  profile('fixed-stock-upper-beam', [[.105,.153],[.143,.139],[.248,.076],[.318,.039],[.349,.034],[.351,.060],[.311,.086],[.180,.164],[.105,.171]], .047, 'polymer', .003),
+  profile('fixed-stock-lower-beam', [[.105,.103],[.153,.081],[.265,.024],[.338,.000],[.351,.008],[.351,.030],[.300,.060],[.170,.124],[.105,.130]], .047, 'polymer', .003),
+  profile('fixed-stock-buttpad', [[.344,.065],[.359,.065],[.359,.000],[.344,.000]], .050, 'rubber', .0015),
   profile('rear-sight-base', [[.091,.203],[.108,.222],[.137,.222],[.151,.204],[.143,.192],[.101,.192]], .034, 'steel', .0015),
   profile('front-sight-base', [[-.337,.147],[-.331,.177],[-.309,.177],[-.303,.147]], .028, 'steel', .0015),
   profile('charging-handle-support', [[-.181,.177],[-.171,.191],[-.145,.191],[-.137,.18],[-.148,.171]], .022, 'steel', .001),
@@ -88,8 +90,8 @@ export function createMP5A3R4Meshes(B,scene){
  cyl('muzzle-crown',[-.34,.139,0],.009,.012,'steel');
  cyl('front-sight-post',[-.318,.191,0],.0025,.031,'steel','y',16);
  tube('front-sight-hoop',[[-.329,.171,-.014],[-.329,.197,-.014],[-.329,.205,0],[-.329,.197,.014],[-.329,.171,.014]],.003,'steel');
- // Fixed stock: subtle side recesses and butt-end traction ribs.
- for(const z of [-.024,.024]){box('fixed-stock-side-inset-'+z,[.245,.083,z],[.092,.009,.0015],'recess');for(let i=0;i<4;i++)box('fixed-stock-butt-rib-'+z+'-'+i,[.354,.022+i*.008,z],[.0015,.0014,.002],'rubber');}
+ // Fixed stock: side seams, cheek contour and buttpad traction ribs.
+ for(const z of [-.024,.024]){box('fixed-stock-upper-seam-'+z,[.235,.115,z],[.110,.0018,.0015],'recess');for(let i=0;i<5;i++)box('fixed-stock-butt-rib-'+z+'-'+i,[.354,.010+i*.011,z],[.0015,.0014,.002],'steel');}
  // Rear diopter silhouette and protected aperture.
  cyl('rear-sight-drum',[.122,.222,0],.008,.032,'steel','z');
  cyl('rear-sight-aperture',[.122,.225,0],.004,.034,'recess','z');
