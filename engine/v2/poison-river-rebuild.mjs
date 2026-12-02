@@ -16,8 +16,8 @@ export const POISON_RIVER_REBUILD_SPEC = Object.freeze({
     A: Object.freeze({ x: 55, z: -43, elevation: 8.4, bank: 'south' })
   }),
   crossings: Object.freeze([
-    Object.freeze({ id: 'west-bridge', type: 'bridge', x: -48 }),
-    Object.freeze({ id: 'east-collector', type: 'dry-concrete-collector', x: 45 }),
+    Object.freeze({ id: 'west-bridge', type: 'bridge', x: -48, deckElevation: 1.2 }),
+    Object.freeze({ id: 'east-collector', type: 'dry-concrete-collector', x: 45, deckElevation: 1.2 }),
     Object.freeze({ id: 'mid-cargo-crossing', type: 'four-fixed-cubes', x: 0 })
   ]),
   underwaterTunnel: false,
@@ -150,7 +150,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   // Preserve the accepted bridge's narrow profile, guard rails and four supports.
   // Rotate it into the new north/south crossing while retaining a separate route.
   const bridgeY=1.2,bridgeX=-48,bridgeZ=riverZ(bridgeX);
-  box(B,scene,'PRR accepted bridge deck',bridgeX,bridgeY-.4,bridgeZ,5.6,.4,19.2,mats.concrete,true);
+  const bridgeDeck=box(B,scene,'PRR accepted bridge deck',bridgeX,bridgeY-.4,bridgeZ,5.6,.4,19.2,mats.metal,true);bridgeDeck.metadata={topElevation:bridgeY,acceptedProfile:true};
   for(const side of [-1,1])box(B,scene,'PRR bridge guard rail',bridgeX+side*2.55,bridgeY,bridgeZ,.16,.65,19.2,mats.hazard,true);
   for(const sx of [-1,1])for(const sz of [-1,1]){
     const z=bridgeZ+sz*7,groundY=samplePoisonRiverRebuildHeight(bridgeX+sx*2.8,z);
@@ -162,7 +162,7 @@ export function buildPoisonRiverRebuild(B, scene, mobile=false) {
   }
   // Dry, walk-through concrete collector on the east. It is a raised crossing, not an underwater tunnel.
   const cx=45,cy=bridgeY-.55;
-  box(B,scene,'PRR dry collector floor',cx,cy,riverZ(cx),5.2,.55,27,mats.concrete,true);
+  const collectorFloor=box(B,scene,'PRR dry collector floor',cx,cy,riverZ(cx),5.2,.55,27,mats.concrete,true);collectorFloor.metadata={topElevation:cy+.55,clearHeight:3.5,role:'dry-walkable-collector'};
   for(const sign of [-1,1]){
     const wall=box(B,scene,'PRR collector side wall',cx+sign*2.45,cy+.55,riverZ(cx),.42,3.5,27,mats.concrete,true);
     wall.metadata={role:'dry-collector-side-wall'};
