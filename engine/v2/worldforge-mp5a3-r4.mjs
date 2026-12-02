@@ -17,21 +17,39 @@ export const MP5A3_R4_ENVELOPE = Object.freeze({lengthMm:700,heightMm:230,widthM
 const V = (x,y,z)=>[x,y,z];
 const clone = p=>p.map(q=>[...q]);
 const profile = (name, points, depth, material, bevel=0.002) => {
-  // Closed bevelled prism. The profile is authored in the X/Y plane; Z is the width axis.
+  // Closed bevelled prism. Supports concave silhouettes through ear-clipped caps.
   const n=points.length, positions=[], indices=[];
   const cx=points.reduce((s,p)=>s+p[0],0)/n, cy=points.reduce((s,p)=>s+p[1],0)/n;
   const b=Math.min(bevel,depth*.18);
   const rings=[[-depth/2,.975],[-depth/2+b,1],[depth/2-b,1],[depth/2,.975]];
   for(const [z,scale] of rings) for(const [x,y] of points) positions.push(cx+(x-cx)*scale,cy+(y-cy)*scale,z);
-  const signed=points.reduce((s,p,i)=>{const q=points[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0);
-  const order=signed>=0?[...Array(n).keys()]:[...Array(n).keys()].reverse();
-  // Convex profiles use a centre fan; all authored outlines are deliberately convex.
-  const frontCenter=positions.length/3;positions.push(cx,cy,-depth/2);
-  const backCenter=positions.length/3;positions.push(cx,cy,depth/2);
-  for(let i=0;i<n;i++){const j=(i+1)%n;indices.push(frontCenter,j,i);indices.push(backCenter,3*n+i,3*n+j)}
-  for(let r=0;r<3;r++) for(let i=0;i<n;i++){const j=(i+1)%n,a=r*n+i,b0=r*n+j,c=(r+1)*n+i,d=(r+1)*n+j;indices.push(a,b0,c,b0,d,c)}
-  // Keep a consistent winding for either input orientation.
-  if(signed<0) for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const area2=points.reduce((s,p,i)=>{const q=points[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0);
+  const sign=area2>=0?1:-1, remaining=[...Array(n).keys()], caps=[];
+  const inside=(p,a,b,c)=>{const u=cross(a,b,p)*sign,v=cross(b,c,p)*sign,w=cross(c,a,p)*sign;return u>=-1e-10&&v>=-1e-10&&w>=-1e-10};
+  let guard=0;
+  while(remaining.length>3&&guard++<n*n){
+    let clipped=false;
+    for(let i=0;i<remaining.length;i++){
+      const ia=remaining[(i+remaining.length-1)%remaining.length],ib=remaining[i],ic=remaining[(i+1)%remaining.length],a=points[ia],bb=points[ib],cc=points[ic];
+      if(cross(a,bb,cc)*sign<=1e-10)continue;
+      let contains=false;
+      for(const ix of remaining){if(ix===ia||ix===ib||ix===ic)continue;if(inside(points[ix],a,bb,cc)){contains=true;break}}
+      if(contains)continue;
+      caps.push([ia,ib,ic]);remaining.splice(i,1);clipped=true;break;
+    }
+    if(!clipped)throw new Error('Cannot triangulate profile '+name);
+  }
+  if(remaining.length!==3)throw new Error('Incomplete profile triangulation '+name);
+  caps.push(remaining);
+  for(const [a,bb,cc] of caps){
+    if(sign>0){indices.push(a,cc,bb,3*n+a,3*n+bb,3*n+cc)}
+    else{indices.push(a,bb,cc,3*n+a,3*n+cc,3*n+bb)}
+  }
+  for(let r=0;r<3;r++)for(let i=0;i<n;i++){
+    const j=(i+1)%n,a=r*n+i,bb=r*n+j,c=(r+1)*n+i,d=(r+1)*n+j;
+    if(sign>0)indices.push(a,bb,c,bb,d,c);else indices.push(a,c,bb,bb,c,d);
+  }
   return {name,material,positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3};
 };
 const P = [
