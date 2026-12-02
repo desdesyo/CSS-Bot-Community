@@ -10,6 +10,21 @@ export const MP5A3_PHOTO_SOURCE=Object.freeze({
   sourceDimensions:[1250,550],
   note:'Transparent-background MP5A3 side photograph. Used as the visible source texture; the back face is mirrored as a separate UV set.'
 });
+export const MP5A3_REFERENCE_SET=Object.freeze([
+  {id:'armsweb-full-profile',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212403960a87d3715fde.jpg',page:'https://armsweb.jp/report/2407.html',role:'full side profile of museum specimen #B31591; visual reference only',rights:'copyrighted editorial image; not redistributed'},
+  {id:'armsweb-grip-frame',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212404860a87d400ffea.jpg',page:'https://armsweb.jp/report/2407.html',role:'grip, lower frame and receiver surface detail; reference only',rights:'copyrighted editorial image; not redistributed'},
+  {id:'armsweb-front-sight',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212405660a87d4865d47.jpg',page:'https://armsweb.jp/report/2407.html',role:'front sight and muzzle-side exterior detail; reference only',rights:'copyrighted editorial image; not redistributed'},
+  {id:'armsweb-receiver-stamps',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212410560a87d51aa9b3.jpg',page:'https://armsweb.jp/report/2407.html',role:'receiver top surface and markings; reference only',rights:'copyrighted editorial image; not redistributed'},
+  {id:'armsweb-ejection-side',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212411460a87d5acafc8.jpg',page:'https://armsweb.jp/report/2407.html',role:'receiver side and ejection-side surface detail; reference only',rights:'copyrighted editorial image; not redistributed'},
+  {id:'armsweb-stock-pad',url:'https://image.armsweb.jp/thumbnail/fs_files/max610x/images/2021052212412560a87d65699ad.jpg',page:'https://armsweb.jp/report/2407.html',role:'retractable stock and buttpad detail; reference only',rights:'copyrighted editorial image; not redistributed'}
+]);
+export const MP5A3_ALTERNATE_PUBLISHED_DIMENSIONS=Object.freeze({
+  specimen:'#B31591, Arms Magazine Web museum feature, 2021-05-30',
+  extendedLength:.660,
+  collapsedLength:.500,
+  units:'metres',
+  source:'Editorial museum specimen listing; separate from the H&K 2018 catalog values and not averaged with them'
+});
 export const MP5A3_PHOTO_DIMENSIONS=Object.freeze({
   collapsedLength:.535,
   extendedLength:.694,
@@ -107,6 +122,6 @@ export function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   // One texture is used on both sides; the back-face UVs are mirrored in the geometry.
   // Boundary faces sample the edge pixels, visually closing the photographed shell.
   mesh.material=frontMat;
-  mesh.metadata={worldForge:{candidateId:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,method:'photo silhouette extrusion with mirrored faces and variable depth',photogrammetry:false,geometry:{vertices:geometry.vertexCount,triangles:geometry.triangleCount,closed:geometry.boundsAudit.closed,depthRangeMetres:[.009,geometry.maxDepth]},nonFunctional:true}};
+  mesh.metadata={worldForge:{candidateId:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,referenceSet:MP5A3_REFERENCE_SET,alternateDimensions:MP5A3_ALTERNATE_PUBLISHED_DIMENSIONS,method:'photo silhouette extrusion with mirrored faces and variable depth',photogrammetry:false,geometry:{vertices:geometry.vertexCount,triangles:geometry.triangleCount,closed:geometry.boundsAudit.closed,depthRangeMetres:[.009,geometry.maxDepth]},nonFunctional:true}};
   return {mesh,geometry,source:MP5A3_PHOTO_SOURCE};
 }
