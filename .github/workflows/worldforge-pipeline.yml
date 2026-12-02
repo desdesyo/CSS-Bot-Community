@@ -27,8 +27,8 @@ jobs:
           node --check engine/v2/worldforge-reference-modeler.mjs
           node --check engine/v2/worldforge-reference-search.mjs
           node --check engine/v2/worldforge-reference-modeler.test.mjs
-          node --check engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs
+          node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs
+        run: node --test engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs
