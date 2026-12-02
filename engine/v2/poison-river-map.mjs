@@ -134,7 +134,7 @@ export function validatePoisonRiverLayout(scene){
  const missing=required.filter(n=>!names.some(x=>x===n||x.startsWith(n+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:names.filter(n=>n.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
-export function buildPoisonRiverMap(B,scene,mobile=false){
+export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const mat=(name,color,roughness=.84,metallic=0)=>{const m=new B.PBRMaterial('PR material '+name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;if(!mobile&&m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.45;}return m;};
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
@@ -159,39 +159,46 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   return{x,z,w,d,h,baseY};
  };
  const materials={
-  ground:mat('sculpted terrain','#ffffff',.98),grass:mat('pine foliage','#263b2c',.96),bark:mat('wet bark','#493426',.94),
-  concrete:mat('aged concrete','#747872',.9),concreteDark:mat('broken concrete','#454b49',.96),brick:mat('old brick','#66564b',.94),
+  ground:mat('sculpted terrain','#ffffff',.98),grass:mat('pine foliage','#17291b',.96),bark:mat('wet bark','#493426',.94),
+  concrete:mat('aged concrete','#5b625e',.9),concreteDark:mat('broken concrete','#353c39',.96),brick:mat('old brick','#66564b',.94),
   plaster:mat('residential plaster','#a09a89',.94),roof:mat('dark roof','#303638',.95),steel:mat('painted steel','#3d4848',.48,.55),
   rust:mat('rusted steel','#80513b',.72,.28),yellow:mat('hazard paint','#c5a345',.58,.12),glass:mat('dark glass','#203b40',.22,.2),
-  water:mat('toxic water','#123d35',.88),waterGlow:mat('toxic glow','#397c58',.3),gravel:mat('gravel','#565c4d',.98),
+  water:mat('toxic water','#123d35',.88),waterGlow:mat('toxic glow','#397c58',.3),gravel:mat('gravel','#3c4438',.98),
   lab:mat('laboratory panels','#a8b0a5',.55,.1),server:mat('server panels','#202d35',.42,.3),truck:mat('service truck','#89928b',.56,.15),black:mat('rubber','#171b1b',.92),collider:mat('invisible collider','#171b1b',1)
  };
  const sky=B.MeshBuilder.CreateSphere('PR dusk sky',{diameter:420,segments:16},scene);
  const skyTex=new B.DynamicTexture('PR dusk gradient',{width:512,height:256},scene,false),ctx=skyTex.getContext(),grad=ctx.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#101a32');grad.addColorStop(.48,'#37384d');grad.addColorStop(.76,'#805747');grad.addColorStop(1,'#c17b53');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);skyTex.update(false);
  const skyMat=new B.StandardMaterial('PR dusk sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.specularColor=B.Color3.Black();skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;
- const waterMat=new B.StandardMaterial('PR toxic water material',scene);waterMat.diffuseColor=B.Color3.FromHexString('#0b3025');waterMat.emissiveColor=B.Color3.FromHexString('#08261b');waterMat.specularColor=B.Color3.FromHexString('#12392c');waterMat.alpha=1;materials.water=waterMat;
+ const waterMat=new B.StandardMaterial('PR toxic water material',scene);waterMat.diffuseColor=B.Color3.FromHexString('#09251d');waterMat.emissiveColor=B.Color3.FromHexString('#041a13');waterMat.specularColor=B.Color3.FromHexString('#183f31');waterMat.alpha=1;materials.water=waterMat;
+ const terrainTexture=new B.DynamicTexture('PR terrain microtexture',{width:512,height:512},scene,false);
+ const textureContext=terrainTexture.getContext(),texturePixels=textureContext.createImageData(512,512);let textureSeed=918273;
+ const random=()=>{textureSeed=(textureSeed*1664525+1013904223)>>>0;return textureSeed/4294967296;};
+ for(let y=0;y<512;y++)for(let x=0;x<512;x++){const i=(y*512+x)*4,n=(random()-.5)*34+Math.sin(x*.043)*7+Math.cos(y*.037)*8+Math.sin((x+y)*.013)*9;texturePixels.data[i]=Math.max(0,Math.min(255,112+n));texturePixels.data[i+1]=Math.max(0,Math.min(255,118+n*.9));texturePixels.data[i+2]=Math.max(0,Math.min(255,88+n*.72));texturePixels.data[i+3]=255;}
+ textureContext.putImageData(texturePixels,0,0);terrainTexture.update(false);terrainTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;terrainTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;terrainTexture.uScale=10;terrainTexture.vScale=10;terrainTexture.anisotropicFilteringLevel=4;materials.ground.albedoTexture=terrainTexture;
  const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:148,subdivisions:110,updatable:true},scene);
  const pos=terrain.getVerticesData(B.VertexBuffer.PositionKind),idx=terrain.getIndices(),colors=new Float32Array(pos.length/3*4);
  for(let i=0,v=0;i<pos.length;i+=3,v++){
   const x=pos[i],z=pos[i+2],h=samplePoisonRiverHeight(x,z);pos[i+1]=h;
-  const slope=Math.abs(samplePoisonRiverHeight(x+.5,z)-samplePoisonRiverHeight(x-.5,z)),rock=clamp((slope-.1)*3),variation=.86+.14*(.5+.5*Math.sin(x*.17+z*.11)*Math.cos(z*.13-x*.09));
-  const base=Math.abs(x)>55?[.15,.23,.16]:[.25,.29,.22],grey=[.31,.32,.29];
-  colors[v*4]=lerp(base[0],grey[0],rock)*variation;colors[v*4+1]=lerp(base[1],grey[1],rock)*variation;colors[v*4+2]=lerp(base[2],grey[2],rock)*variation;colors[v*4+3]=1;
+  const gx=samplePoisonRiverHeight(x+.5,z)-samplePoisonRiverHeight(x-.5,z),gz=samplePoisonRiverHeight(x,z+.5)-samplePoisonRiverHeight(x,z-.5),rock=clamp((Math.hypot(gx,gz)-.12)*2.6);
+  const noise=.78+.22*(.5+.5*Math.sin(x*.31+z*.17)*Math.cos(z*.27-x*.19))+.08*Math.sin((x-z)*.61);
+  const base=Math.abs(x)>55?[.075,.135,.075]:[.12,.165,.095],stone=[.23,.225,.19];
+  colors[v*4]=lerp(base[0],stone[0],rock)*noise;colors[v*4+1]=lerp(base[1],stone[1],rock)*noise;colors[v*4+2]=lerp(base[2],stone[2],rock)*noise;colors[v*4+3]=1;
  }
  terrain.updateVerticesData(B.VertexBuffer.PositionKind,pos);const normals=new Float32Array(pos.length);B.VertexData.ComputeNormals(pos,idx,normals);terrain.setVerticesData(B.VertexBuffer.NormalKind,normals,true);terrain.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
  terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=B.Color3.White();terrain.checkCollisions=false;terrain.receiveShadows=true;terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:148,segments:110,minX:-88,maxX:88,minZ:-74,maxZ:74}};
- // Toxic river occupies the central lowland. Rotation turns this long axis into east-west.
- const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.transparencyMode=B.Material.MATERIAL_OPAQUE;water.isPickable=false;
- for(const side of [-1,1])for(const [a,b] of [[-62,-47],[-41,-3],[3,40],[46,62]]){
-  const x=side*9.25,z=(a+b)/2,y=samplePoisonRiverHeight(x,z);
-  const edge=box('PR river bank retaining edge',x,y,z,.42,.9,b-a,materials.concreteDark,true);edge.metadata={startZ:a,endZ:b,side};
- }
- // Natural hill and a stream carved into its crown, not a pipe or concrete drain.
- const hillX=-58,hillZ=-20,stream=B.MeshBuilder.CreateGround('PR hilltop toxic stream',{width:5.2,height:34,subdivisions:28,updatable:true},scene);
- stream.position.set(hillX,0,hillZ);const sp=stream.getVerticesData(B.VertexBuffer.PositionKind);
- for(let i=0;i<sp.length;i+=3){const lz=sp[i+2],wx=hillX+sp[i]+2.4*Math.sin(lz*.1);sp[i]+=2.4*Math.sin(lz*.1);sp[i+1]=samplePoisonRiverHeight(wx,hillZ+lz)+.12;}
- stream.updateVerticesData(B.VertexBuffer.PositionKind,sp);const sn=new Float32Array(sp.length);B.VertexData.ComputeNormals(sp,stream.getIndices(),sn);stream.setVerticesData(B.VertexBuffer.NormalKind,sn,true);stream.material=materials.water;stream.isPickable=false;const channelRelief=samplePoisonRiverHeight(hillX+15,hillZ)-samplePoisonRiverHeight(hillX,hillZ);stream.metadata={channelCarvedIntoTerrain:true,role:'natural-hill-stream',channelRelief};
+ const makeStrip=(name,rows,material,metadata={})=>{const positions=[],indices=[];for(const r of rows)positions.push(r[0],r[1],r[2],r[3],r[4],r[5]);for(let i=1;i<rows.length;i++){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=false;mesh.metadata=metadata;mesh.receiveShadows=true;return mesh;};
+ // A gently meandering water ribbon replaces the old rectangular water plane and concrete retaining walls.
+ const riverCenter=z=>.85*Math.sin(z*.052)+.42*Math.sin(z*.137),riverHalfWidth=z=>8.7+.62*Math.sin(z*.083)+.28*Math.cos(z*.19),riverRows=[];
+ for(let z=-62;z<=62.001;z+=1.25){const center=riverCenter(z),half=riverHalfWidth(z);riverRows.push([center-half,.05,z,center+half,.05,z]);}
+ const water=makeStrip('PR toxic river',riverRows,materials.water,{role:'natural-meandering-river',centerlineAmplitude:1.27,widthVariation:1.8,waterSurface:.05});
+ water.material.transparencyMode=B.Material.MATERIAL_OPAQUE;water.material.backFaceCulling=false;
+ for(const side of [-1,1]){const bankRows=[];for(let z=-62;z<=62.001;z+=1.25){const center=riverCenter(z),half=riverHalfWidth(z),inner=center+side*(half-.25),outer=center+side*(half+4.2);bankRows.push([inner,samplePoisonRiverHeight(inner,z)+.06,z,outer,samplePoisonRiverHeight(outer,z)+.06,z]);}makeStrip('PR natural gravel river bank '+side,bankRows,materials.gravel,{role:'sloped-natural-river-bank',side});}
+ // Natural hill stream is a narrow winding ribbon that follows the channel cut into the heightfield.
+ const hillX=-58,hillZ=-20,hillRows=[];
+ for(let z=hillZ-17;z<=hillZ+17.001;z+=.85){const center=hillX+2.4*Math.sin((z-hillZ)*.1)+.55*Math.sin((z-hillZ)*.23),half=1.05+.16*Math.sin((z-hillZ)*.17);hillRows.push([center-half,samplePoisonRiverHeight(center-half,z)+.1,z,center+half,samplePoisonRiverHeight(center+half,z)+.1,z]);}
+ const stream=makeStrip('PR hilltop toxic stream',hillRows,materials.water,{channelCarvedIntoTerrain:true,role:'natural-hill-stream',width:2.1,meandering:true});
+ const channelRelief=samplePoisonRiverHeight(hillX+15,hillZ)-samplePoisonRiverHeight(hillX,hillZ);stream.metadata.channelRelief=channelRelief;
  const path=(name,points,width,material)=>{const ps=[],is=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],p=points[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;for(const s of [-1,1]){const x=p[0]-dz/l*width*.5*s,z=p[1]+dx/l*width*.5*s;ps.push(x,samplePoisonRiverHeight(x,z)+.04,z);}if(i){const q=i*2;is.push(q-2,q,q-1,q-1,q,q+1);}}const mesh=new B.Mesh(name,scene),n=[];B.VertexData.ComputeNormals(ps,is,n);const vd=new B.VertexData();vd.positions=ps;vd.indices=is;vd.normals=n;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;return mesh;};
  const hillBankPoints=side=>Array.from({length:13},(_,i)=>{const z=hillZ-17+i*(34/12);return[hillX+2.4*Math.sin((z-hillZ)*.1)+side*9.5,z];});
  path('PR hill stream west gravel bank',hillBankPoints(-1),1.8,materials.gravel);
@@ -281,7 +288,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  }
  const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to tunnel',7,.7,-50],['PR route tunnel to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
  for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
- const meshes=scene.meshes.slice(start),root=new B.TransformNode('PR horizontal map root',scene);
+ const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){if(mesh.isVisible!==false&&mesh.name!=='PR dusk sky'&&mesh.name!=='PR toxic river')shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
  for(const mesh of meshes)mesh.parent=root;
  root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:90,root:'PR horizontal map root'};
