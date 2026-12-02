@@ -30,7 +30,7 @@ try{
     jumpTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.jumpTraversalStatus());
     if(jumpTraversal?.finished)break;
   }
-  if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
+  if(!jumpTraversal?.finished||jumpTraversal.landedPads?.length!==4||jumpTraversal.landedPads.some((pad,index)=>pad!==index)||!jumpTraversal.grounded||jumpTraversal.airborne)throw new Error('Live bot failed to land on all four containers and reach the far bank: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
   const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
   let tunnelSteps=0,tunnelTraversal=null;
   for(let batch=0;batch<8;batch++){
@@ -40,12 +40,13 @@ try{
     if(tunnelTraversal?.finished)break;
   }
   if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the underwater tunnel ramp: '+JSON.stringify({tunnelTest,tunnelSteps,tunnelTraversal}));
+  const fpsSamples=await page.evaluate(async()=>{const samples=[];for(let i=0;i<90;i++){await new Promise(resolve=>requestAnimationFrame(resolve));const a=window.__SOLO_RUNTIME_AUDIT__?.();if(Number.isFinite(a?.gameplay?.fps)&&a.gameplay.fps>0)samples.push(a.gameplay.fps);}const sorted=[...samples].sort((a,b)=>a-b);const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:null;return{samples:samples.length,medianFps:percentile(.5),p05Fps:percentile(.05),p95FrameMs:percentile(.95)===null?null:+(1000/percentile(.05)).toFixed(2),medianFrameMs:percentile(.5)===null?null:+(1000/percentile(.5)).toFixed(2)};});
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
-  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps,jumpTraversal,tunnelTest,tunnelSteps,tunnelTraversal,after,errors:pageErrors};
+  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps,jumpTraversal,tunnelTest,tunnelSteps,tunnelTraversal,fpsSamples,after,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,tunnelSteps,tunnelTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,tunnelSteps,tunnelTraversal,fpsSamples,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
