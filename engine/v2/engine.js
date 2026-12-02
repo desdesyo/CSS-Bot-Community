@@ -1190,7 +1190,7 @@ async function syncProblemPointsGitHub(eventType=null,point=null){
  const token=await requestReportToken();if(!token)throw Error('Синхронизация отменена');
  const payload={format:3,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,updatedAt:new Date().toISOString(),limit:5,points:problemPoints.filter(Boolean)};
  const files=[{path:PROBLEM_POINTS_PATH,base64:encodeGameplayLog(JSON.stringify(payload))}];
- if(eventType&&point){const createdAt=point.createdAt||new Date().toISOString(),date=reportDateFolder(createdAt),stamp=createdAt.replace(/[:.]/g,'-'),event={type:'map-problem-point-event',event:eventType,createdAt:new Date().toISOString(),pointCreatedAt:createdAt,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,point:{...point,status:eventType==='closed'?'closed':'active'}};files.push({path:datedReportPath('points',date,stamp+'-'+MAP_SELECTION+'-point-'+point.id+'-'+eventType+'.json'),base64:encodeGameplayLog(JSON.stringify(event))});}
+ if(eventType&&point){const eventAt=new Date().toISOString(),date=reportDateFolder(eventAt),stamp=eventAt.replace(/[:.]/g,'-'),event={type:'map-problem-point-event',event:eventType,createdAt:eventAt,pointCreatedAt:point.createdAt||null,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,point:{...point,status:eventType==='closed'?'closed':'active'}};files.push({path:datedReportPath('points',date,stamp+'-'+MAP_SELECTION+'-point-'+point.id+'-'+eventType+'.json'),base64:encodeGameplayLog(JSON.stringify(event))});}
  return uploadMapReportBatch(files,token,'Update active map problem points'+(eventType?' ('+eventType+')':''));
 }
 async function loadProblemPointsFromGitHub(){const token=savedGameplayToken();if(!token)return;try{let response=null,data=null;for(const path of [PROBLEM_POINTS_PATH,LEGACY_PROBLEM_POINTS_PATH]){const r=await fetch('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+path+'?ref='+encodeURIComponent(GAME_LOG_BRANCH),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'}});if(r.status===404)continue;if(!r.ok)throw Error('HTTP '+r.status);const f=await r.json(),candidate=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\\s/g,'')))));const items=Array.isArray(candidate.points)?candidate.points:[];const poisonRiverLayout=items.some(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(Math.abs(p.x)>53||Math.abs(p.z)>42));const belongs=candidate.map===MAP_SELECTION||path===LEGACY_PROBLEM_POINTS_PATH&&(MAP_SELECTION==='city-v3'&&candidate.map==='WG 2.0 City V3'||MAP_SELECTION==='poison-river'&&poisonRiverLayout);if(!belongs)continue;response=r;data=candidate;break;}if(!response||!data||!Array.isArray(data.points))return;problemPoints.fill(null);for(const p of data.points){const id=Number(p?.id);if(Number.isInteger(id)&&id>=1&&id<=5&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&typeof p.description==='string')problemPoints[id-1]=p}persistProblemPointsLocal();drawMinimap();renderProblemPoints()}catch(err){setProblemPointsStatus('Не удалось загрузить отметки из GitHub: '+err.message,'warning')}}
@@ -1555,8 +1555,7 @@ async function stopAndUploadGameplayLog(){
  const payload=buildGameplayLogPayload();
  gameLogUploading=true;const btn=$('logsQuick');btn.disabled=true;btn.textContent='ОТПРАВКА…';
  try{
-  const response=await fetch('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/'+path,{method:'PUT',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify({message:'Add SOLO: Wet Ground gameplay diagnostics',content:encodeGameplayLog(JSON.stringify(payload)),branch:GAME_LOG_BRANCH})});
-  const result=await response.json();if(!response.ok){if(response.status===401||response.status===403){try{localStorage.removeItem('solo_github_log_token')}catch(e){}throw new Error('GitHub отклонил токен или права ('+response.status+'). Токен удалён из браузера.')}throw new Error(result.message||('GitHub API HTTP '+response.status))}
+  const result=await uploadIssueFile(path,encodeGameplayLog(JSON.stringify(payload)),'Add SOLO: Wet Ground gameplay diagnostics',token);
   gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];await clearPersistedGameLog();btn.textContent='● ЛОГИ';btn.title='Начать новую запись';updateLogStatus();alert('Логи успешно отправлены в GitHub: '+path);await restoreFullscreenLandscapeAfterReport();
  }catch(error){btn.textContent='↻ ПОВТОРИТЬ ОТПРАВКУ';btn.title='Логи сохранены локально; нажми для повтора';updateLogStatus();console.error('Gameplay log upload failed',error);alert('Не удалось отправить логи: '+error.message+'\nЗапись сохранена в браузере.')}
  finally{gameLogUploading=false;btn.disabled=false}
@@ -2043,17 +2042,17 @@ async function sendManualScreenshots(){
  manualScreensBusy=true;issueReportBusy=true;const send=$('manualScreensSend'),choose=$('manualScreensChoose'),status=$('manualScreensStatus');
  send.disabled=true;choose.disabled=true;send.textContent='ПОДГОТОВКА…';status.textContent='Читаю '+files.length+' изображений…';
  try{
-  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='manual-'+Date.now().toString(36);
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),id='manual-'+Date.now().toString(36),reportDate=reportDateFolder();
   const imageFiles=[];
   for(let i=0;i<files.length;i++){
    const file=files[i];
    if(!file.type.startsWith('image/')||file.size>MANUAL_SCREEN_FILE_MAX)throw new Error('Файл больше не соответствует ограничениям: '+file.name);
    const base64=await readManualScreenshotBase64(file);
-   imageFiles.push({path:datedReportPath('screenshots',reportDateFolder(),stamp+'-'+id+'/'+safeManualScreenshotName(file.name,i)),base64});
+   imageFiles.push({path:datedReportPath('screenshots',reportDate,stamp+'-'+id+'/'+safeManualScreenshotName(file.name,i)),base64});
    status.textContent='Подготовлено '+(i+1)+'/'+files.length+' изображений…';
   }
   const manifest={app:'SOLO: Wet Ground',type:'user-selected-screenshots',format:1,id,createdAt:new Date().toISOString(),note,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,position:camera?{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}:null},files:imageFiles.map((file,index)=>({path:file.path,name:files[index].name,type:files[index].type,size:files[index].size}))};
-  const manifestPath=datedReportPath('screenshots',reportDateFolder(),stamp+'-'+id+'/manifest.json');
+  const manifestPath=datedReportPath('screenshots',reportDate,stamp+'-'+id+'/manifest.json');
   const batch=[...imageFiles,{path:manifestPath,base64:encodeGameplayLog(JSON.stringify(manifest))}];
   send.textContent='ОТПРАВКА 0/'+batch.length;
   const result=await uploadMapReportBatch(batch,token,'Add user-selected screenshots '+id,(done,total,path)=>{
