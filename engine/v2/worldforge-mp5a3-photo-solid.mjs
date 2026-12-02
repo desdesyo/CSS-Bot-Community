@@ -109,7 +109,10 @@ export async function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   cropCanvas.getContext('2d').drawImage(sourceCanvas,geometry.crop.minX,geometry.crop.minY,geometry.crop.width,geometry.crop.height,0,0,geometry.crop.width,geometry.crop.height);
   const backCanvas=document.createElement('canvas');backCanvas.width=cropCanvas.width;backCanvas.height=cropCanvas.height;
   const backCtx=backCanvas.getContext('2d');backCtx.translate(backCanvas.width,0);backCtx.scale(-1,1);backCtx.drawImage(cropCanvas,0,0);
-  const dataUrl=cropCanvas.toDataURL('image/png');
+  const flatCanvas=document.createElement('canvas');flatCanvas.width=cropCanvas.width;flatCanvas.height=cropCanvas.height;
+  const flatCtx=flatCanvas.getContext('2d');flatCtx.fillStyle='#0a0e10';flatCtx.fillRect(0,0,flatCanvas.width,flatCanvas.height);flatCtx.drawImage(cropCanvas,0,0);
+  // The geometry already clips the silhouette; flatten texture alpha to avoid transparent faces in GLB viewers.
+  const dataUrl=flatCanvas.toDataURL('image/png');
   let frontTexture;
   await new Promise((resolve,reject)=>{
     frontTexture=new B.Texture(dataUrl,scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>resolve(),message=>reject(new Error('Photo texture load failed: '+message)));
