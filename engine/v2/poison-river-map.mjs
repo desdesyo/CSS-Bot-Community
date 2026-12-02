@@ -145,7 +145,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const cylinder=(name,x,y,z,diameter,height,material,tessellation=12)=>{const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation},scene);m.position.set(x,y+height/2,z);m.material=material;m.isPickable=true;return m;};
  const ramp=(name,x1,y1,x2,y2,z,width,thickness,material)=>{const length=Math.hypot(x2-x1,y2-y1),angle=Math.atan2(y2-y1,x2-x1),m=B.MeshBuilder.CreateBox(name,{width:length,height:thickness,depth:width},scene);m.position.set((x1+x2)/2,(y1+y2)/2-thickness*.5*Math.cos(angle),z);m.rotation.z=angle;m.material=material;m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true};m.isPickable=true;return m;};
  const building=(name,x,z,w,d,h,wallMat,ruined=false,baseY=0)=>{
-  const wall=.48,door=2.8,doorH=2.3,side=(w-door)/2;
+  const wall=.48,door=2.8,doorH=2.3,side=(w-door)/2,front=z+d/2;
+  box(name+' foundation apron',x,baseY-.42,z,w+1.1,.22,d+1.1,materials.concreteDark,true);
   box(name+' floor',x,baseY-.2,z,w,.2,d,materials.concrete,true);
   box(name+' north wall',x,baseY,z-d/2,w,h,wall,wallMat,true);
   box(name+' south wall west',x-(door+side)/2,baseY,z+d/2,side,h,wall,wallMat,true);
@@ -153,11 +154,34 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   box(name+' doorway lintel',x,baseY+doorH,z+d/2,door,h-doorH,wall,wallMat,true);
   box(name+' west wall',x-w/2,baseY,z,wall,h,d,wallMat,true);
   if(!ruined)box(name+' east wall',x+w/2,baseY,z,wall,h,d,wallMat,true);
-  else{box(name+' east broken pier north',x+w/2,baseY,z-d*.3,wall,h*.7,d*.25,materials.concreteDark,true);box(name+' east broken pier south',x+w/2,baseY,z+d*.3,wall,h*.5,d*.2,materials.concreteDark,true);}
-  if(!ruined)box(name+' roof',x,baseY+h,z,w+.7,.35,d+.7,materials.roof,false);
+  else{box(name+' east broken pier north',x+w/2,baseY,z-d*.3,wall,h*.7,d*.25,materials.concreteDark,true);box(name+' east broken pier south',x+w/2,baseY,z+d*.3,wall,h*.5,d*.2,materials.concreteDark,true);box(name+' broken roof beam',x+w*.18,baseY+h*.78,z,wall*.7,.28,d*.8,materials.rust);}
+  if(!ruined){
+   box(name+' roof',x,baseY+h,z,w+.7,.35,d+.7,materials.roof,false);
+   box(name+' roof parapet north',x,baseY+h+.18,z-d/2,w+.85,.28,.22,materials.steel);
+   box(name+' roof parapet south',x,baseY+h+.18,z+d/2,w+.85,.28,.22,materials.steel);
+   box(name+' roof parapet west',x-w/2,baseY+h+.18,z,.22,.28,d+.5,materials.steel);
+   box(name+' entrance canopy',x,baseY+2.48,front+.85,4.5,.18,1.8,materials.roof);
+   for(const sideSign of [-1,1]){
+    box(name+' canopy support '+sideSign,x+sideSign*2.05,baseY,front+1.55,.18,2.45,.18,materials.steel,true);
+    box(name+' exterior wall lamp '+sideSign,x+sideSign*2.15,baseY+2.05,front+.32,.42,.28,.12,materials.lamp);
+    box(name+' door jamb trim '+sideSign,x+sideSign*1.55,baseY,front+.26,.16,2.4,.14,materials.steel);
+   }
+   for(let step=0;step<3;step++)box(name+' entrance stair '+(step+1),x,baseY-.16-step*.15,front+.28+step*.48,door+.55,.16,.52,materials.concrete,true);
+   box(name+' open service door',x+1.18,baseY,front+.25,.14,2.18,2.1,materials.steel);
+   box(name+' roof HVAC housing',x-w*.24,baseY+h+.35,z-d*.18,2.6,.72,1.9,materials.steel);
+   box(name+' roof HVAC grille',x-w*.24,baseY+h+.76,z-d*.18,1.9,.08,1.25,materials.concreteDark);
+   cylinder(name+' roof exhaust stack',x+w*.25,baseY+h+.28,z-d*.2,.72,1.35,materials.concreteDark,10);
+   cylinder(name+' roof exhaust cap',x+w*.25,baseY+h+1.58,z-d*.2,.94,.16,materials.rust,10);
+   box(name+' roof cable tray',x,baseY+h+.22,z+d*.18,w*.72,.12,.28,materials.steel);
+  }else{
+   for(let i=0;i<7;i++){const rx=x-w*.34+(i%4)*w*.22,rz=z+d*.22+Math.floor(i/4)*1.15;box(name+' rubble '+(i+1),rx,baseY-.08,rz,.65+(i%3)*.3,.32+(i%2)*.22,.55,materials.concreteDark);}
+  }
   for(const off of [-w*.25,w*.25]){
    box(name+' window frame',x+off,baseY+h*.52,z+d/2+.27,1.8,1.35,.12,materials.steel);
    box(name+' window glass',x+off,baseY+h*.52+.1,z+d/2+.34,1.35,1.0,.04,materials.glass);
+   box(name+' window sill',x+off,baseY+h*.52-.72,z+d/2+.36,2.0,.14,.22,materials.concreteDark);
+   box(name+' north window frame',x+off,baseY+h*.55,z-d/2-.27,1.8,1.25,.12,materials.steel);
+   box(name+' north window glass',x+off,baseY+h*.55+.08,z-d/2-.34,1.35,.95,.04,materials.glass);
   }
   return{x,z,w,d,h,baseY};
  };
@@ -167,8 +191,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   plaster:mat('residential plaster','#a09a89',.94),roof:mat('dark roof','#303638',.95),steel:mat('painted steel','#3d4848',.48,.55),
   rust:mat('rusted steel','#80513b',.72,.28),yellow:mat('hazard paint','#c5a345',.58,.12),glass:mat('dark glass','#203b40',.22,.2),
   water:mat('toxic water','#123d35',.88),waterGlow:mat('toxic glow','#397c58',.3),gravel:mat('gravel','#3c4438',.98),
-  lab:mat('laboratory panels','#a8b0a5',.55,.1),server:mat('server panels','#202d35',.42,.3),truck:mat('service truck','#89928b',.56,.15),black:mat('rubber','#171b1b',.92),collider:mat('invisible collider','#171b1b',1)
+  lab:mat('laboratory panels','#a8b0a5',.55,.1),server:mat('server panels','#202d35',.42,.3),lamp:mat('warm industrial lamp','#d59b4e',.28,.08),truck:mat('service truck','#89928b',.56,.15),black:mat('rubber','#171b1b',.92),collider:mat('invisible collider','#171b1b',1)
  };
+ materials.lamp.emissiveColor=B.Color3.FromHexString('#e8a85d');
  const sky=B.MeshBuilder.CreateSphere('PR dusk sky',{diameter:420,segments:16},scene);
  const skyTex=new B.DynamicTexture('PR dusk gradient',{width:512,height:256},scene,false),ctx=skyTex.getContext(),grad=ctx.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#101a32');grad.addColorStop(.48,'#37384d');grad.addColorStop(.76,'#805747');grad.addColorStop(1,'#c17b53');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);skyTex.update(false);
