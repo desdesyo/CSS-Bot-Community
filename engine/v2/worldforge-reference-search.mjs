@@ -30,6 +30,7 @@ export async function searchCommonsImages(query, { fetchImpl = globalThis.fetch,
     if (!info || !info.thumburl || !ALLOWED_LICENSE.test(license)) return null;
     return {
       title: clean(page.title).replace(/^File:/, ''),
+      description: clean(meta.ImageDescription?.value || ''),
       thumbnailUrl: info.thumburl,
       imageUrl: info.url,
       sourceUrl: info.descriptionurl,
@@ -67,6 +68,7 @@ export async function lookupCommonsImageByTitle(title, { fetchImpl = globalThis.
   if (!info || !info.thumburl || !ALLOWED_LICENSE.test(license)) return null;
   return {
     title: clean(page.title).replace(/^File:/, ''),
+    description: clean(meta.ImageDescription?.value || ''),
     thumbnailUrl: info.thumburl,
     imageUrl: info.url,
     sourceUrl: info.descriptionurl,
