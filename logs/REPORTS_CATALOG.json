@@ -1329,6 +1329,14 @@
         "filenameTimeUTC": "2026-12-02T15:43:26.144Z",
         "kind": "json",
         "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:38:48.393Z",
+        "kind": "json",
+        "path": "logs/map-problem-points/poison-river.json",
+        "updatedAtUTC": "2026-12-02T15:38:48.393Z",
+        "recordType": "active-map-point-snapshot"
       }
     ],
     "2026-11-26": [
