@@ -55,7 +55,12 @@ function rawHeight(x,z){
  const channelAcross=smooth((Math.abs(dx)-2.6)/24);
  const channelAlong=1-smooth((Math.abs(dz)-17)/12);
  const channelCut=6.5*(1-channelAcross)*channelAlong*hillBlend;
- return base+undulation+mound-channelCut
+ // Shape the river longitudinally as well as across its banks: a broad raised
+ // source shoulder eases down into a lower outlet basin. The shallow gradients
+ // avoid a sudden terrain step and keep the A/B pads independently levelled.
+ const sourceShoulder=2.25*(1-smooth((z+72)/34));
+ const outletBasin=1.65*smooth((z-30)/44);
+ return base+undulation+mound-channelCut+sourceShoulder-outletBasin
   +3.0*(1-smooth(Math.hypot(x+72,z-25)/22))
   +2.7*(1-smooth(Math.hypot(x-72,z+20)/20))
   -1.4*(1-smooth(Math.hypot(x+70,z+40)/18));
@@ -147,7 +152,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const building=(name,x,z,w,d,h,wallMat,ruined=false,baseY=0)=>{
   const wall=.48,door=2.8,doorH=2.3,side=(w-door)/2,front=z+d/2;
   box(name+' foundation apron',x,baseY-.42,z,w+1.1,.22,d+1.1,materials.concreteDark,true);
-  box(name+' floor',x,baseY-.2,z,w,.2,d,materials.concrete,true);
+  box(name+' floor',x,baseY-.14,z,w,.2,d,materials.concrete,true);
   box(name+' north wall',x,baseY,z-d/2,w,h,wall,wallMat,true);
   box(name+' south wall west',x-(door+side)/2,baseY,z+d/2,side,h,wall,wallMat,true);
   box(name+' south wall east',x+(door+side)/2,baseY,z+d/2,side,h,wall,wallMat,true);
@@ -197,14 +202,14 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const sky=B.MeshBuilder.CreateSphere('PR dusk sky',{diameter:420,segments:16},scene);
  const skyTex=new B.DynamicTexture('PR dusk gradient',{width:512,height:256},scene,false),ctx=skyTex.getContext(),grad=ctx.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#101a32');grad.addColorStop(.48,'#37384d');grad.addColorStop(.76,'#805747');grad.addColorStop(1,'#c17b53');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);skyTex.update(false);
- const skyMat=new B.StandardMaterial('PR dusk sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.specularColor=B.Color3.Black();skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;
+ const skyMat=new B.StandardMaterial('PR dusk sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.specularColor=B.Color3.Black();skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.alwaysSelectAsActiveMesh=true;sky.renderingGroupId=0;sky.layerMask=0x0FFFFFFF;
  const waterMat=new B.StandardMaterial('PR toxic water material',scene);waterMat.diffuseColor=B.Color3.FromHexString('#09251d');waterMat.emissiveColor=B.Color3.FromHexString('#041a13');waterMat.specularColor=B.Color3.FromHexString('#183f31');waterMat.alpha=1;materials.water=waterMat;
  const terrainTexture=new B.DynamicTexture('PR terrain microtexture',{width:512,height:512},scene,false);
  const textureContext=terrainTexture.getContext(),texturePixels=textureContext.createImageData(512,512);let textureSeed=918273;
  const random=()=>{textureSeed=(textureSeed*1664525+1013904223)>>>0;return textureSeed/4294967296;};
  for(let y=0;y<512;y++)for(let x=0;x<512;x++){const i=(y*512+x)*4,n=(random()-.5)*34+Math.sin(x*.043)*7+Math.cos(y*.037)*8+Math.sin((x+y)*.013)*9;texturePixels.data[i]=Math.max(0,Math.min(255,112+n));texturePixels.data[i+1]=Math.max(0,Math.min(255,118+n*.9));texturePixels.data[i+2]=Math.max(0,Math.min(255,88+n*.72));texturePixels.data[i+3]=255;}
  textureContext.putImageData(texturePixels,0,0);terrainTexture.update(false);terrainTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;terrainTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;terrainTexture.uScale=10;terrainTexture.vScale=10;terrainTexture.anisotropicFilteringLevel=4;materials.ground.albedoTexture=terrainTexture;
- const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:148,subdivisions:110,updatable:true},scene);
+ const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:148,subdivisions:mobile?72:110,updatable:true},scene);
  const pos=terrain.getVerticesData(B.VertexBuffer.PositionKind),idx=terrain.getIndices(),colors=new Float32Array(pos.length/3*4);
  for(let i=0,v=0;i<pos.length;i+=3,v++){
   const x=pos[i],z=pos[i+2],h=samplePoisonRiverHeight(x,z);pos[i+1]=h;
@@ -280,11 +285,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  };
  sniper('west',-28,-12,7.9,materials.steel);sniper('east',28,13,3.6,materials.rust);
  // A and B objective compounds.
- ground('PR laboratory apron',-42,35,18,14,materials.concrete,5.22);building('PR laboratory main',-42,35,17,13,6.2,materials.lab,false,5.2);
+ building('PR laboratory main',-42,35,17,13,6.2,materials.lab,false,5.2);
  for(const x of [-46.5,-37.5])box('PR laboratory interior bench',x,5.2,34,4.2,.92,1.25,materials.steel,true);
  box('PR laboratory analysis island',-42,5.2,30.5,3.6,1,1.4,materials.concrete,true);
  for(const [x,z] of [[-53,28],[-53,35],[-53,42],[-29,29],[-29,38]]){const y=samplePoisonRiverHeight(x,z);cylinder('PR laboratory chemical tank',x,y,z,2.8,4.5,materials.steel,16);}
- ground('PR server lowland',42,-35,18,14,materials.concreteDark,-1.33);building('PR server room main',42,-35,17,13,5.2,materials.server,false,-1.35);
+ building('PR server room main',42,-35,17,13,5.2,materials.server,false,-1.35);
  for(let i=0;i<6;i++){const x=36+(i%3)*3.1,z=-38+Math.floor(i/3)*5.1;box('PR server rack',x,-1.35,z,1.05,3.5,1.2,materials.server,true);}
  // Worker housing, abandoned structures and service yard.
  building('PR ruined building west',-78,-48,14,12,5.6,materials.brick,true,samplePoisonRiverHeight(-78,-48));
@@ -320,7 +325,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to tunnel',7,.7,-50],['PR route tunnel to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
  for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right tunnel|tunnel |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
- for(const mesh of meshes)mesh.parent=root;
+ for(const mesh of meshes)if(mesh!==sky)mesh.parent=root;
+ // Babylon's infinite-distance sky must remain unparented; parenting it to the
+ // rotating map root can make the horizon disappear or rotate out of view.
+ sky.parent=null;sky.infiniteDistance=true;sky.isVisible=true;sky.setEnabled(true);sky.alwaysSelectAsActiveMesh=true;sky.renderingGroupId=0;
  root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:90,root:'PR horizontal map root'};
  return{...validatePoisonRiverLayout(scene),mapId:POISON_RIVER_SPEC.id,terrainBands:{northHigh:5.2,southLow:-1.35,riverBed:-2.35},forests:{north:96,south:96,total:192,instanced:true},crossings:POISON_RIVER_SPEC.crossings.map(x=>x.id),objectives:['A laboratory','B server room'],prototype:false,runtimeIntegrated:true};
