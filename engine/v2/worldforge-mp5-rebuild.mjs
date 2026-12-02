@@ -30,7 +30,7 @@ export function buildClosedLoft(stations, { sides = 16, exponent = 2.7 } = {}) {
       uvs.push(i / (stations.length - 1), j / n);
       if (i < stations.length - 1) {
         const p = i * n + j, q = i * n + (j + 1) % n;
-        indices.push(p, q, p + n, q, q + n, p + n);
+        indices.push(p, p + n, q, q, p + n, q + n);
       }
     }
   }
@@ -40,9 +40,9 @@ export function buildClosedLoft(stations, { sides = 16, exponent = 2.7 } = {}) {
   positions.push(end[0], end[1], 0); uvs.push(1, .5);
   for (let j = 0; j < n; j++) {
     const next = (j + 1) % n;
-    indices.push(startCenter, next, j);
+    indices.push(startCenter, j, next);
     const a = (stations.length - 1) * n + j, b = (stations.length - 1) * n + next;
-    indices.push(endCenter, a, b);
+    indices.push(endCenter, b, a);
   }
   return { positions, indices, uvs, vertexCount: positions.length / 3, triangleCount: indices.length / 3 };
 }
