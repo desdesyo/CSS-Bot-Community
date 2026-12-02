@@ -46,7 +46,7 @@ function autoCreateModel(){
   const depth=Math.max(.08,Math.min(.35,Number($('thickness').value)*2));let totalVertices=0,totalTriangles=0,totalCells=0;
   components.forEach((component,index)=>{
    const b=component.bounds,bw=b.maxX-b.minX,bh=b.maxY-b.minY,worldWidth=bw*scale,worldHeight=bh*scale;
-   const result=createExtrudedMaskMesh(B,scene,{name:'Auto volume component '+(index+1),alpha:component.mask,width:sourceCanvas.width,height:sourceCanvas.height,depth,worldWidth,worldHeight,maxCells:10000});
+   const result=createExtrudedMaskMesh(B,scene,{name:'Auto volume component '+(index+1),alpha:component.mask,width:sourceCanvas.width,height:sourceCanvas.height,bounds:b,depth,worldWidth,worldHeight,maxCells:10000});
    const cropW=Math.max(1,bw),cropH=Math.max(1,bh),texture=new B.DynamicTexture('auto-mask-texture-'+index,{width:cropW,height:cropH},scene,false);texture.hasAlpha=true;
    const tx=texture.getContext();tx.clearRect(0,0,cropW,cropH);tx.drawImage(cutoutCanvas,b.minX,b.minY,bw,bh,0,0,cropW,cropH);texture.update();
    const mat=new B.StandardMaterial('auto-mask-texture-material-'+index,scene);mat.diffuseTexture=texture;mat.useAlphaFromDiffuseTexture=true;mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);
