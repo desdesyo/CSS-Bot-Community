@@ -343,7 +343,7 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
   }
   return [...seen].sort((a,b)=>a-b).join('');
  };
- const vertex=(x,y,z,component,cellX,cellY)=>{const fan=cornerFan(x,y,cellX,cellY),key=component+':'+x+','+y+':'+fan+':'+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
+ const vertex=(x,y,z,component,cellX,cellY)=>{const fan=cornerFan(x,y,cellX,cellY),key=component+':'+x+','+y+':'+fan+':'+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);\n  // The rear sheet is the mirrored copy of the source photo. Boundary-wall UVs\n  // stay attached to the sampled edge colour so the gap between both sheets is sealed.\n  const backFace=Math.abs(z-zBack)<1e-7;uvs.push(backFace?1-x/cols:x/cols,1-y/rows);vmap.set(key,id);return id};
  const quad=(a,b,c,d,component,cellX,cellY)=>{const ia=vertex(...a,component,cellX,cellY),ib=vertex(...b,component,cellX,cellY),ic=vertex(...c,component,cellX,cellY),id=vertex(...d,component,cellX,cellY);indices.push(ia,ib,ic,ia,ic,id)};
  // Shared corner heights are averaged only within the same 4-connected island.
  const cornerHeight=(x,y,component)=>{
