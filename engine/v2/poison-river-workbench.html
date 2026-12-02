@@ -23,11 +23,11 @@ try{
  const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
  const result=buildPoisonRiverMap(BABYLON,scene,mobile,shadows);
  loading.hidden=true;
- const wire=document.getElementById('wire');let wireMode=false,topMode=false;
+ const wire=document.getElementById('wire'),hill=document.getElementById('hill');let wireMode=false,topMode=false;
  document.getElementById('top').onclick=()=>{topMode=!topMode;camera.alpha=-Math.PI/2;camera.beta=topMode?.02:1.08;camera.radius=topMode?155:145;camera.target.set(0,0,0);document.getElementById('top').textContent=topMode?'ПЕРСПЕКТИВА':'ВИД СВЕРХУ'};
  document.getElementById('orbit').onclick=()=>{camera.useAutoRotationBehavior=!camera.useAutoRotationBehavior;if(camera.useAutoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.12;camera.autoRotationBehavior.idleRotationWaitTime=0;camera.autoRotationBehavior.idleRotationSpinupTime=0}document.getElementById('orbit').textContent=camera.useAutoRotationBehavior?'СТОП ОРБИТА':'ОРБИТА'};
  document.getElementById('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=145;camera.alpha=-Math.PI/2;camera.beta=1.08};
- document.getElementById('hill').onclick=()=>{camera.target.set(-20,10,58);camera.radius=62;camera.alpha=-Math.PI/2;camera.beta=1.25};
+ hill.onclick=()=>{camera.target.set(-20,10,58);camera.radius=62;camera.alpha=-Math.PI/2;camera.beta=1.25};
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
  stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
  const g=result.geometry,h=g.hillStream,pads=g.objectivePads;
