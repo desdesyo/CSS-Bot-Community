@@ -14,7 +14,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'right-concrete-tunnel',type:'dry-concrete-tunnel'},{id:'mid-container-jump',type:'high-risk-jump'}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:-22}),CT:Object.freeze({x:68,z:22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
- hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:2.5}),
+ hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:2.0}),
  forestTreeCount:192
 });
 const LOCAL_JUMPS=Object.freeze([
@@ -54,7 +54,7 @@ function rawHeight(x,z){
  const mound=8.0*hillBlend;
  const channelAcross=smooth((Math.abs(dx)-2.6)/24);
  const channelAlong=1-smooth((Math.abs(dz)-17)/12);
- const channelCut=7.5*(1-channelAcross)*channelAlong*hillBlend;
+ const channelCut=6.5*(1-channelAcross)*channelAlong*hillBlend;
  return base+undulation+mound-channelCut
   +3.0*(1-smooth(Math.hypot(x+72,z-25)/22))
   +2.7*(1-smooth(Math.hypot(x-72,z+20)/20))
