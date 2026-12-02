@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluateMP5A3Candidate,fingerprintCandidate,chooseImprovedCandidate,MP5A3_REFERENCE_PROFILE} from './worldforge-improvement-loop.mjs';
+import {evaluateMP5A3Candidate,fingerprintCandidate,chooseImprovedCandidate,compareCandidateReports,MP5A3_REFERENCE_PROFILE} from './worldforge-improvement-loop.mjs';
 
 const geometry={
  candidateId:'candidate-test',
@@ -38,4 +38,13 @@ test('candidate selector never promotes baseline and chooses highest eligible sc
  const c={disposition:'needs-improvement',fingerprint:'c',score:99};
  assert.equal(chooseImprovedCandidate([a,b,c],{baselineFingerprint:'a'}).selected,b);
  assert.equal(chooseImprovedCandidate([a],{baselineFingerprint:'a'}).selected,null);
+});
+
+test('candidate comparison preserves baseline unless score rises and all gates pass',()=>{
+ const baseline={fingerprint:'base',score:80,categories:{proportions:80},hardFailures:[]};
+ const worse={fingerprint:'worse',score:79,categories:{proportions:79},hardFailures:[]};
+ const better={fingerprint:'better',score:82,categories:{proportions:82},hardFailures:[]};
+ assert.equal(compareCandidateReports(worse,baseline).keepBaseline,true);
+ assert.equal(compareCandidateReports(better,baseline).improved,true);
+ assert.equal(compareCandidateReports({...better,hardFailures:['visual review pending']},baseline).improved,false);
 });
