@@ -341,3 +341,27 @@ export function analyzeMaskPart(mask,width,height,{threshold=128}={}){
  else confidence=Math.min(.75,.35+fill*.25);
  return {kind,confidence,area,perimeter,bounds:{minX,minY,maxX,maxY},centroid:{x:cx,y:cy},aspectRatio:aspect,circularity,fillRatio:fill,orientationRadians:angle,orientationDegrees:angle*180/Math.PI};
 }
+
+
+/** Fits simple 2D primitive silhouettes to a binary mask; scores are IoU, not semantic confidence. */
+export function fitMaskPrimitive(mask,width,height,{threshold=128}={}){
+ const analysis=analyzeMaskPart(mask,width,height,{threshold});
+ if(analysis.kind==='empty')return {type:'none',iou:1,confidence:1};
+ const {centroid,bounds,orientationRadians}=analysis,cos=Math.cos(orientationRadians),sin=Math.sin(orientationRadians);
+ let minU=Infinity,maxU=-Infinity,minV=Infinity,maxV=-Infinity;
+ for(let y=bounds.minY;y<bounds.maxY;y++)for(let x=bounds.minX;x<bounds.maxX;x++)if(mask[y*width+x]>=threshold){const dx=x+.5-centroid.x,dy=y+.5-centroid.y,u=dx*cos+dy*sin,v=-dx*sin+dy*cos;minU=Math.min(minU,u);maxU=Math.max(maxU,u);minV=Math.min(minV,v);maxV=Math.max(maxV,v)}
+ const halfU=Math.max(1e-6,(maxU-minU)/2),halfV=Math.max(1e-6,(maxV-minV)/2);
+ const candidates=[{type:'ellipse',inside:(u,v)=>(u/halfU)**2+(v/halfV)**2<=1},{type:'oriented-box',inside:(u,v)=>Math.abs(u)<=halfU&&Math.abs(v)<=halfV}];
+ const radius=Math.min(halfU,halfV),straight=Math.max(0,halfU-halfV);
+ candidates.push({type:'capsule',inside:(u,v)=>{const q=Math.max(-straight,Math.min(straight,u));return (u-q)**2+v*v<=radius*radius}});
+ let best=null;
+ for(const candidate of candidates){let intersection=0,union=0;
+  for(let y=Math.max(0,Math.floor(centroid.y-halfU-halfV-2));y<Math.min(height,Math.ceil(centroid.y+halfU+halfV+2));y++)
+   for(let x=Math.max(0,Math.floor(centroid.x-halfU-halfV-2));x<Math.min(width,Math.ceil(centroid.x+halfU+halfV+2));x++){
+    const dx=x+.5-centroid.x,dy=y+.5-centroid.y,u=dx*cos+dy*sin,v=-dx*sin+dy*cos,pixel=mask[y*width+x]>=threshold,fit=candidate.inside(u,v);
+    if(pixel&&fit)intersection++;if(pixel||fit)union++;
+   }
+  const iou=union?intersection/union:0;if(!best||iou>best.iou)best={type:candidate.type,iou};
+ }
+ return {...best,confidence:best.iou,center:centroid,dimensions:{major:halfU*2,minor:halfV*2},orientationRadians};
+}
