@@ -42,13 +42,13 @@ async function refreshPreview(prefix,fileId){
  try{
   const v=await makeMask(file,'preview',Number($('tolerance').value));
   const transformed=transformSilhouetteMask(v.mask,v.width,v.height,alignmentFor(prefix));
-  previewCache.set(prefix,{mask:transformed,width:v.width,height:v.height});
+  previewCache.set(prefix,{mask:v.mask,width:v.width,height:v.height});
   drawPreview(prefix,transformed);
  }catch(e){say('Предпросмотр: '+e.message)}
 }
 function refreshTransformedPreview(prefix){
  const cached=previewCache.get(prefix);if(!cached)return;
- drawPreview(prefix,transformSilhouetteMask(cached.mask,cached.width,cached.height,{rotation:0}));
+ drawPreview(prefix,transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(prefix)));
 }
 function alignmentFor(prefix){
  return {
@@ -77,8 +77,8 @@ for(const [prefix,fileId] of [['front','front'],['side','side'],['top','topView'
  $(fileId).addEventListener('change',()=>refreshPreview(prefix,fileId));
  for(const suffix of ['Rotation','FlipX','FlipY','Scale','OffsetX','OffsetY']){
   const control=$(prefix+suffix);
-  control.addEventListener('input',()=>refreshPreview(prefix,fileId));
-  control.addEventListener('change',()=>refreshPreview(prefix,fileId));
+  control.addEventListener('input',()=>refreshTransformedPreview(prefix));
+  control.addEventListener('change',()=>refreshTransformedPreview(prefix));
  }
 }
 $('tolerance').addEventListener('input',()=>{for(const [p,id] of [['front','front'],['side','side'],['top','topView']])if($(id).files[0])refreshPreview(p,id)});
