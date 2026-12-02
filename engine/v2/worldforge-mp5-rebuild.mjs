@@ -149,7 +149,7 @@ export function auditMP5A3RebuildGeometry(geometry = buildMP5A3RebuildGeometry()
   const xs=[],ys=[],zs=[];
   for(const mesh of meshes)for(let i=0;i<mesh.positions.length;i+=3){xs.push(mesh.positions[i]);ys.push(mesh.positions[i+1]);zs.push(mesh.positions[i+2]);}
   const bounds={min:[Math.min(...xs),Math.min(...ys),Math.min(...zs)],max:[Math.max(...xs),Math.max(...ys),Math.max(...zs)]};
-  return {candidateId:geometry.candidateId,partCount:meshes.length+geometry.details.length,vertices,triangles,invalid,degenerateFaces,boundaryEdges,nonManifoldEdges,bounds,hasSeparateStock:geometry.parts.some(p=>p.name==='stockButt')&&geometry.tubes.some(t=>t.name==='stockRailUpper'),hasMagazine:geometry.parts.some(p=>p.name==='magazine'),hasTriggerGuard:geometry.tubes.some(t=>t.name==='triggerGuard')};
+  return {candidateId:geometry.candidateId,partCount:meshes.length+geometry.details.length,vertices,triangles,invalid,degenerateFaces,boundaryEdges,nonManifoldEdges,bounds,hasSeparateStock:geometry.parts.some(p=>p.name==='stockButt')&&geometry.tubes.some(t=>t.name==='stockRailNear'),hasMagazine:geometry.parts.some(p=>p.name==='magazine'),hasTriggerGuard:geometry.tubes.some(t=>t.name==='triggerGuardNear')};
 }
 
 export function createMP5A3RebuildMeshes(B, scene) {
