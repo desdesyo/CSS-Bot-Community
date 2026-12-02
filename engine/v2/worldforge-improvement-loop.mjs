@@ -125,3 +125,19 @@ export function chooseImprovedCandidate(reports,{baselineFingerprint=null}={}){
   const selected=[...eligible].sort((a,b)=>b.score-a.score||a.fingerprint.localeCompare(b.fingerprint))[0];
   return {selected,reason:'Highest-scoring eligible candidate; promotion still requires explicit human acceptance.'};
 }
+
+export function compareCandidateReports(candidate,baseline){
+  if(!candidate||!baseline)throw new TypeError('candidate and baseline reports are required');
+  const keys=Object.keys(scoreWeights);
+  const categoryDelta=Object.fromEntries(keys.map(key=>[key,round((candidate.categories?.[key]??0)-(baseline.categories?.[key]??0))]));
+  const scoreDelta=round((candidate.score??0)-(baseline.score??0));
+  const sameGeometry=candidate.fingerprint===baseline.fingerprint;
+  const improved=!sameGeometry&&scoreDelta>0&&candidate.hardFailures?.length===0;
+  return {
+    baselineFingerprint:baseline.fingerprint,candidateFingerprint:candidate.fingerprint,
+    baselineScore:baseline.score,candidateScore:candidate.score,scoreDelta,categoryDelta,
+    improved,keepBaseline:!improved,
+    decision:improved?'candidate-outperforms-baseline-but-requires-human-acceptance':'retain-baseline-and-continue-iteration',
+    rule:'A candidate cannot replace the baseline unless its weighted score is higher and every hard gate passes.'
+  };
+}
