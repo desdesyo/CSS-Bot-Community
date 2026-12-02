@@ -8,6 +8,7 @@
 - Импорт локальных GLB/glTF-моделей, включая skeletal meshes и animation groups.
 - Обязательная фиксация источника, автора и лицензии каждого ассета.
 - Heightmap terrain с управляемой плотностью сетки и высотным диапазоном.
+- Interactive sculpting of the segmented heightfield: real-time raise/lower brush, smooth/linear falloff, bounded heights and recomputed normals.
 - PBR pipeline: albedo, normal, AO, metallic/roughness.
 - Seeded placement, slope sampling и mesh instancing для больших наборов повторяющихся объектов.
 - LOD-назначение, базовый frustum/culling friendly setup и scene metrics.
