@@ -20,6 +20,8 @@ try{
  if(!nav||nav.status()>=400)throw Error('MP5 rebuild viewer did not load');
  await page.waitForFunction(()=>window.__MP5A3_REBUILD__?.audit,{timeout:30000});
  const data=await page.evaluate(()=>({manifest:window.__MP5A3_REBUILD__.manifest,audit:window.__MP5A3_REBUILD__.audit}));
+ const improvement=evaluateMP5A3Candidate({geometry:await page.evaluate(()=>window.__MP5A3_REBUILD__.geometry),audit:data.audit});
+ await writeFile(join(out,'improvement.json'),JSON.stringify(improvement,null,2));
  if(data.audit.invalid!==0||data.audit.degenerateFaces!==0||data.audit.boundaryEdges!==0||data.audit.nonManifoldEdges!==0)throw Error('Geometry/topology audit failed: '+JSON.stringify(data.audit));
  if(data.audit.partCount<20||data.audit.vertices<800||data.audit.triangles<1500)throw Error('Candidate geometry below minimum structural budget');
  const exported=await page.evaluate(()=>window.__MP5A3_REBUILD__.exportBase64());
@@ -30,7 +32,6 @@ try{
  if(roundTrip.meshCount<10||roundTrip.vertices<500)throw Error('Exported GLB round-trip lost geometry: '+JSON.stringify(roundTrip));
  const views=[['front',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['left',0,Math.PI/2],['right',Math.PI,Math.PI/2],['top',Math.PI/2,.18],['bottom',Math.PI/2,Math.PI-.18],['oblique',Math.PI/4,1.1]];
  for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=alpha;c.beta=beta;c.radius=8;}, {alpha,beta});await page.waitForTimeout(120);await page.screenshot({path:join(out,name+'.png')});}
- const improvement=evaluateMP5A3Candidate({geometry:await page.evaluate(()=>window.__MP5A3_REBUILD__.geometry),audit:data.audit});
  const report={...data,improvement,roundTrip,export:{filename:'mp5a3-independent-rebuild-r2-narrow-orange.glb',bytes:bytes.length,glbMagic:bytes.toString('ascii',0,4)},visualChecks:views.map(v=>v[0]),browserErrors:errors,acceptance:'candidate only; not auto-published and not a replacement for accepted MP5'};
  await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
