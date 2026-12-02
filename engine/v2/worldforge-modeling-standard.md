@@ -102,3 +102,105 @@ COLMAP is the preferred free/open-source reference implementation for this route
 - COLMAP reconstruction tutorial and capture guidance: https://colmap.readthedocs.io/en/latest/tutorial.html
 
 These references explain tool behavior and capture requirements. The modeler must implement and test the relevant operations rather than merely repeat the terminology.
+
+## 11. Mandatory production SfM/MVS reconstruction pipeline
+
+This section is binding implementation guidance. It supersedes any assumption that silhouette extrusion, mirrored backs, primitive fitting, or visual hulls are equivalent to photogrammetry.
+
+### 11.1 Evidence intake and capture suitability
+
+- Prefer a photo set of the same physical object and the same exact variant/configuration. Do not combine visually similar but mechanically different products, revisions, attachments, stocks, grips, or assemblies into one reconstruction.
+- A set of unrelated catalogue images is not automatically a photogrammetry set. Verify that views depict the same object, consistent geometry, and compatible appearance before attempting feature matching.
+- Require multiple camera positions with substantial overlap between neighboring views. As a practical capture target, aim for roughly 70–80% forward overlap and 60–70% side overlap where a controlled capture sequence is possible; these are capture targets, not universal hard thresholds. Include front, rear, left, right, top, bottom where accessible, plus oblique transitions.
+- Prefer a complete orbit with consistent distance, focus, exposure, white balance, and focal length. Include additional close-up passes for small details, while retaining enough overlap to register them to the main pass.
+- Record image dimensions, EXIF, focal length, camera model, timestamps, source URL, author, license, exact variant identity, and content hashes. Preserve original unmodified images.
+- Reject or flag motion blur, severe compression, clipped highlights/shadows, inconsistent scale, strong perspective mismatch, moving parts, changing object configuration, occlusion, and insufficient overlap. Never silently treat a rejected photo as valid evidence.
+- For reflective, glossy, transparent, textureless, or black surfaces, explicitly flag photogrammetry risk. Use diffuse stable lighting, avoid moving specular highlights, lock exposure/focus, and where appropriate use cross-polarized diffuse illumination or temporary removable matte scanning aids only when lawful and safe. Do not infer geometry from changing reflections.
+- Do not use destructive preparation, permanent coatings, or modifications to a source object. Any scanning aid must be removable and must not damage the object.
+
+### 11.2 Method selection and truthful fallback
+
+- The primary multi-view reconstruction route is COLMAP SfM followed by dense MVS (COLMAP dense reconstruction and/or OpenMVS). WorldForge is the orchestrator, reviewer, and repair interface; it is not itself the SfM/MVS solver.
+- Use feature extraction, descriptor matching, geometric verification, camera intrinsics/extrinsics estimation, incremental/global mapping as supported, and Bundle Adjustment. Retain sparse points, camera poses, calibration, registration statistics, and logs.
+- Run dense stereo/depth estimation only after the sparse reconstruction passes registration and camera-geometry checks. Fuse depth maps into a dense point cloud, then reconstruct the surface, refine it, and texture it from registered source images.
+- OpenMVS may be used for densification, mesh reconstruction, refinement, and texturing after a valid COLMAP export. Keep intermediate formats and logs so failures can be diagnosed and stages rerun independently.
+- Visual Hull is only a silhouette-constrained approximation. It cannot recover hidden concavities or reliable surface texture. Orthographic multi-view fitting is constraint-based modeling, not SfM/MVS unless camera poses and correspondences are actually solved.
+- If only one photograph exists, use the existing Single View route and label it 2.5D/photo-derived. If only unrelated multi-view references exist, use constrained manual/parametric reconstruction with explicit inferred regions. Never fabricate a photogrammetry success state.
+- The user-facing status and export metadata must state the actual method, registered-view count, coverage, confidence/uncertainty, and unobserved/inferred regions.
+
+### 11.3 SfM acceptance gate
+
+Before dense reconstruction, require all of the following:
+- A coherent registered camera component with enough distinct viewpoints to surround the surfaces being claimed as reconstructed.
+- Plausible camera intrinsics and camera poses; no unexplained extreme focal estimates, camera flips, collapsed camera baselines, or implausible scale drift.
+- Sufficient verified feature correspondences and triangulated points distributed over the object, not concentrated on the background.
+- Reprojection error statistics and registered/unregistered image lists recorded in the report. Use robust outlier rejection and Bundle Adjustment.
+- Background features must not dominate object geometry. Use masks/object regions where needed, but do not erase valid object features or holes.
+- If registration is fragmented, camera poses are unstable, or points are sparse/clustered, stop and diagnose capture/matching. Do not continue to MVS and pretend the resulting volume is reliable.
+
+### 11.4 MVS and surface reconstruction gate
+
+- Generate depth maps only from registered, geometrically consistent views. Fuse only depth observations that agree within documented reprojection/depth consistency tolerances.
+- Preserve per-point confidence/visibility where available. Filter isolated outliers conservatively; do not erase thin parts solely because they have low point density.
+- Record dense point count, coverage, depth-map failures, fusion settings, and confidence distribution.
+- Reconstruct a mesh using a documented method (e.g. Poisson or Delaunay/visibility-based reconstruction) appropriate to the data. Do not blindly close every hole: distinguish scan gaps from real apertures, slots, cavities, and open mechanical features.
+- Preserve disconnected components when they are physically separate. Do not merge nearby but distinct components or bridge gaps simply to achieve a watertight result.
+- Keep the high-resolution reconstruction as the source master. Generate cleaned, retopologized, and decimated derivatives separately; never overwrite the source master with a lossy runtime mesh.
+- Texture from multiple registered photographs with view selection, seam handling, exposure/color consistency, UV validation, and source-image provenance. Preserve material boundaries and original colour regions.
+
+### 11.5 Failure diagnosis and safe recovery
+
+Every stage must be restartable from preserved intermediate data. A failure in a later stage must not require destroying successful earlier stages.
+
+- **Images fail to register:** inspect same-object identity, overlap, blur, reflections, EXIF/intrinsics, masks, feature count and matching thresholds. Remove only demonstrably invalid images, then retry matching/mapping. Do not invent camera poses.
+- **Multiple disconnected camera components:** identify whether the set contains unrelated objects/variants or insufficient overlap. Process legitimate capture components separately; do not arbitrarily align and fuse unrelated reconstructions.
+- **Sparse cloud is warped or scale-drifting:** inspect camera calibration, focal estimates, baseline geometry, loop closures and Bundle Adjustment. Re-run SfM from preserved images; do not repair a fundamentally invalid cloud by smoothing.
+- **Sparse reconstruction is valid but dense cloud is noisy:** adjust stereo consistency, image scale, depth limits and filtering; rerun only dense stereo/fusion. Keep the valid sparse solution.
+- **Thin details disappear:** add/retain close-up views, reduce overly aggressive filtering, use local reconstruction settings, and compare against source views. Do not invent hidden thickness.
+- **Mesh contains holes:** classify each hole against source silhouettes and depth visibility. Repair only confirmed scan defects; retain real negative spaces.
+- **Mesh is non-manifold or self-intersecting:** isolate offending regions, repair locally or reconstruct those regions from the point cloud. Re-run full topology checks. Never hide the defect by disabling the validator.
+- **Texture seams, colour shifts or missing materials:** re-run image selection/color correction/texture projection from original photographs; do not repaint or flatten the whole object as a shortcut.
+- **Model is distorted or worse than the previous accepted model:** reject the candidate and restore the last accepted version. Do not overwrite the master or publish a failed candidate.
+
+Each recovery report must distinguish proven cause from hypothesis, list the stage rerun, record changed parameters, and compare before/after metrics.
+
+### 11.6 Immutable versioning and rollback
+
+- Treat every reconstruction as a new candidate ID with its own source manifest, intermediate files, settings, logs, preview renders, GLB, and validation report.
+- Keep original photographs and the last accepted model immutable. Never modify them in place during reconstruction or repair.
+- Use staged outputs: source evidence -> SfM project -> dense cloud -> master mesh -> textured mesh -> optimized runtime GLB.
+- A candidate may replace the accepted model only after all method-specific, geometry, material, export, and visual acceptance gates pass.
+- Failed, interrupted, timed-out, or resource-exhausted jobs must leave the accepted model untouched. Mark the candidate failed/incomplete and allow resumption from the last valid checkpoint.
+- Rollback means switching the active asset pointer/version to the last accepted candidate, not destructively rewriting or deleting source evidence.
+- Never auto-publish from a push or background build. Require explicit acceptance/publish action after reviewing the actual exported candidate.
+
+### 11.7 Required model report and visual QA
+
+Every SfM/MVS candidate report must include:
+- Source manifest: filenames/URLs, author/license, object-variant identity, image hashes, image dimensions and available camera metadata.
+- Pipeline identity and exact COLMAP/OpenMVS versions, commands/settings, hardware/runtime limits, and stage durations.
+- Per-image registration status, camera intrinsics/extrinsics, sparse point count, reprojection error summary, and camera coverage.
+- Dense point count, depth-map coverage/failures, filtering/fusion settings, mesh reconstruction method, and uncertainty/weakly observed areas.
+- Mesh vertex/triangle counts, connected components, boundary/non-manifold edges, self-intersection status where tested, real holes/apertures, UV/material/texture counts, and GLB round-trip result.
+- Actual exported GLB views from front, rear, left, right, top, bottom and oblique angles, plus source-view overlays where correspondence is valid.
+- A clear list of surfaces reconstructed from evidence versus inferred, occluded, or unobserved.
+- Resource report: peak RAM, CPU/GPU availability, wall time, output size, and target-device viewing performance where measured.
+
+A green syntax check, successful job exit, non-empty GLB, watertight mesh, or attractive single screenshot is not sufficient acceptance.
+
+### 11.8 Runtime architecture and resource policy
+
+- Do not execute full SfM/MVS inside the mobile browser or on the Redmi 12. The browser editor handles orchestration, progress, review, lightweight repairs, and viewing.
+- Run reconstruction in a separate headless worker with explicit CPU/RAM/disk/time budgets. Prefer reproducible pinned tool versions and deterministic job manifests.
+- GitHub Actions may run small bounded tests or lightweight jobs, but do not assume a hosted runner has a GPU or enough memory for large dense reconstruction. Detect available resources and fail with an explicit reason rather than silently switching to a weaker algorithm.
+- Support resumable stages and cache reusable intermediate outputs. Avoid rerunning feature extraction or SfM when only texturing or runtime decimation failed.
+- Keep authoring masters separate from optimized runtime assets. Generate LODs and texture variants only after master acceptance; measure actual target-device frame time and memory.
+- If no suitable compute worker is available, preserve the queued job and source package. Do not substitute a shallow extrusion and label it a completed SfM/MVS result.
+
+### 11.9 MP5 migration rule
+
+- The currently accepted MP5 asset is the protected baseline. Do not replace, deform, recolor, or delete it as part of introducing SfM/MVS.
+- Build a separate multi-view candidate only from a coherent set of images of the same MP5 variant. If a coherent set cannot be found, report that limitation and keep the existing accepted asset.
+- Compare candidate proportions, silhouette, receiver, stock, grip, barrel, sights, magazine, openings, and material/color regions against the protected baseline and source views. Do not redesign or merge incompatible variants.
+- Inspect the exported candidate from all principal and oblique views. The user must be able to rotate the actual GLB in the viewer before acceptance.
+- Keep the existing asset active until the candidate demonstrably improves true volume and preserves recognizable shape, details, and colours. A technically successful photogrammetry run can still be visually rejected.
