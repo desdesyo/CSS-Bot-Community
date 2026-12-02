@@ -26,9 +26,11 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, ac
 const errors = [];
 page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 page.on('requestfailed', r => errors.push('requestfailed: ' + r.url() + ' :: ' + (r.failure()?.errorText || 'unknown')));
+page.on('response', r => { if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url()); });
 page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
 try {
-  await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5', { waitUntil: 'commit', timeout: 60000 });
+  const navigation = await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5', { waitUntil: 'commit', timeout: 60000 });
+  if (!navigation || navigation.status() >= 400) throw new Error('Reference page HTTP error: ' + (navigation?.status() ?? 'no response'));
   await page.waitForFunction(() => window.__WORLDFORGE_REFERENCE__ !== undefined, null, { timeout: 30000 }).catch(e => { throw new Error('WorldForge page failed to initialize: ' + e.message + '; page errors: ' + errors.join(' | ')); });
   await page.screenshot({ path: join(out, 'worldforge-mp5-preview.png'), fullPage: true });
   await page.waitForFunction(() => { const t = document.querySelector('#status')?.textContent || ''; const q = document.querySelector('#searchStatus')?.textContent || ''; return t.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО') || t.includes('Автосоздание:') || t.includes('Не удалось загрузить') || q.includes('не найдено') || q.includes('Поиск не удался'); }, null, { timeout: 120000 });
