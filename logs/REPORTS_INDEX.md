@@ -47,9 +47,9 @@ All timestamps below are the exact `createdAt` values from each JSON file. Descr
 | 15:41:22.823Z | «Очень медленный прижок и очень медленное приземление это не естественно» | `logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json` | `logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.png` |
 | 15:42:00.486Z | «Вода не наносит урон» | `logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json` | `logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.png` |
 | 15:43:14.245Z | «Пропало авто прицеливание» | `logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json` | `logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.png` |
-| 15:43:26.144Z | «В голову боты не получают урон» | `logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json` | `logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.png` |
+| 15:43:26.144Z | «В голову боты не получают урон» | `logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json` | **PNG отсутствует** — путь в JSON указан, но файла в Git tree нет |
 
-The first six reports include a current-page gameplay recording attachment; the last two explicitly record `no-active-recording-in-current-page`. All eight JSON reports exist; the final report's screenshot file exists in GitHub even though its JSON metadata marks no active gameplay recording.
+The first six reports include a current-page gameplay recording attachment; the last two explicitly record `no-active-recording-in-current-page`. All eight JSON reports exist. The first seven PNG files exist; the eighth JSON points to a PNG that is missing from the Git tree, so that report was only partially uploaded. The new uploader commits JSON and screenshot together to prevent this split state.
 
 ## 2026-12-02 — map problem point
 
