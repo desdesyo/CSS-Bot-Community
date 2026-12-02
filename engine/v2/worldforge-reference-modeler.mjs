@@ -318,21 +318,31 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
  const smoothedHeights=smoothReliefHeights(heights,solid,cols,rows,2,.34);
  for(let i=0;i<heights.length;i++)if(solid[i])heights[i]=smoothedHeights[i];
  const positions=[],uvs=[],indices=[],vmap=new Map();
- const vertex=(x,y,z)=>{const key=x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
- const quad=(a,b,c,d)=>{const ia=vertex(...a),ib=vertex(...b),ic=vertex(...c),id=vertex(...d);indices.push(ia,ib,ic,ia,ic,id)};
  const isSolid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&solid[y*cols+x]===1;
- // Shared corner heights average adjacent occupied cells: smooths the top
- // without closing alpha-mask holes or changing the outer silhouette.
- const cornerHeight=(x,y)=>{
+ // Label 4-connected islands. Diagonal-only contacts must remain separate shells:
+ // welding their corner vertices creates a four-face non-manifold vertical edge.
+ const componentAt=new Int32Array(cols*rows);componentAt.fill(-1);
+ const queue=new Int32Array(cols*rows);let componentCount=0;
+ for(let start=0;start<solid.length;start++)if(solid[start]&&componentAt[start]===-1){
+  let head=0,tail=0;queue[tail++]=start;componentAt[start]=componentCount;
+  while(head<tail){const i=queue[head++],x=i%cols,y=(i/cols)|0,ns=[x?i-1:-1,x+1<cols?i+1:-1,y?i-cols:-1,y+1<rows?i+cols:-1];
+   for(const j of ns)if(j>=0&&solid[j]&&componentAt[j]===-1){componentAt[j]=componentCount;queue[tail++]=j}
+  }
+  componentCount++;
+ }
+ const vertex=(x,y,z,component)=>{const key=component+':'+x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
+ const quad=(a,b,c,d,component)=>{const ia=vertex(...a,component),ib=vertex(...b,component),ic=vertex(...c,component),id=vertex(...d,component);indices.push(ia,ib,ic,ia,ic,id)};
+ // Shared corner heights are averaged only within the same 4-connected island.
+ const cornerHeight=(x,y,component)=>{
   let sum=0,count=0;
-  for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++){const cx=x+ox,cy=y+oy;if(isSolid(cx,cy)){sum+=heights[cy*cols+cx];count++}}
+  for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++){const cx=x+ox,cy=y+oy;if(isSolid(cx,cy)&&componentAt[cy*cols+cx]===component){sum+=heights[cy*cols+cx];count++}}
   return count?sum/count:zBack;
  };
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(isSolid(x,y)){
-  const x0=x,y0=y,x1=x+1,y1=y+1;
-  const z00=cornerHeight(x0,y0),z10=cornerHeight(x1,y0),z11=cornerHeight(x1,y1),z01=cornerHeight(x0,y1);
-  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01]);
-  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack]);
+  const component=componentAt[y*cols+x],x0=x,y0=y,x1=x+1,y1=y+1;
+  const z00=cornerHeight(x0,y0,component),z10=cornerHeight(x1,y0,component),z11=cornerHeight(x1,y1,component),z01=cornerHeight(x0,y1,component);
+  quad([x0,y0,z00],[x1,y0,z10],[x1,y1,z11],[x0,y1,z01],component);
+  quad([x0,y1,zBack],[x1,y1,zBack],[x1,y0,zBack],[x0,y0,zBack],component);
   const edges=[
    {nx:x,ny:y-1,a:[x0,y0,z00],b:[x1,y0,z10]},
    {nx:x+1,ny:y,a:[x1,y0,z10],b:[x1,y1,z11]},
@@ -340,7 +350,7 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
    {nx:x-1,ny:y,a:[x0,y1,z01],b:[x0,y0,z00]}
   ];
   for(const e of edges)if(!isSolid(e.nx,e.ny)){
-   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a);
+   quad([e.a[0],e.a[1],zBack],[e.b[0],e.b[1],zBack],e.b,e.a,component);
   }
  }
  const topologyAudit=auditClosedTriangleGeometry(positions,indices);
