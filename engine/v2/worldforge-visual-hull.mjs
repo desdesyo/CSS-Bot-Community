@@ -81,6 +81,32 @@ export function transformSilhouetteMask(mask, width, height, {
   return output;
 }
 
+/**
+ * Paints a circular brush into a binary silhouette mask.
+ * Returns a new mask; the input remains unchanged so callers can keep undo history.
+ */
+export function paintSilhouetteMask(mask, width, height, x, y, radius, foreground = false) {
+  if (!(mask instanceof Uint8Array || mask instanceof Uint8ClampedArray) ||
+      !Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || mask.length !== width * height) {
+    throw new TypeError('Некорректная маска для кисти.');
+  }
+  if (![x, y, radius].every(finite) || radius <= 0 ||
+      typeof foreground !== 'boolean') {
+    throw new RangeError('Неверные координаты или размер кисти.');
+  }
+  const output = new Uint8Array(mask);
+  const minX = Math.max(0, Math.floor(x - radius));
+  const maxX = Math.min(width - 1, Math.ceil(x + radius));
+  const minY = Math.max(0, Math.floor(y - radius));
+  const maxY = Math.min(height - 1, Math.ceil(y + radius));
+  const r2 = radius * radius;
+  for (let py = minY; py <= maxY; py++) for (let px = minX; px <= maxX; px++) {
+    if ((px - x) ** 2 + (py - y) ** 2 <= r2) output[py * width + px] = foreground ? 255 : 0;
+  }
+  return output;
+}
+
 export function buildVisualHullGeometry(views, {
   resolution = 32,
   dimensions = { x: 2, y: 2, z: 2 },
