@@ -395,7 +395,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function showMenuTab\(tab\)/);
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
-  assert.match(engine, /function buildGameplayLogPayload\(\)/);
+  assert.match(engine, /function buildGameplayLogPayload\(createdAt=/);
   assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
@@ -1621,7 +1621,10 @@ test('problem points are independent of manual cameras, numbered 1–5, and requ
  assert.match(points, /pitch:\+camera\.rotation\.x/);
  assert.match(points, /PROBLEM_POINTS_PATH='logs\/map-problem-points\/active\.json'/);
  assert.match(points, /loadProblemPointsFromGitHub/);
- assert.match(points, /PROBLEM_POINTS_PATH\+'\?ref='\+encodeURIComponent\(GAME_LOG_BRANCH\)/);
+  assert.match(points, /datedReportPath\('points',date/);
+  assert.match(points, /type:'map-problem-point-event'/);
+  assert.match(points, /uploadMapReportBatch\(files,token,'Update active map problem points/);
+  assert.match(engine, /import \{ reportDateFolder, datedReportPath \} from '\.\/report-storage\.mjs'/);
  assert.match(points, /ПРИНЯТЬ И УДАЛИТЬ/);
  assert.match(engine, /initManualCameraTools\(\);initProblemPointTools\(\)/);
  assert.match(html, /id="problemPointQuick"/);
