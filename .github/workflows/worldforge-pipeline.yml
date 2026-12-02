@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'engine/v2/worldforge-*'
+      - 'engine/v2/worldforge*'
       - '.github/workflows/worldforge-pipeline.yml'
   push:
     branches:
@@ -14,7 +14,7 @@ on:
       - 'feature/worldforge-modeler-main-20261202'
       - 'main'
     paths:
-      - 'engine/v2/worldforge-*'
+      - 'engine/v2/worldforge*'
       - '.github/workflows/worldforge-pipeline.yml'
 jobs:
   pipeline-tests:
