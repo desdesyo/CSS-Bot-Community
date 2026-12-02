@@ -118,3 +118,10 @@ These rules govern every automated or assistant-driven change in this repository
 - Never deliver primitive-only weapons/hands, boxes/cylinders as visible final geometry, flat photo plates, unweighted meshes, missing sockets or generic animation placeholders. Such outputs are rejected, not downgraded into accepted results.
 - Run node tools/viewmodel-quality-gate.mjs <candidate.glb> <viewmodel.manifest.json> and node --test engine/v2/viewmodel-quality-gate.test.mjs. The quality gate must remain fail-closed; do not lower thresholds or remove assertions to obtain green CI.
 - A GLB passing structural CI is not visually accepted. Require inspectable in-engine animation/contact evidence and measured target-device performance. Keep the last accepted game asset active until the user accepts its replacement.
+
+
+## 11. MP5 negative exemplars — hard prohibition
+- Before creating, previewing as a deliverable, or exporting any MP5/viewmodel candidate, run the WorldForge admission check in `engine/v2/worldforge-reference-modeler.mjs` and the viewmodel quality gate.
+- The negative registry `engine/v2/viewmodel-rejected-exemplars.mjs` is binding. R1, R2 (including orange-stripe refinement), R3 Stage 1/2, C1, C2 and legacy single-photo relief/photo-shell construction are rejected examples. Never reuse their geometry, generators, silhouettes or shallow-shell methods.
+- MP5A3 R4 is the accepted in-game positive baseline and is explicitly excluded from the blacklist. Preserve it.
+- A match to a negative exemplar is a hard stop. Do not downgrade it to a preview and do not claim the master cannot do better; report the failed gate and rebuild from approved references independently.
