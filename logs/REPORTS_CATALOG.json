@@ -1,0 +1,1398 @@
+{
+  "schema": "solo-game-report-catalog-v1",
+  "repository": "desdesyo/CSS-Bot-Community",
+  "reportSinkBranch": "feature/solo-engine-v2",
+  "timestampStandard": "UTC",
+  "generatedFromTree": "58ee1a53c9868a9d478c696e37e600dab4cef6d5",
+  "generatedAt": "2026-12-02T16:30:00Z",
+  "byDate": {
+    "2026-11-28": [
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:47:57.704Z",
+        "kind": "json",
+        "path": "logs/30/2026-11-28T06-47-57-704Z-map-overview-mx01tds8.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:47:57.704Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-28T06-47-57-704Z-map-overview-mx01tds8.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T08:24:12.231Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-28T08-24-12-231Z-map-overview-mx0595fr-bot-areas.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T08:24:12.231Z",
+        "kind": "json",
+        "path": "logs/30/2026-11-28T08-24-12-231Z-map-overview-mx0595fr.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T08:24:12.231Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-28T08-24-12-231Z-map-overview-mx0595fr.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:30:15.608Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-28T09-30-15-608Z-map-overview-mx07m3lo-bot-areas.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:30:15.608Z",
+        "kind": "json",
+        "path": "logs/30/2026-11-28T09-30-15-608Z-map-overview-mx07m3lo.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:30:15.608Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-28T09-30-15-608Z-map-overview-mx07m3lo.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T13:41:47.491Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-28T13-41-47-491Z-map-overview-mx0glkkj-map-areas.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T13:41:47.491Z",
+        "kind": "json",
+        "path": "logs/30/2026-11-28T13-41-47-491Z-map-overview-mx0glkkj.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:36:39.785Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-36-39-785Z-issue-mwzz9oxc.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:36:39.785Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-36-39-785Z-issue-mwzz9oxc.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:50:39.692Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-50-39-692Z-issue-mwzzrp04.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:50:39.692Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-50-39-692Z-issue-mwzzrp04.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:51:52.731Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-51-52-731Z-issue-mwzzt9cs.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:51:52.731Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-51-52-731Z-issue-mwzzt9cs.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:53:13.383Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-53-13-383Z-issue-mwzzuzl3.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:53:13.383Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-53-13-383Z-issue-mwzzuzl3.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:54:30.466Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-54-30-466Z-issue-mwzzwn2a.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:54:30.466Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-54-30-466Z-issue-mwzzwn2a.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:55:12.403Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-55-12-403Z-issue-mwzzxjf7.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:55:12.403Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-55-12-403Z-issue-mwzzxjf7.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:56:05.142Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-56-05-142Z-issue-mwzzyo46.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:56:05.142Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-56-05-142Z-issue-mwzzyo46.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:57:36.233Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-57-36-233Z-issue-mx000meh.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:57:36.233Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-57-36-233Z-issue-mx000meh.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:58:43.473Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-58-43-473Z-issue-mx0022a9.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:58:43.473Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-58-43-473Z-issue-mx0022a9.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:59:46.717Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T05-59-46-717Z-issue-mx003f31.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T05:59:46.717Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T05-59-46-717Z-issue-mx003f31.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:00:56.762Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T06-00-56-762Z-issue-mx004x4q.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:00:56.762Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T06-00-56-762Z-issue-mx004x4q.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:01:42.885Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T06-01-42-885Z-issue-mx005wpx.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:01:42.885Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T06-01-42-885Z-issue-mx005wpx.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:36:07.953Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T06-36-07-953Z-issue-mx01e64x.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T06:36:07.953Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T06-36-07-953Z-issue-mx01e64x.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T07:26:10.606Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T07-26-10-606Z-issue-mx036izy-topdown.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T07:26:10.606Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T07-26-10-606Z-issue-mx036izy.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T07:26:10.606Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T07-26-10-606Z-issue-mx036izy.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:01:16.122Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T09-01-16-122Z-issue-mx06ktej-topdown.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:01:16.122Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T09-01-16-122Z-issue-mx06ktej.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:01:16.122Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T09-01-16-122Z-issue-mx06ktej.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:25:23.828Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T09-25-23-828Z-issue-mx07fugk-topdown.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:25:23.828Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T09-25-23-828Z-issue-mx07fugk.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:25:23.828Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T09-25-23-828Z-issue-mx07fugk.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:47:36.584Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T09-47-36-584Z-issue-mx088etk-topdown.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:47:36.584Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-28T09-47-36-584Z-issue-mx088etk.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T09:47:36.584Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-28T09-47-36-584Z-issue-mx088etk.png"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T11:12:25.253Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-28T11-12-25-253Z-v2-mx0b9h9h-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T11:15:58.961Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-28T11-15-58-961Z-v2-mx0be25t-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-28",
+        "filenameTimeUTC": "2026-11-28T11:37:46.449Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-28T11-37-46-449Z-v2-mx0c630x-game-diagnostics.json"
+      }
+    ],
+    "2026-11-29": [
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T19:45:27.337Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-29T19-45-27-337Z-map-overview-mx2913jd-map-areas.png"
+      },
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T19:45:27.337Z",
+        "kind": "json",
+        "path": "logs/30/2026-11-29T19-45-27-337Z-map-overview-mx2913jd.json"
+      },
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T19:45:27.337Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-29T19-45-27-337Z-map-overview-mx2913jd.png"
+      },
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T02:08:59.496Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-29T02-08-59-496Z-issue-mx17ah60.json"
+      },
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T02:08:59.496Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-29T02-08-59-496Z-issue-mx17ah60.png"
+      },
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T03:00:53.008Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-29T03-00-53-008Z-issue-mx1957kg.json"
+      },
+      {
+        "date": "2026-11-29",
+        "filenameTimeUTC": "2026-11-29T03:00:53.008Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-29T03-00-53-008Z-issue-mx1957kg.png"
+      }
+    ],
+    "2026-11-30": [
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T07:44:50.534Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-30T07-44-50-534Z-map-overview-mx2yq8h2-map-areas.png"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T07:44:50.534Z",
+        "kind": "json",
+        "path": "logs/30/2026-11-30T07-44-50-534Z-map-overview-mx2yq8h2.json"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T07:44:50.534Z",
+        "kind": "image",
+        "path": "logs/30/2026-11-30T07-44-50-534Z-map-overview-mx2yq8h2.png"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T02:54:23.935Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-30T02-54-23-935Z-issue-mx2ocq0v.json"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T02:54:23.935Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-30T02-54-23-935Z-issue-mx2ocq0v.png"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T13:42:01.571Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-30T13-42-01-571Z-v2-mx3bhkrn-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T13:32:10.261Z",
+        "kind": "image",
+        "path": "logs/manual-screenshots/2026-11-30T13-32-10-261Z-manual-mx3b4wid/01-1000116742.jpg"
+      },
+      {
+        "date": "2026-11-30",
+        "filenameTimeUTC": "2026-11-30T13:32:10.261Z",
+        "kind": "json",
+        "path": "logs/manual-screenshots/2026-11-30T13-32-10-261Z-manual-mx3b4wid/manifest.json"
+      }
+    ],
+    "2026-12-01": [
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-first-person-viewmodel.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-ground-views.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-01.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-02.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-03.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-04.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-05.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-06.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-07.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-08.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-09.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-10.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-11.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-12.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-13.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-14.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-15.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-16.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-17.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-18.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-19.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-20.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-21.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-22.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-23.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-24.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-25.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-26.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-27.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-28.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-29.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-30.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T02:41:44.945Z",
+        "kind": "json",
+        "path": "logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u.json"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-first-person-viewmodel.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-ground-views.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-01.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-02.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-03.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-04.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-05.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-06.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-07.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-08.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-09.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-10.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-11.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-12.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-13.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-14.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-15.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-16.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-17.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-18.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-19.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-20.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-21.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-22.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-23.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-24.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-25.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-26.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-27.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-28.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-29.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "image",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t-zone-30.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:18:47.332Z",
+        "kind": "json",
+        "path": "logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t.json"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:01:30.361Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.json"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:01:30.361Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.png"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:03:49.888Z",
+        "kind": "image",
+        "path": "logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/01-1000116809.jpg"
+      },
+      {
+        "date": "2026-12-01",
+        "filenameTimeUTC": "2026-12-01T15:03:49.888Z",
+        "kind": "json",
+        "path": "logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/manifest.json"
+      }
+    ],
+    "2026-11-27": [
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T12:56:56.925Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T12-56-56-925Z-issue-mwyzk1ul.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T12:56:56.925Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T12-56-56-925Z-issue-mwyzk1ul.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:37:07.191Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-37-07-191Z-issue-mwz0zpmf.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:37:07.191Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-37-07-191Z-issue-mwz0zpmf.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:11.174Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-45-11-174Z-issue-mwz1a32e.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:11.174Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-45-11-174Z-issue-mwz1a32e.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:15.199Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-45-15-199Z-issue-mwz1a667.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:15.199Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-45-15-199Z-issue-mwz1a667.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:33.493Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-45-33-493Z-issue-mwz1akad.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:33.493Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-45-33-493Z-issue-mwz1akad.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:48:43.520Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-48-43-520Z-issue-mwz1emww.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:48:43.520Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-48-43-520Z-issue-mwz1emww.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:49:27.543Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-49-27-543Z-issue-mwz1fkvr.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:49:27.543Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-49-27-543Z-issue-mwz1fkvr.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:50:11.390Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-50-11-390Z-issue-mwz1gipq.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:50:11.390Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-50-11-390Z-issue-mwz1gipq.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:54:53.166Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T13-54-53-166Z-issue-mwz1mk4u.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:54:53.166Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T13-54-53-166Z-issue-mwz1mk4u.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:20:50.136Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T14-20-50-136Z-issue-mwz2jxi0.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:20:50.136Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T14-20-50-136Z-issue-mwz2jxi0.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:26:49.046Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T14-26-49-046Z-issue-mwz2rmfz.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:26:49.046Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T14-26-49-046Z-issue-mwz2rmfz.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T15:16:43.465Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T15-16-43-465Z-issue-mwz4jsy1.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T15:16:43.465Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T15-16-43-465Z-issue-mwz4jsy1.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:14:39.776Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T18-14-39-776Z-issue-mwzawmu8.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:14:39.776Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T18-14-39-776Z-issue-mwzawmu8.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:26:25.510Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T18-26-25-510Z-issue-mwzbbrdy.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:26:25.510Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T18-26-25-510Z-issue-mwzbbrdy.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:35:36.746Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T18-35-36-746Z-issue-mwzbnkq3.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:35:36.746Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T18-35-36-746Z-issue-mwzbnkq3.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:36:19.753Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T18-36-19-753Z-issue-mwzbohwp.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:36:19.753Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T18-36-19-753Z-issue-mwzbohwp.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:48:39.946Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T18-48-39-946Z-issue-mwzc4d1m.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:48:39.946Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T18-48-39-946Z-issue-mwzc4d1m.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:49:25.016Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T18-49-25-016Z-issue-mwzc5btk.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T18:49:25.016Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T18-49-25-016Z-issue-mwzc5btk.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T20:31:23.338Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T20-31-23-338Z-issue-mwzfsgr2.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T20:31:23.338Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T20-31-23-338Z-issue-mwzfsgr2.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T20:32:36.537Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T20-32-36-537Z-issue-mwzfu189.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T20:32:36.537Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T20-32-36-537Z-issue-mwzfu189.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T20:33:48.432Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T20-33-48-432Z-issue-mwzfvkpc.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T20:33:48.432Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T20-33-48-432Z-issue-mwzfvkpc.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:15:46.458Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-15-46-458Z-issue-mwzhdjmr.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:15:46.458Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T21-15-46-458Z-issue-mwzhdjmr.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:17:25.413Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-17-25-413Z-issue-mwzhfnz9.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:17:25.413Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T21-17-25-413Z-issue-mwzhfnz9.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:18:23.407Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-18-23-407Z-issue-mwzhgwqb.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:18:23.407Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T21-18-23-407Z-issue-mwzhgwqb.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:19:23.219Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-19-23-219Z-issue-mwzhi6vt.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:19:23.219Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T21-19-23-219Z-issue-mwzhi6vt.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:19:55.405Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-19-55-405Z-issue-mwzhivpq.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:19:55.405Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T21-19-55-405Z-issue-mwzhivpq.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:20:21.880Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-20-21-880Z-issue-mwzhjg54.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:20:21.880Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-11-27T21-20-21-880Z-issue-mwzhjg54.png"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T21:34:46.396Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-11-27T21-34-46-396Z-issue-mwzi1z7k.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T12:57:28.135Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T12-57-28-135Z-v2-mwyzkpxj-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:37:37.106Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T13-37-37-106Z-v2-mwz10cpe-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:45:55.358Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T13-45-55-358Z-v2-mwz1b15q-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:50:21.258Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T13-50-21-258Z-v2-mwz1gqbu-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:55:52.891Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T13-55-52-891Z-v2-mwz1nu7v-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T13:57:14.317Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T13-57-14-317Z-v2-mwz1pl1p-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:21:33.658Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T14-21-33-658Z-v2-mwz2kv2y-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:33:39.340Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T14-33-39-340Z-v2-mwz30f0s-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:40:58.184Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T14-40-58-184Z-v2-mwz39tmw-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T14:42:48.429Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T14-42-48-429Z-v2-mwz3c6p9-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T15:09:42.365Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T15-09-42-365Z-v2-mwz4as0t-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T15:17:09.744Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T15-17-09-744Z-v2-mwz4kd80-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-27",
+        "filenameTimeUTC": "2026-11-27T15:43:14.090Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-27T15-43-14-090Z-v2-mwz5hwa2-game-diagnostics.json"
+      }
+    ],
+    "2026-12-02": [
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:37:29.339Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:37:29.339Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:38:14.257Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:38:14.257Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:39:35.606Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:39:35.606Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:40:26.591Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:40:26.591Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:41:22.823Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:41:22.823Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:42:00.486Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:42:00.486Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:43:14.245Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:43:14.245Z",
+        "kind": "image",
+        "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.png"
+      },
+      {
+        "date": "2026-12-02",
+        "filenameTimeUTC": "2026-12-02T15:43:26.144Z",
+        "kind": "json",
+        "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json"
+      }
+    ],
+    "2026-11-26": [
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T19:04:24.541Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T19-04-24-541Z-session-mwxx8lph-exi5x.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T19:05:26.408Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T19-05-26-408Z-session-mwxx8x7k-7gx79.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T19:09:44.964Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T19-09-44-964Z-session-mwxxep7l-x26g1.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T19:19:29.265Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T19-19-29-265Z-session-mwxxr3br-k5gyk.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T19:27:00.972Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T19-27-00-972Z-session-mwxxzsgd-unysa.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T19:27:27.037Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T19-27-27-037Z-session-mwxy2d8u-q6au5.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T20:52:27.992Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T20-52-27-992Z-session-mwy120xd-ywz7d.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T21:08:00.418Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T21-08-00-418Z-session-mwy1kfcb-7d105.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T21:25:17.370Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T21-25-17-370Z-game-diagnostics.json"
+      },
+      {
+        "date": "2026-11-26",
+        "filenameTimeUTC": "2026-11-26T21:27:00.281Z",
+        "kind": "json",
+        "path": "logs/logs/2026-11-26T21-27-00-281Z-game-diagnostics.json"
+      }
+    ]
+  }
+}
