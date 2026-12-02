@@ -14,7 +14,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'right-concrete-tunnel',type:'dry-concrete-tunnel'},{id:'mid-container-jump',type:'high-risk-jump'}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:-22}),CT:Object.freeze({x:68,z:22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
- hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:1.2}),
+ hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:2.5}),
  forestTreeCount:192
 });
 const LOCAL_JUMPS=Object.freeze([
@@ -27,7 +27,7 @@ export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze(LOCAL_JUMPS.map(p=>Object
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;
-const PROFILE=[[-88,4.4],[-68,5.0],[-52,5.15],[-42,5.2],[-30,4.2],[-20,2.7],[-12,.2],[-8,-1.4],[0,-2.35],[8,-1.4],[12,-.1],[20,.9],[28,-.3],[42,-1.35],[54,-1.05],[68,-.3],[88,.4]];
+const PROFILE=[[-88,4.4],[-68,5.0],[-52,5.15],[-42,5.2],[-30,4.2],[-20,2.7],[-12,.6],[-8,-.4],[0,-2.35],[8,-.4],[12,.6],[20,.9],[28,-.3],[42,-1.35],[54,-1.05],[68,-.3],[88,.4]];
 function profileHeight(x){
  if(x<=PROFILE[0][0])return PROFILE[0][1];
  for(let i=1;i<PROFILE.length;i++){const [x1,h1]=PROFILE[i],[x0,h0]=PROFILE[i-1];if(x<=x1)return lerp(h0,h1,smooth((x-x0)/(x1-x0)));}
@@ -37,8 +37,8 @@ const rectWeight=(x,z,cx,cz,hw,hd,blend)=>(1-smooth((Math.abs(x-cx)-hw)/blend))*
 const PADS=[
  {x:-42,z:35,hw:8.5,hd:6.5,blend:8,height:5.2},
  {x:42,z:-35,hw:8.5,hd:6.5,blend:8,height:-1.35},
- {x:22,z:-68,hw:5.5,hd:4.5,blend:19,height:.734016139},
- {x:-22,z:68,hw:5.5,hd:4.5,blend:19,height:2.834483861},
+ {x:22,z:-68,hw:5.5,hd:4.5,blend:25,height:.734016139},
+ {x:-22,z:68,hw:5.5,hd:4.5,blend:25,height:2.834483861},
  
  {x:49,z:27,hw:7.5,hd:6.5,blend:8,height:profileHeight(49)},
  {x:48,z:-3,hw:6,hd:5,blend:8,height:profileHeight(48)},
@@ -48,13 +48,13 @@ function rawHeight(x,z){
  const base=profileHeight(x);
  const undulation=.055*Math.sin(z*.071)*Math.cos(x*.053)*smooth((Math.abs(x)-10)/8);
  // Broad natural hill on the west bank with a recessed meandering stream channel.
- const hx=-58,hz=-20,dx=x-(hx+2.4*Math.sin((z-hz)*.1)),dz=z-hz;
+ const hx=-58,hz=-20,dx=x-(hx+3.3*Math.sin((z-hz)*.1)+.85*Math.sin((z-hz)*.23)),dz=z-hz;
  const radius=Math.sqrt((dx/42)**2+(dz/48)**2);
  const hillBlend=(1-smooth(radius))*smooth((-x-18)/20);
  const mound=8.0*hillBlend;
  const channelAcross=smooth((Math.abs(dx)-2.6)/24);
  const channelAlong=1-smooth((Math.abs(dz)-17)/12);
- const channelCut=5.5*(1-channelAcross)*channelAlong*hillBlend;
+ const channelCut=7.5*(1-channelAcross)*channelAlong*hillBlend;
  return base+undulation+mound-channelCut
   +3.0*(1-smooth(Math.hypot(x+72,z-25)/22))
   +2.7*(1-smooth(Math.hypot(x-72,z+20)/20))
@@ -192,18 +192,18 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=B.Color3.White();terrain.checkCollisions=false;terrain.receiveShadows=true;terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:148,segments:110,minX:-88,maxX:88,minZ:-74,maxZ:74}};
  const makeStrip=(name,rows,material,metadata={})=>{const positions=[],indices=[];for(const r of rows)positions.push(r[0],r[1],r[2],r[3],r[4],r[5]);for(let i=1;i<rows.length;i++){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=false;mesh.metadata=metadata;mesh.receiveShadows=true;return mesh;};
  // A gently meandering water ribbon replaces the old rectangular water plane and concrete retaining walls.
- const riverCenter=z=>.85*Math.sin(z*.052)+.42*Math.sin(z*.137),riverHalfWidth=z=>8.7+.62*Math.sin(z*.083)+.28*Math.cos(z*.19),riverRows=[];
+ const riverCenter=z=>1.9*Math.sin(z*.052)+.8*Math.sin(z*.137),riverHalfWidth=z=>8.6+.95*Math.sin(z*.083)+.55*Math.cos(z*.19),riverRows=[];
  for(let z=-62;z<=62.001;z+=1.25){const center=riverCenter(z),half=riverHalfWidth(z);riverRows.push([center-half,.05,z,center+half,.05,z]);}
- const water=makeStrip('PR toxic river',riverRows,materials.water,{role:'natural-meandering-river',centerlineAmplitude:1.27,widthVariation:1.8,waterSurface:.05});
+ const water=makeStrip('PR toxic river',riverRows,materials.water,{role:'natural-meandering-river',centerlineAmplitude:2.7,widthVariation:3.0,waterSurface:.05});
  water.material.transparencyMode=B.Material.MATERIAL_OPAQUE;water.material.backFaceCulling=false;
  for(const side of [-1,1]){const bankRows=[];for(let z=-62;z<=62.001;z+=1.25){const center=riverCenter(z),half=riverHalfWidth(z),inner=center+side*(half-.25),outer=center+side*(half+4.2);bankRows.push([inner,samplePoisonRiverHeight(inner,z)+.06,z,outer,samplePoisonRiverHeight(outer,z)+.06,z]);}makeStrip('PR natural gravel river bank '+side,bankRows,materials.gravel,{role:'sloped-natural-river-bank',side});}
  // Natural hill stream is a narrow winding ribbon that follows the channel cut into the heightfield.
  const hillX=-58,hillZ=-20,hillRows=[];
- for(let z=hillZ-17;z<=hillZ+17.001;z+=.85){const center=hillX+2.4*Math.sin((z-hillZ)*.1)+.55*Math.sin((z-hillZ)*.23),half=1.05+.16*Math.sin((z-hillZ)*.17);hillRows.push([center-half,samplePoisonRiverHeight(center-half,z)+.1,z,center+half,samplePoisonRiverHeight(center+half,z)+.1,z]);}
+ for(let z=hillZ-17;z<=hillZ+17.001;z+=.85){const center=hillX+3.3*Math.sin((z-hillZ)*.1)+.85*Math.sin((z-hillZ)*.23),half=1.05+.16*Math.sin((z-hillZ)*.17);hillRows.push([center-half,samplePoisonRiverHeight(center-half,z)+.1,z,center+half,samplePoisonRiverHeight(center+half,z)+.1,z]);}
  const stream=makeStrip('PR hilltop toxic stream',hillRows,materials.water,{channelCarvedIntoTerrain:true,role:'natural-hill-stream',width:2.1,meandering:true});
  const channelRelief=samplePoisonRiverHeight(hillX+15,hillZ)-samplePoisonRiverHeight(hillX,hillZ);stream.metadata.channelRelief=channelRelief;
  const path=(name,points,width,material)=>{const ps=[],is=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],p=points[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;for(const s of [-1,1]){const x=p[0]-dz/l*width*.5*s,z=p[1]+dx/l*width*.5*s;ps.push(x,samplePoisonRiverHeight(x,z)+.04,z);}if(i){const q=i*2;is.push(q-2,q,q-1,q-1,q,q+1);}}const mesh=new B.Mesh(name,scene),n=[];B.VertexData.ComputeNormals(ps,is,n);const vd=new B.VertexData();vd.positions=ps;vd.indices=is;vd.normals=n;vd.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=true;return mesh;};
- const hillBankPoints=side=>Array.from({length:13},(_,i)=>{const z=hillZ-17+i*(34/12);return[hillX+2.4*Math.sin((z-hillZ)*.1)+side*9.5,z];});
+ const hillBankPoints=side=>Array.from({length:13},(_,i)=>{const z=hillZ-17+i*(34/12);return[hillX+3.3*Math.sin((z-hillZ)*.1)+.85*Math.sin((z-hillZ)*.23)+side*9.5,z];});
  path('PR hill stream west gravel bank',hillBankPoints(-1),1.8,materials.gravel);
  path('PR hill stream east gravel bank',hillBankPoints(1),1.8,materials.gravel);
  path('PR west bank access road',[[-22,68],[-30,55],[-36,44],[-42,35]],4.2,materials.gravel);
