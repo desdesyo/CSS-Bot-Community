@@ -1,0 +1,20 @@
+{
+  "model": "MP5 photo-derived WorldForge model",
+  "source": {
+    "title": "Heckler & Koch MP5-1 (cropped).jpg",
+    "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Heckler_%26_Koch_MP5-1_%28cropped%29.jpg/1280px-Heckler_%26_Koch_MP5-1_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Heckler_%26_Koch_MP5-1_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Heckler_%26_Koch_MP5-1_(cropped).jpg",
+    "width": 1392,
+    "height": 890,
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "author": "Heckler_&_Koch_MP5.jpg : Samuli Silvennoinen derivative work: Hic et nunc",
+    "credit": "This file was derived from: Heckler & Koch MP5.jpg"
+  },
+  "status": "АВТОСОЗДАНИЕ ЗАВЕРШЕНО\\nФон удалён: 117,737 пикс.\\nОтдельных силуэтов: 1; цветовых частей: 6; связей частей: 14; отверстий контура: 0\\nЯчеек объёма: 7290; лимит 10 000 ячеек на компонент.\\nГеометрия: 19192 вершин, 38152 треугольников.\\nПрозрачные области маски сохранены как сквозные отверстия. Передняя поверхность получила неглубокий рельеф по яркости фото (эвристическая оценка, не истинная глубина). Тонкие детали могут теряться; форма каждой части оценена по контуру (округлая/вытянутая/блочная/сложная), для каждой части подобрана геометрическая аппроксимация (эллипс/капсула/ориентированный блок) с IoU-оценкой; исходная маска остаётся основой сетки, аппроксимация не подменяет её; примитивы с IoU не ниже 0.86 дополнительно создают отдельные каркасные 3D-опоры позади фото-рельефа; это геометрические опоры, не распознанные детали предмета; это не семантическое распознавание; скрытые стороны не реконструируются.",
+  "metrics": "19,192 verts · 38,152 tris",
+  "meshCount": 6,
+  "limitations": "Single-view photo-derived relief/extrusion. This is not full multi-view photogrammetry; hidden surfaces are inferred only as a shallow volume.",
+  "browserErrors": []
+}
