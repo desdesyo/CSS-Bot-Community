@@ -11,8 +11,9 @@ const mime = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/jav
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-    const relative = normalize(pathname).replace(/^([/\\\\]|\.\.(?:[/\\\\]|$))+/, '');
-    const path = join(root, relative || 'engine/v2/worldforge-reference.html');
+    if (pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    const path = resolve(root, '.' + (pathname === '/' ? '/engine/v2/worldforge-reference.html' : pathname));
+    if (!path.startsWith(root + sep)) throw new Error('Path outside repository');
     const bytes = await readFile(path);
     res.writeHead(200, { 'content-type': mime[extname(path)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
     res.end(bytes);
