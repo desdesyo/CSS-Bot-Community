@@ -25,9 +25,10 @@ const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] }
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
 const errors = [];
 page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+page.on('requestfailed', r => errors.push('requestfailed: ' + r.url() + ' :: ' + (r.failure()?.errorText || 'unknown')));
 page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
 try {
-  await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5side', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto('http://127.0.0.1:4173/engine/v2/worldforge-reference.html?q=MP5side', { waitUntil: 'commit', timeout: 60000 });
   await page.waitForFunction(() => { const t = document.querySelector('#status')?.textContent || ''; return t.includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО') || t.includes('Автосоздание:') || t.includes('Не удалось загрузить'); }, null, { timeout: 120000 });
   if (!(await page.locator('#status').innerText()).includes('АВТОСОЗДАНИЕ ЗАВЕРШЕНО')) throw new Error('WorldForge did not complete photo build: ' + await page.locator('#status').innerText());
   const status = await page.locator('#status').innerText();
