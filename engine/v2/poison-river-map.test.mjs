@@ -44,7 +44,7 @@ test('west natural hill carries a broad toxic stream in a carved crown channel',
   const rightShoulder=samplePoisonRiverHeight(POISON_RIVER_HILL_STREAM_SPEC.center.x+8,POISON_RIVER_HILL_STREAM_SPEC.center.z);
   assert.ok(Math.min(leftShoulder,rightShoulder)>center+1.2,'the channel floor must sit visibly below both natural hill shoulders');
   const outerSlope=samplePoisonRiverHeight(POISON_RIVER_HILL_STREAM_SPEC.center.x+40,POISON_RIVER_HILL_STREAM_SPEC.center.z);
-  assert.ok(Math.max(leftShoulder,rightShoulder)>outerSlope+.8,'the hill must rise clearly above the surrounding terrain rather than forming a flat strip');
+  assert.ok(Math.min(leftShoulder,rightShoulder)>outerSlope+.8,'both hill shoulders must rise clearly above the surrounding terrain rather than forming a flat strip');
   assert.ok(POISON_RIVER_HILL_STREAM_SPEC.water.width>POISON_RIVER_HILL_STREAM_SPEC.channel.halfWidth*2,'the stream must fill the recessed channel without exceeding its shoulders');
 });
 
