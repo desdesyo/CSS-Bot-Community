@@ -17,6 +17,8 @@ test('crossings are distinct and no underwater tunnel is specified',()=>{
  assert.deepEqual(S.crossings.map(x=>x.type),['bridge','dry-concrete-collector','four-fixed-cubes']);
  assert.equal(S.underwaterTunnel,false);
  assert.equal(S.crossings[0].x,-48);assert.equal(S.crossings[1].x,45);
+ assert.equal(S.crossings[0].deckElevation,S.crossings[1].deckElevation);
+ assert.equal(S.crossings[0].deckElevation,1.2);
 });
 test('toxic water damage escalates over five seconds',()=>assert.deepEqual(S.toxicDamage,[12,16,20,24,28]));
 test('scene audit fails closed until a real scene is built',()=>{
