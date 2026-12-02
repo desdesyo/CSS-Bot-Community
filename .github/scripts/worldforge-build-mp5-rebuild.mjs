@@ -21,13 +21,15 @@ try{
  const data=await page.evaluate(()=>({manifest:window.__MP5A3_REBUILD__.manifest,audit:window.__MP5A3_REBUILD__.audit}));
  if(data.audit.invalid!==0||data.audit.degenerateFaces!==0||data.audit.boundaryEdges!==0||data.audit.nonManifoldEdges!==0)throw Error('Geometry/topology audit failed: '+JSON.stringify(data.audit));
  if(data.audit.partCount<20||data.audit.vertices<1000||data.audit.triangles<1500)throw Error('Candidate geometry below minimum structural budget');
- const views=[['front',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['left',0,Math.PI/2],['right',Math.PI,Math.PI/2],['top',Math.PI/2,.18],['bottom',Math.PI/2,Math.PI-.18],['oblique',Math.PI/4,1.1]];
- for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=alpha;c.beta=beta;c.radius=8;}, {alpha,beta});await page.waitForTimeout(120);await page.screenshot({path:join(out,name+'.png')});}
  const exported=await page.evaluate(()=>window.__MP5A3_REBUILD__.exportBase64());
  const bytes=Buffer.from(exported.base64,'base64');
  if(bytes.length<20000||bytes.toString('ascii',0,4)!=='glTF')throw Error('Invalid or unexpectedly small GLB export: '+bytes.length);
  await writeFile(join(out,'mp5a3-independent-rebuild-r1.glb'),bytes);
- const report={...data,export:{filename:'mp5a3-independent-rebuild-r1.glb',bytes:bytes.length,glbMagic:bytes.toString('ascii',0,4)},visualChecks:views.map(v=>v[0]),browserErrors:errors,acceptance:'candidate only; not auto-published and not a replacement for accepted MP5'};
+ const roundTrip=await page.evaluate(()=>window.__MP5A3_REBUILD__.roundTripExport());
+ if(roundTrip.meshCount<10||roundTrip.vertices<500)throw Error('Exported GLB round-trip lost geometry: '+JSON.stringify(roundTrip));
+ const views=[['front',Math.PI/2,Math.PI/2],['rear',-Math.PI/2,Math.PI/2],['left',0,Math.PI/2],['right',Math.PI,Math.PI/2],['top',Math.PI/2,.18],['bottom',Math.PI/2,Math.PI-.18],['oblique',Math.PI/4,1.1]];
+ for(const [name,alpha,beta] of views){await page.evaluate(({alpha,beta})=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=alpha;c.beta=beta;c.radius=8;}, {alpha,beta});await page.waitForTimeout(120);await page.screenshot({path:join(out,name+'.png')});}
+ const report={...data,roundTrip,export:{filename:'mp5a3-independent-rebuild-r1.glb',bytes:bytes.length,glbMagic:bytes.toString('ascii',0,4)},visualChecks:views.map(v=>v[0]),browserErrors:errors,acceptance:'candidate only; not auto-published and not a replacement for accepted MP5'};
  await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  if(errors.some(e=>e.startsWith('pageerror:')))throw Error('Browser page errors: '+errors.join(' | '));
