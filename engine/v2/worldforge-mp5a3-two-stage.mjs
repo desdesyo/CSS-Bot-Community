@@ -79,6 +79,8 @@ export function buildMP5A3Stage2(reference = buildMP5A3Stage1()) {
     makeBox('curved-magazine-visual',[-L*.015,H*.235,0],[L*.105,H*.29,W*.44],'magazine-polymer',MP5A3_STAGE2_ID),
     makeBox('pistol-grip-shell',[L*.105,H*.205,0],[L*.073,H*.29,W*.52],'polymer',MP5A3_STAGE2_ID),
     makeBox('retractable-stock-butt',[L*.335,H*.59,0],[L*.045,H*.18,W*.70],'rubber',MP5A3_STAGE2_ID),
+    makeBox('stock-extension-rail-left',[L*.22,H*.59,-W*.27],[L*.36,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
+    makeBox('stock-extension-rail-right',[L*.22,H*.59,W*.27],[L*.36,H*.035,W*.055],'steel',MP5A3_STAGE2_ID),
     makeBox('stock-bridge',[L*.245,H*.59,0],[L*.20,H*.045,W*.48],'steel',MP5A3_STAGE2_ID),
     makeBox('front-sight-visual',[xFront+L*.07,H*.72,0],[L*.018,H*.12,W*.25],'steel',MP5A3_STAGE2_ID),
     makeBox('rear-sight-visual',[xRear-L*.30,H*.75,0],[L*.035,H*.07,W*.42],'steel',MP5A3_STAGE2_ID),
