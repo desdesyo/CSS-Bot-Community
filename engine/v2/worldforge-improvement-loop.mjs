@@ -78,7 +78,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
   const requiredMaterials=['metal','steel','polymer','dark','orange'];
   const missingMaterials=requiredMaterials.filter(m=>!materials.has(m));
   const materialScore=(requiredMaterials.length-missingMaterials.length)/requiredMaterials.length*100;
-  const coverageScore=clamp(referenceEvidence.filter(e=>e?.url&&e?.variantMatch===true&&e?.view).length/5*100);
+  const verifiedReferenceCount=referenceEvidence.filter(e=>e?.url&&e?.variantMatch===true&&e?.view&&e?.comparisonValid===true).length;\n  const coverageScore=clamp(verifiedReferenceCount/7*100);
   const validSilhouettes=silhouetteComparisons.filter(x=>Number.isFinite(x?.score));
   const silhouetteScore=validSilhouettes.length?validSilhouettes.reduce((n,x)=>n+x.score,0)/validSilhouettes.length:0;
   const validDetails=detailComparisons.filter(x=>Number.isFinite(x?.score));
@@ -99,7 +99,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
   if(missing.length)hardFailures.push('missing required components: '+missing.join(', '));
   if(missingMaterials.length)hardFailures.push('missing material classes: '+missingMaterials.join(', '));
   if(!reviewItems.every(x=>x.passed))hardFailures.push('visual reference review is incomplete');
-  if(coverageScore<60)hardFailures.push('need at least three verified same-variant reference views');
+  if(verifiedReferenceCount<7)hardFailures.push('all seven requested views must have distinct, verified same-variant photo comparisons');
   if(!validSilhouettes.length)hardFailures.push('no valid reference silhouette comparison was produced');
   if(!validDetails.length)hardFailures.push('no valid internal-detail edge comparison was produced');
   const recommendations=[];
@@ -107,7 +107,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
   if(missing.length)recommendations.push({priority:'high',area:'components',action:'Add or correct: '+missing.join(', ')+'.'});
   if(!topologyPass)recommendations.push({priority:'critical',area:'topology',action:'Repair open boundaries, degenerate faces and non-manifold edges before any visual polish.'});
   if(geometryBudgetScore<90)recommendations.push({priority:'medium',area:'geometry',action:'Increase useful silhouette/detail resolution only where reference evidence supports it; avoid polygon inflation.'});
-  if(coverageScore<60)recommendations.push({priority:'high',area:'references',action:'Collect at least five consistent MP5A3 views (left, right, front, rear, top) with variant/license metadata; do not combine incompatible variants as one photogrammetry set.'});
+  if(verifiedReferenceCount<7)recommendations.push({priority:'high',area:'references',action:'Find distinct, openly licensed MP5A3 photographs explicitly showing each missing view (front, rear, left, right, top, bottom, oblique); never reuse one image or substitute a different MP5 variant.'});
   if(!validSilhouettes.length||silhouetteScore<80)recommendations.push({priority:'high',area:'silhouette',action:'Improve the next candidate against the measured reference silhouette; inspect mask overlap, boundary F1, aspect ratio and the original photo before changing geometry.'});
   if(!validDetails.length||detailScore<60)recommendations.push({priority:'high',area:'details',action:'Compare normalized edge maps and refine visible component boundaries, apertures, controls and sight details in the next candidate.'});
   if(!reviewItems.every(x=>x.passed))recommendations.push({priority:'high',area:'visual-review',action:'Review the seven rendered views against the checklist; mark each criterion only after inspecting both candidate and reference.'});
@@ -119,7 +119,7 @@ export function evaluateMP5A3Candidate({geometry,audit,reference=MP5A3_REFERENCE
     measurements:{length:round(length),height:round(height),width:round(width),...proportions},
     components:{missing,required:reference.requiredComponents.length,found:reference.requiredComponents.length-missing.length},
     materials:{missing:missingMaterials},
-    referenceEvidence:{verifiedSameVariantViews:referenceEvidence.filter(e=>e?.url&&e?.variantMatch===true&&e?.view).length,score:round(coverageScore)},
+    referenceEvidence:{verifiedSameVariantViews:verifiedReferenceCount,score:round(coverageScore)},
     silhouetteComparisons:validSilhouettes,detailComparisons:validDetails,
     visualReview:{passed:reviewPassed,total:reviewItems.length,items:reviewItems},
     hardFailures,recommendations,
