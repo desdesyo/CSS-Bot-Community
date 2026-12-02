@@ -19,7 +19,7 @@ class SolidifyMP5Tests(unittest.TestCase):
         draw.polygon([(690, 130), (830, 145), (850, 220), (800, 240), (740, 215)], fill=(24, 27, 29))
         draw.polygon([(420, 210), (490, 210), (520, 370), (460, 380)], fill=(25, 28, 30))
         draw.polygon([(560, 205), (625, 210), (665, 315), (620, 330)], fill=(30, 33, 35))
-        draw.ellipse((535, 205, 620, 285), fill=(224, 226, 227))
+        draw.ellipse((540, 165, 610, 210), fill=(224, 226, 227))
         return image
 
     def test_silhouette_and_hole_are_detected(self):
