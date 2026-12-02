@@ -29,8 +29,8 @@ test('terrain retains level A/B pads, dry spawns and natural hill stream relief'
  assert.ok(samplePoisonRiverHeight(-70,20)>5.5);
  assert.ok(samplePoisonRiverHeight(70,-20)>1);
  const hillFloor=samplePoisonRiverHeight(-58,-20),hillShoulder=samplePoisonRiverHeight(-43,-20);
- assert.ok(hillFloor>7.4);
- assert.ok(hillShoulder-hillFloor>=1.2);
+ assert.ok(hillFloor>6.4);
+ assert.ok(hillShoulder-hillFloor>=2.0);
  assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
  assert.ok(source.includes('PR hilltop toxic stream'));
