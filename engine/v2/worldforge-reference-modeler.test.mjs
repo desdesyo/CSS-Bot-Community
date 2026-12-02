@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -146,4 +146,13 @@ test('primitive support promotion requires a high-confidence valid fit',()=>{
  assert.equal(isPrimitiveSupportEligible({...fit,type:'none'}),false);
  assert.equal(isPrimitiveSupportEligible({...fit,dimensions:{major:0,minor:4}}),false);
  assert.throws(()=>isPrimitiveSupportEligible(fit,{minConfidence:2}),/Порог/);
+});
+
+test('part assembly grouping creates connected groups and preserves isolated parts',()=>{
+ const groups=buildPartAssemblies(5,[{from:0,to:1},{from:1,to:2},{from:3,to:4}]);
+ assert.deepEqual(groups,[{id:0,parts:[0,1,2],connected:true},{id:1,parts:[3,4],connected:true}]);
+ assert.deepEqual(buildPartAssemblies(3,[{from:0,to:1}]),[{id:0,parts:[0,1],connected:true},{id:1,parts:[2],connected:false}]);
+});
+test('part assembly grouping rejects invalid relationship endpoints',()=>{
+ assert.throws(()=>buildPartAssemblies(2,[{from:0,to:2}]),/неизвестную часть/);
 });
