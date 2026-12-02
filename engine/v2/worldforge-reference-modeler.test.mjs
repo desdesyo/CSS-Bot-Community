@@ -82,7 +82,7 @@ test('photo-derived relief creates a closed variable-depth solid from image lumi
 });
 test('photo-derived relief rejects mismatched image and mask dimensions',()=>{
  const a=new Uint8Array(4),rgba=new Uint8ClampedArray(16);
- assert.throws(()=>buildReliefMaskGeometry({width:1,height:1,data:rgba},a,2,2),/альфа-маска/);
+ assert.throws(()=>buildReliefMaskGeometry({width:1,height:1,data:rgba},a,2,2),/не совпадает/);
 });
 
 test('photo colour regions split adjacent contrasting parts and retain every foreground pixel',()=>{
@@ -98,5 +98,5 @@ test('photo colour region overflow merges clusters without losing mask pixels',(
  assert.ok(regions.length<=2);assert.equal(regions.reduce((n,r)=>n+r.area,0),w);
 });
 test('photo colour regions reject mismatched image and alpha dimensions',()=>{
- assert.throws(()=>extractColorRegions({width:1,height:1,data:new Uint8ClampedArray(4)},new Uint8Array(2),1,1),/не совпадает/);
+ assert.throws(()=>extractColorRegions({width:1,height:1,data:new Uint8ClampedArray(4)},new Uint8Array(2),1,1),/альфа-маска/);
 });
