@@ -111,3 +111,10 @@ These rules govern every automated or assistant-driven change in this repository
 - Apply contour cleanup, feature-preserving surface smoothing, geometric bevels and normal smoothing as separate stages. Fill the actual volume between sides; do not leave a textured sheet or two disconnected flat skins.
 - Produce a rotatable viewer for the actual exported GLB and inspect front, rear, left, right, top, bottom and oblique views. Verify colour/material regions, silhouette, component alignment, holes, topology, UVs and GLB round-trip.
 - The new candidate is not accepted merely because CI passes or a GLB exists. Keep the old accepted MP5 active until the user visually accepts the new candidate. Never auto-publish or overwrite the baseline.
+
+
+## 10. Viewmodel Master fail-closed pipeline — mandatory
+- For every first-person arms/weapon task, follow the complete staged technical card in docs/SOLO_VIEWMODEL_MASTER.md: source intake, measured geometry, canonical rig/skinning, authored animation clips/events, GLB+manifest export, structural gate, Babylon visual review and target-device profiling.
+- Never deliver primitive-only weapons/hands, boxes/cylinders as visible final geometry, flat photo plates, unweighted meshes, missing sockets or generic animation placeholders. Such outputs are rejected, not downgraded into accepted results.
+- Run node tools/viewmodel-quality-gate.mjs <candidate.glb> <viewmodel.manifest.json> and node --test engine/v2/viewmodel-quality-gate.test.mjs. The quality gate must remain fail-closed; do not lower thresholds or remove assertions to obtain green CI.
+- A GLB passing structural CI is not visually accepted. Require inspectable in-engine animation/contact evidence and measured target-device performance. Keep the last accepted game asset active until the user accepts its replacement.
