@@ -27,7 +27,8 @@ test('reference search automatically builds the first result while retaining alt
 test('automatic builder uses mask-based mesh geometry rather than a solid outline extrusion',()=>{
  assert.match(html,/extractMaskComponents\(alphaMask/);
  assert.match(html,/createReliefMaskMesh\(/);
- assert.match(html,/extractColorRegions\(/);\n assert.match(html,/analyzeMaskPart\(/);
+ assert.match(html,/extractColorRegions\(/);
+ assert.match(html,/analyzeMaskPart\(/);
  assert.match(html,/holes\.length/);
  assert.doesNotMatch(html,/пока не вырезаются из сетки/);
 });
