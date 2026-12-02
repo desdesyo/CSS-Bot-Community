@@ -255,6 +255,21 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,3.1,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall'};}
  const roof=box('PR right tunnel shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:3.1,crossing:'dry-concrete-passage'};
  for(const x of [-9.05,9.05]){for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,3.1,.55,materials.concrete,true);box('PR tunnel portal lintel',x,roofY,tz,.55,.55,5.7,materials.concrete,true);}
+ // Flared headwalls, raised concrete aprons and hazard-marked portal cheeks make
+ // each mouth read as a deliberate entrance/exit rather than a hole in the bank.
+ for(const side of [-1,1]){
+  for(const end of [-1,1]){
+   const x=end*11.2,z=tz+side*3.35;
+   const wing=box('PR tunnel portal wing wall '+end+' '+side,x,floor+.05,z,4.6,2.35,.42,materials.concrete,true);
+   wing.rotation.y=side*end*.22;
+   box('PR tunnel portal hazard stripe '+end+' '+side,x,floor+2.18,z,.42,.12,.44,materials.yellow);
+  }
+ }
+ for(const end of [-1,1]){
+  const x=end*11.15,y=samplePoisonRiverHeight(x,tz);
+  const apron=box('PR tunnel portal concrete apron '+end,x,y-.22,tz,4.8,.22,7.4,materials.concrete,true);
+  apron.metadata={role:'tunnel-entrance-exit-apron',portal:end<0?'west-entry':'east-exit',walkableSurface:true};
+ }
  for(const x of [-6,-3,0,3,6]){box('PR tunnel ceiling light housing',x,-.48,tz,.72,.12,.72,materials.steel);box('PR tunnel ceiling light',x,-.55,tz,.48,.035,.48,materials.yellow);}
  // Fixed four-container zig-zag crossing.
  const jumps=[{x:-5.4,z:-2.5},{x:-1.8,z:2.5},{x:1.8,z:-2.5},{x:5.4,z:2.5}];
@@ -329,7 +344,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Babylon's infinite-distance sky must remain unparented; parenting it to the
  // rotating map root can make the horizon disappear or rotate out of view.
  sky.parent=null;sky.infiniteDistance=true;sky.isVisible=true;sky.setEnabled(true);sky.alwaysSelectAsActiveMesh=true;sky.renderingGroupId=0;
- root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
+ root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)if(mesh!==sky){mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix();}root.freezeWorldMatrix();
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:90,root:'PR horizontal map root'};
  return{...validatePoisonRiverLayout(scene),mapId:POISON_RIVER_SPEC.id,terrainBands:{northHigh:5.2,southLow:-1.35,riverBed:-2.35},forests:{north:96,south:96,total:192,instanced:true},crossings:POISON_RIVER_SPEC.crossings.map(x=>x.id),objectives:['A laboratory','B server room'],prototype:false,runtimeIntegrated:true};
 }
