@@ -42,7 +42,6 @@ const P = [
   profile('magazine', [[-.052,.139],[-.038,.126],[-.029,.039],[-.013,.010],[.019,.010],[.028,.028],[.015,.139]], .031, 'magazine', .002),
   profile('magazine-floorplate', [[-.018,.013],[.019,.013],[.024,.006],[-.022,.006]], .035, 'steel', .001),
   profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.000],[.060,.012],[.046,.056]], .040, 'polymer', .003),
-  profile('stock-butt', [[.214,.151],[.239,.169],[.333,.166],[.354,.151],[.354,.106],[.333,.091],[.239,.093],[.214,.109]], .047, 'polymer', .003),
   profile('stock-buttpad', [[.346,.16],[.351,.16],[.351,.096],[.346,.096]], .050, 'rubber', .0015),
   profile('rear-sight-base', [[.091,.203],[.108,.222],[.137,.222],[.151,.204],[.143,.192],[.101,.192]], .034, 'steel', .0015),
   profile('front-sight-base', [[-.337,.147],[-.331,.177],[-.309,.177],[-.303,.147]], .028, 'steel', .0015),
@@ -75,6 +74,8 @@ export function createMP5A3R4Meshes(B,scene){
  for(const z of [-.018,.018])tube('stock-rail-'+z,[[.125,.144,z],[.174,.144,z],[.221,.144,z],[.294,.144,z],[.335,.144,z]],.0045,'steel');
  tube('stock-crossbar-front',[[.143,.122,-.019],[.143,.122,.019]],.004,'steel');
  tube('stock-crossbar-rear',[[.324,.118,-.021],[.324,.118,.021]],.004,'steel');
+ // Rubber buttplate traction grooves.
+ for(let i=0;i<4;i++)box('stock-buttpad-groove-'+i,[.349,.106+i*.014,0],[.0015,.0015,.034],'recess');
  // Rear diopter silhouette and protected aperture.
  cyl('rear-sight-drum',[.122,.222,0],.008,.032,'steel','z');
  cyl('rear-sight-aperture',[.122,.225,0],.004,.034,'recess','z');
