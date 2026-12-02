@@ -3,9 +3,9 @@
  */
 export const POISON_RIVER_HILL_STREAM_SPEC=Object.freeze({
  id:'west-natural-hill-stream',center:Object.freeze({x:-16.5,z:20.5}),
- hill:Object.freeze({halfWidth:12.5,halfLength:20,shoulderHeight:5.4}),
- channel:Object.freeze({halfWidth:2.1,depth:2.6,length:29,transition:8}),
- water:Object.freeze({width:5.2,length:27,surfaceOffset:.18}),
+ hill:Object.freeze({halfWidth:45,halfLength:38,shoulderHeight:5.4}),
+ channel:Object.freeze({halfWidth:2.1,depth:2.8,length:29,transition:10}),
+ water:Object.freeze({width:5.2,length:27,surfaceOffset:.12}),
  naturalTerrain:true,concreteStructures:false
 });
 export const POISON_RIVER_SPEC = Object.freeze({
@@ -37,19 +37,21 @@ export function samplePoisonRiverHeight(x,z){
  const base=baseTerrainHeight(x),outsideRiver=smooth01((Math.abs(x)-10)/8);
  const undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver;
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
- const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
- // Broad natural mound with a deliberately recessed crown channel.
- // The wider shoulder and longer falloff make the landform readable at map scale
- // while keeping the sampled grade within the existing 0.48 limit.
- const longitudinalFade=smooth01(z/30)*(1-smooth01((z-35)/30));
- const outerToe=1-smooth01((dx-12)/30);
- const flattenWeight=outerToe*longitudinalFade;
+ const hill=POISON_RIVER_HILL_STREAM_SPEC,dz=z-hill.center.z;
+ // A broad elliptical earth mound rises out of the surrounding terrain.
+ // Its crown is cut by a shallow, meandering channel; the cut is part of the
+ // heightfield itself, not a separate flat water plane or decorative trench.
+ const channelCenterX=hill.center.x+.65*Math.sin(dz*.16);
+ const dx=Math.abs(x-channelCenterX);
+ const moundRadius=Math.sqrt((dx/hill.hill.halfWidth)**2+(dz/hill.hill.halfLength)**2);
+ const moundProfile=1-smooth01(moundRadius);
  const hillBase=baseTerrainHeight(hill.center.x);
- const leveledBase=lerp(base,hillBase,flattenWeight);
- const channelProfile=1-smooth01(dx/hill.channel.transition);
- const crossSection=hill.hill.shoulderHeight-hill.channel.depth*channelProfile;
- const hillRelief=crossSection*outerToe*longitudinalFade;
- let height=leveledBase+undulation+hillRelief
+ const leveledBase=lerp(base,hillBase,moundProfile);
+ const channelLongitudinalFade=1-smooth01((Math.abs(dz)-hill.channel.length/2)/hill.channel.transition);
+ const channelProfile=1-smooth01(dx/(hill.channel.halfWidth+hill.channel.transition));
+ const hillRelief=hill.hill.shoulderHeight*moundProfile;
+ const channelCut=hill.channel.depth*channelProfile*channelLongitudinalFade;
+ let height=leveledBase+undulation+hillRelief-channelCut
   +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
   +landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
  // Apply level objective/spawn pads after all sculpting so no hill shoulder can tilt a floor.
@@ -187,16 +189,23 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  const stream=B.MeshBuilder.CreateGround('PR hilltop toxic stream',{width:hs.water.width,height:hs.water.length,subdivisions:24,updatable:true},scene);
  stream.position.set(cx,0,cz);
  const streamPositions=stream.getVerticesData(B.VertexBuffer.PositionKind);
- for(let i=0;i<streamPositions.length;i+=3)streamPositions[i+1]=samplePoisonRiverHeight(cx+streamPositions[i],cz+streamPositions[i+2])+hs.water.surfaceOffset;
+ for(let i=0;i<streamPositions.length;i+=3){
+  const localZ=streamPositions[i+2],worldZ=cz+localZ;
+  const centerlineOffset=.65*Math.sin(localZ*.16);
+  streamPositions[i]+=centerlineOffset;
+  streamPositions[i+1]=samplePoisonRiverHeight(cx+streamPositions[i],worldZ)+hs.water.surfaceOffset;
+ }
  stream.updateVerticesData(B.VertexBuffer.PositionKind,streamPositions);
  const streamNormals=new Float32Array(streamPositions.length);
  B.VertexData.ComputeNormals(streamPositions,stream.getIndices(),streamNormals);
  stream.setVerticesData(B.VertexBuffer.NormalKind,streamNormals,true);
  stream.material=materials.water;stream.isPickable=false;stream.checkCollisions=false;stream.receiveShadows=false;
  stream.metadata={role:'toxic-stream-on-natural-hill',channelCarvedIntoTerrain:true,width:hs.water.width,length:hs.water.length,terrainFollowing:true,surfaceOffset:hs.water.surfaceOffset};
- for(const [side,x] of [['left',cx-hs.channel.halfWidth-hs.channel.transition*.75],['right',cx+hs.channel.halfWidth+hs.channel.transition*.75]]){
-  const bank=terrainPath('PR hill stream bank '+side,[[x,cz-hs.channel.length/2],[x,cz],[x,cz+hs.channel.length/2]],1.35,materials.grass);
-  bank.metadata={role:'natural-hill-stream-bank',side,terrainFollowing:true};
+ for(const side of ['left','right']){
+  const sign=side==='left'?-1:1,offset=sign*(hs.channel.halfWidth+hs.channel.transition*.75);
+  const bankPoints=[cz-hs.channel.length/2,cz,cz+hs.channel.length/2].map(z=>[cx+.65*Math.sin((z-cz)*.16)+offset,z]);
+  const bank=terrainPath('PR hill stream bank '+side,bankPoints,1.35,materials.grass);
+  bank.metadata={role:'natural-hill-stream-bank',side,terrainFollowing:true,meandering:true};
  }
  terrainPath('PR west bank access road',[[-22,-59],[-30,-40],[-38,-20],[-40,0],[-44,20],[-42,43]],4.2,materials.sand);
  terrainPath('PR east bank access road',[[22,59],[30,40],[35,20],[38,0],[42,-15],[42,-22]],4.2,materials.sand);
