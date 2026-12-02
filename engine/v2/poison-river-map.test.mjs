@@ -111,6 +111,9 @@ test('layout audit requires the new concrete tunnel, sniper nests, forests and h
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
  for(const marker of ['PR horizontal map root','rotationDegrees:90','dry-concrete-passage','PR tunnel portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR tunnel west approach ramp'])assert.ok(source.includes(marker),marker);
  assert.ok(source.includes('clearHeight:3.1'));
+ assert.ok(source.includes('PR tunnel portal wing wall'));
+ assert.ok(source.includes('PR tunnel portal concrete apron'));
+ assert.ok(source.includes('freezeWorldMatrix()'));
  assert.ok(source.includes('instanceCount:count*3'));
  assert.ok(source.includes('sky.parent=null'));
  assert.ok(source.includes('sky.alwaysSelectAsActiveMesh=true'));
