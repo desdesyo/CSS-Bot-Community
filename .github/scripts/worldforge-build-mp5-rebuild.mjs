@@ -30,7 +30,7 @@ try{
    const response=await fetch(reference.thumbnailUrl);
    if(!response.ok)throw Error('Reference image download HTTP '+response.status);
    const refBytes=Buffer.from(await response.arrayBuffer());
-   await page.evaluate(()=>{const c=window.__MP5A3_REBUILD__.camera;c.alpha=Math.PI/2;c.beta=Math.PI/2;c.radius=8;});
+   await page.evaluate(()=>{const w=window.__MP5A3_REBUILD__,c=w.camera;c.alpha=Math.PI/2;c.beta=Math.PI/2;c.radius=8;w.scene.clearColor=new BABYLON.Color4(.94,.94,.94,1);});
    await page.waitForTimeout(300);
    const candidateShot=await page.locator('#view').screenshot({type:'png'});
    const compared=await page.evaluate(async({referenceData,candidateData})=>{
