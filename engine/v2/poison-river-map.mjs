@@ -40,11 +40,14 @@ export function samplePoisonRiverHeight(x,z){
  const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
  // A continuous natural mound: the channel floor is recessed, while both shoulders
  // rise smoothly over 4.2 m. The outer toe and stream ends fade into the surrounding terrain.
+ const flattenWeight=(1-smooth01((dx-4.2)/12))*(1-smooth01((dz-hill.channel.length/2)/36));
+ const hillBase=baseTerrainHeight(hill.center.x);
+ const leveledBase=lerp(base,hillBase,flattenWeight);
  const crossSection=(hill.hill.shoulderHeight-hill.channel.depth)+1.25*smooth01(dx/4.2);
  const outerToe=1-smooth01((dx-4.2)/12);
  const streamEndFade=1-smooth01((dz-hill.channel.length/2)/36);
  const hillRelief=crossSection*outerToe*streamEndFade;
- let height=base+undulation+hillRelief
+ let height=leveledBase+undulation+hillRelief
   +landform(-70,20,20,3.0)+landform(70,-20,18,2.8)
   +landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
  // Apply level objective/spawn pads after all sculpting so no hill shoulder can tilt a floor.
