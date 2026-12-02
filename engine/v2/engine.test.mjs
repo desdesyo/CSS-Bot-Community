@@ -962,7 +962,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
   assert.ok(engine.includes('./human-bots.mjs?v=20261201-codelove-assets-r1'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261201-rigged-arms-default-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1'));
 });
 
 
