@@ -5,14 +5,14 @@
  */
 export const POISON_RIVER_SPEC=Object.freeze({
  id:'poison-river',version:3,orientation:'east-west',mapRotationDegrees:90,
- bounds:Object.freeze({width:132,depth:176}),
+ bounds:Object.freeze({width:148,depth:176}),
  objectives:Object.freeze({
   A:Object.freeze({name:'LABORATORY',x:35,z:42,elevation:5.2,side:'north-bank'}),
   B:Object.freeze({name:'SERVER ROOM',x:-35,z:-42,elevation:-1.35,side:'south-bank'})
  }),
  river:Object.freeze({axis:'east-west',width:18,length:124,depth:2.4,waterSurface:.05,riverBed:-2.35}),
  crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'right-concrete-tunnel',type:'dry-concrete-tunnel'},{id:'mid-container-jump',type:'high-risk-jump'}]),
- spawnAnchors:Object.freeze({T:Object.freeze({x:-59,z:-22}),CT:Object.freeze({x:59,z:22})}),
+ spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:-22}),CT:Object.freeze({x:68,z:22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
  forestTreeCount:192
 });
@@ -36,8 +36,8 @@ const rectWeight=(x,z,cx,cz,hw,hd,blend)=>(1-smooth((Math.abs(x-cx)-hw)/blend))*
 const PADS=[
  {x:-42,z:35,hw:8.5,hd:6.5,blend:8,height:5.2},
  {x:42,z:-35,hw:8.5,hd:6.5,blend:8,height:-1.35},
- {x:22,z:-59,hw:5.5,hd:4.5,blend:20,height:.731261019},
- {x:-22,z:59,hw:5.5,hd:4.5,blend:20,height:2.837238981},
+ {x:22,z:-68,hw:5.5,hd:4.5,blend:19,height:.734016139},
+ {x:-22,z:68,hw:5.5,hd:4.5,blend:19,height:2.834483861},
  {x:-48,z:-28,hw:7,hd:6,blend:8,height:profileHeight(-48)},
  {x:49,z:27,hw:7.5,hd:6.5,blend:8,height:profileHeight(49)},
  {x:48,z:-3,hw:6,hd:5,blend:8,height:profileHeight(48)},
@@ -93,7 +93,7 @@ function sampledRange(cx,cz,w,d){let min=Infinity,max=-Infinity;for(let x=cx-w/2
 export function auditPoisonRiverGeometry(scene){
  const meshes=scene?.meshes||[],names=meshes.map(m=>m.name),terrain=meshes.find(m=>m.name==='PR terrain'),sky=meshes.find(m=>m.name==='PR dusk sky');
  let maxGrade=0;
- for(let x=-87;x<=87;x+=2)for(let z=-65;z<=65;z+=2){const dx=(samplePoisonRiverHeight(x+1,z)-samplePoisonRiverHeight(x-1,z))/2,dz=(samplePoisonRiverHeight(x,z+1)-samplePoisonRiverHeight(x,z-1))/2;maxGrade=Math.max(maxGrade,Math.hypot(dx,dz));}
+ for(let x=-87;x<=87;x+=2)for(let z=-65;z<=73;z+=2){const dx=(samplePoisonRiverHeight(x+1,z)-samplePoisonRiverHeight(x-1,z))/2,dz=(samplePoisonRiverHeight(x,z+1)-samplePoisonRiverHeight(x,z-1))/2;maxGrade=Math.max(maxGrade,Math.hypot(dx,dz));}
  const spawn=team=>meshes.filter(m=>m.name.startsWith('PR '+team+' spawn marker'));
  const t=spawn('T'),ct=spawn('CT'),trees=meshes.filter(m=>m.name.startsWith('PR forest trunk collider')).length;
  const trunk=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('trunk instances')).reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
@@ -164,7 +164,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  grad.addColorStop(0,'#101a32');grad.addColorStop(.48,'#37384d');grad.addColorStop(.76,'#805747');grad.addColorStop(1,'#c17b53');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);skyTex.update(false);
  const skyMat=new B.StandardMaterial('PR dusk sky material',scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.specularColor=B.Color3.Black();skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;
  const waterMat=new B.StandardMaterial('PR toxic water material',scene);waterMat.diffuseColor=B.Color3.FromHexString('#0b3025');waterMat.emissiveColor=B.Color3.FromHexString('#08261b');waterMat.specularColor=B.Color3.FromHexString('#12392c');waterMat.alpha=1;materials.water=waterMat;
- const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:132,subdivisions:110,updatable:true},scene);
+ const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:148,subdivisions:110,updatable:true},scene);
  const pos=terrain.getVerticesData(B.VertexBuffer.PositionKind),idx=terrain.getIndices(),colors=new Float32Array(pos.length/3*4);
  for(let i=0,v=0;i<pos.length;i+=3,v++){
   const x=pos[i],z=pos[i+2],h=samplePoisonRiverHeight(x,z);pos[i+1]=h;
@@ -173,7 +173,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   colors[v*4]=lerp(base[0],grey[0],rock)*variation;colors[v*4+1]=lerp(base[1],grey[1],rock)*variation;colors[v*4+2]=lerp(base[2],grey[2],rock)*variation;colors[v*4+3]=1;
  }
  terrain.updateVerticesData(B.VertexBuffer.PositionKind,pos);const normals=new Float32Array(pos.length);B.VertexData.ComputeNormals(pos,idx,normals);terrain.setVerticesData(B.VertexBuffer.NormalKind,normals,true);terrain.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
- terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=B.Color3.White();terrain.checkCollisions=false;terrain.receiveShadows=true;terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:132,segments:110,minX:-88,maxX:88,minZ:-66,maxZ:66}};
+ terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=B.Color3.White();terrain.checkCollisions=false;terrain.receiveShadows=true;terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:148,segments:110,minX:-88,maxX:88,minZ:-74,maxZ:74}};
  // Toxic river occupies the central lowland. Rotation turns this long axis into east-west.
  const water=ground('PR toxic river',0,0,18,124,materials.water,.05);water.material.transparencyMode=B.Material.MATERIAL_OPAQUE;water.isPickable=false;
  for(const side of [-1,1])for(const [a,b] of [[-62,-47],[-41,-3],[3,40],[46,62]]){
@@ -263,7 +263,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
  trees('west',-69,96,24,116,1337);trees('east',69,96,24,116,7331);
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTreePlacements=treePlacements;
  // Spawn groups and tactical route markers.
- const spawns=[{team:'T',x:22,z:-59,material:materials.rust},{team:'CT',x:-22,z:59,material:materials.lab}],offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]];
+ const spawns=[{team:'T',x:22,z:-68,material:materials.rust},{team:'CT',x:-22,z:68,material:materials.lab}],offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2]];
  for(const s of spawns){for(const side of [-1,1]){const x=s.x+side*5.7,y=samplePoisonRiverHeight(x,s.z);box('PR '+s.team+' base barricade',x,y,s.z,.45,1.7,7.6,materials.steel,true);}
   for(let i=0;i<offsets.length;i++){const [dx,dz]=offsets[i],x=s.x+dx,z=s.z+dz,y=samplePoisonRiverHeight(x,z),m=B.MeshBuilder.CreateCylinder('PR '+s.team+' spawn marker '+(i+1),{diameter:.8,height:.12,tessellation:16},scene);m.position.set(x,y+.11,z);m.material=materials.yellow;m.metadata={team:s.team,spawnIndex:i+1,groundHeight:y};}
  }
