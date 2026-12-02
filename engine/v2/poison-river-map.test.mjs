@@ -42,8 +42,8 @@ test('river source relief eases into a lower outlet basin and objective floors d
  const sourceHeight=samplePoisonRiverHeight(0,-60),outletHeight=samplePoisonRiverHeight(0,48);
  assert.ok(sourceHeight>outletHeight+1.0,'source must be visibly higher than outlet: '+sourceHeight+' vs '+outletHeight);
  const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.ok(map.includes('sourceShoulder=2.25'));
- assert.ok(map.includes('outletBasin=1.65'));
+ assert.ok(map.includes('sourceShoulder=1.5'));
+ assert.ok(map.includes('outletBasin=.3'));
  assert.ok(!map.includes("ground('PR server lowland'"));
  assert.ok(!map.includes("ground('PR laboratory apron'"));
  assert.ok(map.includes("baseY-.14,z,w,.2,d,materials.concrete"));
