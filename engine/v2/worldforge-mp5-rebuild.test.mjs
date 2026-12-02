@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MP5A3_REBUILD_ID, buildClosedLoft, buildTubeGeometry,
+  MP5A3_REBUILD_ID, MP5A3_WIDTH_SCALE, buildClosedLoft, buildTubeGeometry,
   buildMP5A3RebuildGeometry, auditMP5A3RebuildGeometry, getMP5A3RebuildManifest
 } from './worldforge-mp5-rebuild.mjs';
 
@@ -34,6 +34,11 @@ test('independent MP5A3 candidate contains separate major components and no inva
   assert.ok(a.vertices>800);
   assert.ok(a.triangles>1500);
   assert.ok(a.hasSeparateStock&&a.hasMagazine&&a.hasTriggerGuard);
+  assert.equal(a.widthScale,MP5A3_WIDTH_SCALE);
+  assert.equal(a.widthScale,.92);
+  assert.equal(a.orangeStripeCount,4);
+  assert.equal(g.details.filter(d=>d.material==='orange').length,4);
+  assert.ok(g.details.filter(d=>d.material==='orange').every(d=>d.name.startsWith('receiverOrangeStripe')));
   assert.ok(a.bounds.min[0]<-3&&a.bounds.max[0]>3);
   assert.ok(a.bounds.min[1]<-1&&a.bounds.max[1]>.8);
 });
