@@ -58,8 +58,8 @@ function rawHeight(x,z){
  // Shape the river longitudinally as well as across its banks: a broad raised
  // source shoulder eases down into a lower outlet basin. The shallow gradients
  // avoid a sudden terrain step and keep the A/B pads independently levelled.
- const sourceShoulder=2.25*(1-smooth((z+72)/34));
- const outletBasin=1.65*smooth((z-30)/44);
+ const sourceShoulder=1.5*(1-smooth((z+72)/34));
+ const outletBasin=.3*smooth((z-30)/44);
  return base+undulation+mound-channelCut+sourceShoulder-outletBasin
   +3.0*(1-smooth(Math.hypot(x+72,z-25)/22))
   +2.7*(1-smooth(Math.hypot(x-72,z+20)/20))
