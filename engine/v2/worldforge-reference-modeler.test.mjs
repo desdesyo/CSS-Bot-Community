@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
