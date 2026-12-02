@@ -315,3 +315,29 @@ export function extractColorRegions(imageData,alpha,width,height,{threshold=46,m
  for(let i=0;i<n;i++)if(labels[i]>=0){const root=find(labels[i]);let g=groups.get(root);if(!g){g={area:0,minX:width,minY:height,maxX:0,maxY:0,mask:new Uint8Array(n),sumR:0,sumG:0,sumB:0};groups.set(root,g)}g.mask[i]=255;g.area++;const x=i%width,y=Math.floor(i/width),p=i*4;g.minX=Math.min(g.minX,x);g.minY=Math.min(g.minY,y);g.maxX=Math.max(g.maxX,x+1);g.maxY=Math.max(g.maxY,y+1);g.sumR+=imageData.data[p];g.sumG+=imageData.data[p+1];g.sumB+=imageData.data[p+2]}
  return [...groups.values()].map((g,index)=>({id:index,area:g.area,bounds:{minX:g.minX,minY:g.minY,maxX:g.maxX,maxY:g.maxY},mask:g.mask,meanColor:[g.sumR/g.area,g.sumG/g.area,g.sumB/g.area]})).sort((a,b)=>b.area-a.area);
 }
+
+
+/**
+ * Describes a binary image region using measurable silhouette geometry.
+ * Labels are shape classes, never semantic guesses about the real-world object.
+ */
+export function analyzeMaskPart(mask,width,height,{threshold=128}={}){
+ if(!(mask instanceof Uint8Array||mask instanceof Uint8ClampedArray)||mask.length!==width*height)throw new TypeError('Некорректная маска геометрии детали.');
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new RangeError('Размеры маски должны быть положительными целыми числами.');
+ let area=0,minX=width,minY=height,maxX=0,maxY=0,sumX=0,sumY=0,perimeter=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x;if(mask[i]<threshold)continue;area++;sumX+=x+.5;sumY+=y+.5;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+1);maxY=Math.max(maxY,y+1);
+  if(x===0||mask[i-1]<threshold)perimeter++;if(x===width-1||mask[i+1]<threshold)perimeter++;if(y===0||mask[i-width]<threshold)perimeter++;if(y===height-1||mask[i+width]<threshold)perimeter++;
+ }
+ if(!area)return {kind:'empty',confidence:1,area:0,perimeter:0};
+ const cx=sumX/area,cy=sumY/area;let xx=0,yy=0,xy=0;
+ for(let y=minY;y<maxY;y++)for(let x=minX;x<maxX;x++){if(mask[y*width+x]<threshold)continue;const dx=x+.5-cx,dy=y+.5-cy;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy}
+ xx/=area;yy/=area;xy/=area;
+ const trace=xx+yy,disc=Math.sqrt(Math.max(0,(xx-yy)*(xx-yy)+4*xy*xy)),major=Math.max(1e-9,(trace+disc)/2),minor=Math.max(1e-9,(trace-disc)/2),aspect=Math.sqrt(major/minor),angle=.5*Math.atan2(2*xy,xx-yy);
+ const bw=maxX-minX,bh=maxY-minY,fill=area/(bw*bh),circularity=perimeter?Math.min(1,4*Math.PI*area/(perimeter*perimeter)):0;
+ let kind='irregular',confidence=.35;
+ if(circularity>=.72&&aspect<1.45){kind='round';confidence=Math.min(.98,.55+circularity*.4+(1-Math.min(1,Math.abs(1-aspect)))*.1)}
+ else if(aspect>=2.4){kind='elongated';confidence=Math.min(.95,.5+Math.min(.45,(aspect-2.4)*.12))}
+ else if(fill>=.72&&aspect<1.8){kind='block-like';confidence=Math.min(.9,.5+fill*.4)}
+ else confidence=Math.min(.75,.35+fill*.25);
+ return {kind,confidence,area,perimeter,bounds:{minX,minY,maxX,maxY},centroid:{x:cx,y:cy},aspectRatio:aspect,circularity,fillRatio:fill,orientationRadians:angle,orientationDegrees:angle*180/Math.PI};
+}
