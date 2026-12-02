@@ -58,7 +58,7 @@ const P = [
     profile('magazine', [[-.035,.139],[-.075,.112],[-.124,.061],[-.145,.025],[-.126,.010],[-.098,.021],[-.046,.091],[.012,.139]], .031, 'magazine', .002),
   profile('magazine-floorplate', [[-.148,.026],[-.126,.009],[-.096,.020],[-.104,.030]], .035, 'steel', .001),
   profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.000],[.060,.012],[.046,.056]], .040, 'polymer', .003),
-  profile('fixed-polymer-stock', [[.105,.153],[.161,.133],[.276,.058],[.341,.018],[.357,.014],[.359,.053],[.333,.079],[.235,.143],[.151,.171]], .047, 'polymer', .003),
+  profile('fixed-polymer-stock', [[.105,.153],[.161,.133],[.276,.058],[.341,.018],[.351,.014],[.351,.053],[.333,.079],[.235,.143],[.151,.171]], .047, 'polymer', .003),
   profile('rear-sight-base', [[.091,.203],[.108,.222],[.137,.222],[.151,.204],[.143,.192],[.101,.192]], .034, 'steel', .0015),
   profile('front-sight-base', [[-.337,.147],[-.331,.177],[-.309,.177],[-.303,.147]], .028, 'steel', .0015),
   profile('charging-handle-support', [[-.181,.177],[-.171,.191],[-.145,.191],[-.137,.18],[-.148,.171]], .022, 'steel', .001),
@@ -116,7 +116,7 @@ export function createMP5A3R4Meshes(B,scene){
  // Cocking handle, sling loops, and small external seams.
  cyl('cocking-handle-knob',[-.166,.191,0],.006,.018,'steel','z',20);
  tube('front-sling-loop',[[-.30,.118,-.029],[-.314,.106,-.029],[-.30,.094,-.029]],.0025,'steel');
- tube('rear-sling-loop',[[.326,.076,-.024],[.345,.067,-.024],[.352,.052,-.024],[.338,.043,-.024]],.0025,'steel');
+ tube('rear-sling-loop',[[.326,.076,-.024],[.345,.067,-.024],[.349,.052,-.024],[.338,.043,-.024]],.0025,'steel');
  for(const z of [-.0305,.0305])box('receiver-seam-'+z,[-.01,.126,z],[.17,.0015,.001],'recess');
  root.metadata={candidateId:MP5A3_R4_ID,manifest:buildMP5A3R4Geometry().manifest,visualOnly:true};
  return {root,meshes,manifest:root.metadata.manifest,geometry:buildMP5A3R4Geometry()};
