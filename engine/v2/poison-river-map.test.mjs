@@ -107,4 +107,6 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  assert.match(workbench,/id="top"/);
  assert.match(workbench,/id="orbit"/);
  assert.match(workbench,/id="fit"/);
+ assert.match(workbench,/id="hill"/);
+ assert.match(workbench,/channelRelief/);
 });
