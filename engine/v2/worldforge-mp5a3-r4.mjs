@@ -5,7 +5,7 @@ export const MP5A3_R4_ID = 'mp5a3-fourview-r4-20261202';
 export const MP5A3_R4_REFERENCE = Object.freeze({
   url: 'https://cdnb.artstation.com/p/assets/images/images/017/583/053/large/evgeniy-ilnitskiy-11.jpg?1556574136',
   author: 'Evgeniy Ilnitskiy',
-  source: 'ArtStation four-view reference sheet supplied by the user',
+  source: 'ArtStation four-view reference sheet supplied by the user',\n  license: 'Not verified; reference link only, original image is not redistributed',
   views: ['left', 'bottom', 'top', 'right'],
   viewNote: 'The second projection is the underside, not the rear.',
   method: 'orthographic-constrained authored reconstruction; not SfM/MVS',
@@ -40,7 +40,7 @@ const P = [
   profile('barrel-sleeve', [[-.349,.139],[-.345,.146],[-.153,.146],[-.153,.132],[-.345,.132]], .016, 'steel', .001),
   profile('magazine', [[-.052,.139],[-.038,.126],[-.029,.039],[-.013,.010],[.019,.010],[.028,.028],[.015,.139]], .031, 'magazine', .002),
   profile('magazine-floorplate', [[-.018,.013],[.019,.013],[.024,.006],[-.022,.006]], .035, 'steel', .001),
-  profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.004],[.060,.012],[.046,.056]], .040, 'polymer', .003),
+  profile('pistol-grip', [[.034,.101],[.078,.101],[.093,.061],[.115,.016],[.094,.000],[.060,.012],[.046,.056]], .040, 'polymer', .003),
   profile('stock-butt', [[.214,.151],[.239,.169],[.333,.166],[.354,.151],[.354,.106],[.333,.091],[.239,.093],[.214,.109]], .047, 'polymer', .003),
   profile('stock-buttpad', [[.346,.16],[.351,.16],[.351,.096],[.346,.096]], .050, 'rubber', .0015),
   profile('rear-sight-base', [[.091,.203],[.108,.222],[.137,.222],[.151,.204],[.143,.192],[.101,.192]], .034, 'steel', .0015),
@@ -66,8 +66,8 @@ export function createMP5A3R4Meshes(B,scene){
  // Barrel, cocking tube and front-sight hood.
  cyl('cocking-tube',[-.236,.183,0],.0105,.17,'steel');
  cyl('cocking-tube-cap',[-.151,.183,0],.012,.009,'steel');
- cyl('barrel-core',[-.254,.139,0],.0065,.205,'steel');
- cyl('muzzle-crown',[-.35,.139,0],.009,.012,'steel');
+ cyl('barrel-core',[-.246,.139,0],.0065,.205,'steel');
+ cyl('muzzle-crown',[-.34,.139,0],.009,.012,'steel');
  cyl('front-sight-post',[-.318,.191,0],.0025,.031,'steel','y',16);
  tube('front-sight-hoop',[[-.329,.171,-.014],[-.329,.197,-.014],[-.329,.205,0],[-.329,.197,.014],[-.329,.171,.014]],.003,'steel');
  // Retractable stock rods and cross-braces.
@@ -75,7 +75,7 @@ export function createMP5A3R4Meshes(B,scene){
  tube('stock-crossbar-front',[[.143,.122,-.019],[.143,.122,.019]],.004,'steel');
  tube('stock-crossbar-rear',[[.324,.118,-.021],[.324,.118,.021]],.004,'steel');
  // Rear diopter silhouette and protected aperture.
- cyl('rear-sight-drum',[.122,.225,0],.012,.032,'steel','z');
+ cyl('rear-sight-drum',[.122,.222,0],.008,.032,'steel','z');
  cyl('rear-sight-aperture',[.122,.225,0],.004,.034,'recess','z');
  // Receiver visual details on both sides: recessed ejection-port panel, pin heads, selector discs.
  for(const z of [-.0345,.0345]){
