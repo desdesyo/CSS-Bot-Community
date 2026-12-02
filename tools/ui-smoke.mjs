@@ -152,7 +152,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
      const switched=document.getElementById('weaponName').textContent==='9MM PISTOL';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:502,pointerType:'touch',isPrimary:false,bubbles:true}));
      prev.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,clientX:pr.left+pr.width/2,clientY:pr.top+pr.height/2,bubbles:true,cancelable:true}));
-     const returnedToRifle=document.getElementById('weaponName').textContent==='M4 CARBINE';
+     const returnedToRifle=document.getElementById('weaponName').textContent==='MP5A3 · 9×19';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
      const fire=document.getElementById('fire');fire.setPointerCapture=()=>{};
      fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
