@@ -14,7 +14,7 @@ button:active{background:#46545a}
 </style></head><body>
 <canvas id="view"></canvas>
 <header><h1>WORLD FORGE · MP5A3 C2 / PHOTO-SOLID</h1><div id="status">Загружаю референс и строю объём…</div></header>
-<section id="details" hidden><b>MP5A3 · фотографическая реконструкция</b><p class="muted">Форма и цвет лицевых поверхностей взяты из исходного фото MP5A3. Вторая сторона зеркальная. Пространство между сторонами заполнено сплошной геометрией с переменной толщиной; ширина ограничена 50 мм.</p><p id="dims"></p><p><b>Источник:</b> <a href="https://commons.wikimedia.org/wiki/File:HK_MP5_noBG.png" target="_blank" rel="noopener">HK MP5 noBG.png · Wikimedia Commons</a><br>Автор: Dybdal / Mattes; derivative upload by Auge=mit.<br>Лицензия: <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Изображение изменено масштабированием и объёмным заполнением; производная модель распространяется на совместимых условиях.</p><p><b>Дополнительные ракурсы того же музейного экземпляра #B31591:</b><br><a href="https://armsweb.jp/report/2407.html" target="_blank" rel="noopener">Arms Magazine Web · полный профиль и крупные планы рукояти, ствольной коробки, прицелов и приклада</a></p><p class="muted">В публикации для экземпляра #B31591 указаны отдельные размеры 660/500 мм. Они сохранены как альтернативный набор и не смешиваются с профилем H&K 2018. Текущая C2 использует длину исходного Commons-фото для сохранения его пропорций.</p><p class="muted">Это photo-solid/2.5D, а не SfM/MVS-реконструкция. Внешний силуэт не придуман примитивами. Глубина невидимых сторон — отдельная оценка, а не заводская геометрия.</p></section>
+<section id="details" hidden><b>MP5A3 · фотографическая реконструкция</b><p class="muted">Форма и цвет лицевых поверхностей взяты из исходного фото MP5A3. Вторая сторона зеркальная. Пространство между сторонами заполнено сплошной геометрией с переменной толщиной; ширина ограничена 50 мм.</p><p id="dims"></p><p><b>Источник:</b> <a href="https://commons.wikimedia.org/wiki/File:MP5A3.jpg" target="_blank" rel="noopener">MP5A3.jpg · Wikimedia Commons</a><br>Автор: Mattes; яркость/контраст улучшены Marekich.<br>Лицензия: Public domain. Фон удаляется flood-fill сегментацией, геометрия и обратная сторона созданы заново.</p><p><b>Дополнительные ракурсы того же музейного экземпляра #B31591:</b><br><a href="https://armsweb.jp/report/2407.html" target="_blank" rel="noopener">Arms Magazine Web · полный профиль и крупные планы рукояти, ствольной коробки, прицелов и приклада</a></p><p class="muted">В публикации для экземпляра #B31591 указаны отдельные размеры 660/500 мм. Они сохранены как альтернативный набор и не смешиваются с профилем H&K 2018. Текущая C2 использует длину исходного Commons-фото для сохранения его пропорций.</p><p class="muted">Это photo-solid/2.5D, а не SfM/MVS-реконструкция. Внешний силуэт не придуман примитивами. Глубина невидимых сторон — отдельная оценка, а не заводская геометрия.</p></section>
 <div class="controls"><button id="rotate">Пауза вращения</button><button id="reset">Сбросить вид</button><button id="info">Параметры</button><button id="export">Экспорт GLB</button></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
@@ -28,6 +28,26 @@ const hemi=new B.HemisphericLight('soft-sky',new B.Vector3(0,1,0),scene);hemi.in
 const key=new B.DirectionalLight('key-light',new B.Vector3(-.6,-1,.4),scene);key.position=new B.Vector3(1.5,2,-2);key.intensity=1.7;
 const fill=new B.DirectionalLight('fill-light',new B.Vector3(.7,-.35,-.6),scene);fill.position=new B.Vector3(-2,1,2);fill.intensity=.75;
 let candidate=null,spinning=true;
+function isolateWarmWoodBackground(canvas){
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),img=ctx.getImageData(0,0,canvas.width,canvas.height),d=img.data,w=canvas.width,h=canvas.height,n=w*h;
+ const seen=new Uint8Array(n),background=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
+ const warm=i=>{const k=i*4,r=d[k],g=d[k+1],b=d[k+2],l=(r+g+b)/3;return l>48&&r>55&&g>40&&b>10&&r-b>12&&g-b>6&&r>g*.82;};
+ const seed=i=>{if(!seen[i]){seen[i]=1;queue[tail++]=i;}};
+ for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x);}
+ for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1);}
+ while(head<tail){
+  const i=queue[head++];if(!warm(i))continue;background[i]=1;
+  const x=i%w,y=(i/w)|0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;
+   const j=yy*w+xx;if(!seen[j]){seen[j]=1;queue[tail++]=j;}
+  }
+ }
+ let kept=0,removed=0;
+ for(let i=0;i<n;i++){d[i*4+3]=background[i]?0:255;if(background[i])removed++;else kept++;}
+ ctx.putImageData(img,0,0);
+ return {kept,removed};
+}
 function setStatus(t){$('status').textContent=t}
 function reset(){camera.setTarget(B.Vector3.Zero());camera.setPosition(new B.Vector3(0,0,.72));camera.fov=.8;}
 async function boot(){
@@ -37,8 +57,8 @@ async function boot(){
  candidate=await createMP5A3PhotoSolid(B,scene,source);
  reset();
  const g=candidate.geometry;
- $('dims').textContent='Длина по фото-профилю: '+(g.worldWidth*1000).toFixed(0)+' мм (сложенный приклад)\nВысота по сохранённым пропорциям фото: '+(g.worldHeight*1000).toFixed(0)+' мм\nМаксимальная толщина: '+(g.maxDepth*1000).toFixed(1)+' мм\nСетка: '+g.gridWidth+' × '+g.gridHeight+' · '+g.vertexCount.toLocaleString()+' вершин · '+g.triangleCount.toLocaleString()+' треугольников';
- setStatus('C2 загружен · '+g.occupiedCells.toLocaleString()+' ячеек силуэта · '+g.boundsAudit.closed+' замкнутая геометрия · вращай и приближай.');
+ $('dims').textContent='Длина по фото-профилю: '+(g.worldWidth*1000).toFixed(0)+' мм (приклад выдвинут)\nВысота по сохранённым пропорциям фото: '+(g.worldHeight*1000).toFixed(0)+' мм\nМаксимальная толщина: '+(g.maxDepth*1000).toFixed(1)+' мм\nСетка: '+g.gridWidth+' × '+g.gridHeight+' · '+g.vertexCount.toLocaleString()+' вершин · '+g.triangleCount.toLocaleString()+' треугольников';
+ setStatus('C2 загружен · '+g.occupiedCells.toLocaleString()+' ячеек силуэта · фон удалён ('+maskStats.removed.toLocaleString()+' px) · замкнутая геометрия · вращай и приближай.');
  window.__MP5A3_PHOTO__={candidate,scene,camera,id:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,dimensions:MP5A3_PHOTO_DIMENSIONS};
 }
 $('rotate').onclick=()=>{spinning=!spinning;$('rotate').textContent=spinning?'Пауза вращения':'Включить вращение'};
