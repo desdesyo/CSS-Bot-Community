@@ -17,7 +17,7 @@ test('requires view evidence in the actual filename',()=>{
  assert.equal(matchesMP5A3View({title:'MP5A3.jpg'},front),false);
 });
 test('does not reuse one photograph for multiple views and marks gaps unavailable',()=>{
- const shared={title:'MP5A3 left right side profile.jpg',sourceUrl:'https://commons.wikimedia.org/wiki/File:MP5A3_side_profile.jpg'};
+ const shared={title:'MP5A3 left side right side profile.jpg',sourceUrl:'https://commons.wikimedia.org/wiki/File:MP5A3_side_profile.jpg'};
  const results={left:[shared],right:[shared]};
  const selected=selectDistinctMP5A3ViewReferences(results);
  assert.equal(selected.find(x=>x.view==='left').status,'matched');
