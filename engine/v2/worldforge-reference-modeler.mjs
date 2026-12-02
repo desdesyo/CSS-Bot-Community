@@ -162,6 +162,53 @@ export function extractMaskContours(alpha,width,height,{threshold=128,minArea=12
  }
  return loops.sort((a,b)=>b.area-a.area);
 }
+/** Split an alpha mask into disconnected foreground islands using 4-neighbour connectivity. */
+export function extractMaskComponents(alpha,width,height,{threshold=128,minArea=8}={}){
+ if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height||width<1||height<1)throw new TypeError('Некорректная маска для поиска компонентов.');
+ const seen=new Uint8Array(alpha.length),queue=new Int32Array(alpha.length),components=[];
+ for(let start=0;start<alpha.length;start++){
+  if(seen[start]||alpha[start]<threshold)continue;
+  let head=0,tail=0,minX=width,minY=height,maxX=0,maxY=0;seen[start]=1;queue[tail++]=start;
+  while(head<tail){const i=queue[head++],x=i%width,y=(i/width)|0;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+   if(x){const j=i-1;if(!seen[j]&&alpha[j]>=threshold){seen[j]=1;queue[tail++]=j}}
+   if(x+1<width){const j=i+1;if(!seen[j]&&alpha[j]>=threshold){seen[j]=1;queue[tail++]=j}}
+   if(y){const j=i-width;if(!seen[j]&&alpha[j]>=threshold){seen[j]=1;queue[tail++]=j}}
+   if(y+1<height){const j=i+width;if(!seen[j]&&alpha[j]>=threshold){seen[j]=1;queue[tail++]=j}}
+  }
+  if(tail<minArea)continue;
+  const mask=new Uint8Array(alpha.length);for(let k=0;k<tail;k++)mask[queue[k]]=255;
+  components.push({mask,area:tail,bounds:{minX,minY,maxX:maxX+1,maxY:maxY+1}});
+ }
+ return components.sort((a,b)=>b.area-a.area);
+}
+/** Pixel-grid extrusion: transparent cells become true openings through the solid. */
+export function buildExtrudedMaskGeometry(alpha,width,height,{depth=.12,maxCells=10000,threshold=128,worldWidth=1,worldHeight=1,bounds=null}={}){
+ if(!(alpha instanceof Uint8Array||alpha instanceof Uint8ClampedArray)||alpha.length!==width*height||width<1||height<1)throw new TypeError('Некорректная альфа-маска.');
+ if(!finite(depth)||depth<=0||!finite(worldWidth)||!finite(worldHeight)||worldWidth<=0||worldHeight<=0)throw new RangeError('Размеры объёма должны быть положительными.');
+ const b=bounds||{minX:0,minY:0,maxX:width,maxY:height},minX=clamp(Math.floor(b.minX),0,width),minY=clamp(Math.floor(b.minY),0,height),maxX=clamp(Math.ceil(b.maxX),0,width),maxY=clamp(Math.ceil(b.maxY),0,height),bw=maxX-minX,bh=maxY-minY;
+ if(!bw||!bh)throw new TypeError('Маска не содержит непрозрачных пикселей.');
+ const limit=Math.max(1,Math.floor(maxCells)),factor=Math.min(1,Math.sqrt(limit/(bw*bh))),cols=Math.max(1,Math.floor(bw*factor)),rows=Math.max(1,Math.floor(bh*factor)),grid=new Uint8Array(cols*rows);let sourceCount=0;
+ for(let y=minY;y<maxY;y++)for(let x=minX;x<maxX;x++)if(alpha[y*width+x]>=threshold)sourceCount++;
+ if(!sourceCount)throw new TypeError('Маска не содержит непрозрачных пикселей.');
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  const x0=minX+Math.floor(gx*bw/cols),x1=minX+Math.ceil((gx+1)*bw/cols),y0=minY+Math.floor(gy*bh/rows),y1=minY+Math.ceil((gy+1)*bh/rows);let solid=false;
+  for(let y=y0;y<y1&&!solid;y++)for(let x=x0;x<x1;x++)if(alpha[y*width+x]>=threshold){solid=true;break}
+  grid[gy*cols+gx]=solid?1:0;
+ }
+ const positions=[],uvs=[],indices=[],vertexMap=new Map(),z0=-depth/2,z1=depth/2;
+ const vertex=(x,y,z)=>{const key=x+','+y+','+z;if(vertexMap.has(key))return vertexMap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vertexMap.set(key,id);return id};
+ const quad=(a,b,c,d)=>{const ia=vertex(...a),ib=vertex(...b),ic=vertex(...c),id=vertex(...d);indices.push(ia,id,ic,ia,ic,ib)};
+ const solid=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows&&grid[y*cols+x]===1;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(solid(x,y)){
+  quad([x,y,z1],[x+1,y,z1],[x+1,y+1,z1],[x,y+1,z1]);
+  quad([x,y+1,z0],[x+1,y+1,z0],[x+1,y,z0],[x,y,z0]);
+  if(!solid(x,y-1))quad([x,y,z0],[x+1,y,z0],[x+1,y,z1],[x,y,z1]);
+  if(!solid(x+1,y))quad([x+1,y,z0],[x+1,y+1,z0],[x+1,y+1,z1],[x+1,y,z1]);
+  if(!solid(x,y+1))quad([x+1,y+1,z0],[x,y+1,z0],[x,y+1,z1],[x+1,y+1,z1]);
+  if(!solid(x-1,y))quad([x,y+1,z0],[x,y,z0],[x,y,z1],[x,y+1,z1]);
+ }
+ return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,gridWidth:cols,gridHeight:rows,occupiedCells:grid.reduce((a,v)=>a+v,0),sourcePixels:sourceCount,bounds:{minX,minY,maxX,maxY}};
+}
 export function createExtrudedMaskMesh(BABYLON,scene,options){
  const data=buildExtrudedMaskGeometry(options),mesh=new BABYLON.Mesh(options.name||'Reference mask extrusion',scene),vd=new BABYLON.VertexData();
  vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];
