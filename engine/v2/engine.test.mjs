@@ -1576,7 +1576,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=poison-river-acceptance-r4/);
+ assert.match(engine,/poison-river-map\.mjs\?v=poison-river-acceptance-r5/);
  assert.match(index,/engine\.js\?v=20261202-poison-river-acceptance-r4/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-acceptance-r4/);
 });
@@ -1858,5 +1858,7 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(engine,/bot\.jumpTestActive/);
  assert.match(smoke,/step\(240,\.05\)/);
  assert.match(smoke,/jumpTraversal\.landedPads\?\.length!==4/);
+ assert.match(engine,/function poisonRiverTunnelEyeLimit/);
+ assert.match(engine,/ceilingLimit!==null&&camera\.position\.y>ceilingLimit/);
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
 });
