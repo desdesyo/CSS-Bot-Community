@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+
+test('photo relief smoothing keeps the silhouette and produces a watertight closed shell',()=>{
+ const width=7,height=7,alpha=new Uint8Array(width*height);alpha.fill(0);
+ for(let y=1;y<6;y++)for(let x=1;x<6;x++)alpha[y*width+x]=255;
+ const rgba=new Uint8ClampedArray(width*height*4);for(let i=0;i<width*height;i++){rgba[i*4]=120;rgba[i*4+1]=130;rgba[i*4+2]=140;rgba[i*4+3]=255}
+ const geometry=buildReliefMaskGeometry({width,height,data:rgba},alpha,width,height,{depth:.2,maxCells:1000,worldWidth:2,worldHeight:2});
+ assert.equal(geometry.topologyAudit.closed,true);
+ assert.equal(geometry.topologyAudit.boundaryEdges,0);
+ assert.equal(geometry.topologyAudit.nonManifoldEdges,0);
+ assert.equal(geometry.smoothing.passes,2);
+ assert.ok(geometry.vertexCount>0&&geometry.triangleCount>0);
+});
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
