@@ -314,6 +314,7 @@ async function auditSettingsLogsAndToolSeparation(){
 
 async function auditPoisonRiverRuntime(){
  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
+ await context.addInitScript(()=>localStorage.setItem('solo_bots_enabled_v1','false'));
  const page=await context.newPage();
  captureHttpFailures(page,'poison-river-runtime');
  page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-runtime',source:'pageerror',message:String(error?.stack||error)}));
@@ -331,6 +332,11 @@ async function auditPoisonRiverRuntime(){
   }));
   if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not initialize as a playable map: '+JSON.stringify(runtime));
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
+  await page.locator('#start').click();
+  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
+  const live=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,camera:a?.camera||null,meshCount:a?.scene?.meshCount??0,geometryPassed:window.__SOLO_MAP_STATS__?.geometry?.passed===true};});
+  if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==false||live.botCount!==0||!live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>88||live.camera.y<0||!live.meshCount||!live.geometryPassed)throw new Error('Poison River failed to start a bot-free playable session or spawned outside the map: '+JSON.stringify(live));
+  await captureScreenshot(page,path.join(out,'poison-river-live-player.jpg'),'poison-river-live-player');
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
