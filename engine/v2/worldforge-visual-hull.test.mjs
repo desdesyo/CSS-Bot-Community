@@ -138,3 +138,14 @@ test('silhouette brush clips at image edges and rejects invalid input', () => {
   assert.throws(() => paintSilhouetteMask(new Uint8Array(3), 4, 4, 1, 1, 2), /Некорректная маска/);
   assert.throws(() => paintSilhouetteMask(new Uint8Array(16), 4, 4, 1, 1, 0), /Неверные координаты/);
 });
+
+import { paintSilhouetteStroke } from './worldforge-visual-hull.mjs';
+
+test('silhouette brush interpolates fast pointer movement into a continuous stroke', () => {
+  const source = new Uint8Array(20 * 5);
+  const stroke = paintSilhouetteStroke(source, 20, 5, 1, 2, 18, 2, 1.2, true);
+  for (let x = 1; x <= 18; x++) assert.equal(stroke[2 * 20 + x], 255, 'stroke gap at x=' + x);
+  assert.equal(source.reduce((sum, value) => sum + value, 0), 0);
+  const erased = paintSilhouetteStroke(stroke, 20, 5, 1, 2, 18, 2, 1.2, false);
+  for (let x = 1; x <= 18; x++) assert.equal(erased[2 * 20 + x], 0);
+});
