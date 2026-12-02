@@ -48,7 +48,7 @@ function autoCreateModel(){
    const mat=new B.PBRMaterial('auto-silhouette-material-'+index,scene);mat.albedoColor=new B.Color3(.68,.48,.25);mat.roughness=.76;result.mesh.material=mat;objects.push(result.mesh);totalVertices+=result.geometry.vertexCount;totalTriangles+=result.geometry.triangleCount;
    const bx=Math.min(...contour.map(p=>p.x)),rx=Math.max(...contour.map(p=>p.x)),by=Math.min(...contour.map(p=>p.y)),ry=Math.max(...contour.map(p=>p.y)),cropW=Math.max(1,Math.ceil(rx-bx)),cropH=Math.max(1,Math.ceil(ry-by));
    const texture=new B.DynamicTexture('auto-cutout-texture-'+index,{width:cropW,height:cropH},scene,false);texture.hasAlpha=true;const tx=texture.getContext();tx.clearRect(0,0,cropW,cropH);tx.drawImage(cutoutCanvas,bx,by,cropW,cropH,0,0,cropW,cropH);texture.update();
-   const face=B.MeshBuilder.CreatePlane('Auto textured component face '+index,{width:(rx-bx)*scale,height:(ry-by)*scale,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+   const face=B.MeshBuilder.CreatePlane('Auto textured object face '+index,{width:(rx-bx)*scale,height:(ry-by)*scale,sideOrientation:B.Mesh.DOUBLESIDE},scene);
    face.position.x=((bx+rx)/2-(minX+maxX)/2)*scale;face.position.y=((minY+maxY)/2-(by+ry)/2)*scale;face.position.z=-depth/2-.006;
    const faceMat=new B.StandardMaterial('auto-cutout-face-material-'+index,scene);faceMat.diffuseTexture=texture;faceMat.useAlphaFromDiffuseTexture=true;faceMat.backFaceCulling=false;faceMat.disableLighting=true;face.material=faceMat;face.metadata={worldForge:{kind:'reference-photo-face',component:index}};objects.push(face);
   });
