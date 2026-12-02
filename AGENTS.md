@@ -74,6 +74,7 @@ These rules govern every automated or assistant-driven change in this repository
 
 ## 7. Character, weapon-viewmodel, animation and hit-physics specialist
 - For first-person viewmodels, weapon/player models, skeletons, animation, hit reactions or ragdolls, read [docs/CHARACTER_VIEWMODEL_ANIMATION_SPEC.md](docs/CHARACTER_VIEWMODEL_ANIMATION_SPEC.md) before editing.
+- For first-person arms/hands templates, weapon grip sockets, reload/throw/knife/stock-strike clips, rare malfunction behavior, animation events, Babylon.js integration and the dedicated acceptance gates, also read [docs/SOLO_VIEWMODEL_MASTER.md](docs/SOLO_VIEWMODEL_MASTER.md). This is the mandatory specialist playbook for all viewmodel tasks.
 - Treat it as the engineering playbook: inspect existing assets/code first, preserve source-game identity, build reusable data-driven pipelines, and prove behavior with tests and visual/runtime reports.
 - Do not claim a model, animation, hitbox, ragdoll or FPS target is complete based only on file existence, successful conversion or CI. Require in-engine visual and performance acceptance on the target device/resolution.
 - Keep first-person viewmodel animation and third-person character animation as separate presentation rigs. Share weapon definitions and event timing, not necessarily skeletons or clips.
@@ -110,3 +111,17 @@ These rules govern every automated or assistant-driven change in this repository
 - Apply contour cleanup, feature-preserving surface smoothing, geometric bevels and normal smoothing as separate stages. Fill the actual volume between sides; do not leave a textured sheet or two disconnected flat skins.
 - Produce a rotatable viewer for the actual exported GLB and inspect front, rear, left, right, top, bottom and oblique views. Verify colour/material regions, silhouette, component alignment, holes, topology, UVs and GLB round-trip.
 - The new candidate is not accepted merely because CI passes or a GLB exists. Keep the old accepted MP5 active until the user visually accepts the new candidate. Never auto-publish or overwrite the baseline.
+
+
+## 10. Viewmodel Master fail-closed pipeline — mandatory
+- For every first-person arms/weapon task, follow the complete staged technical card in docs/SOLO_VIEWMODEL_MASTER.md: source intake, measured geometry, canonical rig/skinning, authored animation clips/events, GLB+manifest export, structural gate, Babylon visual review and target-device profiling.
+- Never deliver primitive-only weapons/hands, boxes/cylinders as visible final geometry, flat photo plates, unweighted meshes, missing sockets or generic animation placeholders. Such outputs are rejected, not downgraded into accepted results.
+- Run node tools/viewmodel-quality-gate.mjs <candidate.glb> <viewmodel.manifest.json> and node --test engine/v2/viewmodel-quality-gate.test.mjs. The quality gate must remain fail-closed; do not lower thresholds or remove assertions to obtain green CI.
+- A GLB passing structural CI is not visually accepted. Require inspectable in-engine animation/contact evidence and measured target-device performance. Keep the last accepted game asset active until the user accepts its replacement.
+
+
+## 11. MP5 negative exemplars — hard prohibition
+- Before creating, previewing as a deliverable, or exporting any MP5/viewmodel candidate, run the WorldForge admission check in `engine/v2/worldforge-reference-modeler.mjs` and the viewmodel quality gate.
+- The negative registry `engine/v2/viewmodel-rejected-exemplars.mjs` is binding. R1, R2 (including orange-stripe refinement), R3 Stage 1/2, C1, C2 and legacy single-photo relief/photo-shell construction are rejected examples. Never reuse their geometry, generators, silhouettes or shallow-shell methods.
+- MP5A3 R4 is the accepted in-game positive baseline and is explicitly excluded from the blacklist. Preserve it.
+- A match to a negative exemplar is a hard stop. Do not downgrade it to a preview and do not claim the master cannot do better; report the failed gate and rebuild from approved references independently.

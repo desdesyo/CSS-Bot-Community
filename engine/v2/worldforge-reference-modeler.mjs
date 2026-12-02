@@ -1,3 +1,4 @@
+import { assertViewmodelCandidateAllowed, findRejectedViewmodelLineage } from './viewmodel-rejected-exemplars.mjs';
 // WorldForge reference-guided geometry authoring.
 // All render geometry is generated locally from traced reference contours;
 // no third-party mesh is downloaded or embedded.
@@ -574,4 +575,15 @@ export function buildPartAssemblies(partCount,relationships){
  const groups=new Map();
  for(let i=0;i<partCount;i++){const root=find(i);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(i)}
  return [...groups.values()].sort((a,b)=>a[0]-b[0]).map((parts,index)=>({id:index,parts,connected:parts.length>1}));
+}
+
+
+/**
+ * Mandatory WorldForge admission check. Call before any weapon/viewmodel
+ * candidate is displayed as a deliverable or exported. Historical MP5 failures
+ * are rejected here, not merely labelled as low quality.
+ */
+export function validateWorldForgeViewmodelCandidate(candidate) {
+  assertViewmodelCandidateAllowed(candidate);
+  return { allowed:true, rejectedExemplars:findRejectedViewmodelLineage(candidate) };
 }

@@ -1,0 +1,29 @@
+name: Viewmodel quality gate
+on:
+  pull_request:
+    paths:
+      - 'engine/v2/**'
+      - 'tools/viewmodel-quality-gate.mjs'
+      - 'docs/SOLO_VIEWMODEL_MASTER.md'
+      - '.github/workflows/viewmodel-quality-gate.yml'
+  push:
+    branches: [feature/solo-viewmodel-master]
+    paths:
+      - 'engine/v2/**'
+      - 'tools/viewmodel-quality-gate.mjs'
+      - 'docs/SOLO_VIEWMODEL_MASTER.md'
+      - '.github/workflows/viewmodel-quality-gate.yml'
+jobs:
+  viewmodel-structural-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run viewmodel quality gate regression tests
+        run: node --test engine/v2/viewmodel-quality-gate.test.mjs
+      - name: Run MP5 negative-exemplar regression tests
+        run: node --test engine/v2/viewmodel-rejected-exemplars.test.mjs
+      - name: Verify quality gate CLI
+        run: node tools/viewmodel-quality-gate.mjs --help

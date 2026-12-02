@@ -195,3 +195,8 @@ Test expected maximum bot count and simultaneous deaths on minimum supported har
 ## 10. Definition of done
 
 Complete only when assets import reproducibly, rig/clips validate, gameplay events drive animation, hit/death behavior is bounded and repeatable, automated tests pass, visual evidence is attached and performance is measured on stated target hardware. File existence, successful build or one plausible screenshot are not sufficient.
+
+
+## Dedicated first-person viewmodel master
+
+For first-person arms/hands, reusable hand templates, weapon grip sockets, reload/throw/melee/jam animation authoring, animation-event contracts, Babylon.js integration and the dedicated acceptance gate, follow [`SOLO_VIEWMODEL_MASTER.md`](./SOLO_VIEWMODEL_MASTER.md). That playbook supplements this broader character/viewmodel specification; it does not mark any asset or animation as implemented or accepted by itself.
