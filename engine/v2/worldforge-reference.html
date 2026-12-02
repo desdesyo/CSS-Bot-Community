@@ -96,5 +96,6 @@ $('build').onclick=()=>{try{if(current.length)strokes.push({mode:$('mode').value
 $('export').onclick=async()=>{try{if(!objects.length)throw Error('Сначала создай геометрию.');if(!B.GLTF2Export?.GLBAsync)throw Error('GLB exporter не загружен.');const result=await B.GLTF2Export.GLBAsync(scene,'worldforge-reference-model');result.downloadFiles();status.textContent='GLB экспортирован.'}catch(e){status.textContent='Экспорт: '+e.message}};
 const startupQuery=new URLSearchParams(location.search).get('q');
 if(startupQuery){$('webQuery').value=startupQuery;queueMicrotask(()=>$('webSearch').click())}
+window.__WORLDFORGE_REFERENCE__={get objects(){return objects},get reference(){return activeReference},get metrics(){return $('metrics').textContent},get status(){return status.textContent}};
 drawTrace();engine.runRenderLoop(()=>scene.render());addEventListener('resize',()=>engine.resize());
 </script></body></html>
