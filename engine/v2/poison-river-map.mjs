@@ -223,7 +223,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false){
   box('PR '+label+' platform',x,base,z,9.2,.5,9.2,materials.concrete,true);
   for(const s of [-1,1]){
    box('PR '+label+' support '+s,x+s*3.8,top,z-3.8,.55,3.1,.55,materials.concrete,true);
-   box('PR '+label+' side wall rear '+s,x+s*4.35,top,z-2.85,.48,3.1,3.5,metal,true);\n   box('PR '+label+' side wall front '+s,x+s*4.35,top,z+2.85,.48,3.1,3.5,metal,true);\n   box('PR '+label+' access doorway lintel '+s,x+s*4.35,top+2.45,z,.48,.65,2.2,metal,true);
+   box('PR '+label+' side wall rear '+s,x+s*4.35,top,z-2.85,.48,3.1,3.5,metal,true);
+   box('PR '+label+' side wall front '+s,x+s*4.35,top,z+2.85,.48,3.1,3.5,metal,true);
+   box('PR '+label+' access doorway lintel '+s,x+s*4.35,top+2.45,z,.48,.65,2.2,metal,true);
   }
   box('PR '+label+' rear wall',x,top,z-4.35,9.2,3.1,.48,metal,true);
   box('PR '+label+' firing wall left',x-2.7,top,z+4.35,3.8,3.1,.48,metal,true);
