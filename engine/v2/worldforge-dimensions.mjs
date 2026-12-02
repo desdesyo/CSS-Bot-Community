@@ -36,13 +36,13 @@ export function createDimensionRecord(input={}) {
     key,name,valueMm,displayUnit:unit,evidence,confidence,
     variant:cleanText(input.variant,160)||'unspecified',
     source:{type:sourceType,title:cleanText(source.title,240),publisher:cleanText(source.publisher,160),url,author:cleanText(source.author,160),publishedAt:cleanText(source.publishedAt,40),accessedAt:cleanText(source.accessedAt,40),page:cleanText(source.page,80),notes:cleanText(source.notes,500)},
-    status:input.status==='verified'&&confidence>=0.9&&url?'verified':'unverified',
+    status:['manufacturer','technical-drawing','official-manual','standard','measured'].includes(evidence)&&confidence>=0.9&&!!url?'verified':'unverified',
     createdAt:cleanText(input.createdAt,40)||new Date().toISOString()
   };
 }
 export function createDimensionDatabase({objectId,name,variant,dimensions=[]}={}) {
   if(!cleanText(objectId,120)||!cleanText(name,160))throw new TypeError('Нужны идентификатор и название объекта.');
-  return {schemaVersion:DIMENSION_SCHEMA_VERSION,objectId:cleanText(objectId,120),name:cleanText(name,160),variant:cleanText(variant,160)||'unspecified',units:'mm',dimensions:dimensions.map(d=>createDimensionRecord({...d,variant:d.variant||variant||'unspecified'})),updatedAt:new Date().toISOString()};
+  return {schemaVersion:DIMENSION_SCHEMA_VERSION,objectId:cleanText(objectId,120),name:cleanText(name,160),variant:cleanText(variant,160)||'unspecified',units:'mm',dimensions:dimensions.map(d=>createDimensionRecord({...d,value:d.value??d.valueMm,unit:d.unit??'mm',variant:d.variant||variant||'unspecified'})),updatedAt:new Date().toISOString()};
 }
 export function addDimension(database,input) {
   validateDimensionDatabase(database);
