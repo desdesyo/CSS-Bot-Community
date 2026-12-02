@@ -39,7 +39,7 @@ export function samplePoisonRiverHeight(x,z){
  const outsideRiver=smooth01((Math.abs(x)-10)/8),undulation=.045*Math.sin(z*.075)*Math.cos(x*.047)*outsideRiver*(1-strongestPad);
  const landform=(cx,cz,radius,amplitude)=>amplitude*(1-smooth01(Math.hypot(x-cx,z-cz)/radius));
  const hill=POISON_RIVER_HILL_STREAM_SPEC,dx=Math.abs(x-hill.center.x),dz=Math.abs(z-hill.center.z);
- const mound=(1-smooth01((dx-hill.halfWidth)/4))*(1-smooth01((dz-hill.halfLength)/5))*hill.shoulderHeight;
+ const mound=(1-smooth01((dx-hill.hill.halfWidth)/4))*(1-smooth01((dz-hill.hill.halfLength)/5))*hill.hill.shoulderHeight;
  const channel=(1-smooth01((dx-hill.channel.halfWidth)/1.2))*(1-smooth01((dz-hill.channel.length/2)/4))*hill.channel.depth;
  return height+undulation+mound-channel+landform(-70,20,20,3.0)+landform(70,-20,18,2.8)+landform(-70,-38,16,-1.8)+landform(70,38,16,-1.5);
 }
