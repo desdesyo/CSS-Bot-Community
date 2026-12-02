@@ -47,7 +47,7 @@ export function samplePoisonRiverHeight(x,z){
  const moundProfile=1-smooth01(moundRadius);
  // Keep the mound on the west bank: its east toe eases into the existing
  // central river valley instead of lifting the river-bed anchor at (0, 0).
- const westBankMask=smooth01(Math.max(0,-x)/27);
+ const westBankMask=smooth01(Math.max(0,-x)/32);
  const hillBlend=moundProfile*westBankMask;
  const hillBase=baseTerrainHeight(hill.center.x);
  const leveledBase=lerp(base,hillBase,hillBlend);
