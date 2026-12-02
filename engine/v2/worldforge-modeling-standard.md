@@ -206,7 +206,7 @@ A green syntax check, successful job exit, non-empty GLB, watertight mesh, or at
 - Keep the existing asset active until the candidate demonstrably improves true volume and preserves recognizable shape, details, and colours. A technically successful photogrammetry run can still be visually rejected.
 
 
-### 11.10 Independent MP5A3 rebuild candidate R1
+### 11.10 Independent MP5A3 rebuild candidate R2
 - The first rebuild is isolated at `engine/v2/worldforge-mp5-rebuild.mjs` and `worldforge-mp5-rebuild.html`; it must not import the accepted preset module or old GLB.
 - Current references identify the MP5A3 retractable-stock variant, but they are not one coherent orbit capture of one physical item. Therefore this first candidate is explicitly classified as constrained multi-reference parametric reconstruction, not SfM/MVS. Do not promote it as photogrammetry.
 - Treat the current geometry as a first authoring pass, not final acceptance. Refine against the source views and validate each visible component and both sides. Mark internal/unobserved geometry as inferred.
