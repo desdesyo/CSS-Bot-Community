@@ -1,16 +1,16 @@
 # Отчёты за 2026-12-01 (UTC)
 
-Источник: ветка `feature/solo-engine-v2`. Общий реестр: [`logs/REPORTS_INDEX.md`](../../REPORTS_INDEX.md), полный каталог: [`logs/REPORTS_CATALOG.json`](../../REPORTS_CATALOG.json).
+Источник: ветка `feature/solo-engine-v2`. Общий реестр: [`logs/REPORTS_INDEX.md`](../../REPORTS_INDEX.md), полный каталог с дословными формулировками: [`logs/REPORTS_CATALOG.json`](../../REPORTS_CATALOG.json).
 
-## 30 — карты и 30 ракурсов
+## 30 — карты и ракурсы
 
 Файлов: 66; JSON: 2; изображений: 64.
 
-**Отчёты:**
+**JSON-отчёты:**
 - `logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u.json`
 - `logs/30/2026-12-01T15-18-47-332Z-map-ground-report-mx4udv6t.json`
 
-**Изображения:**
+**Найденные изображения:**
 - `logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-first-person-viewmodel.jpg`
 - `logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-ground-views.jpg`
 - `logs/30/2026-12-01T02-41-44-945Z-map-ground-report-mx43cb1u-zone-01.jpg`
@@ -80,22 +80,22 @@
 
 Файлов: 2; JSON: 1; изображений: 1.
 
-**Отчёты:**
-- `logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.json`
+**JSON-отчёты:**
+- 2026-12-01T15:01:30.362Z — «Застревания в земле по всей карте, очень высокий и нереалистичный прыжок» — `logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.json`
 
-**Изображения:**
+**Найденные изображения:**
 - `logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.png`
 
 ## Скриншоты
 
 Файлов: 2; JSON: 1; изображений: 1.
 
-**Отчёты:**
+**JSON-отчёты:**
 - 2026-12-01T15:03:50.064Z — «Не работает счетчик раундов» — `logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/manifest.json`
 
-**Изображения:**
+**Найденные изображения:**
 - `logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/01-1000116809.jpg`
 
 ---
 
-*Точные формулировки сохранены без редактирования; времена указаны в UTC.*
+*Формулировки переписаны дословно из JSON; пустые поля отмечены отдельно. Все времена — UTC.*
