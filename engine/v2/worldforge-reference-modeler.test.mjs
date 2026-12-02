@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,extractColorRegions,analyzeMaskPart} from './worldforge-reference-modeler.mjs';
 
 test('Catmull-Rom creates smooth samples and preserves endpoints',()=>{
  const p=[{x:0,y:0},{x:1,y:1},{x:2,y:0}];const s=resampleCatmullRom(p,4);
@@ -99,4 +99,21 @@ test('photo colour region overflow merges clusters without losing mask pixels',(
 });
 test('photo colour regions reject mismatched image and alpha dimensions',()=>{
  assert.throws(()=>extractColorRegions({width:1,height:1,data:new Uint8ClampedArray(4)},new Uint8Array(2),1,1),/альфа-маска/);
+});
+
+test('shape analysis recognizes compact round mask regions',()=>{
+ const w=7,h=7,a=new Uint8Array(w*h);
+ for(let y=1;y<6;y++)for(let x=1;x<6;x++)if((x-3)*(x-3)+(y-3)*(y-3)<=6)a[y*w+x]=255;
+ const d=analyzeMaskPart(a,w,h);
+ assert.equal(d.kind,'round');assert.ok(d.circularity>.7);assert.ok(d.confidence>=.5);
+});
+test('shape analysis estimates principal axis for elongated regions',()=>{
+ const w=12,h=6,a=new Uint8Array(w*h);
+ for(let y=2;y<4;y++)for(let x=1;x<11;x++)a[y*w+x]=255;
+ const d=analyzeMaskPart(a,w,h);
+ assert.equal(d.kind,'elongated');assert.ok(d.aspectRatio>=2.4);assert.ok(Math.abs(d.orientationDegrees)<5);
+});
+test('shape analysis handles empty masks and rejects malformed masks',()=>{
+ assert.equal(analyzeMaskPart(new Uint8Array(4),2,2).kind,'empty');
+ assert.throws(()=>analyzeMaskPart(new Uint8Array(2),2,2),/маска/);
 });
