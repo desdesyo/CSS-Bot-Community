@@ -4,7 +4,6 @@
   "reportSinkBranch": "feature/solo-engine-v2",
   "timestampStandard": "UTC",
   "generatedFromTree": "58ee1a53c9868a9d478c696e37e600dab4cef6d5",
-  "generatedAt": "2026-12-02T16:30:00Z",
   "byDate": {
     "2026-11-28": [
       {
@@ -1394,5 +1393,65 @@
         "path": "logs/logs/2026-11-26T21-27-00-281Z-game-diagnostics.json"
       }
     ]
-  }
+  },
+  "exactUserWording": [
+    {
+      "createdAtUTC": "2026-12-02T15:37:29.340Z",
+      "description": "Здесь должно быть углубление в ландшафте для корректного входа в тоннель",
+      "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:38:14.257Z",
+      "description": "Тоннель заполнен текстурой земли",
+      "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:39:35.606Z",
+      "description": "В тоннель так же нельзя зайти потому что его блокирует текстура",
+      "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:40:26.591Z",
+      "description": "В воде невозможно передвигаться",
+      "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:41:22.823Z",
+      "description": "Очень медленный прижок и очень медленное приземление это не естественно",
+      "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:42:00.486Z",
+      "description": "Вода не наносит урон",
+      "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:43:14.245Z",
+      "description": "Пропало авто прицеливание",
+      "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:43:26.144Z",
+      "description": "В голову боты не получают урон",
+      "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:38:47.782Z",
+      "description": "Выход из тоннеля блокируется текстурой",
+      "path": "logs/map-problem-points/poison-river.json",
+      "kind": "map-problem-point"
+    },
+    {
+      "createdAtUTC": "2026-11-30T13:32:10.433Z",
+      "description": "Ориентация не исправлена",
+      "path": "logs/manual-screenshots/2026-11-30T13-32-10-261Z-manual-mx3b4wid/manifest.json",
+      "kind": "manual-screenshot-note"
+    },
+    {
+      "createdAtUTC": "2026-12-01T15:03:50.064Z",
+      "description": "Не работает счетчик раундов",
+      "path": "logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/manifest.json",
+      "kind": "manual-screenshot-note"
+    }
+  ]
 }
