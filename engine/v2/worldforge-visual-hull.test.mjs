@@ -120,3 +120,21 @@ test('silhouette registration rejects unsafe transform values', () => {
   assert.throws(()=>transformSilhouetteMask(full,8,8,{rotation:45}),/Параметры выравнивания/);
   assert.throws(()=>transformSilhouetteMask(full,8,8,{scale:2}),/Параметры выравнивания/);
 });
+
+import { paintSilhouetteMask } from './worldforge-visual-hull.mjs';
+
+test('silhouette brush restores and erases pixels without mutating the source mask', () => {
+  const source = new Uint8Array(25);
+  const restored = paintSilhouetteMask(source, 5, 5, 2, 2, 1.1, true);
+  assert.equal(restored.reduce((n, value) => n + (value >= 128), 0), 5);
+  assert.equal(source.reduce((n, value) => n + value, 0), 0);
+  const erased = paintSilhouetteMask(restored, 5, 5, 2, 2, 1.1, false);
+  assert.equal(erased.reduce((n, value) => n + (value >= 128), 0), 0);
+});
+
+test('silhouette brush clips at image edges and rejects invalid input', () => {
+  const painted = paintSilhouetteMask(new Uint8Array(16), 4, 4, 0, 0, 1.5, true);
+  assert.equal(painted.reduce((n, value) => n + (value >= 128), 0), 3);
+  assert.throws(() => paintSilhouetteMask(new Uint8Array(3), 4, 4, 1, 1, 2), /Некорректная маска/);
+  assert.throws(() => paintSilhouetteMask(new Uint8Array(16), 4, 4, 1, 1, 0), /Неверные координаты/);
+});
