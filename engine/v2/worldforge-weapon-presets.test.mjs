@@ -7,8 +7,8 @@ const html=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
 test('MP5 preset is a static, selectable assembly with documented semi-auto configuration',()=>{
  assert.match(source,/mp5-semi-auto-game-prop/);
  assert.match(source,/SAFE \/ SEMI/);
- assert.match(source,/functional:\\s*false/);
- assert.match(source,/return \{ root, meshes: \[root,\.\.\.parts\]/);
+ assert.match(source,/functional:\s*false/);
+ assert.match(source,/return \{root,meshes:\[root,\.\.\.parts\]/);
  assert.match(source,/assemblyPart:true/);
 });
 test('MP5 visual assembly includes receiver, handguard, barrel, sights, stock, grip and magazine',()=>{
