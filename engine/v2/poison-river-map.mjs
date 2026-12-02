@@ -33,12 +33,12 @@ function profileHeight(x){
  for(let i=1;i<PROFILE.length;i++){const [x1,h1]=PROFILE[i],[x0,h0]=PROFILE[i-1];if(x<=x1)return lerp(h0,h1,smooth((x-x0)/(x1-x0)));}
  return PROFILE.at(-1)[1];
 }
-const rectWeight=(x,z,cx,cz,hw,hd,blend)=>(1-smooth((Math.abs(x-cx)-hw)/blend))*(1-smooth((Math.abs(z-cz)-hd)/blend));
+const rectWeight=(x,z,cx,cz,hw,hd,blendX,blendZ=blendX)=>(1-smooth((Math.abs(x-cx)-hw)/blendX))*(1-smooth((Math.abs(z-cz)-hd)/blendZ));
 const PADS=[
  {x:-42,z:35,hw:8.5,hd:6.5,blend:8,height:5.2},
  {x:42,z:-35,hw:8.5,hd:6.5,blend:8,height:-1.35},
- {x:22,z:-68,hw:5.5,hd:4.5,blend:25,height:.734016139},
- {x:-22,z:68,hw:5.5,hd:4.5,blend:25,height:2.834483861},
+ {x:22,z:-68,hw:5.5,hd:4.5,blend:25,blendZ:19,height:.734016139},
+ {x:-22,z:68,hw:5.5,hd:4.5,blend:25,blendZ:19,height:2.834483861},
  
  {x:49,z:27,hw:7.5,hd:6.5,blend:8,height:profileHeight(49)},
  {x:48,z:-3,hw:6,hd:5,blend:8,height:profileHeight(48)},
@@ -63,7 +63,7 @@ function rawHeight(x,z){
 export function samplePoisonRiverHeight(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return NaN;
  let h=rawHeight(x,z);
- for(const p of PADS){const w=rectWeight(x,z,p.x,p.z,p.hw,p.hd,p.blend);if(w>0)h=lerp(h,p.height,w);}
+ for(const p of PADS){const w=rectWeight(x,z,p.x,p.z,p.hw,p.hd,p.blend,p.blendZ??p.blend);if(w>0)h=lerp(h,p.height,w);}
  return h;
 }
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=LOCAL_JUMPS;
