@@ -89,3 +89,34 @@ test('silhouette normalization supports adjustable anchoring without distortion'
   assert.equal(result.normalizedBounds.minY,15);
   assert.equal(result.normalizedBounds.maxY-result.normalizedBounds.minY,80);
 });
+
+import { transformSilhouetteMask } from './worldforge-visual-hull.mjs';
+
+test('silhouette registration preserves a centred shape under quarter-turn rotation', () => {
+  const source=mask(9,9,(x,y)=>x>=3&&x<=5&&y>=2&&y<=6);
+  const rotated=transformSilhouetteMask(source,9,9,{rotation:90});
+  assert.equal(rotated.reduce((n,v)=>n+(v>=128),0),15);
+  assert.deepEqual(
+    [rotated.findIndex(v=>v>=128)%9, Math.floor(rotated.findIndex(v=>v>=128)/9)],
+    [2,3]
+  );
+});
+
+test('silhouette registration supports flips, uniform scale and offsets', () => {
+  const source=mask(20,20,(x,y)=>x>=7&&x<=12&&y>=7&&y<=12);
+  const flipped=transformSilhouetteMask(source,20,20,{flipX:true});
+  assert.deepEqual(
+    [flipped.findIndex(v=>v>=128)%20, Math.floor(flipped.findIndex(v=>v>=128)/20)],
+    [7,7]
+  );
+  const shifted=transformSilhouetteMask(source,20,20,{offsetX:.1,offsetY:-.1});
+  const first=shifted.findIndex(v=>v>=128);
+  assert.deepEqual([first%20,Math.floor(first/20)],[9,5]);
+  const enlarged=transformSilhouetteMask(source,20,20,{scale:1.2});
+  assert.ok(enlarged.reduce((n,v)=>n+(v>=128),0)>source.reduce((n,v)=>n+(v>=128),0));
+});
+
+test('silhouette registration rejects unsafe transform values', () => {
+  assert.throws(()=>transformSilhouetteMask(full,8,8,{rotation:45}),/Параметры выравнивания/);
+  assert.throws(()=>transformSilhouetteMask(full,8,8,{scale:2}),/Параметры выравнивания/);
+});
