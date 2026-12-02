@@ -22,7 +22,7 @@ import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackg
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
-const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.15,5,new B.Vector3(0,0,0),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.8;camera.upperRadiusLimit=30;
+const camera=new B.ArcRotateCamera('camera',Math.PI/2,1.15,5,new B.Vector3(0,0,0),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.8;camera.upperRadiusLimit=30;
 new B.HemisphericLight('hemi',new B.Vector3(0,1,0),scene).intensity=.85;const light=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.6),scene);light.position=new B.Vector3(3,5,-4);light.intensity=1.1;
 const ground=B.MeshBuilder.CreateGround('grid',{width:5,height:5},scene);const gm=new B.GridMaterial('gridmat',scene);gm.majorUnitFrequency=1;gm.minorUnitVisibility=.25;gm.gridRatio=.25;gm.backFaceCulling=false;gm.mainColor=new B.Color3(.12,.17,.19);gm.lineColor=new B.Color3(.24,.31,.33);ground.material=gm;ground.position.z=-.16;
 let image=null,strokes=[],current=[],objects=[],activeReference=null,sourceCanvas=null,sourceCtx=null,cutoutCanvas=null,backgroundSeeds=[],foregroundSeeds=[],alphaMask=null;
@@ -66,7 +66,7 @@ function autoCreateModel(){
      else if(primitiveFit.type==='capsule'){support=B.MeshBuilder.CreateCapsule('Primitive support '+partCount,{height:major,radius:minor/2,tessellation:8},scene);support.rotation.z=-primitiveFit.orientationRadians+Math.PI/2;}
      else{support=B.MeshBuilder.CreateBox('Primitive support '+partCount,{width:major,height:minor,depth:supportDepth},scene);support.rotation.z=-primitiveFit.orientationRadians;}
      const supportMat=new B.StandardMaterial('Primitive support material '+partCount,scene);supportMat.wireframe=true;supportMat.alpha=.28;supportMat.emissiveColor=new B.Color3(.18,.62,.72);support.material=supportMat;
-     support.parent=partNodes.get(partIndex)||assemblyRoot;support.position.x=result.mesh.position.x;support.position.y=result.mesh.position.y;support.position.z=depth*.72;
+     support.parent=partNodes.get(partIndex)||assemblyRoot;support.position.x=result.mesh.position.x;support.position.y=result.mesh.position.y;support.position.z=-depth*.72;
      support.metadata={worldForge:{role:'primitive-structural-support',sourcePartId:partIndex,fit:primitiveFit}};objects.push(support);primitiveSupports++;
     }
     totalVertices+=result.geometry.vertexCount;totalTriangles+=result.geometry.triangleCount;totalCells+=result.geometry.occupiedCells;
