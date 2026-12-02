@@ -62,7 +62,7 @@ function manualFixture() {
     mapAreaAtlas:{kind:'30-independent-user-positioned-camera-captures',width:1600,height:1080,columns:5,rows:6,tiles,imagePath:atlasPath},
     viewmodelReference:{path:viewmodelPath}
   };
-  const files=new Map(uploadedFiles.filter(p=>/\\.jpg$/.test(p)).map(p=>[p,jpeg]));
+  const files=new Map(uploadedFiles.filter(p=>/\.jpg$/.test(p)).map(p=>[p,jpeg]));
   return {report,files,reportPath};
 }
 
