@@ -1404,66 +1404,436 @@
   },
   "exactUserWording": [
     {
-      "createdAtUTC": "2026-12-02T15:37:29.340Z",
-      "description": "Здесь должно быть углубление в ландшафте для корректного входа в тоннель",
-      "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T12:56:56.925Z",
+      "description": "прохожу сквозь",
+      "path": "logs/bugs/2026-11-27T12-56-56-925Z-issue-mwyzk1ul.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T12-56-56-925Z-issue-mwyzk1ul.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:38:14.257Z",
-      "description": "Тоннель заполнен текстурой земли",
-      "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:37:07.191Z",
+      "description": "не идет никуда",
+      "path": "logs/bugs/2026-11-27T13-37-07-191Z-issue-mwz0zpmf.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T13-37-07-191Z-issue-mwz0zpmf.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:39:35.606Z",
-      "description": "В тоннель так же нельзя зайти потому что его блокирует текстура",
-      "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:45:11.174Z",
+      "description": "",
+      "path": "logs/bugs/2026-11-27T13-45-11-174Z-issue-mwz1a32e.json",
+      "descriptionEmpty": true,
+      "screenshotPath": "logs/bugs/2026-11-27T13-45-11-174Z-issue-mwz1a32e.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:40:26.591Z",
-      "description": "В воде невозможно передвигаться",
-      "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:45:15.199Z",
+      "description": "",
+      "path": "logs/bugs/2026-11-27T13-45-15-199Z-issue-mwz1a667.json",
+      "descriptionEmpty": true,
+      "screenshotPath": "logs/bugs/2026-11-27T13-45-15-199Z-issue-mwz1a667.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:41:22.823Z",
-      "description": "Очень медленный прижок и очень медленное приземление это не естественно",
-      "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:45:33.493Z",
+      "description": "",
+      "path": "logs/bugs/2026-11-27T13-45-33-493Z-issue-mwz1akad.json",
+      "descriptionEmpty": true,
+      "screenshotPath": "logs/bugs/2026-11-27T13-45-33-493Z-issue-mwz1akad.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:42:00.486Z",
-      "description": "Вода не наносит урон",
-      "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:48:43.520Z",
+      "description": "странные золотые полосы",
+      "path": "logs/bugs/2026-11-27T13-48-43-520Z-issue-mwz1emww.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T13-48-43-520Z-issue-mwz1emww.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:43:14.245Z",
-      "description": "Пропало авто прицеливание",
-      "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:49:27.543Z",
+      "description": "при выборе оружия игрок просто стреляет тем что у него уже есть",
+      "path": "logs/bugs/2026-11-27T13-49-27-543Z-issue-mwz1fkvr.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T13-49-27-543Z-issue-mwz1fkvr.png",
       "screenshotPresent": true
     },
     {
-      "createdAtUTC": "2026-12-02T15:43:26.144Z",
-      "description": "В голову боты не получают урон",
-      "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json",
-      "screenshotPath": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.png",
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:50:11.390Z",
+      "description": "после убийства модель врага исчезает",
+      "path": "logs/bugs/2026-11-27T13-50-11-390Z-issue-mwz1gipq.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T13-50-11-390Z-issue-mwz1gipq.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T13:54:53.167Z",
+      "description": "враг исчез после убийства",
+      "path": "logs/bugs/2026-11-27T13-54-53-166Z-issue-mwz1mk4u.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T13-54-53-166Z-issue-mwz1mk4u.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T14:20:50.136Z",
+      "description": "кнопка фаер нее единственный источник выстрела обычные нажатия на экран тоже регистрирует как выстрел, не работает смена оружия",
+      "path": "logs/bugs/2026-11-27T14-20-50-136Z-issue-mwz2jxi0.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T14-20-50-136Z-issue-mwz2jxi0.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T14:26:49.055Z",
+      "description": "кнопки выбора оружия запускают выстрел и все",
+      "path": "logs/bugs/2026-11-27T14-26-49-046Z-issue-mwz2rmfz.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T14-26-49-046Z-issue-mwz2rmfz.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T15:16:43.465Z",
+      "description": "мерцает пол оружия у ботов нет, карта примитивная миникарты нет, у ботов нет мотивации, они просто ходят, оружие не переключается селектора так и нет",
+      "path": "logs/bugs/2026-11-27T15-16-43-465Z-issue-mwz4jsy1.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T15-16-43-465Z-issue-mwz4jsy1.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T18:14:39.776Z",
+      "description": "как бы я не пытался пройти в зону врага я так и нк смог пересечь преграды карта не проработана выглядит как абстрактное измерение",
+      "path": "logs/bugs/2026-11-27T18-14-39-776Z-issue-mwzawmu8.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T18-14-39-776Z-issue-mwzawmu8.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T18:26:25.510Z",
+      "description": "не могу проходить в таких местах очень узко, боты как-то проходят",
+      "path": "logs/bugs/2026-11-27T18-26-25-510Z-issue-mwzbbrdy.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T18-26-25-510Z-issue-mwzbbrdy.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T18:35:36.747Z",
+      "description": "вот такое отражение на полу кайф это круто пооучилось",
+      "path": "logs/bugs/2026-11-27T18-35-36-746Z-issue-mwzbnkq3.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T18-35-36-746Z-issue-mwzbnkq3.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T18:36:19.753Z",
+      "description": "небо выглядит вот так, странно",
+      "path": "logs/bugs/2026-11-27T18-36-19-753Z-issue-mwzbohwp.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T18-36-19-753Z-issue-mwzbohwp.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T18:48:39.946Z",
+      "description": "объект в воздухе",
+      "path": "logs/bugs/2026-11-27T18-48-39-946Z-issue-mwzc4d1m.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T18-48-39-946Z-issue-mwzc4d1m.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T18:49:25.016Z",
+      "description": "на мосту стена черная",
+      "path": "logs/bugs/2026-11-27T18-49-25-016Z-issue-mwzc5btk.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T18-49-25-016Z-issue-mwzc5btk.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T20:31:23.342Z",
+      "description": "старые объекты",
+      "path": "logs/bugs/2026-11-27T20-31-23-338Z-issue-mwzfsgr2.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T20-31-23-338Z-issue-mwzfsgr2.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T20:32:36.537Z",
+      "description": "кривая генерация, без всякой детализации, абстрактная постройка",
+      "path": "logs/bugs/2026-11-27T20-32-36-537Z-issue-mwzfu189.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T20-32-36-537Z-issue-mwzfu189.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T20:33:48.432Z",
+      "description": "бот прошел сквозь текстуру игра лагает жесть, требуется оптимизация без отключения эффектов и снижения качества графики",
+      "path": "logs/bugs/2026-11-27T20-33-48-432Z-issue-mwzfvkpc.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T20-33-48-432Z-issue-mwzfvkpc.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:15:46.467Z",
+      "description": "до сих пор машина в стене",
+      "path": "logs/bugs/2026-11-27T21-15-46-458Z-issue-mwzhdjmr.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T21-15-46-458Z-issue-mwzhdjmr.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:17:25.413Z",
+      "description": "машина в лестнице под странным объектом",
+      "path": "logs/bugs/2026-11-27T21-17-25-413Z-issue-mwzhfnz9.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T21-17-25-413Z-issue-mwzhfnz9.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:18:23.412Z",
+      "description": "странные дуги в полу",
+      "path": "logs/bugs/2026-11-27T21-18-23-407Z-issue-mwzhgwqb.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T21-18-23-407Z-issue-mwzhgwqb.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:19:23.225Z",
+      "description": "фалические образы",
+      "path": "logs/bugs/2026-11-27T21-19-23-219Z-issue-mwzhi6vt.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T21-19-23-219Z-issue-mwzhi6vt.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:19:55.406Z",
+      "description": "",
+      "path": "logs/bugs/2026-11-27T21-19-55-405Z-issue-mwzhivpq.json",
+      "descriptionEmpty": true,
+      "screenshotPath": "logs/bugs/2026-11-27T21-19-55-405Z-issue-mwzhivpq.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:20:21.880Z",
+      "description": "лицо",
+      "path": "logs/bugs/2026-11-27T21-20-21-880Z-issue-mwzhjg54.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T21-20-21-880Z-issue-mwzhjg54.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-27T21:34:46.400Z",
+      "description": "стекло у машины кайф но машина в стене",
+      "path": "logs/bugs/2026-11-27T21-34-46-396Z-issue-mwzi1z7k.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-27T21-34-46-396Z-issue-mwzi1z7k.png",
       "screenshotPresent": false
     },
     {
-      "createdAtUTC": "2026-12-02T15:38:47.782Z",
-      "description": "Выход из тоннеля блокируется текстурой",
-      "path": "logs/map-problem-points/poison-river.json",
-      "kind": "map-problem-point"
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:36:39.792Z",
+      "description": "боты ходят внутри пола",
+      "path": "logs/bugs/2026-11-28T05-36-39-785Z-issue-mwzz9oxc.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-36-39-785Z-issue-mwzz9oxc.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:50:39.700Z",
+      "description": "наложение текстур",
+      "path": "logs/bugs/2026-11-28T05-50-39-692Z-issue-mwzzrp04.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-50-39-692Z-issue-mwzzrp04.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:51:52.732Z",
+      "description": "макет арки на дороге, дорога деревянная, неуместный материал",
+      "path": "logs/bugs/2026-11-28T05-51-52-731Z-issue-mwzzt9cs.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-51-52-731Z-issue-mwzzt9cs.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:53:13.383Z",
+      "description": "некорректный регдолл, анимация смерти убогая, просто макет падает вперед на ногу",
+      "path": "logs/bugs/2026-11-28T05-53-13-383Z-issue-mwzzuzl3.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-53-13-383Z-issue-mwzzuzl3.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:54:30.467Z",
+      "description": "кривая генирация, нелогичная арка в абстрактных текстурах, нечитаемые объекты",
+      "path": "logs/bugs/2026-11-28T05-54-30-466Z-issue-mwzzwn2a.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-54-30-466Z-issue-mwzzwn2a.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:55:12.403Z",
+      "description": "наложение текстур",
+      "path": "logs/bugs/2026-11-28T05-55-12-403Z-issue-mwzzxjf7.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-55-12-403Z-issue-mwzzxjf7.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:56:05.142Z",
+      "description": "закулисье карты наложение текстур нелогичная постройка",
+      "path": "logs/bugs/2026-11-28T05-56-05-142Z-issue-mwzzyo46.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-56-05-142Z-issue-mwzzyo46.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:57:36.233Z",
+      "description": "руки и нож персонажа расположены не корректно, руки вошли друг в друга нож под ними, анимация не реалистичная, удар снизу вверх, будто зачерпнул лопатой",
+      "path": "logs/bugs/2026-11-28T05-57-36-233Z-issue-mx000meh.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-57-36-233Z-issue-mx000meh.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:58:43.473Z",
+      "description": "худ игрока не полный, нужно заменить значение здоровья и брони, убрать сверху и добавить полосками под миникарту как в гта",
+      "path": "logs/bugs/2026-11-28T05-58-43-473Z-issue-mx0022a9.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-58-43-473Z-issue-mx0022a9.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T05:59:46.717Z",
+      "description": "отсутствует поддержка геймпада, когда геймпад подключен сенсорные стики должны пропадать, вместо них внизу подсказки управления",
+      "path": "logs/bugs/2026-11-28T05-59-46-717Z-issue-mx003f31.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T05-59-46-717Z-issue-mx003f31.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T06:00:56.762Z",
+      "description": "боты идут в стену на спауне",
+      "path": "logs/bugs/2026-11-28T06-00-56-762Z-issue-mx004x4q.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T06-00-56-762Z-issue-mx004x4q.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T06:01:42.885Z",
+      "description": "на минекарте надписи странные убери их",
+      "path": "logs/bugs/2026-11-28T06-01-42-885Z-issue-mx005wpx.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T06-01-42-885Z-issue-mx005wpx.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T06:36:07.953Z",
+      "description": "бот идет в стене",
+      "path": "logs/bugs/2026-11-28T06-36-07-953Z-issue-mx01e64x.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T06-36-07-953Z-issue-mx01e64x.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T07:26:10.607Z",
+      "description": "кривая текстура",
+      "path": "logs/bugs/2026-11-28T07-26-10-606Z-issue-mx036izy.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T07-26-10-606Z-issue-mx036izy.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T09:01:16.124Z",
+      "description": "появляется текстура брусчатки если смотреть под определенным углом кривое расположение текстур",
+      "path": "logs/bugs/2026-11-28T09-01-16-122Z-issue-mx06ktej.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T09-01-16-122Z-issue-mx06ktej.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T09:25:23.829Z",
+      "description": "кнопки загораживают левый стик нет автопоаорота экрана и автоматического фулскрина",
+      "path": "logs/bugs/2026-11-28T09-25-23-828Z-issue-mx07fugk.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T09-25-23-828Z-issue-mx07fugk.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-28T09:47:36.585Z",
+      "description": "проаерь еще раз генерацию и слои текстуры друг на друге лежат везде",
+      "path": "logs/bugs/2026-11-28T09-47-36-584Z-issue-mx088etk.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-28T09-47-36-584Z-issue-mx088etk.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-29T02:08:59.497Z",
+      "description": "это колеса от машины? убери или доделай непонятный объект на карте",
+      "path": "logs/bugs/2026-11-29T02-08-59-496Z-issue-mx17ah60.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-29T02-08-59-496Z-issue-mx17ah60.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-29T03:00:53.009Z",
+      "description": "круг в небе стал фигуроц с гранямт видно только в той стороне",
+      "path": "logs/bugs/2026-11-29T03-00-53-008Z-issue-mx1957kg.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-29T03-00-53-008Z-issue-mx1957kg.png",
+      "screenshotPresent": true
+    },
+    {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-11-30T02:54:23.936Z",
+      "description": "что за круг на прицеле, сделай его прозрачным, если убрать его мы не можем",
+      "path": "logs/bugs/2026-11-30T02-54-23-935Z-issue-mx2ocq0v.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-11-30T02-54-23-935Z-issue-mx2ocq0v.png",
+      "screenshotPresent": true
     },
     {
       "createdAtUTC": "2026-11-30T13:32:10.433Z",
@@ -1472,10 +1842,97 @@
       "kind": "manual-screenshot-note"
     },
     {
+      "kind": "bug-report",
+      "createdAtUTC": "2026-12-01T15:01:30.362Z",
+      "description": "Застревания в земле по всей карте, очень высокий и нереалистичный прыжок",
+      "path": "logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.json",
+      "descriptionEmpty": false,
+      "screenshotPath": "logs/bugs/2026-12-01T15-01-30-361Z-issue-mx4trn21.png",
+      "screenshotPresent": true
+    },
+    {
       "createdAtUTC": "2026-12-01T15:03:50.064Z",
       "description": "Не работает счетчик раундов",
       "path": "logs/manual-screenshots/2026-12-01T15-03-49-888Z-manual-mx4tumps/manifest.json",
       "kind": "manual-screenshot-note"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:37:29.340Z",
+      "description": "Здесь должно быть углубление в ландшафте для корректного входа в тоннель",
+      "path": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-37-29-339Z-issue-mx6ahrln.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:38:14.257Z",
+      "description": "Тоннель заполнен текстурой земли",
+      "path": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-38-14-257Z-issue-mx6aiq9d.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:38:47.782Z",
+      "description": "Выход из тоннеля блокируется текстурой",
+      "path": "logs/map-problem-points/poison-river.json",
+      "kind": "map-problem-point"
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:39:35.606Z",
+      "description": "В тоннель так же нельзя зайти потому что его блокирует текстура",
+      "path": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-39-35-606Z-issue-mx6akh12.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:40:26.591Z",
+      "description": "В воде невозможно передвигаться",
+      "path": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-40-26-591Z-issue-mx6alkdb.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:41:22.823Z",
+      "description": "Очень медленный прижок и очень медленное приземление это не естественно",
+      "path": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-41-22-823Z-issue-mx6amrrb.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:42:00.486Z",
+      "description": "Вода не наносит урон",
+      "path": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-42-00-486Z-issue-mx6ankti.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:43:14.245Z",
+      "description": "Пропало авто прицеливание",
+      "path": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-43-14-245Z-issue-mx6ap5qd.png",
+      "screenshotPresent": true,
+      "kind": "bug-report",
+      "descriptionEmpty": false
+    },
+    {
+      "createdAtUTC": "2026-12-02T15:43:26.144Z",
+      "description": "В голову боты не получают урон",
+      "path": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.json",
+      "screenshotPath": "logs/bugs/2026-12-02T15-43-26-144Z-issue-mx6apeww.png",
+      "screenshotPresent": false,
+      "kind": "bug-report",
+      "descriptionEmpty": false
     }
   ],
   "uploadIntegrityNotes": [
