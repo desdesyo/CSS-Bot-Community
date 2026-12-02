@@ -7,7 +7,7 @@ import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261201-codelove-assets-r1';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261201-rigged-arms-default-r1';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
@@ -334,11 +334,11 @@ function selectWeapon(slot,source='unknown'){
     button.classList.toggle('selected',active);
     button.setAttribute('aria-pressed',String(active));
   }
-  const labels={rifle:'M4 · ВИНТОВКА',pistol:'9 ММ · ПИСТОЛЕТ',knife:'БОЕВОЙ НОЖ'};
+  const labels={rifle:'MP5 · ВИНТОВКА',pistol:'9 ММ · ПИСТОЛЕТ',knife:'БОЕВОЙ НОЖ'};
   const choice=$('weaponChoiceLabel');if(choice)choice.textContent=labels[slot];
   $('ammo').textContent=slot==='knife'?'MELEE':state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
   for(const button of document.querySelectorAll('#weaponBar [data-weapon]')){const active=button.dataset.weapon===slot;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));}
-  $('weaponName').textContent=slot==='rifle'?'M4 CARBINE':slot==='pistol'?'9MM PISTOL':'COMBAT KNIFE';
+  $('weaponName').textContent=slot==='rifle'?'MP5A3 · 9×19':slot==='pistol'?'9MM PISTOL':'COMBAT KNIFE';
   try{weaponViewmodel?.select(slot);rifleRoot?.setEnabled(slot==='rifle');pistolRoot?.setEnabled(slot==='pistol');knifeRoot?.setEnabled(slot==='knife');}
   catch(error){gameLogEvent('weapon-viewmodel-error',{slot,message:String(error?.message||error)});console.error('Weapon viewmodel switch failed',error);}
   gameLogEvent('weapon-select',{from:previous,to:slot,source,changed:previous!==slot,confirmed:state.weaponSlot===slot});
