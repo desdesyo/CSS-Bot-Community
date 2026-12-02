@@ -12,13 +12,14 @@ import {
   POISON_RIVER_HILL_STREAM_SPEC,
   samplePoisonRiverHeight,
   samplePoisonRiverWalkHeight,
+  samplePoisonRiverLocalWalkHeight,
   POISON_RIVER_JUMP_PLATFORMS,
   auditPoisonRiverGeometry,
   validatePoisonRiverLayout
 } from './poison-river-map.mjs';
 
 test('Poison River retains the approved map dimensions, objectives and three crossings',()=>{
-  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
+  assert.equal(POISON_RIVER_SPEC.id,'poison-river');\n  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');\n  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
   assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:176,depth:132});
   assert.equal(POISON_RIVER_SPEC.objectives.A.elevation,5.2);
   assert.equal(POISON_RIVER_SPEC.objectives.B.elevation,-1.35);
@@ -94,7 +95,7 @@ test('forest, spawn, crossing and continuous-heightfield implementations are pre
   for(const marker of ['thinInstanceSetBuffer','sourceOffsetY:-1000','PR forest trunk collider','PR T spawn marker','PR CT spawn marker','PR bridge west approach ramp','PR bridge east approach ramp','PR bridge pier','PR tunnel west approach ramp','PR tunnel east approach ramp','PR west sniper access ramp','PR east sniper access ramp','PR west bank access road','PR east bank access road',"CreateCylinder('PR forest '+label+' canopy instances",'landform(-70,20','bankSegments','blockedBankCrossings','continuous-heightfield'])assert.ok(source.includes(marker),marker);
   assert.ok(source.includes('treeCount===192&&canopyCount===576&&treeColliders===192'),'forest audit must validate all 192 trees and 576 canopy instances');
   assert.ok(source.includes('&&treeCount===192&&canopyCount===576&&treeColliders===192&&!!skybox&&collidableWalkableRamps.length===0&&missingConnections.length===0'),'top-level validity gate must use the same forest counts and require sky/nonblocking ramps');
-  assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
+  assert.ok(source.includes('const tunnelZ=43,tunnelFloor=-3.4') ,'dry concrete passage must have a full-height floor and tunnel geometry');\n  assert.ok(source.includes('const bridgeY=1.2'),'bridge deck must clear the river and expose piers');
   assert.ok(source.includes("new B.StandardMaterial('PR toxic water material'"),'toxic river must use a controlled matte material');
   assert.ok(source.includes("CreateSphere('PR dusk sky'"),'Poison River must render its own dusk sky dome');
   assert.ok(source.includes("m.checkCollisions=false;m.metadata={role:'walkable-ramp-surface',walkableSurface:true}"),'walkable ramps must not enter the solid collision index');
@@ -137,8 +138,8 @@ test('Poison River is registered in the playable runtime while retaining its geo
 
 test('walk surface follows the raised bridge deck and submerged tunnel floor', async () => {
   const { samplePoisonRiverWalkHeight, samplePoisonRiverHeight } = await import('./poison-river-map.mjs');
-  assert.equal(samplePoisonRiverWalkHeight(0,-44),1.2);
-  assert.equal(samplePoisonRiverWalkHeight(0,43),-2.9);
+  assert.equal(samplePoisonRiverWalkHeight(-44,0),1.2);
+  assert.equal(samplePoisonRiverWalkHeight(43,0),-3.4);
   assert.equal(samplePoisonRiverWalkHeight(-30,-20),samplePoisonRiverHeight(-30,-20));
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(-17.2,-44)-samplePoisonRiverHeight(-17.2,-44))<1e-9);
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(17.2,-44)-samplePoisonRiverHeight(17.2,-44))<1e-9);
@@ -150,18 +151,18 @@ test('walkable ramps are surfaces, never solid AABB blockers',async()=>{
   assert.ok(ramp,'shared ramp builder must exist');
   assert.match(ramp[0],/m\.checkCollisions=false/);
   assert.match(ramp[0],/walkableSurface:true/);
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(-12.3,0)-(samplePoisonRiverHeight(-15,0)+.12)/2)<1e-9);
-  assert.equal(samplePoisonRiverWalkHeight(-9,0),.24);
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(12.3,0)-(.12+samplePoisonRiverHeight(15,0))/2)<1e-9);
+  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-12.3,0)-(samplePoisonRiverHeight(-15,0)+.12)/2)<1e-9);
+  assert.equal(samplePoisonRiverLocalWalkHeight(-9,0),.24);
+  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(12.3,0)-(.12+samplePoisonRiverHeight(15,0))/2)<1e-9);
 });
 
 
 test('central crossing uses four fixed zig-zag platforms with valid walk tops',()=>{
   assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
-  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-5.4,-2.5],[-1.8,2.5],[1.8,-2.5],[5.4,2.5]]);
+  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4]]);
   for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
   assert.equal(samplePoisonRiverWalkHeight(0,0),samplePoisonRiverHeight(0,0));
-  assert.equal(samplePoisonRiverWalkHeight(9,0),1.45,'east-bank landing surface must be level with the cargo cubes');
+  assert.equal(samplePoisonRiverWalkHeight(0,-9),1.45,'south-bank landing surface must be level with the cargo cubes');
 });
 
 test('Poison River runtime has player and bot jump physics plus mobile jump input',async()=>{
@@ -172,7 +173,7 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
   assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
   assert.match(engine,/bot\.jumpOffset/);
   assert.match(engine,/bot\.jumpBaseHeight/);
-  assert.match(engine,/jumpLinks:\[\[/);
+  assert.match(engine,/jumpLinks:\[\[/);\n  assert.match(engine,/orientation:'east-west'/);
   assert.match(html,/id="jumpButton"/);
   assert.match(html,/poison-river-ramp-release-r2/);
 });
@@ -181,10 +182,10 @@ test('Poison River runtime has player and bot jump physics plus mobile jump inpu
 test('navigation grid connects the west shore to the east shore through all four jump platforms',()=>{
   const pads=POISON_RIVER_JUMP_PLATFORMS;
   const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
-  const walkable=(x,z)=>Math.abs(x)>=8.8||pads.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
-  const jumpLinks=[[{x:-9,z:0},{x:-5.4,z:-2.5}],[{x:-5.4,z:-2.5},{x:-1.8,z:2.5}],[{x:-1.8,z:2.5},{x:1.8,z:-2.5}],[{x:1.8,z:-2.5},{x:5.4,z:2.5}],[{x:5.4,z:2.5},{x:9,z:0}]];
-  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-9,maxZ:9,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
-  const path=findPathAStar({x:-9,z:0},{x:9,z:0},grid,.38,1.5);
+  const walkable=(x,z)=>Math.abs(z)>=8.8||pads.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
+  const jumpLinks=[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]];
+  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-12,maxZ:12,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks});
+  const path=findPathAStar({x:0,z:9},{x:0,z:-9},grid,.38,1.5);
   assert.ok(path.length>=5,'the central jump route should link both shores via four platforms: '+JSON.stringify(path));
   for(const pad of pads)assert.ok(path.some(p=>Math.hypot(p.x-pad.x,p.z-pad.z)<=2.2),'route must visit cube near '+pad.x+','+pad.z);
 });
