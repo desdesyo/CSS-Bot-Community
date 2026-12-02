@@ -114,7 +114,8 @@ export function createMP5A3R4Meshes(B,scene){
  // Handguard cooling grooves are shallow raised ribs, not placeholder cylinders.
  for(const z of [-.0315,.0315])for(let i=0;i<7;i++)box('handguard-rib-'+z+'-'+i,[-.289+i*.018,.139,z],[.003,.039,.0018],'recess');
  // Magazine stamped ribs and floorplate seam.
- for(const z of [-.0165,.0165])for(let i=0;i<4;i++)box('magazine-rib-'+z+'-'+i,[-.006,.035+i*.012,z],[.025,.0016,.001],'steel');
+ const magRibs=[[-.137,.031],[-.128,.045],[-.114,.059],[-.096,.073],[-.075,.087],[-.055,.101]];
+ for(const z of [-.0165,.0165])for(let i=0;i<magRibs.length;i++)box('magazine-rib-'+z+'-'+i,[magRibs[i][0],magRibs[i][1],z],[.022,.0016,.001],'steel');
  box('magazine-floorplate-seam',[-.001,.011,0],[.034,.0015,.033],'recess');
  // Grip texture panels and trigger guard (open loop).
  for(const z of [-.0205,.0205])for(let i=0;i<5;i++)box('grip-checkering-'+z+'-'+i,[.076,.030+i*.006,z],[.018,.0012,.001],'recess');
