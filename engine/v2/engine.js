@@ -641,7 +641,7 @@ function updateBotMotion(dt) {
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
-      if(POISON_RIVER_MODE&&bot.jumpOffset>0&&bot.jumpVelocity<0&&bot.jumpTargetPad>=0&&jumpPadAt(resolved.x,resolved.z)===bot.jumpTargetPad){bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:bot.jumpTargetPad,x:+resolved.x.toFixed(2),z:+resolved.z.toFixed(2),platformSnap:true});bot.jumpTargetPad=null;}
+      if(POISON_RIVER_MODE&&bot.jumpOffset>0&&bot.jumpVelocity<0&&jumpPadAt(resolved.x,resolved.z)>=0){bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:bot.jumpTargetPad,x:+resolved.x.toFixed(2),z:+resolved.z.toFixed(2),platformSnap:true});bot.jumpTargetPad=null;}
       if(POISON_RIVER_MODE)bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:samplePoisonRiverWalkHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8&&bot.jumpOffset<=0){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
