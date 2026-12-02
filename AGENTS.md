@@ -110,3 +110,12 @@ These rules govern every automated or assistant-driven change in this repository
 - Apply contour cleanup, feature-preserving surface smoothing, geometric bevels and normal smoothing as separate stages. Fill the actual volume between sides; do not leave a textured sheet or two disconnected flat skins.
 - Produce a rotatable viewer for the actual exported GLB and inspect front, rear, left, right, top, bottom and oblique views. Verify colour/material regions, silhouette, component alignment, holes, topology, UVs and GLB round-trip.
 - The new candidate is not accepted merely because CI passes or a GLB exists. Keep the old accepted MP5 active until the user visually accepts the new candidate. Never auto-publish or overwrite the baseline.
+
+
+## 8. WorldForge cartographer — mandatory world-design knowledge
+- Before any substantial map/world-generation task, read `docs/WORLDFORGE_WORLD_DESIGN_KNOWLEDGE_BASE.md` and the map-specific brief.
+- The knowledge base is the mandatory design/engineering reference for urbanism, street layout, construction, architecture, interiors, landscape, terrain, planting, water/hydrology, drainage, lighting, public furniture, environmental storytelling, gameplay-space design, asset authoring and Babylon.js optimization.
+- Do not treat a generic procedural scatter or primitive blockout as a finished world. Build a coherent site plan and spatial hierarchy first; justify object placement by function, context, scale, circulation, ecology and visual composition.
+- For each task, cite the relevant knowledge-base sections in design notes and define measurable acceptance criteria before implementation.
+- Research current authoritative references for the specific climate, jurisdiction, material, discipline or Babylon.js API involved. Record source, date/version, applicability and caveats; do not claim the document contains all internet knowledge.
+- Capability is demonstrated by a complete authored scene, actual viewport inspection, gameplay/collision/navigation validation, and measured performance—not by reading documentation or green CI alone.
