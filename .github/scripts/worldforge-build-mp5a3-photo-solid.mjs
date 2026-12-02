@@ -26,8 +26,8 @@ try{
  const exported=await page.evaluate(async()=>{const c=window.__MP5A3_PHOTO__,B=window.BABYLON;const result=await B.GLTF2Export.GLBAsync(c.scene,'mp5a3-photo-solid-c2',{shouldExportNode:n=>n===c.candidate.mesh});const entry=Object.entries(result.glTFFiles||{}).find(([name])=>name.toLowerCase().endsWith('.glb'));if(!entry)throw Error('no GLB file');const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return{base64:btoa(binary),bytes:bytes.length};});
  const bytes=Buffer.from(exported.base64,'base64');if(bytes.toString('ascii',0,4)!=='glTF'||bytes.length<20000)throw Error('invalid GLB binary');
  const jsonLength=bytes.readUInt32LE(12),json=JSON.parse(bytes.toString('utf8',20,20+jsonLength));
- if((json.meshes||[]).length<1||(json.materials||[]).length<1)throw Error('GLB materials or mesh missing');
- const primitives=json.meshes.reduce((n,m)=>n+(m.primitives||[]).length,0);if(primitives<1)throw Error('GLB contains no exported photo-solid primitive.');
+ if((json.meshes||[]).length<1||(json.materials||[]).length<2)throw Error('GLB materials or mesh missing');
+ const primitives=json.meshes.reduce((n,m)=>n+(m.primitives||[]).length,0);if(primitives<2)throw Error('GLB lost the separate opaque sidewall surface: '+primitives+' primitives.');
  await writeFile(join(out,'mp5a3-photo-solid-c2.glb'),bytes);
  const report={...state,glbBytes:bytes.length,glbMeshes:json.meshes.length,glbMaterials:json.materials.length,glbPrimitives:primitives,views:views.map(v=>v[0]),browserErrors:errors,acceptance:'photo-faithful side silhouette with mirrored back and variable-depth solid; not full SfM/MVS; user visual acceptance required'};
  await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
