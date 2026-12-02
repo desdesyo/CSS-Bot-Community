@@ -224,12 +224,12 @@ function buildBots() {
   // T attackers advance through the central avenue and side alleys to the bombsite.
   // CT defenders deploy beside the site and patrol its approaches.
   const tRoutes=POISON_RIVER_MODE?[
-    [[-59,-22],[-40,-16],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[20,24],[35,42]],
-    [[-59,-22],[-50,-18],[-44,-17],[-44,0],[-44,17],[-20,30],[35,42]],
-    [[-59,-22],[-40,-20],[43,-9],[43,0],[43,9],[20,28],[35,42]],
-    [[-59,-22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
-    [[-59,-22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
-    [[-59,-22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
+    [[-68,-22],[-40,-16],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[20,24],[35,42]],
+    [[-68,-22],[-50,-18],[-44,-17],[-44,0],[-44,17],[-20,30],[35,42]],
+    [[-68,-22],[-40,-20],[43,-9],[43,0],[43,9],[20,28],[35,42]],
+    [[-68,-22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
+    [[-68,-22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
+    [[-68,-22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
   ]:[
     [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
@@ -239,12 +239,12 @@ function buildBots() {
     [[-2,-36],[-2,-26],[2,-17],[7,-8],[7,3],[4,14],[1,22]]
   ];
   const ctRoutes=POISON_RIVER_MODE?[
-    [[59,22],[40,16],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-20,-24],[-35,-42]],
-    [[59,22],[50,18],[43,9],[43,0],[43,-9],[20,-28],[-35,-42]],
-    [[59,22],[40,20],[-44,17],[-44,0],[-44,-17],[-20,-30],[-35,-42]],
-    [[59,22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
-    [[59,22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
-    [[59,22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
+    [[68,22],[40,16],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-20,-24],[-35,-42]],
+    [[68,22],[50,18],[43,9],[43,0],[43,-9],[20,-28],[-35,-42]],
+    [[68,22],[40,20],[-44,17],[-44,0],[-44,-17],[-20,-30],[-35,-42]],
+    [[68,22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
+    [[68,22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
+    [[68,22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
   ]:[
     [[-8,38],[-5,36],[-2.8,34],[-1.2,32],[-1.2,27],[-1.2,23]],
     [[-4,38],[-2.8,36],[-1.9,34],[-.6,32],[-.6,27],[-.6,23]],
@@ -380,7 +380,7 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE){const x=team==='CT'?59:-59,z=team==='CT'?22:-22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
+  if(POISON_RIVER_MODE){const x=team==='CT'?68:-68,z=team==='CT'?22:-22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
 function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(z)>=8.8)return true;if(Math.abs(x+44)<=2.8&&Math.abs(z)<=17.2)return true;if(Math.abs(x-43)<=2.4&&Math.abs(z)<=9.35)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
@@ -1330,7 +1330,7 @@ function updatePlayer(dt) {
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  camera.position.x=Math.max(POISON_RIVER_MODE?-66:-53,Math.min(POISON_RIVER_MODE?66:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-88:-42,mapMaxZ=POISON_RIVER_MODE?88:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
+  camera.position.x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-88:-42,mapMaxZ=POISON_RIVER_MODE?88:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 async function restoreFullscreenLandscapeAfterReport(){
@@ -1617,7 +1617,7 @@ async function captureIssueScreenshot(){
  return null;
 }
 function getMapOverviewBounds(){
- if(POISON_RIVER_MODE)return{minX:-66,maxX:66,minZ:-88,maxZ:88,maxY:14};
+ if(POISON_RIVER_MODE)return{minX:-74,maxX:74,minZ:-88,maxZ:88,maxY:14};
  // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
  const foundation=scene.getMeshByName('Wet Ground district foundation');
  if(foundation&&!foundation.isDisposed?.()){
@@ -2189,7 +2189,7 @@ async function boot() {
     window.__SOLO_GLOW_LAYER__=glowLayer;
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
-    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-66,maxX:66,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
+    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]]}):buildNavigationGrid(collisionBoxes,.38,1.5);
 
     const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
     const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
