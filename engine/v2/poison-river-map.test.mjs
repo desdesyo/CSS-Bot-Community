@@ -13,17 +13,17 @@ test('Poison River is authored as a 90-degree horizontal east-west river layout'
  assert.equal(POISON_RIVER_SPEC.version,3);
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
- assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:132,depth:176});
+ assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','dry-concrete-tunnel','high-risk-jump']);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-59,z:-22},CT:{x:59,z:22}});
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:-22},CT:{x:68,z:22}});
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
 });
 test('terrain retains level A/B pads, dry spawns and natural hill stream relief',async()=>{
  assert.equal(samplePoisonRiverHeight(-42,35),5.2);
  assert.equal(samplePoisonRiverHeight(42,-35),-1.35);
  assert.equal(samplePoisonRiverHeight(0,0),-2.35);
- assert.ok(samplePoisonRiverHeight(22,-59)>=.25);
- assert.ok(samplePoisonRiverHeight(-22,59)>=.25);
+ assert.ok(samplePoisonRiverHeight(22,-68)>=.25);
+ assert.ok(samplePoisonRiverHeight(-22,68)>=.25);
  assert.ok(samplePoisonRiverHeight(-70,20)>5.5);
  assert.ok(samplePoisonRiverHeight(70,-20)>1);
  assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
@@ -33,7 +33,7 @@ test('terrain retains level A/B pads, dry spawns and natural hill stream relief'
 });
 test('sampled terrain grade stays within the 0.48 traversal limit',()=>{
  let max=0;
- for(let x=-87;x<=87;x+=2)for(let z=-65;z<=65;z+=2){
+ for(let x=-87;x<=87;x+=2)for(let z=-73;z<=73;z+=2){
   const dx=(samplePoisonRiverHeight(x+1,z)-samplePoisonRiverHeight(x-1,z))/2;
   const dz=(samplePoisonRiverHeight(x,z+1)-samplePoisonRiverHeight(x,z-1))/2;
   max=Math.max(max,Math.hypot(dx,dz));
