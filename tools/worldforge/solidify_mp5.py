@@ -151,12 +151,16 @@ def make_photo_mesh(points, faces, z, crop: Image.Image, scale: float, center):
 
 def build_model(image: Image.Image, output: Path):
     texture, polygon = extract_silhouette(image)
-    inset = polygon.buffer(-3.5, join_style="round")
-    if inset.is_empty or inset.geom_type != "Polygon" or len(inset.interiors) != len(polygon.interiors):
-        inset = polygon
-        bevel_px = 0.0
-    else:
-        bevel_px = 3.5
+    inset = polygon
+    bevel_px = 0.0
+    for candidate_bevel in (3.5, 2.5, 1.5, 0.75):
+        candidate = polygon.buffer(-candidate_bevel, join_style="round")
+        if (not candidate.is_empty and candidate.geom_type == "Polygon"
+                and len(candidate.interiors) == len(polygon.interiors)
+                and candidate.area > polygon.area * 0.72):
+            inset = candidate
+            bevel_px = candidate_bevel
+            break
 
     outer_rings = polygon_rings(polygon)
     inner_rings = polygon_rings(inset)
@@ -254,13 +258,19 @@ def build_model(image: Image.Image, output: Path):
     reloaded = trimesh.load(output, force="scene")
     if len(reloaded.geometry) != 3:
         raise RuntimeError("GLB reload validation failed")
+    exported_shell = trimesh.util.concatenate(list(reloaded.geometry.values()))
+    exported_shell.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=6)
+    exported_shell.remove_unreferenced_vertices()
+    if not exported_shell.is_watertight:
+        raise RuntimeError("Exported GLB lost its closed shell during serialization")
     return {
         "output": str(output),
         "bytes": output.stat().st_size,
-        "watertight": bool(validation.is_watertight),
-        "vertices": int(len(validation.vertices)),
-        "faces": int(len(validation.faces)),
+        "watertight": bool(exported_shell.is_watertight),
+        "vertices": int(len(exported_shell.vertices)),
+        "faces": int(len(exported_shell.faces)),
         "thickness_m": thickness,
+        "bevel_px": bevel_px,
         "source": SOURCE_URL,
     }
 
