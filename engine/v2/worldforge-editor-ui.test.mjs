@@ -19,7 +19,7 @@ test('WorldForge project save/load preserves editable object transforms',()=>{
  assert.match(html,/scaling:m\.scaling\.asArray\(\)/);
 });
 test('inline browser module has valid JavaScript syntax',()=>{
- const match=html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+ const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
  assert.ok(match,'inline module script must exist');
  const dir=mkdtempSync(join(tmpdir(),'worldforge-editor-')),file=join(dir,'inline.mjs');
  try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
