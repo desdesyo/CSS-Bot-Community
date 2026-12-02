@@ -225,6 +225,44 @@ export function classifyMaskContours(loops){
 
 
 /**
+ * Converts photo luminance into a restrained edge-aware relief field.
+ * A bilateral neighbourhood smooths sensor/texture noise while retaining strong
+ * boundaries; local contrast adds shallow detail. This remains a 2.5D heuristic.
+ */
+export function estimatePhotoReliefField(luminance,solid,width,height,{detailStrength=.18,edgeStrength=.08}={}){
+ if(!(luminance instanceof Float32Array||luminance instanceof Float64Array)||luminance.length!==width*height||!(solid instanceof Uint8Array)||solid.length!==width*height)throw new TypeError('Некорректные данные карты глубины.');
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw new RangeError('Размеры карты глубины должны быть положительными.');
+ if(!finite(detailStrength)||detailStrength<0||detailStrength>1||!finite(edgeStrength)||edgeStrength<0||edgeStrength>1)throw new RangeError('Сила деталей и границ должна быть от 0 до 1.');
+ const smooth=new Float32Array(luminance.length),detail=new Float32Array(luminance.length),edge=new Float32Array(luminance.length);
+ let min=Infinity,max=-Infinity,maxDetail=0,maxEdge=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=y*width+x;if(!solid[i])continue;let sum=0,weightSum=0;
+  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+   const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=width||yy>=height)continue;
+   const j=yy*width+xx;if(!solid[j])continue;
+   const spatial=ox===0&&oy===0?1:Math.exp(-(ox*ox+oy*oy)*.5),delta=luminance[j]-luminance[i],range=Math.exp(-(delta*delta)/.018);
+   const w=spatial*range;sum+=luminance[j]*w;weightSum+=w;
+  }
+  smooth[i]=weightSum?sum/weightSum:luminance[i];min=Math.min(min,smooth[i]);max=Math.max(max,smooth[i]);
+ }
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=y*width+x;if(!solid[i])continue;
+  detail[i]=luminance[i]-smooth[i];maxDetail=Math.max(maxDetail,Math.abs(detail[i]));
+  const left=solid[y*width+Math.max(0,x-1)]?smooth[y*width+Math.max(0,x-1)]:smooth[i];
+  const right=solid[y*width+Math.min(width-1,x+1)]?smooth[y*width+Math.min(width-1,x+1)]:smooth[i];
+  const up=solid[Math.max(0,y-1)*width+x]?smooth[Math.max(0,y-1)*width+x]:smooth[i];
+  const down=solid[Math.min(height-1,y+1)*width+x]?smooth[Math.min(height-1,y+1)*width+x]:smooth[i];
+  edge[i]=Math.hypot((right-left)*.5,(down-up)*.5);maxEdge=Math.max(maxEdge,edge[i]);
+ }
+ const span=Math.max(1e-5,max-min),field=new Float32Array(luminance.length);
+ for(let i=0;i<field.length;i++)if(solid[i]){
+  const base=(smooth[i]-min)/span,local=maxDetail?detail[i]/maxDetail:0,boundary=maxEdge?edge[i]/maxEdge:0;
+  field[i]=clamp(base+detailStrength*local+edgeStrength*boundary,0,1);
+ }
+ return field;
+}
+
+/**
  * Builds a closed, photo-derived relief solid. Brightness only estimates shallow
  * front-surface relief; it cannot recover hidden geometry or semantic parts.
  */
@@ -241,7 +279,8 @@ export function buildReliefMaskGeometry(imageData,alpha,width,height,{depth=.16,
   const k=gy*cols+gx;if(occupied&&count){solid[k]=1;lum[k]=sum/count;lo=Math.min(lo,lum[k]);hi=Math.max(hi,lum[k])}
  }
  const zBack=-depth/2,heights=new Float32Array(cols*rows);let occupiedCells=0;
- for(let i=0;i<solid.length;i++)if(solid[i]){occupiedCells++;const shade=hi-lo<1e-5?.5:(lum[i]-lo)/(hi-lo);heights[i]=zBack+depth*(.28+.72*shade)}
+ const relief=estimatePhotoReliefField(lum,solid,cols,rows,{detailStrength:.18,edgeStrength:.08});
+ for(let i=0;i<solid.length;i++)if(solid[i]){occupiedCells++;heights[i]=zBack+depth*(.28+.72*relief[i])}
  if(!occupiedCells)throw new TypeError('Маска не содержит непрозрачных пикселей.');
  const positions=[],uvs=[],indices=[],vmap=new Map();
  const vertex=(x,y,z)=>{const key=x+','+y+','+z.toFixed(6);if(vmap.has(key))return vmap.get(key);const id=positions.length/3;positions.push(-worldWidth/2+x/cols*worldWidth,worldHeight/2-y/rows*worldHeight,z);uvs.push(x/cols,1-y/rows);vmap.set(key,id);return id};
