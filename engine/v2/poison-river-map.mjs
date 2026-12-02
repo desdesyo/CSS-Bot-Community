@@ -36,8 +36,8 @@ const rectWeight=(x,z,cx,cz,hw,hd,blend)=>(1-smooth((Math.abs(x-cx)-hw)/blend))*
 const PADS=[
  {x:-42,z:35,hw:8.5,hd:6.5,blend:8,height:5.2},
  {x:42,z:-35,hw:8.5,hd:6.5,blend:8,height:-1.35},
- {x:-22,z:-59,hw:5.5,hd:4.5,blend:7,height:3.1},
- {x:22,z:59,hw:5.5,hd:4.5,blend:7,height:1.0},
+ {x:22,z:-59,hw:5.5,hd:4.5,blend:7,height:3.1},
+ {x:-22,z:59,hw:5.5,hd:4.5,blend:7,height:1.0},
  {x:-48,z:-28,hw:7,hd:6,blend:8,height:profileHeight(-48)},
  {x:49,z:27,hw:7.5,hd:6.5,blend:8,height:profileHeight(49)},
  {x:48,z:-3,hw:6,hd:5,blend:8,height:profileHeight(48)},
