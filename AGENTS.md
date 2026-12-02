@@ -99,3 +99,14 @@ These rules govern every automated or assistant-driven change in this repository
 - Final export must pass edge-incidence topology audit (closed shell: every undirected edge occurs exactly twice), index/finite-coordinate/degenerate-face checks, and GLB parse/material/UV checks. Test diagonal-only contacts and disconnected components.
 - Required MP5 acceptance: compare against the last accepted silhouette and proportions; preserve the source colour regions and recognizable parts; fill the gap between front/rear surfaces; add controlled bevels only where the reference shows softened edges; inspect the actual exported GLB from front, rear, both sides and oblique angles. Do not redesign it.
 - Keep WorldForge authoring separate from the published FPS runtime. Do not merge or publish the authoring branch until tests pass and the exported model is visually accepted.
+
+
+## 9. MP5 rebuild from scratch — mandatory
+- A user request to rebuild MP5 from scratch means a genuinely independent candidate: do not copy, deform, remesh, recolour, or use the accepted MP5 GLB or `createMP5GameProp` geometry as the new model's base. The accepted model is read-only comparison/rollback evidence only.
+- Give the rebuild a new candidate ID and keep its source images, source manifest, intermediate reconstruction stages, master mesh, runtime GLB, viewer and QA report separate from every previous MP5 candidate.
+- Search for and validate references before geometry work. Keep exact MP5 variants/configurations separate (MP5A3, A4, SD, K, fixed/retractable stock, handguard variants). Do not fuse unrelated examples into a false photogrammetry set.
+- Use true SfM/MVS only when the photographs are a coherent overlapping capture of the same physical object. Otherwise use constrained reconstruction from compatible multi-view references, explicitly marking unseen surfaces as inferred. A visual hull, orthographic fit, single-photo relief, or procedural model must never be labelled SfM/MVS.
+- Build the receiver, stock, handguard, barrel/front sight, rear sight, grip, trigger guard, magazine and visible openings as independent, proportionally constrained geometry. Preserve negative spaces and component boundaries. Do not replace the object with boxes/cylinders or a generic smooth silhouette.
+- Apply contour cleanup, feature-preserving surface smoothing, geometric bevels and normal smoothing as separate stages. Fill the actual volume between sides; do not leave a textured sheet or two disconnected flat skins.
+- Produce a rotatable viewer for the actual exported GLB and inspect front, rear, left, right, top, bottom and oblique views. Verify colour/material regions, silhouette, component alignment, holes, topology, UVs and GLB round-trip.
+- The new candidate is not accepted merely because CI passes or a GLB exists. Keep the old accepted MP5 active until the user visually accepts the new candidate. Never auto-publish or overwrite the baseline.
