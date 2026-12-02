@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {auditReportArchive} from './validate-report-archive.mjs';
+const png=Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
+async function fixture(t){const root=await mkdtemp(path.join(os.tmpdir(),'solo-report-audit-'));t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(path.join(root,'logs','bugs'),{recursive:true});return root;}
+test('accepts a complete bug report and screenshot',async t=>{const root=await fixture(t),stem='2026-12-03T00-00-00-000Z-issue-test';await writeFile(path.join(root,'logs','bugs',stem+'.png'),png);await writeFile(path.join(root,'logs','bugs',stem+'.json'),JSON.stringify({id:'issue-test',createdAt:'2026-12-03T00:00:00.000Z',description:'test',screenshot:{captured:true,path:'logs/bugs/'+stem+'.png'}}));const r=await auditReportArchive(root,{now:Date.parse('2026-12-03T00:01:00Z')});assert.equal(r.ok,true);assert.equal(r.stats.bugs,1);});
+test('fails a newly uploaded report with missing screenshot',async t=>{const root=await fixture(t),stem='2026-12-03T00-00-00-000Z-issue-test',p='logs/bugs/'+stem+'.json';await writeFile(path.join(root,p),JSON.stringify({id:'issue-test',createdAt:'2026-12-03T00:00:00.000Z',description:'test',screenshot:{captured:true,path:'logs/bugs/'+stem+'.png'}}));const r=await auditReportArchive(root,{now:Date.parse('2026-12-03T00:01:00Z'),changedPaths:[p]});assert.equal(r.ok,false);assert.equal(r.errors[0].code,'BUG_SCREENSHOT_MISSING');});
+test('reports old incomplete uploads as warnings',async t=>{const root=await fixture(t),stem='2026-11-01T00-00-00-000Z-issue-old';await writeFile(path.join(root,'logs','bugs',stem+'.json'),JSON.stringify({id:'issue-old',createdAt:'2026-11-01T00:00:00.000Z',description:'old',screenshot:{captured:true,path:'logs/bugs/'+stem+'.png'}}));const r=await auditReportArchive(root,{now:Date.parse('2026-12-03T00:00:00Z')});assert.equal(r.ok,true);assert.equal(r.warnings[0].code,'BUG_SCREENSHOT_MISSING');});
+test('detects malformed JSON in changed uploads',async t=>{const root=await fixture(t),p='logs/bugs/broken.json';await writeFile(path.join(root,p),'{broken');const r=await auditReportArchive(root,{changedPaths:[p]});assert.equal(r.ok,false);assert.equal(r.errors[0].code,'JSON_PARSE_ERROR');});
