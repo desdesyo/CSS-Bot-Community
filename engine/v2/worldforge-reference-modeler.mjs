@@ -161,6 +161,24 @@ export function smoothSilhouetteMask(alpha,width,height,{passes=1,threshold=128}
  return current;
 }
 
+/** Replaces background-contaminated silhouette RGB with nearby interior subject colour. */
+export function decontaminateMaskEdges(imageData,alpha,width,height,{threshold=128}={}){
+ if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4||alpha?.length!==width*height)throw new TypeError('Размер изображения не совпадает с маской очистки краёв.');
+ const data=new Uint8ClampedArray(imageData.data),solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&alpha[y*width+x]>=threshold;
+ const boundary=(x,y)=>solid(x,y)&&(!solid(x-1,y)||!solid(x+1,y)||!solid(x,y-1)||!solid(x,y+1));
+ const updates=[];
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(boundary(x,y)){
+  let r=0,g=0,b=0,count=0;
+  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(ox||oy){
+   const xx=x+ox,yy=y+oy;if(!solid(xx,yy)||boundary(xx,yy))continue;
+   const p=(yy*width+xx)*4;r+=imageData.data[p];g+=imageData.data[p+1];b+=imageData.data[p+2];count++;
+  }
+  if(count){const p=(y*width+x)*4;updates.push([p,r/count,g/count,b/count])}
+ }
+ for(const [p,r,g,b] of updates){data[p]=Math.round(r);data[p+1]=Math.round(g);data[p+2]=Math.round(b)}
+ return typeof ImageData!=='undefined'?new ImageData(data,width,height):{width,height,data};
+}
+
 /** Mean RGB colour of the cut boundary, used to close the gap between mirrored sheets. */
 export function estimateMaskEdgeColor(imageData,alpha,width,height,{threshold=128}={}){
  if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4||alpha?.length!==width*height)throw new TypeError('Размер изображения не совпадает с маской края.');
