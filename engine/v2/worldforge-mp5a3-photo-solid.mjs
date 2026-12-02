@@ -94,17 +94,19 @@ export function createMP5A3PhotoSolid(B,scene,sourceCanvas){
   cropCanvas.getContext('2d').drawImage(sourceCanvas,geometry.crop.minX,geometry.crop.minY,geometry.crop.width,geometry.crop.height,0,0,geometry.crop.width,geometry.crop.height);
   const backCanvas=document.createElement('canvas');backCanvas.width=cropCanvas.width;backCanvas.height=cropCanvas.height;
   const backCtx=backCanvas.getContext('2d');backCtx.translate(backCanvas.width,0);backCtx.scale(-1,1);backCtx.drawImage(cropCanvas,0,0);
-  const makeTexture=(name,canvas)=>{const t=new B.DynamicTexture(name,{width:canvas.width,height:canvas.height},scene,false);t.hasAlpha=true;t.getContext().drawImage(canvas,0,0);t.update();return t;};
-  const frontTexture=makeTexture('MP5A3 source photograph front',cropCanvas),backTexture=makeTexture('MP5A3 mirrored source photograph back',backCanvas);
-  const frontMat=new B.PBRMaterial('MP5A3 photo surface front',scene);frontMat.albedoTexture=frontTexture;frontMat.useAlphaFromAlbedoTexture=true;frontMat.metallic=.08;frontMat.roughness=.72;frontMat.backFaceCulling=false;
-  const backMat=new B.PBRMaterial('MP5A3 photo surface mirrored back',scene);backMat.albedoTexture=backTexture;backMat.useAlphaFromAlbedoTexture=true;backMat.metallic=.08;backMat.roughness=.72;backMat.backFaceCulling=false;
-  const sideMat=new B.PBRMaterial('MP5A3 solid filled sidewalls',scene);sideMat.albedoColor=new B.Color3(.075,.085,.082);sideMat.metallic=.55;sideMat.roughness=.62;
+  const frontTexture=new B.DynamicTexture('MP5A3 source photo texture',cropCanvas,scene,false);
+  frontTexture.hasAlpha=true;frontTexture.update();
+  frontTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;frontTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  const frontMat=new B.StandardMaterial('MP5A3 photo-faithful surface',scene);
+  frontMat.diffuseTexture=frontTexture;frontMat.useAlphaFromDiffuseTexture=true;
+  frontMat.transparencyMode=B.StandardMaterial.MATERIAL_ALPHABLEND;
+  frontMat.disableLighting=true;frontMat.diffuseColor=B.Color3.White();frontMat.emissiveColor=B.Color3.White();
+  frontMat.specularColor=new B.Color3(.04,.04,.04);frontMat.backFaceCulling=false;frontMat.alpha=1;
   const mesh=new B.Mesh('MP5A3 photo-faithful variable-depth solid C2',scene),vd=new B.VertexData();
   vd.positions=geometry.positions;vd.indices=geometry.indices;vd.uvs=geometry.uvs;vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
-  const multi=new B.MultiMaterial('MP5A3 three-surface material',scene);multi.subMaterials=[frontMat,backMat,sideMat];mesh.material=multi;mesh.subMeshes=[];
-  new B.SubMesh(0,0,geometry.vertexCount,0,geometry.frontIndexCount,mesh);
-  new B.SubMesh(1,0,geometry.vertexCount,geometry.frontIndexCount,geometry.backIndexCount,mesh);
-  new B.SubMesh(2,0,geometry.vertexCount,geometry.frontIndexCount+geometry.backIndexCount,geometry.sideIndexCount,mesh);
+  // One texture is used on both sides; the back-face UVs are mirrored in the geometry.
+  // Boundary faces sample the edge pixels, visually closing the photographed shell.
+  mesh.material=frontMat;
   mesh.metadata={worldForge:{candidateId:MP5A3_PHOTO_ID,source:MP5A3_PHOTO_SOURCE,method:'photo silhouette extrusion with mirrored faces and variable depth',photogrammetry:false,geometry:{vertices:geometry.vertexCount,triangles:geometry.triangleCount,closed:geometry.boundsAudit.closed,depthRangeMetres:[.009,geometry.maxDepth]},nonFunctional:true}};
   return {mesh,geometry,source:MP5A3_PHOTO_SOURCE};
 }
