@@ -1,71 +1,122 @@
-// Original stylized, non-functional MP5-inspired semi-automatic game prop.
-// Geometry is authored for visual use in a game/editor; it contains no firing mechanics.
+// High-detail, non-functional MP5 visual prop for WorldForge.
+// Original game geometry only: no firing, ammunition, or weapon operation logic.
 export function createMP5GameProp(B, scene, options = {}) {
   if (!B?.MeshBuilder || !scene) throw new TypeError("Babylon.js scene is required.");
-  const root = B.MeshBuilder.CreateBox(options.name || "MP5 Semi-Auto Carbine", {width:.001,height:.001,depth:.001}, scene);
+  const root = B.MeshBuilder.CreateBox(options.name || "MP5 Semi-Auto", {width:.001,height:.001,depth:.001}, scene);
   root.visibility = 0; root.isPickable = false;
-  root.metadata = { worldForge: { preset: "mp5-semi-auto-game-prop", category: "weapon-visual", functional: false, selector: "SAFE / SEMI" } };
-  const mats = {
-    polymer: new B.StandardMaterial("MP5 polymer", scene),
-    metal: new B.StandardMaterial("MP5 blued steel", scene),
-    edge: new B.StandardMaterial("MP5 machined details", scene),
-    sight: new B.StandardMaterial("MP5 sight inserts", scene)
+  root.metadata = {worldForge:{preset:"mp5-semi-auto-game-prop",category:"weapon-visual",functional:false,selector:"SAFE / SEMI"}};
+  const mat = (name,color,shine=0.3,emissive=null) => {
+    const m=new B.StandardMaterial(name,scene); m.diffuseColor=B.Color3.FromHexString(color); m.specularColor=new B.Color3(shine,shine,shine);
+    if(emissive)m.emissiveColor=B.Color3.FromHexString(emissive); return m;
   };
-  mats.polymer.diffuseColor = new B.Color3(.075,.085,.078); mats.polymer.specularColor = new B.Color3(.12,.12,.12);
-  mats.metal.diffuseColor = new B.Color3(.105,.12,.115); mats.metal.specularColor = new B.Color3(.38,.4,.38);
-  mats.edge.diffuseColor = new B.Color3(.19,.205,.19); mats.edge.specularColor = new B.Color3(.5,.5,.48);
-  mats.sight.diffuseColor = new B.Color3(.72,.19,.12); mats.sight.emissiveColor = new B.Color3(.12,.025,.012);
-  const parts = [];
-  const box = (name, size, pos, mat, rot = [0,0,0]) => {
-    const m = B.MeshBuilder.CreateBox(name, { width:size[0], height:size[1], depth:size[2] }, scene);
-    m.position.set(...pos); m.rotation.set(...rot); m.material=mat; m.parent=root; m.isPickable=true; m.metadata={worldForge:{assemblyPart:true,preset:root.name}}; parts.push(m); return m;
+  const M={
+    steel:mat("MP5 | parkerized steel","#252b2a",.42),
+    steelHi:mat("MP5 | machined edges","#48504d",.62),
+    polymer:mat("MP5 | black polymer","#171c1a",.16),
+    polymerHi:mat("MP5 | polymer detail","#252b28",.22),
+    dark:mat("MP5 | recesses","#090d0c",.08),
+    red:mat("MP5 | front sight insert","#b64b35",.3,"#260804"),
+    white:mat("MP5 | markings","#c5c6b7",.25)
   };
-  const cyl = (name, length, diameter, pos, mat, rot=[0,0,-Math.PI/2], tess=16) => {
-    const m=B.MeshBuilder.CreateCylinder(name,{height:length,diameter,tessellation:tess},scene);
-    m.position.set(...pos);m.rotation.set(...rot);m.material=mat;m.parent=root;m.isPickable=true;m.metadata={worldForge:{assemblyPart:true,preset:root.name}};parts.push(m);return m;
-  };
-  // Receiver and upper receiver line.
-  box("Stamped receiver", [1.34,.39,.34], [.22,.04,0], mats.metal);
-  box("Upper receiver cover", [1.28,.12,.35], [.2,.285,0], mats.edge);
-  box("Ejection-port recess", [.34,.105,.012], [.55,.07,-.177], mats.polymer);
-  box("Ejection-port cover", [.25,.045,.018], [.57,.095,-.188], mats.edge);
-  // Front handguard and barrel assembly.
-  box("Fore-end handguard", [.7,.31,.39], [1.18,-.005,0], mats.polymer);
-  for(let i=0;i<7;i++) box("Handguard vent "+i,[.035,.19,.012],[.94+i*.085,-.005,-.202],mats.edge);
-  cyl("Barrel",.68,.105,[1.78,.065,0],mats.metal);
-  cyl("Front sight base",.13,.23,[1.47,.23,0],mats.metal,[0,0,0]);
-  box("Front sight ears", [.075,.28,.075],[1.47,.37,-.105],mats.edge);
-  box("Front sight ears far", [.075,.28,.075],[1.47,.37,.105],mats.edge);
-  box("Front sight insert", [.025,.12,.025],[1.47,.39,0],mats.sight);
-  cyl("Muzzle collar",.11,.16,[2.12,.065,0],mats.edge);
-  cyl("Muzzle opening",.018,.09,[2.18,.065,0],mats.polymer);
-  // Rear diopter sight and charging handle.
-  box("Rear sight housing", [.19,.18,.32],[-.43,.36,0],mats.metal);
-  cyl("Rear diopter drum",.12,.18,[-.43,.43,0],mats.edge,[Math.PI/2,0,0]);
-  box("Charging handle tube", [.34,.075,.075],[-.27,.43,.205],mats.edge);
-  cyl("Charging handle knob",.12,.12,[-.08,.43,.205],mats.polymer,[0,0,Math.PI/2]);
-  // Retractable stock: two rails, shoulder pad and cheek line.
-  for(const z of [-.105,.105]) cyl("Stock rail",.62,.045,[-.93,.08,z],mats.edge,[0,0,Math.PI/2],12);
-  box("Stock shoulder pad", [.14,.43,.31],[-1.28,.08,0],mats.polymer);
-  box("Stock upper bridge", [.55,.065,.12],[-.99,.285,0],mats.polymer);
-  // Pistol grip, trigger guard and trigger.
-  box("Grip upper", [.27,.27,.29],[.25,-.29,0],mats.polymer,[0,0,-.16]);
-  box("Grip lower", [.22,.39,.28],[.13,-.56,0],mats.polymer,[0,0,-.22]);
-  box("Trigger guard", [.3,.07,.24],[.55,-.23,0],mats.edge);
-  cyl("Trigger",.045,.045,[.55,-.19,0],mats.edge,[0,0,0],10);
-  // Curved magazine represented by a tapered set of connected visual sections.
-  box("Magazine well", [.3,.12,.25],[.72,-.2,0],mats.metal);
-  box("Magazine body", [.34,.56,.24],[.78,-.53,0],mats.metal,[0,0,-.08]);
-  box("Magazine baseplate", [.38,.055,.27],[.76,-.82,0],mats.edge,[0,0,-.08]);
-  // Selector plate and safe/semi markings.
-  box("Selector plate", [.22,.13,.018],[.16,-.055,-.184],mats.edge);
-  cyl("Selector lever",.04,.15,[.16,-.055,-.205],mats.edge,[Math.PI/2,0,0],12);
-  // Small receiver pins and sling loops.
-  for(const x of [-.24,.43]) cyl("Receiver pin "+x,.025,.07,[x,-.11,-.19],mats.edge,[Math.PI/2,0,0],12);
-  box("Rear sling loop", [.11,.08,.045],[-.55,-.18,-.21],mats.edge);
-  box("Front sling loop", [.08,.07,.045],[1.25,-.2,-.22],mats.edge);
+  const parts=[];
+  function finish(mesh,name,material) {
+    mesh.name=name; mesh.material=material; mesh.parent=root; mesh.isPickable=true;
+    mesh.metadata={worldForge:{assemblyPart:true,preset:root.name}}; parts.push(mesh); return mesh;
+  }
+  // Rounded stamped-metal forms: subdivided box vertices are pushed onto a true
+  // rounded-box surface, avoiding the hard voxel-like silhouette of plain boxes.
+  function rounded(name,size,pos,material,r=.035,rot=[0,0,0]) {
+    const mesh=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2],subdivisions:6},scene);
+    const vd=B.VertexData; const data=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    const h=size.map(v=>v/2), core=h.map(v=>Math.max(.001,v-r));
+    for(let i=0;i<data.length;i+=3){
+      const p=[data[i],data[i+1],data[i+2]], q=p.map((v,j)=>Math.max(-core[j],Math.min(core[j],v)));
+      let d=p.map((v,j)=>v-q[j]), len=Math.hypot(...d);
+      if(len>1e-8){for(let j=0;j<3;j++)data[i+j]=q[j]+d[j]*r/len;}
+    }
+    mesh.updateVerticesData(B.VertexBuffer.PositionKind,data);
+    const normals=[]; B.VertexData.ComputeNormals(data,mesh.getIndices(),normals);
+    mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+    mesh.position.set(...pos); mesh.rotation.set(...rot); return finish(mesh,name,material);
+  }
+  function cylinder(name,len,dia,pos,material,rot=[0,0,-Math.PI/2],tess=32) {
+    const m=B.MeshBuilder.CreateCylinder(name,{height:len,diameter:dia,tessellation:tess, subdivisions:2},scene);
+    m.position.set(...pos);m.rotation.set(...rot);return finish(m,name,material);
+  }
+  function tube(name,path,radius,material,tess=12) {
+    const pts=path.map(p=>new B.Vector3(...p));
+    const m=B.MeshBuilder.CreateTube(name,{path:pts,radius,tessellation:tess,cap:B.Mesh.CAP_ALL},scene);
+    return finish(m,name,material);
+  }
+  // Main receiver: one continuous rounded shell, separate rolled upper cover.
+  rounded("Receiver shell", [1.38,.37,.34],[.18,.035,0],M.steel,.065);
+  rounded("Rolled upper receiver cover", [1.31,.115,.345],[.18,.272,0],M.steelHi,.045);
+  rounded("Rear receiver end cap", [.16,.29,.35],[-.52,.055,0],M.steel,.045);
+  rounded("Front trunnion block", [.2,.31,.35],[.83,.035,0],M.steel,.045);
+  // Longitudinal pressed ribs and seams, not broad cuboid overlays.
+  for(let z of [-.174,.174]){
+    rounded("Receiver side seam", [1.02,.018,.012],[.18,.195,z],M.steelHi,.008);
+    for(let x of [-.36,-.22,.62]) cylinder("Receiver rivet",.018,.055,[x,-.085,z*1.04],M.steelHi,[Math.PI/2,0,0],24);
+  }
+  // Ejection port, inset well and raised port cover.
+  rounded("Ejection port inset", [.36,.105,.012],[.49,.065,-.178],M.dark,.018);
+  rounded("Ejection port lip", [.31,.025,.016],[.49,.123,-.19],M.steelHi,.01);
+  rounded("Ejection port cover", [.235,.052,.012],[.53,.075,-.198],M.steel,.012);
+  // Distinctive MP5 handguard with rounded nose, lower profile and recessed vents.
+  rounded("Handguard body", [.73,.285,.365],[1.23,-.005,0],M.polymer,.105);
+  rounded("Handguard top rail", [.63,.045,.105],[1.22,.164,0],M.steel,.018);
+  for(let i=0;i<8;i++){
+    const x=.94+i*.075;
+    rounded("Handguard cooling slot "+(i+1),[.038,.145,.012],[x,-.005,-.184],M.dark,.018);
+    rounded("Handguard far cooling slot "+(i+1),[.038,.145,.012],[x,-.005,.184],M.dark,.018);
+  }
+  // Barrel, stepped muzzle and front sight hood.
+  cylinder("Barrel shoulder",.18,.16,[1.63,.055,0],M.steelHi,[0,0,0]);
+  cylinder("Barrel",.57,.095,[1.98,.055,0],M.steel,[0,0,0],40);
+  cylinder("Muzzle collar",.095,.14,[2.29,.055,0],M.steelHi,[0,0,0]);
+  cylinder("Muzzle end",.035,.105,[2.35,.055,0],M.dark,[0,0,0],40);
+  cylinder("Front sight tower",.16,.205,[1.56,.205,0],M.steel,[0,0,0]);
+  rounded("Front sight hood left", [.065,.25,.065],[1.56,.36,-.105],M.steelHi,.028);
+  rounded("Front sight hood right", [.065,.25,.065],[1.56,.36,.105],M.steelHi,.028);
+  rounded("Front sight blade", [.022,.115,.022],[1.56,.39,0],M.red,.009);
+  // Rear diopter drum with aperture and protective ears.
+  rounded("Rear sight base", [.21,.13,.32],[-.47,.35,0],M.steel,.04);
+  cylinder("Rear diopter drum",.13,.19,[-.47,.405,0],M.steelHi,[Math.PI/2,0,0],40);
+  cylinder("Rear sight aperture",.138,.075,[-.47,.405,-.002],M.dark,[Math.PI/2,0,0],40);
+  // Charging handle assembly on left upper channel.
+  rounded("Charging handle channel", [.39,.055,.075],[-.2,.365,.207],M.dark,.025);
+  cylinder("Charging handle rod",.25,.055,[-.22,.395,.205],M.steelHi,[0,0,Math.PI/2],24);
+  rounded("Charging handle claw", [.13,.075,.085],[-.065,.405,.205],M.steel,.03);
+  // Retractable stock with two metal guide rails and skeletal polymer shoulder piece.
+  for(const z of [-.105,.105]) cylinder("Stock guide rail",.57,.043,[-.91,.075,z],M.steelHi,[0,0,Math.PI/2],24);
+  rounded("Stock locking collar", [.17,.28,.31],[-.61,.07,0],M.steel,.04);
+  rounded("Stock cheek bridge", [.54,.065,.14],[-.96,.265,0],M.polymer,.03);
+  rounded("Stock shoulder pad", [.145,.39,.31],[-1.29,.065,0],M.polymer,.055);
+  rounded("Stock lower bridge", [.43,.065,.105],[-1.01,-.115,0],M.polymer,.028);
+  // Grip is built from overlapping smooth ergonomic sections, angled rearward.
+  rounded("Grip neck", [.245,.23,.27],[.17,-.245,0],M.polymer,.075,[0,0,-.12]);
+  rounded("Pistol grip body", [.225,.43,.275],[.045,-.535,0],M.polymer,.09,[0,0,-.22]);
+  rounded("Grip heel", [.24,.075,.29],[.005,-.765,0],M.polymerHi,.03,[0,0,-.22]);
+  // Trigger guard is a curved tube, not a rectangular block.
+  tube("Trigger guard",[[.39,-.19,-.12],[.68,-.19,-.12],[.73,-.27,-.12],[.69,-.34,-.12],[.43,-.34,-.12]],.025,M.steelHi,12);
+  cylinder("Trigger pivot",.055,.075,[.48,-.135,-.19],M.steelHi,[Math.PI/2,0,0],24);
+  tube("Trigger",[[.51,-.17,-.19],[.54,-.24,-.19],[.53,-.29,-.19]],.018,M.steelHi,10);
+  // Curved, subtly tapered MP5 magazine with formed spine and separate floorplate.
+  rounded("Magazine well", [.28,.12,.245],[.69,-.19,0],M.steel,.035);
+  const magPath=[[.72,-.25,0],[.735,-.39,0],[.765,-.56,0],[.805,-.73,0],[.845,-.87,0]];
+  const mag=tube("Curved steel magazine",magPath,.132,M.steel,32); mag.scaling.z=.83;
+  rounded("Magazine front rib", [.035,.49,.012],[.83,-.57,-.111],M.steelHi,.014,[0,0,-.13]);
+  rounded("Magazine rear rib", [.035,.49,.012],[.83,-.57,.111],M.steelHi,.014,[0,0,-.13]);
+  rounded("Magazine floorplate", [.31,.055,.235],[.85,-.88,0],M.steelHi,.022,[0,0,-.16]);
+  // Selector drum and stamped selector markings.
+  cylinder("Selector axle",.035,.105,[.16,-.055,-.185],M.steelHi,[Math.PI/2,0,0],32);
+  rounded("Selector lever", [.16,.035,.035],[.21,-.045,-.214],M.steelHi,.016,[0,0,.25]);
+  for(let i=0;i<3;i++) cylinder("Selector marking dot "+i,.009,.018,[.04+i*.055,-.135,-.19],M.white,[Math.PI/2,0,0],12);
+  // Pins, sling attachment loops and small machined fasteners.
+  for(const x of [-.43,-.22,.42,.69]) cylinder("Receiver pin "+x,.025,.052,[x,-.105,-.181],M.steelHi,[Math.PI/2,0,0],24);
+  tube("Rear sling loop",[[-.55,-.12,-.19],[-.62,-.19,-.19],[-.58,-.27,-.19],[-.48,-.27,-.19]],.018,M.steelHi,10);
+  tube("Front sling loop",[[1.15,-.14,-.19],[1.1,-.22,-.19],[1.18,-.27,-.19],[1.25,-.22,-.19]],.016,M.steelHi,10);
   root.position.set(options.x||0,options.y||0,options.z||0);
-  root.scaling.setAll(options.scale||1);
-  root.computeWorldMatrix(true);
-  return { root, meshes: [root,...parts], metadata: root.metadata.worldForge };
+  root.scaling.setAll(options.scale||1); root.computeWorldMatrix(true);
+  return {root,meshes:[root,...parts],metadata:root.metadata.worldForge};
 }
