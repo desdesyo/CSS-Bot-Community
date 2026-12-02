@@ -165,11 +165,13 @@ export function smoothSilhouetteMask(alpha,width,height,{passes=1,threshold=128}
 export function estimateMaskEdgeColor(imageData,alpha,width,height,{threshold=128}={}){
  if(!imageData?.data||imageData.width!==width||imageData.height!==height||imageData.data.length!==width*height*4||alpha?.length!==width*height)throw new TypeError('Размер изображения не совпадает с маской края.');
  let r=0,g=0,b=0,count=0;
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-  const i=y*width+x;if(alpha[i]<threshold)continue;
-  if((x>0&&alpha[i-1]<threshold)||(x+1<width&&alpha[i+1]<threshold)||(y>0&&alpha[i-width]<threshold)||(y+1<height&&alpha[i+width]<threshold)||x===0||y===0||x===width-1||y===height-1){
-   const p=i*4;r+=imageData.data[p];g+=imageData.data[p+1];b+=imageData.data[p+2];count++;
-  }
+ const solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&alpha[y*width+x]>=threshold;
+ const boundary=(x,y)=>solid(x,y)&&(!solid(x-1,y)||!solid(x+1,y)||!solid(x,y-1)||!solid(x,y+1));
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(boundary(x,y)){
+  // Sample just inside the cut edge, not the anti-aliased fringe mixed with the background.
+  const inner=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([xx,yy])=>solid(xx,yy)&&!boundary(xx,yy));
+  const samples=inner.length?inner:[[x,y]];
+  for(const [xx,yy] of samples){const p=(yy*width+xx)*4;r+=imageData.data[p];g+=imageData.data[p+1];b+=imageData.data[p+2];count++}
  }
  return count?[r/count/255,g/count/255,b/count/255]:[.12,.12,.12];
 }
