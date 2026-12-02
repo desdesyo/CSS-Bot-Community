@@ -40,7 +40,7 @@ const PARTS=[
  {name:'lowerHousing',material:'polymer',stations:[[-.045,.104,.027,.027],[-.03,.101,.033,.028],[.075,.102,.032,.028],[.12,.108,.025,.024]],sides:36,exp:2.8},
  {name:'foreEnd',material:'polymer',stations:[[-.315,.125,.023,.030],[-.303,.125,.031,.033],[-.265,.125,.032,.033],[-.185,.125,.031,.033],[-.158,.127,.025,.030]],sides:40,exp:3.1},
  {name:'barrelVisual',material:'steel',stations:[[-.35,.139,.006,.006],[-.34,.139,.007,.007],[-.16,.139,.007,.007]],sides:24,exp:2},
- {name:'magazineBody',material:'magazine',stations:[[-.045,.078,.018,.016],[-.044,.055,.021,.016],[-.035,.032,.021,.015],[-.018,.014,.015,.014],[.002,.008,.006,.010]],sides:32,exp:2.2},
+ {name:'magazineBody',material:'magazine',stations:[[-.045,.078,.018,.016],[-.044,.055,.021,.016],[-.035,.032,.021,.015],[-.018,.015,.015,.014],[.002,.008,.006,.010]],sides:32,exp:2.2},
  {name:'pistolGrip',material:'polymer',stations:[[.045,.096,.014,.017],[.055,.075,.022,.018],[.075,.043,.022,.017],[.09,.018,.014,.014],[.092,.012,.008,.011]],sides:32,exp:2.4},
  {name:'stockButtPad',material:'rubber',stations:[[.318,.124,.034,.026],[.33,.124,.038,.028],[.35,.124,.036,.028]],sides:32,exp:2.8},
  {name:'stockBridge',material:'polymer',stations:[[.12,.14,.022,.022],[.14,.14,.023,.022],[.16,.14,.021,.020]],sides:24,exp:2.5},
@@ -57,14 +57,14 @@ const TUBES=[
  {name:'frontSightArcB',material:'steel',a:[-.323,.211,0],b:[-.323,.175,.012],r:.003}
 ];
 const DETAILS=[];
-for(const z of [-.033,.033]){
+for(const z of [-.0325,.0325]){
  for(let i=0;i<5;i++)DETAILS.push({name:'foreEndRib_'+(z<0?'L':'R')+'_'+i,material:'dark',shape:'box',position:[-.285+i*.023,.125,z],scale:[.004,.036,.0015]});
  for(const x of [-.105,-.07,.075,.112])DETAILS.push({name:'receiverFastener_'+x+'_'+z,material:'steel',shape:'cylinder',position:[x,.155,z],scale:[.004,.004,.0015],rotation:[Math.PI/2,0,0]});
  DETAILS.push({name:'sideInset_'+z,material:'dark',shape:'box',position:[-.005,.159,z],scale:[.095,.014,.0012]});
 }
 DETAILS.push({name:'cockingHandleVisual',material:'steel',shape:'box',position:[-.175,.187,0],scale:[.036,.009,.009]});
 DETAILS.push({name:'rearAperture',material:'steel',shape:'cylinder',position:[.117,.226,0],scale:[.008,.008,.008]});
-DETAILS.push({name:'muzzleCap',material:'steel',shape:'cylinder',position:[-.348,.139,0],scale:[.008,.008,.008],rotation:[0,0,Math.PI/2]});
+DETAILS.push({name:'muzzleCap',material:'steel',shape:'cylinder',position:[-.346,.139,0],scale:[.008,.008,.008],rotation:[0,0,Math.PI/2]});
 DETAILS.push({name:'magazineBase',material:'steel',shape:'box',position:[-.008,.009,0],scale:[.025,.005,.026]});
 DETAILS.push({name:'buttPad',material:'rubber',shape:'box',position:[.349,.124,0],scale:[.002,.055,.045]});
 export function getMP5A3R3Manifest(){return {candidateId:MP5A3_R3_ID,model:'MP5A3 visual game prop',functional:false,method:'dimension-constrained multi-reference parametric reconstruction',unit:'metres',envelopeMm:{lengthExtended:700,lengthRetracted:550,height:230,width:67},dimensionEvidence:Object.entries(MP5A3_R3_DIMENSIONS).map(([key,v])=>({key,...v})),sources:MP5A3_R3_SOURCES.map(s=>({...s})),knownConflicts:[{parameter:'barrel length',valuesMm:[225,255],note:'published references disagree; visual envelope uses 225 mm as cross-reference, not a verified MP5A3-specific factory drawing'},{parameter:'width',valuesMm:[50,60,67],note:'different references report differing model/configuration widths; 67 mm used as conservative external envelope'}],inferred:['hidden surfaces','small fasteners and seams','stock rail internal details','surface markings'],limitations:['No coherent same-object orbit capture; SfM/MVS not claimed','Not a functional or manufacturing model','Published family-level dimensions do not fully define every MP5A3 component']};}
