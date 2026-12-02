@@ -18,8 +18,8 @@ try{
  const skyMaterial=new BABYLON.StandardMaterial('PR dusk sky material',scene);skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.emissiveColor=new BABYLON.Color3(.12,.17,.24);sky.material=skyMaterial;
  const camera=new BABYLON.ArcRotateCamera('poison-river-camera',-Math.PI/2,1.08,145,new BABYLON.Vector3(0,1,0),scene);
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=12;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;camera.panningSensibility=55;camera.inertia=.78;scene.activeCamera=camera;
- const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.86;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
- const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=1.1;
+ const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.62;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
+ const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=.92;
  const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
  const result=buildPoisonRiverMap(BABYLON,scene,mobile,shadows);
  loading.hidden=true;
