@@ -83,11 +83,12 @@ jobs:
             sleep 2
           done
           jq -e '.ok == true and .service == "worldforge-preview"' health.json
-          curl --fail --silent --show-error "$BASE/worldforge.html" -o worldforge-live.html
+          curl --fail --silent --show-error --max-redirs 0 "$BASE/worldforge.html" -o worldforge-live.html
           grep -q 'id="copyChatGPTPrompt"' worldforge-live.html
           grep -q 'id="loadGitHubInbox"' worldforge-live.html
           grep -q 'id="semanticPlanFile"' worldforge-live.html
           grep -q 'src="./vendor/babylon.js"' worldforge-live.html
+          ! grep -q 'assets/index-' worldforge-live.html
           curl --fail --silent --show-error "$BASE/vendor/babylon.js" -o /dev/null
           curl --fail --silent --show-error "$BASE/vendor/babylonjs.loaders.min.js" -o /dev/null
           curl --fail --silent --show-error "$BASE/vendor/babylonjs.serializers.min.js" -o /dev/null
