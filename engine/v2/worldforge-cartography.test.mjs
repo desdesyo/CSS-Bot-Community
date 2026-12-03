@@ -51,3 +51,13 @@ test('sky presets provide distinct physically bounded atmospheric palettes',()=>
  assert.ok([...overcast.horizon,...overcast.zenith,...overcast.sun].every(v=>v>=0&&v<=1));
  assert.throws(()=>resolveSkyPalette('missing'),/Unknown sky preset/);
 });
+test('linear river channels cut a continuous trench between endpoints',()=>{
+ const base=Array(21*21).fill(.5),cfg={segmentsX:20,segmentsZ:20,width:100,depth:100,minHeight:0,maxHeight:20};
+ const result=applyTerrainProfile(base,cfg,[{type:'channel',x:-40,z:0,endX:40,endZ:0,radius:6,strength:.2}]);
+ assert.ok(result[10*21+10]<.35);assert.equal(result[6*21+10],.5);
+});
+test('linear ridge corridors raise a connected ridge along a selected axis',()=>{
+ const base=Array(21*21).fill(.5),cfg={segmentsX:20,segmentsZ:20,width:100,depth:100,minHeight:0,maxHeight:20};
+ const result=applyTerrainProfile(base,cfg,[{type:'ridge-line',x:-40,z:0,endX:40,endZ:0,radius:7,strength:.15}]);
+ assert.ok(result[10*21+10]>.6);assert.equal(result[6*21+10],.5);
+});
