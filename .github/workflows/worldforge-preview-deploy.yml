@@ -44,7 +44,9 @@ jobs:
           node --check engine/v2/worldforge-universal-object-pipeline.mjs
           node --check engine/v2/worldforge-semantic-planner.test.mjs
           node --check engine/v2/worldforge-universal-object-pipeline.test.mjs
-          node --test engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-semantic-planner.test.mjs
+          node --check .github/scripts/worldforge-preview-worker.mjs
+          node --check .github/scripts/worldforge-preview-worker.test.mjs
+          node --test engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-semantic-planner.test.mjs .github/scripts/worldforge-preview-worker.test.mjs
 
       - name: Prepare isolated static preview assets
         run: |
@@ -90,4 +92,8 @@ jobs:
           grep -q 'id="copyChatGPTPrompt"' worldforge-live.html
           grep -q 'id="loadGitHubInbox"' worldforge-live.html
           grep -q 'id="semanticPlanFile"' worldforge-live.html
+          grep -q 'src="./vendor/babylon.js"' worldforge-live.html
+          curl --fail --silent --show-error "$BASE/vendor/babylon.js" -o /dev/null
+          curl --fail --silent --show-error "$BASE/vendor/babylonjs.loaders.min.js" -o /dev/null
+          curl --fail --silent --show-error "$BASE/vendor/babylonjs.serializers.min.js" -o /dev/null
           curl --fail --silent --show-error "$BASE/worldforge-inbox.json" | jq -e '.schema == "worldforge.chatgpt-inbox.v1"'
