@@ -13,7 +13,7 @@ const state=document.getElementById('state'),error=document.getElementById('erro
 function fail(e){error.style.display='block';error.textContent='Ошибка: '+(e&&e.message||e);state.textContent='Сцена не запущена';}
 try{
 const B=window.BABYLON;if(!B)throw new Error('Babylon.js не загрузился');
-const canvas=document.getElementById('view'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true);
+const canvas=document.getElementById('view'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
 const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.018,.025,.065,1);
 const camera=new B.ArcRotateCamera('sign-orbit',-Math.PI/2,1.22,11.5,new B.Vector3(0,0,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=6;camera.upperRadiusLimit=18;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.42;hemi.groundColor=new B.Color3(.06,.07,.16);
