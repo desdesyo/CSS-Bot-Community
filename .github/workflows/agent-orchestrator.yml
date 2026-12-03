@@ -205,7 +205,10 @@ jobs:
             QUEUED_ISSUES="$(gh api "repos/$SOURCE_REPO/issues?state=open&labels=agent-task,status%3Aqueued&per_page=100")"
             ISSUE_NUMBER="$(jq -r '[.[] | select(.pull_request==null and any(.labels[]?; .name=="agent-health-alert"))] | sort_by(.created_at) | .[0].number // ""' <<<"$QUEUED_ISSUES")"
             # Prefer user-authored tasks over generated repair backlog; health alerts remain highest priority.
-            if [[ -z "$ISSUE_NUMBER" ]]; then ISSUE_NUMBER="$(jq -r '[.[] | select(.pull_request==null and all(.labels[]?; .name!="agent-generated"))] | sort_by(.created_at) | .[0].number // ""' <<<"$QUEUED_ISSUES")"; fi
+            if [[ -z "$ISSUE_NUMBER" ]]; then
+              # Explicitly prioritized user tasks jump ahead of the general user backlog.
+              ISSUE_NUMBER="$(jq -r '[.[] | select(.pull_request==null and all(.labels[]?; .name!="agent-generated"))] | sort_by([if ((.body // "") | contains("Task-Priority: urgent")) then 0 else 1 end, .created_at]) | .[0].number // ""' <<<"$QUEUED_ISSUES")"
+            fi
             if [[ -z "$ISSUE_NUMBER" ]]; then ISSUE_NUMBER="$(jq -r '[.[] | select(.pull_request==null and any(.labels[]?; .name=="agent-generated"))] | sort_by(.created_at) | reverse | .[0].number // ""' <<<"$QUEUED_ISSUES")"; fi
             if [[ -z "$ISSUE_NUMBER" ]]; then echo "has_task=false" >> "$GITHUB_OUTPUT"; echo "No queued agent task; builder is idle."; exit 0; fi
             ISSUE="$(gh api "repos/$SOURCE_REPO/issues/$ISSUE_NUMBER")"
