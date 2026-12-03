@@ -41,6 +41,8 @@ jobs:
           node --check engine/v2/worldforge-independent-qa.mjs
           node --check engine/v2/worldforge-quality-memory.mjs
           node --check engine/v2/worldforge-benchmark-suite.mjs
-          node --check engine/v2/worldforge-independent-qa.test.mjs
+          node --check engine/v2/worldforge-risk-predictor.mjs
+          node --check engine/v2/worldforge-risk-predictor.test.mjs
+          node --check engine/v2/worldforge-independent-qa.test.mjs engine/v2/worldforge-risk-predictor.test.mjs
       - name: Regression tests
         run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-semantic-planner.test.mjs engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-dimensions.test.mjs engine/v2/worldforge-independent-qa.test.mjs
