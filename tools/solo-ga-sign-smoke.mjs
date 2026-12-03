@@ -18,27 +18,29 @@ try {
     page.on("console", m => { if (m.type() === "error") failures.push("console: " + m.text()); });
     const response = await page.goto(base, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.equal(response?.status(), 200, profile.name + ": legacy modeler URL must remain reachable");
-    await page.waitForFunction(() => window.__WORLDFORGE__?.scene && document.querySelector("#loading")?.hidden, undefined, { timeout: 30000 });
+    await page.waitForTimeout(6000);
     const info = await page.evaluate(() => {
       const api = window.__WORLDFORGE__, pen = window.__SOLO_GA_PEN__;
       return { penError: window.__SOLO_GA_PEN_ERROR__ || "",
         url: location.href,
         title: document.title,
         brand: document.querySelector("#brand")?.textContent,
-        engine: typeof window.BABYLON?.Engine,
+        apiReady: !!api, loadingHidden: document.querySelector("#loading")?.hidden, statusText: document.querySelector("#status")?.textContent, engine: typeof window.BABYLON?.Engine,
         canvas: [document.querySelector("#view").width, document.querySelector("#view").height],
         penMeshes: pen?.meshes?.length || 0,
         components: pen?.components || [],
-        rootRegistered: !!pen?.root && api.scene.meshes.includes(pen.root),
+        rootRegistered: !!pen?.root && !!api?.scene?.meshes?.includes(pen.root),
         rootMetadata: pen?.root?.metadata?.worldForgeAssetRoot,
-        selected: api.selectedMesh?.name,
+        selected: api?.selectedMesh?.name,
         objectOptions: [...document.querySelectorAll("#objectList option")].map(x => x.textContent),
-        cameraRadius: api.camera.radius,
+        cameraRadius: api?.camera?.radius,
         state: document.querySelector("#status")?.textContent,
-        sceneMeshCount: api.scene.meshes.length
+        sceneMeshCount: api?.scene?.meshes?.length || 0
       };
     });
     console.log(JSON.stringify({ profile: profile.name, diagnostics: info }));
+    assert.equal(info.apiReady, true, profile.name + ": WorldForge initialization failed; status=" + info.statusText + "; console=" + failures.join("; "));
+    assert.equal(info.loadingHidden, true, profile.name + ": loading overlay must be hidden");
     assert.equal(info.penError, "", profile.name + ": pen startup error: " + info.penError);
     assert.ok(info.url.includes("worldforge.html?soloPen=1"), profile.name + ": old modeler URL must redirect to the unified WorldForge modeler");
     assert.ok(info.title.includes("WorldForge"), profile.name + ": new modeler title must be active");
