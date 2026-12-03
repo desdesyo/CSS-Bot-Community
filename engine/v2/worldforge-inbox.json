@@ -1,6 +1,778 @@
 {
   "schema": "worldforge.chatgpt-inbox.v1",
-  "request": "",
-  "updatedAt": null,
-  "plan": null
+  "request": "A simple wooden garden bench, 1.5 meters long, with a backrest and armrests, made of weather-resistant oak wood with rounded edges.",
+  "updatedAt": "2026-12-03T06:15:36.197Z",
+  "plan": {
+    "schema": "worldforge.semantic-plan.v1",
+    "name": "Weather-resistant oak garden bench — integration test",
+    "category": "furniture",
+    "use": "Outdoor two-person garden bench with backrest and armrests",
+    "style": "Simple contemporary timber construction with softened board edges",
+    "dimensions": {
+      "x": 1.5,
+      "y": 0.95,
+      "z": 0.55,
+      "source": "inferred from the test brief",
+      "confidence": 0.82
+    },
+    "uncertainties": [
+      "Exact joinery and fastener dimensions are not specified; the test model focuses on overall assembly and main timber members."
+    ],
+    "referenceProvenance": [
+      {
+        "description": "Functional integration test derived from the editor's sample bench request",
+        "source": "assistant-authored test specification; no external reference claimed"
+      }
+    ],
+    "components": [
+      {
+        "id": "seat-slat-front",
+        "role": "Front seat board",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.46,
+            -0.145
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.69,
+              -0.0225
+            ],
+            [
+              0.69,
+              -0.0225
+            ],
+            [
+              0.69,
+              0.0225
+            ],
+            [
+              -0.69,
+              0.0225
+            ]
+          ],
+          "depth": 0.12
+        }
+      },
+      {
+        "id": "seat-slat-middle",
+        "role": "Middle seat board",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.46,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.69,
+              -0.0225
+            ],
+            [
+              0.69,
+              -0.0225
+            ],
+            [
+              0.69,
+              0.0225
+            ],
+            [
+              -0.69,
+              0.0225
+            ]
+          ],
+          "depth": 0.12
+        }
+      },
+      {
+        "id": "seat-slat-rear",
+        "role": "Rear seat board",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.46,
+            0.145
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.69,
+              -0.0225
+            ],
+            [
+              0.69,
+              -0.0225
+            ],
+            [
+              0.69,
+              0.0225
+            ],
+            [
+              -0.69,
+              0.0225
+            ]
+          ],
+          "depth": 0.12
+        }
+      },
+      {
+        "id": "leg-left-front",
+        "role": "Load-bearing bench leg",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            -0.65,
+            0.225,
+            -0.19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              0.225
+            ],
+            [
+              -0.0325,
+              0.225
+            ]
+          ],
+          "depth": 0.065
+        }
+      },
+      {
+        "id": "leg-left-rear",
+        "role": "Load-bearing bench leg",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            -0.65,
+            0.225,
+            0.19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              0.225
+            ],
+            [
+              -0.0325,
+              0.225
+            ]
+          ],
+          "depth": 0.065
+        }
+      },
+      {
+        "id": "leg-right-front",
+        "role": "Load-bearing bench leg",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0.65,
+            0.225,
+            -0.19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              0.225
+            ],
+            [
+              -0.0325,
+              0.225
+            ]
+          ],
+          "depth": 0.065
+        }
+      },
+      {
+        "id": "leg-right-rear",
+        "role": "Load-bearing bench leg",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0.65,
+            0.225,
+            0.19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              -0.225
+            ],
+            [
+              0.0325,
+              0.225
+            ],
+            [
+              -0.0325,
+              0.225
+            ]
+          ],
+          "depth": 0.065
+        }
+      },
+      {
+        "id": "back-post-left",
+        "role": "Backrest support post",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            -0.65,
+            0.69,
+            -0.19
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0275,
+              -0.25
+            ],
+            [
+              0.0275,
+              -0.25
+            ],
+            [
+              0.0275,
+              0.25
+            ],
+            [
+              -0.0275,
+              0.25
+            ]
+          ],
+          "depth": 0.055
+        }
+      },
+      {
+        "id": "armrest-left",
+        "role": "Rounded armrest",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            -0.65,
+            0.7,
+            0.015
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.045,
+              -0.24
+            ],
+            [
+              0.045,
+              -0.24
+            ],
+            [
+              0.045,
+              0.24
+            ],
+            [
+              -0.045,
+              0.24
+            ]
+          ],
+          "depth": 0.075
+        }
+      },
+      {
+        "id": "side-rail-left",
+        "role": "Side frame stretcher",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            -0.65,
+            0.19,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0325,
+              -0.0325
+            ],
+            [
+              0.0325,
+              -0.0325
+            ],
+            [
+              0.0325,
+              0.0325
+            ],
+            [
+              -0.0325,
+              0.0325
+            ]
+          ],
+          "depth": 0.34
+        }
+      },
+      {
+        "id": "back-post-right",
+        "role": "Backrest support post",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0.65,
+            0.69,
+            -0.19
+          ],
+          "rotation": [
+            -0.12,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0275,
+              -0.25
+            ],
+            [
+              0.0275,
+              -0.25
+            ],
+            [
+              0.0275,
+              0.25
+            ],
+            [
+              -0.0275,
+              0.25
+            ]
+          ],
+          "depth": 0.055
+        }
+      },
+      {
+        "id": "armrest-right",
+        "role": "Rounded armrest",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0.65,
+            0.7,
+            0.015
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.045,
+              -0.24
+            ],
+            [
+              0.045,
+              -0.24
+            ],
+            [
+              0.045,
+              0.24
+            ],
+            [
+              -0.045,
+              0.24
+            ]
+          ],
+          "depth": 0.075
+        }
+      },
+      {
+        "id": "side-rail-right",
+        "role": "Side frame stretcher",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0.65,
+            0.19,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.0325,
+              -0.0325
+            ],
+            [
+              0.0325,
+              -0.0325
+            ],
+            [
+              0.0325,
+              0.0325
+            ],
+            [
+              -0.0325,
+              0.0325
+            ]
+          ],
+          "depth": 0.34
+        }
+      },
+      {
+        "id": "backrest-lower",
+        "role": "Lower backrest slat",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.67,
+            -0.225
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.65,
+              -0.0375
+            ],
+            [
+              0.65,
+              -0.0375
+            ],
+            [
+              0.65,
+              0.0375
+            ],
+            [
+              -0.65,
+              0.0375
+            ]
+          ],
+          "depth": 0.045
+        }
+      },
+      {
+        "id": "backrest-upper",
+        "role": "Upper backrest slat",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.84,
+            -0.225
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.65,
+              -0.0375
+            ],
+            [
+              0.65,
+              -0.0375
+            ],
+            [
+              0.65,
+              0.0375
+            ],
+            [
+              -0.65,
+              0.0375
+            ]
+          ],
+          "depth": 0.045
+        }
+      },
+      {
+        "id": "front-stretcher",
+        "role": "Front cross stretcher",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.17,
+            0.19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.6,
+              -0.0275
+            ],
+            [
+              0.6,
+              -0.0275
+            ],
+            [
+              0.6,
+              0.0275
+            ],
+            [
+              -0.6,
+              0.0275
+            ]
+          ],
+          "depth": 0.055
+        }
+      },
+      {
+        "id": "rear-stretcher",
+        "role": "Rear cross stretcher",
+        "material": "weathered-oak-wood",
+        "transform": {
+          "position": [
+            0,
+            0.17,
+            -0.19
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "geometry": {
+          "type": "extruded-profile",
+          "contour": [
+            [
+              -0.6,
+              -0.0275
+            ],
+            [
+              0.6,
+              -0.0275
+            ],
+            [
+              0.6,
+              0.0275
+            ],
+            [
+              -0.6,
+              0.0275
+            ]
+          ],
+          "depth": 0.055
+        }
+      }
+    ]
+  }
 }
