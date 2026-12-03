@@ -88,3 +88,14 @@ test('models and terrain share one sculpting workflow and model assemblies stay 
  assert.match(html,/gizmos\.attachToMesh\(selectedMesh\)/);
  assert.match(html,/POINTERMOVE/);
 });
+
+test('WorldForge terrain sculpting uses a vertical local brush with adjustable radius and raise/lower arrows',()=>{
+ assert.match(html,/id="terrainRaise"/);
+ assert.match(html,/id="terrainLower"/);
+ assert.match(html,/id="sculptRadius" type="range"/);
+ assert.match(html,/id="sculptRadiusValue"/);
+ assert.match(html,/applyTerrainHeightBrush/);
+ assert.match(html,/direction:terrainBrushDirection/);
+ assert.match(html,/const dx=v\.x-point\.x,dz=v\.z-point\.z,d=Math\.hypot\(dx,dz\)/);
+ assert.match(html,/const nextY=v\.y\+direction\*strength\*weight/);
+});
