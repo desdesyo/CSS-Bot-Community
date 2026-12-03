@@ -54,12 +54,15 @@ export function evaluatePerformanceBudget(metrics, budget = PERFORMANCE_BUDGETS.
 }
 
 export class PerformanceDirector {
-  constructor(scene, engine, { profile = 'auto', userAgent = '', coarsePointer = false, onUpdate = null } = {}) {
+  constructor(scene, engine, { profile = 'auto', userAgent = '', coarsePointer = false, onUpdate = null, pixelRatio = 1, minimumResolution = { width: 1280, height: 720 } } = {}) {
     this.scene = scene;
     this.engine = engine;
     this.profile = resolvePerformanceProfile({ profile, userAgent, coarsePointer });
     this.budget = PERFORMANCE_BUDGETS[this.profile];
     this.onUpdate = typeof onUpdate === 'function' ? onUpdate : null;
+    this.pixelRatio = finite(pixelRatio) ? Math.max(1, pixelRatio) : 1;
+    this.minimumResolution = minimumResolution;
+    this.maximumHardwareScaling = this.computeMaximumHardwareScaling();
     this.lastSampleAt = 0;
     this.lowSamples = 0;
     this.highSamples = 0;
