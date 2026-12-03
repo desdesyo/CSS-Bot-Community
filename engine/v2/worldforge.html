@@ -76,7 +76,7 @@ const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scen
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
 const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
 const gizmos=new B.GizmoManager(scene);gizmos.usePointerToAttachGizmos=false;gizmos.positionGizmoEnabled=true;gizmos.rotationGizmoEnabled=true;gizmos.scaleGizmoEnabled=true;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false;
-let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null;
+let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,selectedMesh=null,editHistory=[];
 document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
 document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html","_blank","noopener");
 function editableMeshes(){return scene.meshes.filter(m=>m&&m.getTotalVertices?.()>0&&!m.metadata?.worldForge?.referenceOnly&&!m.metadata?.worldForge?.assemblyPart&&!m.name.startsWith("__")&&m.isVisible!==false)}
