@@ -38,3 +38,17 @@ test('WorldForge receives modeler GLBs and supports coordinate-based point place
  assert.match(html,/placePendingBridgeAsset\(\)/);
  assert.match(html,/SceneLoader\.ImportMeshAsync/);
 });
+
+test('models and terrain share one sculpting workflow and model assemblies stay grouped',()=>{
+ for(const id of ['sculptMode','sculptRadius','sculptStrength','sculptTarget','toggleSculpt','sculptStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const mode of ['raise','lower','smooth','flatten'])assert.match(html,new RegExp('value="'+mode+'"'));
+ assert.match(html,/applySurfaceBrush/);
+ assert.match(html,/collectEditableGeometry/);
+ assert.match(html,/restoreSurfaceSnapshots/);
+ assert.match(html,/worldforge-unified-editing\.mjs/);
+ assert.match(html,/function rootForPicked/);
+ assert.match(html,/worldForgeAssetRoot:true/);
+ assert.match(html,/new B\.GizmoManager\(scene\)/);
+ assert.match(html,/gizmos\.attachToMesh\(selectedMesh\)/);
+ assert.match(html,/POINTERMOVE/);
+});
