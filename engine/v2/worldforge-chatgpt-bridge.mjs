@@ -75,3 +75,21 @@ export function parseChatGPTSemanticPlan(input) {
   validateSemanticPlan(plan);
   return plan;
 }
+
+export function createChatGPTValidationRepairPrompt(userRequest, rawInput, errorMessage) {
+  if (typeof userRequest !== 'string' || userRequest.trim().length < 8) throw new TypeError('Original object request is required.');
+  if (typeof rawInput !== 'string' || !rawInput.trim()) throw new TypeError('Original JSON input is required.');
+  return [
+    'Repair this WorldForge semantic object specification.',
+    'Return only one complete valid JSON object matching schema worldforge.semantic-plan.v1. Do not use Markdown fences.',
+    'Preserve the intended object and every valid unaffected component. Fix the JSON syntax and all schema/geometry errors listed below.',
+    'Use only section-loft, lathe, sweep or extruded-profile geometry recipes, with complete recipe data.',
+    'Do not replace detailed geometry with primitives or placeholders. Keep stable ids and an acyclic parent hierarchy.',
+    'Original user request:',
+    userRequest.trim(),
+    'Validation/build error:',
+    String(errorMessage || 'Unknown validation error'),
+    'Original invalid input:',
+    rawInput.slice(0, 1000000)
+  ].join('\\n\\n');
+}
