@@ -40,3 +40,9 @@ GitHub является постоянным источником истины �
 
 ## 6. Обновление Библии
 Любое новое постоянное поручение пользователя, которое меняет архитектуру, workflow, критерии приёмки или запреты, должно быть добавлено сюда и в профильный документ/AGENTS.md в том же изменении. Не заменять историю реестра ошибок: добавлять новые записи в конец.
+
+
+## 7. WorldForge mobile interface pattern (2026-12-03)
+- The universal blue modeler uses a full-screen 3D viewport with a bottom collapsible tool drawer. Default state is collapsed: only the tool name and a right-pointing arrow are visible; no tool controls are visible. Tapping the header expands the drawer to approximately half the viewport, changes the arrow to point down, and exposes a vertically scrollable tool panel. Tapping again collapses it.
+- The fullscreen control must remain visible in the top-right overlay, immediately below the Verts counter. It must not be hidden inside the bottom drawer.
+- Do not modify the in-game HUD when changing the WorldForge modeler UI.
