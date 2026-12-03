@@ -204,7 +204,7 @@ function applyGeometryModifiers(result, modifiers=[]) {
     const axis=['x','y','z'].indexOf(modifier.axis||'y');if(axis<0)throw new TypeError('Unknown geometry modifier axis.');
     const others=[0,1,2].filter(v=>v!==axis),values=[];
     for(let i=axis;i<p.length;i+=3)values.push(p[i]);
-    const min=Math.min(...values),max=Math.max(...values),span=Math.max(1e-8,max-min);
+    let min=Infinity,max=-Infinity;for(const value of values){min=Math.min(min,value);max=Math.max(max,value)}const span=Math.max(1e-8,max-min);
     for(let i=0;i<p.length;i+=3){
       const t=(p[i+axis]-min)/span-.5;
       if(type==='twist'){
