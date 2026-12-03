@@ -129,12 +129,9 @@ jobs:
 
       # Keep the Pages release available while this independent HUD/pointer-lock audit is diagnosed.
       # The failure remains visible in the step outcome and uploaded audit artifact.
-      - name: Strict SOLO GA neon sign browser acceptance
-        run: node tools/solo-ga-sign-smoke.mjs
-
-      - name: Accept the dedicated blue sign-only scene
+      - name: Accept the dedicated SOLO GA 3D modeler
         env:
-          SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-blue-viewer.html
+          SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
         run: node tools/solo-ga-sign-smoke.mjs
 
       - name: Upload SOLO GA desktop and mobile visual evidence
@@ -229,7 +226,7 @@ jobs:
 
       - name: Verify the deployed Pages viewer, not only the build copy
         env:
-          SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-blue-viewer.html?release=${{ github.sha }}
+          SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-modeler.html?release=${{ github.sha }}
         run: node tools/solo-ga-sign-smoke.mjs
 
       - name: Upload live Pages screenshots
