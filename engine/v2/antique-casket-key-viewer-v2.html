@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WorldForge — Antique Key 3D Viewer v2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151b;color:#f1e8d6;font:14px system-ui}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#panel{position:fixed;z-index:3;top:12px;left:12px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #927348;border-radius:12px;background:#151b22ee;box-shadow:0 8px 28px #0008}
+h1{font-size:16px;margin:0 0 5px}p{font-size:12px;color:#d1c4ad;margin:4px 0}
+button{background:#29251e;color:#f5dcae;border:1px solid #927348;border-radius:8px;padding:8px 11px;margin:7px 5px 0 0}
+#hint{position:fixed;z-index:2;bottom:12px;left:12px;padding:8px 11px;border-radius:8px;background:#151b22e8;color:#e0d6c6;font-size:12px}
+#state{color:#9fd6a8}#error{display:none;color:#ff9c8d;white-space:pre-wrap}
+</style>
+<script src="./vendor/babylon.js"></script>
+</head>
+<body>
+<div id="panel">
+<h1>WorldForge · Старинный ключ — Viewer v2</h1>
+<p>Авторская латунная модель · 75 мм · 13+ деталей</p>
+<p id="state">Загрузка 3D-сцены…</p><p id="error"></p>
+<button id="reset">Сбросить ракурс</button><button id="wire">Каркас</button>
+</div>
+<div id="hint">Проведи пальцем по модели — вращение · щипок — масштаб</div>
+<canvas id="view"></canvas>
+<script>
+(()=> {
+ const state=document.getElementById('state'),err=document.getElementById('error');
+ const fail=e=>{state.textContent='Ошибка 3D-сцены';err.style.display='block';err.textContent=String(e&&e.stack||e);};
+ try{
+  const B=window.BABYLON;if(!B)throw new Error('Babylon.js не загрузился: window.BABYLON отсутствует');
+  const canvas=document.getElementById('view');
+  const engine=new B.Engine(canvas,true,{antialias:true, stencil:true, preserveDrawingBuffer:false});
+  const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.047,.061,1);
+  const camera=new B.ArcRotateCamera('key-orbit',-Math.PI/2,1.22,10.2,new B.Vector3(0,-.38,0),scene);
+  camera.minZ=.01;camera.maxZ=1000;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=28;camera.wheelPrecision=45;camera.pinchPrecision=65;camera.attachControl(canvas,true);
+  const hemi=new B.HemisphericLight('softbox',new B.Vector3(0,1,0),scene);hemi.intensity=1.05;
+  const keyLight=new B.DirectionalLight('warm-key',new B.Vector3(-.45,-.8,.7),scene);keyLight.position=new B.Vector3(7,10,-8);keyLight.intensity=2.0;
+  const rim=new B.PointLight('rim',new B.Vector3(-5,3,6),scene);rim.diffuse=new B.Color3(.55,.7,1);rim.intensity=65;
+  function material(name,color,metallic,roughness){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.metallic=metallic;m.roughness=roughness;return m;}
+  const brass=material('Antique brass','#805326',.82,.34),gold=material('Polished brass edges','#d2a052',.88,.23),bronze=material('Dark bronze engraving','#392414',.78,.58);
+  const root=new B.TransformNode('Antique casket key assembly',scene);root.scaling.setAll(100);
+  const meshes=[];
+  function add(mesh,mat){mesh.material=mat;mesh.parent=root;meshes.push(mesh);return mesh;}
+  function tube(name,points,radius,mat){return add(B.MeshBuilder.CreateTube(name,{path:points.map(p=>new B.Vector3(p[0],p[1],p[2])),radius,tessellation:14,cap:B.Mesh.CAP_ALL},scene),mat);}
+  function plate(name,w,h,d,x,y,z,mat){const m=add(B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene),mat);m.position.set(x,y,z);return m;}
+  // The bow is deliberately left in Babylon's native XY plane, facing the initial camera on -Z.
+  const bow=add(B.MeshBuilder.CreateTorus('Forged circular bow',{diameter:.0184,thickness:.00165,tessellation:96},scene),brass);bow.position.y=.026;
+  const inner=add(B.MeshBuilder.CreateTorus('Raised inner rim',{diameter:.0147,thickness:.00056,tessellation:80},scene),gold);inner.position.y=.026;inner.position.z=.00025;
+  tube('Left ornamental shoulder',[[-.004,.016,0],[-.0048,.018,0],[-.0046,.020,0],[-.0032,.0218,0],[-.0015,.0225,0]],.00034,gold);
+  tube('Right ornamental shoulder',[[.004,.016,0],[.0048,.018,0],[.0046,.020,0],[.0032,.0218,0],[.0015,.0225,0]],.00034,gold);
+  // Turned stem and decorative collars
+  add(B.MeshBuilder.CreateLathe('Turned tapered stem',{shape:[[.00075,-.028],[.00095,-.0275],[.00105,-.025],[.0009,-.021],[.0009,.012],[.00115,.014],[.00135,.0155],[.0011,.0175],[.0009,.0185]].map(p=>new B.Vector3(p[0],p[1],0)),tessellation:48,closed:false,sideOrientation:B.Mesh.DOUBLESIDE},scene),brass);
+  const collar=add(B.MeshBuilder.CreateTorus('Stem collar',{diameter:.0026,thickness:.00034,tessellation:48},scene),gold);collar.position.y=.014;
+  for(let k=0;k<2;k++){const pts=[];for(let i=0;i<=96;i++){const t=i/96,a=t*Math.PI*5+k*Math.PI;pts.push([Math.cos(a)*.00113,-.023+t*.035,Math.sin(a)*.00113]);}tube('Spiral stem ridge '+k,pts,.000105,bronze);}
+  // Raised central medallion, cylinder axis turned toward camera
+  const med=add(B.MeshBuilder.CreateCylinder('Bow medallion',{height:.0009,diameter:.0062,tessellation:64},scene),gold);med.position.set(0,.026,.0007);med.rotation.x=Math.PI/2;
+  const medRim=add(B.MeshBuilder.CreateTorus('Medallion engraved rim',{diameter:.0054,thickness:.00028,tessellation:64},scene),bronze);medRim.position.set(0,.026,.0012);
+  // Bit with stepped wards and terminal lug
+  plate('Forged key bit',.009,.0088,.0028,0,-.031,0,brass);
+  plate('Bit shoulder',.0072,.002,.0032,0,-.0268,0,gold);
+  plate('Left ward',.0024,.0022,.0032,-.0042,-.0328,0,gold);
+  plate('Right ward',.0023,.0021,.0032,.0041,-.0342,0,brass);
+  plate('Terminal lug',.0024,.0011,.0031,0,-.0361,.00005,bronze);
+  // Dark neutral display plinth gives a visible horizon and a scale reference without obscuring the key.
+  const floor=B.MeshBuilder.CreateGround('Display floor',{width:18,height:18},scene);floor.position.y=-4.35;
+  const fm=new B.StandardMaterial('Display floor material',scene);fm.diffuseColor=new B.Color3(.055,.068,.083);fm.specularColor=new B.Color3(.18,.18,.18);floor.material=fm;
+  const grid=B.MeshBuilder.CreateGround('Fine display grid',{width:18,height:18,subdivisions:36},scene);grid.position.y=-4.345;const gm=new B.StandardMaterial('Grid lines',scene);gm.wireframe=true;gm.emissiveColor=new B.Color3(.08,.095,.11);gm.alpha=.18;grid.material=gm;grid.isPickable=false;
+  document.getElementById('reset').onclick=()=>{camera.setTarget(new B.Vector3(0,-.38,0));camera.alpha=-Math.PI/2;camera.beta=1.22;camera.radius=10.2;};
+  let wire=false;document.getElementById('wire').onclick=()=>{wire=!wire;for(const m of meshes)m.material.wireframe=wire;};
+  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+  scene.executeWhenReady(()=>{state.textContent='Модель загружена · '+meshes.length+' деталей · перетаскивай для вращения';});
+  window.__ANTIQUE_KEY_VIEWER__={scene,engine,camera,root,meshes};
+ }catch(e){fail(e);}
+ window.addEventListener('error',e=>fail(e.error||e.message));
+})();
+</script>
+</body></html>
