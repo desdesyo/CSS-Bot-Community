@@ -128,7 +128,7 @@ test('GitHub inbox rejects invalid manifests and reports an empty inbox',async()
 });
 test('WorldForge UI includes a GitHub inbox pull action',async()=>{
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
- assert.ok(html.includes("$('loadGitHubInbox').click();\n</script>"));
+ assert.match(html,/id="loadGitHubInbox"/);assert.match(html,/loadChatGPTInbox\(\)/);
 });
 
 test('GitHub inbox falls back from same-origin to the public raw endpoint',async()=>{
@@ -185,5 +185,5 @@ test('WorldForge overview fits the complete scene bounds instead of resetting to
 
 test('WorldForge automatically checks the assistant GitHub inbox after editor initialization',async()=>{
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
- assert.match(html,/\$\('loadGitHubInbox'\)\.click\(\);\s*<\\/script>/);
+ assert.ok(html.includes("$('loadGitHubInbox').click();\n</script>"));
 });
