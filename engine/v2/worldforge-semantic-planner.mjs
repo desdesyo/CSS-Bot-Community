@@ -19,6 +19,20 @@ const GEOMETRY_TYPES = new Set(['section-loft','lathe','sweep','extruded-profile
 const finite = Number.isFinite;
 const fail = message => { throw new TypeError(message); };
 
+async function fetchWithTimeout(fetchImpl, url, init, timeoutMs, signal) {
+  const controller = new AbortController();
+  const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { ...init, signal: combined });
+  } catch (error) {
+    if (controller.signal.aborted && !signal?.aborted) throw new Error('Semantic planner timed out after '+timeoutMs+' ms.');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function validateSemanticPlan(plan, { maxComponents = 256 } = {}) {
   if (!plan || plan.schema !== WORLDFORGE_PLANNER_SCHEMA) fail('Planner returned an unsupported schema.');
   if (typeof plan.name !== 'string' || !plan.name.trim()) fail('Planner omitted object name.');
@@ -47,7 +61,9 @@ export function validateSemanticPlan(plan, { maxComponents = 256 } = {}) {
     }
   }
   if (plan.dimensions.source != null && typeof plan.dimensions.source !== 'string') fail('Dimension provenance must be a string.');
+  if (plan.dimensions.confidence != null && (!finite(plan.dimensions.confidence) || plan.dimensions.confidence < 0 || plan.dimensions.confidence > 1)) fail('Dimension confidence must be between 0 and 1.');
   if (plan.uncertainties != null && !Array.isArray(plan.uncertainties)) fail('Uncertainties must be an array.');
+  if (plan.referenceProvenance != null && !Array.isArray(plan.referenceProvenance)) fail('Reference provenance must be an array.');
   return { valid:true, componentCount:plan.components.length, category:plan.category };
 }
 
@@ -76,13 +92,13 @@ function plannerPrompt(text, mode, context = {}) {
   };
 }
 
-export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
+export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '', timeoutMs = 120000 } = {}) {
   if (typeof text !== 'string' || text.trim().length < 8) throw new TypeError('Describe the object in at least 8 characters.');
   if (typeof endpoint !== 'string' || !/^https:\/\//i.test(endpoint)) throw new Error('Semantic planner endpoint is not configured as HTTPS.');
-  const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/plan', {
+  const response = await fetchWithTimeout(fetchImpl, endpoint.replace(/\/$/,'')+'/plan', {
     method:'POST', credentials:'omit', headers:{'content-type':'application/json','accept':'application/json',...(authToken ? {authorization:'Bearer '+authToken} : {})},
-    body:JSON.stringify(plannerPrompt(text,'plan')), signal
-  });
+    body:JSON.stringify(plannerPrompt(text,'plan'))
+  }, timeoutMs, signal);
   if (response.status === 401 || response.status === 403) throw new Error('Semantic planner authorization failed. Sign in to the AI service and retry.');
   if (!response.ok) throw new Error('Semantic planner service unavailable (HTTP '+response.status+'). Configure/deploy the authenticated WorldForge planner route.');
   const payload = await response.json();
@@ -91,12 +107,12 @@ export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_END
   return plan;
 }
 
-export async function repairSemanticPlan(text, plan, findings, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
+export async function repairSemanticPlan(text, plan, findings, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '', timeoutMs = 120000 } = {}) {
   if (!Array.isArray(findings) || !findings.length) return plan;
-  const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/repair', {
+  const response = await fetchWithTimeout(fetchImpl, endpoint.replace(/\/$/,'')+'/repair', {
     method:'POST', credentials:'omit', headers:{'content-type':'application/json','accept':'application/json',...(authToken ? {authorization:'Bearer '+authToken} : {})},
-    body:JSON.stringify(plannerPrompt(text,'repair',{plan,findings,category:plan.category})), signal
-  });
+    body:JSON.stringify(plannerPrompt(text,'repair',{plan,findings,category:plan.category}))
+  }, timeoutMs, signal);
   if (response.status === 401 || response.status === 403) throw new Error('Semantic repair authorization failed.');
   if (!response.ok) throw new Error('Semantic repair service unavailable (HTTP '+response.status+').');
   const payload = await response.json(), next = payload.plan || payload.result || payload;
