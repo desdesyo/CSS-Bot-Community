@@ -212,9 +212,9 @@ export function createAtmosphericSky(B,scene,{preset='overcast',diameter=1600,se
   sky.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
   const material=new B.StandardMaterial('WorldForge atmospheric sky material',scene);
   material.disableLighting=true;material.backFaceCulling=false;material.useVertexColors=true;material.useVertexAlpha=false;material.fogEnabled=false;
-  sky.material=material;sky.parent=root;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.alwaysSelectAsActiveMesh=true;sky.freezeWorldMatrix();
+  sky.material=material;sky.parent=root;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.alwaysSelectAsActiveMesh=true;
   const direction=new B.Vector3(...palette.sunDirection).normalize(),sun=B.MeshBuilder.CreateSphere('WorldForge sky sun glow',{diameter:14,segments:12},scene);
   const sunMat=new B.StandardMaterial('WorldForge sky sun material',scene);sunMat.disableLighting=true;sunMat.emissiveColor=new B.Color3(...palette.sun);sunMat.backFaceCulling=false;
-  sun.material=sunMat;sun.position=direction.scale(diameter*.43);sun.parent=root;sun.isPickable=false;sun.freezeWorldMatrix();
+  sun.material=sunMat;sun.position=direction.scale(diameter*.43);sun.parent=root;sun.isPickable=false;sun.infiniteDistance=true;
   root.metadata={worldForgeSky:{preset,diameter,segments}};return {root,meshes:[sky,sun],preset,palette};
 }
