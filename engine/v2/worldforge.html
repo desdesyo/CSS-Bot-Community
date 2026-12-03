@@ -190,13 +190,13 @@ $('applyTerrainFeature').onclick=()=>{try{
 }catch(e){say('Ошибка формы рельефа: '+e.message)}};
 $('applyTerrainLayers').onclick=()=>{try{applyTerrainVertexLayers();}catch(e){say('Ошибка слоёв: '+e.message)}};
 $('createCartographyBridge').onclick=()=>{try{
- const layout=buildBridgeLayout({start:{x:Number($('bridgeStartX').value),z:Number($('bridgeStartZ').value)},end:{x:Number($('bridgeEndX').value),z:Number($('bridgeEndZ').value)},width:Number($('bridgeWidth').value),deckY:Number($('bridgeDeckY').value)});
+ const layout=buildBridgeLayout({start:{x:Number($('bridgeStartX').value),z:Number($('bridgeStartZ').value)},end:{x:Number($('bridgeEndX').value),z:Number($('bridgeEndZ').value)},width:Number($('bridgeWidth').value),deckY:Number($('bridgeDeckY').value),style:$('bridgeStyle').value});
  const deck=createPBRMaterial(B,scene,{name:'Bridge weathered concrete',albedo:[.38,.40,.39],roughness:.92});
  const steel=createPBRMaterial(B,scene,{name:'Bridge galvanized steel',albedo:[.24,.29,.30],metallic:.72,roughness:.48});
  const concreteMat=createPBRMaterial(B,scene,{name:'Bridge pier concrete',albedo:[.31,.33,.32],roughness:.96});
  const built=createBridgeMeshes(B,scene,layout,{deckMaterial:deck,steelMaterial:steel,concreteMaterial:concreteMat});
  for(const m of built.meshes){m.computeWorldMatrix(true);m.freezeWorldMatrix();}
- cartographyStructures.push({kind:'bridge',walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
+ cartographyStructures.push({kind:'bridge',style:layout.style,walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
  $('cartographyStatus').textContent='Мост построен: пролёт '+layout.length.toFixed(1)+' м · ширина '+layout.width.toFixed(1)+' м · ограждения, стойки и опоры: '+layout.beams.length+' элементов.';
  refreshObjectList();say('Мост создан с непрерывным настилом и опорами.');
 }catch(e){say('Ошибка моста: '+e.message)}};
