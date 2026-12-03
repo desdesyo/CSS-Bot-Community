@@ -155,3 +155,14 @@ test('WorldForge displays a concrete diagnostic if Babylon fails to initialize',
  assert.match(html,/Ошибка инициализации Babylon\.js/);
  assert.match(html,/unhandledrejection/);
 });
+
+test('WorldForge initializes GizmoManager before wiring transform controls',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ const init=html.indexOf('const gizmos=new B.GizmoManager(scene)');
+ const handlers=html.indexOf('gizmos.gizmos.positionGizmo.onDragStartObservable');
+ assert.ok(init>0);assert.ok(handlers>init);
+ assert.match(html,/gizmos\.usePointerToAttachGizmos=false/);
+ assert.match(html,/gizmos\.positionGizmoEnabled=true/);
+ assert.match(html,/gizmos\.rotationGizmoEnabled=true/);
+ assert.match(html,/gizmos\.scaleGizmoEnabled=true/);
+});
