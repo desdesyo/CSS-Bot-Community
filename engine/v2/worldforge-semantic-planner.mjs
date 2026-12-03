@@ -16,7 +16,7 @@ export const DOMAIN_KNOWLEDGE = Object.freeze({
   manufactured: { parts: ['primary-housing','covers','interfaces','moving-parts','connectors','fasteners','surface-details'], rules: ['Decompose by physical assembly and manufacturing boundaries.'] }
 });
 
-const GEOMETRY_TYPES = new Set(['section-loft','lathe','sweep','extruded-profile']);
+const GEOMETRY_TYPES = new Set(['section-loft','lathe','sweep','extruded-profile','beveled-profile','bezier-patch']);
 const finite = Number.isFinite;
 const fail = message => { throw new TypeError(message); };
 
@@ -65,7 +65,7 @@ function plannerPrompt(text, mode, context = {}) {
       'Return ONLY one JSON object matching the supplied schema; no markdown.',
       'Infer object category, function, realistic proportions and physical assembly from the complete natural-language description.',
       'Produce a detailed semantic bill of materials: distinct physical components, stable ids, parent links, local transforms, geometry recipes, material keys, finish, openings, fasteners and details.',
-      'Every component geometry must use section-loft, lathe, sweep, or extruded-profile and contain all required recipe data for that method.',
+      'Every component geometry must use section-loft, lathe, sweep, extruded-profile, beveled-profile, or bezier-patch and contain all required recipe data for that method.',
       'Do not use a single primitive, placeholder, or one-mesh approximation. Include visually defining components and secondary details.',
       'Distinguish measured/sourced dimensions from inferred dimensions and provide confidence, uncertainties and reference provenance.',
       'Do not invent reference URLs. Mark unsourced estimates as inferred.',
