@@ -27,13 +27,13 @@ function parent(m){m.parent=root;return m;}
 const board=B.MeshBuilder.CreateBox('Deep metal sign housing',{width:9.35,height:2.65,depth:.34},scene);board.material=frame;parent(board);
 const panel=B.MeshBuilder.CreateBox('Inset midnight enamel face',{width:9.12,height:2.42,depth:.045},scene);panel.position.z=-.195;panel.material=face;parent(panel);
 function bar(name,w,h,d,x,y,z,material){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;return parent(m);}
-bar('Upper precision trim',9.15,.025,.025,0,1.205,-.16,edge);bar('Lower precision trim',9.15,.025,.025,0,-1.205,-.16,edge);
-for(const x of [-4.42,4.42]){bar('Side trim',.025,2.4,.025,x,0,-.16,edge);const mount=B.MeshBuilder.CreateCylinder('Rear wall standoff',{height:.45,diameter:.22,tessellation:32},scene);mount.rotation.x=Math.PI/2;mount.position.set(x,0,-.37);mount.material=mountMat;parent(mount);}
+bar('Upper precision trim',9.15,.025,.025,0,1.205,-.245,edge);bar('Lower precision trim',9.15,.025,.025,0,-1.205,-.245,edge);
+for(const x of [-4.42,4.42]){bar('Side trim',.025,2.4,.025,x,0,-.245,edge);const mount=B.MeshBuilder.CreateCylinder('Rear wall standoff',{height:.45,diameter:.22,tessellation:32},scene);mount.rotation.x=Math.PI/2;mount.position.set(x,0,.37);mount.material=mountMat;parent(mount);}
 const cyan=new B.StandardMaterial('Neon tube bright cyan core',scene);cyan.diffuseColor=new B.Color3(.12,.85,1);cyan.emissiveColor=new B.Color3(.18,.95,1);cyan.specularColor=B.Color3.White();cyan.specularPower=128;
 const halo=new B.StandardMaterial('Neon tube soft cyan aura',scene);halo.diffuseColor=new B.Color3(.08,.55,1);halo.emissiveColor=new B.Color3(.08,.45,1);halo.alpha=.20;halo.disableLighting=true;
 const violet=new B.StandardMaterial('Secondary violet accent',scene);violet.diffuseColor=new B.Color3(.9,.2,1);violet.emissiveColor=new B.Color3(.65,.08,1);violet.specularColor=B.Color3.White();
 const tubes=[];
-function tubePath(points,xOffset,material,radius,label){const path=points.map(([x,y])=>new B.Vector3(xOffset+x,y,.075));const haloMesh=B.MeshBuilder.CreateTube(label+' glow',{path,radius:radius*2.25,tessellation:12,cap:B.Mesh.CAP_ALL},scene);haloMesh.material=halo;parent(haloMesh);const core=B.MeshBuilder.CreateTube(label+' glass tube',{path,radius,tessellation:12,cap:B.Mesh.CAP_ALL},scene);core.material=material;parent(core);tubes.push(haloMesh,core);}
+function tubePath(points,xOffset,material,radius,label){const path=points.map(([x,y])=>new B.Vector3(xOffset+x,y,-.29));const haloMesh=B.MeshBuilder.CreateTube(label+' glow',{path,radius:radius*2.25,tessellation:12,cap:B.Mesh.CAP_ALL},scene);haloMesh.material=halo;parent(haloMesh);const core=B.MeshBuilder.CreateTube(label+' glass tube',{path,radius,tessellation:12,cap:B.Mesh.CAP_ALL},scene);core.material=material;parent(core);tubes.push(haloMesh,core);}
 const glyphs={
  S:[[[.82,1],[.16,1],[.04,.87],[.04,.61],[.18,.52],[.70,.48],[.84,.37],[.84,.14],[.70,0],[.04,0]]],
  O:[[[.18,0],[.04,.14],[.04,.86],[.18,1],[.70,1],[.84,.86],[.84,.14],[.70,0],[.18,0]]],
@@ -45,7 +45,7 @@ const order=['S','O','L','O',' ','G','A'];let cursor=-3.93;const scale=1.05,gap=
 for(const ch of order){if(ch===' '){cursor+=.62;continue;}for(const stroke of glyphs[ch])tubePath(stroke.map(([x,y])=>[x*scale-.46,y*scale-.525]),cursor,cyan,.037,'Neon '+ch);cursor+=1.04+gap;}
 const titleAccent=B.MeshBuilder.CreateTorus('Violet halo medallion',{diameter:.12,thickness:.025,tessellation:48},scene);titleAccent.position.set(0,-.91,.105);titleAccent.material=violet;parent(titleAccent);
 // Small polished fasteners, physically seated on the sign face.
-for(const x of [-4.42,4.42])for(const y of [-1.08,1.08]){const screw=B.MeshBuilder.CreateCylinder('Flush titanium fastener',{height:.025,diameter:.075,tessellation:32},scene);screw.rotation.x=Math.PI/2;screw.position.set(x,y,-.125);screw.material=edge;parent(screw);}
+for(const x of [-4.42,4.42])for(const y of [-1.08,1.08]){const screw=B.MeshBuilder.CreateCylinder('Flush titanium fastener',{height:.025,diameter:.075,tessellation:32},scene);screw.rotation.x=Math.PI/2;screw.position.set(x,y,-.245);screw.material=edge;parent(screw);}
 const pipeline=new B.DefaultRenderingPipeline('Neon bloom pipeline',true,scene,[camera]);pipeline.fxaaEnabled=true;pipeline.bloomEnabled=true;pipeline.bloomThreshold=.18;pipeline.bloomWeight=.72;pipeline.bloomKernel=64;pipeline.bloomScale=.5;
 const floor=B.MeshBuilder.CreateGround('Dark club wall/floor stage',{width:40,height:25},scene);floor.position.set(0,-2.1,2.2);floor.rotation.x=Math.PI/2;floor.material=pbr('Dark architectural backdrop','#050815',.86,.12);
 const target=new B.Vector3(0,0,0);function pose(a,b,r){camera.setTarget(target);camera.alpha=a;camera.beta=b;camera.radius=r;camera.inertialAlphaOffset=0;camera.inertialBetaOffset=0;camera.inertialRadiusOffset=0;}
