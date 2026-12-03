@@ -2297,7 +2297,7 @@ async function boot() {
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);
           $('fps').textContent=state.fps+' FPS';
-          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastUpdateMs.toFixed(1)+'ms / GPU '+state.lastRenderMs.toFixed(1)+'ms';
+          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastUpdateMs.toFixed(1)+'ms / GPU '+state.lastRenderMs.toFixed(1)+'ms'+(state.shadowsDisabled?' · SHADOWS OFF':'');
         }
         state.frameSamples.length=0;state.sampleAt=now;
       }
