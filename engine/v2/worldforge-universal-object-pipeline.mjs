@@ -168,15 +168,17 @@ export function buildComponentGeometry(component) {
 import { createModelPassport } from './worldforge-model-passport.mjs';
 import { inspectAssemblyQuality } from './worldforge-independent-qa.mjs';
 import { rasterizeAssemblySilhouette } from './worldforge-reference-inspector.mjs';
+import { predictModelRisks } from './worldforge-risk-predictor.mjs';
 
 export function buildObjectAssembly(request, plan, options = {}) {
+  const preflightRisk=predictModelRisks(plan);if(!preflightRisk.buildRecommended)throw new Error('Preflight rejected the plan before geometry allocation: '+preflightRisk.risks.filter(r=>r.severity==='critical').map(r=>r.code).join(', '));
   const brief=normalizeObjectBrief(request,plan),audit=validateObjectPlan(brief,options);
   const components=brief.components.map(buildComponentGeometry);
   const totals=components.reduce((a,c)=>({vertices:a.vertices+c.vertexCount,triangles:a.triangles+c.triangleCount}),{vertices:0,triangles:0});
   const passport=createModelPassport({request,plan,referenceSet:plan.referenceProvenance||[]});
   const referenceViews=Array.isArray(plan.referenceComparisons)?plan.referenceComparisons.map(ref=>({...ref,candidateMask:rasterizeAssemblySilhouette({brief,components},ref.view,{size:ref.width||256})})):null;
   const qualityReport=inspectAssemblyQuality({brief,components,totals},{passport,referenceViews, maxVertices:options.maxVertices||180000,maxTriangles:options.maxTriangles||240000});
-  return {brief,audit,components,totals,passport,qualityReport,acceptedForPreview:qualityReport.previewEligible,acceptedForRelease:qualityReport.releaseEligible,releaseBlockers:qualityReport.releaseBlockers};
+  return {brief,audit,components,totals,passport,preflightRisk,qualityReport,acceptedForPreview:qualityReport.previewEligible,acceptedForRelease:qualityReport.releaseEligible,releaseBlockers:qualityReport.releaseBlockers};
 }
 
 export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialResolver = () => null) {
