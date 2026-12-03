@@ -52,3 +52,13 @@ test('models and terrain share one sculpting workflow and model assemblies stay 
  assert.match(html,/gizmos\.attachToMesh\(selectedMesh\)/);
  assert.match(html,/POINTERMOVE/);
 });
+
+test('WorldForge keeps the existing authoring UI and exposes a working viewport PNG screenshot action',()=>{
+ assert.match(html,/<button id="screenshot" type="button"[^>]*>СКРИНШОТ<\/button>/);
+ assert.match(html,/<button id="fit">ОБЗОР<\/button><button id="screenshot"/);
+ assert.match(html,/<button id="screenshot"[^>]*><\/button><button id="export">ЭКСПОРТ СЦЕНЫ<\/button>/);
+ assert.match(html,/CreateScreenshotUsingRenderTarget\(engine,scene\.activeCamera/);
+ assert.match(html,/worldforge-screenshot\.png/);
+ assert.match(html,/say\('Скриншот 3D-окна сохранён:/);
+ assert.match(html,/preserveDrawingBuffer:false/);
+});
