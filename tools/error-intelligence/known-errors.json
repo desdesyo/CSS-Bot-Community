@@ -1267,6 +1267,48 @@
         "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.js"
       ],
       "validation": "The screenshot upload HUD trigger must exist in engine/v2/index.html, be wired to openManualScreensPanel in engine/v2/engine.js, and remain visible in desktop, mobile portrait and mobile landscape. On coarse pointers, cameraExport may be hidden but cameraReport must remain visible. Confirm with tools/ui-smoke.mjs and live Pages verification."
+    },
+    {
+      "id": "WF-VIEWPORT-SCREENSHOT-MISSING-001",
+      "category": "worldforge/ui/screenshot",
+      "fingerprint": "worldforge-authoring-studio:viewport-toolbar-missing-png-capture",
+      "title": "WorldForge modeler has no 3D viewport screenshot control",
+      "signature": [
+        "WorldForge top toolbar only contains ОБЗОР and ЭКСПОРТ СЦЕНЫ",
+        "no screenshot/capture control in viewport or menus",
+        "engine uses preserveDrawingBuffer:false"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The WorldForge authoring toolbar exposed scene-data export but no viewport image capture action. The Babylon engine intentionally uses preserveDrawingBuffer:false, so a plain canvas.toDataURL screenshot would be unreliable. The missing action had to use Babylon's render-target screenshot utility.",
+      "diagnosis": "Inspect engine/v2/worldforge.html top toolbar and ensure screenshot action uses B.Tools.CreateScreenshotUsingRenderTarget with scene.activeCamera.",
+      "safeNextSteps": [
+        "Keep the existing WorldForge toolbar and sidebar layout unchanged.",
+        "Place СКРИНШОТ between ОБЗОР and ЭКСПОРТ СЦЕНЫ.",
+        "Capture the active camera through CreateScreenshotUsingRenderTarget; do not turn preserveDrawingBuffer on.",
+        "Download worldforge-screenshot.png and report success in the existing modeler status line.",
+        "Run WorldForge editor UI regression tests and live preview click verification."
+      ],
+      "doNotDo": [
+        "Do not modify SOLO:WG game HUD or screenshot controls for a WorldForge defect.",
+        "Do not redesign the modeler interface to add the missing button.",
+        "Do not enable preserveDrawingBuffer globally just for screenshots."
+      ],
+      "observedCases": [
+        {
+          "runId": "3d425ff9-8517-4c13-8a47-837af174991a",
+          "commit": "f7c546557440488322b9dcb33f422ef11d21d941",
+          "error": "Live preview initially had only ОБЗОР and ЭКСПОРТ СЦЕНЫ; no viewport screenshot action existed."
+        }
+      ],
+      "verification": "WorldForge Pipeline run 47088532251 passed all regression tests, including the screenshot toolbar assertion. Isolated preview deployment run 47088532320 succeeded. Live browser run 3d425ff9-8517-4c13-8a47-837af174991a confirmed СКРИНШОТ appears between ОБЗОР and ЭКСПОРТ СЦЕНЫ, clicking it downloads worldforge-screenshot.png, status confirms success, and no JavaScript errors occur. SOLO:WG game HUD rollback was separately deployed and live-verified in run 47087645106.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-03T17:44:00+07:00",
+      "sources": [
+        "https://doc.babylonjs.com/features/featuresDeepDive/scene/renderToPNG",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/feature/worldforge-modeler-main-20261202/engine/v2/worldforge.html"
+      ],
+      "validation": "Regression test requires screenshot button in existing toolbar order, render-target screenshot API, PNG filename, and preserveDrawingBuffer:false. Live acceptance must click the button and confirm the PNG download."
     }
   ]
 }
