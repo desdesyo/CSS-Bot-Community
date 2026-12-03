@@ -50,7 +50,13 @@ try{
  await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
- assert.equal(await page.locator('#modelMenu [data-model]').count(),2);
+ assert.equal(await page.locator('#modelMenu [data-model]').count(),3);
+ await page.locator('[data-model="diamond-fork"]').click();
+ await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('алмазная вилка'),undefined,{timeout:15000});
+ await page.waitForFunction(()=>/\\d[\\d\\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await page.waitForTimeout(800);
+ await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-diamond-fork.png'});
+ await page.locator('#openPen').click();
  await page.locator('[data-model="mp5a3-r4"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('MP5A3 R4'),undefined,{timeout:15000});
  await page.waitForFunction(()=>document.querySelector('#metrics')?.textContent.includes('6'),undefined,{timeout:15000});
@@ -73,5 +79,5 @@ try{
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}
