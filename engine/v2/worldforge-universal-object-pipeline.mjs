@@ -176,7 +176,7 @@ export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialRes
   if(!BABYLON?.Mesh||!BABYLON?.VertexData||!scene||!assembly?.components)throw new TypeError('Babylon.js scene and a built object assembly are required.');
   const meshes=assembly.components.map(component=>{
     const mesh=new BABYLON.Mesh('WorldForge '+component.componentId,scene),vd=new BABYLON.VertexData();
-    vd.positions=component.positions;vd.indices=component.indices;vd.uvs=component.uvs;
+    vd.positions=component.positions;vd.indices=component.indices;vd.uvs=component.uvs;vd.normals=[];
     BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
     const material=materialResolver(component.material,component.role,scene);if(material)mesh.material=material;
     const source=assembly.brief.components.find(c=>c.id===component.componentId)||{};
