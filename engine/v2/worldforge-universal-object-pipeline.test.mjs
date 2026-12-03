@@ -49,7 +49,7 @@ test('Babylon assembly applies stable component parent relationships',()=>{
  class MockMesh{
   constructor(name){this.name=name;this.position={set(){}};this.rotation={set(){}};this.scaling={set(){}};this.metadata=null;this.parent=null;}
  }
- class MockVertexData{static ComputeNormals(){} applyToMesh(mesh){mesh.applied=true;}}
+ class MockVertexData{static ComputeNormals(positions,indices,normals){assert.ok(Array.isArray(normals));for(let i=0;i<positions.length;i++)normals[i]=0;} applyToMesh(mesh){assert.ok(Array.isArray(this.normals));mesh.applied=true;}}
  const BABYLON={Mesh:MockMesh,VertexData:MockVertexData};
  const components=['base','child'].map(componentId=>({componentId,role:componentId,material:'metal',positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],uvs:[],vertexCount:3,triangleCount:1}));
  const assembly={components,brief:{components:[{id:'base'},{id:'child',parent:'base'}]}};
