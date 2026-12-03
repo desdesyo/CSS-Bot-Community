@@ -89,7 +89,8 @@ $('openReferenceModeler').onclick=async()=>{
    mat.albedoColor=metal?new B.Color3(.34,.38,.4):new B.Color3(.24,.29,.31);
    mat.metallic=metal?.78:.08;mat.roughness=metal?.34:.72;materialCache.set(materialKey,mat);return mat;
   });
-  const acceptedPassport=updatePassportAcceptance(built.result.passport,built.result.qualityReport);\n  const root=new B.TransformNode('AI '+built.result.brief.name,scene);root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:built.plan,worldForgePassport:acceptedPassport,worldForgeQuality:built.result.qualityReport};
+  const acceptedPassport=updatePassportAcceptance(built.result.passport,built.result.qualityReport);
+  const root=new B.TransformNode('AI '+built.result.brief.name,scene);root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:built.plan,worldForgePassport:acceptedPassport,worldForgeQuality:built.result.qualityReport};
   for(const mesh of meshes){mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForgeAssetRootPart:true};}
   root.computeWorldMatrix(true);activeMeshes=meshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:built.result.brief.name,url:'local://worldforge-semantic/'+built.result.brief.name,source:'WorldForge semantic planner + universal geometry',author:'WorldForge',license:'User-authored'},meshes,root};
   assetRecords.push(activeAsset.asset);chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=Math.max(6,Math.min(50,Math.max(built.result.brief.dimensions.x,built.result.brief.dimensions.y,built.result.brief.dimensions.z)*3));
