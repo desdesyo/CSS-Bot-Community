@@ -102,7 +102,7 @@ test('WorldForge terrain sculpting uses a vertical local brush with adjustable r
 });
 
 test('WorldForge cartographer exposes terrain profiles, layered materials, bridges, collectors, biome scatter and navigation audit',()=>{
- for(const id of ['skyPreset','applySkyPreset','bridgeStyle','terrainFeatureEndX','terrainFeatureEndZ','terrainFeature','applyTerrainFeature','applyTerrainLayers','createCartographyBridge','createArchCollector','scatterAuthoredBiome','auditNavigationSurface','cartographyStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['skyPreset','applySkyPreset','bridgeStyle','waterStartX','waterEndX','waterWidth','waterY','waterPreset','createWaterRibbon','terrainFeatureEndX','terrainFeatureEndZ','terrainFeature','applyTerrainFeature','applyTerrainLayers','createCartographyBridge','createArchCollector','scatterAuthoredBiome','auditNavigationSurface','cartographyStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-cartography\.mjs/);
  assert.match(html,/applyTerrainProfile/);
  assert.match(html,/value="channel">Русло реки/);
