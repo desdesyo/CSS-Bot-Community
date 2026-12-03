@@ -175,7 +175,7 @@ export function buildObjectAssembly(request, plan, options = {}) {
 export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialResolver = () => null) {
   if(!BABYLON?.Mesh||!BABYLON?.VertexData||!scene||!assembly?.components)throw new TypeError('Babylon.js scene and a built object assembly are required.');
   const meshes=assembly.components.map(component=>{
-    const mesh=new BABYLON.Mesh('WorldForge '+component.componentId,scene),vd=new BABYLON.VertexData();
+    const mesh=new BABYLON.Mesh('WorldForge '+component.componentId,scene),vd=new BABYLON.VertexData();mesh.isVisible=true;mesh.visibility=1;mesh.setEnabled(true);mesh.isPickable=true;mesh.alwaysSelectAsActiveMesh=true;
     vd.positions=component.positions;vd.indices=component.indices;vd.uvs=component.uvs;vd.normals=[];
     BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
     const material=materialResolver(component.material,component.role,scene);if(material)mesh.material=material;
