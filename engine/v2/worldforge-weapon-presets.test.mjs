@@ -18,5 +18,6 @@ test('WorldForge UI exposes one-click MP5 creation and GLB export',()=>{
  assert.match(html,/id="createMP5"/);
  assert.match(html,/createMP5GameProp\(B,scene\)/);
  assert.match(html,/id="exportGLB"/);
- assert.match(html,/activeAsset\.asset\.name/);\n assert.match(html,/GLBAsync\(scene,exportName\)/);
+ assert.match(html,/activeAsset\.asset\.name/);
+ assert.match(html,/GLBAsync\(scene,exportName\)/);
 });
