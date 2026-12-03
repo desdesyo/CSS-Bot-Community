@@ -38,3 +38,14 @@ The WorldForge browser editor no longer requires SOLO.Chat credentials or a remo
 5. Preview replacement remains atomic. A failed import/build does not destroy the last good preview.
 
 This is a deliberate manual bridge, not a claim of a private ChatGPT API connection. The current ChatGPT conversation cannot be exposed as a callable API by the editor. The previous SOLO.Chat Worker endpoints may remain deployed for separate experiments, but they are not in the WorldForge critical path.
+
+## GitHub inbox handoff
+
+The editor also exposes a one-tap, read-only inbox pull. The assistant-authored plan is committed to `engine/v2/worldforge-inbox.json` using schema `worldforge.chatgpt-inbox.v1`:
+- `request`: original user object request;
+- `updatedAt`: ISO-8601 UTC timestamp;
+- `plan`: complete `worldforge.semantic-plan.v1` specification, or `null` when empty.
+
+WorldForge first requests the inbox beside its own module (same-origin GitHub Pages), then uses the public raw-GitHub URL as a fallback. No user token or SOLO.Chat credential is stored or required. The inbox contains only authored object specifications; do not put secrets or private information in it.
+
+If JSON import or assembly fails, the editor can copy or download a repair task. The task includes the original request, current invalid/valid specification and diagnostic, so the assistant can return a corrected complete plan. This remains a user-visible pull/build workflow, not a private ChatGPT-session API.
