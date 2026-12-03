@@ -57,16 +57,15 @@ function loft(B, scene, name, profile, sides, material, {facetTint = 0.1} = {}) 
 }
 
 function crystalMaterial(B, scene, name, tint, alpha = .34) {
-  const m = new B.PBRMaterial(name, scene);
-  m.albedoColor = B.Color3.FromHexString(tint);
-  m.metallic = .02;
-  m.roughness = .075;
+  const m = new B.StandardMaterial(name, scene);
+  m.diffuseColor = B.Color3.FromHexString(tint);
+  m.specularColor = new B.Color3(1, .99, .96);
+  m.emissiveColor = new B.Color3(.12, .17, .22);
+  m.specularPower = 128;
   m.alpha = alpha;
-  m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND;
   m.backFaceCulling = false;
-  m.indexOfRefraction = 2.35;
-  m.environmentIntensity = 1.25;
-  m.usePhysicalLightFalloff = true;
+  m.useAlphaFromDiffuseTexture = false;
+  m.disableLighting = false;
   return m;
 }
 
@@ -75,13 +74,16 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
   const root = new B.TransformNode("SOLO colourless faceted diamond fork", scene);
   root.scaling.setAll(scale);
-  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#e7f4ff", .32);
-  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .48);
-  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#b9d8f3", .28);
+  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#eff9ff", .19);
+  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .31);
+  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#c8e4fa", .14);
   const meshes = [];
   const add = (mesh, component) => {
     mesh.parent = root;
     mesh.metadata = {component, material: "colourless faceted diamond-like crystal"};
+    mesh.enableEdgesRendering(.98);
+    mesh.edgesColor = new B.Color4(.72, .88, 1, .72);
+    mesh.edgesWidth = 1.25;
     meshes.push(mesh);
     return mesh;
   };
