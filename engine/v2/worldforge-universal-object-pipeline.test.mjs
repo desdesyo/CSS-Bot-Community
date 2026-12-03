@@ -47,7 +47,7 @@ test('rejects invalid coordinates and self-intersecting profiles',()=>{
 
 test('Babylon assembly applies stable component parent relationships',()=>{
  class MockMesh{
-  constructor(name){this.name=name;this.position={set(){}};this.rotation={set(){}};this.scaling={set(){}};this.metadata=null;this.parent=null;}
+  constructor(name){this.name=name;this.position={set(){}};this.rotation={set(){}};this.scaling={set(){}};this.metadata=null;this.parent=null;this.isVisible=true;this.visibility=1;this.isPickable=true;this.alwaysSelectAsActiveMesh=false;this.enabled=true;}setEnabled(value){this.enabled=value;}isEnabled(){return this.enabled;}computeWorldMatrix(){}
  }
  class MockVertexData{static ComputeNormals(positions,indices,normals){assert.ok(Array.isArray(normals));for(let i=0;i<positions.length;i++)normals[i]=0;} applyToMesh(mesh){assert.ok(Array.isArray(this.normals));mesh.applied=true;}}
  const BABYLON={Mesh:MockMesh,VertexData:MockVertexData};
