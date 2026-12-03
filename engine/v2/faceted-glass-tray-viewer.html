@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>WorldForge — Гранёный стакан на подносе</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#edf2f3;font:14px system-ui}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#panel{position:fixed;z-index:3;top:10px;left:10px;max-width:min(420px,calc(100vw - 20px));padding:12px 14px;border:1px solid #71858a;border-radius:12px;background:#101820eF;box-shadow:0 8px 28px #0009}h1{font-size:16px;margin:0 0 5px;color:#e5e9e8}p{font-size:12px;color:#c0cdcf;margin:4px 0}button{background:#1e3038;color:#edf2f3;border:1px solid #70878c;border-radius:9px;padding:9px 11px;margin:5px 4px 0 0;font:inherit;font-size:12px;min-height:38px}button:active,button[aria-pressed=true]{background:#425c65;border-color:#c3d6d9}#toolbar{position:fixed;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);width:min(780px,calc(100vw - 20px));padding:7px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;border:1px solid #71858a;border-radius:13px;background:#101820ed}#toolbar button{margin:0;flex:1 1 auto}#hint{position:fixed;z-index:2;bottom:72px;left:12px;padding:8px 11px;border-radius:8px;background:#101820e8;color:#dce6e8;font-size:12px}#state{color:#b7d5dc}#error{display:none;color:#ff9c8d;white-space:pre-wrap}@media(max-width:520px){#panel{top:7px;left:7px;padding:9px 11px}h1{font-size:14px}#panel p{font-size:11px}#toolbar{bottom:7px;gap:4px}#toolbar button{font-size:11px;padding:8px 6px;min-width:29%}#hint{bottom:116px;left:8px;font-size:11px}}
+</style></head><body>
+<canvas id="view"></canvas>
+<section id="panel"><h1>Гранёный стакан · статуэтка</h1><p>Прозрачное толстостенное стекло, фасетная огранка и металлический поднос</p><p id="state">Создание сцены…</p><p id="error"></p></section>
+<div id="hint">Проводи пальцем — вращение · щипок — приближение</div>
+<nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="top">Сверху</button><button id="spin" aria-pressed="false">Вращение</button><button id="light" aria-pressed="false">Свет</button><button id="shot">PNG</button><button id="uploadShot">Отправить скриншот</button><button id="full">На весь экран</button></nav>
+<script src="./vendor/babylon.js"></script><script type="module">
+import { uploadReportFile } from "./map-report-pipeline.mjs?v=20261203-glass-tray";
+(()=>{'use strict';
+const state=document.getElementById('state'),error=document.getElementById('error');
+function fail(e){error.style.display='block';error.textContent='Ошибка: '+(e&&e.message||e);state.textContent='Сцена не запущена';}
+try{
+const B=window.BABYLON;if(!B)throw new Error('Babylon.js не загрузился');
+const canvas=document.getElementById('view'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.052,.064,1);scene.environmentIntensity=0;
+const camera=new B.ArcRotateCamera('glass-orbit',-Math.PI/2,1.08,5.2,new B.Vector3(0,.72,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=2.7;camera.upperRadiusLimit=9;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;
+const hemi=new B.HemisphericLight('studio-fill',new B.Vector3(0,1,0),scene);hemi.intensity=.72;hemi.groundColor=new B.Color3(.16,.19,.22);
+const key=new B.DirectionalLight('large-softbox-key',new B.Vector3(-.55,-1,.42),scene);key.position=new B.Vector3(4,7,-4);key.intensity=2.2;key.diffuse=new B.Color3(.88,.94,1);
+const rimLight=new B.DirectionalLight('cool-rim-light',new B.Vector3(.6,-.35,-.8),scene);rimLight.intensity=1.25;rimLight.diffuse=new B.Color3(.68,.84,1);
+const warm=new B.PointLight('warm-reflection-card',new B.Vector3(-2.5,2.4,1.8),scene);warm.intensity=28;warm.diffuse=new B.Color3(1,.78,.52);warm.range=8;
+const mat=(name,color,rough=.5,metal=0)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;return m;};
+const darkBase=mat('Display plinth satin graphite','#202a30',.32,.62),steel=mat('Tray brushed stainless steel','#aebbc0',.24,.82),steelDark=mat('Tray underside dark steel','#53636a',.32,.78),engrave=mat('Fine tray engraving','#e1e8e8',.2,.86);
+const root=new B.TransformNode('Faceted glass on serving tray',scene);
+function parent(m){m.parent=root;return m;}
+function torus(name,diameter,thickness,y,material,segments=128){const m=B.MeshBuilder.CreateTorus(name,{diameter,thickness,tessellation:segments},scene);m.position.y=y;m.material=material;return parent(m);}
+const plinth=B.MeshBuilder.CreateCylinder('Round presentation base',{height:.18,diameter:2.55,tessellation:128},scene);plinth.position.y=-.12;plinth.material=darkBase;parent(plinth);
+const plinthEdge=torus('Lower plinth metal reveal',2.50,.018,-.205,steelDark);
+const trayBody=B.MeshBuilder.CreateCylinder('Pressed metal tray body',{height:.085,diameter:2.38,tessellation:128},scene);trayBody.position.y=.015;trayBody.material=steel;parent(trayBody);
+const trayTop=B.MeshBuilder.CreateCylinder('Tray shallow inset surface',{height:.018,diameter:2.22,tessellation:128},scene);trayTop.position.y=.067;trayTop.material=steel;parent(trayTop);
+const lip=torus('Raised rolled tray rim',2.34,.075,.075,steel,160);
+const innerLine=torus('Inner engraved circular line',2.16,.009,.078,engrave,160);
+const outerLine=torus('Outer engraved circular line',2.02,.006,.079,steelDark,160);
+// Two low-profile integrated handles, swept as metal loops at opposite sides.
+for(const side of [-1,1]){
+ const h=B.MeshBuilder.CreateTorus('Tray handle loop',{diameter:.38,thickness:.035,tessellation:64},scene);
+ h.rotation.z=Math.PI/2;h.rotation.x=Math.PI/2;h.scaling.set(1,.58,1);h.position.set(side*1.22,.055,0);h.material=steel;parent(h);
+ const mount=B.MeshBuilder.CreateCylinder('Handle mount',{height:.055,diameter:.13,tessellation:32},scene);mount.rotation.z=Math.PI/2;mount.position.set(side*1.12,.055,0);mount.material=steelDark;parent(mount);
+}
+// A shallow underside shadow and subtle radial brushed finish keep the tray readable.
+for(let i=0;i<48;i++){const a=i/48*Math.PI*2;const line=B.MeshBuilder.CreateTube('Tray radial brushing '+i,{path:[new B.Vector3(Math.cos(a)*.72,.078,Math.sin(a)*.72),new B.Vector3(Math.cos(a)*1.02,.078,Math.sin(a)*1.02)],radius:.0018,tessellation:4},scene);line.material=engrave;parent(line);}
+// Custom closed shell: individually faceted outer and inner walls, thick base, and rolled glass rim.
+function buildGlassShell(sides=16){
+ const positions=[],indices=[],uvs=[];const bottomY=.105,outerBottom=.405,outerTop=.49,topY=1.19,innerBottom=.355,innerTop=.445,innerFloorY=.235;
+ const addFace=(a,b,c,d)=>{const n=positions.length/3;for(const p of [a,b,c,d]){positions.push(p[0],p[1],p[2]);uvs.push((p[0]+.6)/1.2,(p[1]-bottomY)/1.2);}indices.push(n,n+1,n+2,n,n+2,n+3);};
+ for(let i=0;i<sides;i++){
+  const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2;
+  const ob0=[Math.cos(a0)*outerBottom,bottomY,Math.sin(a0)*outerBottom],ob1=[Math.cos(a1)*outerBottom,bottomY,Math.sin(a1)*outerBottom],ot0=[Math.cos(a0)*outerTop,topY,Math.sin(a0)*outerTop],ot1=[Math.cos(a1)*outerTop,topY,Math.sin(a1)*outerTop];
+  const ib0=[Math.cos(a0)*innerBottom,innerFloorY,Math.sin(a0)*innerBottom],ib1=[Math.cos(a1)*innerBottom,innerFloorY,Math.sin(a1)*innerBottom],it0=[Math.cos(a0)*innerTop,topY-.035,Math.sin(a0)*innerTop],it1=[Math.cos(a1)*innerTop,topY-.035,Math.sin(a1)*innerTop];
+  addFace(ob0,ob1,ot1,ot0); // outer facet
+  addFace(ib1,ib0,it0,it1); // inner facet
+  addFace(ot0,ot1,it1,it0); // thick polished rim
+  addFace([0,innerFloorY,0],ib0,ib1,[0,innerFloorY,0]); // inner floor fan
+  addFace([0,bottomY,0],ob1,ob0,[0,bottomY,0]); // outer bottom
+ }
+ const mesh=new B.Mesh('Sixteen-sided thick-wall faceted tumbler',scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(mesh,true);
+ mesh.material=glass;mesh.isPickable=true;parent(mesh);return mesh;
+}
+const glass=new B.PBRMaterial('Optical clear glass with real thickness',scene);
+glass.albedoColor=new B.Color3(.78,.91,.97);glass.metallic=0;glass.roughness=.055;glass.alpha=.19;glass.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;glass.backFaceCulling=false;glass.indexOfRefraction=1.52;glass.usePhysicalLightFalloff=true;glass.subSurface.isRefractionEnabled=false;glass.subSurface.isTranslucencyEnabled=false;glass.clearCoat.isEnabled=true;glass.clearCoat.intensity=.9;glass.clearCoat.roughness=.035;
+const glassMesh=buildGlassShell(16);
+// Precision rim and heavy base catch narrow white reflections and make the thickness legible.
+const glassRim=torus('Glass polished top lip',.94,.026,1.185,glass,96);glassRim.scaling.x=1;
+const glassFoot=torus('Heavy glass base edge',.79,.022,.135,glass,96);
+const baseDisc=B.MeshBuilder.CreateCylinder('Optically thick glass base',{height:.105,diameter:.79,tessellation:64},scene);baseDisc.position.y=.155;baseDisc.material=glass;parent(baseDisc);
+// Fine vertical bevel glints along alternating facet edges.
+const glintMat=new B.StandardMaterial('Cool glass edge glints',scene);glintMat.diffuseColor=new B.Color3(.72,.88,.96);glintMat.emissiveColor=new B.Color3(.08,.14,.18);glintMat.specularColor=B.Color3.White();glintMat.alpha=.36;glintMat.disableLighting=false;
+for(let i=0;i<16;i+=2){const a=i/16*Math.PI*2;const pts=[new B.Vector3(Math.cos(a)*.414,.14,Math.sin(a)*.414),new B.Vector3(Math.cos(a)*.50,1.16,Math.sin(a)*.50)];const line=B.MeshBuilder.CreateTube('Subtle vertical glass edge highlight',{path:pts,radius:.0035,tessellation:5},scene);line.material=glintMat;parent(line);}
+// A thin glass foot contact shadow is suggested by a polished annular ring, not a black placeholder.
+const glassHighlight=torus('Lower glass bevel highlight',.73,.008,.205,engrave,96);glassHighlight.material=glintMat;
+// A studio floor gives the clear silhouette a controlled dark reflection field.
+const floor=B.MeshBuilder.CreateGround('Studio floor',{width:200,height:200},scene);floor.position.y=-.225;floor.material=mat('Matte studio floor','#111b22',.78,.08);floor.receiveShadows=true;
+// Grounded contact shadow from a soft transparent ellipse.
+const shadow=B.MeshBuilder.CreateDisc('Soft tray contact shadow',{radius:1.42,tessellation:96},scene);shadow.rotation.x=Math.PI/2;shadow.position.y=-.224;const sm=new B.StandardMaterial('Contact shadow material',scene);sm.diffuseColor=new B.Color3(.005,.009,.013);sm.alpha=.24;sm.disableLighting=true;shadow.material=sm;parent(shadow);
+const target=new B.Vector3(0,.53,0);function pose(a,b,r){camera.setTarget(target);camera.alpha=a;camera.beta=b;camera.radius=r;camera.inertialAlphaOffset=0;camera.inertialBetaOffset=0;camera.inertialRadiusOffset=0;}
+document.getElementById('reset').onclick=()=>pose(-Math.PI/2,1.08,5.2);document.getElementById('front').onclick=()=>pose(-Math.PI/2,Math.PI/2,5.1);document.getElementById('top').onclick=()=>pose(-Math.PI/2,.16,5.8);
+let spin=false;document.getElementById('spin').onclick=()=>{spin=!spin;camera.useAutoRotationBehavior=spin;if(camera.autoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.12;camera.autoRotationBehavior.idleRotationWaitTime=0;}document.getElementById('spin').setAttribute('aria-pressed',String(spin));};
+let studio=false;document.getElementById('light').onclick=()=>{studio=!studio;key.intensity=studio?3.0:2.2;rimLight.intensity=studio?1.8:1.25;hemi.intensity=studio?1.0:.72;warm.intensity=studio?40:28;document.getElementById('light').setAttribute('aria-pressed',String(studio));};
+function savePNG(){scene.render();const a=document.createElement('a');a.download='faceted-glass-on-tray.png';a.href=engine.getRenderingCanvas().toDataURL('image/png');a.click();state.textContent='PNG текущего ракурса сохранён';}
+document.getElementById('shot').onclick=()=>{try{savePNG();}catch(e){fail(e);}};
+document.getElementById('uploadShot').onclick=async()=>{
+ const button=document.getElementById('uploadShot');if(button.disabled)return;button.disabled=true;button.textContent='Подготовка…';
+ try{
+  let token='';try{token=localStorage.getItem('solo_github_log_token')||'';}catch{}
+  if(!token){token=window.prompt('GitHub Fine-grained token с правом Contents: Read and write. Токен сохранится только в локальном хранилище этого сайта; в чат его отправлять не нужно.');if(!token||!token.trim()){state.textContent='Отправка отменена';return;}token=token.trim();try{localStorage.setItem('solo_github_log_token',token);}catch(e){throw new Error('Не удалось сохранить токен: '+e.message);}}
+  scene.render();const dataUrl=engine.getRenderingCanvas().toDataURL('image/png'),base64=dataUrl.slice(dataUrl.indexOf(',')+1);if(!base64)throw new Error('Не удалось получить PNG');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),filename='faceted-glass-tray-'+stamp+'.png',path='logs/model-screenshots/'+filename;
+  button.textContent='Отправка…';state.textContent='Отправляю скриншот…';
+  await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content:base64,message:'Add faceted glass tray model screenshot '+filename,branch:'main',retries:3,timeoutMs:20000});
+  state.textContent='Скриншот отправлен: '+path;button.textContent='✓ Отправлено';
+ }catch(e){state.textContent='Ошибка отправки: '+(e&&e.message||e);button.textContent='Повторить отправку';if(/отклонил токен|Contents: Read and write/.test(String(e&&e.message||e))){try{localStorage.removeItem('solo_github_log_token');}catch{}}}
+ finally{button.disabled=false;}
+};
+document.getElementById('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){state.textContent='Полноэкранный режим недоступен';}};
+engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());scene.executeWhenReady(()=>{state.textContent='Сцена готова · 16 граней · толстое стекло · стальной поднос';});window.__WORLDFORGE_GLASS_TRAY__={scene,engine,camera,root,glassMesh,trayBody};
+}catch(e){fail(e);}window.addEventListener('error',e=>fail(e.error||e.message));
+})();
+</script></body></html>
