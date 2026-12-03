@@ -29,6 +29,21 @@ test('WorldForge editor provides a 20-angle model inspection capture set',()=>{
  assert.match(html,/preserveDrawingBuffer:true/);
 });
 
+test('WorldForge photo reference library is available to the editor and downstream modelers',()=>{
+ assert.match(html,/id="addReference"/);
+ assert.match(html,/id="referenceFiles" type="file" accept="image\/\*" multiple/);
+ assert.match(html,/id="referenceShelf"/);
+ assert.match(html,/saveWorldForgeReferences/);
+ assert.match(html,/listWorldForgeReferences/);
+ assert.match(html,/deleteWorldForgeReference/);
+ assert.match(html,/worldforge-reference-store\.mjs/);
+});
+test('WorldForge editor keeps the top overlay and mobile controls compact',()=>{
+ assert.match(html,/#bar\{position:fixed;z-index:5;top:5px/);
+ assert.match(html,/max-height:43vh/);
+ assert.match(html,/#panel button\{font-size:10px;padding:4px 6px/);
+});
+
 test('inline browser module has valid JavaScript syntax',()=>{
  const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
  assert.ok(match,'inline module script must exist');
