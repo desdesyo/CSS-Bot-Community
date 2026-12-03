@@ -46,6 +46,8 @@ try{
  await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  assert.equal(await page.locator('#drawerArrow').textContent(),'›','drawer must return to right-arrow collapsed state');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-pen.png'});
+ await page.locator('#drawerHeader').click();
+ await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
  assert.equal(await page.locator('#modelMenu [data-model]').count(),2);
