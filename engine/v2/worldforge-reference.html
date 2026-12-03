@@ -81,7 +81,7 @@ $('takeScreenshot').onclick=async()=>{
   button.textContent='СНИМОК И ОТПРАВКА…';status.textContent='Создаю снимок текущего ракурса и отправляю его прямо в GitHub…';
   const data=await new Promise((resolve,reject)=>{try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:1280,height:720},resolve,'image/png',1)}catch(error){reject(error)}});
   const base64=String(data).slice(String(data).indexOf(',')+1);if(!base64)throw new Error('Babylon не вернул PNG текущего ракурса');
-  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
   const filename='worldforge-model-'+stamp+'.png',path='logs/model-screenshots/'+filename;
   await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content:base64,message:'Add WorldForge model screenshot '+filename,branch:'main',retries:3,timeoutMs:20000});
   status.textContent='Скриншот опубликован в GitHub: '+path;button.textContent='✓ ОТПРАВЛЕНО В GITHUB';
