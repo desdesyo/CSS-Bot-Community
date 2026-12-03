@@ -134,6 +134,11 @@ jobs:
 
       # Keep the Pages release available while this independent HUD/pointer-lock audit is diagnosed.
       # The failure remains visible in the step outcome and uploaded audit artifact.
+      - name: Accept the universal WorldForge reference modeler on mobile
+        env:
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?asset=ballpoint-pen
+        run: node tools/worldforge-reference-smoke.mjs
+
       - name: Accept the dedicated SOLO GA 3D modeler
         env:
           SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
@@ -144,7 +149,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: solo-ga-sign-acceptance-${{ github.run_number }}
-          path: artifacts/solo-ga-sign-audit/
+          path: |
+            artifacts/solo-ga-sign-audit/
+            artifacts/worldforge-reference-audit/
           if-no-files-found: error
           retention-days: 14
 
@@ -236,11 +243,18 @@ jobs:
           SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-modeler.html?release=${{ github.sha }}
         run: node tools/solo-ga-sign-smoke.mjs
 
+      - name: Verify the published universal WorldForge reference modeler on mobile
+        env:
+          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=ballpoint-pen&release=${{ github.sha }}
+        run: node tools/worldforge-reference-smoke.mjs
+
       - name: Upload live Pages screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: solo-ga-live-pages-${{ github.run_number }}
-          path: artifacts/solo-ga-sign-audit/
+          path: |
+            artifacts/solo-ga-sign-audit/
+            artifacts/worldforge-reference-audit/
           if-no-files-found: error
           retention-days: 14
