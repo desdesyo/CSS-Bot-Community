@@ -54,3 +54,10 @@ test('mobile editor governor never downscales below 1280x720 when the viewport s
  assert.ok(scaling<=1.25);
  assert.equal(director.snapshot().adaptation,'resolution-limit');
 });
+
+test('mobile governor immediately clamps after viewport shrink or orientation change',()=>{
+ let scaling=1.5;const canvas={clientWidth:800,clientHeight:450};
+ const engine={getFps:()=>40,getHardwareScalingLevel:()=>scaling,setHardwareScalingLevel:v=>{scaling=v;},getRenderingCanvas:()=>canvas};
+ const director=new PerformanceDirector({meshes:[]},engine,{profile:'mobile',pixelRatio:2});
+ director.update(500);assert.equal(scaling,1.25);
+});
