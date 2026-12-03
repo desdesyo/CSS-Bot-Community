@@ -39,6 +39,14 @@ test('provider sends a structured semantic prompt and validates response',async(
  assert.match(JSON.parse(request.init.body).instructions,/semantic industrial design/);
  assert.equal(request.init.credentials,'omit');
 });
+test('provider aborts a hung semantic request at its configured timeout',async()=>{
+ const hanging=async(url,init)=>new Promise((resolve,reject)=>init.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true}));
+ await assert.rejects(()=>requestSemanticPlan('A detailed timeout test object',{endpoint:'https://x.test',fetchImpl:hanging,timeoutMs:5}),/timed out/);
+});
+test('rejects invalid dimension confidence and malformed reference provenance',()=>{
+ const confidence=plan();confidence.dimensions.confidence=1.5;assert.throws(()=>validateSemanticPlan(confidence),/confidence/);
+ const refs=plan();refs.referenceProvenance='not-an-array';assert.throws(()=>validateSemanticPlan(refs),/provenance/);
+});
 test('provider fails closed for unauthorized, HTTP errors and malformed plans',async()=>{
  const unauthorized=async()=>({ok:false,status:401});
  await assert.rejects(()=>requestSemanticPlan('Detailed object description',{endpoint:'https://x.test',fetchImpl:unauthorized}),/authorization/);
