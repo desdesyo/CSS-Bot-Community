@@ -39,8 +39,8 @@ test('director samples at a bounded cadence and adapts resolution after sustaine
   let scaling = 1;
   const engine = { getFps: () => 24, getHardwareScalingLevel: () => scaling, setHardwareScalingLevel: value => { scaling = value; } };
   const director = new PerformanceDirector({ meshes: [] }, engine, { profile: 'mobile' });
-  assert.equal(director.update(1000), null);
-  director.update(1500); director.update(2000); director.update(2500);
+  assert.equal(director.update(100), null);
+  director.update(600); director.update(1100); director.update(1600);
   assert.ok(scaling > 1);
   assert.equal(director.snapshot().adaptation, 'reduced-resolution');
 });
