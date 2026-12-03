@@ -40,6 +40,7 @@ jobs:
           node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
+          node --check engine/v2/worldforge-diamond-fork.mjs
           node --check engine/v2/worldforge-pen-model.mjs
           node --check engine/v2/worldforge-mp5a3-r4.mjs
           node --check engine/v2/worldforge-pen-model.test.mjs
