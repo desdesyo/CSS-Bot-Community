@@ -20,3 +20,5 @@ test("camera export controls are hidden only for coarse touch pointers",async()=
  assert.match(css,/@media\s*\(pointer:\s*coarse\)\s*\{[^}]*#cameraPlacementPanel\s+#cameraExport,[^}]*display:none!important/s);
  assert.doesNotMatch(css,/^#cameraPlacementPanel\s+#cameraExport,#cameraPlacementPanel\s+#cameraReport\s*\{\s*display:none!important\s*\}/m);
 });
+
+test("SOLO GA wrong-scene regression has a strict release gate",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="WEB-SOLO-GA-WRONG-SCENE-001");assert.ok(item);assert.equal(item.status,"new-needs-research");assert.match(item.validation,/desktop and mobile/);});
