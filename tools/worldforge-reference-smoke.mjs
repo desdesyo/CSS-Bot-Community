@@ -53,7 +53,7 @@ try{
  assert.equal(await page.locator('#modelMenu [data-model]').count(),3);
  await page.locator('[data-model="diamond-fork"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('алмазная вилка'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/\\d[\\d\\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-diamond-fork.png'});
  await page.locator('#openPen').click();
