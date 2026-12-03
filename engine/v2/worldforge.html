@@ -80,6 +80,21 @@ let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],
 document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
 document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html","_blank","noopener");
 function editableMeshes(){return scene.meshes.filter(m=>m&&m.getTotalVertices?.()>0&&!m.metadata?.worldForge?.referenceOnly&&!m.metadata?.worldForge?.assemblyPart&&!m.name.startsWith("__")&&m.isVisible!==false)}
+function fitSceneToContent(){
+ const meshes=editableMeshes().filter(m=>m.isEnabled?.()&&m.isVisible!==false);
+ if(!meshes.length){camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180;return null;}
+ let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+ for(const mesh of meshes){
+  mesh.computeWorldMatrix(true);
+  const box=mesh.getBoundingInfo().boundingBox;
+  minX=Math.min(minX,box.minimumWorld.x);minY=Math.min(minY,box.minimumWorld.y);minZ=Math.min(minZ,box.minimumWorld.z);
+  maxX=Math.max(maxX,box.maximumWorld.x);maxY=Math.max(maxY,box.maximumWorld.y);maxZ=Math.max(maxZ,box.maximumWorld.z);
+ }
+ const center=new B.Vector3((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2);
+ const diameter=Math.max(maxX-minX,maxY-minY,maxZ-minZ,.5);
+ camera.target.copyFrom(center);camera.radius=Math.max(camera.lowerRadiusLimit||.5,diameter*1.6);
+ return {center,diameter,count:meshes.length};
+}
 function refreshObjectList(){const list=$("objectList"),items=editableMeshes(),current=selectedMesh?.uniqueId;list.replaceChildren();for(const m of items){const o=document.createElement("option");o.value=String(m.uniqueId);o.textContent=m.name+" · "+m.getTotalVertices()+"v";list.append(o)}if(current&&items.some(m=>m.uniqueId===current))list.value=String(current);else if(!items.length){const o=document.createElement("option");o.value="";o.textContent="Сцена пуста";list.append(o)}}
 function syncTransformFields(){const info=$("selectedInfo");if(!selectedMesh){info.textContent="Выбери объект в списке или щёлкни по модели.";document.querySelectorAll("#transformGrid input").forEach(i=>i.value="");return}info.textContent=selectedMesh.name+" · ID "+selectedMesh.uniqueId;for(const input of document.querySelectorAll("#transformGrid input")){const v=selectedMesh[input.dataset.field].asArray()[Number(input.dataset.axis)];input.value=(input.dataset.field==="rotation"?v*180/Math.PI:v).toFixed(2)}}
 function chooseMesh(mesh){selectedMesh=mesh||null;gizmos.attachToMesh(selectedMesh);syncTransformFields();refreshObjectList()}
@@ -113,7 +128,7 @@ $('applyMaterial').onclick=()=>{try{if(!activeMeshes.length)throw Error('Сна�
 $('lodModel').onchange=async()=>{try{const f=$('lodModel').files[0];if(!f)return;const url=localFile(f),r=await B.SceneLoader.ImportMeshAsync(null,'',url,scene);lodAsset=(r.meshes||[]).find(m=>m.getTotalVertices?.()>0)||null;if(!lodAsset)throw Error('LOD asset has no renderable mesh.');lodAsset.isVisible=false;lodAsset.isPickable=false;say('LOD-модель загружена: '+lodAsset.name)}catch(e){say('Ошибка LOD: '+e.message)}};
 $('applyLod').onclick=()=>{try{if(!lodAsset||!activeMeshes.length)throw Error('Нужны основная и LOD-модель.');let applied=0;for(const mesh of activeMeshes)if(mesh.addLODLevel){mesh.addLODLevel(Math.max(1,Number($('lodDistance').value)),lodAsset);applied++}say('LOD назначен: '+applied+' исходных мешей.')}catch(e){say('Ошибка LOD: '+e.message)}};
 $('export').onclick=()=>{try{const doc=createWorldForgeDocument({name:'WorldForge authored world',assets:assetRecords,terrain:terrainConfig,placements});doc.editor=sceneProject();const blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='worldforge-scene.json';a.click();URL.revokeObjectURL(url);say('Экспортирован WorldForge JSON: '+assetRecords.length+' ассетов, '+placements.length+' размещений.');}catch(e){say('Ошибка экспорта: '+e.message)}};
-$('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180};
+$('fit').onclick=()=>{const fit=fitSceneToContent();say(fit?'Обзор: '+fit.count+' объектов · размер '+fit.diameter.toFixed(2)+' м.':'Сцена пуста.')};
 const report=()=>{const m=applySceneOptimization(scene,{camera}),editable=editableMeshes().length;$('stats').textContent='Meshes '+m.enabledMeshes+' / '+editable+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
 let semanticMeshes=[],lastSemanticPlan=null,lastRepairPrompt='';
@@ -183,7 +198,7 @@ $('buildFromPlan').onclick=async()=>{
   const previous=semanticMeshes;semanticMeshes=staged;semanticMeshes.forEach(m=>{m.isPickable=true;m.isVisible=true;m.setEnabled(true);m.computeWorldMatrix(true);});previous.forEach(m=>m.dispose(false,true));
   activeMeshes=semanticMeshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:plan.name,url:'local://worldforge-semantic/'+encodeURIComponent(plan.name)+'.glb',source:'ChatGPT semantic specification / WorldForge geometry',author:'Generated in ChatGPT and assembled by WorldForge',license:'AI-generated procedural geometry'},meshes:semanticMeshes};assetRecords.push(activeAsset.asset);
   const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
-  if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(2,root.getBoundingInfo().boundingSphere.radiusWorld*2.4);chooseMesh(root);}
+  if(root){chooseMesh(root);fitSceneToContent();}
   refreshObjectList();scene.render();report();
   const sceneMeshes=editableMeshes().length;
   const activeSceneMeshes=semanticMeshes.filter(m=>m.isEnabled()&&m.isVisible).length;status.textContent='Сборка успешна: '+built.audit.componentCount+' деталей · '+built.totals.vertices+' вершин · '+built.totals.triangles+' треугольников.\\nВ сцене: '+sceneMeshes+' выбираемых мешей · '+activeSceneMeshes+' активных/видимых.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
