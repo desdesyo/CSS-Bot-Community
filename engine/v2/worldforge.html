@@ -75,6 +75,7 @@ $('openReferenceModeler').onclick=async()=>{
  const out=$('semanticBuildStatus');$('openReferenceModeler').disabled=true;out.textContent='Планирую конструкцию…';
  try{
   const plan=await requestSemanticPlan(request);lastSemanticPlan=plan;lastSemanticRequest=request;
+  try{const saved=JSON.parse(localStorage.getItem('worldforge-reference-set-v1')||'null');if(saved?.schema==='worldforge.reference-set.v1'&&saved.request===request){plan.referenceComparisons=saved.referenceViews;plan.referenceProvenance=saved.referenceViews.map(v=>({view:v.view,source:v.source||'local multi-view reference'}));out.textContent='Подключены референсы: '+saved.referenceViews.map(v=>v.view).join(', ')+'. Проверяю геометрию по фактическим силуэтам…';}}catch(referenceError){console.warn('WorldForge reference set ignored:',referenceError.message)}
   out.textContent='План получен: '+plan.name+' · '+plan.components.length+' деталей. Строю геометрию…';
   const built=await buildWithSemanticRepair(request,plan,
    async p=>buildObjectAssembly(request,p),
@@ -103,7 +104,7 @@ $('saveQualityFeedback').onclick=()=>{try{const failure=$('qualityFeedback').val
 const stopBridgeSubscription=subscribeGeneratedAssets(()=>receiveBridgeAsset());
 
 document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
-document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html","_blank","noopener");
+document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html?q="+encodeURIComponent(document.getElementById("objectRequest").value.trim()),"_blank","noopener");
 function editableMeshes(){return scene.meshes.filter(m=>m&&((m.metadata?.worldForgeAssetRoot===true)||(m.getTotalVertices?.()>0&&!m.metadata?.worldForge?.referenceOnly&&!m.metadata?.worldForge?.assemblyPart&&!m.name.startsWith("__")))&&m.isVisible!==false)}
 function rootForPicked(mesh){let node=mesh;while(node){if(node.metadata?.worldForgeAssetRoot)return node;node=node.parent}return mesh}
 function sculptMeshes(){if($("sculptTarget").value==="terrain")return terrain?[terrain]:[];if(!selectedMesh)return [];return collectEditableGeometry(selectedMesh,scene)}
