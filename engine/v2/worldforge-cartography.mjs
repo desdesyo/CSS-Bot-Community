@@ -6,6 +6,17 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smoothstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 
 export const CARTOGRAPHY_VERSION = 1;
+export const SKY_PRESETS = Object.freeze({
+  clear:{horizon:[.62,.40,.27],zenith:[.035,.085,.19],sun:[1,.64,.35],sunDirection:[-.52,.24,.82]},
+  overcast:{horizon:[.38,.43,.47],zenith:[.09,.14,.20],sun:[.68,.70,.72],sunDirection:[-.45,.30,.84]},
+  dusk:{horizon:[.78,.30,.16],zenith:[.035,.065,.16],sun:[1,.48,.22],sunDirection:[-.62,.18,.76]},
+  storm:{horizon:[.22,.25,.29],zenith:[.012,.022,.045],sun:[.40,.43,.47],sunDirection:[-.40,.36,.84]}
+});
+export function resolveSkyPalette(preset='overcast'){
+ const value=SKY_PRESETS[preset];if(!value)throw new RangeError('Unknown sky preset: '+preset);
+ return {preset,...value,horizon:[...value.horizon],zenith:[...value.zenith],sun:[...value.sun],sunDirection:[...value.sunDirection]};
+}
+
 
 export function applyTerrainProfile(samples, config, features = []) {
   const {segmentsX,segmentsZ,width,depth,minHeight=0,maxHeight=24}=config||{};
