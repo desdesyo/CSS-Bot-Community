@@ -179,7 +179,15 @@ export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialRes
     vd.positions=component.positions;vd.indices=component.indices;vd.uvs=component.uvs;
     BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
     const material=materialResolver(component.material,component.role,scene);if(material)mesh.material=material;
-    mesh.metadata={worldForge:{schema:'worldforge.object.v1',componentId:component.componentId,role:component.role,material:component.material}};
+    const source=assembly.brief.components.find(c=>c.id===component.componentId)||{};
+    const transform=source.transform||{};
+    if(transform.position)mesh.position.set(...transform.position);
+    if(transform.rotation)mesh.rotation.set(...transform.rotation);
+    if(transform.scale)mesh.scaling.set(...transform.scale);
+    mesh.metadata={worldForge:{schema:'worldforge.object.v1',componentId:component.componentId,role:component.role,material:component.material,parentId:source.parent||null}};
     return mesh;
   });
+  const byId=new Map(meshes.map(m=>[m.metadata.worldForge.componentId,m]));
+  for(const mesh of meshes){const parentId=mesh.metadata.worldForge.parentId;if(parentId){const parent=byId.get(parentId);if(!parent)throw new Error('Missing Babylon parent mesh: '+parentId);mesh.parent=parent;}}
+  return meshes;
 }
