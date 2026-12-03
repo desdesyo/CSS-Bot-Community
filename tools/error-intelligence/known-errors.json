@@ -1163,6 +1163,46 @@
         "https://doc.babylonjs.com/"
       ],
       "validation": "A strict Playwright run on the exact publish commit must pass on desktop and mobile, with 7 neon core strokes, 7 glow strokes, visible sign geometry, no foreign meshes and working controls. Then verify the deployed Pages URL."
+    },
+    {
+      "id": "WEB-SOLO-GA-PORTRAIT-FRAME-001",
+      "category": "webgl/babylonjs/camera-framing",
+      "fingerprint": "solo-ga-viewer:fixed-camera-radius-crops-wide-sign-on-portrait",
+      "title": "SOLO GA neon sign is cropped by the fixed camera radius on portrait mobile screens",
+      "signature": [
+        "mobile: dimensional sign meshes must be visible in camera frustum",
+        "visibleChildren",
+        "upperRadiusLimit=18"
+      ],
+      "severity": "high",
+      "status": "new-needs-research",
+      "rootCause": "The viewer used a fixed ArcRotateCamera radius of 11.5 and an upper limit of 18 for a sign 9.35 units wide. In portrait viewports the horizontal frustum is much narrower than in desktop landscape, so part of the authored sign leaves the camera frustum. The desktop acceptance saw all 27 sign meshes; the mobile acceptance exposed the framing defect.",
+      "diagnosis": "Compare camera radius, canvas aspect ratio and active mesh count at desktop and portrait mobile sizes. Check whether all sign root children are included in scene.getActiveMeshes() after the first rendered frame.",
+      "safeNextSteps": [
+        "Compute a fitted camera radius from the canvas aspect ratio and the sign's authored width.",
+        "Raise the upper zoom-out limit enough to fit the sign in portrait without changing geometry scale.",
+        "Reapply fitted framing on resize and when the user selects overall/front/angled presets.",
+        "Keep the mobile acceptance assertion for visible sign meshes; do not lower its threshold to hide cropping.",
+        "Verify desktop and mobile screenshots on the same commit."
+      ],
+      "doNotDo": [
+        "Do not lower the visible-mesh assertion to make portrait CI pass.",
+        "Do not shrink the sign geometry only for mobile.",
+        "Do not restore a fixed radius that crops the sign after a preset or orientation change."
+      ],
+      "sources": [
+        "https://doc.babylonjs.com/features/featuresDeepDive/cameras/camera_introduction"
+      ],
+      "validation": "Strict Playwright acceptance must show at least 20 authored sign meshes active in the camera frustum on desktop and portrait mobile, and the camera radius must adapt to the viewport aspect ratio.",
+      "observedCases": [
+        {
+          "runId": 47081807162,
+          "commit": "1926f14e34f5a9b54eaf4d0865ed7c487855632d",
+          "error": "Desktop passed with 27 visible meshes; portrait mobile failed the visible-mesh assertion because the fixed camera framing did not fit the wide sign."
+        }
+      ],
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-03T17:10:00+07:00"
     }
   ]
 }
