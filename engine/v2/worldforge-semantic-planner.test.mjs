@@ -128,7 +128,7 @@ test('GitHub inbox rejects invalid manifests and reports an empty inbox',async()
 });
 test('WorldForge UI includes a GitHub inbox pull action',async()=>{
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
- assert.match(html,/id="loadGitHubInbox"/);assert.match(html,/loadChatGPTInbox\(\)/);
+ assert.ok(html.includes("$('loadGitHubInbox').click();\n</script>"));
 });
 
 test('GitHub inbox falls back from same-origin to the public raw endpoint',async()=>{
