@@ -139,7 +139,7 @@ function captureTwentyAngles(){
  const meshes=getAuditTargets();
  if(!meshes.length){$('angleStatus').textContent='Сначала выбери корневой объект модели в списке или коснись его в сцене.';return}
  const bounds=auditBounds(meshes),radius=Math.max(bounds.size.x,bounds.size.y,bounds.size.z,.25)*1.85;
- const previous={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:camera.target.clone()};
+ const previous={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:camera.target.clone(),lowerRadiusLimit:camera.lowerRadiusLimit,upperRadiusLimit:camera.upperRadiusLimit};camera.lowerRadiusLimit=.1;camera.upperRadiusLimit=Math.max(900,radius*2);
  const angles=makeAuditAngles();angleShots.length=0;$('angleGallery').replaceChildren();
  try{
   for(let i=0;i<angles.length;i++){
@@ -152,7 +152,7 @@ function captureTwentyAngles(){
   }
   $('angleStatus').textContent='Готово: 20/20 ракурсов · '+meshes.length+' мешей · размер кадра '+$('view').width+'×'+$('view').height+'. Нажми на кадр для осмотра или PNG для скачивания.';
  }catch(e){$('angleStatus').textContent='Съёмка остановлена: '+e.message}
- finally{camera.alpha=previous.alpha;camera.beta=previous.beta;camera.radius=previous.radius;camera.target.copyFrom(previous.target);scene.render()}
+ finally{camera.alpha=previous.alpha;camera.beta=previous.beta;camera.radius=previous.radius;camera.target.copyFrom(previous.target);camera.lowerRadiusLimit=previous.lowerRadiusLimit;camera.upperRadiusLimit=previous.upperRadiusLimit;scene.render()}
 }
 $('capture20').onclick=captureTwentyAngles;$('capture20Panel').onclick=captureTwentyAngles;
 
