@@ -6,6 +6,8 @@ on:
       - feature/worldforge-modeler-main-20261202
     paths:
       - "engine/v2/worldforge-*"
+      - "engine/v2/worldforge.html"
+      - "engine/v2/worldforge-inbox.json"
       - "engine/v2/WORLDFORGE_*"
       - ".github/scripts/worldforge-preview-worker.mjs"
       - ".wrangler-worldforge-preview.toml"
