@@ -27,3 +27,14 @@ All text-authored objects follow one production sequence. Category-specific know
 `worldforge-universal-object-pipeline.mjs` provides the shared object brief, component-plan validation, reusable geometry builders, assembly creation and Babylon mesh conversion. It does not pretend to contain a semantic language model: a text-planning provider must supply the component graph. Results are preview-only until all visual, topology, material, export and runtime gates pass.
 
 New object classes add domain vocabulary, dimensions, constraints and construction recipes as planner data. They must not introduce a separate renderer or bypass the common assembly and QA sequence.
+
+## ChatGPT-first planning bridge
+
+The WorldForge browser editor no longer requires SOLO.Chat credentials or a remote planner endpoint. The authoring flow is provider-independent:
+1. The editor generates a detailed construction prompt from the user's object request.
+2. ChatGPT authors a complete `worldforge.semantic-plan.v1` JSON bill of materials in the conversation.
+3. The user imports that JSON into WorldForge; the local validator and shared geometry pipeline build it.
+4. If validation/build fails, WorldForge creates a targeted repair prompt containing the QA finding and current plan. ChatGPT returns a corrected complete JSON plan; the user re-imports it.
+5. Preview replacement remains atomic. A failed import/build does not destroy the last good preview.
+
+This is a deliberate manual bridge, not a claim of a private ChatGPT API connection. The current ChatGPT conversation cannot be exposed as a callable API by the editor. The previous SOLO.Chat Worker endpoints may remain deployed for separate experiments, but they are not in the WorldForge critical path.

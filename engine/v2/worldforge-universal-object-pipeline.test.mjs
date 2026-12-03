@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeObjectBrief,validateObjectPlan,buildComponentGeometry,buildObjectAssembly} from './worldforge-universal-object-pipeline.mjs';
+import {normalizeObjectBrief,validateObjectPlan,buildComponentGeometry,buildObjectAssembly,createObjectAssemblyMeshes} from './worldforge-universal-object-pipeline.mjs';
 
 const plan={
   name:'desk lamp',category:'furniture-lighting',dimensions:{x:.2,y:.5,z:.2},
@@ -43,4 +43,17 @@ test('rejects missing parents and over-budget plans before allocation',()=>{
 test('rejects invalid coordinates and self-intersecting profiles',()=>{
  assert.throws(()=>buildComponentGeometry({id:'bad',role:'bad',geometry:{type:'sweep',path:[[0,0,0],[NaN,1,0]]}}),/finite/);
  assert.throws(()=>buildComponentGeometry({id:'bad',role:'bad',geometry:{type:'extruded-profile',contour:[[0,0],[1,1],[0,1],[1,0]]}}),/self-intersect|area|counter-clockwise/);
+});
+
+test('Babylon assembly applies stable component parent relationships',()=>{
+ class MockMesh{
+  constructor(name){this.name=name;this.position={set(){}};this.rotation={set(){}};this.scaling={set(){}};this.metadata=null;this.parent=null;}
+ }
+ class MockVertexData{static ComputeNormals(){} applyToMesh(mesh){mesh.applied=true;}}
+ const BABYLON={Mesh:MockMesh,VertexData:MockVertexData};
+ const components=['base','child'].map(componentId=>({componentId,role:componentId,material:'metal',positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],uvs:[],vertexCount:3,triangleCount:1}));
+ const assembly={components,brief:{components:[{id:'base'},{id:'child',parent:'base'}]}};
+ const meshes=createObjectAssemblyMeshes(BABYLON,{},assembly,()=>null);
+ assert.equal(meshes.length,2);
+ assert.equal(meshes[1].parent,meshes[0]);
 });
