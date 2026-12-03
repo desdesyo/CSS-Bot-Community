@@ -55,57 +55,30 @@ export function buildTerrainLayerColors(positions, normals, {grass=[.20,.29,.16]
   return colors;
 }
 
-export function buildBridgeLayout({start,end,width=5,deckY=2,deckThickness=.38,railHeight=1.05,supportSpacing=8}={}) {
-  if(!start||!end||![start.x,start.z,end.x,end.z,width,deckY,deckThickness,railHeight,supportSpacing].every(finite)||width<2||deckThickness<=0||supportSpacing<2) throw new RangeError('Invalid bridge dimensions.');
-  const dx=end.x-start.x,dz=end.z-start.z,length=Math.hypot(dx,dz);
-  if(length<4)throw new RangeError('Bridge span must be at least 4 metres.');
-  const yaw=Math.atan2(dx,dz),midX=(start.x+end.x)/2,midZ=(start.z+end.z)/2;
-  const beams=[];
+export function buildBridgeLayout({start,end,width=5,deckY=2,deckThickness=.38,railHeight=1.05,supportSpacing=8,style='truss'}={}) {
+  if(!start||!end||![start.x,start.z,end.x,end.z,width,deckY,deckThickness,railHeight,supportSpacing].every(finite)||width<2||deckThickness<=0||supportSpacing<2||!['truss','suspension','arch'].includes(style)) throw new RangeError('Invalid bridge dimensions or style.');
+  const dx=end.x-start.x,dz=end.z-start.z,length=Math.hypot(dx,dz);if(length<4)throw new RangeError('Bridge span must be at least 4 metres.');
+  const yaw=Math.atan2(dx,dz),midX=(start.x+end.x)/2,midZ=(start.z+end.z)/2,beams=[],cables=[];
   beams.push({kind:'deck',x:midX,z:midZ,y:deckY-deckThickness/2,length,width,height:deckThickness,yaw});
   for(const side of [-1,1]){
     const ox=Math.cos(yaw)*side*width/2,oz=-Math.sin(yaw)*side*width/2;
     beams.push({kind:'girder',x:midX+ox,z:midZ+oz,y:deckY-.12,length,width:.34,height:.48,yaw});
     beams.push({kind:'rail',x:midX+ox,z:midZ+oz,y:deckY+railHeight,length,width:.14,height:.14,yaw});
-    const count=Math.max(2,Math.ceil(length/2.2));
-    for(let i=0;i<=count;i++){
-      const t=i/count,px=start.x+dx*t+ox,pz=start.z+dz*t+oz;
-      beams.push({kind:'post',x:px,z:pz,y:deckY+railHeight/2,length:.14,width:.14,height:railHeight,yaw});
-    }
+    const count=Math.max(2,Math.ceil(length/2.2));for(let i=0;i<=count;i++){const t=i/count;beams.push({kind:'post',x:start.x+dx*t+ox,z:start.z+dz*t+oz,y:deckY+railHeight/2,length:.14,width:.14,height:railHeight,yaw});}
   }
   if(style==='truss'){
-    for(const side of [-1,1]){
-      const ox=Math.cos(yaw)*side*(width/2-.22),oz=-Math.sin(yaw)*side*(width/2-.22),bays=Math.max(2,Math.ceil(length/4));
-      for(let i=0;i<bays;i++){
-        const t0=i/bays,t1=(i+1)/bays;
-        cables.push({kind:'truss-diagonal',radius:.11,points:[{x:start.x+dx*t0+ox,y:deckY+.12,z:start.z+dz*t0+oz},{x:start.x+dx*t1+ox,y:deckY+railHeight,z:start.z+dz*t1+oz}]});
-        cables.push({kind:'truss-diagonal',radius:.11,points:[{x:start.x+dx*t0+ox,y:deckY+railHeight,z:start.z+dz*t0+oz},{x:start.x+dx*t1+ox,y:deckY+.12,z:start.z+dz*t1+oz}]});
-      }
+    for(const side of [-1,1]){const ox=Math.cos(yaw)*side*(width/2-.22),oz=-Math.sin(yaw)*side*(width/2-.22),bays=Math.max(2,Math.ceil(length/4));
+      for(let i=0;i<bays;i++){const t0=i/bays,t1=(i+1)/bays;cables.push({kind:'truss-diagonal',radius:.11,points:[{x:start.x+dx*t0+ox,y:deckY+.12,z:start.z+dz*t0+oz},{x:start.x+dx*t1+ox,y:deckY+railHeight,z:start.z+dz*t1+oz}]});cables.push({kind:'truss-diagonal',radius:.11,points:[{x:start.x+dx*t0+ox,y:deckY+railHeight,z:start.z+dz*t0+oz},{x:start.x+dx*t1+ox,y:deckY+.12,z:start.z+dz*t1+oz}]});}
     }
   }else if(style==='suspension'){
-    const towerHeight=railHeight+4;
-    for(const t of [.18,.82]){const x=start.x+dx*t,z=start.z+dz*t;beams.push({kind:'tower',x,z,y:deckY+towerHeight/2,length:.72,width:.72,height:towerHeight,yaw});}
-    for(const side of [-1,1]){
-      const ox=Math.cos(yaw)*side*(width/2-.25),oz=-Math.sin(yaw)*side*(width/2-.25),points=[];
-      for(let i=0;i<=20;i++){const t=i/20;points.push({x:start.x+dx*t+ox,y:deckY+railHeight+1.4+Math.sin(Math.PI*t)*2.1,z:start.z+dz*t+oz});}
-      cables.push({kind:'main-cable',radius:.12,points});
-      for(let i=1;i<20;i++){const p=points[i];cables.push({kind:'hanger',radius:.055,points:[{x:p.x,y:deckY+railHeight,z:p.z},p]});}
-    }
+    const towerHeight=railHeight+4;for(const t of [.18,.82]){const x=start.x+dx*t,z=start.z+dz*t;beams.push({kind:'tower',x,z,y:deckY+towerHeight/2,length:.72,width:.72,height:towerHeight,yaw});}
+    for(const side of [-1,1]){const ox=Math.cos(yaw)*side*(width/2-.25),oz=-Math.sin(yaw)*side*(width/2-.25),points=[];for(let i=0;i<=20;i++){const t=i/20;points.push({x:start.x+dx*t+ox,y:deckY+railHeight+1.4+Math.sin(Math.PI*t)*2.1,z:start.z+dz*t+oz});}cables.push({kind:'main-cable',radius:.12,points});for(let i=1;i<20;i++){const p=points[i];cables.push({kind:'hanger',radius:.055,points:[{x:p.x,y:deckY+railHeight,z:p.z},p]});}}
   }else{
-    for(const side of [-1,1]){
-      const ox=Math.cos(yaw)*side*(width/2-.32),oz=-Math.sin(yaw)*side*(width/2-.32),points=[];
-      for(let i=0;i<=24;i++){const t=i/24;points.push({x:start.x+dx*t+ox,y:deckY+4.6*4*t*(1-t),z:start.z+dz*t+oz});}
-      cables.push({kind:'arch-rib',radius:.24,points});
-      for(let i=2;i<23;i+=2){const p=points[i];cables.push({kind:'arch-hanger',radius:.07,points:[{x:p.x,y:deckY+.1,z:p.z},p]});}
-    }
+    for(const side of [-1,1]){const ox=Math.cos(yaw)*side*(width/2-.32),oz=-Math.sin(yaw)*side*(width/2-.32),points=[];for(let i=0;i<=24;i++){const t=i/24;points.push({x:start.x+dx*t+ox,y:deckY+4.6*4*t*(1-t),z:start.z+dz*t+oz});}cables.push({kind:'arch-rib',radius:.24,points});for(let i=2;i<23;i+=2){const p=points[i];cables.push({kind:'arch-hanger',radius:.07,points:[{x:p.x,y:deckY+.1,z:p.z},p]});}}
   }
-  const piers=Math.max(0,Math.floor(length/supportSpacing)-1);
-  for(let i=1;i<=piers;i++){
-    const t=i/(piers+1);
-    beams.push({kind:'pier',x:start.x+dx*t,z:start.z+dz*t,y:deckY/2,length:.9,width:1.1,height:deckY,yaw});
-  }
-  return {kind:'bridge',start:{...start},end:{...end},length,width,deckY,yaw,beams,walkSurface:{minY:deckY-deckThickness,maxY:deckY}};
+  const piers=Math.max(0,Math.floor(length/supportSpacing)-1);for(let i=1;i<=piers;i++){const t=i/(piers+1);beams.push({kind:'pier',x:start.x+dx*t,z:start.z+dz*t,y:deckY/2,length:.9,width:1.1,height:deckY,yaw});}
+  return {kind:'bridge',style,start:{...start},end:{...end},length,width,deckY,yaw,beams,cables,walkSurface:{minY:deckY-deckThickness,maxY:deckY}};
 }
-
 export function buildArchCollectorGeometry({start,end,centerY=0,innerRadius=2.1,wallThickness=.32,longitudinalSegments=24,archSegments=20}={}) {
   if(!start||!end||![start.x,start.z,end.x,end.z,centerY,innerRadius,wallThickness,longitudinalSegments,archSegments].every(finite)||innerRadius<.8||wallThickness<.12||longitudinalSegments<2||archSegments<6) throw new RangeError('Invalid collector geometry.');
   const dx=end.x-start.x,dz=end.z-start.z,length=Math.hypot(dx,dz);
