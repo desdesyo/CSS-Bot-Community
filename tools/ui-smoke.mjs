@@ -214,7 +214,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile){await page.locator('#eyeToggle').click();await page.locator('#cameraToolbarToggle').click();}else await page.keyboard.press('F6');
    cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent,exportVisible:getComputedStyle(document.getElementById('cameraExport')).display!=='none',reportVisible:getComputedStyle(document.getElementById('cameraReport')).display!=='none',primaryPointer:matchMedia('(pointer:coarse)').matches?'coarse':'fine'}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
-   if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
+   if(isMobile&&(cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': touch HUD must hide coordinate export but keep the photo report available: '+JSON.stringify(cameraPanel));
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
     const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
@@ -274,7 +274,7 @@ async function auditSettingsLogsAndToolSeparation(){
    limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
    cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
    cameraPanel:!!document.getElementById('cameraPlacementPanel'),
-   reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
+   reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick','hudScreensQuick'].every(id=>!!document.getElementById(id))
   }));
   if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
   if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
