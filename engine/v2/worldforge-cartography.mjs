@@ -198,3 +198,23 @@ export function createArchCollectorMesh(B,scene,geometry,material) {
   mesh.metadata={worldForgeStructure:{kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY}};
   return {root:mesh,meshes:[mesh],geometry};
 }
+
+export function createAtmosphericSky(B,scene,{preset='overcast',diameter=1600,segments=32}={}){
+  const palette=resolveSkyPalette(preset),root=new B.TransformNode('WorldForge atmospheric sky',scene);
+  const sky=B.MeshBuilder.CreateSphere('WorldForge sky dome',{diameter,segments,sideOrientation:B.Mesh.BACKSIDE},scene);
+  const positions=sky.getVerticesData(B.VertexBuffer.PositionKind),colors=[];
+  for(let i=0;i<positions.length;i+=3){
+    const x=positions[i],y=positions[i+1],z=positions[i+2],length=Math.hypot(x,y,z)||1,ny=y/length;
+    const t=smoothstep(-.06,.78,ny),sunDir=palette.sunDirection,dot=clamp((x/length)*sunDir[0]+ny*sunDir[1]+(z/length)*sunDir[2],-1,1),glow=Math.pow(Math.max(0,dot),42)*.72;
+    for(let k=0;k<3;k++){const base=palette.horizon[k]*(1-t)+palette.zenith[k]*t;colors.push(clamp(base*(1-glow)+palette.sun[k]*glow,0,1));}
+    colors.push(1);
+  }
+  sky.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
+  const material=new B.StandardMaterial('WorldForge atmospheric sky material',scene);
+  material.disableLighting=true;material.backFaceCulling=false;material.useVertexColors=true;material.useVertexAlpha=false;material.fogEnabled=false;
+  sky.material=material;sky.parent=root;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;sky.alwaysSelectAsActiveMesh=true;sky.freezeWorldMatrix();
+  const direction=new B.Vector3(...palette.sunDirection).normalize(),sun=B.MeshBuilder.CreateSphere('WorldForge sky sun glow',{diameter:14,segments:12},scene);
+  const sunMat=new B.StandardMaterial('WorldForge sky sun material',scene);sunMat.disableLighting=true;sunMat.emissiveColor=new B.Color3(...palette.sun);sunMat.backFaceCulling=false;
+  sun.material=sunMat;sun.position=direction.scale(diameter*.43);sun.parent=root;sun.isPickable=false;sun.freezeWorldMatrix();
+  root.metadata={worldForgeSky:{preset,diameter,segments}};return {root,meshes:[sky,sun],preset,palette};
+}
