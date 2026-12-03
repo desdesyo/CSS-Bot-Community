@@ -180,10 +180,13 @@ $('buildFromPlan').onclick=async()=>{
    material.roughness=k.includes('glass')?.16:k.includes('metal')||k.includes('steel')?.34:.72;
    if(k.includes('glass')){material.alpha=.62;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}return material;
   });
-  const previous=semanticMeshes;semanticMeshes=staged;semanticMeshes.forEach(m=>{m.isPickable=true;m.setEnabled(true);});previous.forEach(m=>m.dispose(false,true));
+  const previous=semanticMeshes;semanticMeshes=staged;semanticMeshes.forEach(m=>{m.isPickable=true;m.isVisible=true;m.setEnabled(true);m.computeWorldMatrix(true);});previous.forEach(m=>m.dispose(false,true));
+  activeMeshes=semanticMeshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:plan.name,url:'local://worldforge-semantic/'+encodeURIComponent(plan.name)+'.glb',source:'ChatGPT semantic specification / WorldForge geometry',author:'Generated in ChatGPT and assembled by WorldForge',license:'AI-generated procedural geometry'},meshes:semanticMeshes};assetRecords.push(activeAsset.asset);
   const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
-  if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(8,root.getBoundingInfo().boundingSphere.radiusWorld*3.2);}
-  status.textContent='Сборка успешна: '+built.totals.vertices+' вершин, '+built.totals.triangles+' треугольников, '+built.audit.componentCount+' деталей.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
+  if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(4,root.getBoundingInfo().boundingSphere.radiusWorld*3.2);chooseMesh(root);}
+  refreshObjectList();
+  const sceneMeshes=editableMeshes().length;
+  status.textContent='Сборка успешна: '+built.audit.componentCount+' деталей · '+built.totals.vertices+' вершин · '+built.totals.triangles+' треугольников.\\nВ сцене: '+sceneMeshes+' выбираемых мешей.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
  }catch(error){
   status.textContent='СПЕЦИФИКАЦИЯ ОТКЛОНЕНА: '+error.message+'\\nПредыдущий preview сохранён. Можно передать задание на исправление в ChatGPT.';
   try{lastRepairPrompt=lastSemanticPlan?createChatGPTRepairPrompt(prompt,lastSemanticPlan,[{stage:'validation-or-build',message:error.message}]):createChatGPTValidationRepairPrompt(prompt,raw,error.message);
