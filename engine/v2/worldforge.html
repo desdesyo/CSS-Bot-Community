@@ -49,9 +49,27 @@ import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
 import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan, loadChatGPTInbox } from './worldforge-chatgpt-bridge.mjs?v=3';
 import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
-const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
-if(!B?.Engine)throw Error('Babylon.js не загрузился.');
-const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true}),scene=new B.Scene(engine);
+const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status'), loading=$('loading');
+let engine,scene;
+try{
+ if(!B?.Engine)throw new Error('Глобальный объект BABYLON.Engine отсутствует. Проверь локальные vendor-файлы.');
+ engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true});
+ scene=new B.Scene(engine);
+}catch(error){
+ $('stats').textContent='ОШИБКА 3D';
+ loading.hidden=false;
+ loading.textContent='Ошибка инициализации Babylon.js: '+error.message;
+ status.textContent='Не удалось запустить 3D-движок. '+error.message;
+ throw error;
+}
+window.addEventListener('error',event=>{
+ const message=event?.message||event?.error?.message;
+ if(message){$('stats').textContent='ОШИБКА JS';status.textContent='Ошибка JavaScript: '+message;}
+});
+window.addEventListener('unhandledrejection',event=>{
+ const reason=event?.reason?.message||String(event?.reason||'unknown');
+ $('stats').textContent='ОШИБКА JS';status.textContent='Необработанная ошибка: '+reason;
+});
 scene.clearColor=new B.Color4(.025,.045,.06,1);
 const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vector3.Zero(),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=8;camera.upperRadiusLimit=900;camera.wheelDeltaPercentage=.012;scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.22);
