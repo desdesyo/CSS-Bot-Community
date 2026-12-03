@@ -173,3 +173,12 @@ test('WorldForge declares selection and edit history state before transform hand
  const handlers=html.indexOf('function refreshObjectList()');
  assert.ok(state>0);assert.ok(handlers>state);
 });
+
+test('WorldForge overview fits the complete scene bounds instead of resetting to an empty origin view',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/function fitSceneToContent\(\)/);
+ assert.match(html,/const meshes=editableMeshes\(\)\.filter/);
+ assert.match(html,/box\.minimumWorld/);assert.match(html,/box\.maximumWorld/);
+ assert.match(html,/\$\('fit'\)\.onclick=\(\)=>\{const fit=fitSceneToContent\(\)/);
+ assert.doesNotMatch(html,/\$\('fit'\)\.onclick=\(\)=>\{camera\.target\.set\(0,0,0\);camera\.radius=terrainConfig/);
+});
