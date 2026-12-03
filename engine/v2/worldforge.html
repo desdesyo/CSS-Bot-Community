@@ -65,13 +65,13 @@ window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 let selectedMesh=null;const editHistory=[];
 if(!B?.Engine)throw Error('Babylon.js не загрузился.');
-const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:true,stencil:false,antialias:true}),scene=new B.Scene(engine);
+const cartographyMobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);const engine=new B.Engine($('view'),!cartographyMobile,{preserveDrawingBuffer:true,stencil:false,antialias:!cartographyMobile}),scene=new B.Scene(engine);
 const gizmos=new B.GizmoManager(scene);gizmos.positionGizmoEnabled=true;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false;
 scene.clearColor=new B.Color4(.025,.045,.06,1);
 const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vector3.Zero(),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=8;camera.upperRadiusLimit=900;camera.wheelDeltaPercentage=.012;scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.22);
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
-const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
+const shadow=new B.ShadowGenerator(cartographyMobile?512:2048,sun);shadow.useBlurExponentialShadowMap=!cartographyMobile;shadow.blurKernel=cartographyMobile?0:24;
 let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,cartographyStructures=[],cartographyRoots=[],skyAssembly=null,skyConfig=null;
 let placementMode=false,placementPoint=null,pendingBridgeAsset=null,targetMarker=null;
 const bridgeStatus=$('bridgeStatus');
@@ -368,7 +368,7 @@ function showSoloGASign(){
 $('soloGASign').onclick=showSoloGASign;
 if(new URLSearchParams(location.search).has('soloPen')){try{createPenAsset();$('brand').textContent='SOLO GA / WORLDFORGE · РУЧКА';}catch(e){window.__SOLO_GA_PEN_ERROR__=e?.stack||String(e);say('Не удалось загрузить ручку: '+e.message)}}
 
-const performanceDirector=new PerformanceDirector(scene,engine,{profile:'auto',userAgent:navigator.userAgent,coarsePointer:matchMedia('(pointer:coarse)').matches,onUpdate:reportPerformance});
+const performanceDirector=new PerformanceDirector(scene,engine,{profile:'auto',userAgent:navigator.userAgent,coarsePointer:cartographyMobile,pixelRatio:window.devicePixelRatio||1,minimumResolution:{width:1280,height:720},onUpdate:reportPerformance});
 function reportPerformance(state){const m=state.metrics,a=state.audit;$('stats').textContent='FPS '+(m.fps??'—')+' · '+m.meshes+' meshes · '+m.vertices.toLocaleString('ru-RU')+' verts';const critical=a.critical.length,warnings=a.warnings.length;const label=critical?'ПРЕВЫШЕН БЮДЖЕТ':warnings?'НУЖНА ОПТИМИЗАЦИЯ':'В НОРМЕ';$('performanceStatus').textContent=state.budget.label+' · '+label+' · FPS '+(m.fps??'—')+' · '+m.frameMs+' ms/frame\\nМеши '+m.meshes+'/'+state.budget.meshes+' · вершины '+m.vertices.toLocaleString('ru-RU')+'/'+state.budget.vertices.toLocaleString('ru-RU')+' · треугольники '+m.triangles.toLocaleString('ru-RU')+'/'+state.budget.triangles.toLocaleString('ru-RU')+'\\nМатериалы '+m.materials+'/'+state.budget.materials+' · текстуры '+m.textures+'/'+state.budget.textures+' · память текстур ≈'+m.textureMB+'/'+state.budget.textureMB+' MB · масштаб '+m.hardwareScaling.toFixed(2)+'\\nРежим: '+state.adaptation+(critical?' · экспорт запрещён':warnings?' · запас бюджета менее 15%':' · целевой минимум 30 FPS');$('performanceStatus').style.borderColor=critical?'#b96767':warnings?'#b99a5c':'#526d73';}
 $('performanceAudit').onclick=()=>{const state=performanceDirector.auditNow();reportPerformance(state);say(state.audit.passed?'Проверка бюджета пройдена.':'Есть превышения: '+state.audit.critical.map(x=>x.key).join(', '))};
 engine.runRenderLoop(()=>{scene.render();performanceDirector.update()});
