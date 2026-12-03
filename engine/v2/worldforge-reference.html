@@ -33,7 +33,7 @@ async function renderMyReferenceGallery(){
  try{
   const refs=await listWorldForgeReferences();label.textContent=refs.length?'В библиотеке '+refs.length+' фото. Выбери нужный снимок — он загрузится в рабочее окно и станет активным референсом.':'Пока нет загруженных фото. Добавь их кнопкой «＋ РЕФЕРЕНС» в картографе.';
   for(const ref of refs){
-   const card=document.createElement('div');card.className='ref-card';const img=document.createElement('img');img.alt=ref.name;const url=URL.createObjectURL(ref.blob);img.src=url;
+   const card=document.createElement('div');card.className='ref-card';const img=document.createElement('img');img.alt=ref.name;img.src=URL.createObjectURL(ref.blob);const url=URL.createObjectURL(ref.blob);
    const title=document.createElement('small');title.textContent=ref.name;const use=document.createElement('button');use.textContent='ИСПОЛЬЗОВАТЬ ФОТО';use.onclick=()=>{const q=$('webQuery');if(!q.value.trim())q.value=ref.name.replace(/\.[^.]+$/,'');loadReference(url,{title:ref.name,license:'Локальный пользовательский референс',author:'Загружено на устройстве',sourceUrl:'Локальная библиотека'},{autoBuild:true,revokeUrl:true});use.disabled=true;};
    card.append(img,title,use);gallery.append(card);
   }
