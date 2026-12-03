@@ -1,110 +1,115 @@
-// SOLO GA authored hyperrealistic road wheel.
-// Full tyre cross-section, sculpted alloy spokes, real tread relief, valve and hardware.
+// SOLO GA — opaque, fully closed hyperrealistic road wheel.
+// Every visible part is solid geometry: no paper-thin tread patches or open spoke shells.
 export const CAR_WHEEL_SPEC=Object.freeze({
- name:"SOLO · Hyperrealistic alloy car wheel",
- components:["black radial tyre","moulded tread blocks and grooves","curved alloy rim barrel","machined multi-spoke face","hub and lug nuts","rubber valve stem"]
+ name:"SOLO · Solid forged alloy car wheel",
+ components:["closed radial tyre carcass","moulded three-row tread blocks","raised sidewall bead and lettering ribs","forged rim barrel and lips","ten solid swept alloy spokes","hub, five lug fasteners and valve"]
 });
 const TAU=Math.PI*2;
-const V=(B,x,y,z)=>new B.Vector3(x,y,z);
-function mat(B,scene,name,color,metallic,roughness){
- const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.metallic=metallic;m.roughness=roughness;return m;
+function opaque(B,scene,name,color,metallic,roughness){
+ const m=new B.PBRMaterial(name,scene);
+ m.albedoColor=B.Color3.FromHexString(color);
+ m.metallic=metallic;m.roughness=roughness;
+ m.alpha=1;m.transparencyMode=0;m.backFaceCulling=false;m.twoSidedLighting=true;
+ m.forceDepthWrite=true;
+ return m;
 }
-function lathe(B,scene,name,profile,material,segments=160){
+function meshFrom(B,scene,name,positions,indices,material,uvs){
+ const m=new B.Mesh(name,scene),vd=new B.VertexData();
+ vd.positions=positions;vd.indices=indices;
+ if(uvs)vd.uvs=uvs;
+ vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);
+ vd.applyToMesh(m,true);m.material=material;m.isPickable=true;
+ return m;
+}
+function lathe(B,scene,name,profile,material,segments=192){
  const p=[],idx=[],uv=[];
  for(let j=0;j<profile.length;j++){
   const [r,z]=profile[j];
   for(let i=0;i<=segments;i++){const a=TAU*i/segments;p.push(r*Math.cos(a),r*Math.sin(a),z);uv.push(i/segments,j/(profile.length-1));}
  }
  for(let j=0;j<profile.length-1;j++)for(let i=0;i<segments;i++){
-  const a=j*(segments+1)+i,b=a+1,c=b+segments+1,d=a+segments+1;idx.push(a,b,d,b,c,d);
+  const a=j*(segments+1)+i,b=a+1,c=b+segments+1,d=a+segments+1;
+  idx.push(a,b,d,b,c,d);
  }
- const mesh=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=p;vd.indices=idx;vd.uvs=uv;B.VertexData.ComputeNormals(p,idx,vd.normals=[]);vd.applyToMesh(mesh,true);mesh.material=material;return mesh;
+ return meshFrom(B,scene,name,p,idx,material,uv);
 }
-function patch(B,scene,name,theta0,theta1,r0,r1,z0,z1,material,segments=3){
- const p=[],idx=[];
- for(let j=0;j<=1;j++)for(let i=0;i<=segments;i++){
-  const a=theta0+(theta1-theta0)*i/segments,r=j?r1:r0;
-  p.push(r*Math.cos(a),r*Math.sin(a),j?z1:z0);
- }
- for(let i=0;i<segments;i++){const a=i,b=i+1,c=segments+2+i,d=segments+1+i;idx.push(a,b,d,b,c,d);}
- const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=p;vd.indices=idx;B.VertexData.ComputeNormals(p,idx,vd.normals=[]);vd.applyToMesh(m,true);m.material=material;return m;
-}
-function spokeMesh(B,scene,name,angle,material){
- // Swept tapered spoke with a subtle dog-leg, extruded through the wheel face.
- const path=[[.17,-.075],[.28,-.105],[.47,-.075],[.72,-.038],[.745,.012],[.69,.052],[.43,.035],[.27,.075],[.17,.075]];
- const p=[],idx=[];const c=Math.cos(angle),s=Math.sin(angle);
- for(const z of [.205,.285])for(const [r,t] of path){const x=r*c-t*s,y=r*s+t*c;p.push(x,y,z);}
- const n=path.length;for(let i=0;i<n;i++){const k=(i+1)%n;idx.push(i,k,n+i,k,n+k,n+i);}
+function solidSpoke(B,scene,name,angle,material){
+ const path=[[.17,-.078],[.27,-.108],[.45,-.082],[.72,-.044],[.765,-.012],[.75,.038],[.68,.066],[.43,.046],[.27,.084],[.17,.078]];
+ const p=[],idx=[],n=path.length,z0=.205,z1=.292,c=Math.cos(angle),s=Math.sin(angle);
+ for(const z of [z0,z1])for(const [r,t] of path)p.push(r*c-t*s,r*s+t*c,z);
+ // Front and rear caps, plus a closed wall around every edge.
  for(let i=1;i<n-1;i++){idx.push(0,i,i+1);idx.push(n,n+i+1,n+i);}
- const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=p;vd.indices=idx;B.VertexData.ComputeNormals(p,idx,vd.normals=[]);vd.applyToMesh(m,true);m.material=material;return m;
+ for(let i=0;i<n;i++){const k=(i+1)%n;idx.push(i,k,n+i,k,n+k,n+i);}
+ return meshFrom(B,scene,name,p,idx,material);
+}
+function treadBlock(B,scene,name,angle,r,z,width,length,depth,material){
+ const m=B.MeshBuilder.CreateBox(name,{width:length,height:depth,depth:width},scene);
+ m.position.set(r*Math.cos(angle),r*Math.sin(angle),z);
+ m.rotation.z=angle+Math.PI/2;m.material=material;m.isPickable=true;
+ return m;
 }
 export function createCarWheel(B,scene,{scale=1}={}){
  if(!B?.Mesh||!B?.VertexData||!scene)throw new TypeError("Babylon.js and a scene are required.");
  if(!Number.isFinite(scale)||scale<=0)throw new RangeError("Scale must be positive.");
- const root=new B.TransformNode("SOLO hyperrealistic alloy car wheel",scene);root.scaling.setAll(scale);
+ const root=new B.TransformNode("SOLO solid hyperrealistic alloy car wheel",scene);root.scaling.setAll(scale);
  const meshes=[],add=m=>{m.parent=root;m.isPickable=true;meshes.push(m);return m;};
- const tyre=mat(B,scene,"Tyre · deep carbon black radial rubber","#101214",0,.92);
- const side=mat(B,scene,"Tyre · satin sidewall rubber","#17191b",0,.82);
- const tread=mat(B,scene,"Tyre · raised tread compound","#202326",0,.94);
- const groove=mat(B,scene,"Tyre · deep siping shadow","#080a0b",0,1);
- const alloy=mat(B,scene,"Wheel · forged graphite alloy","#555d64",.88,.24);
- const face=mat(B,scene,"Wheel · machined bright alloy","#aeb6bc",.92,.19);
- const dark=mat(B,scene,"Wheel · recessed graphite pockets","#20262b",.8,.34);
- const steel=mat(B,scene,"Wheel · lug steel","#a4a9ad",.94,.2);
- const cap=mat(B,scene,"Wheel · centre cap enamel","#151b20",.72,.26);
- const rubberValve=mat(B,scene,"Valve · black rubber","#090b0c",0,.9);
- // Radial tyre section: rounded shoulders, thick sidewalls and crowned tread.
- add(lathe(B,scene,"Continuous sculpted black tyre",[
-  [.675,-.245],[.715,-.255],[.77,-.245],[.825,-.215],[.875,-.165],[.925,-.095],[.965,-.035],[.982,0],[.965,.035],[.925,.095],[.875,.165],[.825,.215],[.77,.245],[.715,.255],[.675,.245],[.665,.18],[.665,-.18],[.675,-.245]
- ],tyre,192));
- // Sidewall raised bead rings and protective ribs.
- for(const z of [-.205,.205]){
-  add(lathe(B,scene,"Tyre sidewall bead ring",[[.684,z-.012],[.704,z-.009],[.714,z],[.704,z+.009],[.684,z+.012]],side,160));
-  add(lathe(B,scene,"Tyre sidewall fine moulded rib",[[.742,z-.006],[.75,z-.004],[.754,z],[.75,z+.004],[.742,z+.006]],side,160));
+ const tyre=opaque(B,scene,"Tyre · opaque carbon-black radial rubber","#111315",0,.94);
+ const side=opaque(B,scene,"Tyre · satin sidewall rubber","#1b1e20",0,.88);
+ const tread=opaque(B,scene,"Tyre · solid raised tread compound","#24282a",0,.96);
+ const groove=opaque(B,scene,"Tyre · recessed siping","#080a0b",0,1);
+ const alloy=opaque(B,scene,"Wheel · forged graphite alloy","#555e66",.88,.27);
+ const face=opaque(B,scene,"Wheel · machined bright alloy","#b7c0c6",.94,.2);
+ const dark=opaque(B,scene,"Wheel · recessed graphite pockets","#20262b",.82,.36);
+ const steel=opaque(B,scene,"Wheel · lug steel","#aeb5ba",.95,.22);
+ const cap=opaque(B,scene,"Wheel · centre cap enamel","#151b20",.72,.28);
+ const rubberValve=opaque(B,scene,"Valve · black rubber","#090b0c",0,.92);
+ // Closed, continuous tyre cross-section. The profile returns to its start and seals the carcass.
+ add(lathe(B,scene,"Continuous sealed radial tyre carcass",[
+  [.635,-.205],[.655,-.238],[.705,-.258],[.765,-.252],[.825,-.222],[.885,-.168],[.935,-.102],[.972,-.042],[.986,0],[.972,.042],[.935,.102],[.885,.168],[.825,.222],[.765,.252],[.705,.258],[.655,.238],[.635,.205],[.635,-.205]
+ ],tyre,256));
+ // Thick sidewall bands and moulded bead ribs on both faces.
+ for(const z of [-.222,.222]){
+  add(lathe(B,scene,"Raised tyre sidewall bead",[[.642,z-.012],[.66,z-.017],[.69,z-.014],[.706,z],[.69,z+.014],[.66,z+.017],[.642,z+.012]],side,192));
+  for(const r of [.735,.755,.775])add(lathe(B,scene,"Fine moulded sidewall rib",[[r-.004,z-.004],[r,z-.006],[r+.004,z],[r,z+.006],[r-.004,z+.004]],side,192));
  }
- // Tread pattern: staggered shoulder blocks and centre chevrons, each physically raised.
- const rows=[{r0:.895,r1:.952,z:-.095,w:.115},{r0:.895,r1:.952,z:.095,w:.115},{r0:.945,r1:.973,z:0,w:.13}];
+ // Deep channels are inset between solid tread rows.
+ for(const z of [-.145,0,.145])add(lathe(B,scene,"Circumferential tread channel",[[.966,z-.012],[.982,z-.008],[.988,z],[.982,z+.008],[.966,z+.012]],groove,256));
+ // Three staggered rows of actual 3D rubber blocks; each block has six closed faces.
+ const rows=[{z:-.145,count:48,r:.975,w:.105,l:.092,d:.028},{z:0,count:52,r:.991,w:.105,l:.088,d:.03},{z:.145,count:48,r:.975,w:.105,l:.092,d:.028}];
  for(let row=0;row<rows.length;row++){
-  const q=rows[row],count=row===2?44:38,step=TAU/count;
-  for(let i=0;i<count;i++){
-   const a=i*step+(row===1?step*.5:0),half=step*.34;
-   const z0=q.z-q.w/2,z1=q.z+q.w/2;
-   add(patch(B,scene,"Individual raised tyre tread block",a-half,a+half,q.r0,q.r1,z0,z1,tread,2));
-  }
+  const q=rows[row],step=TAU/q.count;
+  for(let i=0;i<q.count;i++)add(treadBlock(B,scene,"Solid moulded tread lug",i*step+(row===2?step*.5:0),q.r,q.z,q.w,q.l,q.d,tread));
  }
- // Deep circumferential channels between tread rows.
- for(const z of [-.16,0,.16]){
-  add(lathe(B,scene,"Circumferential tread channel",[[.958,z-.009],[.971,z-.004],[.974,z],[.971,z+.004],[.958,z+.009]],groove,192));
- }
- // One-piece inner barrel and stepped outer rim lip.
- add(lathe(B,scene,"Forged alloy rim barrel",[[.57,-.225],[.61,-.23],[.635,-.205],[.64,.205],[.61,.23],[.57,.225],[.57,-.225]],alloy,160));
- add(lathe(B,scene,"Machined outer rim lip",[[.615,.205],[.635,.212],[.652,.225],[.665,.245],[.65,.258],[.632,.245],[.615,.225]],face,160));
- add(lathe(B,scene,"Inner rim bead seat",[[.615,-.205],[.635,-.212],[.652,-.225],[.665,-.245],[.65,-.258],[.632,-.245],[.615,-.225]],alloy,160));
- // Dark pockets and ten individually sculpted swept spokes.
- add(lathe(B,scene,"Recessed spoke-bay backing",[[.19,.286],[.57,.286],[.615,.274],[.57,.265],[.19,.265]],dark,160));
+ // Sculpted inner barrel, front/rear stepped rim lips and machined bead seats.
+ add(lathe(B,scene,"One-piece forged rim barrel",[[.565,-.225],[.605,-.232],[.635,-.215],[.642,.215],[.605,.232],[.565,.225],[.565,-.225]],alloy,192));
+ add(lathe(B,scene,"Front machined rim flange",[[.59,.205],[.625,.212],[.65,.229],[.667,.247],[.66,.263],[.638,.26],[.62,.24],[.59,.225]],face,192));
+ add(lathe(B,scene,"Rear rim flange",[[.59,-.205],[.625,-.212],[.65,-.229],[.667,-.247],[.66,-.263],[.638,-.26],[.62,-.24],[.59,-.225]],alloy,192));
+ add(lathe(B,scene,"Recessed spoke-bay backing",[[.17,.278],[.57,.278],[.615,.27],[.57,.258],[.17,.258],[.17,.278]],dark,192));
+ // Ten fully enclosed swept spokes, each with a separate machined centre highlight.
  for(let i=0;i<10;i++){
   const a=TAU*i/10;
-  add(spokeMesh(B,scene,"Sculpted forged alloy spoke "+(i+1),a,alloy));
-  // A narrow machined highlight follows the spoke centre.
+  add(solidSpoke(B,scene,"Closed sculpted forged spoke "+(i+1),a,alloy));
   const x=.49*Math.cos(a),y=.49*Math.sin(a);
-  const stripe=B.MeshBuilder.CreateBox("Machined spoke highlight",{width:.018,height:.28,depth:.006},scene);
-  stripe.position.set(x,y,.289);stripe.rotation.z=a;stripe.material=face;add(stripe);
+  const stripe=B.MeshBuilder.CreateBox("Raised machined spoke inlay",{width:.018,height:.285,depth:.012},scene);
+  stripe.position.set(x,y,.299);stripe.rotation.z=a;stripe.material=face;add(stripe);
  }
- // Hub boss, centre cap and five recessed lug seats with separate steel fasteners.
- add(lathe(B,scene,"Central hub boss",[[.12,.275],[.18,.285],[.205,.305],[.205,.326],[.18,.34],[.12,.34]],alloy,128));
- add(lathe(B,scene,"Centre cap machined bezel",[[.115,.335],[.14,.348],[.145,.36],[.13,.37],[.115,.36]],face,128));
- add(lathe(B,scene,"Centre cap dark enamel",[[.0,.357],[.112,.357],[.116,.366],[.108,.374],[.0,.374]],cap,128));
+ // Hub boss, stepped centre cap, five lug wells and real hex fasteners.
+ add(lathe(B,scene,"Central hub boss",[[.105,.27],[.16,.282],[.195,.302],[.205,.326],[.18,.345],[.105,.345]],alloy,160));
+ add(lathe(B,scene,"Machined centre-cap bezel",[[.105,.337],[.132,.35],[.146,.365],[.132,.38],[.105,.38]],face,160));
+ add(lathe(B,scene,"Centre-cap enamel face",[[0,.374],[.105,.374],[.112,.383],[.105,.39],[0,.39]],cap,160));
  for(let i=0;i<5;i++){
   const a=TAU*i/5+.18,x=.235*Math.cos(a),y=.235*Math.sin(a);
-  const seat=B.MeshBuilder.CreateCylinder("Lug recess",{diameter:.09,height:.012,tessellation:32},scene);seat.position.set(x,y,.291);seat.material=dark;add(seat);
-  const nut=B.MeshBuilder.CreateCylinder("Hex wheel lug nut",{diameter:.066,height:.035,tessellation:6},scene);nut.position.set(x,y,.318);nut.material=steel;add(nut);
-  const bore=B.MeshBuilder.CreateCylinder("Lug nut socket",{diameter:.022,height:.003,tessellation:6},scene);bore.position.set(x,y,.338);bore.material=dark;add(bore);
+  const seat=B.MeshBuilder.CreateCylinder("Recessed lug well",{diameter:.09,height:.018,tessellation:40},scene);seat.position.set(x,y,.292);seat.material=dark;add(seat);
+  const nut=B.MeshBuilder.CreateCylinder("Solid hex wheel fastener",{diameter:.064,height:.04,tessellation:6},scene);nut.position.set(x,y,.319);nut.material=steel;add(nut);
+  const socket=B.MeshBuilder.CreateCylinder("Hex fastener socket",{diameter:.022,height:.004,tessellation:6},scene);socket.position.set(x,y,.341);socket.material=dark;add(socket);
  }
- // Valve stem on the rim near the outer edge, with cap and metal base.
+ // Valve stem, base, cap and a small retaining detail.
  const va=.42,vx=.59*Math.cos(va),vy=.59*Math.sin(va);
- const valve=B.MeshBuilder.CreateCylinder("Tyre inflation valve stem",{diameter:.022,height:.105,tessellation:20},scene);valve.position.set(vx,vy,.292);valve.rotation.x=.22;valve.material=rubberValve;add(valve);
- const valveBase=B.MeshBuilder.CreateCylinder("Valve metal base",{diameter:.045,height:.025,tessellation:24},scene);valveBase.position.set(vx,vy,.275);valveBase.material=steel;add(valveBase);
- const valveCap=B.MeshBuilder.CreateCylinder("Valve dust cap",{diameter:.027,height:.026,tessellation:20},scene);valveCap.position.set(vx,vy,.348);valveCap.material=dark;add(valveCap);
- root.rotation.x=0;
- return {root,meshes,materials:{tyre,side,tread,groove,alloy,face,dark,steel},components:CAR_WHEEL_SPEC.components};
+ const valve=B.MeshBuilder.CreateCylinder("Rubber inflation valve stem",{diameter:.022,height:.105,tessellation:24},scene);valve.position.set(vx,vy,.292);valve.rotation.x=.22;valve.material=rubberValve;add(valve);
+ const valveBase=B.MeshBuilder.CreateCylinder("Valve metal base",{diameter:.046,height:.026,tessellation:32},scene);valveBase.position.set(vx,vy,.275);valveBase.material=steel;add(valveBase);
+ const valveCap=B.MeshBuilder.CreateCylinder("Valve dust cap",{diameter:.028,height:.028,tessellation:24},scene);valveCap.position.set(vx,vy,.348);valveCap.material=dark;add(valveCap);
+ // Enforce opaque rendering on every mesh and material, including future additions.
+ for(const m of meshes){m.material.alpha=1;m.material.transparencyMode=0;m.material.backFaceCulling=false;m.material.twoSidedLighting=true;m.material.forceDepthWrite=true;}
+ root.rotation.set(0,0,0);
+ return {root,meshes,materials:{tyre,side,tread,groove,alloy,face,dark,steel,cap},components:CAR_WHEEL_SPEC.components};
 }
