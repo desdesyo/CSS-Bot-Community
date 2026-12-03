@@ -132,8 +132,11 @@ $('loadGitHubInbox').onclick=async()=>{
  finally{button.disabled=false;}
 };
 $('copyChatGPTPrompt').onclick=async()=>{
- try{const prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);await copySemanticText(prompt);$('semanticStatus').textContent='Задание скопировано. Отправь его в ChatGPT и верни полный JSON сюда или загрузи JSON-файл.';}
- catch(e){const prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);downloadSemanticFile('worldforge-chatgpt-task.txt',prompt,'text/plain');$('semanticStatus').textContent='Буфер обмена недоступен — задание скачано в TXT.';}
+ let prompt;
+ try{prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);}
+ catch(e){$('semanticStatus').textContent='Не удалось подготовить задание: '+e.message;return;}
+ try{await copySemanticText(prompt);$('semanticStatus').textContent='Задание скопировано. Отправь его в ChatGPT и верни полный JSON сюда или загрузи JSON-файл.';}
+ catch(e){downloadSemanticFile('worldforge-chatgpt-task.txt',prompt,'text/plain');$('semanticStatus').textContent='Буфер обмена недоступен — задание скачано в TXT.';}
 };
 $('downloadSemanticPlan').onclick=()=>{
  const value=$('semanticPlanJson').value.trim();if(value)downloadSemanticFile('worldforge-object-plan.json',value);
