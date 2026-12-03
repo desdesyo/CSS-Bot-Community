@@ -14,7 +14,7 @@ try {
     const failures = [];
     const context = await browser.newContext({ viewport: profile.viewport, isMobile: !!profile.isMobile, hasTouch: !!profile.hasTouch, deviceScaleFactor: 1 });
     const page = await context.newPage();
-    page.on("pageerror", e => failures.push("pageerror: " + e.message));
+    page.on("pageerror", e => failures.push("pageerror: " + (e.stack || e.message)));
     page.on("console", m => { if (m.type() === "error") failures.push("console: " + m.text()); });
     const response = await page.goto(base, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.equal(response?.status(), 200, profile.name + ": legacy modeler URL must remain reachable");
