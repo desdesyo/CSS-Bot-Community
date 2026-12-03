@@ -243,7 +243,7 @@ $('scatterAuthoredBiome').onclick=()=>{try{
  if(!source)throw Error('Выбери импортированную авторскую модель с одним инстансируемым мешем. Кубы и процедурные заглушки не используются.');
  const sample=(x,z)=>sampleHeightfieldHeight({x,z,...terrainConfig,heights:terrainSamples});
  const bounds={minX:-terrainConfig.width/2,maxX:terrainConfig.width/2,minZ:-terrainConfig.depth/2,maxZ:terrainConfig.depth/2};
- const placements=scatterAuthoredBiome({sourceMesh:source,count:Math.max(1,Math.min(500,Number($('biomeCount').value)||80)),bounds,sampleHeight:sample,maxSlopeDegrees:32,excludeZones:cartographyStructures.map(s=>({x:(s.entry?.x??s.layout?.start?.x??0),z:(s.entry?.z??s.layout?.start?.z??0),radius:7}))});
+ const placements=scatterAuthoredBiome({sourceMesh:source,count:Math.max(1,Math.min(500,Number($('biomeCount').value)||80)),bounds,sampleHeight:sample,maxSlopeDegrees:32,excludeZones:cartographyStructures.map(s=>({x:(s.entry?.x??s.layout?.start?.x??s.start?.x??0),z:(s.entry?.z??s.layout?.start?.z??s.start?.z??0),radius:7}))});
  const instances=scatterInstancedAsset(source,placements,{name:'Authored biome instance'});
  for(const instance of instances){instance.computeWorldMatrix(true);instance.freezeWorldMatrix();}
  $('cartographyStatus').textContent='Размещено '+instances.length+' экземпляров авторской модели с учётом высоты, уклона и зон исключения.';
