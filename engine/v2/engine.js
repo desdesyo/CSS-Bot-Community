@@ -56,8 +56,20 @@ function mat(name, color, roughness=0.8, metallic=0) {
   if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
-const renderPixelRatio=mobile?1:Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
-function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(mobile?state.scale:state.scale*renderPixelRatio));}
+const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
+function minimumMobileRenderScale(){
+ if(!mobile)return .82;
+ const width=Math.max(1,canvas.clientWidth||innerWidth)*renderPixelRatio;
+ const height=Math.max(1,canvas.clientHeight||innerHeight)*renderPixelRatio;
+ // Keep at least 1280x720 physical render pixels whenever the device viewport supports it.
+ return Math.min(1,Math.max(.72,1280/width,720/height));
+}
+function renderResolution(){
+ const width=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*renderPixelRatio*state.scale));
+ const height=Math.max(1,Math.round((canvas.clientHeight||innerHeight)*renderPixelRatio*state.scale));
+ return {width,height};
+}
+function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(state.scale*renderPixelRatio));}
 function setLoadProgress(percent,label){
   const value=Math.max(0,Math.min(100,Math.round(percent)));
   const fill=$('loadProgressFill'),track=$('loadProgress');
@@ -2280,11 +2292,11 @@ async function boot() {
         if(state.frameSamples.length){
           state.frameSamples.sort((a,b)=>a-b);
           const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
-          const next=adaptiveScale(p95,state.scale,mobile);if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();gameLogEvent('adaptive-render-scale',{profile:mobile?'mobile':'desktop',p95:+p95.toFixed(2),scale:+state.scale.toFixed(3),targetFrameMs:mobile?33.3:16.7});}
+          const next=adaptiveScale(p95,state.scale,mobile,minimumMobileRenderScale());if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();gameLogEvent('adaptive-render-scale',{profile:mobile?'mobile':'desktop',p95:+p95.toFixed(2),scale:+state.scale.toFixed(3),targetFrameMs:mobile?33.3:16.7});}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);
           $('fps').textContent=state.fps+' FPS';
-          $('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round((mobile?state.scale:state.scale*renderPixelRatio)*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastUpdateMs.toFixed(1)+'ms / GPU '+state.lastRenderMs.toFixed(1)+'ms';
+          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastUpdateMs.toFixed(1)+'ms / GPU '+state.lastRenderMs.toFixed(1)+'ms';
         }
         state.frameSamples.length=0;state.sampleAt=now;
       }
