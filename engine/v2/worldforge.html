@@ -9,7 +9,7 @@
 <p class="hint">Модель из Reference Modeler поступает сюда автоматически. Нажми «Указать точку», затем коснись нужного места на карте. Картограф подгонит высоту по поверхности и разместит модель.</p>
 <button id="setPlacementPoint" class="wide" style="background:#765c36;border-color:#c7a36c">УКАЗАТЬ ТОЧКУ РАЗМЕЩЕНИЯ</button>
 <div id="bridgeStatus" class="status">Ожидание модели от модельера. Точку можно указать заранее.</div>
-<label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ — СЕМАНТИЧЕСКИ</button><button id="openPhotoReferenceModeler" class="wide" style="margin-top:5px">ОТКРЫТЬ МОДЕЛЬЕР ПО ФОТО / РЕФЕРЕНСАМ</button><div id="semanticBuildStatus" class="status">Семантический конструктор готов к запросу.</div><label>Замечание к качеству (отрицательный эталон)</label><input id="qualityFeedback" type="text" placeholder="Например: неправильный силуэт, отсутствует магазин"><button id="saveQualityFeedback" class="wide">СОХРАНИТЬ ОШИБКУ ДЛЯ ОБУЧЕНИЯ</button>
+<label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="createCasketKey" class="wide" style="margin-top:5px;border-color:#c49a52;color:#e5c27c">СОЗДАТЬ СТАРЫЙ КЛЮЧ ОТ ШКАТУЛКИ</button><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ — СЕМАНТИЧЕСКИ</button><button id="openPhotoReferenceModeler" class="wide" style="margin-top:5px">ОТКРЫТЬ МОДЕЛЬЕР ПО ФОТО / РЕФЕРЕНСАМ</button><div id="semanticBuildStatus" class="status">Семантический конструктор готов к запросу.</div><label>Замечание к качеству (отрицательный эталон)</label><input id="qualityFeedback" type="text" placeholder="Например: неправильный силуэт, отсутствует магазин"><button id="saveQualityFeedback" class="wide">СОХРАНИТЬ ОШИБКУ ДЛЯ ОБУЧЕНИЯ</button>
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
 <h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
@@ -43,6 +43,7 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
+import { createAntiqueCasketKeyPlan, ANTIQUE_CASKET_KEY_REQUEST } from './worldforge-antique-casket-key.mjs?v=1';
 import { requestSemanticPlan, repairSemanticPlan, buildWithSemanticRepair } from './worldforge-semantic-planner.mjs?v=1';
 import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=2';
 import { updatePassportAcceptance } from './worldforge-model-passport.mjs?v=1';
@@ -99,6 +100,35 @@ $('openReferenceModeler').onclick=async()=>{
   bridgeMessage('Модель создана и передана картографу. Укажи точку размещения либо перемещай её гизмо.');
  }catch(e){out.textContent='Создание остановлено: '+e.message+'\\nНикакая фиктивная модель не подставлена.';bridgeMessage('Семантический модельер не смог создать модель: '+e.message)}
  finally{$('openReferenceModeler').disabled=false;}
+};
+$('createCasketKey').onclick=()=>{
+ const out=$('semanticBuildStatus'),request=ANTIQUE_CASKET_KEY_REQUEST;
+ $('createCasketKey').disabled=true;out.textContent='Собираю старинный ключ из отдельных деталей…';
+ try{
+  const plan=createAntiqueCasketKeyPlan(),built=buildObjectAssembly(request,plan);
+  if(!built.acceptedForPreview)throw Error('Геометрическая приёмка не пройдена: '+built.qualityReport.criticalBlockers.join(', '));
+  const materials=new Map();
+  const meshes=createObjectAssemblyMeshes(B,scene,built,(key,role)=>{
+   if(materials.has(key))return materials.get(key);
+   const mat=new B.PBRMaterial('Casket key '+key,scene);
+   const tone=String(key).toLowerCase();
+   if(tone.includes('dark')){mat.albedoColor=new B.Color3(.16,.085,.035);mat.metallic=.82;mat.roughness=.62;}
+   else if(tone.includes('polished')){mat.albedoColor=new B.Color3(.72,.49,.19);mat.metallic=.9;mat.roughness=.27;}
+   else{mat.albedoColor=new B.Color3(.48,.29,.105);mat.metallic=.86;mat.roughness=.43;}
+   materials.set(key,mat);return mat;
+  });
+  const passport=updatePassportAcceptance(built.passport,built.qualityReport);
+  const root=new B.TransformNode('Старинный ключ от шкатулки',scene);
+  root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:plan,worldForgePassport:passport,worldForgeQuality:built.qualityReport,worldForgeAssetKind:'authored-antique-casket-key'};
+  for(const mesh of meshes){mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForgeAssetRootPart:true};}
+  root.computeWorldMatrix(true);activeMeshes=meshes;
+  activeAsset={asset:{id:'antique-casket-key-'+Date.now(),name:'Старинный ключ от шкатулки',url:'local://worldforge/antique-casket-key',source:'WorldForge authored engineering assembly',author:'WorldForge',license:'User-authored'},meshes,root};
+  assetRecords.push(activeAsset.asset);chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=.19;
+  $('objectRequest').value='Старинный ключ от шкатулки';
+  out.textContent='Ключ построен: '+built.components.length+' отдельных деталей\\nВершин: '+built.totals.vertices+' · треугольников: '+built.totals.triangles+'\\nГеометрия: '+built.qualityReport.previewEligible+' · QA: '+built.qualityReport.score+'/100\\nВыпуск: ЗАБЛОКИРОВАН — нет фотографий оригинала с нескольких ракурсов.\\nРазмеры оценочные; модель не выдаётся за точную копию исторического экземпляра.';
+  bridgeMessage('Старинный ключ создан как отдельная сборка. Его можно осмотреть, экспортировать и передать картографу.');
+ }catch(error){out.textContent='Ключ не создан: '+error.message;bridgeMessage('Сборка ключа остановлена: '+error.message);}
+ finally{$('createCasketKey').disabled=false;}
 };
 $('saveQualityFeedback').onclick=()=>{try{const failure=$('qualityFeedback').value.trim();if(failure.length<5)throw Error('Опиши конкретный дефект минимум пятью символами.');if(!lastSemanticRequest||!lastSemanticPlan)throw Error('Сначала создай семантическую модель.');const entry=createQualityMemoryEntry({request:lastSemanticRequest,category:lastSemanticPlan.category||'unknown',failure,lesson:'User rejected this model: '+failure+'. Treat this as a negative example and correct the relevant construction before rebuilding.'});const result=recordQualityMemory(entry,{storage:window.localStorage});$('semanticBuildStatus').textContent=result.duplicate?'Такой отрицательный пример уже сохранён.':'Ошибка добавлена в память модельера: '+result.records+' записей. Следующие планы будут учитывать это замечание.';$('qualityFeedback').value='';}catch(e){$('semanticBuildStatus').textContent='Не удалось сохранить замечание: '+e.message}};
 const stopBridgeSubscription=subscribeGeneratedAssets(()=>receiveBridgeAsset());
