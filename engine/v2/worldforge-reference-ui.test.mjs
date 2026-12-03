@@ -24,9 +24,13 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/id="modelMenu"/);
  assert.match(html,/data-model="ballpoint-pen"/);
  assert.match(html,/data-model="mp5a3-r4"/);
+ assert.match(html,/data-model="diamond-fork"/);
+ assert.match(html,/createDiamondForkMeshes/);
  assert.match(html,/createMP5A3R4Meshes/);
  assert.match(html,/function openModel\(modelId\)/);
  assert.match(html,/activeModelRoot/);
+ assert.match(html,/diamondForkModel\.meshes/);
+ assert.match(html,/tineCount: 4/);
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
