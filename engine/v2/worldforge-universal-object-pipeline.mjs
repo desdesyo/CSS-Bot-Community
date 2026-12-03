@@ -105,7 +105,7 @@ function buildLathe(g) {
   const sides=clamp(Math.floor(g.radialSegments||32),6,64),positions=[],uvs=[],indices=[];
   for(let i=0;i<g.profile.length;i++){
     const p=g.profile[i];if(!Array.isArray(p)||p.length!==2||!p.every(finite)||p[0]<0)throw new TypeError('Lathe profile must contain finite non-negative [radius,height] pairs.');
-    for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2;positions.push(Math.cos(a)*p[0],p[1],Math.sin(a)*p[0]);uvs.push(j/sides,i/(g.profile.length-1));if(i>0){const q=(i-1)*sides+j,r=(i-1)*sides+(j+1)%sides;indices.push(q,q+sides,r,r,q+sides,r+sides);}}
+    for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2;const radius=Math.max(p[0],1e-4);positions.push(Math.cos(a)*radius,p[1],Math.sin(a)*radius);uvs.push(j/sides,i/(g.profile.length-1));if(i>0){const q=(i-1)*sides+j,r=(i-1)*sides+(j+1)%sides;indices.push(q,q+sides,r,r,q+sides,r+sides);}}
   }
   return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true};
 }
