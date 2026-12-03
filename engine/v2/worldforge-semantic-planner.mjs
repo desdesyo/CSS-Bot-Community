@@ -78,7 +78,26 @@ function plannerPrompt(text, mode, context = {}) {
   };
 }
 
-function storedLessons(category=null) {\n  try { const storage=globalThis.localStorage; return storage ? readQualityMemory({storage,category,limit:30}) : []; } catch { return []; }\n}\n\nfunction rememberFailedBuild(request, plan, message) {\n  try { const storage=globalThis.localStorage; if(!storage)return; const entry=createQualityMemoryEntry({request,category:plan?.category||'unknown',failure:message,lesson:'Do not repeat this failed geometry strategy; revise the implicated component recipe and verify it independently.'}); recordQualityMemory(entry,{storage}); } catch { /* unavailable storage must not break model generation */ }\n}\n\nexport async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
+function storedLessons(category=null) {
+  try {
+    const storage=globalThis.localStorage;
+    return storage ? readQualityMemory({storage,category,limit:30}) : [];
+  } catch { return []; }
+}
+
+function rememberFailedBuild(request, plan, message) {
+  try {
+    const storage=globalThis.localStorage;
+    if(!storage)return;
+    const entry=createQualityMemoryEntry({
+      request,category:plan?.category||'unknown',failure:message,
+      lesson:'Do not repeat this failed geometry strategy; revise the implicated component recipe and verify it independently.'
+    });
+    recordQualityMemory(entry,{storage});
+  } catch { /* unavailable storage must not break model generation */ }
+}
+
+export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
   if (typeof text !== 'string' || text.trim().length < 8) throw new TypeError('Describe the object in at least 8 characters.');
   if (typeof endpoint !== 'string' || !/^https:\/\//i.test(endpoint)) throw new Error('Semantic planner endpoint is not configured as HTTPS.');
   const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/plan', {
