@@ -81,7 +81,7 @@ async function getWorldForgeGithubToken(){
 async function sendWorldForgePngToGithub(dataUrl,prefix){
  const base64=String(dataUrl).split(',')[1];if(!base64||!base64.startsWith('iVBOR'))throw new Error('Не удалось сформировать корректный PNG');
  const token=await getWorldForgeGithubToken();
- const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
+ const stamp=new Date().toISOString().replace(/[-:.]/g,'');
  const filename=prefix+'-'+stamp+'.png',path='logs/model-screenshots/'+filename;
  const result=await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content:base64,message:'Add WorldForge PNG '+filename,branch:'main',retries:3,timeoutMs:20000});
  if(!result?.content?.path)throw new Error('GitHub не подтвердил создание файла');
