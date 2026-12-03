@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
  applyTerrainProfile, buildTerrainLayerColors, buildBridgeLayout,
- buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography
+ buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, resolveSkyPalette
 } from './worldforge-cartography.mjs';
 
 test('terrain profiles sculpt a valley without corrupting the heightfield',()=>{
@@ -35,4 +35,19 @@ test('cartography audit blocks missing terrain and missing walk surfaces',()=>{
  assert.equal(auditCartography({}).passed,false);
  assert.equal(auditCartography({terrain:{},structures:[{kind:'bridge'}]}).passed,false);
  assert.equal(auditCartography({terrain:{},structures:[{kind:'bridge',walkSurface:{minY:2,maxY:3}}]}).passed,true);
+});
+
+test('bridge builder supports three distinct structural systems',()=>{
+ const common={start:{x:-20,z:0},end:{x:20,z:0},width:6,deckY:3};
+ const truss=buildBridgeLayout({...common,style:'truss'}),suspension=buildBridgeLayout({...common,style:'suspension'}),arch=buildBridgeLayout({...common,style:'arch'});
+ assert.ok(truss.cables.some(x=>x.kind==='truss-diagonal'));
+ assert.ok(suspension.cables.some(x=>x.kind==='main-cable')&&suspension.beams.some(x=>x.kind==='tower'));
+ assert.ok(arch.cables.some(x=>x.kind==='arch-rib'));
+ assert.throws(()=>buildBridgeLayout({...common,style:'unknown'}),/Invalid bridge/);
+});
+test('sky presets provide distinct physically bounded atmospheric palettes',()=>{
+ const overcast=resolveSkyPalette('overcast'),storm=resolveSkyPalette('storm'),dusk=resolveSkyPalette('dusk');
+ assert.notDeepEqual(overcast.zenith,storm.zenith);assert.notDeepEqual(dusk.horizon,overcast.horizon);
+ assert.ok([...overcast.horizon,...overcast.zenith,...overcast.sun].every(v=>v>=0&&v<=1));
+ assert.throws(()=>resolveSkyPalette('missing'),/Unknown sky preset/);
 });
