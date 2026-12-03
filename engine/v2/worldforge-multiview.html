@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#101820"><title>WorldForge — Multi-view Reconstruction</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#layout{height:100%;display:grid;grid-template-columns:minmax(280px,360px) 1fr}aside{overflow:auto;padding:14px;background:#0c1920;border-right:1px solid #526d73}main{position:relative;min-width:0}#view{width:100%;height:100%;display:block;touch-action:none}h2,h3{color:#d9bd89}h2{font-size:16px}h3{font-size:12px;margin:16px 0 6px}label{display:block;color:#afc0c2;font-size:11px;margin:8px 0 4px}input,select,button{width:100%;padding:8px;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;font:inherit}button{cursor:pointer;margin-top:8px}button.primary{background:#765c36;border-color:#c7a36c}#status{white-space:pre-wrap;background:#101e24;padding:9px;border-radius:7px;margin-top:10px;font-size:11px;line-height:1.5}#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#top span{background:#0c1920dd;border:1px solid #526d73;padding:8px;border-radius:7px}#metrics{margin-left:auto;font:11px ui-monospace,monospace}.mask-preview{display:block;width:100%;max-width:180px;height:auto;aspect-ratio:1;margin:6px 0 10px;background:repeating-conic-gradient(#24363c 0% 25%,#17262c 0% 50%) 50%/16px 16px;border:1px solid #526d73;border-radius:6px}.mask-preview.empty{opacity:.35}.mask-preview{cursor:crosshair;touch-action:none;user-select:none}.mask-preview.selected{outline:2px solid #d9bd89;outline-offset:2px}.hint{color:#aebfc1;font-size:11px;line-height:1.45}details.align{margin:5px 0 8px;padding:7px;border:1px solid #31464d;border-radius:7px}details.align summary{cursor:pointer;color:#d9bd89;font-size:11px}details.align label{margin:6px 0 3px}details.align input,details.align select{padding:5px;font-size:11px}details.align .pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}details.align .check{display:flex;align-items:center;gap:6px}details.align .check input{width:auto}@media(max-width:720px){#layout{grid-template-columns:1fr;grid-template-rows:48vh 52vh}aside{grid-row:2;border:0;border-top:1px solid #526d73}main{grid-row:1}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#layout{height:100%;display:grid;grid-template-columns:minmax(280px,360px) 1fr}aside{overflow:auto;padding:14px;background:#0c1920;border-right:1px solid #526d73}main{position:relative;min-width:0}#view{width:100%;height:100%;display:block;touch-action:none}h2,h3{color:#d9bd89}h2{font-size:16px}h3{font-size:12px;margin:16px 0 6px}label{display:block;color:#afc0c2;font-size:11px;margin:8px 0 4px}input,select,button{width:100%;padding:8px;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;font:inherit}button{cursor:pointer;margin-top:8px}button.primary{background:#765c36;border-color:#c7a36c}#status{white-space:pre-wrap;background:#101e24;padding:9px;border-radius:7px;margin-top:10px;font-size:11px;line-height:1.5}#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}#top span{background:#0c1920dd;border:1px solid #526d73;padding:8px;border-radius:7px}#metrics{margin-left:auto;font:11px ui-monospace,monospace}.mask-preview{display:block;width:100%;max-width:180px;height:auto;aspect-ratio:1;margin:6px 0 10px;background:repeating-conic-gradient(#24363c 0% 25%,#17262c 0% 50%) 50%/16px 16px;border:1px solid #526d73;border-radius:6px}.mask-preview.empty{opacity:.35}.mask-preview{cursor:crosshair;touch-action:none;user-select:none}.mask-preview.selected{outline:2px solid #d9bd89;outline-offset:2px}#savedRefs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}#savedRefs .ref-card{min-width:0;border:1px solid #40575d;border-radius:6px;padding:5px;background:#14252c}#savedRefs img{width:100%;height:66px;object-fit:contain;background:#091319}#savedRefs small{display:block;font-size:9px;overflow-wrap:anywhere}#savedRefs button{font-size:9px;padding:5px 3px;margin-top:4px}.hint{color:#aebfc1;font-size:11px;line-height:1.45}details.align{margin:5px 0 8px;padding:7px;border:1px solid #31464d;border-radius:7px}details.align summary{cursor:pointer;color:#d9bd89;font-size:11px}details.align label{margin:6px 0 3px}details.align input,details.align select{padding:5px;font-size:11px}details.align .pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}details.align .check{display:flex;align-items:center;gap:6px}details.align .check input{width:auto}@media(max-width:720px){#layout{grid-template-columns:1fr;grid-template-rows:48vh 52vh}aside{grid-row:2;border:0;border-top:1px solid #526d73}main{grid-row:1}}
 </style></head><body><div id="layout"><aside>
 <h2>WORLDFORGE / MULTI-VIEW</h2>
 <p class="hint">Загрузи 2–3 фотографии одного и того же предмета. Выбери ортогональные ракурсы и создай объём по пересечению силуэтов. Фото обрабатываются локально в браузере.</p>
-<h3>1 · ФОТОГРАФИИ</h3>
+<h3>1 · ФОТОГРАФИИ</h3><p class="hint">Можно назначить фото из библиотеки, загруженной в основном редакторе.</p><div id="savedRefStatus" class="hint">Загружаю библиотеку…</div><div id="savedRefs"></div>
 <label>Вид спереди (плоскость XY)</label><input id="front" type="file" accept="image/*"><canvas class="mask-preview" id="frontPreview" width="256" height="256" aria-label="Предпросмотр силуэта спереди"></canvas>
 <label>Вид сбоку (плоскость ZY)</label><input id="side" type="file" accept="image/*"><canvas class="mask-preview" id="sidePreview" width="256" height="256" aria-label="Предпросмотр силуэта сбоку"></canvas>
 <label>Вид сверху (плоскость XZ, необязательно)</label><input id="topView" type="file" accept="image/*"><canvas class="mask-preview" id="topViewPreview" width="256" height="256" aria-label="Предпросмотр силуэта сверху"></canvas>
@@ -22,6 +22,7 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import {segmentBackgroundAuto} from './worldforge-reference-modeler.mjs';
+import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
 import {createVisualHullMesh,normalizeSilhouetteMask,transformSilhouetteMask,paintSilhouetteMask,paintSilhouetteStroke} from './worldforge-visual-hull.mjs';
 const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.025,.045,.06,1);
@@ -29,6 +30,22 @@ const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.08,4.8,B.Vector3.Zero()
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.9;const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.intensity=1.1;
 let model=null,lastGeometry=null;
 function say(s){$('status').textContent=s}
+
+async function renderSavedReferences(){
+ const box=$('savedRefs'),label=$('savedRefStatus');box.replaceChildren();
+ try{
+  const refs=await listWorldForgeReferences();label.textContent=refs.length?'Доступно фото: '+refs.length+'. Назначай разные снимки спереди, сбоку и сверху.':'Библиотека пуста — вернись в картограф и нажми «＋ РЕФЕРЕНС».';
+  for(const ref of refs){
+   const card=document.createElement('div');card.className='ref-card';const img=document.createElement('img');img.alt=ref.name;img.src=URL.createObjectURL(ref.blob);const name=document.createElement('small');name.textContent=ref.name;card.append(img,name);
+   for(const [prefix,id,labelText] of [['front','front','СПЕРЕДИ'],['side','side','СБОКУ'],['top','topView','СВЕРХУ']]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=labelText;btn.onclick=async()=>{try{const file=new File([ref.blob],ref.name,{type:ref.type||ref.blob.type||'image/jpeg'}),transfer=new DataTransfer();transfer.items.add(file);$(id).files=transfer.files;await refreshPreview(prefix,id);say('Референс «'+ref.name+'» назначен: '+labelText.toLowerCase()+'.')}catch(e){say('Не удалось назначить фото: '+e.message)}};card.append(btn);
+   }
+   box.append(card);
+  }
+ }catch(e){label.textContent='Библиотека недоступна: '+e.message}
+}
+renderSavedReferences();
+
 const previewCache=new Map(); let activeEditPrefix='front',brushForeground=true,painting=false,paintLast=null,paintLastPoint=null;
 function drawPreview(prefix,mask){
  const canvas=$(prefix==='top'?'topViewPreview':prefix+'Preview'),ctx=canvas.getContext('2d');
