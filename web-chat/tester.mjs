@@ -41,6 +41,9 @@ test("Configured AI providers share a persistent round-robin with per-provider f
   assert.match(agent, /await this\.ctx\.storage\.put\("provider:rotation:last-tool", providerKey\)/, "the provider that actually succeeded must become the next rotation anchor");
   assert.match(agent, /Pi provider attempt threw; rotating provider/);
   assert.match(agent, /provider:circuit:/, "failed providers must be isolated by circuit breaker");
+  assert.match(agent, /SOLO_PI_AGENT_TIMEOUT_MS/, "background agents need a separately configurable long-running provider timeout");
+  assert.match(agent, /SOLO_PI_PROVIDER_UNANSWERED/, "aborted or unanswered provider runs must enter failover instead of being retried immediately");
+  assert.match(agent, /unanswered \\? 90_000/, "transient unanswered providers must receive a short circuit cooldown");
 });
 
 test("Browser UI includes status polling and failure handling", async () => {
