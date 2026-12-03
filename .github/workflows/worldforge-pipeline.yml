@@ -30,6 +30,7 @@ jobs:
           node --check engine/v2/worldforge-weapon-presets.mjs
           node --check engine/v2/worldforge-pipeline.mjs
           node --check engine/v2/worldforge-bridge.mjs
+          node --check engine/v2/worldforge-unified-editing.mjs
           node --check engine/v2/worldforge-weapon-presets.test.mjs
           node --check engine/v2/worldforge-editor-ui.test.mjs
           node --check engine/v2/worldforge-pipeline.test.mjs
