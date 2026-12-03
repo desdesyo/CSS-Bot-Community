@@ -33,6 +33,9 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/diamondForkModel\.meshes/);
  assert.match(html,/Четыре зубца/);
  assert.match(html,/diamondForkModel\.components/);
+ assert.match(html,/get\('model'\)/);
+ assert.match(html,/openModel\(startupModel\)/);
+ assert.match(html,/activeModelId==='diamond-fork'\?'SOLO-diamond-fork'/);
  assert.match(diamond,/new B\.StandardMaterial/);
  assert.match(diamond,/m\.alpha = alpha/);
  assert.match(diamond,/m\.specularPower = 128/);
