@@ -97,7 +97,7 @@ export function rasterizeAssemblySilhouette(assembly, view, { size=256, targetFr
   }
   if(!points.length||!triangles.length)throw new TypeError('Assembly has no triangles to project.');
   const project=p=>view==='front'?[p[0],p[1]]:view==='rear'?[-p[0],p[1]]:view==='left'?[p[2],p[1]]:view==='right'?[-p[2],p[1]]:view==='top'?[p[0],p[2]]:[p[0],-p[2]];
-  const projected=points.map(project),minX=Math.min(...projected.map(p=>p[0])),maxX=Math.max(...projected.map(p=>p[0])),minY=Math.min(...projected.map(p=>p[1])),maxY=Math.max(...projected.map(p=>p[1]));
+  const projected=points.map(project);let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const p of projected){minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}
   const spanX=Math.max(1e-8,maxX-minX),spanY=Math.max(1e-8,maxY-minY),scale=size*targetFraction/Math.max(spanX,spanY);
   const map=p=>({x:(size-(spanX*scale))/2+(p[0]-minX)*scale,y:(size-(spanY*scale))/2+(maxY-p[1])*scale});
   const data=new Uint8Array(size*size);
