@@ -94,14 +94,22 @@ export function createChatGPTValidationRepairPrompt(userRequest, rawInput, error
   ].join('\\n\\n');
 }
 
-export const WORLDFORGE_CHATGPT_INBOX_URL = 'https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/feature/worldforge-modeler-main-20261202/engine/v2/worldforge-inbox.json';
+export const WORLDFORGE_CHATGPT_INBOX_URL = new URL('./worldforge-inbox.json', import.meta.url).href;
+export const WORLDFORGE_CHATGPT_INBOX_FALLBACK_URL = 'https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/feature/worldforge-modeler-main-20261202/engine/v2/worldforge-inbox.json';
 
 export async function loadChatGPTInbox(fetchImpl = fetch, { signal } = {}) {
-  const response = await fetchImpl(WORLDFORGE_CHATGPT_INBOX_URL + '?cache=' + Date.now(), {
-    method: 'GET', cache: 'no-store', credentials: 'omit', signal,
-    headers: { Accept: 'application/json' }
-  });
-  if (!response.ok) throw new Error('GitHub inbox request failed: HTTP ' + response.status);
+  let response, lastError;
+  for (const baseUrl of [WORLDFORGE_CHATGPT_INBOX_URL, WORLDFORGE_CHATGPT_INBOX_FALLBACK_URL]) {
+    try {
+      response = await fetchImpl(baseUrl + '?cache=' + Date.now(), {
+        method: 'GET', cache: 'no-store', credentials: 'omit', signal,
+        headers: { Accept: 'application/json' }
+      });
+      if (response.ok) break;
+      lastError = new Error('HTTP ' + response.status);
+    } catch (error) { lastError = error; }
+  }
+  if (!response?.ok) throw new Error('GitHub inbox request failed: ' + (lastError?.message || 'unknown network error'));
   const manifest = await response.json();
   if (!manifest || manifest.schema !== 'worldforge.chatgpt-inbox.v1') throw new TypeError('Unsupported GitHub inbox manifest.');
   if (!manifest.plan) return { empty: true, manifest };
