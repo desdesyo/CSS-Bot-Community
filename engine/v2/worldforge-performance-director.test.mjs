@@ -37,10 +37,20 @@ test('mobile budget warns near limit and fails above hard limit', () => {
 
 test('director samples at a bounded cadence and adapts resolution after sustained low FPS', () => {
   let scaling = 1;
-  const engine = { getFps: () => 24, getHardwareScalingLevel: () => scaling, setHardwareScalingLevel: value => { scaling = value; } };
-  const director = new PerformanceDirector({ meshes: [] }, engine, { profile: 'mobile' });
+  const engine = { getFps: () => 24, getHardwareScalingLevel: () => scaling, setHardwareScalingLevel: value => { scaling = value; }, getRenderingCanvas: () => ({ clientWidth: 1000, clientHeight: 600 }) };
+  const director = new PerformanceDirector({ meshes: [] }, engine, { profile: 'mobile', pixelRatio: 2 });
   assert.equal(director.update(100), null);
   director.update(600); director.update(1100); director.update(1600);
   assert.ok(scaling > 1);
   assert.equal(director.snapshot().adaptation, 'reduced-resolution');
+});
+
+test('mobile editor governor never downscales below 1280x720 when the viewport supports it',()=>{
+ let scaling=1;
+ const engine={getFps:()=>20,getHardwareScalingLevel:()=>scaling,setHardwareScalingLevel:v=>{scaling=v;},getRenderingCanvas:()=>({clientWidth:800,clientHeight:450})};
+ const director=new PerformanceDirector({meshes:[]},engine,{profile:'mobile',pixelRatio:2});
+ assert.equal(director.maximumHardwareScaling,1.25);
+ for(let now=500;now<=6500;now+=500)director.update(now);
+ assert.ok(scaling<=1.25);
+ assert.equal(director.snapshot().adaptation,'resolution-limit');
 });
