@@ -9,7 +9,7 @@
 <p class="hint">Модель из Reference Modeler поступает сюда автоматически. Нажми «Указать точку», затем коснись нужного места на карте. Картограф подгонит высоту по поверхности и разместит модель.</p>
 <button id="setPlacementPoint" class="wide" style="background:#765c36;border-color:#c7a36c">УКАЗАТЬ ТОЧКУ РАЗМЕЩЕНИЯ</button>
 <div id="bridgeStatus" class="status">Ожидание модели от модельера. Точку можно указать заранее.</div>
-<label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ — СЕМАНТИЧЕСКИ</button><button id="openPhotoReferenceModeler" class="wide" style="margin-top:5px">ОТКРЫТЬ МОДЕЛЬЕР ПО ФОТО / РЕФЕРЕНСАМ</button><div id="semanticBuildStatus" class="status">Семантический конструктор готов к запросу.</div>
+<label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ — СЕМАНТИЧЕСКИ</button><button id="openPhotoReferenceModeler" class="wide" style="margin-top:5px">ОТКРЫТЬ МОДЕЛЬЕР ПО ФОТО / РЕФЕРЕНСАМ</button><div id="semanticBuildStatus" class="status">Семантический конструктор готов к запросу.</div><label>Замечание к качеству (отрицательный эталон)</label><input id="qualityFeedback" type="text" placeholder="Например: неправильный силуэт, отсутствует магазин"><button id="saveQualityFeedback" class="wide">СОХРАНИТЬ ОШИБКУ ДЛЯ ОБУЧЕНИЯ</button>
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
 <h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
@@ -44,13 +44,15 @@
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
 import { requestSemanticPlan, repairSemanticPlan, buildWithSemanticRepair } from './worldforge-semantic-planner.mjs?v=1';
-import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=1';
+import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=2';
+import { updatePassportAcceptance } from './worldforge-model-passport.mjs?v=1';
+import { createQualityMemoryEntry, recordQualityMemory } from './worldforge-quality-memory.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 import {getLatestGeneratedAsset,subscribeGeneratedAssets} from './worldforge-bridge.mjs?v=1';
 import {applySurfaceBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
 window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
-let selectedMesh=null;const editHistory=[];
+let selectedMesh=null;let lastSemanticPlan=null;let lastSemanticRequest='';const editHistory=[];
 if(!B?.Engine)throw Error('Babylon.js не загрузился.');
 const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true}),scene=new B.Scene(engine);
 const gizmos=new B.GizmoManager(scene);gizmos.positionGizmoEnabled=true;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false;
@@ -72,7 +74,7 @@ $('openReferenceModeler').onclick=async()=>{
  const request=$('objectRequest').value.trim();if(request.length<8){bridgeMessage('Опиши предмет подробнее — минимум 8 символов.');$('objectRequest').focus();return}
  const out=$('semanticBuildStatus');$('openReferenceModeler').disabled=true;out.textContent='Планирую конструкцию…';
  try{
-  const plan=await requestSemanticPlan(request);
+  const plan=await requestSemanticPlan(request);lastSemanticPlan=plan;lastSemanticRequest=request;
   out.textContent='План получен: '+plan.name+' · '+plan.components.length+' деталей. Строю геометрию…';
   const built=await buildWithSemanticRepair(request,plan,
    async p=>buildObjectAssembly(request,p),
@@ -87,15 +89,16 @@ $('openReferenceModeler').onclick=async()=>{
    mat.albedoColor=metal?new B.Color3(.34,.38,.4):new B.Color3(.24,.29,.31);
    mat.metallic=metal?.78:.08;mat.roughness=metal?.34:.72;materialCache.set(materialKey,mat);return mat;
   });
-  const root=new B.TransformNode('AI '+built.result.brief.name,scene);root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:built.plan};
+  const acceptedPassport=updatePassportAcceptance(built.result.passport,built.result.qualityReport);\n  const root=new B.TransformNode('AI '+built.result.brief.name,scene);root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:built.plan,worldForgePassport:acceptedPassport,worldForgeQuality:built.result.qualityReport};
   for(const mesh of meshes){mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForgeAssetRootPart:true};}
   root.computeWorldMatrix(true);activeMeshes=meshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:built.result.brief.name,url:'local://worldforge-semantic/'+built.result.brief.name,source:'WorldForge semantic planner + universal geometry',author:'WorldForge',license:'User-authored'},meshes,root};
   assetRecords.push(activeAsset.asset);chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=Math.max(6,Math.min(50,Math.max(built.result.brief.dimensions.x,built.result.brief.dimensions.y,built.result.brief.dimensions.z)*3));
-  out.textContent='Построено: '+built.result.brief.name+'\\nДеталей: '+built.result.components.length+' · вершин: '+built.result.totals.vertices+' · треугольников: '+built.result.totals.triangles+'\\nПопыток исправления: '+built.repairs+'\\nСтатус: предварительная геометрическая приёмка; визуальная и runtime-приёмка ещё обязательна.';
+  const qa=built.result.qualityReport;out.textContent='Построено: '+built.result.brief.name+'\\nДеталей: '+built.result.components.length+' · вершин: '+built.result.totals.vertices+' · треугольников: '+built.result.totals.triangles+'\\nПопыток исправления: '+built.repairs+'\\nНезависимый QA: '+qa.score+'/100 · '+(qa.previewEligible?'геометрия прошла':'геометрия отклонена')+'\\nВыпуск: '+(qa.releaseEligible?'разрешён':'ЗАБЛОКИРОВАН')+'\\nПричины: '+qa.releaseBlockers.slice(0,4).join(', ')+'\\nПаспорт и QA сохранены в метаданных модели.';
   bridgeMessage('Модель создана и передана картографу. Укажи точку размещения либо перемещай её гизмо.');
  }catch(e){out.textContent='Создание остановлено: '+e.message+'\\nНикакая фиктивная модель не подставлена.';bridgeMessage('Семантический модельер не смог создать модель: '+e.message)}
  finally{$('openReferenceModeler').disabled=false;}
 };
+$('saveQualityFeedback').onclick=()=>{try{const failure=$('qualityFeedback').value.trim();if(failure.length<5)throw Error('Опиши конкретный дефект минимум пятью символами.');if(!lastSemanticRequest||!lastSemanticPlan)throw Error('Сначала создай семантическую модель.');const entry=createQualityMemoryEntry({request:lastSemanticRequest,category:lastSemanticPlan.category||'unknown',failure,lesson:'User rejected this model: '+failure+'. Treat this as a negative example and correct the relevant construction before rebuilding.'});const result=recordQualityMemory(entry,{storage:window.localStorage});$('semanticBuildStatus').textContent=result.duplicate?'Такой отрицательный пример уже сохранён.':'Ошибка добавлена в память модельера: '+result.records+' записей. Следующие планы будут учитывать это замечание.';$('qualityFeedback').value='';}catch(e){$('semanticBuildStatus').textContent='Не удалось сохранить замечание: '+e.message}};
 const stopBridgeSubscription=subscribeGeneratedAssets(()=>receiveBridgeAsset());
 
 document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
