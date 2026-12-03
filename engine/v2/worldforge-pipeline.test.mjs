@@ -50,3 +50,12 @@ test('height sampling bilinearly follows the authored heightmap and clamps at it
   assert.equal(sampleHeightfieldHeight({ x: 5, z: 5, ...cfg }), 0);
   assert.equal(sampleHeightfieldHeight({ x: 0, z: 0, ...cfg }), 10);
 });
+
+test('scene optimization preserves selection on semantic WorldForge object meshes',()=>{
+ const mesh={metadata:{worldForge:{schema:'worldforge.object.v1'}},isPickable:true,isVisible:true,isEnabled:()=>true,isAnInstance:false,getTotalVertices:()=>24};
+ const scene={meshes:[mesh],activeCamera:null};
+ const result=applySceneOptimization(scene,{camera:{maxZ:0}});
+ assert.equal(mesh.isPickable,true);
+ assert.equal(result.enabledMeshes,1);
+ assert.equal(result.vertices,24);
+});
