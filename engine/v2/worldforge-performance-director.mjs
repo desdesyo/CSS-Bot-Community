@@ -95,13 +95,13 @@ export class PerformanceDirector {
     }
     this.maximumHardwareScaling = this.computeMaximumHardwareScaling();
     if (this.lowSamples >= 3) {
-      const next = Math.min(this.maximumHardwareScaling, (this.engine.getHardwareScalingLevel?.() || 1) + .15);
+      const next = Math.min(this.maximumHardwareScaling, Math.round(((this.engine.getHardwareScalingLevel?.() || 1) + .15) * 100) / 100);
       this.engine.setHardwareScalingLevel?.(round(next));
       this.adaptation = next >= this.maximumHardwareScaling - .001 ? 'resolution-limit' : 'reduced-resolution';
       this.lowSamples = 0;
     } else if (this.highSamples >= 10) {
       const current = this.engine.getHardwareScalingLevel?.() || 1;
-      const next = Math.max(1, current - .05);
+      const next = Math.max(1, Math.round((current - .05) * 100) / 100);
       this.engine.setHardwareScalingLevel?.(round(next));
       this.adaptation = next > 1 ? 'recovering-resolution' : 'normal';
       this.highSamples = 0;
