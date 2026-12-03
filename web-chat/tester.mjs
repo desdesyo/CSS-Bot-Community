@@ -148,7 +148,7 @@ test("Conversation knowledge base is shared with cloud and browser-local models 
 // Shared cloud/local knowledge base and quota-safety regression tests are kept in this file.
 
 
-test("Background agent roles are blocked before reserving model quota unless explicitly enabled", async () => {
+test("Queued background agents are enabled with a bounded free daily budget", async () => {
   const agent = await read("./agent-runtime/src/index.ts");
   const config = await read("./wrangler.toml");
   const gate = agent.indexOf('if (agentRole !== "user" && this.env.SOLO_AGENT_AUTOMATION_ENABLED !== "true")');
@@ -160,7 +160,8 @@ test("Background agent roles are blocked before reserving model quota unless exp
   assert.ok(gate >= 0 && userChatDispatch > gate, "non-user agent roles must be rejected before dispatch");
   assert.ok(preflight > 0 && reserve > preflight, "the browser bridge must not pre-empt healthy SOLO.Chat models");
   assert.ok(bridgeFallback > reserve, "free ChatGPT may be consulted only after SOLO.Chat provider attempts");
-  assert.match(config, /SOLO_AGENT_AUTOMATION_ENABLED = "false"/, "automatic agents must remain disabled in the deployed Worker by default");
+  assert.match(config, /SOLO_AGENT_AUTOMATION_ENABLED = "true"/, "queued agent tasks must be allowed to execute");
+  assert.match(agent, /enabled: true, dailyRequests: 8, label: "SOLO free agent budget"/, "background agents must have a bounded default free daily budget");
 });
 
 // Explicit quota guard: agent roles stay off unless deliberately enabled in Worker vars.
