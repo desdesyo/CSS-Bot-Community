@@ -601,14 +601,14 @@ test('night scene treats the external glTF loader as optional and announces the 
 
 test('mobile gameplay render keeps a physical 720p floor while adaptive scaling remains enabled', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /renderPixelRatio=mobile\\?Math\\.min\\(Math\\.max\\(1,window\\.devicePixelRatio\\|\\|1\\),3\\)/);
-  assert.match(engine, /setHardwareScalingLevel\\(1\\/\\(state\\.scale\\*renderPixelRatio\\)\\)/);
-  assert.match(engine, /1280\\/width,720\\/height/);
-  assert.match(engine, /adaptiveScale\\(p95,state\\.scale,mobile,minimumMobileRenderScale\\(\\)\\)/);
-  assert.match(engine, /const resolution=renderResolution\\(\\)/);
-  assert.match(engine, /new B\\.Engine\\(canvas,false,\\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
-  assert.match(engine, /\\},false\\);/);
-  assert.match(engine, /state\\.scale=1;refreshViewportAfterRotation\\(\\);applyRenderScale\\(\\)/);
+  assert.ok(engine.includes('renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3)'));
+  assert.ok(engine.includes('setHardwareScalingLevel(1/(state.scale*renderPixelRatio))'));
+  assert.ok(engine.includes('1280/width,720/height'));
+  assert.ok(engine.includes('adaptiveScale(p95,state.scale,mobile,minimumMobileRenderScale())'));
+  assert.ok(engine.includes('const resolution=renderResolution()'));
+  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
+  assert.ok(engine.includes('},false);'));
+  assert.ok(engine.includes('state.scale=1;refreshViewportAfterRotation();applyRenderScale()'));
 });
 test('frame telemetry excludes browser suspension gaps from FPS and keeps render CPU time separate', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
