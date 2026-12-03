@@ -12,6 +12,16 @@
 <label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ</button>
 <h3>1. КОНТРОЛЬ ФОРМЫ · 20 КАМЕР</h3><p class="hint">Съёмка выбранной модели с 16 боковых/наклонных и 4 почти вертикальных ракурсов сверху и снизу. Нажми на миниатюру, чтобы вернуть камеру в этот ракурс; PNG можно скачать отдельно.</p><button id="capture20Panel" class="wide">СФОРМИРОВАТЬ 20 РАКУРСОВ</button><div id="angleStatus" class="status">Сначала выбери модель.</div><div id="angleGallery"></div><h3>2. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
+<h3>2A. ПРОФИЛЬ РЕЛЬЕФА И МАТЕРИАЛЫ</h3>
+<div class="grid"><div><label>Форма</label><select id="terrainFeature" class="wide"><option value="valley">Долина</option><option value="ridge">Хребет</option><option value="plateau">Плато</option><option value="pit">Котловина</option><option value="trench">Траншея</option><option value="berm">Вал</option></select></div><div><label>Сила</label><input id="terrainFeatureStrength" type="number" min=".01" max="1" step=".01" value=".24"></div><div><label>Центр X / Z</label><input id="terrainFeatureX" type="number" value="0"></div><div><label>Радиус</label><input id="terrainFeatureRadius" type="number" min="1" value="22"></div><div><label>Центр Z</label><input id="terrainFeatureZ" type="number" value="0"></div><div><label>Макс. уклон для ходьбы</label><input id="navSlopeLimit" type="number" min="5" max="70" value="38"></div></div>
+<button id="applyTerrainFeature" class="wide">СФОРМИРОВАТЬ РЕЛЬЕФ</button><button id="applyTerrainLayers" class="wide">НАЗНАЧИТЬ СЛОИ: ТРАВА / ГРУНТ / КАМЕНЬ</button>
+<h3>2B. МОСТЫ И КОЛЛЕКТОРЫ</h3>
+<div class="grid"><div><label>Мост: X начала</label><input id="bridgeStartX" type="number" value="-35"></div><div><label>Z начала</label><input id="bridgeStartZ" type="number" value="0"></div><div><label>X конца</label><input id="bridgeEndX" type="number" value="35"></div><div><label>Z конца</label><input id="bridgeEndZ" type="number" value="0"></div><div><label>Ширина моста</label><input id="bridgeWidth" type="number" min="2" value="5"></div><div><label>Высота настила</label><input id="bridgeDeckY" type="number" value="3"></div></div>
+<button id="createCartographyBridge" class="wide">ПОСТРОИТЬ МОСТ С ОГРАЖДЕНИЯМИ И ОПОРАМИ</button>
+<div class="grid"><div><label>Коллектор: X начала</label><input id="tunnelStartX" type="number" value="0"></div><div><label>Z начала</label><input id="tunnelStartZ" type="number" value="-28"></div><div><label>X конца</label><input id="tunnelEndX" type="number" value="0"></div><div><label>Z конца</label><input id="tunnelEndZ" type="number" value="28"></div><div><label>Высота пола</label><input id="tunnelFloorY" type="number" value="-2"></div><div><label>Радиус прохода</label><input id="tunnelRadius" type="number" min=".8" step=".1" value="2.2"></div></div>
+<button id="createArchCollector" class="wide">ПОСТРОИТЬ ПОЛЫЙ БЕТОННЫЙ КОЛЛЕКТОР</button>
+<h3>2C. БИОМ И НАВИГАЦИЯ</h3><label>Количество экземпляров выбранного авторского меша</label><input id="biomeCount" type="number" min="1" max="500" value="80"><button id="scatterAuthoredBiome" class="wide">РАЗМЕСТИТЬ ВЫБРАННУЮ МОДЕЛЬ ПО РЕЛЬЕФУ</button><button id="auditNavigationSurface" class="wide">ПРОВЕРИТЬ ПРОХОДИМОСТЬ И УКЛОНЫ</button><div id="cartographyStatus" class="status">Рельеф, структуры, биом и навигация пока не проверены.</div>
+
 <h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createPen" class="wide" style="background:#765c36;border-color:#c7a36c">СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ</button><button id="createMonitor" class="wide" style="background:#762d35;border-color:#c84b58;margin-top:5px">СОЗДАТЬ ИГРОВОЙ МОНИТОР 3D</button><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
 <h3>3. АВТОНОМНЫЙ СОЗДАТЕЛЬ 3D ПО ФОТО</h3>
 <p class="hint">WorldForge сам ищет фотографии предмета в Wikimedia Commons, проверяет открытые лицензии, загружает первый подходящий ракурс, локально удаляет фон, извлекает контуры и строит 3D-геометрию. Для MP5 уже подготовлен поисковый запуск. Модель создаётся в браузере и экспортируется в GLB.</p>
@@ -47,6 +57,7 @@ import { createBallpointPen } from './worldforge-pen-model.mjs?v=solo-ga-pen-r2'
 import { createGamingMonitor } from './worldforge-gaming-monitor.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 import { PerformanceDirector } from './worldforge-performance-director.mjs?v=1';
+import { applyTerrainProfile, buildTerrainLayerColors, buildBridgeLayout, buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, createBridgeMeshes, createArchCollectorMesh } from './worldforge-cartography.mjs?v=1';
 import {getLatestGeneratedAsset,subscribeGeneratedAssets} from './worldforge-bridge.mjs?v=1';
 import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
 import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeReference} from './worldforge-reference-store.mjs?v=1';
@@ -61,7 +72,7 @@ const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vec
 const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.22);
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
 const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
-let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null;
+let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,cartographyStructures=[];
 let placementMode=false,placementPoint=null,pendingBridgeAsset=null,targetMarker=null;
 const bridgeStatus=$('bridgeStatus');
 
@@ -113,7 +124,7 @@ $("deleteMesh").onclick=()=>{if(!selectedMesh)return say("Сначала выб�
 $("clearSelection").onclick=()=>chooseMesh(null);
 let sculptMode=false;$("toggleSculpt").onclick=()=>{sculptMode=!sculptMode;$("toggleSculpt").textContent=sculptMode?"ВЫКЛЮЧИТЬ КИСТЬ ФОРМЫ":"ВКЛЮЧИТЬ КИСТЬ ФОРМЫ";$("toggleSculpt").style.borderColor=sculptMode?"#d9bd89":"#526d73";$("sculptStatus").textContent=sculptMode?"Кисть активна: веди пальцем/мышью по поверхности выбранной модели или рельефа.":"Кисть выключена.";gizmos.positionGizmoEnabled=!sculptMode;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false};
 scene.onPointerObservable.add(info=>{if(info.type!==B.PointerEventTypes.POINTERMOVE||!sculptMode||!info.event||!(info.event.buttons&1))return;const targets=$("sculptTarget").value==="terrain"?(terrain?[terrain]:[]):sculptMeshes();if(!targets.length)return;const targetSet=new Set(targets);const pick=scene.pick(scene.pointerX,scene.pointerY,m=>targetSet.has(m));if(pick?.hit&&pick.pickedPoint)applySculptAt(pick.pickedPoint)});
-function sceneProject(){return {format:"worldforge-editor-project",version:1,terrain:terrainConfig,assets:assetRecords,placements,transforms:editableMeshes().map(m=>({name:m.name,position:m.position.asArray(),rotation:m.rotation.asArray(),scaling:m.scaling.asArray(),enabled:m.isEnabled()}))}}
+function sceneProject(){return {format:"worldforge-editor-project",version:1,terrain:terrainConfig,assets:assetRecords,placements,cartographyStructures,transforms:editableMeshes().map(m=>({name:m.name,position:m.position.asArray(),rotation:m.rotation.asArray(),scaling:m.scaling.asArray(),enabled:m.isEnabled()}))}}
 $("saveProject").onclick=()=>{const data=sceneProject(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="worldforge-project.json";a.click();URL.revokeObjectURL(url);say("Проект сохранён: "+data.transforms.length+" объектов, "+data.assets.length+" ассетов.")};
 $("loadProject").onclick=()=>$("projectFile").click();
 $("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||data.version!==1||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");let applied=0;const unused=[...data.transforms];for(const m of editableMeshes()){const i=unused.findIndex(x=>x.name===m.name);if(i<0)continue;const x=unused.splice(i,1)[0];if(![x.position,x.rotation,x.scaling].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)))continue;rememberTransform(m);m.position.fromArray(x.position);m.rotation.fromArray(x.rotation);m.scaling.fromArray(x.scaling);m.setEnabled(x.enabled!==false);m.computeWorldMatrix(true);applied++}syncTransformFields();say("Восстановлено трансформаций: "+applied+" из "+data.transforms.length+". Импортируй отсутствующие GLB-ассеты отдельно.")}catch(e){say("Ошибка проекта: "+e.message)}finally{$("projectFile").value=""}};
@@ -152,6 +163,67 @@ $('exportGLB').onclick=async()=>{try{if(!activeAsset)throw Error('Сначала
 function localFile(file){return file?URL.createObjectURL(file):null}
 async function loadImageSamples(file,width,height){const url=localFile(file);try{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,width,height);const rgba=ctx.getImageData(0,0,width,height).data,out=new Array(width*height);for(let i=0;i<out.length;i++)out[i]=(rgba[i*4]+rgba[i*4+1]+rgba[i*4+2])/(3*255);return out}finally{URL.revokeObjectURL(url)}}
 $('buildTerrain').onclick=async()=>{try{const file=$('heightmap').files[0];if(!file)throw Error('Сначала выбери heightmap.');const sx=Math.max(2,Math.min(512,Number($('segmentsX').value))),sz=Math.max(2,Math.min(512,Number($('segmentsZ').value))),samples=await loadImageSamples(file,sx+1,sz+1);if(terrain)terrain.dispose();const built=createHeightfieldTerrain(B,scene,{name:'WorldForge authored terrain',width:Number($('terrainWidth').value),depth:Number($('terrainDepth').value),segmentsX:sx,segmentsZ:sz,heights:samples,minHeight:Number($('minHeight').value),maxHeight:Number($('maxHeight').value)});terrain=built.mesh;terrain.isPickable=true;terrainSamples=samples;terrainConfig={width:Number($('terrainWidth').value),depth:Number($('terrainDepth').value),segmentsX:sx,segmentsZ:sz,minHeight:Number($('minHeight').value),maxHeight:Number($('maxHeight').value),sourceFile:file.name};const mat=createPBRMaterial(B,scene,{name:'Terrain base PBR',albedo:[.28,.31,.24],roughness:.96});terrain.material=mat;terrain.receiveShadows=true;refreshObjectList();camera.target.set(0,0,0);say('Рельеф создан: '+built.geometry.vertexCount+' вершин, '+built.geometry.triangleCount+' треугольников.');}catch(e){say('Ошибка рельефа: '+e.message)}};
+
+function rebuildTerrainMesh(){
+ if(!terrainConfig||!terrainSamples)throw Error('Сначала создай рельеф из heightmap.');
+ const built=createHeightfieldTerrain(B,scene,{...terrainConfig,heights:terrainSamples});
+ if(terrain)terrain.dispose();terrain=built.mesh;terrain.isPickable=true;terrain.receiveShadows=true;
+ terrain.material=createPBRMaterial(B,scene,{name:'Terrain layered PBR',albedo:[.28,.31,.24],roughness:.96});
+ return built;
+}
+function applyTerrainVertexLayers(){
+ if(!terrain)throw Error('Сначала создай рельеф.');
+ const positions=Array.from(terrain.getVerticesData(B.VertexBuffer.PositionKind)||[]),normals=Array.from(terrain.getVerticesData(B.VertexBuffer.NormalKind)||[]);
+ const colors=buildTerrainLayerColors(positions,normals);
+ terrain.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);terrain.material.useVertexColors=true;terrain.material.useVertexAlpha=false;
+ $('cartographyStatus').textContent='Слои поверхности применены: трава на пологих участках, грунт на переходах, камень на крутых склонах.';
+}
+$('applyTerrainFeature').onclick=()=>{try{
+ if(!terrainConfig||!terrainSamples)throw Error('Сначала построй terrain из heightmap.');
+ terrainSamples=applyTerrainProfile(terrainSamples,terrainConfig,[{type:$('terrainFeature').value,x:Number($('terrainFeatureX').value),z:Number($('terrainFeatureZ').value),radius:Number($('terrainFeatureRadius').value),strength:Number($('terrainFeatureStrength').value)}]);
+ const built=rebuildTerrainMesh();$('cartographyStatus').textContent='Рельеф изменён: '+built.geometry.vertexCount.toLocaleString('ru-RU')+' вершин · '+built.geometry.triangleCount.toLocaleString('ru-RU')+' треугольников. Слои можно назначить отдельно.';refreshObjectList();say('Профиль рельефа применён без замены heightmap.');
+}catch(e){say('Ошибка формы рельефа: '+e.message)}};
+$('applyTerrainLayers').onclick=()=>{try{applyTerrainVertexLayers();}catch(e){say('Ошибка слоёв: '+e.message)}};
+$('createCartographyBridge').onclick=()=>{try{
+ const layout=buildBridgeLayout({start:{x:Number($('bridgeStartX').value),z:Number($('bridgeStartZ').value)},end:{x:Number($('bridgeEndX').value),z:Number($('bridgeEndZ').value)},width:Number($('bridgeWidth').value),deckY:Number($('bridgeDeckY').value)});
+ const deck=createPBRMaterial(B,scene,{name:'Bridge weathered concrete',albedo:[.38,.40,.39],roughness:.92});
+ const steel=createPBRMaterial(B,scene,{name:'Bridge galvanized steel',albedo:[.24,.29,.30],metallic:.72,roughness:.48});
+ const concreteMat=createPBRMaterial(B,scene,{name:'Bridge pier concrete',albedo:[.31,.33,.32],roughness:.96});
+ const built=createBridgeMeshes(B,scene,layout,{deckMaterial:deck,steelMaterial:steel,concreteMaterial:concreteMat});
+ for(const m of built.meshes){m.computeWorldMatrix(true);m.freezeWorldMatrix();}
+ cartographyStructures.push({kind:'bridge',walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
+ $('cartographyStatus').textContent='Мост построен: пролёт '+layout.length.toFixed(1)+' м · ширина '+layout.width.toFixed(1)+' м · ограждения, стойки и опоры: '+layout.beams.length+' элементов.';
+ refreshObjectList();say('Мост создан с непрерывным настилом и опорами.');
+}catch(e){say('Ошибка моста: '+e.message)}};
+$('createArchCollector').onclick=()=>{try{
+ const geometry=buildArchCollectorGeometry({start:{x:Number($('tunnelStartX').value),z:Number($('tunnelStartZ').value)},end:{x:Number($('tunnelEndX').value),z:Number($('tunnelEndZ').value)},centerY:Number($('tunnelFloorY').value),innerRadius:Number($('tunnelRadius').value),wallThickness:.34,longitudinalSegments:32,archSegments:24});
+ const material=createPBRMaterial(B,scene,{name:'Collector reinforced concrete',albedo:[.30,.33,.32],roughness:.95});
+ const built=createArchCollectorMesh(B,scene,geometry,material);
+ built.root.computeWorldMatrix(true);built.root.freezeWorldMatrix();
+ cartographyStructures.push({kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY});
+ $('cartographyStatus').textContent='Полый коллектор: проход '+geometry.clearWidth.toFixed(1)+' × '+geometry.clearHeight.toFixed(1)+' м · длина '+geometry.length.toFixed(1)+' м · вход и выход открыты.';
+ refreshObjectList();say('Коллектор построен как полая арочная конструкция, не как глухой цилиндр.');
+}catch(e){say('Ошибка коллектора: '+e.message)}};
+$('scatterAuthoredBiome').onclick=()=>{try{
+ if(!terrain||!terrainConfig||!terrainSamples)throw Error('Сначала построй рельеф.');
+ const source=activeMeshes.find(m=>m?.createInstance&&m.getTotalVertices?.()>0);
+ if(!source)throw Error('Выбери импортированную авторскую модель с одним инстансируемым мешем. Кубы и процедурные заглушки не используются.');
+ const sample=(x,z)=>sampleHeightfieldHeight({x,z,...terrainConfig,heights:terrainSamples});
+ const bounds={minX:-terrainConfig.width/2,maxX:terrainConfig.width/2,minZ:-terrainConfig.depth/2,maxZ:terrainConfig.depth/2};
+ const placements=scatterAuthoredBiome({sourceMesh:source,count:Math.max(1,Math.min(500,Number($('biomeCount').value)||80)),bounds,sampleHeight:sample,maxSlopeDegrees:32,excludeZones:cartographyStructures.map(s=>({x:(s.entry?.x??s.layout?.start?.x??0),z:(s.entry?.z??s.layout?.start?.z??0),radius:7}))});
+ const instances=scatterInstancedAsset(source,placements,{name:'Authored biome instance'});
+ for(const instance of instances){instance.computeWorldMatrix(true);instance.freezeWorldMatrix();}
+ $('cartographyStatus').textContent='Размещено '+instances.length+' экземпляров авторской модели с учётом высоты, уклона и зон исключения.';
+ refreshObjectList();say('Биом создан только из выбранной авторской модели.');
+}catch(e){say('Ошибка биома: '+e.message)}};
+$('auditNavigationSurface').onclick=()=>{try{
+ if(!terrainConfig||!terrainSamples)throw Error('Сначала построй рельеф.');
+ const sample=(x,z)=>sampleHeightfieldHeight({x,z,...terrainConfig,heights:terrainSamples});
+ const nav=buildNavigationSurface({minX:-terrainConfig.width/2,maxX:terrainConfig.width/2,minZ:-terrainConfig.depth/2,maxZ:terrainConfig.depth/2,cellSize:1.5,groundHeightAt:sample,maxSlopeDegrees:Number($('navSlopeLimit').value),blockedAt:(x,z)=>cartographyStructures.some(s=>s.kind==='arch-collector'&&Math.hypot(x-s.entry.x,z-s.entry.z)<1.5)});
+ $('cartographyStatus').textContent='Навигация: '+nav.walkableCount.toLocaleString('ru-RU')+' проходимых ячеек · '+nav.blockedCount.toLocaleString('ru-RU')+' заблокировано · сетка '+nav.width+'×'+nav.height+' · уклон до '+$('navSlopeLimit').value+'°.';
+ window.__WORLDFORGE_NAV_AUDIT__={walkable:nav.walkableCount,blocked:nav.blockedCount,width:nav.width,height:nav.height,cellSize:nav.cellSize};
+}catch(e){say('Ошибка навигации: '+e.message)}};
+
 $('importModel').onclick=async()=>{try{const file=$('model').files[0];if(!file)throw Error('Выбери GLB/glTF.');const name=$('assetName').value.trim(),author=$('assetAuthor').value.trim(),license=$('assetLicense').value.trim();if(!name||!author||!license)throw Error('Обязательны название, автор и лицензия.');const url=localFile(file),record={id:'asset-'+(assetRecords.length+1),name,url:'local://'+encodeURIComponent(file.name),source:$('assetSource').value.trim()||file.name,author,license,category:'environment'};const imported=await importAuthoredAsset(B,scene,record,{fileName:url});const root=new B.TransformNode("Imported "+name,scene);root.metadata={...(root.metadata||{}),worldForgeAssetRoot:true};const importedSet=new Set(imported.meshes);for(const mesh of imported.meshes){if(!mesh.parent||!importedSet.has(mesh.parent))mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForge:{...(mesh.metadata?.worldForge||{}),assemblyPart:true}}}imported.root=root;activeAsset=imported;activeMeshes=imported.meshes;assetRecords.push(imported.asset);chooseMesh(root);refreshObjectList();say('Импортировано: '+name+' · мешей '+activeMeshes.length+' · скелетов '+imported.skeletons.length+' · анимаций '+imported.animationGroups.length);}catch(e){say('Ошибка импорта: '+e.message)}};
 $('scatter').onclick=()=>{try{if(!activeAsset)throw Error('Сначала импортируй модель.');const source=activeMeshes.find(m=>m.createInstance&&!m.skeleton);if(!source)throw Error('В модели нет подходящего статического меша для instancing.');const count=Math.max(1,Math.min(20000,Number($('count').value))),seed=Number($('seed').value),bounds=terrainConfig?{minX:-terrainConfig.width/2,maxX:terrainConfig.width/2,minZ:-terrainConfig.depth/2,maxZ:terrainConfig.depth/2}:{minX:-80,maxX:80,minZ:-80,maxZ:80};const generated=makeScatterPlacements({count,bounds,seed,minScale:Number($('minScale').value),maxScale:Number($('maxScale').value),slope:(x,z)=>terrainConfig&&terrainSamples!==null?sampleHeightfieldHeight({x,z,...terrainConfig,heights:terrainSamples}):0});const instances=scatterInstancedAsset(source,generated,{name:activeAsset.asset.name});placements.push(...generated.map(p=>({...p,assetId:activeAsset.asset.id})));refreshObjectList();say('Создано экземпляров: '+instances.length+' · seed '+seed+'.');}catch(e){say('Ошибка размещения: '+e.message)}};
 $('applyMaterial').onclick=()=>{try{if(!activeMeshes.length)throw Error('Сначала импортируй модель.');const files={albedo:$('albedo').files[0],normal:$('normal').files[0],ao:$('ao').files[0]},urls={};for(const [k,f] of Object.entries(files))if(f)urls[k]=localFile(f);const mat=createPBRMaterial(B,scene,{name:'WorldForge authored PBR',metallic:Number($('metallic').value),roughness:Number($('roughness').value),albedoTexture:urls.albedo,normalTexture:urls.normal,ambientTexture:urls.ao});activeMeshes.forEach(m=>{if(m.material)m.material=mat});say('PBR применён. Карты: '+Object.keys(urls).join(', '));}catch(e){say('Ошибка материала: '+e.message)}};
@@ -280,5 +352,5 @@ engine.runRenderLoop(()=>{scene.render();performanceDirector.update()});
 if(new URLSearchParams(location.search).has('worldforgeReceive'))setTimeout(()=>receiveBridgeAsset(),700);
 window.addEventListener('focus',()=>receiveBridgeAsset());
 refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
-window.__WORLDFORGE__={scene,camera,engine,get activeAsset(){return activeAsset},get terrain(){return terrain},get placements(){return placements},get metrics(){return applySceneOptimization(scene,{camera})},get selectedMesh(){return selectedMesh},selectMesh:chooseMesh,saveProject:sceneProject};
+window.__WORLDFORGE__={scene,camera,engine,get cartographyStructures(){return cartographyStructures},get activeAsset(){return activeAsset},get terrain(){return terrain},get placements(){return placements},get metrics(){return applySceneOptimization(scene,{camera})},get selectedMesh(){return selectedMesh},selectMesh:chooseMesh,saveProject:sceneProject};
 </script></body></html>
