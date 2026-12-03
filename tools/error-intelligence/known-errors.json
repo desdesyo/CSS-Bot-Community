@@ -1081,7 +1081,8 @@
       ],
       "verification": "Unresolved. PR #238 contains local-fan splitting and regression tests, but its latest workflow runs returned action_required without jobs; no successful MP5 rebuild is confirmed.",
       "successfulResolutions": 0,
-      "updatedAt": "2026-12-02T14:00:00+07:00"
+      "updatedAt": "2026-12-02T14:00:00+07:00",
+      "sources": []
     },
     {
       "id": "CI-GHA-ACTION-REQUIRED-001",
