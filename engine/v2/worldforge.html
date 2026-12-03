@@ -72,7 +72,7 @@ const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vec
 const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.22);
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
 const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
-let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,cartographyStructures=[],skyAssembly=null,skyConfig=null;
+let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,cartographyStructures=[],cartographyRoots=[],skyAssembly=null,skyConfig=null;
 let placementMode=false,placementPoint=null,pendingBridgeAsset=null,targetMarker=null;
 const bridgeStatus=$('bridgeStatus');
 
@@ -124,10 +124,27 @@ $("deleteMesh").onclick=()=>{if(!selectedMesh)return say("Сначала выб�
 $("clearSelection").onclick=()=>chooseMesh(null);
 let sculptMode=false;$("toggleSculpt").onclick=()=>{sculptMode=!sculptMode;$("toggleSculpt").textContent=sculptMode?"ВЫКЛЮЧИТЬ КИСТЬ ФОРМЫ":"ВКЛЮЧИТЬ КИСТЬ ФОРМЫ";$("toggleSculpt").style.borderColor=sculptMode?"#d9bd89":"#526d73";$("sculptStatus").textContent=sculptMode?"Кисть активна: веди пальцем/мышью по поверхности выбранной модели или рельефа.":"Кисть выключена.";gizmos.positionGizmoEnabled=!sculptMode;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false};
 scene.onPointerObservable.add(info=>{if(info.type!==B.PointerEventTypes.POINTERMOVE||!sculptMode||!info.event||!(info.event.buttons&1))return;const targets=$("sculptTarget").value==="terrain"?(terrain?[terrain]:[]):sculptMeshes();if(!targets.length)return;const targetSet=new Set(targets);const pick=scene.pick(scene.pointerX,scene.pointerY,m=>targetSet.has(m));if(pick?.hit&&pick.pickedPoint)applySculptAt(pick.pickedPoint)});
-function sceneProject(){return {format:"worldforge-editor-project",version:1,terrain:terrainConfig,sky:skyConfig,assets:assetRecords,placements,cartographyStructures,transforms:editableMeshes().map(m=>({name:m.name,position:m.position.asArray(),rotation:m.rotation.asArray(),scaling:m.scaling.asArray(),enabled:m.isEnabled()}))}}
+function sceneProject(){return {format:"worldforge-editor-project",version:1,terrain:terrainConfig,terrainSamples:terrainSamples?Array.from(terrainSamples):null,sky:skyConfig,assets:assetRecords,placements,cartographyStructures,transforms:editableMeshes().map(m=>({name:m.name,position:m.position.asArray(),rotation:m.rotation.asArray(),scaling:m.scaling.asArray(),enabled:m.isEnabled()}))}}
 $("saveProject").onclick=()=>{const data=sceneProject(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="worldforge-project.json";a.click();URL.revokeObjectURL(url);say("Проект сохранён: "+data.transforms.length+" объектов, "+data.assets.length+" ассетов.")};
 $("loadProject").onclick=()=>$("projectFile").click();
-$("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||data.version!==1||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");let applied=0;const unused=[...data.transforms];for(const m of editableMeshes()){const i=unused.findIndex(x=>x.name===m.name);if(i<0)continue;const x=unused.splice(i,1)[0];if(![x.position,x.rotation,x.scaling].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)))continue;rememberTransform(m);m.position.fromArray(x.position);m.rotation.fromArray(x.rotation);m.scaling.fromArray(x.scaling);m.setEnabled(x.enabled!==false);m.computeWorldMatrix(true);applied++}syncTransformFields();say("Восстановлено трансформаций: "+applied+" из "+data.transforms.length+". Импортируй отсутствующие GLB-ассеты отдельно.")}catch(e){say("Ошибка проекта: "+e.message)}finally{$("projectFile").value=""}};
+$("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{
+ const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||data.version!==1||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");
+ if(data.terrain&&Array.isArray(data.terrainSamples)){terrainConfig=data.terrain;terrainSamples=data.terrainSamples;rebuildTerrainMesh();}
+ if(data.sky?.preset){if(skyAssembly?.root)skyAssembly.root.dispose(false,true);skyAssembly=createAtmosphericSky(B,scene,{preset:data.sky.preset,diameter:data.sky.diameter||1600,segments:data.sky.segments||32});skyConfig=data.sky;}
+ for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
+ for(const item of data.cartographyStructures||[]){
+  if(item.kind==="bridge"&&item.layout?.start&&item.layout?.end){
+   const layout=buildBridgeLayout({start:item.layout.start,end:item.layout.end,width:item.layout.width,deckY:item.layout.deckY,style:item.style||"truss"});
+   const deck=createPBRMaterial(B,scene,{name:"Bridge weathered concrete",albedo:[.38,.40,.39],roughness:.92}),steel=createPBRMaterial(B,scene,{name:"Bridge galvanized steel",albedo:[.24,.29,.30],metallic:.72,roughness:.48}),concreteMat=createPBRMaterial(B,scene,{name:"Bridge pier concrete",albedo:[.31,.33,.32],roughness:.96});
+   const built=createBridgeMeshes(B,scene,layout,{deckMaterial:deck,steelMaterial:steel,concreteMaterial:concreteMat});cartographyRoots.push(built.root);cartographyStructures.push({kind:"bridge",style:layout.style,walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
+  }else if(item.kind==="arch-collector"&&item.entry&&item.exit){
+   const geometry=buildArchCollectorGeometry({start:item.entry,end:item.exit,centerY:item.floorY+.08,innerRadius:item.clearWidth/2,wallThickness:.34,longitudinalSegments:32,archSegments:24}),material=createPBRMaterial(B,scene,{name:"Collector reinforced concrete",albedo:[.30,.33,.32],roughness:.95}),built=createArchCollectorMesh(B,scene,geometry,material);
+   cartographyRoots.push(built.root);cartographyStructures.push({kind:"arch-collector",clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY});
+  }
+ }
+ let applied=0;const unused=[...data.transforms];for(const m of editableMeshes()){const i=unused.findIndex(x=>x.name===m.name);if(i<0)continue;const x=unused.splice(i,1)[0];if(![x.position,x.rotation,x.scaling].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)))continue;rememberTransform(m);m.position.fromArray(x.position);m.rotation.fromArray(x.rotation);m.scaling.fromArray(x.scaling);m.setEnabled(x.enabled!==false);m.computeWorldMatrix(true);applied++;}
+ syncTransformFields();refreshObjectList();say("Проект восстановлен: рельеф, небо, "+cartographyStructures.length+" структуры и "+applied+" трансформаций. GLB-ассеты импортируй отдельно.");
+}catch(e){say("Ошибка проекта: "+e.message)}finally{$("projectFile").value=""}};
 function say(message){status.textContent=message}
 $('createMP5').onclick=()=>{try{const created=createMP5GameProp(B,scene);created.root.metadata={...(created.root.metadata||{}),worldForgeAssetRoot:true};activeAsset={asset:{id:'preset-mp5-semi-auto-'+(assetRecords.length+1),name:'MP5 Semi-Auto Carbine',url:'local://worldforge-generated/mp5-semi-auto.glb',source:'WorldForge procedural preset',author:'WorldForge',license:'CC0-1.0'},meshes:created.meshes,root:created.root};activeMeshes=created.meshes;assetRecords.push(activeAsset.asset);chooseMesh(created.root);camera.target.copyFrom(created.root.position);camera.radius=5.2;say('Создан MP5: '+created.meshes.length+' узлов сборки. Режим визуальной модели: SAFE / SEMI.');}catch(e){say('Ошибка создания MP5: '+e.message)}};
 function createPenAsset(){
@@ -196,7 +213,7 @@ $('createCartographyBridge').onclick=()=>{try{
  const concreteMat=createPBRMaterial(B,scene,{name:'Bridge pier concrete',albedo:[.31,.33,.32],roughness:.96});
  const built=createBridgeMeshes(B,scene,layout,{deckMaterial:deck,steelMaterial:steel,concreteMaterial:concreteMat});
  for(const m of built.meshes){m.computeWorldMatrix(true);m.freezeWorldMatrix();}
- cartographyStructures.push({kind:'bridge',style:layout.style,walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
+ cartographyRoots.push(built.root);cartographyStructures.push({kind:'bridge',style:layout.style,walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
  $('cartographyStatus').textContent='Мост построен: пролёт '+layout.length.toFixed(1)+' м · ширина '+layout.width.toFixed(1)+' м · ограждения, стойки и опоры: '+layout.beams.length+' элементов.';
  refreshObjectList();say('Мост создан с непрерывным настилом и опорами.');
 }catch(e){say('Ошибка моста: '+e.message)}};
@@ -205,7 +222,7 @@ $('createArchCollector').onclick=()=>{try{
  const material=createPBRMaterial(B,scene,{name:'Collector reinforced concrete',albedo:[.30,.33,.32],roughness:.95});
  const built=createArchCollectorMesh(B,scene,geometry,material);
  built.root.computeWorldMatrix(true);built.root.freezeWorldMatrix();
- cartographyStructures.push({kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY});
+ cartographyRoots.push(built.root);cartographyStructures.push({kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY});
  $('cartographyStatus').textContent='Полый коллектор: проход '+geometry.clearWidth.toFixed(1)+' × '+geometry.clearHeight.toFixed(1)+' м · длина '+geometry.length.toFixed(1)+' м · вход и выход открыты.';
  refreshObjectList();say('Коллектор построен как полая арочная конструкция, не как глухой цилиндр.');
 }catch(e){say('Ошибка коллектора: '+e.message)}};
