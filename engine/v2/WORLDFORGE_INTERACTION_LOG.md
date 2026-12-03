@@ -151,3 +151,16 @@
 **Проверка:** ожидать результат нового WorldForge Pipeline и Pages verify-live для текущего коммита. Старые успешные проверки не считаются подтверждением новой версии.
 
 **Результат приёмки:** Playwright smoke run [47112169020](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47112169020) успешно прошёл на локальном build и на опубликованной Pages-странице. На мобильном viewport 390×844 проверено соотношение панели 17.33vh / viewport 82.67vh, scroll overflow, два пункта меню, выбор MP5A3 R4 и возврат к ручке; pageerror/console error отсутствуют. Screenshots сохранены как Actions artifact.
+
+## Запись № 008 — Fullscreen и отправка скриншота прямо в GitHub
+
+**Запрос (2026-12-03):** разместить кнопку полноэкранного режима сразу под Verts и прекратить скачивание скриншотов на телефон — сохранять их в GitHub.
+
+**Реализация:**
+- В правом верхнем углу viewport под Verts находится кнопка «НА ВЕСЬ ЭКРАН».
+- Скриншот снимается с текущей камеры через Babylon RenderTarget в PNG 1280×720.
+- PNG отправляется GitHub Contents API прямо в logs/model-screenshots/, main; браузерная загрузка на устройство не запускается.
+- Повторно используется solo_github_log_token, общий с другими инструментами SOLO; при его отсутствии пользователь один раз вводит Fine-grained token с Contents: Read and write.
+- Добавлен браузерный тест: payload, путь, ветка, позиция fullscreen и отсутствие download event.
+
+**Проверка:** ожидается Pages live verification на опубликованной странице; тест использует mock GitHub API и не совершает фиктивный коммит скриншота.
