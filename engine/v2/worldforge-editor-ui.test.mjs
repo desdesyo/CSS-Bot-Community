@@ -25,3 +25,12 @@ test('inline browser module has valid JavaScript syntax',()=>{
  try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
  finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('WorldForge exposes viewport PNG screenshot capture without changing the existing toolbar',()=>{
+ assert.match(html,/<button id="screenshot" type="button"[^>]*>СКРИНШОТ<\/button>/);
+ assert.match(html,/<button id="fit">ОБЗОР<\/button><button id="screenshot"/);
+ assert.match(html,/<button id="screenshot"[^>]*><\/button><button id="export">ЭКСПОРТ СЦЕНЫ<\/button>/);
+ assert.match(html,/CreateScreenshotUsingRenderTarget\(engine,scene\.activeCamera/);
+ assert.match(html,/worldforge-screenshot\.png/);
+ assert.match(html,/preserveDrawingBuffer:false/);
+});
