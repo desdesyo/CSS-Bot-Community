@@ -45,11 +45,14 @@ try{
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-pen-restored.png'});
  await page.evaluate(()=>localStorage.setItem('solo_github_log_token','ci-mock-token'));
  await page.locator('#takeScreenshot').click();
- await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Скриншот опубликован в GitHub'),undefined,{timeout:30000});
+ await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('GitHub подтвердил создание скриншота'),undefined,{timeout:30000});
  assert.ok(uploadPayload?.content?.length>100,'PNG content must be sent to GitHub API');
  assert.equal(uploadPayload.branch,'main');
  assert.match(uploadPayload.message,/WorldForge model screenshot/);
- assert.equal(downloadCount,0,'screenshot must not download to the phone');
+ assert.equal(downloadCount,0,'PNG screenshot must not download to the phone');
+ const modelerHtml=await (await fetch(url)).text();
+ assert.ok(!modelerHtml.includes("a.download='worldforge-cutout.png'"),'cutout PNG must not have a local download handler');
+ assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
  console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
