@@ -118,7 +118,7 @@ test('GitHub inbox loads and validates the assistant-authored specification',asy
  const manifest={schema:'worldforge.chatgpt-inbox.v1',request:'Create a test electronic device',updatedAt:'2026-12-03T00:00:00Z',plan:plan('electronic')};
  const result=await loadChatGPTInbox(async (url,init)=>({ok:true,status:200,json:async()=>manifest}));
  assert.equal(result.empty,false);assert.equal(result.manifest.plan.category,'electronic');
- assert.match(WORLDFORGE_CHATGPT_INBOX_URL,/raw\.githubusercontent\.com/);
+ assert.match(WORLDFORGE_CHATGPT_INBOX_URL,/worldforge-inbox\\.json/);assert.match(WORLDFORGE_CHATGPT_INBOX_FALLBACK_URL,/raw\\.githubusercontent\\.com/);
 });
 test('GitHub inbox rejects invalid manifests and reports an empty inbox',async()=>{
  const empty=await loadChatGPTInbox(async()=>({ok:true,json:async()=>({schema:'worldforge.chatgpt-inbox.v1',plan:null})}));
