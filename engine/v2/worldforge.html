@@ -5,6 +5,12 @@
 </style></head><body>
 <canvas id="view"></canvas><div id="bar"><span id="brand">WORLDFORGE / AUTHORING STUDIO</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
 <aside id="panel" class="panel">
+<h3>0. СОЗДАТЬ ЛЮБОЙ 3D-ОБЪЕКТ ПО ТЕКСТУ</h3>
+<label for="semanticPrompt">Опиши предмет подробно — назначение, форма, размеры, материалы, важные детали</label>
+<textarea id="semanticPrompt" rows="4" class="wide" placeholder="Например: реалистичный городской внедорожник 2020-х годов, пятидверный кузов, чёрные пластиковые арки, стеклянные окна, четыре колеса, фары, зеркала и детализированный салон."></textarea>
+<button id="semanticGenerate" class="wide" style="margin-top:6px;background:#765c36;border-color:#c7a36c">СОЗДАТЬ ПО ТЕКСТУ — AI ПЛАНИРОВЩИК</button>
+<div id="semanticStatus" class="status">Планировщик готов. Результат будет собран из отдельных компонентов; принятые объекты не заменяются до успешной сборки.</div>
+
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
 <h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
@@ -34,6 +40,8 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
+import { requestSemanticPlan, repairSemanticPlan, buildWithSemanticRepair } from './worldforge-semantic-planner.mjs?v=1';
+import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 if(!B?.Engine)throw Error('Babylon.js не загрузился.');
@@ -83,5 +91,37 @@ $('export').onclick=()=>{try{const doc=createWorldForgeDocument({name:'WorldForg
 $('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180};
 const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
+let semanticMeshes=[];
+$('semanticGenerate').onclick=async()=>{
+ const button=$('semanticGenerate'),prompt=$('semanticPrompt').value.trim(),status=$('semanticStatus');
+ if(!prompt){status.textContent='Сначала опиши объект.';return;}
+ button.disabled=true;status.textContent='1/4 · Отправляю описание семантическому AI-планировщику…';
+ try{
+  const plan=await requestSemanticPlan(prompt);
+  status.textContent='2/4 · Получена спецификация: '+plan.name+' / '+plan.category+' / '+plan.components.length+' компонентов. Проверяю геометрию…';
+  const built=await buildWithSemanticRepair(prompt,plan,
+   async current=>buildObjectAssembly(prompt,current,{maxComponents:256,maxVertices:180000,maxTriangles:240000}),
+   (textValue,current,findings)=>repairSemanticPlan(textValue,current,findings),
+   {maxRepairs:2});
+  if(!built.result)throw new Error('Сборка отклонена после '+built.repairs+' исправлений: '+built.error);
+  const staged=createObjectAssemblyMeshes(B,scene,built.result,(key,role,sc)=>{
+   const material=new B.PBRMaterial('WF '+key,sc);
+   const k=String(key||'default').toLowerCase();
+   material.albedoColor=k.includes('metal')||k.includes('steel')?new B.Color3(.42,.45,.47):k.includes('glass')?new B.Color3(.16,.25,.29):new B.Color3(.34,.36,.34);
+   material.metallic=k.includes('metal')||k.includes('steel')?.78:.08;
+   material.roughness=k.includes('glass')?.16:.72;
+   if(k.includes('glass')){material.alpha=.62;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}
+   return material;
+  });
+  // Atomic preview swap: previous generated meshes stay intact until the new assembly exists.
+  const previous=semanticMeshes;semanticMeshes=staged;
+  semanticMeshes.forEach(m=>{m.isPickable=true;m.setEnabled(true);});
+  previous.forEach(m=>m.dispose(false,true));
+  const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
+  if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(8,root.getBoundingInfo().boundingSphere.radiusWorld*3.2);}
+  status.textContent='3/4 · Preview собран: '+built.result.totals.vertices+' вершин, '+built.result.totals.triangles+' треугольников.\n4/4 · Итерации: '+built.iterations.map(x=>x.status).join(' → ')+'.\nСтатус: PREVIEW ONLY — требуется визуальная проверка ракурсов, материалов, топологии и GLB.';
+ }catch(error){status.textContent='ОШИБКА: '+error.message+'\nПредыдущий принятый preview сохранён. Если endpoint не настроен, требуется развернуть защищённый /api/worldforge/plan и /api/worldforge/repair на AI-сервисе.';}
+ finally{button.disabled=false;}
+};
 window.__WORLDFORGE__={scene,camera,engine,get activeAsset(){return activeAsset},get terrain(){return terrain},get placements(){return placements},get metrics(){return applySceneOptimization(scene,{camera})},get selectedMesh(){return selectedMesh},selectMesh:chooseMesh,saveProject:sceneProject};
 </script></body></html>
