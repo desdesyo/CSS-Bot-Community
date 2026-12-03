@@ -110,3 +110,13 @@ These rules govern every automated or assistant-driven change in this repository
 - Apply contour cleanup, feature-preserving surface smoothing, geometric bevels and normal smoothing as separate stages. Fill the actual volume between sides; do not leave a textured sheet or two disconnected flat skins.
 - Produce a rotatable viewer for the actual exported GLB and inspect front, rear, left, right, top, bottom and oblique views. Verify colour/material regions, silhouette, component alignment, holes, topology, UVs and GLB round-trip.
 - The new candidate is not accepted merely because CI passes or a GLB exists. Keep the old accepted MP5 active until the user visually accepts the new candidate. Never auto-publish or overwrite the baseline.
+
+
+## Authoritative user operating bible (2026-12-03)
+- The current user-facing 3D workspace is ONLY the blue universal modeler at `engine/v2/worldforge-reference.html`. Every 3D asset, old or new, must be opened and inspected there. Do not expose per-asset viewers.
+- The map cartographer/workbench is an assistant-internal tool ONLY. Never direct the user to it, never present it as a user-facing destination, and never require the user to operate it. The assistant may use it internally for maps, terrain and placement.
+- For every task, load and obey `docs/AI_OPERATING_BIBLE.md` first. It indexes authoritative requirements, interaction rules, error register, map rules, modeling standard and release gates. This file supersedes conflicting legacy wording in older docs.
+- Before changing code: inspect current main, relevant source, latest reports/uploads and `docs/SOLO_ERROR_REGISTER.md`; diagnose before editing. Do not repeat known failed approaches. Preserve history in the error register.
+- Do not claim a visual/model fix based on source code or unit tests alone. Verify the actual rendered asset and its required views. Never call an asset accepted until it passes the user-defined visual criteria.
+- Work on `main` only unless the user explicitly authorizes otherwise; preserve working UI and unrelated game controls. No stale links or unverified deployment claims.
+- The operating bible is repository-persisted so every available model/intelligence mode can read the same active instructions from GitHub rather than relying on model-local conversational memory.
