@@ -12,6 +12,15 @@ test('reference UI exposes automatic photo-to-3D action',()=>{
  assert.match(html,/autoCreateModel\(\)/);
  assert.match(html,/ВЫБРАТЬ И СОЗДАТЬ 3D/);
 });
+test('mobile modeler panel is reduced and model picker exposes authored assets',()=>{
+ assert.match(html,/grid-template-rows:82\.67vh 17\.33vh/);
+ assert.match(html,/id="modelMenu"/);
+ assert.match(html,/data-model="ballpoint-pen"/);
+ assert.match(html,/data-model="mp5a3-r4"/);
+ assert.match(html,/createMP5A3R4Meshes/);
+ assert.match(html,/function openModel\(modelId\)/);
+ assert.match(html,/activeModelRoot/);
+});
 test('inline browser module has valid JavaScript syntax',()=>{
  const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
  assert.ok(match,'inline module script must exist');
