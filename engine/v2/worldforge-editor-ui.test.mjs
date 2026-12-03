@@ -44,6 +44,16 @@ test('WorldForge editor keeps the top overlay and mobile controls compact',()=>{
  assert.match(html,/#panel button\{font-size:10px;padding:4px 6px/);
 });
 
+test('Reference Modeler and Multi-view consume the editor photo reference library',()=>{
+ const referencePage=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+ const multiPage=readFileSync(new URL('./worldforge-multiview.html',import.meta.url),'utf8');
+ assert.match(referencePage,/myReferenceGallery/);
+ assert.match(referencePage,/listWorldForgeReferences/);
+ assert.match(referencePage,/autoBuild:true,revokeUrl:true/);
+ assert.match(multiPage,/savedRefs/);
+ assert.match(multiPage,/listWorldForgeReferences/);
+ assert.match(multiPage,/назначен/);
+});
 test('inline browser module has valid JavaScript syntax',()=>{
  const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
  assert.ok(match,'inline module script must exist');
