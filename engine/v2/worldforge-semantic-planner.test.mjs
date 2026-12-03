@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { WORLDFORGE_PLANNER_SCHEMA, validateSemanticPlan, requestSemanticPlan, buildWithSemanticRepair, DOMAIN_KNOWLEDGE } from './worldforge-semantic-planner.mjs';
 
 const contour=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -55,4 +56,14 @@ test('repair loop stops at its configured limit',async()=>{
  let repairs=0;
  const result=await buildWithSemanticRepair('object',plan(),async()=>{throw Error('still invalid');},async(t,p)=>{repairs++;return p;},{maxRepairs:2});
  assert.equal(result.result,null);assert.equal(repairs,2);assert.equal(result.iterations.length,3);
+});
+
+test('WorldForge browser UI wires free text, auth and atomic preview replacement',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/id="semanticPrompt"/);
+ assert.match(html,/id="semanticAuth" type="password"/);
+ assert.match(html,/requestSemanticPlan\(prompt,\{authToken:semanticAuthToken\}\)/);
+ assert.match(html,/repairSemanticPlan\(textValue,current,findings,\{authToken:semanticAuthToken\}\)/);
+ assert.ok(html.indexOf('const previous=semanticMeshes;semanticMeshes=staged;') < html.indexOf('previous.forEach(m=>m.dispose(false,true));'));
+ assert.match(html,/Предыдущий принятый preview сохранён/);
 });
