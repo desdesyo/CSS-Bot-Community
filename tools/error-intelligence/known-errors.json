@@ -1142,7 +1142,7 @@
         "Сцена готова"
       ],
       "severity": "high",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The fish rendering itself is not yet proven to originate in the repository scene: the committed HTML builds the SOLO GA sign directly and contains no fish model or fish asset reference. A later browser-inspection report contradicted the fetched repository source by claiming the page had no Babylon script and dynamically loaded an unrelated fs.js. The confirmed process defect is that the Pages workflow previously had no strict browser acceptance for this standalone viewer, so neither the served document identity nor the rendered scene was verified before release.",
       "diagnosis": "Compare the exact deployed HTML response and commit SHA with the main-branch source; inspect script requests and page errors; then inspect the live Babylon scene graph. The fish screenshot is an observed symptom, not proof of a fish asset or a specific mesh-loading cause.",
       "safeNextSteps": [
@@ -1157,12 +1157,34 @@
         "Do not treat CI green, HTTP 200 or the ready status label as visual acceptance.",
         "Do not silently substitute a default/demo model or placeholder object.",
         "Do not ignore an unexpected scene mesh.",
-        "Do not claim the viewer is ready until desktop and mobile browser acceptance both pass."
+        "Do not claim the viewer is ready until desktop and mobile browser acceptance both pass.",
+        "Do not call mesh.isInFrustum(camera) or pass an uninitialized frustum array; use scene.getActiveMeshes().data after render for visibility assertions."
       ],
       "sources": [
         "https://doc.babylonjs.com/"
       ],
-      "validation": "A strict Playwright run on the exact publish commit must pass on desktop and mobile, with 7 neon core strokes, 7 glow strokes, visible sign geometry, no foreign meshes and working controls. Then verify the deployed Pages URL."
+      "validation": "A strict Playwright run on the exact publish commit must pass on desktop and mobile, with 7 neon core strokes, 7 glow strokes, visible sign geometry, no foreign meshes and working controls. Then verify the deployed Pages URL.",
+      "userReportedRecurrence": "Пользователь сообщил, что такой же неверный объект уже появлялся ранее 2026-12-03; отдельный run ID предыдущего появления пока не привязан.",
+      "observedCases": [
+        {
+          "runId": null,
+          "commit": "383acb1ecf9386503cab11e4e812953d51553786",
+          "error": "Browser inspection reported an orange fish instead of SOLO GA; source/runtime identity had not yet been verified."
+        },
+        {
+          "runId": 47081562869,
+          "commit": "2ed296a67d70aed384303c677e04ac947578f2b1",
+          "error": "First strict test attempt failed in the test helper: Mesh.isInFrustum received an invalid plane list (TypeError reading dotCoordinate); not a product failure. Replaced with scene.getActiveMeshes().data."
+        },
+        {
+          "runId": 47082653843,
+          "commit": "88e46b8a8a64beb916825d884079da58f0af51c9",
+          "error": "Strict desktop/mobile acceptance and exact deployed Pages verification passed: 7 core strokes, 7 halos, 27/27 visible sign meshes, zero foreign meshes, working drag/front/angled/spin/glow."
+        }
+      ],
+      "verification": "Verified by Publish SOLO Engine V2 run 47082653843. The strict local acceptance passed desktop and portrait mobile, and the post-deploy verify-live job passed against the exact GitHub Pages URL for commit 88e46b8a8a64beb916825d884079da58f0af51c9. Both viewports reported 7 neon core strokes, 7 halos, 27 visible children, zero foreign meshes and working controls. The original browser report's fish rendering was not reproduced by the exact live Pages test; the conflicting earlier browser extraction is retained as an unresolved evidence discrepancy, not treated as a proven fish asset.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-03T17:09:00+07:00"
     },
     {
       "id": "WEB-SOLO-GA-PORTRAIT-FRAME-001",
@@ -1175,7 +1197,7 @@
         "upperRadiusLimit=18"
       ],
       "severity": "high",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The viewer used a fixed ArcRotateCamera radius of 11.5 and an upper limit of 18 for a sign 9.35 units wide. In portrait viewports the horizontal frustum is much narrower than in desktop landscape, so part of the authored sign leaves the camera frustum. The desktop acceptance saw all 27 sign meshes; the mobile acceptance exposed the framing defect.",
       "diagnosis": "Compare camera radius, canvas aspect ratio and active mesh count at desktop and portrait mobile sizes. Check whether all sign root children are included in scene.getActiveMeshes() after the first rendered frame.",
       "safeNextSteps": [
@@ -1201,8 +1223,9 @@
           "error": "Desktop passed with 27 visible meshes; portrait mobile failed the visible-mesh assertion because the fixed camera framing did not fit the wide sign."
         }
       ],
-      "successfulResolutions": 0,
-      "updatedAt": "2026-12-03T17:10:00+07:00"
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-03T17:09:00+07:00",
+      "verification": "Verified by Publish SOLO Engine V2 run 47082653843. Desktop: camera radius 11.5, 27/27 visible sign meshes. Portrait mobile 390x844: camera radius 27.2677 fitted to aspect ratio, 27/27 visible sign meshes. The same assertions passed again against the exact deployed GitHub Pages URL in verify-live."
     }
   ]
 }
