@@ -185,5 +185,5 @@ test('WorldForge overview fits the complete scene bounds instead of resetting to
 
 test('WorldForge automatically checks the assistant GitHub inbox after editor initialization',async()=>{
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
- assert.match(html,/queueMicrotask\(\(\)=>\{\$\('loadGitHubInbox'\)\.click\(\);\}\)/);
+ assert.match(html,/\$\('loadGitHubInbox'\)\.click\(\);\s*<\\/script>/);
 });
