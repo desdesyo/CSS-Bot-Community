@@ -53,7 +53,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
- assert.equal(await page.locator('#modelMenu [data-model]').count(),5);
+ assert.equal(await page.locator('#modelMenu [data-model]').count(),6);
  await page.locator('[data-model="diamond-fork"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('алмазная вилка'),undefined,{timeout:15000});
  await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
@@ -90,6 +90,12 @@ try{
  await page.waitForFunction(()=>/verts · \d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-gaming-monitor.png'});
+ await page.locator('#openPen').click();
+ await page.locator('[data-model="car-wheel"]').click();
+ await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('автомобильное колесо SOLO GA'),undefined,{timeout:15000});
+ await page.waitForFunction(()=>/verts · \d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await page.waitForTimeout(900);
+ await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-car-wheel.png'});
  await page.evaluate(()=>localStorage.setItem('solo_github_log_token','ci-mock-token'));
  await page.locator('#takeScreenshot').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('GitHub подтвердил создание скриншота'),undefined,{timeout:30000});
@@ -102,5 +108,5 @@ try{
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}
