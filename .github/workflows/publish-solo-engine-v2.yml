@@ -71,6 +71,7 @@ jobs:
           node --check engine/v2/wg2-photo-cameras.mjs
           node --check engine/v2/audio/audio-engine.mjs
           node --check engine/v2/audio/audio-assets.mjs
+          node --check engine/v2/worldforge-tarrhun-bottle.mjs
 
       - name: Run all engine unit tests
         run: |
@@ -246,7 +247,7 @@ jobs:
 
       - name: Verify the published universal WorldForge reference modeler on mobile
         env:
-          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=ballpoint-pen&release=${{ github.sha }}
+          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=tarrhun-bottle&release=${{ github.sha }}
         run: node tools/worldforge-reference-smoke.mjs
 
       - name: Upload live Pages screenshots
