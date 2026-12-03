@@ -43,7 +43,9 @@ jobs:
           node --check engine/v2/worldforge-dimensions-ui.test.mjs
           node --check engine/v2/worldforge-reference-modeler.mjs
           node --check engine/v2/worldforge-universal-object-pipeline.mjs
-          node --check engine/v2/worldforge-universal-object-pipeline.test.mjs
+          node --check engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-semantic-planner.test.mjs
+          node --check engine/v2/worldforge-semantic-planner.mjs
+          node --check engine/v2/worldforge-semantic-planner.test.mjs
           node --check engine/v2/worldforge-reference-search.mjs
           node --check engine/v2/worldforge-reference-modeler.test.mjs
           node --check engine/v2/worldforge-reference-ui.test.mjs
