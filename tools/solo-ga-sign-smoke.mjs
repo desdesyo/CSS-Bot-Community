@@ -60,7 +60,8 @@ try {
     await page.screenshot({ path: outDir + "/solo-ga-new-modeler-" + profile.name + ".png", fullPage: true });
     const before = info.sceneMeshCount;
     await page.getByRole("button", { name: /СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ/ }).click();
-    await page.waitForFunction(n => window.__WORLDFORGE__.scene.meshes.length > n, before);
+    await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("выбрана существующая модель"));
+    assert.equal(await page.evaluate(() => window.__WORLDFORGE__.scene.meshes.length), before, profile.name + ": create button must reuse, not duplicate, the pen asset");
     assert.equal(failures.length, 0, profile.name + ": no browser runtime errors: " + failures.join("; "));
     console.log(JSON.stringify({ profile: profile.name, result: "passed", newInterface: true, penPreloaded: true, duplicateCreation: true }));
     await context.close();
