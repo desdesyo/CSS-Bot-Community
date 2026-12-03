@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 const html=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+const diamond=readFileSync(new URL('./worldforge-diamond-fork.mjs',import.meta.url),'utf8');
 test('reference UI exposes automatic photo-to-3D action',()=>{
  assert.match(html,/id="autoCreate"/);
  assert.match(html,/segmentBackgroundAuto/);
@@ -32,6 +33,9 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/diamondForkModel\.meshes/);
  assert.match(html,/Четыре зубца/);
  assert.match(html,/diamondForkModel\.components/);
+ assert.match(diamond,/new B\.StandardMaterial/);
+ assert.match(diamond,/mesh\.enableEdgesRendering/);
+ assert.match(diamond,/tineCenters = \[-\.126, -\.042, \.042, \.126\]/);
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
