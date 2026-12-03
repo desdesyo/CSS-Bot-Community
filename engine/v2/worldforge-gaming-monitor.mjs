@@ -50,7 +50,7 @@ function curvedScreen(B,scene,material){
   const w=4.32,h=2.43,nx=48,ny=28,positions=[],indices=[],uvs=[];
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
     const u=i/nx,v=j/ny,x=(u-.5)*w,y=(v-.5)*h;
-    const z=.118+.035*(1-Math.pow((x/(w/2)),2))+.012*(1-Math.pow((y/(h/2)),2));
+    const z=.145+.03*(1-Math.pow((x/(w/2)),2))+.008*(1-Math.pow((y/(h/2)),2));
     positions.push(x,y,z);uvs.push(u,v);
   }
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -122,7 +122,7 @@ export function createGamingMonitor(B,scene,{scale=1}={}){
   }
   // Rear central mounting boss and subtle embossed maker plate.
   const boss=B.MeshBuilder.CreateTorus("VESA mounting boss", {diameter:.72,thickness:.055,tessellation:64},scene);
-  boss.position.set(0,-.08,-.222);boss.material=metal;add(boss,"VESA mount");
+  boss.rotation.x=Math.PI/2;boss.position.set(0,-.08,-.222);boss.material=metal;add(boss,"VESA mount");
   const plate=B.MeshBuilder.CreatePlane("Rear serial plate",{width:.72,height:.25,sideOrientation:B.Mesh.DOUBLESIDE},scene);
   plate.position.set(0,-.95,-.222);plate.material=buttonMat;add(plate,"rear identification plate");
   // Neck: tapered cast-metal column with a sculpted joint at the display.
@@ -134,7 +134,7 @@ export function createGamingMonitor(B,scene,{scale=1}={}){
   const foot=B.MeshBuilder.CreateCylinder("Sculpted weighted stand foot",{height:.14,diameter:1.65,tessellation:96},scene);
   foot.scaling.set(1.35,.72,.82);foot.position.set(0,-2.27,.03);foot.material=shell;add(foot,"stand foot");
   const footEdge=B.MeshBuilder.CreateTorus("Stand foot perimeter trim",{diameter:1.58,thickness:.035,tessellation:96},scene);
-  footEdge.scaling.set(1.34,.84,1);footEdge.rotation.x=Math.PI/2;footEdge.position.set(0,-2.31,.03);footEdge.material=metal;add(footEdge,"stand edge");
+  footEdge.scaling.set(1.34,1,.84);footEdge.position.set(0,-2.31,.03);footEdge.material=metal;add(footEdge,"stand edge");
   // Four anti-slip pads are independent soft-touch parts.
   for(const [x,z] of [[-.82,-.47],[.82,-.47],[-.82,.47],[.82,.47]]){
     const pad=B.MeshBuilder.CreateSphere("Rubber anti-slip stand pad",{diameter:.15,segments:16},scene);
