@@ -113,7 +113,7 @@ $('buildFromPlan').onclick=async()=>{
  if(!prompt){status.textContent='Сначала опиши исходный объект.';return;}
  button.disabled=true;$('copyRepairPrompt').hidden=true;lastRepairPrompt='';
  try{
-  const plan=parseChatGPTSemanticPlan($('semanticPlanJson').value);lastSemanticPlan=plan;
+  lastSemanticPlan=null;const plan=parseChatGPTSemanticPlan($('semanticPlanJson').value);lastSemanticPlan=plan;
   status.textContent='Проверка спецификации: '+plan.name+' · '+plan.components.length+' компонентов. Начинаю сборку…';
   const built=buildObjectAssembly(prompt,plan,{maxComponents:256,maxVertices:180000,maxTriangles:240000});
   const staged=createObjectAssemblyMeshes(B,scene,built,(key,role,sc)=>{
