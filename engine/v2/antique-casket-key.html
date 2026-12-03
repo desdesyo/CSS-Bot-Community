@@ -6,7 +6,7 @@
 <div id="panel"><h1>WorldForge · Старинный ключ</h1><p>Антикварная латунь · 13 конструктивных элементов</p><p>Модель вращается в 3D</p><button id="reset">Сбросить ракурс</button><button id="wire">Каркас</button></div><div id="hint">Проведи пальцем для вращения · щипок для масштаба</div><canvas id="v"></canvas>
 <script>
 (()=>{const B=window.BABYLON,c=document.getElementById('v'),e=new B.Engine(c,true,{antialias:true}),s=new B.Scene(e);s.clearColor=new B.Color4(.055,.067,.08,1);
-const cam=new B.ArcRotateCamera('orbit',-Math.PI/2,1.18,.105,new B.Vector3(0,-.002,0),s);cam.lowerRadiusLimit=.035;cam.upperRadiusLimit=.4;cam.wheelPrecision=35;cam.panningSensibility=90;cam.attachControl(c,true);
+const cam=new B.ArcRotateCamera('orbit',-Math.PI/2,1.18,.105,new B.Vector3(0,-.002,0),s);cam.minZ=.0001;cam.maxZ=10;cam.lowerRadiusLimit=.035;cam.upperRadiusLimit=.4;cam.wheelPrecision=35;cam.panningSensibility=90;cam.attachControl(c,true);
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),s);hemi.intensity=.9;const key=new B.DirectionalLight('key',new B.Vector3(-.6,-1,.4),s);key.position=new B.Vector3(.2,.3,-.2);key.intensity=1.6;const fill=new B.PointLight('warm',new B.Vector3(.1,.04,.12),s);fill.diffuse=new B.Color3(1,.72,.4);fill.intensity=.18;
 function mat(n,col,metal,rough){let m=new B.PBRMaterial(n,s);m.albedoColor=B.Color3.FromHexString(col);m.metallic=metal;m.roughness=rough;return m}
 const brass=mat('Aged brass','#805326',.86,.42),bright=mat('Polished brass','#c08a3d',.9,.26),dark=mat('Dark bronze','#382414',.82,.62);
@@ -15,8 +15,8 @@ function add(m,ma){m.material=ma;m.parent=root;parts.push(m);return m}
 function tube(n,pts,r,ma){return add(B.MeshBuilder.CreateTube(n,{path:pts.map(p=>new B.Vector3(...p)),radius:r,tessellation:10,cap:B.Mesh.CAP_ALL},s),ma)}
 function lathe(n,profile,ma){return add(B.MeshBuilder.CreateLathe(n,{shape:profile.map(p=>new B.Vector3(p[0],p[1],0)),tessellation:40,closed:false,sideOrientation:B.Mesh.DOUBLESIDE},s),ma)}
 // Circular forged bow and inner raised ring
-add(B.MeshBuilder.CreateTorus('Outer bow',{diameter:.0184,thickness:.00165,tessellation:72},s),brass).position.y=.026;
-add(B.MeshBuilder.CreateTorus('Inner ridge',{diameter:.0147,thickness:.00056,tessellation:64},s),bright).position.y=.026;
+const outerBow=add(B.MeshBuilder.CreateTorus('Outer bow',{diameter:.0184,thickness:.00165,tessellation:72},s),brass);outerBow.position.y=.026;outerBow.rotation.x=Math.PI/2;
+const innerRidge=add(B.MeshBuilder.CreateTorus('Inner ridge',{diameter:.0147,thickness:.00056,tessellation:64},s),bright);innerRidge.position.y=.026;innerRidge.rotation.x=Math.PI/2;
 // Scroll shoulders
 tube('Left shoulder',[[-.004,.016,0],[-.0048,.018,0],[-.0046,.020,0],[-.0032,.0218,0],[-.0015,.0225,0]],.00034,bright);
 tube('Right shoulder',[[.004,.016,0],[.0048,.018,0],[.0046,.020,0],[.0032,.0218,0],[.0015,.0225,0]],.00034,bright);
