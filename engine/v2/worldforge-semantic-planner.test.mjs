@@ -140,3 +140,11 @@ test('GitHub inbox falls back from same-origin to the public raw endpoint',async
  });
  assert.equal(calls,2);assert.equal(result.empty,true);
 });
+
+test('WorldForge editor loads pinned local Babylon bundles instead of a CDN dependency',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/src="\.\/vendor\/babylon\.js"/);
+ assert.match(html,/src="\.\/vendor\/babylonjs\.loaders\.min\.js"/);
+ assert.match(html,/src="\.\/vendor\/babylonjs\.serializers\.min\.js"/);
+ assert.doesNotMatch(html,/cdn\.babylonjs\.com/);
+});
