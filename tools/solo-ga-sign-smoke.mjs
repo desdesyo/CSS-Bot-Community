@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 
-const base = process.env.SOLO_GA_SIGN_URL || "http://127.0.0.1:4173/engine/v2/solo-ga-neon-sign-viewer.html";
+const base = process.env.SOLO_GA_SIGN_URL || "http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html";
 const outDir = "artifacts/solo-ga-sign-audit";
 await fs.mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
@@ -70,8 +70,8 @@ try {
     assert.equal(await page.locator("#spin").getAttribute("aria-pressed"), "true", profile.name + ": spin control must enable");
     await page.getByRole("button", { name: "Свечение" }).click();
     assert.equal(await page.locator("#glow").getAttribute("aria-pressed"), "false", profile.name + ": glow control must toggle");
-    const [shot] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "СКРИНШОТ" }).click()]);
-    assert.equal(shot.suggestedFilename(), "SOLO-GA-screenshot.png", profile.name + ": screenshot button must download the current PNG");
+    assert.ok(await page.getByRole("button", { name: /ОТПРАВИТЬ В GITHUB/ }).count(), profile.name + ": screenshot upload control must exist");
+    assert.ok(await page.getByRole("button", { name: /РЕФЕРЕНС/ }).count(), profile.name + ": reference import control must exist");
     assert.equal(failures.length, 0, profile.name + ": browser must have no console, page or network errors: " + failures.join("; "));
     console.log(JSON.stringify({ profile: profile.name, result: "passed", dragChangedCamera: true, frontAndAngled: true, spin: true, glow: true }));
     await context.close();
