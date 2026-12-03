@@ -26,6 +26,14 @@ function profileMesh(B,scene,name,profiles,material,opts={}){
     const a=k*sides+i,b=k*sides+(i+1)%sides,c=(k+1)*sides+(i+1)%sides,d=(k+1)*sides+i;
     indices.push(a,b,d,b,c,d);
   }
+  const backCenter=positions.length/3;positions.push(0,0,profiles[0].z);
+  const frontCenter=positions.length/3;positions.push(0,0,profiles[profiles.length-1].z);
+  const last=(profiles.length-1)*sides;
+  for(let i=0;i<sides;i++){
+    const next=(i+1)%sides;
+    indices.push(backCenter,next,i);
+    indices.push(frontCenter,last+i,last+next);
+  }
   const mesh=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;
   B.VertexData.ComputeNormals(positions,indices,vd.normals=[]);vd.applyToMesh(mesh,true);
   mesh.material=material;mesh.isPickable=true;return mesh;
