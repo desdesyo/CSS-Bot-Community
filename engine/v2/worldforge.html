@@ -9,7 +9,7 @@
 <p class="hint">Модель из Reference Modeler поступает сюда автоматически. Нажми «Указать точку», затем коснись нужного места на карте. Картограф подгонит высоту по поверхности и разместит модель.</p>
 <button id="setPlacementPoint" class="wide" style="background:#765c36;border-color:#c7a36c">УКАЗАТЬ ТОЧКУ РАЗМЕЩЕНИЯ</button>
 <div id="bridgeStatus" class="status">Ожидание модели от модельера. Точку можно указать заранее.</div>
-<label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ</button>
+<label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="createCasketKey" class="wide" style="margin-top:5px;border-color:#c49a52;color:#e5c27c">СОЗДАТЬ СТАРЫЙ КЛЮЧ ОТ ШКАТУЛКИ</button><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ — СЕМАНТИЧЕСКИ</button><button id="openPhotoReferenceModeler" class="wide" style="margin-top:5px">ОТКРЫТЬ МОДЕЛЬЕР ПО ФОТО / РЕФЕРЕНСАМ</button><div id="semanticBuildStatus" class="status">Семантический конструктор готов к запросу.</div><label>Замечание к качеству (отрицательный эталон)</label><input id="qualityFeedback" type="text" placeholder="Например: неправильный силуэт, отсутствует магазин"><button id="saveQualityFeedback" class="wide">СОХРАНИТЬ ОШИБКУ ДЛЯ ОБУЧЕНИЯ</button>
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
 <h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
@@ -43,12 +43,17 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
+import { createAntiqueCasketKeyPlan, ANTIQUE_CASKET_KEY_REQUEST } from './worldforge-antique-casket-key.mjs?v=1';
+import { requestSemanticPlan, repairSemanticPlan, buildWithSemanticRepair } from './worldforge-semantic-planner.mjs?v=1';
+import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=2';
+import { updatePassportAcceptance } from './worldforge-model-passport.mjs?v=1';
+import { createQualityMemoryEntry, recordQualityMemory } from './worldforge-quality-memory.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 import {getLatestGeneratedAsset,subscribeGeneratedAssets} from './worldforge-bridge.mjs?v=1';
 import {applySurfaceBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
 window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
-let selectedMesh=null;const editHistory=[];
+let selectedMesh=null;let lastSemanticPlan=null;let lastSemanticRequest='';const editHistory=[];
 if(!B?.Engine)throw Error('Babylon.js не загрузился.');
 const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true}),scene=new B.Scene(engine);
 const gizmos=new B.GizmoManager(scene);gizmos.positionGizmoEnabled=true;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false;
@@ -65,11 +70,71 @@ function markPlacementPoint(point){placementPoint={x:point.x,y:point.y,z:point.z
 async function placePendingBridgeAsset(){if(!pendingBridgeAsset||!placementPoint)return;const record=pendingBridgeAsset;pendingBridgeAsset=null;try{const blobUrl=URL.createObjectURL(record.blob);let imported;try{imported=await B.SceneLoader.ImportMeshAsync(null,'',blobUrl,scene)}finally{URL.revokeObjectURL(blobUrl)}const importedMeshes=(imported.meshes||[]).filter(Boolean);const renderable=importedMeshes.filter(m=>m.getTotalVertices?.()>0);if(!renderable.length)throw Error('GLB не содержит отображаемой геометрии.');const root=new B.TransformNode('Placed '+record.name,scene);root.metadata={...(root.metadata||{}),worldForgeAssetRoot:true,worldForgeGeneratedAsset:record.id};const importedSet=new Set(importedMeshes);for(const node of importedMeshes){if(!node.parent||!importedSet.has(node.parent))node.parent=root;node.isPickable=node.getTotalVertices?.()>0;node.metadata={...(node.metadata||{}),worldForge:{...(node.metadata?.worldForge||{}),assemblyPart:true},worldForgeGeneratedAsset:record.id,worldForgeAssetName:record.name}}root.position.set(placementPoint.x,placementPoint.y,placementPoint.z);root.computeWorldMatrix(true);let minX=Infinity,maxX=-Infinity,minY=Infinity,minZ=Infinity,maxZ=-Infinity;for(const mesh of renderable){mesh.computeWorldMatrix(true);const box=mesh.getBoundingInfo().boundingBox;minX=Math.min(minX,box.minimumWorld.x);maxX=Math.max(maxX,box.maximumWorld.x);minY=Math.min(minY,box.minimumWorld.y);minZ=Math.min(minZ,box.minimumWorld.z);maxZ=Math.max(maxZ,box.maximumWorld.z)}const dx=placementPoint.x-(minX+maxX)/2,dz=placementPoint.z-(minZ+maxZ)/2,dy=placementPoint.y-minY;root.position.x+=dx;root.position.z+=dz;root.position.y+=dy;root.computeWorldMatrix(true);for(const mesh of renderable)mesh.computeWorldMatrix(true);const placedBounds={min:{x:minX+dx,y:minY+dy,z:minZ+dz},max:{x:maxX+dx,y:maxY+dy,z:maxZ+dz}};activeMeshes=renderable;activeAsset={asset:{id:record.id,name:record.name,url:'local://worldforge-bridge/'+record.id,source:record.metadata?.source||'WorldForge Reference Modeler',author:'WorldForge',license:'User-authored'},meshes:renderable,root};assetRecords.push(activeAsset.asset);placements.push({assetId:record.id,name:record.name,x:root.position.x,y:root.position.y,z:root.position.z,rotationY:root.rotation.y,scale:1});chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=Math.max(8,Math.min(35,Math.max(maxX-minX,maxY-minY,maxZ-minZ)*2.8));const overlaps=scene.meshes.filter(m=>m!==targetMarker&&m.getTotalVertices?.()>0&&!renderable.includes(m)&&!m.name.startsWith('WorldForge target marker')).filter(m=>{const b=m.getBoundingInfo?.().boundingBox;if(!b)return false;return b.minimumWorld.x<placedBounds.max.x&&b.maximumWorld.x>placedBounds.min.x&&b.minimumWorld.y<placedBounds.max.y&&b.maximumWorld.y>placedBounds.min.y&&b.minimumWorld.z<placedBounds.max.z&&b.maximumWorld.z>placedBounds.min.z});bridgeMessage('Модель размещена: '+record.name+'\\nТочка: X '+placementPoint.x.toFixed(2)+' · Y '+placementPoint.y.toFixed(2)+' · Z '+placementPoint.z.toFixed(2)+'\\nМешей: '+renderable.length+' · треугольников: '+renderable.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0).toFixed(0)+(overlaps.length?'\\nПРЕДУПРЕЖДЕНИЕ: возможны пересечения с '+overlaps.length+' объектами.':'\\nГрубых пересечений с существующими мешами не обнаружено.'));if(targetMarker){targetMarker.dispose();targetMarker=null}placementPoint=null;placementMode=false;$('setPlacementPoint').textContent='УКАЗАТЬ СЛЕДУЮЩУЮ ТОЧКУ';}catch(e){pendingBridgeAsset=record;bridgeMessage('Не удалось разместить модель: '+e.message+'\\nПопробуй снова указать точку.')}} 
 async function receiveBridgeAsset(){try{const record=await getLatestGeneratedAsset();if(!record||record.id===window.__WORLD_FORGE_LAST_ASSET__)return;window.__WORLD_FORGE_LAST_ASSET__=record.id;pendingBridgeAsset=record;bridgeMessage('Получена модель: '+record.name+' · '+Math.round(record.blob.size/1024)+' КБ.\\n'+(placementPoint?'Размещаю в заданной точке…':'Укажи точку на карте для автоматического размещения.'));if(placementPoint)placePendingBridgeAsset()}catch(e){bridgeMessage('Ошибка получения модели: '+e.message)}}
 $('setPlacementPoint').onclick=()=>{placementMode=true;$('setPlacementPoint').textContent='КОСНИСЬ МЕСТА НА КАРТЕ…';bridgeMessage('Режим установки точки активен. Коснись поверхности карты в месте размещения.');};
-$('openReferenceModeler').onclick=()=>{const request=$('objectRequest').value.trim();if(!request){bridgeMessage('Сначала напиши, какой объект нужно создать.');$('objectRequest').focus();return}window.open('./worldforge-reference.html?q='+encodeURIComponent(request),'_blank');bridgeMessage('Задание модельеру отправлено: '+request+'\\nМодельер автоматически ищет референс и строит первую 3D-форму. После проверки нажми «Передать готовую модель картографу».');};
+$('openPhotoReferenceModeler').onclick=()=>{const request=$('objectRequest').value.trim();if(!request){bridgeMessage('Сначала напиши, какой объект нужно создать.');$('objectRequest').focus();return}window.open('./worldforge-reference.html?q='+encodeURIComponent(request),'_blank');bridgeMessage('Открыт референсный модельер: '+request);};
+$('openReferenceModeler').onclick=async()=>{
+ const request=$('objectRequest').value.trim();if(request.length<8){bridgeMessage('Опиши предмет подробнее — минимум 8 символов.');$('objectRequest').focus();return}
+ const out=$('semanticBuildStatus');$('openReferenceModeler').disabled=true;out.textContent='Планирую конструкцию…';
+ try{
+  const plan=await requestSemanticPlan(request);lastSemanticPlan=plan;lastSemanticRequest=request;
+  try{const saved=JSON.parse(localStorage.getItem('worldforge-reference-set-v1')||'null');if(saved?.schema==='worldforge.reference-set.v1'&&saved.request===request){plan.referenceComparisons=saved.referenceViews;plan.referenceProvenance=saved.referenceViews.map(v=>({view:v.view,source:v.source||'local multi-view reference'}));out.textContent='Подключены референсы: '+saved.referenceViews.map(v=>v.view).join(', ')+'. Проверяю геометрию по фактическим силуэтам…';}}catch(referenceError){console.warn('WorldForge reference set ignored:',referenceError.message)}
+  out.textContent='План получен: '+plan.name+' · '+plan.components.length+' деталей. Строю геометрию…';
+  const built=await buildWithSemanticRepair(request,plan,
+   async p=>buildObjectAssembly(request,p),
+   async(textValue,p,findings)=>repairSemanticPlan(textValue,p,findings),
+   {maxRepairs:2});
+  if(!built.result)throw new Error('Автоисправление не смогло пройти геометрическую проверку: '+(built.error||'неизвестная ошибка'));
+  const materialCache=new Map();
+  const meshes=createObjectAssemblyMeshes(B,scene,built.result,(key,role)=>{
+   const materialKey=String(key||'default');if(materialCache.has(materialKey))return materialCache.get(materialKey);
+   const mat=new B.PBRMaterial('WorldForge '+materialKey,scene);
+   const metal=/metal|steel|aluminium|aluminum|chrome/i.test(materialKey+' '+role);
+   mat.albedoColor=metal?new B.Color3(.34,.38,.4):new B.Color3(.24,.29,.31);
+   mat.metallic=metal?.78:.08;mat.roughness=metal?.34:.72;materialCache.set(materialKey,mat);return mat;
+  });
+  const acceptedPassport=updatePassportAcceptance(built.result.passport,built.result.qualityReport);
+  const root=new B.TransformNode('AI '+built.result.brief.name,scene);root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:built.plan,worldForgePassport:acceptedPassport,worldForgeQuality:built.result.qualityReport};
+  for(const mesh of meshes){mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForgeAssetRootPart:true};}
+  root.computeWorldMatrix(true);activeMeshes=meshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:built.result.brief.name,url:'local://worldforge-semantic/'+built.result.brief.name,source:'WorldForge semantic planner + universal geometry',author:'WorldForge',license:'User-authored'},meshes,root};
+  assetRecords.push(activeAsset.asset);chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=Math.max(6,Math.min(50,Math.max(built.result.brief.dimensions.x,built.result.brief.dimensions.y,built.result.brief.dimensions.z)*3));
+  const qa=built.result.qualityReport;out.textContent='Построено: '+built.result.brief.name+'\\nДеталей: '+built.result.components.length+' · вершин: '+built.result.totals.vertices+' · треугольников: '+built.result.totals.triangles+'\\nПопыток исправления: '+built.repairs+'\\nПредварительный риск: '+built.result.preflightRisk.readinessScore+'/100 · '+built.result.preflightRisk.riskLevel+'\\nНезависимый QA: '+qa.score+'/100 · '+(qa.previewEligible?'геометрия прошла':'геометрия отклонена')+'\\nВыпуск: '+(qa.releaseEligible?'разрешён':'ЗАБЛОКИРОВАН')+'\\nПричины: '+qa.releaseBlockers.slice(0,4).join(', ')+'\\nПаспорт и QA сохранены в метаданных модели.';
+  bridgeMessage('Модель создана и передана картографу. Укажи точку размещения либо перемещай её гизмо.');
+ }catch(e){out.textContent='Создание остановлено: '+e.message+'\\nНикакая фиктивная модель не подставлена.';bridgeMessage('Семантический модельер не смог создать модель: '+e.message)}
+ finally{$('openReferenceModeler').disabled=false;}
+};
+$('createCasketKey').onclick=()=>{
+ const out=$('semanticBuildStatus'),request=ANTIQUE_CASKET_KEY_REQUEST;
+ $('createCasketKey').disabled=true;out.textContent='Собираю старинный ключ из отдельных деталей…';
+ try{
+  const plan=createAntiqueCasketKeyPlan(),built=buildObjectAssembly(request,plan);
+  if(!built.acceptedForPreview)throw Error('Геометрическая приёмка не пройдена: '+built.qualityReport.criticalBlockers.join(', '));
+  const materials=new Map();
+  const meshes=createObjectAssemblyMeshes(B,scene,built,(key,role)=>{
+   if(materials.has(key))return materials.get(key);
+   const mat=new B.PBRMaterial('Casket key '+key,scene);
+   const tone=String(key).toLowerCase();
+   if(tone.includes('dark')){mat.albedoColor=new B.Color3(.16,.085,.035);mat.metallic=.82;mat.roughness=.62;}
+   else if(tone.includes('polished')){mat.albedoColor=new B.Color3(.72,.49,.19);mat.metallic=.9;mat.roughness=.27;}
+   else{mat.albedoColor=new B.Color3(.48,.29,.105);mat.metallic=.86;mat.roughness=.43;}
+   materials.set(key,mat);return mat;
+  });
+  const passport=updatePassportAcceptance(built.passport,built.qualityReport);
+  const root=new B.TransformNode('Старинный ключ от шкатулки',scene);
+  root.metadata={worldForgeAssetRoot:true,worldForgeSemanticPlan:plan,worldForgePassport:passport,worldForgeQuality:built.qualityReport,worldForgeAssetKind:'authored-antique-casket-key'};
+  for(const mesh of meshes){mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForgeAssetRootPart:true};}
+  root.computeWorldMatrix(true);activeMeshes=meshes;
+  activeAsset={asset:{id:'antique-casket-key-'+Date.now(),name:'Старинный ключ от шкатулки',url:'local://worldforge/antique-casket-key',source:'WorldForge authored engineering assembly',author:'WorldForge',license:'User-authored'},meshes,root};
+  assetRecords.push(activeAsset.asset);chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=.19;
+  $('objectRequest').value='Старинный ключ от шкатулки';
+  out.textContent='Ключ построен: '+built.components.length+' отдельных деталей\\nВершин: '+built.totals.vertices+' · треугольников: '+built.totals.triangles+'\\nГеометрия: '+built.qualityReport.previewEligible+' · QA: '+built.qualityReport.score+'/100\\nВыпуск: ЗАБЛОКИРОВАН — нет фотографий оригинала с нескольких ракурсов.\\nРазмеры оценочные; модель не выдаётся за точную копию исторического экземпляра.';
+  bridgeMessage('Старинный ключ создан как отдельная сборка. Его можно осмотреть, экспортировать и передать картографу.');
+ }catch(error){out.textContent='Ключ не создан: '+error.message;bridgeMessage('Сборка ключа остановлена: '+error.message);}
+ finally{$('createCasketKey').disabled=false;}
+};
+$('saveQualityFeedback').onclick=()=>{try{const failure=$('qualityFeedback').value.trim();if(failure.length<5)throw Error('Опиши конкретный дефект минимум пятью символами.');if(!lastSemanticRequest||!lastSemanticPlan)throw Error('Сначала создай семантическую модель.');const entry=createQualityMemoryEntry({request:lastSemanticRequest,category:lastSemanticPlan.category||'unknown',failure,lesson:'User rejected this model: '+failure+'. Treat this as a negative example and correct the relevant construction before rebuilding.'});const result=recordQualityMemory(entry,{storage:window.localStorage});$('semanticBuildStatus').textContent=result.duplicate?'Такой отрицательный пример уже сохранён.':'Ошибка добавлена в память модельера: '+result.records+' записей. Следующие планы будут учитывать это замечание.';$('qualityFeedback').value='';}catch(e){$('semanticBuildStatus').textContent='Не удалось сохранить замечание: '+e.message}};
 const stopBridgeSubscription=subscribeGeneratedAssets(()=>receiveBridgeAsset());
 
 document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
-document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html","_blank","noopener");
+document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html?q="+encodeURIComponent(document.getElementById("objectRequest").value.trim()),"_blank","noopener");
 function editableMeshes(){return scene.meshes.filter(m=>m&&((m.metadata?.worldForgeAssetRoot===true)||(m.getTotalVertices?.()>0&&!m.metadata?.worldForge?.referenceOnly&&!m.metadata?.worldForge?.assemblyPart&&!m.name.startsWith("__")))&&m.isVisible!==false)}
 function rootForPicked(mesh){let node=mesh;while(node){if(node.metadata?.worldForgeAssetRoot)return node;node=node.parent}return mesh}
 function sculptMeshes(){if($("sculptTarget").value==="terrain")return terrain?[terrain]:[];if(!selectedMesh)return [];return collectEditableGeometry(selectedMesh,scene)}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Старинный ключ от шкатулки — 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101419;color:#eee;font:14px system-ui}#renderCanvas{width:100%;height:100%;display:block;touch-action:none}#panel{position:fixed;left:12px;top:12px;z-index:2;max-width:min(360px,calc(100vw - 24px));padding:12px 14px;border:1px solid #6c5735;border-radius:12px;background:#171c21eF;backdrop-filter:blur(8px)}h1{font-size:16px;margin:0 0 6px}p{margin:4px 0;color:#c5c0b5;font-size:12px;line-height:1.4}#status{color:#dfc184}button{border:1px solid #80673f;border-radius:8px;background:#28251f;color:#f2d69b;padding:8px 11px;margin:7px 5px 0 0}#hint{position:fixed;bottom:12px;left:12px;padding:8px 11px;border-radius:8px;background:#171c21d9;color:#ccc;font-size:12px}
+</style><script src="https://cdn.babylonjs.com/babylon.js"></script></head><body>
+<div id="panel"><h1>Старинный ключ от шкатулки</h1><p>13 отдельных деталей · состаренная латунь · авторская модель</p><p id="status">Загружаю геометрию…</p><button id="reset">Сбросить ракурс</button><button id="wire">Каркас</button></div>
+<div id="hint">Вращение: проведи пальцем / мышью · Масштаб: щипок / колесо · Перемещение: двумя пальцами</div><canvas id="renderCanvas"></canvas>
+<script type="module">
+const BABYLON=window.BABYLON;
+import {createAntiqueCasketKeyPlan,ANTIQUE_CASKET_KEY_REQUEST} from './worldforge-antique-casket-key.mjs';
+import {buildObjectAssembly,createObjectAssemblyMeshes} from './worldforge-universal-object-pipeline.mjs';
+const canvas=document.getElementById('renderCanvas');
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
+const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.055,.067,.08,1);
+const camera=new BABYLON.ArcRotateCamera('orbit',-Math.PI/2,Math.PI/2.25,.17,new BABYLON.Vector3(0,-.004,0),scene);
+camera.lowerRadiusLimit=.018;camera.upperRadiusLimit=.8;camera.wheelPrecision=35;camera.panningSensibility=90;camera.attachControl(canvas,true);
+const hemi=new BABYLON.HemisphericLight('softbox',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.95;
+const keyLight=new BABYLON.DirectionalLight('key',new BABYLON.Vector3(-.6,-1,.4),scene);keyLight.position=new BABYLON.Vector3(.2,.3,-.2);keyLight.intensity=1.5;
+const fill=new BABYLON.PointLight('warm fill',new BABYLON.Vector3(.1,.04,.12),scene);fill.diffuse=new BABYLON.Color3(1,.72,.4);fill.intensity=.12;
+const plan=createAntiqueCasketKeyPlan(),assembly=buildObjectAssembly(ANTIQUE_CASKET_KEY_REQUEST,plan);
+const cache=new Map();
+const meshes=createObjectAssemblyMeshes(BABYLON,scene,assembly,(key)=>{
+ if(cache.has(key))return cache.get(key);
+ const mat=new BABYLON.PBRMaterial(key,scene);const k=String(key).toLowerCase();
+ if(k.includes('dark')){mat.albedoColor=new BABYLON.Color3(.16,.085,.035);mat.metallic=.82;mat.roughness=.62;}
+ else if(k.includes('polished')){mat.albedoColor=new BABYLON.Color3(.72,.49,.19);mat.metallic=.9;mat.roughness=.27;}
+ else{mat.albedoColor=new BABYLON.Color3(.48,.29,.105);mat.metallic=.86;mat.roughness=.43;}
+ cache.set(key,mat);return mat;
+});
+const root=new BABYLON.TransformNode('Casket key',scene);for(const m of meshes)m.parent=root;
+const floor=BABYLON.MeshBuilder.CreateGround('ground',{width:.16,height:.16},scene);floor.position.y=-.047;
+const floorMat=new BABYLON.StandardMaterial('ground mat',scene);floorMat.diffuseColor=new BABYLON.Color3(.07,.085,.095);floorMat.specularColor=new BABYLON.Color3(.12,.12,.12);floor.material=floorMat;
+const grid=BABYLON.MeshBuilder.CreateGround('grid',{width:.16,height:.16,subdivisions:16},scene);grid.position.y=-.0469;grid.isPickable=false;
+const gridMat=new BABYLON.StandardMaterial('grid mat',scene);gridMat.wireframe=true;gridMat.emissiveColor=new BABYLON.Color3(.12,.14,.15);gridMat.alpha=.22;grid.material=gridMat;
+document.getElementById('status').textContent='Геометрия собрана: '+assembly.components.length+' деталей · '+assembly.totals.vertices+' вершин · QA '+assembly.qualityReport.score+'/100 (предварительный просмотр)';
+document.getElementById('reset').onclick=()=>{camera.setTarget(new BABYLON.Vector3(0,-.004,0));camera.alpha=-Math.PI/2;camera.beta=Math.PI/2.25;camera.radius=.17;};
+let wire=false;document.getElementById('wire').onclick=()=>{wire=!wire;for(const m of meshes)if(m.material)m.material.wireframe=wire;};
+engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+</script></body></html>

@@ -24,6 +24,7 @@
 import {segmentBackgroundAuto} from './worldforge-reference-modeler.mjs';
 import {createVisualHullMesh,normalizeSilhouetteMask,transformSilhouetteMask,paintSilhouetteMask,paintSilhouetteStroke} from './worldforge-visual-hull.mjs';
 const B=window.BABYLON,$=id=>document.getElementById(id),canvas=$('view');
+const referenceRequest=new URLSearchParams(location.search).get('q')||'';
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.025,.045,.06,1);
 const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.08,4.8,B.Vector3.Zero(),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=1;camera.upperRadiusLimit=20;scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.9;const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.4),scene);sun.intensity=1.1;
@@ -97,16 +98,18 @@ $('build').onclick=async()=>{
   say('Выделяю силуэты локально…');const tolerance=Number($('tolerance').value);
   const views=[];
   for(const [id,direction,prefix] of [['front','front','front'],['side','left','side'],['topView','top','top']]){
-   const file=$(id).files[0];if(file){let cached=previewCache.get(prefix);if(!cached){const v=await makeMask(file,direction,tolerance);cached={mask:v.mask,width:v.width,height:v.height,edited:null,undo:[]};previewCache.set(prefix,cached)}const finalMask=cached.edited||transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(prefix));views.push({direction,mask:finalMask,width:256,height:256})}
+   const file=$(id).files[0];if(file){let cached=previewCache.get(prefix);if(!cached){const v=await makeMask(file,direction,tolerance);cached={mask:v.mask,width:v.width,height:v.height,edited:null,undo:[]};previewCache.set(prefix,cached)}const finalMask=cached.edited||transformSilhouetteMask(cached.mask,cached.width,cached.height,alignmentFor(prefix));views.push({direction,mask:finalMask,width:256,height:256,source:file.name})}
   }
   if(views.length<2)throw Error('Загрузи минимум два ракурса: спереди и сбоку.');
   if(model){model.dispose();model=null}
   const result=createVisualHullMesh(B,scene,{name:'Multi-view visual hull',views,resolution:Number($('resolution').value),maxVoxels:262144,dimensions:{x:2,y:2,z:2}});
   model=result.mesh;lastGeometry=result.geometry;
+  const referenceViews=views.map(v=>({view:v.direction,width:v.width,height:v.height,source:v.source,referenceMask:{width:v.width,height:v.height,data:Array.from(v.mask)}}));
+  try{localStorage.setItem('worldforge-reference-set-v1',JSON.stringify({schema:'worldforge.reference-set.v1',request:referenceRequest,createdAt:new Date().toISOString(),referenceViews}));}catch(storageError){say('Модель построена, но комплект референсов не сохранён: '+storageError.message)}
   const mat=new B.PBRMaterial('visual-hull-material',scene);mat.albedoColor=new B.Color3(.48,.62,.58);mat.metallic=.05;mat.roughness=.78;model.material=mat;
   camera.target.set(0,0,0);camera.radius=4.8;
   $('metrics').textContent=result.geometry.voxelCount.toLocaleString('ru-RU')+' voxels · '+result.geometry.triangleCount.toLocaleString('ru-RU')+' tris';
-  say('3D visual hull построен.\nРакурсы: '+views.map(v=>v.direction).join(', ')+'\nЯчеек объёма: '+result.geometry.voxelCount+'\nТреугольников: '+result.geometry.triangleCount+'\nРазмер сетки: '+Object.values(result.geometry.resolution).join(' × ')+'\nЭто геометрическое пересечение силуэтов, не фотограмметрия. Вогнутости и невидимые детали не восстановлены.');
+  say('3D visual hull построен.\nРакурсы: '+views.map(v=>v.direction).join(', ')+'\nЯчеек объёма: '+result.geometry.voxelCount+'\nТреугольников: '+result.geometry.triangleCount+'\nРазмер сетки: '+Object.values(result.geometry.resolution).join(' × ')+'\nКомплект референсов сохранён для запроса: '+(referenceRequest||'не указан')+'. Для полного выпуска нужны спереди + сбоку + сверху. Это геометрическое пересечение силуэтов, не фотограмметрия. Вогнутости и невидимые детали не восстановлены.');
  }catch(e){say('Ошибка: '+e.message)}
 };
 $('export').onclick=async()=>{
