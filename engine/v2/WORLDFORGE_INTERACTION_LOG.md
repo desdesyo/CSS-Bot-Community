@@ -149,3 +149,5 @@
 - Добавлены проверки меню/мобильной компоновки и синтаксиса MP5A3 R4 в WorldForge CI.
 
 **Проверка:** ожидать результат нового WorldForge Pipeline и Pages verify-live для текущего коммита. Старые успешные проверки не считаются подтверждением новой версии.
+
+**Результат приёмки:** Playwright smoke run [47112169020](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47112169020) успешно прошёл на локальном build и на опубликованной Pages-странице. На мобильном viewport 390×844 проверено соотношение панели 17.33vh / viewport 82.67vh, scroll overflow, два пункта меню, выбор MP5A3 R4 и возврат к ручке; pageerror/console error отсутствуют. Screenshots сохранены как Actions artifact.
