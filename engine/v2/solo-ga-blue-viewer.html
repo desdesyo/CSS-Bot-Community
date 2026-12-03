@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#080b18"><title>WorldForge — SOLO GA</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b18;color:#edf5ff;font:14px system-ui}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#panel{position:fixed;z-index:3;top:10px;left:10px;max-width:min(420px,calc(100vw - 20px));padding:12px 14px;border:1px solid #52617e;border-radius:12px;background:#090e20eF;box-shadow:0 8px 32px #000b}h1{font-size:16px;margin:0 0 5px;color:#f2f6ff}p{font-size:12px;color:#b8c8e6;margin:4px 0}button{background:#17213a;color:#edf5ff;border:1px solid #62749a;border-radius:9px;padding:9px 11px;margin:5px 4px 0 0;font:inherit;font-size:12px;min-height:38px}button:active,button[aria-pressed=true]{background:#354a78;border-color:#b4d7ff}#toolbar{position:fixed;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);width:min(780px,calc(100vw - 20px));padding:7px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;border:1px solid #52617e;border-radius:13px;background:#090e20ed}#toolbar button{margin:0;flex:1 1 auto}#hint{position:fixed;z-index:2;bottom:72px;left:12px;padding:8px 11px;border-radius:8px;background:#090e20e8;color:#dceaff;font-size:12px}#state{color:#9eeeff}#error{display:none;color:#ff9caa;white-space:pre-wrap}@media(max-width:520px){#panel{top:7px;left:7px;padding:9px 11px}h1{font-size:14px}#panel p{font-size:11px}#toolbar{bottom:7px;gap:4px}#toolbar button{font-size:11px;padding:8px 6px;min-width:29%}#hint{bottom:116px;left:8px;font-size:11px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b18;color:#edf5ff;font:14px system-ui}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#panel{position:fixed;z-index:3;top:7px;left:7px;max-width:min(340px,calc(100vw - 14px));padding:7px 10px;border:1px solid #52617e;border-radius:9px;background:#090e20eF;box-shadow:0 5px 20px #0009}h1{font-size:13px;margin:0 0 2px;color:#f2f6ff}p{font-size:10px;color:#b8c8e6;margin:2px 0}button{background:#17213a;color:#edf5ff;border:1px solid #62749a;border-radius:7px;padding:6px 8px;margin:3px 3px 0 0;font:inherit;font-size:10px;min-height:29px}button:active,button[aria-pressed=true]{background:#354a78;border-color:#b4d7ff}#toolbar{position:fixed;z-index:3;left:50%;bottom:7px;transform:translateX(-50%);width:min(720px,calc(100vw - 14px));padding:5px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;border:1px solid #52617e;border-radius:10px;background:#090e20ed}#toolbar button{margin:0;flex:1 1 auto;padding:5px 6px;min-height:27px;font-size:10px}#hint{position:fixed;z-index:2;bottom:55px;left:8px;padding:5px 8px;border-radius:7px;background:#090e20e8;color:#dceaff;font-size:10px}#state{color:#9eeeff}#error{display:none;color:#ff9caa;white-space:pre-wrap}@media(max-width:520px){#panel{top:6px;left:6px;padding:6px 8px}h1{font-size:12px}#panel p{font-size:9px}#toolbar{bottom:6px;gap:3px;padding:4px}#toolbar button{font-size:9px;padding:5px 4px;min-width:22%;min-height:25px}#hint{bottom:83px;left:6px;font-size:9px;padding:4px 6px}}
 </style></head><body>
 <canvas id="view"></canvas>
 <section id="panel"><h1>SOLO GA · 3D СЦЕНА</h1><p>Только 3D-вывеска SOLO GA · синяя тема интерфейса</p><p id="state">Создание сцены…</p><p id="error"></p></section>
 <div id="hint">Проводи пальцем — вращение · щипок — приближение</div>
-<nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="side">Под углом</button><button id="spin" aria-pressed="false">Вращение</button><button id="glow" aria-pressed="true">Свечение</button><button id="shot">СКРИНШОТ</button><button id="full">На весь экран</button></nav>
-<script src="./vendor/babylon.js"></script><script>
+<nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="side">Под углом</button><button id="spin" aria-pressed="false">Вращение</button><button id="glow" aria-pressed="true">Свечение</button><button id="addReference">＋ РЕФЕРЕНС</button><button id="shot">ОТПРАВИТЬ СКРИНШОТ</button><button id="full">На весь экран</button></nav><input id="referenceFiles" type="file" accept="image/*" multiple hidden>
+<script src="./vendor/babylon.js"></script><script type="module">
+import { uploadReportFile } from "./map-report-pipeline.mjs?v=20261203-solo-ga-shot";
+import { saveWorldForgeReferences } from "./worldforge-reference-store.mjs?v=20261203-solo-ga-ref";
 (()=>{'use strict';
 const state=document.getElementById('state'),error=document.getElementById('error');
 function fail(e){error.style.display='block';error.textContent='Ошибка: '+(e&&e.message||e);state.textContent='Сцена не запущена';}
@@ -52,7 +54,25 @@ const target=new B.Vector3(0,0,0);function pose(a,b,r){camera.setTarget(target);
 document.getElementById('reset').onclick=()=>pose(-Math.PI/2,1.22,11.5);document.getElementById('front').onclick=()=>pose(-Math.PI/2,Math.PI/2,11.5);document.getElementById('side').onclick=()=>pose(-Math.PI/2+.38,1.35,11.8);
 let spin=false;document.getElementById('spin').onclick=()=>{spin=!spin;camera.useAutoRotationBehavior=spin;if(camera.autoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.08;camera.autoRotationBehavior.idleRotationWaitTime=0;}document.getElementById('spin').setAttribute('aria-pressed',String(spin));};
 let glow=true;document.getElementById('glow').onclick=()=>{glow=!glow;pipeline.bloomEnabled=glow;blue.intensity=glow?32:3;pink.intensity=glow?17:2;document.getElementById('glow').setAttribute('aria-pressed',String(glow));};
-document.getElementById('shot').onclick=()=>{try{scene.render();const a=document.createElement('a');a.download='SOLO-GA-screenshot.png';a.href=engine.getRenderingCanvas().toDataURL('image/png');a.click();state.textContent='Скриншот сохранён в PNG';}catch(e){fail(e);}};
+async function getGithubToken(){
+ let token='';try{token=localStorage.getItem('solo_github_log_token')||'';}catch{}
+ if(!token){token=window.prompt('Для отправки в GitHub нужен Fine-grained token с правом Contents: Read and write. Он сохранится локально в браузере.');if(!token||!token.trim())throw new Error('Отправка отменена: токен не введён.');token=token.trim();try{localStorage.setItem('solo_github_log_token',token);}catch(e){throw new Error('Не удалось сохранить токен: '+e.message);}}
+ return token;
+}
+document.getElementById('shot').onclick=async()=>{
+ const button=document.getElementById('shot');if(button.disabled)return;button.disabled=true;button.textContent='ОТПРАВКА…';
+ try{
+  const token=await getGithubToken();scene.render();const dataUrl=engine.getRenderingCanvas().toDataURL('image/png');const base64=dataUrl.slice(dataUrl.indexOf(',')+1);if(!base64)throw new Error('Не удалось получить PNG текущего ракурса');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');const filename='solo-ga-'+stamp+'.png';const path='logs/model-screenshots/solo-ga/'+filename;
+  state.textContent='Загружаю скриншот в GitHub…';
+  await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content:base64,message:'Add SOLO GA model screenshot '+filename,branch:'main',retries:3,timeoutMs:20000});
+  state.textContent='Скриншот загружен в GitHub: '+path;button.textContent='✓ ОТПРАВЛЕНО';
+ }catch(e){state.textContent='Ошибка отправки: '+(e&&e.message||e);button.textContent='ПОВТОРИТЬ';if(/отклонил токен|Contents: Read and write/.test(String(e&&e.message||e))){try{localStorage.removeItem('solo_github_log_token');}catch{}}}
+ finally{button.disabled=false;}
+};
+const refInput=document.getElementById('referenceFiles');
+document.getElementById('addReference').onclick=()=>refInput.click();
+refInput.onchange=async()=>{const files=[...refInput.files];if(!files.length)return;const button=document.getElementById('addReference');button.disabled=true;button.textContent='СОХРАНЕНИЕ…';try{const added=await saveWorldForgeReferences(files);state.textContent='Добавлено в общую библиотеку референсов: '+added.map(x=>x.name).join(', ');}catch(e){state.textContent='Ошибка референса: '+(e&&e.message||e);}finally{button.disabled=false;button.textContent='＋ РЕФЕРЕНС';refInput.value='';}};
 document.getElementById('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){state.textContent='Полноэкранный режим недоступен';}};
 const signCoreMeshes=tubes.filter(m=>m.name.endsWith('glass tube'));
 if(signCoreMeshes.length!==7)throw new Error('SOLO GA geometry incomplete: expected 7 neon core strokes, got '+signCoreMeshes.length);
