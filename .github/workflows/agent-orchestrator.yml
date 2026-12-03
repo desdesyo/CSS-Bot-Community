@@ -485,12 +485,16 @@ jobs:
           UPDATED_BODY="$(printf '%s\n\nAgent-Run-Status: failed\n' "$UPDATED_BODY")"
           gh api -X PATCH "repos/$SOURCE_REPO/issues/$ISSUE_NUMBER" -f body="$UPDATED_BODY" >/dev/null
           RUN_URL="$GITHUB_SERVER_URL/$SOURCE_REPO/actions/runs/$GITHUB_RUN_ID"
-          if [[ "$HTTP_CODE" =~ ^(400|401|403|404)$ ]] || [[ "$NEXT" -ge 3 ]]; then
+          # Provider aborts, timeouts and upstream 5xx responses are transient on free tiers.
+          # Give them a wider recovery window without retrying auth/permission/client errors forever.
+          MAX_ATTEMPTS=3
+          if [[ "$HTTP_CODE" =~ ^(000|408|425|429|500|502|503|504)$ ]]; then MAX_ATTEMPTS=6; fi
+          if [[ "$HTTP_CODE" =~ ^(400|401|403|404)$ ]] || [[ "$NEXT" -ge "$MAX_ATTEMPTS" ]]; then
             gh issue edit "$ISSUE_NUMBER" --repo "$SOURCE_REPO" --remove-label status:queued --remove-label status:in-progress --remove-label status:done --add-label status:review --add-label agent-review-needed
             gh issue comment "$ISSUE_NUMBER" --repo "$SOURCE_REPO" --body "Agent pipeline blocked after $NEXT attempt(s). HTTP $HTTP_CODE. No implementation completion was recorded. Manual investigation is required before retrying.\n\nRun: $RUN_URL\n\nDiagnostic: $DETAIL"
             echo "::error::Agent task #$ISSUE_NUMBER moved to review-needed after bounded retries."
           else
             gh issue edit "$ISSUE_NUMBER" --repo "$SOURCE_REPO" --remove-label status:in-progress --remove-label status:review --remove-label status:done --add-label status:queued
-            gh issue comment "$ISSUE_NUMBER" --repo "$SOURCE_REPO" --body "Agent pipeline failed with a retryable error (HTTP $HTTP_CODE). The task was returned to the queue; the scheduled/issue trigger will retry it. Attempt $NEXT of 3.\n\nRun: $RUN_URL\n\nDiagnostic: $DETAIL"
-            echo "Agent task #$ISSUE_NUMBER requeued (attempt $NEXT/3)."
+            gh issue comment "$ISSUE_NUMBER" --repo "$SOURCE_REPO" --body "Agent pipeline failed with a retryable error (HTTP $HTTP_CODE). The task was returned to the queue; the scheduled/issue trigger will retry it. Attempt $NEXT of $MAX_ATTEMPTS.\n\nRun: $RUN_URL\n\nDiagnostic: $DETAIL"
+            echo "Agent task #$ISSUE_NUMBER requeued (attempt $NEXT/$MAX_ATTEMPTS)."
           fi
