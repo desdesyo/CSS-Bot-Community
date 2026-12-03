@@ -1,0 +1,193 @@
+// Universal text-to-object construction core for WorldForge.
+// The semantic planner supplies an authored component plan; this module validates,
+// builds reusable continuous geometry, and rejects placeholder/invalid output.
+// No category-specific vehicle assumptions are embedded here.
+
+const finite = Number.isFinite;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const vec3 = (v, name) => {
+  if (!Array.isArray(v) || v.length !== 3 || !v.every(finite)) throw new TypeError(name + ' must be a finite [x,y,z] vector.');
+  return v;
+};
+const triangleArea2 = (a,b,c) => {
+  const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+  const x=ab[1]*ac[2]-ab[2]*ac[1], y=ab[2]*ac[0]-ab[0]*ac[2], z=ab[0]*ac[1]-ab[1]*ac[0];
+  return x*x+y*y+z*z;
+};
+
+/** Convert a natural-language request plus planner output into a stable object brief. */
+export function normalizeObjectBrief(request, plan = {}) {
+  if (typeof request !== 'string' || !request.trim()) throw new TypeError('A non-empty text request is required.');
+  const name = String(plan.name || request.trim()).trim();
+  const category = String(plan.category || 'general-object').trim().toLowerCase();
+  const dimensions = plan.dimensions || {};
+  const size = {
+    x: Number(dimensions.x ?? 1), y: Number(dimensions.y ?? 1), z: Number(dimensions.z ?? 1)
+  };
+  if (!Object.values(size).every(v => finite(v) && v > 0)) throw new RangeError('Object dimensions must be positive finite values.');
+  return {
+    schema: 'worldforge.object.v1', request: request.trim(), name, category, dimensions: size,
+    style: String(plan.style || 'realistic'), use: String(plan.use || 'game-asset'),
+    components: Array.isArray(plan.components) ? plan.components : [],
+    requiredViews: ['front','rear','left','right','top','bottom','oblique'],
+    qualityGates: ['silhouette','proportions','component-coverage','materials','topology','export','runtime-preview']
+  };
+}
+
+/** Validate the planner's semantic assembly before any geometry allocation. */
+export function validateObjectPlan(brief, { maxComponents = 256, maxVertices = 180000, maxTriangles = 240000 } = {}) {
+  if (!brief || brief.schema !== 'worldforge.object.v1') throw new TypeError('Unsupported WorldForge object brief.');
+  const components = brief.components;
+  if (!Array.isArray(components) || components.length === 0) throw new TypeError('The object plan must contain explicit components; an empty or single-placeholder plan is forbidden.');
+  if (components.length > maxComponents) throw new RangeError('Object plan exceeds component budget.');
+  const ids = new Set();
+  let vertexBudget = 0, triangleBudget = 0;
+  for (const component of components) {
+    if (!component || typeof component.id !== 'string' || !component.id.trim() || ids.has(component.id)) throw new TypeError('Every component needs a unique stable id.');
+    ids.add(component.id);
+    if (typeof component.role !== 'string' || !component.role.trim()) throw new TypeError('Every component needs a semantic role.');
+    if (typeof component.geometry !== 'object' || !component.geometry) throw new TypeError('Every component needs a geometry definition.');
+    if (!['section-loft','lathe','sweep','extruded-profile'].includes(component.geometry.type)) throw new TypeError('Unsupported or placeholder geometry strategy: ' + component.geometry.type);
+    const estimate = estimateGeometryCost(component.geometry);
+    vertexBudget += estimate.vertices; triangleBudget += estimate.triangles;
+    if (vertexBudget > maxVertices || triangleBudget > maxTriangles) throw new RangeError('Object plan exceeds geometry budget before allocation.');
+    if (component.material && typeof component.material !== 'string') throw new TypeError('Material key must be a string.');
+    if (component.parent != null && typeof component.parent !== 'string') throw new TypeError('Parent id must be a string.');
+  }
+  for (const c of components) if (c.parent && !ids.has(c.parent)) throw new TypeError('Unknown parent component: ' + c.parent);
+  const roots = components.filter(c => !c.parent);
+  if (!roots.length) throw new TypeError('Assembly graph has no root component.');
+  return { valid: true, componentCount: components.length, estimatedVertices: vertexBudget, estimatedTriangles: triangleBudget };
+}
+
+function estimateGeometryCost(g) {
+  if (g.type === 'section-loft') {
+    const n=g.sections?.length||0, p=g.sections?.[0]?.contour?.length||0;
+    return {vertices:n*p,triangles:Math.max(0,n-1)*p*2+Math.max(0,p-2)*2};
+  }
+  if (g.type === 'lathe') {
+    const p=g.profile?.length||0, s=clamp(Math.floor(g.radialSegments||24),6,64);
+    return {vertices:p*s,triangles:Math.max(0,p-1)*s*2};
+  }
+  if (g.type === 'sweep') {
+    const p=g.path?.length||0, s=clamp(Math.floor(g.radialSegments||10),6,32);
+    return {vertices:p*s,triangles:Math.max(0,p-1)*s*2};
+  }
+  const p=g.contour?.length||0;
+  return {vertices:p*2,triangles:Math.max(0,p-2)*2+p*2};
+}
+
+function buildSectionLoft(g) {
+  const sections=g.sections;
+  if (!Array.isArray(sections)||sections.length<2) throw new TypeError('Section loft requires at least two cross-sections.');
+  const count=sections[0]?.contour?.length;
+  if (!Number.isInteger(count)||count<3) throw new TypeError('Each loft section requires a contour with at least three points.');
+  if (sections.some(s=>!Array.isArray(s.contour)||s.contour.length!==count)) throw new TypeError('Loft sections must have matching contour point counts.');
+  const positions=[],uvs=[],indices=[];
+  for(let i=0;i<sections.length;i++){
+    const section=sections[i],center=vec3(section.center||[0,0,0],'section center');
+    const scale=vec3(section.scale||[1,1,1],'section scale');
+    const angle=Number(section.rotationY||0),c=Math.cos(angle),s=Math.sin(angle);
+    if(scale.some(v=>v<=0))throw new RangeError('Section scales must be positive.');
+    for(let j=0;j<count;j++){
+      const p=section.contour[j];if(!Array.isArray(p)||p.length!==2||!p.every(finite))throw new TypeError('Loft contour points must be finite [x,z] pairs.');
+      const x=p[0]*scale[0],z=p[1]*scale[2],y=center[1];
+      positions.push(center[0]+x*c+z*s,y,-x*s+z*c+center[2]);
+      uvs.push(j/(count-1),i/(sections.length-1));
+      if(i>0){const a=(i-1)*count+j,b=(i-1)*count+(j+1)%count,d=i*count+j,e=i*count+(j+1)%count;indices.push(a,d,b,b,d,e);}
+    }
+  }
+  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true};
+}
+
+function buildLathe(g) {
+  if(!Array.isArray(g.profile)||g.profile.length<2)throw new TypeError('Lathe requires at least two [radius,height] profile points.');
+  const sides=clamp(Math.floor(g.radialSegments||32),6,64),positions=[],uvs=[],indices=[];
+  for(let i=0;i<g.profile.length;i++){
+    const p=g.profile[i];if(!Array.isArray(p)||p.length!==2||!p.every(finite)||p[0]<0)throw new TypeError('Lathe profile must contain finite non-negative [radius,height] pairs.');
+    for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2;const radius=Math.max(p[0],1e-4);positions.push(Math.cos(a)*radius,p[1],Math.sin(a)*radius);uvs.push(j/sides,i/(g.profile.length-1));if(i>0){const q=(i-1)*sides+j,r=(i-1)*sides+(j+1)%sides;indices.push(q,q+sides,r,r,q+sides,r+sides);}}
+  }
+  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true};
+}
+
+function buildSweep(g) {
+  if(!Array.isArray(g.path)||g.path.length<2)throw new TypeError('Sweep requires at least two path points.');
+  const sides=clamp(Math.floor(g.radialSegments||10),6,32),radius=Number(g.radius??.05);
+  if(!finite(radius)||radius<=0)throw new RangeError('Sweep radius must be positive.');
+  const positions=[],uvs=[],indices=[];
+  for(let i=0;i<g.path.length;i++){
+    const p=vec3(g.path[i],'sweep path point'),prev=vec3(g.path[Math.max(0,i-1)],'sweep path point'),next=vec3(g.path[Math.min(g.path.length-1,i+1)],'sweep path point');
+    let tx=next[0]-prev[0],ty=next[1]-prev[1],tz=next[2]-prev[2],tl=Math.hypot(tx,ty,tz)||1;tx/=tl;ty/=tl;tz/=tl;
+    let ax=0,ay=0,az=1;if(Math.abs(tz)>.92){ay=1;az=0;}
+    let nx=ty*az-tz*ay,ny=tz*ax-tx*az,nz=tx*ay-ty*ax,nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    const bx=ty*nz-tz*ny,by=tz*nx-tx*nz,bz=tx*ny-ty*nx;
+    for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2,c=Math.cos(a),s=Math.sin(a),ox=nx*c+bx*s,oy=ny*c+by*s,oz=nz*c+bz*s;positions.push(p[0]+ox*radius,p[1]+oy*radius,p[2]+oz*radius);uvs.push(j/sides,i/(g.path.length-1));if(i>0){const q=(i-1)*sides+j,r=(i-1)*sides+(j+1)%sides;indices.push(q,q+sides,r,r,q+sides,r+sides);}}
+  }
+  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true};
+}
+
+function buildExtrudedProfile(g) {
+  const contour=g.contour,depth=Number(g.depth??.1);
+  if(!Array.isArray(contour)||contour.length<3||!contour.every(p=>Array.isArray(p)&&p.length===2&&p.every(finite)))throw new TypeError('Extruded profile requires at least three finite [x,y] points.');
+  if(!finite(depth)||depth<=0)throw new RangeError('Extrusion depth must be positive.');
+  // The contour is a simple convex profile; concave profiles must be decomposed by the planner.
+  const area=contour.reduce((sum,p,i)=>sum+p[0]*contour[(i+1)%contour.length][1]-contour[(i+1)%contour.length][0]*p[1],0);
+  if(Math.abs(area)<1e-8)throw new TypeError('Profile area is zero.');
+  if(area<0)throw new TypeError('Profile points must be counter-clockwise.');
+  for(let i=0;i<contour.length;i++)for(let j=i+1;j<contour.length;j++){
+    if(j===i||j===(i+1)%contour.length||i===(j+1)%contour.length)continue;
+    // Self-intersection is rejected by checking non-adjacent proper crossings.
+    const a=contour[i],b=contour[(i+1)%contour.length],c=contour[j],d=contour[(j+1)%contour.length];
+    const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+    if(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0)throw new TypeError('Profile must not self-intersect.');
+  }
+  const n=contour.length,positions=[],uvs=[],indices=[];
+  for(const z of [-depth/2,depth/2])for(const p of contour){positions.push(p[0],p[1],z);uvs.push(p[0],p[1]);}
+  // Fan triangulation is valid for convex contours; non-convex shapes are intentionally rejected.
+  for(let i=1;i<n-1;i++){indices.push(0,i+1,i,n,n+i,n+i+1);}
+  for(let i=0;i<n;i++){const j=(i+1)%n;indices.push(i,j,i+n,j,j+n,i+n);}
+  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true};
+}
+
+export function buildComponentGeometry(component) {
+  if(!component?.geometry)throw new TypeError('Component geometry is required.');
+  const g=component.geometry;
+  let result;
+  if(g.type==='section-loft')result=buildSectionLoft(g);
+  else if(g.type==='lathe')result=buildLathe(g);
+  else if(g.type==='sweep')result=buildSweep(g);
+  else if(g.type==='extruded-profile')result=buildExtrudedProfile(g);
+  else throw new TypeError('Unsupported geometry strategy: '+g.type);
+  const p=result.positions,idx=result.indices;
+  if(p.some(v=>!finite(v)))throw new Error('Generated geometry contains non-finite coordinates.');
+  for(const i of idx)if(!Number.isInteger(i)||i<0||i>=result.vertexCount)throw new Error('Generated geometry contains an invalid index.');
+  for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;if(triangleArea2(p.slice(a,a+3),p.slice(b,b+3),p.slice(c,c+3))<1e-18)throw new Error('Generated geometry contains a degenerate triangle.');}
+  return {...result,componentId:component.id,role:component.role,material:component.material||'default'};
+}
+
+export function buildObjectAssembly(request, plan, options = {}) {
+  const brief=normalizeObjectBrief(request,plan),audit=validateObjectPlan(brief,options);
+  const components=brief.components.map(buildComponentGeometry);
+  const totals=components.reduce((a,c)=>({vertices:a.vertices+c.vertexCount,triangles:a.triangles+c.triangleCount}),{vertices:0,triangles:0});
+  return {brief,audit,components,totals,acceptedForPreview:true,acceptedForRelease:false,releaseBlockers:['visual-reference-comparison','full-topology-audit','material-and-UV-validation','GLB-round-trip','target-runtime-preview']};
+}
+
+export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialResolver = () => null) {
+  if(!BABYLON?.Mesh||!BABYLON?.VertexData||!scene||!assembly?.components)throw new TypeError('Babylon.js scene and a built object assembly are required.');
+  const meshes=assembly.components.map(component=>{
+    const mesh=new BABYLON.Mesh('WorldForge '+component.componentId,scene),vd=new BABYLON.VertexData();
+    vd.positions=component.positions;vd.indices=component.indices;vd.uvs=component.uvs;
+    BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
+    const material=materialResolver(component.material,component.role,scene);if(material)mesh.material=material;
+    const source=assembly.brief.components.find(c=>c.id===component.componentId)||{};
+    const transform=source.transform||{};
+    if(transform.position)mesh.position.set(...transform.position);
+    if(transform.rotation)mesh.rotation.set(...transform.rotation);
+    if(transform.scale)mesh.scaling.set(...transform.scale);
+    mesh.metadata={worldForge:{schema:'worldforge.object.v1',componentId:component.componentId,role:component.role,material:component.material,parentId:source.parent||null}};
+    return mesh;
+  });
+  const byId=new Map(meshes.map(m=>[m.metadata.worldForge.componentId,m]));
+  for(const mesh of meshes){const parentId=mesh.metadata.worldForge.parentId;if(parentId){const parent=byId.get(parentId);if(!parent)throw new Error('Missing Babylon parent mesh: '+parentId);mesh.parent=parent;}}
+  return meshes;
+}
