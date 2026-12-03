@@ -18,19 +18,19 @@ try {
     page.on("console", m => { if (m.type() === "error") failures.push("console: " + m.text()); });
     const response = await page.goto(base, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.equal(response?.status(), 200, profile.name + ": legacy modeler URL must remain reachable");
-    await page.waitForFunction(() => window.__WORLDFORGE__?.scene && window.__SOLO_GA_PEN__?.root && document.querySelector("#loading")?.hidden, undefined, { timeout: 30000 });
+    await page.waitForFunction(() => window.__WORLDFORGE__?.scene && document.querySelector("#loading")?.hidden, undefined, { timeout: 30000 });
     const info = await page.evaluate(() => {
       const api = window.__WORLDFORGE__, pen = window.__SOLO_GA_PEN__;
-      return {
+      return { penError: window.__SOLO_GA_PEN_ERROR__ || "",
         url: location.href,
         title: document.title,
         brand: document.querySelector("#brand")?.textContent,
         engine: typeof window.BABYLON?.Engine,
         canvas: [document.querySelector("#view").width, document.querySelector("#view").height],
-        penMeshes: pen.meshes.length,
-        components: pen.components,
-        rootRegistered: api.scene.meshes.includes(pen.root),
-        rootMetadata: pen.root.metadata?.worldForgeAssetRoot,
+        penMeshes: pen?.meshes?.length || 0,
+        components: pen?.components || [],
+        rootRegistered: !!pen?.root && api.scene.meshes.includes(pen.root),
+        rootMetadata: pen?.root?.metadata?.worldForgeAssetRoot,
         selected: api.selectedMesh?.name,
         objectOptions: [...document.querySelectorAll("#objectList option")].map(x => x.textContent),
         cameraRadius: api.camera.radius,
@@ -39,6 +39,7 @@ try {
       };
     });
     console.log(JSON.stringify({ profile: profile.name, diagnostics: info }));
+    assert.equal(info.penError, "", profile.name + ": pen startup error: " + info.penError);
     assert.ok(info.url.includes("worldforge.html?soloPen=1"), profile.name + ": old modeler URL must redirect to the unified WorldForge modeler");
     assert.ok(info.title.includes("WorldForge"), profile.name + ": new modeler title must be active");
     assert.ok(info.brand.includes("РУЧКА"), profile.name + ": pen mode must be clearly identified");
