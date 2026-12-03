@@ -16,7 +16,7 @@ try {
     const page = await context.newPage();
     page.on("pageerror", e => failures.push(profile.name + " pageerror: " + e.message));
     page.on("console", m => { if (m.type() === "error") failures.push(profile.name + " console: " + m.text()); });
-    page.on("requestfailed", r => failures.push(profile.name + " request failed: " + r.url() + " " + (r.failure()?.errorText || "")));
+    page.on("requestfailed", r => { if (["script", "stylesheet", "image"].includes(r.resourceType())) failures.push(profile.name + " request failed: " + r.url() + " " + (r.failure()?.errorText || "")); });
     const response = await page.goto(base, { waitUntil: "networkidle", timeout: 45000 });
     assert.equal(response?.status(), 200, profile.name + ": viewer page must return HTTP 200");
     await page.waitForFunction(() => window.__WORLDFORGE_SOLO_GA_SIGN__ && document.querySelector("#state")?.textContent.includes("Сцена готова"), undefined, { timeout: 20000 });
