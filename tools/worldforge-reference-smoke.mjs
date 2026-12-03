@@ -6,14 +6,20 @@ const url=process.env.SOLO_REFERENCE_URL;
 if(!url)throw new Error('SOLO_REFERENCE_URL is required');
 await mkdir('artifacts/worldforge-reference-audit',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const errors=[];
+const errors=[];let uploadPayload=null,downloadCount=0;
 try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  page.on('pageerror',e=>errors.push('pageerror: '+e.message));
+ page.on('download',()=>downloadCount++);
+ await page.route('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/**',async route=>{const req=route.request();uploadPayload=JSON.parse(req.postData()||'{}');await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({content:{path:req.url().split('/contents/')[1]}})});});
  page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text())});
  await page.goto(url,{waitUntil:'networkidle',timeout:90000});
  await page.waitForFunction(()=>/verts/i.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:30000});
  await page.waitForTimeout(1200);
+ const fullscreen=await page.locator('#metricsPanel').evaluate(el=>({metrics:el.children[0]?.id,button:el.children[1]?.id,label:el.children[1]?.textContent}));
+ assert.equal(fullscreen.metrics,'metrics','fullscreen control must sit directly below Verts');
+ assert.equal(fullscreen.button,'fullscreenBtn');
+ assert.match(fullscreen.label,/НА ВЕСЬ ЭКРАН/);
  const layout=await page.evaluate(()=>{
   const a=document.querySelector('aside').getBoundingClientRect();
   const m=document.querySelector('main').getBoundingClientRect();
@@ -37,6 +43,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('шариковая ручка'),undefined,{timeout:15000});
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-pen-restored.png'});
+ await page.evaluate(()=>localStorage.setItem('solo_github_log_token','ci-mock-token'));
+ await page.locator('#takeScreenshot').click();
+ await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Скриншот опубликован в GitHub'),undefined,{timeout:30000});
+ assert.ok(uploadPayload?.content?.length>100,'PNG content must be sent to GitHub API');
+ assert.equal(uploadPayload.branch,'main');
+ assert.match(uploadPayload.message,/WorldForge model screenshot/);
+ assert.equal(downloadCount,0,'screenshot must not download to the phone');
+ await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4'],browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}
