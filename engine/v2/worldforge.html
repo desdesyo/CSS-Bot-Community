@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#bar{position:fixed;z-index:5;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}#bar>*{pointer-events:auto}button,input,select{background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:7px;font:inherit}button{cursor:pointer}#brand,#stats,.panel{background:#0c1920ed;border:1px solid #526d73;border-radius:8px;padding:8px 10px;backdrop-filter:blur(8px)}#brand{font-weight:800;letter-spacing:1px;color:#d9bd89}#stats{margin-left:auto;font:11px ui-monospace,monospace}#panel{position:fixed;z-index:6;right:8px;top:58px;bottom:8px;width:min(340px,calc(100vw - 16px));overflow:auto;background:#0c1920f2;border:1px solid #526d73;border-radius:10px;padding:12px}h3{margin:8px 0;color:#d9bd89;font-size:13px}label{display:block;color:#aebfc1;font-size:11px;margin:7px 0 3px}input[type=text],input[type=number]{width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wide{width:100%}#objectList{width:100%;max-height:130px;overflow:auto;background:#101e24;border:1px solid #40575d;border-radius:7px;padding:5px}#objectList option{padding:5px}#transformGrid{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:4px;align-items:center}#transformGrid label{font-size:10px;margin:2px 0}#transformGrid input{width:100%;padding:6px 3px;font:11px ui-monospace,monospace}.editorActions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.editorActions button{font-size:11px}.hint{font-size:10px;color:#aabbbc;line-height:1.45}.status{white-space:pre-wrap;color:#c8d7d8;font:10px/1.5 ui-monospace,monospace;margin-top:8px}#loading{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);background:#0c1920ed;padding:14px;border-radius:8px}#loading[hidden]{display:none}@media(max-width:620px){#panel{top:auto;max-height:54vh;width:min(300px,calc(100vw - 16px));bottom:8px}#stats{order:9;margin:0;width:100%}#bar button{font-size:10px;padding:6px}}
 </style></head><body>
-<canvas id="view"></canvas><div id="bar"><span id="brand">WORLDFORGE / AUTHORING STUDIO</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
+<canvas id="view"></canvas><div id="bar"><span id="brand">WORLDFORGE / AUTHORING STUDIO</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="screenshot" type="button" title="Сохранить текущий вид 3D-окна в PNG">СКРИНШОТ</button><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
 <aside id="panel" class="panel">
 <h3>0. СОЗДАТЬ ЛЮБОЙ 3D-ОБЪЕКТ ПО ТЕКСТУ</h3>
 <label for="semanticPrompt">Опиши предмет подробно — назначение, форма, размеры, материалы, важные детали</label>
@@ -129,6 +129,18 @@ $('lodModel').onchange=async()=>{try{const f=$('lodModel').files[0];if(!f)return
 $('applyLod').onclick=()=>{try{if(!lodAsset||!activeMeshes.length)throw Error('Нужны основная и LOD-модель.');let applied=0;for(const mesh of activeMeshes)if(mesh.addLODLevel){mesh.addLODLevel(Math.max(1,Number($('lodDistance').value)),lodAsset);applied++}say('LOD назначен: '+applied+' исходных мешей.')}catch(e){say('Ошибка LOD: '+e.message)}};
 $('export').onclick=()=>{try{const doc=createWorldForgeDocument({name:'WorldForge authored world',assets:assetRecords,terrain:terrainConfig,placements});doc.editor=sceneProject();const blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='worldforge-scene.json';a.click();URL.revokeObjectURL(url);say('Экспортирован WorldForge JSON: '+assetRecords.length+' ассетов, '+placements.length+' размещений.');}catch(e){say('Ошибка экспорта: '+e.message)}};
 $('fit').onclick=()=>{const fit=fitSceneToContent();say(fit?'Обзор: '+fit.count+' объектов · размер '+fit.diameter.toFixed(2)+' м.':'Сцена пуста.')};
+$('screenshot').onclick=()=>{
+ try{
+  if(!scene.activeCamera)throw Error('Нет активной камеры.');
+  if(typeof B.Tools?.CreateScreenshotUsingRenderTarget!=='function')throw Error('Модуль сохранения PNG не загружен.');
+  const width=Math.max(1,engine.getRenderWidth()),height=Math.max(1,engine.getRenderHeight());
+  const scale=Math.min(1,2560/Math.max(width,height));
+  B.Tools.CreateScreenshotUsingRenderTarget(engine,scene.activeCamera,{width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))},data=>{
+   const link=document.createElement('a');link.href=data;link.download='worldforge-screenshot.png';document.body.appendChild(link);link.click();link.remove();
+   say('Скриншот 3D-окна сохранён: worldforge-screenshot.png');
+  },'image/png',4,true);
+ }catch(e){say('Не удалось сделать скриншот: '+e.message)}
+};
 const report=()=>{const m=applySceneOptimization(scene,{camera}),editable=editableMeshes().length;$('stats').textContent='Meshes '+m.enabledMeshes+' / '+editable+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
 let semanticMeshes=[],lastSemanticPlan=null,lastRepairPrompt='';
