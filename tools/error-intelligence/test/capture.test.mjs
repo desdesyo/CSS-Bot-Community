@@ -15,10 +15,18 @@ test("URL query parameters are redacted before storing or searching logs",()=>{c
 test("known Bash find-expression failure has a verified reusable fix",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="CI-BASH-FIND-EXPR-001");assert.ok(item);assert.equal(item.status,"verified-fixed");assert.match(item.rootCause,/two literal backslashes/);});
 
 
-test("camera export controls are hidden only for coarse touch pointers",async()=>{
+test("camera report stays available on touch while coordinate export stays compact",async()=>{
  const css=await readFile(new URL("../../../engine/v2/hud-v3.css",import.meta.url),"utf8");
- assert.match(css,/@media\s*\(pointer:\s*coarse\)\s*\{[^}]*#cameraPlacementPanel\s+#cameraExport,[^}]*display:none!important/s);
- assert.doesNotMatch(css,/^#cameraPlacementPanel\s+#cameraExport,#cameraPlacementPanel\s+#cameraReport\s*\{\s*display:none!important\s*\}/m);
+ assert.match(css,/@media\s*\(pointer:\s*coarse\)\s*\{[^}]*#cameraPlacementPanel\s+#cameraExport\{display:none!important\}[^}]*#cameraPlacementPanel\s+#cameraReport\{display:block!important;grid-column:1\/-1\}/s);
+ assert.doesNotMatch(css,/#cameraPlacementPanel\s+#cameraReport\s*\{[^}]*display:none!important/);
+});
+test("manual screenshot uploader has a persistent HUD button and opens the existing upload panel",async()=>{
+ const html=await readFile(new URL("../../../engine/v2/index.html",import.meta.url),"utf8");
+ const js=await readFile(new URL("../../../engine/v2/engine.js",import.meta.url),"utf8");
+ const css=await readFile(new URL("../../../engine/v2/hud-v3.css",import.meta.url),"utf8");
+ assert.match(html,/<button id="hudScreensQuick"[^>]*>СКРИН<\/button>/);
+ assert.match(js,/\$\('hudScreensQuick'\)\?\.addEventListener\('click',openManualScreensPanel\)/);
+ assert.match(css,/#hudScreensQuick\{[^}]*position:fixed!important/s);
 });
 
 test("SOLO GA wrong-scene regression has a strict release gate",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="WEB-SOLO-GA-WRONG-SCENE-001");assert.ok(item);assert.equal(item.status,"verified-fixed");assert.match(item.validation,/desktop and mobile/);});
