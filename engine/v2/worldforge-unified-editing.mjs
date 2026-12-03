@@ -12,6 +12,7 @@ export function applySurfaceBrush(B, meshes, point, { radius=2, strength=.35, mo
   for (const mesh of meshes) {
     if (!mesh || mesh.isDisposed?.() || !mesh.isVerticesDataPresent?.(B.VertexBuffer.PositionKind)) continue;
     mesh.computeWorldMatrix(true);
+    mesh.makeGeometryUnique?.();
     const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind); if(!positions?.length) continue;
     const indices=mesh.getIndices()||[];
     const world=B.Vector3.TransformCoordinates;
@@ -41,14 +42,14 @@ export function applySurfaceBrush(B, meshes, point, { radius=2, strength=.35, mo
     }
     if(updated.some((v,i)=>v!==original[i])){
       snapshots.push({mesh,positions:original});
-      mesh.updateVerticesData(B.VertexBuffer.PositionKind,updated,true,false);
+      mesh.setVerticesData(B.VertexBuffer.PositionKind,updated,true,3);
       const normals=[];B.VertexData.ComputeNormals(updated,indices,normals);
-      if(mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals,true,false);
+      if(mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))mesh.setVerticesData(B.VertexBuffer.NormalKind,normals,true,3);
       mesh.refreshBoundingInfo(true);
     }
   }
   return {snapshots,changedVertices};
 }
 export function restoreSurfaceSnapshots(B,snapshots){
-  for(const s of snapshots||[]){if(!s.mesh||s.mesh.isDisposed?.())continue;s.mesh.updateVerticesData(B.VertexBuffer.PositionKind,s.positions,true,false);const normals=[];B.VertexData.ComputeNormals(s.positions,s.mesh.getIndices()||[],normals);if(s.mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))s.mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals,true,false);s.mesh.refreshBoundingInfo(true)}
+  for(const s of snapshots||[]){if(!s.mesh||s.mesh.isDisposed?.())continue;s.mesh.setVerticesData(B.VertexBuffer.PositionKind,s.positions,true,3);const normals=[];B.VertexData.ComputeNormals(s.positions,s.mesh.getIndices()||[],normals);if(s.mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))s.mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals,true,false);s.mesh.refreshBoundingInfo(true)}
 }
