@@ -64,7 +64,7 @@ setInspectionView(0);
 new B.HemisphericLight('hemi',new B.Vector3(0,1,0),scene).intensity=.85;const light=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.6),scene);light.position=new B.Vector3(3,5,-4);light.intensity=1.1;
 const fillLight=new B.HemisphericLight('worldforge-fill-light',new B.Vector3(-.65,.35,.7),scene);fillLight.diffuse=new B.Color3(1,.88,.72);fillLight.groundColor=new B.Color3(.28,.34,.46);fillLight.intensity=0;
 let fillLightEnabled=false,modelSpinEnabled=false;
-$('fillLightBtn').addEventListener('click',()=>{fillLightEnabled=!fillLightEnabled;fillLight.intensity=fillLightEnabled?.72:0;$('fillLightBtn').classList.toggle('active',fillLightEnabled);$('fillLightBtn').setAttribute('aria-pressed',String(fillLightEnabled));$('fillLightBtn').textContent=fillLightEnabled?'СВЕТ ВКЛ.':'ДОП. СВЕТ';});
+$('fillLightBtn').addEventListener('click',()=>{fillLightEnabled=!fillLightEnabled;fillLight.intensity=fillLightEnabled ? 0.72 : 0;$('fillLightBtn').classList.toggle('active',fillLightEnabled);$('fillLightBtn').setAttribute('aria-pressed',String(fillLightEnabled));$('fillLightBtn').textContent=fillLightEnabled?'СВЕТ ВКЛ.':'ДОП. СВЕТ';});
 $('spinModelBtn').addEventListener('click',()=>{modelSpinEnabled=!modelSpinEnabled;$('spinModelBtn').classList.toggle('active',modelSpinEnabled);$('spinModelBtn').setAttribute('aria-pressed',String(modelSpinEnabled));$('spinModelBtn').textContent=modelSpinEnabled?'СТОП ВРАЩЕНИЕ':'ВРАЩАТЬ';});
 function getModelSpinTargets(){
  if(activeModelRoot&&!activeModelRoot.isDisposed?.())return [activeModelRoot];
@@ -75,7 +75,7 @@ function getModelSpinTargets(){
 function updateModelSpin(){
  if(!modelSpinEnabled)return;
  const delta=Math.min(engine.getDeltaTime(),50)/1000*.48;
- for(const root of getModelSpinTargets())root.rotation.y+=delta;
+ for(const root of getModelSpinTargets()){if(activeModelId==='car-wheel')root.rotation.z+=delta;else root.rotation.y+=delta;}
 }
 
 const ground=B.MeshBuilder.CreateGround('grid',{width:5,height:5},scene);const gm=new B.StandardMaterial('gridmat',scene);gm.diffuseColor=new B.Color3(.12,.17,.19);gm.specularColor=new B.Color3(.04,.05,.06);gm.wireframe=true;ground.material=gm;ground.position.y=-1.8;
