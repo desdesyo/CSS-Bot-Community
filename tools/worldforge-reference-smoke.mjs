@@ -95,6 +95,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('автомобильное колесо SOLO GA'),undefined,{timeout:15000});
  await page.waitForFunction(()=>/verts · \d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
  await page.waitForFunction(()=>!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,undefined,{timeout:10000});
+ if(await page.locator('aside').evaluate(el=>el.classList.contains('open'))){await page.locator('#drawerHeader').click();await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));}
  const modelerControls=await page.evaluate(()=>({
   spin:!!document.querySelector('#spinModelBtn'),
   fill:!!document.querySelector('#fillLightBtn'),
@@ -132,6 +133,8 @@ try{
  assert.equal(await page.locator('#inspectionReadout').textContent(),initialView,'Previous inspection view must restore the front view');
  await page.waitForTimeout(900);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-car-wheel.png'});
+ await page.locator('#drawerHeader').click();
+ await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.evaluate(()=>localStorage.setItem('solo_github_log_token','ci-mock-token'));
  await page.locator('#takeScreenshot').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('GitHub подтвердил создание скриншота'),undefined,{timeout:30000});
