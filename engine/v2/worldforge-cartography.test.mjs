@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
  applyTerrainProfile, buildTerrainLayerColors, buildBridgeLayout,
- buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, resolveSkyPalette
+ buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, resolveSkyPalette, buildWaterRibbonLayout
 } from './worldforge-cartography.mjs';
 
 test('terrain profiles sculpt a valley without corrupting the heightfield',()=>{
@@ -60,4 +60,9 @@ test('linear ridge corridors raise a connected ridge along a selected axis',()=>
  const base=Array(21*21).fill(.5),cfg={segmentsX:20,segmentsZ:20,width:100,depth:100,minHeight:0,maxHeight:20};
  const result=applyTerrainProfile(base,cfg,[{type:'ridge-line',x:-40,z:0,endX:40,endZ:0,radius:7,strength:.15}]);
  assert.ok(result[10*21+10]>.6);assert.equal(result[6*21+10],.5);
+});
+test('water ribbon layouts preserve the selected width, height, preset and direction',()=>{
+ const water=buildWaterRibbonLayout({start:{x:-20,z:4},end:{x:20,z:4},width:9,y:-1.5,preset:'toxic'});
+ assert.equal(water.length,40);assert.equal(water.width,9);assert.equal(water.y,-1.5);assert.equal(water.preset,'toxic');
+ assert.throws(()=>buildWaterRibbonLayout({start:{x:0,z:0},end:{x:0,z:0}}),/at least 2 metres/);
 });
