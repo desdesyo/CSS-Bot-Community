@@ -120,7 +120,7 @@ function say(message){status.textContent=message}
 $('createMP5').onclick=()=>{try{const created=createMP5GameProp(B,scene);created.root.metadata={...(created.root.metadata||{}),worldForgeAssetRoot:true};activeAsset={asset:{id:'preset-mp5-semi-auto-'+(assetRecords.length+1),name:'MP5 Semi-Auto Carbine',url:'local://worldforge-generated/mp5-semi-auto.glb',source:'WorldForge procedural preset',author:'WorldForge',license:'CC0-1.0'},meshes:created.meshes,root:created.root};activeMeshes=created.meshes;assetRecords.push(activeAsset.asset);chooseMesh(created.root);camera.target.copyFrom(created.root.position);camera.radius=5.2;say('Создан MP5: '+created.meshes.length+' узлов сборки. Режим визуальной модели: SAFE / SEMI.');}catch(e){say('Ошибка создания MP5: '+e.message)}};
 function createPenAsset(){
  const created=createBallpointPen(B,scene);
- const anchor=B.MeshBuilder.CreateBox('SOLO GA · pen asset root',{width:.01,height:.01,depth:.01},scene);
+ const anchor=B.MeshBuilder.CreateBox('SOLO GA · pen asset root',{width:.22,height:3,depth:.22},scene);
  anchor.visibility=0;anchor.isVisible=true;anchor.isPickable=false;
  anchor.metadata={worldForgeAssetRoot:true,asset:'solo-ga-ballpoint-pen'};
  created.root.parent=anchor;
