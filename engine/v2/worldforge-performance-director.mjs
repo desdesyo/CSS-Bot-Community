@@ -38,7 +38,9 @@ export function collectPerformanceMetrics(scene, engine = null) {
     textureMB: round(textureBytes / (1024 * 1024)),
     fps: fps === null ? null : round(fps),
     frameMs: fps > 0 ? round(1000 / fps) : null,
-    hardwareScaling: finite(engine?.getHardwareScalingLevel?.()) ? engine.getHardwareScalingLevel() : 1
+    hardwareScaling: finite(engine?.getHardwareScalingLevel?.()) ? engine.getHardwareScalingLevel() : 1,
+    renderWidth: finite(engine?.getRenderWidth?.()) ? engine.getRenderWidth() : null,
+    renderHeight: finite(engine?.getRenderHeight?.()) ? engine.getRenderHeight() : null
   };
 }
 
