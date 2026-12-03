@@ -21,6 +21,13 @@ test('mobile modeler panel is reduced and model picker exposes authored assets',
  assert.match(html,/function openModel\(modelId\)/);
  assert.match(html,/activeModelRoot/);
 });
+test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
+ assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
+ assert.match(html,/fullscreenButton\.addEventListener\('click'/);
+ assert.match(html,/requestFullscreen\(\)/);
+ assert.match(html,/exitFullscreen\(\)/);
+ assert.match(html,/fullscreenchange/);
+});
 test('inline browser module has valid JavaScript syntax',()=>{
  const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
  assert.ok(match,'inline module script must exist');
