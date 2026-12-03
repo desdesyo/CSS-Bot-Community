@@ -128,6 +128,9 @@ jobs:
 
       # Keep the Pages release available while this independent HUD/pointer-lock audit is diagnosed.
       # The failure remains visible in the step outcome and uploaded audit artifact.
+      - name: Strict SOLO GA neon sign browser acceptance
+        run: node tools/solo-ga-sign-smoke.mjs
+
       - name: Audit desktop and mobile interfaces before publish
         continue-on-error: true
         env:
