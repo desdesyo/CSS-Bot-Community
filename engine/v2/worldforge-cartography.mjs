@@ -1,0 +1,162 @@
+// SOLO WorldForge cartography systems: relief, authored structures, terrain layers and navigation QA.
+import { seededRandom } from './worldforge-pipeline.mjs';
+
+const finite = Number.isFinite;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const smoothstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+export const CARTOGRAPHY_VERSION = 1;
+
+export function applyTerrainProfile(samples, config, features = []) {
+  const {segmentsX,segmentsZ,width,depth,minHeight=0,maxHeight=24}=config||{};
+  if(!samples||samples.length!==(segmentsX+1)*(segmentsZ+1)||![segmentsX,segmentsZ,width,depth,minHeight,maxHeight].every(finite)||width<=0||depth<=0||maxHeight<=minHeight) throw new RangeError('Invalid terrain profile input.');
+  const out=Array.from(samples, v=>clamp(Number(v),0,1));
+  for(const feature of features){
+    if(!feature||!['valley','ridge','plateau','pit','berm','trench'].includes(feature.type)||![feature.x,feature.z,feature.radius,feature.strength].every(finite)||feature.radius<=0) throw new TypeError('Invalid terrain feature.');
+    const radius=feature.radius, strength=clamp(feature.strength,-1,1);
+    for(let z=0;z<=segmentsZ;z++)for(let x=0;x<=segmentsX;x++){
+      const wx=(x/segmentsX-.5)*width,wz=(z/segmentsZ-.5)*depth;
+      const d=Math.hypot(wx-feature.x,wz-feature.z)/radius;
+      if(d>=1.8)continue;
+      const falloff=Math.exp(-4.5*d*d);
+      let delta=0;
+      if(feature.type==='valley'||feature.type==='pit'||feature.type==='trench')delta=-Math.abs(strength)*falloff;
+      else if(feature.type==='ridge'||feature.type==='berm')delta=Math.abs(strength)*falloff;
+      else delta=Math.abs(strength)*(1-smoothstep(.55,1,d))*falloff;
+      const i=z*(segmentsX+1)+x;
+      out[i]=clamp(out[i]+delta,0,1);
+    }
+  }
+  return out;
+}
+
+export function buildTerrainLayerColors(positions, normals, {grass=[.20,.29,.16],soil=[.34,.25,.16],rock=[.39,.40,.38],snow=[.72,.75,.76],rockSlope=.62,highAltitude=.84}={}) {
+  if(!Array.isArray(positions)||positions.length%3||!Array.isArray(normals)||normals.length!==positions.length) throw new TypeError('Terrain positions and normals must be matching XYZ arrays.');
+  const colors=[];
+  for(let i=0;i<positions.length;i+=3){
+    const slope=1-clamp(Math.abs(normals[i+1]||0),0,1),height=clamp((positions[i+1]||0)/40,0,1);
+    const rockMix=smoothstep(rockSlope-.12,rockSlope+.12,slope),snowMix=smoothstep(highAltitude,1,height);
+    const soilMix=(1-rockMix)*smoothstep(.18,.34,height);
+    const base=grass.map((v,k)=>v*(1-rockMix-soilMix)+soil[k]*soilMix+rock[k]*rockMix);
+    for(let k=0;k<3;k++)colors.push(clamp(base[k]*(1-snowMix)+snow[k]*snowMix,0,1));
+    colors.push(1);
+  }
+  return colors;
+}
+
+export function buildBridgeLayout({start,end,width=5,deckY=2,deckThickness=.38,railHeight=1.05,supportSpacing=8}={}) {
+  if(!start||!end||![start.x,start.z,end.x,end.z,width,deckY,deckThickness,railHeight,supportSpacing].every(finite)||width<2||deckThickness<=0||supportSpacing<2) throw new RangeError('Invalid bridge dimensions.');
+  const dx=end.x-start.x,dz=end.z-start.z,length=Math.hypot(dx,dz);
+  if(length<4)throw new RangeError('Bridge span must be at least 4 metres.');
+  const yaw=Math.atan2(dx,dz),midX=(start.x+end.x)/2,midZ=(start.z+end.z)/2;
+  const beams=[];
+  beams.push({kind:'deck',x:midX,z:midZ,y:deckY-deckThickness/2,length,width,height:deckThickness,yaw});
+  for(const side of [-1,1]){
+    const ox=Math.cos(yaw)*side*width/2,oz=-Math.sin(yaw)*side*width/2;
+    beams.push({kind:'girder',x:midX+ox,z:midZ+oz,y:deckY-.12,length,width:.34,height:.48,yaw});
+    beams.push({kind:'rail',x:midX+ox,z:midZ+oz,y:deckY+railHeight,length,width:.14,height:.14,yaw});
+    const count=Math.max(2,Math.ceil(length/2.2));
+    for(let i=0;i<=count;i++){
+      const t=i/count,px=start.x+dx*t+ox,pz=start.z+dz*t+oz;
+      beams.push({kind:'post',x:px,z:pz,y:deckY+railHeight/2,length:.14,width:.14,height:railHeight,yaw});
+    }
+  }
+  const piers=Math.max(0,Math.floor(length/supportSpacing)-1);
+  for(let i=1;i<=piers;i++){
+    const t=i/(piers+1);
+    beams.push({kind:'pier',x:start.x+dx*t,z:start.z+dz*t,y:deckY/2,length:.9,width:1.1,height:deckY,yaw});
+  }
+  return {kind:'bridge',start:{...start},end:{...end},length,width,deckY,yaw,beams,walkSurface:{minY:deckY-deckThickness,maxY:deckY}};
+}
+
+export function buildArchCollectorGeometry({start,end,centerY=0,innerRadius=2.1,wallThickness=.32,longitudinalSegments=24,archSegments=20}={}) {
+  if(!start||!end||![start.x,start.z,end.x,end.z,centerY,innerRadius,wallThickness,longitudinalSegments,archSegments].every(finite)||innerRadius<.8||wallThickness<.12||longitudinalSegments<2||archSegments<6) throw new RangeError('Invalid collector geometry.');
+  const dx=end.x-start.x,dz=end.z-start.z,length=Math.hypot(dx,dz);
+  if(length<4)throw new RangeError('Collector must have a usable passage length.');
+  const axis={x:dx/length,z:dz/length},side={x:-axis.z,z:axis.x},outerRadius=innerRadius+wallThickness;
+  const positions=[],uvs=[],indices=[];
+  const rings=longitudinalSegments+1,arc=archSegments+1;
+  for(const radius of [outerRadius,innerRadius]){
+    const base=positions.length/3;
+    for(let i=0;i<rings;i++){
+      const t=i/longitudinalSegments,cx=start.x+dx*t,cz=start.z+dz*t;
+      for(let j=0;j<arc;j++){
+        const a=Math.PI*j/archSegments;
+        positions.push(cx+side.x*Math.cos(a)*radius,centerY+Math.sin(a)*radius,cz+side.z*Math.cos(a)*radius);
+        uvs.push(t,j/archSegments);
+      }
+    }
+    for(let i=0;i<longitudinalSegments;i++)for(let j=0;j<archSegments;j++){
+      const a=base+i*arc+j,b=a+arc,c=a+1,d=b+1;
+      if(radius===outerRadius)indices.push(a,b,c,c,b,d);else indices.push(a,c,b,c,d,b);
+    }
+  }
+  const floor=[start.x-side.x*innerRadius,centerY-.08,start.z-side.z*innerRadius,
+    start.x+side.x*innerRadius,centerY-.08,start.z+side.z*innerRadius,
+    end.x+side.x*innerRadius,centerY-.08,end.z+side.z*innerRadius,
+    end.x-side.x*innerRadius,centerY-.08,end.z-side.z*innerRadius];
+  const floorOffset=positions.length/3;
+  for(let i=0;i<floor.length;i+=3){positions.push(floor[i],floor[i+1],floor[i+2]);uvs.push((i/3)%2,Math.floor(i/3)/2);}
+  indices.push(floorOffset,floorOffset+1,floorOffset+2,floorOffset,floorOffset+2,floorOffset+3);
+  return {kind:'arch-collector',positions,uvs,indices,length,innerRadius,outerRadius,clearWidth:innerRadius*2,clearHeight:innerRadius,centerY,axis,side,entry:{x:start.x,z:start.z},exit:{x:end.x,z:end.z},floorY:centerY-.08,triangleCount:indices.length/3};
+}
+
+export function buildNavigationSurface({minX,maxX,minZ,maxZ,cellSize=1.5,groundHeightAt=()=>0,maxSlopeDegrees=38,blockedAt=()=>false}={}) {
+  if(![minX,maxX,minZ,maxZ,cellSize,maxSlopeDegrees].every(finite)||maxX<=minX||maxZ<=minZ||cellSize<=0||maxSlopeDegrees<=0||maxSlopeDegrees>=89)throw new RangeError('Invalid navigation surface bounds.');
+  const width=Math.ceil((maxX-minX)/cellSize),height=Math.ceil((maxZ-minZ)/cellSize),walkable=new Uint8Array(width*height),cost=new Float32Array(width*height);
+  const rise=cellSize*.5,maxRise=Math.tan(maxSlopeDegrees*Math.PI/180);
+  let walkableCount=0;
+  for(let z=0;z<height;z++)for(let x=0;x<width;x++){
+    const wx=minX+(x+.5)*cellSize,wz=minZ+(z+.5)*cellSize,y=groundHeightAt(wx,wz);
+    const dx=(groundHeightAt(wx+rise,wz)-groundHeightAt(wx-rise,wz))/(2*rise),dz=(groundHeightAt(wx,wz+rise)-groundHeightAt(wx,wz-rise))/(2*rise);
+    const slope=Math.hypot(dx,dz),i=z*width+x,blocked=blockedAt(wx,wz,y);
+    if(finite(y)&&slope<=maxRise&&!blocked){walkable[i]=1;cost[i]=1+slope*2;walkableCount++;}
+    else cost[i]=Infinity;
+  }
+  return {kind:'solo-nav-surface-v1',minX,minZ,maxX,maxZ,width,height,cellSize,walkable,cost,walkableCount,blockedCount:width*height-walkableCount};
+}
+
+export function scatterAuthoredBiome({sourceMesh,count=100,bounds,seed=1,sampleHeight=()=>0,maxSlopeDegrees=32,excludeZones=[]}={}) {
+  if(!sourceMesh?.createInstance)throw new TypeError('Biome scatter requires an authored instancable source mesh; procedural placeholders are not accepted.');
+  if(!Number.isInteger(count)||count<0||!bounds||![bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ].every(finite)||bounds.maxX<=bounds.minX||bounds.maxZ<=bounds.minZ)throw new RangeError('Invalid biome scatter bounds.');
+  const random=seededRandom(seed),out=[],maxSlope=Math.tan(maxSlopeDegrees*Math.PI/180);
+  for(let i=0,attempts=0;i<count&&attempts<count*16+32;attempts++){
+    const x=bounds.minX+random()*(bounds.maxX-bounds.minX),z=bounds.minZ+random()*(bounds.maxZ-bounds.minZ);
+    if(excludeZones.some(r=>Math.hypot(x-r.x,z-r.z)<r.radius))continue;
+    const y=sampleHeight(x,z),slopeX=sampleHeight(x+.5,z)-sampleHeight(x-.5,z),slopeZ=sampleHeight(x,z+.5)-sampleHeight(x,z-.5);
+    if(!finite(y)||Math.hypot(slopeX,slopeZ)>maxSlope)continue;
+    out.push({x,y,z,rotationY:random()*Math.PI*2,scale:.82+random()*.36});i++;
+  }
+  return out;
+}
+
+export function auditCartography({metrics={},budgets={},assets=[],structures=[],terrain=null}={}) {
+  const issues=[];
+  if(!terrain)issues.push({severity:'critical',code:'terrain-missing',message:'Не создан рельеф карты.'});
+  for(const [key,limit] of Object.entries(budgets))if(finite(limit)&&finite(metrics[key])&&metrics[key]>limit)issues.push({severity:'critical',code:'budget-'+key,message:key+' '+metrics[key]+' / '+limit});
+  for(const asset of assets)if(!asset||asset.provenance!=='authored'||!asset.license)issues.push({severity:'warning',code:'asset-provenance',message:'У ассета отсутствует подтверждённое авторство или лицензия.'});
+  if(structures.some(s=>s.kind==='bridge'&&!s.walkSurface))issues.push({severity:'critical',code:'bridge-walk-surface',message:'У моста отсутствует игровая поверхность.'});
+  if(structures.some(s=>s.kind==='arch-collector'&&(!s.clearWidth||!s.clearHeight)))issues.push({severity:'critical',code:'collector-clearance',message:'Недостаточный просвет коллектора.'});
+  return {passed:!issues.some(x=>x.severity==='critical'),issues};
+}
+
+export function createBridgeMeshes(B,scene,layout,{deckMaterial,steelMaterial,concreteMaterial}={}) {
+  const root=new B.TransformNode('WorldForge bridge assembly',scene),created=[];
+  for(const beam of layout.beams){
+    const mesh=B.MeshBuilder.CreateBox('bridge-'+beam.kind,{width:beam.width,height:beam.height,depth:beam.length},scene);
+    mesh.position.set(beam.x,beam.y,beam.z);mesh.rotation.y=beam.yaw;
+    mesh.material=beam.kind==='deck'?deckMaterial:beam.kind==='pier'?concreteMaterial:steelMaterial;
+    mesh.checkCollisions=['deck','pier'].includes(beam.kind);mesh.receiveShadows=true;mesh.parent=root;created.push(mesh);
+  }
+  root.metadata={worldForgeStructure:{kind:'bridge',length:layout.length,width:layout.width,deckY:layout.deckY}};
+  return {root,meshes:created,walkSurface:layout.walkSurface,layout};
+}
+
+export function createArchCollectorMesh(B,scene,geometry,material) {
+  const mesh=new B.Mesh('WorldForge arch collector',scene),data=new B.VertexData();
+  data.positions=geometry.positions;data.indices=geometry.indices;data.uvs=geometry.uvs;data.normals=[];
+  B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);
+  mesh.material=material;mesh.checkCollisions=true;mesh.receiveShadows=true;
+  mesh.metadata={worldForgeStructure:{kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY}};
+  return {root:mesh,meshes:[mesh],geometry};
+}
