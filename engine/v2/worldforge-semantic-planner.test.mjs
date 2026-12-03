@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WORLDFORGE_PLANNER_SCHEMA, validateSemanticPlan, requestSemanticPlan, buildWithSemanticRepair, DOMAIN_KNOWLEDGE } from './worldforge-semantic-planner.mjs';
+
+const contour=[[-1,-1],[1,-1],[1,1],[-1,1]];
+const plan=(category='vehicle')=>({
+ schema:WORLDFORGE_PLANNER_SCHEMA,name:'Test asset',category,use:'game prop',style:'realistic',
+ dimensions:{x:4,y:2,z:2,source:'inferred',confidence:.7},
+ uncertainties:['Exact dimensions inferred'],referenceProvenance:[],
+ components:[
+  {id:'body',role:'primary housing',geometry:{type:'extruded-profile',contour,depth:.5},material:'paint'},
+  {id:'detail',role:'secondary panel',parent:'body',transform:{position:[0,0,.3],rotation:[0,0,0],scale:[1,1,1]},geometry:{type:'extruded-profile',contour,depth:.08},material:'metal'}
+ ]
+});
+
+test('accepts detailed semantic plans across all domain packs',()=>{
+ for(const category of ['vehicle','weapon','furniture','building','natural','electronic','manufactured']){
+  const p=plan(category);assert.equal(validateSemanticPlan(p).valid,true);
+  assert.ok(DOMAIN_KNOWLEDGE[category].parts.length>=4);
+ }
+});
+test('rejects missing schema, one-part placeholder, duplicate ids and unknown geometry',()=>{
+ assert.throws(()=>validateSemanticPlan({}),/schema/);
+ const one=plan();one.components.pop();assert.throws(()=>validateSemanticPlan(one),/2\.\./);
+ const duplicate=plan();duplicate.components[1].id='body';assert.throws(()=>validateSemanticPlan(duplicate),/unique/);
+ const bad=plan();bad.components[0].geometry={type:'box'};assert.throws(()=>validateSemanticPlan(bad),/Unsupported/);
+});
+test('rejects unknown parents, hierarchy cycles and invalid transforms',()=>{
+ const missing=plan();missing.components[1].parent='ghost';assert.throws(()=>validateSemanticPlan(missing),/Unknown parent/);
+ const cycle=plan();cycle.components[0].parent='detail';assert.throws(()=>validateSemanticPlan(cycle),/cycle/);
+ const transform=plan();transform.components[1].transform.position=[0,NaN,0];assert.throws(()=>validateSemanticPlan(transform),/transform/);
+});
+test('provider sends a structured semantic prompt and validates response',async()=>{
+ let request;
+ const fake=async(url,init)=>{request={url,init};return {ok:true,status:200,json:async()=>({plan:plan('electronic')})};};
+ const result=await requestSemanticPlan('A detailed electronic control unit', {endpoint:'https://example.test/api/worldforge',fetchImpl:fake});
+ assert.equal(result.category,'electronic');assert.match(request.url,/\/plan$/);
+ assert.match(JSON.parse(request.init.body).instructions,/semantic industrial design/);
+ assert.equal(request.init.credentials,'omit');
+});
+test('provider fails closed for unauthorized, HTTP errors and malformed plans',async()=>{
+ const unauthorized=async()=>({ok:false,status:401});
+ await assert.rejects(()=>requestSemanticPlan('Detailed object description',{endpoint:'https://x.test',fetchImpl:unauthorized}),/authorization/);
+ const unavailable=async()=>({ok:false,status:503});
+ await assert.rejects(()=>requestSemanticPlan('Detailed object description',{endpoint:'https://x.test',fetchImpl:unavailable}),/unavailable/);
+ const malformed=async()=>({ok:true,status:200,json:async()=>({plan:{}})});
+ await assert.rejects(()=>requestSemanticPlan('Detailed object description',{endpoint:'https://x.test',fetchImpl:malformed}),/schema/);
+});
+test('repair loop retries a rejected build with a validated targeted plan',async()=>{
+ let builds=0,repairs=0;
+ const result=await buildWithSemanticRepair('object',plan(),async p=>{builds++;if(builds===1)throw Error('invalid triangle');return {built:p.name};},async(text,p,findings)=>{repairs++;assert.match(findings[0].message,/triangle/);return {...p,components:p.components.map(c=>c.id==='detail'?{...c,geometry:{...c.geometry,depth:.12}}:c)};});
+ assert.equal(result.result.built,'Test asset');assert.equal(builds,2);assert.equal(repairs,1);assert.equal(result.repairs,1);
+});
+test('repair loop stops at its configured limit',async()=>{
+ let repairs=0;
+ const result=await buildWithSemanticRepair('object',plan(),async()=>{throw Error('still invalid');},async(t,p)=>{repairs++;return p;},{maxRepairs:2});
+ assert.equal(result.result,null);assert.equal(repairs,2);assert.equal(result.iterations.length,3);
+});
