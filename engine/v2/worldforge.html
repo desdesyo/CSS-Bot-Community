@@ -43,7 +43,7 @@
 <h3>5. LOD / ПРОИЗВОДИТЕЛЬНОСТЬ</h3><label>Низкополигональная LOD-модель (необязательно)</label><input id="lodModel" type="file" accept=".glb,.gltf" class="wide"><label>Дистанция переключения LOD</label><input id="lodDistance" type="number" value="65"><button id="applyLod" class="wide">НАЗНАЧИТЬ LOD</button>
 <div id="status" class="status">Ожидание действий.</div><p class="hint">Это рабочий pipeline для авторских моделей, рельефа, PBR, инстансинга и LOD. Он не подменяет финальные модели примитивами и не объявляет JSON-экспорт готовой картой Source.</p>
 </aside><div id="loading">Загрузка Babylon.js…</div>
-<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script src="./vendor/babylon.js"></script><script src="./vendor/babylonjs.loaders.min.js"></script><script src="./vendor/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
 import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan, loadChatGPTInbox } from './worldforge-chatgpt-bridge.mjs?v=3';
