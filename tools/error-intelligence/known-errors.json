@@ -1260,9 +1260,15 @@
           "error": "UI smoke failed because the old assertion still expected cameraReport to be hidden on touch, despite the intended restored control."
         }
       ],
-      "verification": "Publish run 47085261974 completed successfully, including post-deploy verify-live. Live browser run 7b2d441a-d890-4212-8eed-1b7c7e5021a2 confirmed the persistent СКРИН button opens the screenshot upload panel, the file chooser is enabled, and ОТПРАВИТЬ remains disabled until files are selected. The mobile UI smoke assertion is being updated to require cameraReport visible on coarse pointers.",
+      "verification": "Publish run 47085261974 completed successfully, including post-deploy verify-live. Live browser run 7b2d441a-d890-4212-8eed-1b7c7e5021a2 confirmed the persistent СКРИН button opens the screenshot upload panel, the file chooser is enabled, and ОТПРАВИТЬ remains disabled until files are selected. UI smoke was updated in commit a999e44c3039b57c80d15be83b23abe8b5475817 to require cameraReport visible on coarse pointers; final run validation is pending.",
       "successfulResolutions": 1,
-      "updatedAt": "2026-12-03T17:28:00+07:00"
+      "updatedAt": "2026-12-03T17:28:00+07:00",
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/pointer",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/hud-v3.css",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/engine.js"
+      ],
+      "validation": "The screenshot upload HUD trigger must exist in engine/v2/index.html, be wired to openManualScreensPanel in engine/v2/engine.js, and remain visible in desktop, mobile portrait and mobile landscape. On coarse pointers, cameraExport may be hidden but cameraReport must remain visible. Confirm with tools/ui-smoke.mjs and live Pages verification."
     }
   ]
 }
