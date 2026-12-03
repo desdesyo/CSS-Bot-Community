@@ -33,12 +33,35 @@ function lathe(B,scene,name,profile,material,segments=192){
  }
  return meshFrom(B,scene,name,p,idx,material,uv);
 }
+function triangulateSimplePolygon(points){
+ const area=points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)*.5;
+ const order=points.map((_,i)=>i*(area>=0?1:-1)).map((v,i)=>area>=0?i:points.length-1-i);
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const inside=(p,a,b,c)=>{const x=cross(a,b,p),y=cross(b,c,p),z=cross(c,a,p);return x>=-1e-9&&y>=-1e-9&&z>=-1e-9;};
+ const result=[];let guard=points.length*points.length;
+ while(order.length>3&&guard-->0){
+  let clipped=false;
+  for(let j=0;j<order.length;j++){
+   const ia=order[(j+order.length-1)%order.length],ib=order[j],ic=order[(j+1)%order.length];
+   const a=points[ia],b=points[ib],c=points[ic];
+   if(cross(a,b,c)<=1e-9)continue;
+   let occupied=false;
+   for(const ip of order){if(ip!==ia&&ip!==ib&&ip!==ic&&inside(points[ip],a,b,c)){occupied=true;break;}}
+   if(occupied)continue;
+   result.push(ia,ib,ic);order.splice(j,1);clipped=true;break;
+  }
+  if(!clipped)throw new Error("Wheel spoke polygon could not be triangulated without gaps");
+ }
+ if(order.length===3)result.push(order[0],order[1],order[2]);
+ return area>=0?result:result.flatMap((_,i)=>i%3===0?[result[i],result[i+2],result[i+1]]:[]);
+}
 function solidSpoke(B,scene,name,angle,material){
+ // Concave swept spoke outline. Ear clipping avoids the holes created by a triangle fan.
  const path=[[.17,-.078],[.27,-.108],[.45,-.082],[.72,-.044],[.765,-.012],[.75,.038],[.68,.066],[.43,.046],[.27,.084],[.17,.078]];
- const p=[],idx=[],n=path.length,z0=.205,z1=.292,c=Math.cos(angle),s=Math.sin(angle);
+ const cap=triangulateSimplePolygon(path),p=[],idx=[],n=path.length,z0=.192,z1=.302,c=Math.cos(angle),s=Math.sin(angle);
  for(const z of [z0,z1])for(const [r,t] of path)p.push(r*c-t*s,r*s+t*c,z);
- // Front and rear caps, plus a closed wall around every edge.
- for(let i=1;i<n-1;i++){idx.push(0,i,i+1);idx.push(n,n+i+1,n+i);}
+ for(let i=0;i<cap.length;i+=3){const a=cap[i],b=cap[i+1],d=cap[i+2];idx.push(a,b,d,n+a,n+d,n+b);}
+ // Close every perimeter edge; the front and rear caps now fully cover the concave outline.
  for(let i=0;i<n;i++){const k=(i+1)%n;idx.push(i,k,n+i,k,n+k,n+i);}
  return meshFrom(B,scene,name,p,idx,material);
 }
