@@ -31,7 +31,7 @@ try {
         coreStrokes: signCoreMeshes.length,
         haloStrokes: api.tubes.filter(m => m.name.endsWith("glow")).length,
         childMeshes: children.length,
-        visibleChildren: children.filter(m => m.isVisible && m.isEnabled() && m.getTotalVertices() > 0 && m.isInFrustum(camera.getFrustumPlanes())).length,
+        visibleChildren: children.filter(m => m.isVisible && m.isEnabled() && m.getTotalVertices() > 0 && scene.getActiveMeshes().data.includes(m)).length,
         foreignMeshes: foreign.map(m => m.name),
         meshNames: scene.meshes.map(m => m.name),
         state: document.querySelector("#state").textContent,
