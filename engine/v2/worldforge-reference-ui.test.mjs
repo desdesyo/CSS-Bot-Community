@@ -12,8 +12,15 @@ test('reference UI exposes automatic photo-to-3D action',()=>{
  assert.match(html,/autoCreateModel\(\)/);
  assert.match(html,/ВЫБРАТЬ И СОЗДАТЬ 3D/);
 });
-test('mobile modeler panel is reduced and model picker exposes authored assets',()=>{
- assert.match(html,/grid-template-rows:82\.67vh 17\.33vh/);
+test('modeler opens with a collapsed bottom drawer and exposes authored assets',()=>{
+ assert.match(html,/id="toolDrawer"/);
+ assert.match(html,/id="drawerHeader"[^>]*aria-expanded="false"/);
+ assert.match(html,/id="drawerArrow"[^>]*>›</);
+ assert.match(html,/aside\.open\{height:50dvh\}/);
+ assert.match(html,/overflow-y:auto/);
+ assert.match(html,/setDrawerOpen\(false\)/);
+ assert.match(html,/id="drawerContent"/);
+ assert.match(html,/main\{position:relative;width:100%;height:100%/);
  assert.match(html,/id="modelMenu"/);
  assert.match(html,/data-model="ballpoint-pen"/);
  assert.match(html,/data-model="mp5a3-r4"/);
@@ -23,6 +30,8 @@ test('mobile modeler panel is reduced and model picker exposes authored assets',
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
+ assert.match(html,/#metricsPanel\{[^}]*z-index:100/);
+ assert.match(html,/#fullscreenBtn\{display:block;visibility:visible;opacity:1/);
  assert.match(html,/fullscreenButton\.addEventListener\('click'/);
  assert.match(html,/requestFullscreen\(\)/);
  assert.match(html,/exitFullscreen\(\)/);
