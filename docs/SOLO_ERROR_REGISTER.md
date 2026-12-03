@@ -438,3 +438,12 @@
 **Исправление в main:** мобильная компоновка `worldforge-reference.html` изменена с 48/52 на 82.67/17.33 vh; нижняя панель остаётся прокручиваемой. Добавлено меню выбора моделей: шариковая ручка и авторская MP5A3 R4. Переключение очищает предыдущую модель; камера и экспорт GLB работают с выбранным корнем. Добавлены UI regression assertions и syntax check модуля MP5A3 R4.
 
 **Статус:** VERIFIED. WorldForge Pipeline run [47111293207](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47111293207) прошёл. Полный Pages run [47112169020](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47112169020) — build, deployment и live verify прошли. Добавленный Playwright smoke проверил реальный опубликованный URL на viewport 390×844: панель ~17.33vh, viewport ~82.67vh, прокрутка доступна; меню содержит две готовые модели; MP5A3 R4 и ручка переключаются, счётчик геометрии меняется, ошибок браузера не обнаружено. Незавершённая алмазная вилка не отображается как готовая модель. Визуальный артефакт проверки сохранён в Actions run.
+
+
+### WF-004 — Скриншот модельера скачивался на устройство вместо GitHub (2026-12-03)
+
+**Запрос:** полноэкранная кнопка непосредственно под счётчиком Verts; скриншот модели должен отправляться в GitHub, а не скачиваться в память телефона.
+
+**Исправление в main:** кнопка полноэкранного режима закреплена непосредственно под Verts в правом верхнем блоке 3D-окна и подписана «НА ВЕСЬ ЭКРАН». Действие «СОХРАНИТЬ СКРИНШОТ МОДЕЛИ» заменено на «ОТПРАВИТЬ СКРИНШОТ В GITHUB»: Babylon RenderTarget создаёт PNG текущего ракурса 1280×720; uploadReportFile отправляет содержимое через GitHub Contents API в logs/model-screenshots/worldforge-model-<UTC>.png, branch main. Локальная загрузка файла через anchor/download удалена. Используется общий solo_github_log_token из localStorage; при отсутствии токена модельер запросит Fine-grained token с Contents: Read and write.
+
+**Проверка:** добавлен Playwright acceptance test: положение fullscreen под Verts, реальный PNG payload уходит в GitHub API (API замокирован в тесте), ветка main, download event отсутствует. Ожидается CI и live Pages verify.
