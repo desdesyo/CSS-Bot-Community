@@ -112,3 +112,12 @@ test('WorldForge cartographer exposes terrain profiles, layered materials, bridg
  assert.match(html,/scatterAuthoredBiome/);
  assert.match(html,/cartographyStructures,transforms/);
 });
+
+test('WorldForge project persistence includes terrain samples, sky and rebuildable structures',()=>{
+ assert.match(html,/terrainSamples:terrainSamples\?Array\.from\(terrainSamples\):null/);
+ assert.match(html,/cartographyStructures,transforms/);
+ assert.match(html,/for\(const item of data\.cartographyStructures\|\|\[\]\)/);
+ assert.match(html,/buildArchCollectorGeometry\(\{start:item\.entry/);
+ assert.match(html,/createAtmosphericSky\(B,scene/);
+ assert.match(html,/assetRecords=Array\.isArray\(data\.assets\)/);
+});
