@@ -142,7 +142,7 @@ function createMonitorAsset(){
  const created=createGamingMonitor(B,scene);created.root.metadata={...(created.root.metadata||{}),worldForgeAssetRoot:true};
  const asset={id:'solo-aoc-inspired-gaming-monitor-'+(assetRecords.length+1),name:'Игровой монитор SOLO · AOC-inspired 27-inch',url:'local://worldforge-generated/gaming-monitor-authored.glb',source:'WorldForge authored geometry',author:'SOLO GA',license:'User-authored'};
  activeAsset={asset,meshes:created.meshes,root:created.root};activeMeshes=created.meshes;assetRecords.push(asset);placements.push({assetId:asset.id,name:asset.name,x:0,y:0,z:0,rotationY:0,scale:1});
- chooseMesh(created.root);camera.lowerRadiusLimit=3;camera.upperRadiusLimit=70;camera.target.set(0,-.42,0);camera.alpha=-Math.PI/2+.22;camera.beta=1.16;camera.radius=8.4;
+ chooseMesh(created.root);camera.lowerRadiusLimit=3;camera.upperRadiusLimit=70;camera.target.set(0,-.42,0);camera.alpha=Math.PI/2-.22;camera.beta=1.16;camera.radius=8.4;
  window.__SOLO_GA_MONITOR__={root:created.root,meshes:created.meshes,components:created.components,materials:created.materials};refreshObjectList();
  say('Создан игровой монитор · '+created.meshes.length+' отдельных деталей · экран 16:9 · физические кнопки · красные акценты · подставка и задняя вентиляция. Вращай сцену пальцем, приближай и экспортируй GLB.');return created;
 }
