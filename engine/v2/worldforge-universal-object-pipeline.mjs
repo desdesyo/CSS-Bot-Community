@@ -184,7 +184,7 @@ export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialRes
     if(transform.position)mesh.position.set(...transform.position);
     if(transform.rotation)mesh.rotation.set(...transform.rotation);
     if(transform.scale)mesh.scaling.set(...transform.scale);
-    mesh.metadata={worldForge:{schema:'worldforge.object.v1',componentId:component.componentId,role:component.role,material:component.material,parentId:source.parent||null}};
+    mesh.metadata={worldForgeAsset:true,worldForge:{schema:'worldforge.object.v1',componentId:component.componentId,role:component.role,material:component.material,parentId:source.parent||null}};
     return mesh;
   });
   const byId=new Map(meshes.map(m=>[m.metadata.worldForge.componentId,m]));
