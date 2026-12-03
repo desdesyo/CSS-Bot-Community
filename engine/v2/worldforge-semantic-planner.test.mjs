@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { WORLDFORGE_PLANNER_SCHEMA, validateSemanticPlan, requestSemanticPlan, buildWithSemanticRepair, DOMAIN_KNOWLEDGE } from './worldforge-semantic-planner.mjs';
-import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan, loadChatGPTInbox, WORLDFORGE_CHATGPT_INBOX_URL } from './worldforge-chatgpt-bridge.mjs';
+import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan, loadChatGPTInbox, WORLDFORGE_CHATGPT_INBOX_URL, WORLDFORGE_CHATGPT_INBOX_FALLBACK_URL } from './worldforge-chatgpt-bridge.mjs';
 
 const contour=[[-1,-1],[1,-1],[1,1],[-1,1]];
 const plan=(category='vehicle')=>({
