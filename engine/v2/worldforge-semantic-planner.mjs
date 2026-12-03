@@ -76,11 +76,11 @@ function plannerPrompt(text, mode, context = {}) {
   };
 }
 
-export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal } = {}) {
+export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
   if (typeof text !== 'string' || text.trim().length < 8) throw new TypeError('Describe the object in at least 8 characters.');
   if (typeof endpoint !== 'string' || !/^https:\/\//i.test(endpoint)) throw new Error('Semantic planner endpoint is not configured as HTTPS.');
   const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/plan', {
-    method:'POST', credentials:'include', headers:{'content-type':'application/json','accept':'application/json'},
+    method:'POST', credentials:'omit', headers:{'content-type':'application/json','accept':'application/json',...(authToken ? {authorization:'Bearer '+authToken} : {})},
     body:JSON.stringify(plannerPrompt(text,'plan')), signal
   });
   if (response.status === 401 || response.status === 403) throw new Error('Semantic planner authorization failed. Sign in to the AI service and retry.');
@@ -91,10 +91,10 @@ export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_END
   return plan;
 }
 
-export async function repairSemanticPlan(text, plan, findings, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal } = {}) {
+export async function repairSemanticPlan(text, plan, findings, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
   if (!Array.isArray(findings) || !findings.length) return plan;
   const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/repair', {
-    method:'POST', credentials:'include', headers:{'content-type':'application/json','accept':'application/json'},
+    method:'POST', credentials:'omit', headers:{'content-type':'application/json','accept':'application/json',...(authToken ? {authorization:'Bearer '+authToken} : {})},
     body:JSON.stringify(plannerPrompt(text,'repair',{plan,findings,category:plan.category})), signal
   });
   if (response.status === 401 || response.status === 403) throw new Error('Semantic repair authorization failed.');
