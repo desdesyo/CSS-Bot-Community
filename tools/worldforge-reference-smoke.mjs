@@ -94,6 +94,42 @@ try{
  await page.locator('[data-model="car-wheel"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('автомобильное колесо SOLO GA'),undefined,{timeout:15000});
  await page.waitForFunction(()=>/verts · \d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await page.waitForFunction(()=>!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,undefined,{timeout:10000});
+ const modelerControls=await page.evaluate(()=>({
+  spin:!!document.querySelector('#spinModelBtn'),
+  fill:!!document.querySelector('#fillLightBtn'),
+  background:!!document.querySelector('#backgroundMode'),
+  inspection:!!document.querySelector('#inspectionPanel'),
+  fullscreen:!!document.querySelector('#fullscreenBtn'),
+  cameraRadius:window.__WORLDFORGE_REFERENCE__.camera.radius
+ }));
+ assert.ok(modelerControls.spin&&modelerControls.fill&&modelerControls.background&&modelerControls.inspection&&modelerControls.fullscreen,'All modeler controls must be present: '+JSON.stringify(modelerControls));
+ assert.ok(modelerControls.cameraRadius>=4,'Car wheel must open fully framed, not cropped: '+JSON.stringify(modelerControls));
+ const spinButton=page.locator('#spinModelBtn');
+ await spinButton.click();
+ await page.waitForFunction(()=>document.querySelector('#spinModelBtn')?.getAttribute('aria-pressed')==='true'&&document.querySelector('#spinModelBtn')?.textContent.includes('СТОП'),undefined,{timeout:5000});
+ const spinBefore=await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.rotation.z);
+ await page.waitForTimeout(450);
+ const spinAfter=await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.rotation.z);
+ assert.notEqual(spinAfter,spinBefore,'Model must rotate around its axle while enabled');
+ await spinButton.click();
+ await page.waitForFunction(()=>document.querySelector('#spinModelBtn')?.getAttribute('aria-pressed')==='false'&&document.querySelector('#spinModelBtn')?.textContent.includes('ВРАЩАТЬ'),undefined,{timeout:5000});
+ const fillButton=page.locator('#fillLightBtn');
+ await fillButton.click();
+ assert.equal(await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.fillLightIntensity),0.72,'Additional fill light must switch on');
+ assert.equal(await fillButton.getAttribute('aria-pressed'),'true');
+ await fillButton.click();
+ assert.equal(await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.fillLightIntensity),0,'Additional fill light must switch off');
+ assert.equal(await fillButton.getAttribute('aria-pressed'),'false');
+ const background=page.locator('#backgroundMode');
+ await background.selectOption('graphite');
+ assert.equal(await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.backgroundPreset),'graphite','Manual background selection must apply');
+ await background.selectOption('auto');
+ const initialView=await page.locator('#inspectionReadout').textContent();
+ await page.locator('#inspectionNext').click();
+ assert.match(await page.locator('#inspectionReadout').textContent(),/РАКУРС 2 \/ 14/,'Next inspection view must work');
+ await page.locator('#inspectionPrev').click();
+ assert.equal(await page.locator('#inspectionReadout').textContent(),initialView,'Previous inspection view must restore the front view');
  await page.waitForTimeout(900);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-car-wheel.png'});
  await page.evaluate(()=>localStorage.setItem('solo_github_log_token','ci-mock-token'));
