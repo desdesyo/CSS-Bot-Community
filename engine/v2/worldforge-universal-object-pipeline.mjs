@@ -165,11 +165,16 @@ export function buildComponentGeometry(component) {
   return {...result,componentId:component.id,role:component.role,material:component.material||'default'};
 }
 
+import { createModelPassport } from './worldforge-model-passport.mjs';
+import { inspectAssemblyQuality } from './worldforge-independent-qa.mjs';
+
 export function buildObjectAssembly(request, plan, options = {}) {
   const brief=normalizeObjectBrief(request,plan),audit=validateObjectPlan(brief,options);
   const components=brief.components.map(buildComponentGeometry);
   const totals=components.reduce((a,c)=>({vertices:a.vertices+c.vertexCount,triangles:a.triangles+c.triangleCount}),{vertices:0,triangles:0});
-  return {brief,audit,components,totals,acceptedForPreview:true,acceptedForRelease:false,releaseBlockers:['visual-reference-comparison','full-topology-audit','material-and-UV-validation','GLB-round-trip','target-runtime-preview']};
+  const passport=createModelPassport({request,plan,referenceSet:plan.referenceProvenance||[]});
+  const qualityReport=inspectAssemblyQuality({brief,components,totals},{passport,referenceViews:plan.referenceComparisons||null, maxVertices:options.maxVertices||180000,maxTriangles:options.maxTriangles||240000});
+  return {brief,audit,components,totals,passport,qualityReport,acceptedForPreview:qualityReport.previewEligible,acceptedForRelease:qualityReport.releaseEligible,releaseBlockers:qualityReport.releaseBlockers};
 }
 
 export function createObjectAssemblyMeshes(BABYLON, scene, assembly, materialResolver = () => null) {
