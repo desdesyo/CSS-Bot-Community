@@ -91,7 +91,7 @@ $('openReferenceModeler').onclick=async()=>{
   for(const mesh of meshes){mesh.parent=root;mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),worldForgeAssetRootPart:true};}
   root.computeWorldMatrix(true);activeMeshes=meshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:built.result.brief.name,url:'local://worldforge-semantic/'+built.result.brief.name,source:'WorldForge semantic planner + universal geometry',author:'WorldForge',license:'User-authored'},meshes,root};
   assetRecords.push(activeAsset.asset);chooseMesh(root);camera.target.copyFrom(root.position);camera.radius=Math.max(6,Math.min(50,Math.max(built.result.brief.dimensions.x,built.result.brief.dimensions.y,built.result.brief.dimensions.z)*3));
-  out.textContent='Построено: '+built.result.brief.name+'\\nДеталей: '+built.result.totals.components+' · вершин: '+built.result.totals.vertices+' · треугольников: '+built.result.totals.triangles+'\\nПопыток исправления: '+built.repairs+'\\nСтатус: предварительная геометрическая приёмка; визуальная и runtime-приёмка ещё обязательна.';
+  out.textContent='Построено: '+built.result.brief.name+'\\nДеталей: '+built.result.components.length+' · вершин: '+built.result.totals.vertices+' · треугольников: '+built.result.totals.triangles+'\\nПопыток исправления: '+built.repairs+'\\nСтатус: предварительная геометрическая приёмка; визуальная и runtime-приёмка ещё обязательна.';
   bridgeMessage('Модель создана и передана картографу. Укажи точку размещения либо перемещай её гизмо.');
  }catch(e){out.textContent='Создание остановлено: '+e.message+'\\nНикакая фиктивная модель не подставлена.';bridgeMessage('Семантический модельер не смог создать модель: '+e.message)}
  finally{$('openReferenceModeler').disabled=false;}
