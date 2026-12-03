@@ -1143,8 +1143,8 @@
       ],
       "severity": "high",
       "status": "new-needs-research",
-      "rootCause": "The Pages publish workflow did not run a dedicated browser acceptance test for solo-ga-neon-sign-viewer.html. Its scene-ready label was based on the first rendered frame and did not verify that the expected seven authored neon strokes were present, visible and the only scene content besides the backdrop. A successful deployment and a ready label therefore did not establish that the correct object was shown.",
-      "diagnosis": "Inspect the exact deployed HTML and live Babylon scene. Enumerate scene.meshes, root.getChildMeshes(), mesh parentage, geometry vertex counts and camera-frustum visibility. Distinguish actual foreign meshes from a browser-inspection misidentification; do not infer a fish/default model from appearance alone.",
+      "rootCause": "The fish rendering itself is not yet proven to originate in the repository scene: the committed HTML builds the SOLO GA sign directly and contains no fish model or fish asset reference. A later browser-inspection report contradicted the fetched repository source by claiming the page had no Babylon script and dynamically loaded an unrelated fs.js. The confirmed process defect is that the Pages workflow previously had no strict browser acceptance for this standalone viewer, so neither the served document identity nor the rendered scene was verified before release.",
+      "diagnosis": "Compare the exact deployed HTML response and commit SHA with the main-branch source; inspect script requests and page errors; then inspect the live Babylon scene graph. The fish screenshot is an observed symptom, not proof of a fish asset or a specific mesh-loading cause.",
       "safeNextSteps": [
         "Require the standalone viewer to expose its authored sign root and seven neon core strokes.",
         "Reject any scene mesh that is not parented to the sign root or the explicitly permitted backdrop.",
