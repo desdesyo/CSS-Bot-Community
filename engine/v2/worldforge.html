@@ -71,7 +71,7 @@ window.addEventListener('unhandledrejection',event=>{
  $('stats').textContent='ОШИБКА JS';status.textContent='Необработанная ошибка: '+reason;
 });
 scene.clearColor=new B.Color4(.025,.045,.06,1);
-const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vector3.Zero(),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=8;camera.upperRadiusLimit=900;camera.wheelDeltaPercentage=.012;scene.activeCamera=camera;
+const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vector3.Zero(),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.5;camera.upperRadiusLimit=900;camera.wheelDeltaPercentage=.012;scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.22);
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
 const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
@@ -114,7 +114,7 @@ $('lodModel').onchange=async()=>{try{const f=$('lodModel').files[0];if(!f)return
 $('applyLod').onclick=()=>{try{if(!lodAsset||!activeMeshes.length)throw Error('Нужны основная и LOD-модель.');let applied=0;for(const mesh of activeMeshes)if(mesh.addLODLevel){mesh.addLODLevel(Math.max(1,Number($('lodDistance').value)),lodAsset);applied++}say('LOD назначен: '+applied+' исходных мешей.')}catch(e){say('Ошибка LOD: '+e.message)}};
 $('export').onclick=()=>{try{const doc=createWorldForgeDocument({name:'WorldForge authored world',assets:assetRecords,terrain:terrainConfig,placements});doc.editor=sceneProject();const blob=new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='worldforge-scene.json';a.click();URL.revokeObjectURL(url);say('Экспортирован WorldForge JSON: '+assetRecords.length+' ассетов, '+placements.length+' размещений.');}catch(e){say('Ошибка экспорта: '+e.message)}};
 $('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180};
-const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
+const report=()=>{const m=applySceneOptimization(scene,{camera}),editable=editableMeshes().length;$('stats').textContent='Meshes '+m.enabledMeshes+' / '+editable+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
 let semanticMeshes=[],lastSemanticPlan=null,lastRepairPrompt='';
 function downloadSemanticFile(filename,textValue,type='application/json'){
@@ -183,10 +183,10 @@ $('buildFromPlan').onclick=async()=>{
   const previous=semanticMeshes;semanticMeshes=staged;semanticMeshes.forEach(m=>{m.isPickable=true;m.isVisible=true;m.setEnabled(true);m.computeWorldMatrix(true);});previous.forEach(m=>m.dispose(false,true));
   activeMeshes=semanticMeshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:plan.name,url:'local://worldforge-semantic/'+encodeURIComponent(plan.name)+'.glb',source:'ChatGPT semantic specification / WorldForge geometry',author:'Generated in ChatGPT and assembled by WorldForge',license:'AI-generated procedural geometry'},meshes:semanticMeshes};assetRecords.push(activeAsset.asset);
   const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
-  if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(4,root.getBoundingInfo().boundingSphere.radiusWorld*3.2);chooseMesh(root);}
+  if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(2,root.getBoundingInfo().boundingSphere.radiusWorld*2.4);chooseMesh(root);}
   refreshObjectList();
   const sceneMeshes=editableMeshes().length;
-  status.textContent='Сборка успешна: '+built.audit.componentCount+' деталей · '+built.totals.vertices+' вершин · '+built.totals.triangles+' треугольников.\\nВ сцене: '+sceneMeshes+' выбираемых мешей.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
+  const activeSceneMeshes=semanticMeshes.filter(m=>m.isEnabled()&&m.isVisible).length;status.textContent='Сборка успешна: '+built.audit.componentCount+' деталей · '+built.totals.vertices+' вершин · '+built.totals.triangles+' треугольников.\\nВ сцене: '+sceneMeshes+' выбираемых мешей · '+activeSceneMeshes+' активных/видимых.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
  }catch(error){
   status.textContent='СПЕЦИФИКАЦИЯ ОТКЛОНЕНА: '+error.message+'\\nПредыдущий preview сохранён. Можно передать задание на исправление в ChatGPT.';
   try{lastRepairPrompt=lastSemanticPlan?createChatGPTRepairPrompt(prompt,lastSemanticPlan,[{stage:'validation-or-build',message:error.message}]):createChatGPTValidationRepairPrompt(prompt,raw,error.message);
