@@ -21,26 +21,28 @@ export function resolveSkyPalette(preset='overcast'){
 export function applyTerrainProfile(samples, config, features = []) {
   const {segmentsX,segmentsZ,width,depth,minHeight=0,maxHeight=24}=config||{};
   if(!samples||samples.length!==(segmentsX+1)*(segmentsZ+1)||![segmentsX,segmentsZ,width,depth,minHeight,maxHeight].every(finite)||width<=0||depth<=0||maxHeight<=minHeight) throw new RangeError('Invalid terrain profile input.');
-  const out=Array.from(samples, v=>clamp(Number(v),0,1));
+  const out=Array.from(samples,v=>clamp(Number(v),0,1));
   for(const feature of features){
-    if(!feature||!['valley','ridge','plateau','pit','berm','trench'].includes(feature.type)||![feature.x,feature.z,feature.radius,feature.strength].every(finite)||feature.radius<=0) throw new TypeError('Invalid terrain feature.');
-    const radius=feature.radius, strength=clamp(feature.strength,-1,1);
+    const types=['valley','ridge','plateau','pit','berm','trench','channel','ridge-line'];
+    if(!feature||!types.includes(feature.type)||![feature.x,feature.z,feature.radius,feature.strength].every(finite)||feature.radius<=0)throw new TypeError('Invalid terrain feature.');
+    const linear=feature.type==='channel'||feature.type==='ridge-line',endX=linear&&finite(feature.endX)?feature.endX:feature.x,endZ=linear&&finite(feature.endZ)?feature.endZ:feature.z,dx=endX-feature.x,dz=endZ-feature.z,len2=dx*dx+dz*dz;
+    const radius=feature.radius,strength=clamp(feature.strength,-1,1);
     for(let z=0;z<=segmentsZ;z++)for(let x=0;x<=segmentsX;x++){
       const wx=(x/segmentsX-.5)*width,wz=(z/segmentsZ-.5)*depth;
-      const d=Math.hypot(wx-feature.x,wz-feature.z)/radius;
-      if(d>=1.8)continue;
-      const falloff=Math.exp(-4.5*d*d);
-      let delta=0;
-      if(feature.type==='valley'||feature.type==='pit'||feature.type==='trench')delta=-Math.abs(strength)*falloff;
-      else if(feature.type==='ridge'||feature.type==='berm')delta=Math.abs(strength)*falloff;
+      let distance;
+      if(linear){const t=clamp(((wx-feature.x)*dx+(wz-feature.z)*dz)/(len2||1),0,1);distance=Math.hypot(wx-(feature.x+t*dx),wz-(feature.z+t*dz));}
+      else distance=Math.hypot(wx-feature.x,wz-feature.z);
+      const d=distance/radius;if(d>=1.8)continue;
+      const falloff=Math.exp(-4.5*d*d);let delta=0;
+      if(feature.type==='channel')delta=-Math.abs(strength)*(1-smoothstep(.48,1,d));
+      else if(feature.type==='valley'||feature.type==='pit'||feature.type==='trench')delta=-Math.abs(strength)*falloff;
+      else if(feature.type==='ridge'||feature.type==='berm'||feature.type==='ridge-line')delta=Math.abs(strength)*falloff;
       else delta=Math.abs(strength)*(1-smoothstep(.55,1,d))*falloff;
-      const i=z*(segmentsX+1)+x;
-      out[i]=clamp(out[i]+delta,0,1);
+      const i=z*(segmentsX+1)+x;out[i]=clamp(out[i]+delta,0,1);
     }
   }
   return out;
 }
-
 export function buildTerrainLayerColors(positions, normals, {grass=[.20,.29,.16],soil=[.34,.25,.16],rock=[.39,.40,.38],snow=[.72,.75,.76],rockSlope=.62,highAltitude=.84}={}) {
   if(!Array.isArray(positions)||positions.length%3||!Array.isArray(normals)||normals.length!==positions.length) throw new TypeError('Terrain positions and normals must be matching XYZ arrays.');
   const colors=[];
