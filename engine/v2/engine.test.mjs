@@ -123,10 +123,12 @@ test('issue report attaches only the active recording from this page and bounds 
 });
 
 test('adaptive resolution reduces load on a slow mobile frame budget', () => {
-  assert.ok(Math.abs(adaptiveScale(55, .9, true) - .86) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .9, true) - .84) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(12, .9, true) - .925) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(55, .75, true) - .86) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .75, true) - .72) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(12, .99, true) - 1) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .73, true) - .72) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .72, true) - .72) < 1e-9);
 });
 test('desktop profile has independent scale bounds', () => {
   assert.ok(Math.abs(adaptiveScale(40, 1, false) - .94) < 1e-9);
