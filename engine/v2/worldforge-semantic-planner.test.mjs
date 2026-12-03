@@ -37,7 +37,7 @@ test('provider sends a structured semantic prompt and validates response',async(
  const result=await requestSemanticPlan('A detailed electronic control unit', {endpoint:'https://example.test/api/worldforge',fetchImpl:fake});
  assert.equal(result.category,'electronic');assert.match(request.url,/\/plan$/);
  assert.match(JSON.parse(request.init.body).instructions,/semantic industrial design/);
- assert.equal(request.init.credentials,'include');
+ assert.equal(request.init.credentials,'omit');
 });
 test('provider fails closed for unauthorized, HTTP errors and malformed plans',async()=>{
  const unauthorized=async()=>({ok:false,status:401});
