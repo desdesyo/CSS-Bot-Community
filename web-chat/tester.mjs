@@ -231,8 +231,9 @@ test("SOLO.Chat serves database answers first and can consult the free ChatGPT b
 
 test("Unverified free ChatGPT answers require explicit approval before direct knowledge reuse", async () => {
   const agent = await read("./agent-runtime/src/index.ts");
+  const matcher = await read("./agent-runtime/src/knowledge-matcher.mjs");
   assert.match(agent, /reviewStatus: sourceProvider === "free-chatgpt-bridge" \? "pending" : "not-required"/);
-  assert.match(agent, /!entry\.reviewRequired && entry\.reviewStatus !== "pending" && entry\.reviewStatus !== "rejected"/,
+  assert.match(matcher, /!entry\?\.reviewRequired && entry\?\.reviewStatus !== "pending" && entry\?\.reviewStatus !== "rejected"/,
     "pending or rejected external answers must never be served as authoritative database answers");
   assert.match(agent, /НЕПРОВЕРЕННЫЙ ВНЕШНИЙ ИСТОЧНИК/,
     "unverified external knowledge must be visibly marked when supplied as context to a model");
