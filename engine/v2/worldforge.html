@@ -8,8 +8,11 @@
 <h3>0. СОЗДАТЬ ЛЮБОЙ 3D-ОБЪЕКТ ПО ТЕКСТУ</h3>
 <label for="semanticPrompt">Опиши предмет подробно — назначение, форма, размеры, материалы, важные детали</label>
 <textarea id="semanticPrompt" rows="4" class="wide" placeholder="Например: реалистичный городской внедорожник 2020-х годов, пятидверный кузов, чёрные пластиковые арки, стеклянные окна, четыре колеса, фары, зеркала и детализированный салон."></textarea>
-<label for="semanticAuth">Пароль SOLO.Chat для защищённого AI-планировщика (не сохраняется)</label><input id="semanticAuth" type="password" autocomplete="current-password" class="wide" placeholder="Пароль SOLO.Chat"><button id="semanticGenerate" class="wide" style="margin-top:6px;background:#765c36;border-color:#c7a36c">СОЗДАТЬ ПО ТЕКСТУ — AI ПЛАНИРОВЩИК</button>
-<div id="semanticStatus" class="status">Планировщик готов. Результат будет собран из отдельных компонентов; принятые объекты не заменяются до успешной сборки.</div>
+<button id="copyChatGPTPrompt" class="wide" style="margin-top:6px;background:#765c36;border-color:#c7a36c">ПОДГОТОВИТЬ ЗАДАНИЕ ДЛЯ CHATGPT</button>
+<label for="semanticPlanJson">Вставь сюда JSON-спецификацию, подготовленную ChatGPT</label><textarea id="semanticPlanJson" rows="8" class="wide" spellcheck="false" placeholder='{"schema":"worldforge.semantic-plan.v1", ...}'></textarea>
+<button id="buildFromPlan" class="wide" style="margin-top:6px">ПРОВЕРИТЬ И СОБРАТЬ МОДЕЛЬ</button>
+<button id="copyRepairPrompt" class="wide" style="margin-top:6px" hidden>СКОПИРОВАТЬ ЗАДАНИЕ НА ИСПРАВЛЕНИЕ</button>
+<div id="semanticStatus" class="status">Автономный режим: SOLO.Chat не нужен. Нажми «Подготовить задание», отправь его ChatGPT, вставь полученный JSON и запусти сборку. Старый preview сохраняется при ошибке.</div>
 
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
@@ -40,7 +43,7 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
-import { requestSemanticPlan, repairSemanticPlan, buildWithSemanticRepair } from './worldforge-semantic-planner.mjs?v=1';
+import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs?v=1';
 import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
@@ -91,39 +94,42 @@ $('export').onclick=()=>{try{const doc=createWorldForgeDocument({name:'WorldForg
 $('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180};
 const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
-let semanticMeshes=[],semanticAuthToken='';
-$('semanticGenerate').onclick=async()=>{
- const button=$('semanticGenerate'),prompt=$('semanticPrompt').value.trim(),status=$('semanticStatus');
- if(!prompt){status.textContent='Сначала опиши объект.';return;}
- button.disabled=true;
- if($('semanticAuth').value.trim()){semanticAuthToken=$('semanticAuth').value.trim();$('semanticAuth').value='';}
- status.textContent='1/4 · Отправляю описание семантическому AI-планировщику…';
+let semanticMeshes=[],lastSemanticPlan=null,lastRepairPrompt='';
+async function copySemanticText(value){
+ if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}
+ const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();
+ const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Браузер запретил копирование. Выдели текст вручную.');
+}
+$('copyChatGPTPrompt').onclick=async()=>{
+ try{const prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);await copySemanticText(prompt);$('semanticStatus').textContent='Задание скопировано. Отправь его в ChatGPT; полученный JSON вставь в поле ниже.';}
+ catch(e){$('semanticStatus').textContent='Не удалось подготовить задание: '+e.message;}
+};
+$('copyRepairPrompt').onclick=async()=>{
+ try{if(!lastRepairPrompt)throw Error('Сначала должна появиться ошибка сборки.');await copySemanticText(lastRepairPrompt);$('semanticStatus').textContent='Задание на исправление скопировано. Передай его ChatGPT и вставь исправленный полный JSON вместо предыдущего.';}
+ catch(e){$('semanticStatus').textContent='Не удалось скопировать: '+e.message;}
+};
+$('buildFromPlan').onclick=async()=>{
+ const button=$('buildFromPlan'),prompt=$('semanticPrompt').value.trim(),status=$('semanticStatus');
+ if(!prompt){status.textContent='Сначала опиши исходный объект.';return;}
+ button.disabled=true;$('copyRepairPrompt').hidden=true;lastRepairPrompt='';
  try{
-  const plan=await requestSemanticPlan(prompt,{authToken:semanticAuthToken});
-  status.textContent='2/4 · Получена спецификация: '+plan.name+' / '+plan.category+' / '+plan.components.length+' компонентов. Проверяю геометрию…';
-  const built=await buildWithSemanticRepair(prompt,plan,
-   async current=>buildObjectAssembly(prompt,current,{maxComponents:256,maxVertices:180000,maxTriangles:240000}),
-   (textValue,current,findings)=>repairSemanticPlan(textValue,current,findings,{authToken:semanticAuthToken}),
-   {maxRepairs:2});
-  if(!built.result)throw new Error('Сборка отклонена после '+built.repairs+' исправлений: '+built.error);
-  const staged=createObjectAssemblyMeshes(B,scene,built.result,(key,role,sc)=>{
-   const material=new B.PBRMaterial('WF '+key,sc);
-   const k=String(key||'default').toLowerCase();
+  const plan=parseChatGPTSemanticPlan($('semanticPlanJson').value);lastSemanticPlan=plan;
+  status.textContent='Проверка спецификации: '+plan.name+' · '+plan.components.length+' компонентов. Начинаю сборку…';
+  const built=buildObjectAssembly(prompt,plan,{maxComponents:256,maxVertices:180000,maxTriangles:240000});
+  const staged=createObjectAssemblyMeshes(B,scene,built,(key,role,sc)=>{
+   const material=new B.PBRMaterial('WF '+key,sc),k=String(key||'default').toLowerCase();
    material.albedoColor=k.includes('metal')||k.includes('steel')?new B.Color3(.42,.45,.47):k.includes('glass')?new B.Color3(.16,.25,.29):new B.Color3(.34,.36,.34);
-   material.metallic=k.includes('metal')||k.includes('steel')?.78:.08;
-   material.roughness=k.includes('glass')?.16:.72;
-   if(k.includes('glass')){material.alpha=.62;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}
-   return material;
+   material.metallic=k.includes('metal')||k.includes('steel')?.78:.08;material.roughness=k.includes('glass')?.16:.72;
+   if(k.includes('glass')){material.alpha=.62;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}return material;
   });
-  // Atomic preview swap: previous generated meshes stay intact until the new assembly exists.
-  const previous=semanticMeshes;semanticMeshes=staged;
-  semanticMeshes.forEach(m=>{m.isPickable=true;m.setEnabled(true);});
-  previous.forEach(m=>m.dispose(false,true));
+  const previous=semanticMeshes;semanticMeshes=staged;semanticMeshes.forEach(m=>{m.isPickable=true;m.setEnabled(true);});previous.forEach(m=>m.dispose(false,true));
   const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
   if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(8,root.getBoundingInfo().boundingSphere.radiusWorld*3.2);}
-  status.textContent='3/4 · Preview собран: '+built.result.totals.vertices+' вершин, '+built.result.totals.triangles+' треугольников.\n4/4 · Итерации: '+built.iterations.map(x=>x.status).join(' → ')+'.\nСтатус: PREVIEW ONLY — требуется визуальная проверка ракурсов, материалов, топологии и GLB.';
- }catch(error){status.textContent='ОШИБКА: '+error.message+'\nПредыдущий принятый preview сохранён. Если endpoint не настроен, требуется развернуть защищённый /api/worldforge/plan и /api/worldforge/repair на AI-сервисе.';}
+  status.textContent='Сборка успешна: '+built.totals.vertices+' вершин, '+built.totals.triangles+' треугольников, '+built.audit.componentCount+' деталей.\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
+ }catch(error){
+  status.textContent='СПЕЦИФИКАЦИЯ ОТКЛОНЕНА: '+error.message+'\nПредыдущий preview сохранён. Можно попросить ChatGPT исправить JSON по диагностике.';
+  if(lastSemanticPlan){try{lastRepairPrompt=createChatGPTRepairPrompt(prompt,lastSemanticPlan,[{stage:'validation-or-build',message:error.message}]);$('copyRepairPrompt').hidden=false;}catch{}}
+ }
  finally{button.disabled=false;}
 };
-window.__WORLDFORGE__={scene,camera,engine,get activeAsset(){return activeAsset},get terrain(){return terrain},get placements(){return placements},get metrics(){return applySceneOptimization(scene,{camera})},get selectedMesh(){return selectedMesh},selectMesh:chooseMesh,saveProject:sceneProject};
 </script></body></html>
