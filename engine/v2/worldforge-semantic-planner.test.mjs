@@ -148,3 +148,10 @@ test('WorldForge editor loads pinned local Babylon bundles instead of a CDN depe
  assert.match(html,/src="\.\/vendor\/babylonjs\.serializers\.min\.js"/);
  assert.doesNotMatch(html,/cdn\.babylonjs\.com/);
 });
+
+test('WorldForge displays a concrete diagnostic if Babylon fails to initialize',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/Глобальный объект BABYLON\.Engine отсутствует/);
+ assert.match(html,/Ошибка инициализации Babylon\.js/);
+ assert.match(html,/unhandledrejection/);
+});
