@@ -67,6 +67,15 @@ export class PerformanceDirector {
     this.audit = evaluatePerformanceBudget(this.metrics, this.budget);
     this.adaptation = 'normal';
   }
+  computeMaximumHardwareScaling() {
+    if (this.profile !== 'mobile') return 2;
+    const canvas = this.engine?.getRenderingCanvas?.();
+    const width = Math.max(1, canvas?.clientWidth || canvas?.width || 1) * this.pixelRatio;
+    const height = Math.max(1, canvas?.clientHeight || canvas?.height || 1) * this.pixelRatio;
+    const minWidth = Math.max(1, Number(this.minimumResolution?.width) || 1280);
+    const minHeight = Math.max(1, Number(this.minimumResolution?.height) || 720);
+    return Math.max(1, Math.min(2, width / minWidth, height / minHeight));
+  }
   update(now = (globalThis.performance?.now?.() ?? Date.now())) {
     if (now - this.lastSampleAt < 500) return null;
     this.lastSampleAt = now;
@@ -81,10 +90,11 @@ export class PerformanceDirector {
       this.lowSamples = Math.max(0, this.lowSamples - 1);
       this.highSamples = 0;
     }
+    this.maximumHardwareScaling = this.computeMaximumHardwareScaling();
     if (this.lowSamples >= 3) {
-      const next = Math.min(2, (this.engine.getHardwareScalingLevel?.() || 1) + .15);
+      const next = Math.min(this.maximumHardwareScaling, (this.engine.getHardwareScalingLevel?.() || 1) + .15);
       this.engine.setHardwareScalingLevel?.(round(next));
-      this.adaptation = next >= 2 ? 'resolution-limit' : 'reduced-resolution';
+      this.adaptation = next >= this.maximumHardwareScaling - .001 ? 'resolution-limit' : 'reduced-resolution';
       this.lowSamples = 0;
     } else if (this.highSamples >= 10) {
       const current = this.engine.getHardwareScalingLevel?.() || 1;
