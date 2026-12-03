@@ -60,10 +60,11 @@ function crystalMaterial(B, scene, name, tint, alpha = .34) {
   const m = new B.StandardMaterial(name, scene);
   m.diffuseColor = B.Color3.FromHexString(tint);
   m.specularColor = new B.Color3(1, .99, .96);
-  m.emissiveColor = new B.Color3(.12, .17, .22);
-  m.specularPower = 128;
+  m.emissiveColor = new B.Color3(.035, .055, .075);
+  m.specularPower = 96;
   m.alpha = alpha;
   m.backFaceCulling = false;
+  m.separateCullingPass = true;
   m.useAlphaFromDiffuseTexture = false;
   m.disableLighting = false;
   return m;
@@ -74,16 +75,13 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
   const root = new B.TransformNode("SOLO colourless faceted diamond fork", scene);
   root.scaling.setAll(scale);
-  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#eff9ff", .19);
-  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .31);
-  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#c8e4fa", .14);
+  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#e8f6ff", .36);
+  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .48);
+  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#c8e4fa", .24);
   const meshes = [];
   const add = (mesh, component) => {
     mesh.parent = root;
     mesh.metadata = {component, material: "colourless faceted diamond-like crystal"};
-    mesh.enableEdgesRendering(.98);
-    mesh.edgesColor = new B.Color4(.72, .88, 1, .72);
-    mesh.edgesWidth = 1.25;
     meshes.push(mesh);
     return mesh;
   };
