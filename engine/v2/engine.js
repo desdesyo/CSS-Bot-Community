@@ -982,6 +982,7 @@ function initInput() {
   $('logsQuick').addEventListener('click',handleGameplayLogs);
   $('issueQuick').addEventListener('click',submitIssueReport);
   $('manualScreensQuick').addEventListener('click',openManualScreensPanel);
+  $('hudScreensQuick')?.addEventListener('click',openManualScreensPanel);
   $('manualScreensClose').addEventListener('click',closeManualScreensPanel);
   $('manualScreensChoose').addEventListener('click',()=>$('manualScreensInput').click());
   $('manualScreensInput').addEventListener('change',handleManualScreensSelection);
