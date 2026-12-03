@@ -34,7 +34,8 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/Четыре зубца/);
  assert.match(html,/diamondForkModel\.components/);
  assert.match(diamond,/new B\.StandardMaterial/);
- assert.match(diamond,/mesh\.enableEdgesRendering/);
+ assert.match(diamond,/m\.alpha = alpha/);
+ assert.match(diamond,/m\.specularPower = 96/);
  assert.match(diamond,/tineCenters = \[-\.126, -\.042, \.042, \.126\]/);
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
