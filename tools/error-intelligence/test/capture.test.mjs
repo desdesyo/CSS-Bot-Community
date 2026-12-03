@@ -21,4 +21,6 @@ test("camera export controls are hidden only for coarse touch pointers",async()=
  assert.doesNotMatch(css,/^#cameraPlacementPanel\s+#cameraExport,#cameraPlacementPanel\s+#cameraReport\s*\{\s*display:none!important\s*\}/m);
 });
 
-test("SOLO GA wrong-scene regression has a strict release gate",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="WEB-SOLO-GA-WRONG-SCENE-001");assert.ok(item);assert.equal(item.status,"new-needs-research");assert.match(item.validation,/desktop and mobile/);});
+test("SOLO GA wrong-scene regression has a strict release gate",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="WEB-SOLO-GA-WRONG-SCENE-001");assert.ok(item);assert.equal(item.status,"verified-fixed");assert.match(item.validation,/desktop and mobile/);});
+
+test("SOLO GA portrait camera framing regression is verified on desktop and mobile",async()=>{const db=JSON.parse(await readFile(new URL("../known-errors.json",import.meta.url),"utf8"));const item=db.records.find(x=>x.id==="WEB-SOLO-GA-PORTRAIT-FRAME-001");assert.ok(item);assert.equal(item.status,"verified-fixed");assert.match(item.verification,/390x844/);});
