@@ -11,6 +11,7 @@ on:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
       - "tools/solo-ga-sign-smoke.mjs"
+      - "tools/worldforge-reference-smoke.mjs"
       - "README.md"
 
 permissions:
