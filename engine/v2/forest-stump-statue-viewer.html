@@ -6,8 +6,9 @@
 <canvas id="view"></canvas>
 <section id="panel"><h1>Лесной пенёк · статуэтка</h1><p>Натуральная древесина, открытый спил, корни и живая лужайка</p><p id="state">Создание сцены…</p><p id="error"></p></section>
 <div id="hint">Проводи пальцем — вращение · щипок — приближение</div>
-<nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="top">Сверху</button><button id="spin" aria-pressed="false">Вращение</button><button id="light" aria-pressed="false">Свет</button><button id="grass" aria-pressed="true">Трава</button><button id="shot">PNG</button><button id="full">На весь экран</button></nav>
-<script src="./vendor/babylon.js"></script><script>
+<nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="top">Сверху</button><button id="spin" aria-pressed="false">Вращение</button><button id="light" aria-pressed="false">Свет</button><button id="grass" aria-pressed="true">Трава</button><button id="shot">PNG</button><button id="uploadShot">Отправить скриншот</button><button id="full">На весь экран</button></nav>
+<script src="./vendor/babylon.js"></script><script type="module">
+import { uploadReportFile } from "./map-report-pipeline.mjs?v=20261203-stump-shot-upload";
 (()=>{'use strict';
 const state=document.getElementById('state'),error=document.getElementById('error');
 function fail(e){error.style.display='block';error.textContent='Ошибка: '+(e&&e.message||e);state.textContent='Сцена не запущена';}
@@ -56,6 +57,38 @@ let spin=false;document.getElementById('spin').onclick=()=>{spin=!spin;camera.us
 let studio=false;document.getElementById('light').onclick=()=>{studio=!studio;key.intensity=studio?2.8:2;rim.intensity=studio?1.15:.72;hemi.intensity=studio ? 0.95 : 0.78;document.getElementById('light').setAttribute('aria-pressed',String(studio));};
 let grassOn=true;document.getElementById('grass').onclick=()=>{grassOn=!grassOn;grassMesh.setEnabled(grassOn);document.getElementById('grass').setAttribute('aria-pressed',String(grassOn));};
 document.getElementById('shot').onclick=()=>{try{scene.render();const a=document.createElement('a');a.download='forest-stump-statue.png';a.href=engine.getRenderingCanvas().toDataURL('image/png');a.click();state.textContent='Снимок PNG сохранён';}catch(e){fail(e);}};
+document.getElementById('uploadShot').onclick=async()=>{
+ const button=document.getElementById('uploadShot');
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Подготовка…';
+ try{
+  let token='';try{token=localStorage.getItem('solo_github_log_token')||'';}catch{}
+  if(!token){
+   token=window.prompt('Вставь GitHub Fine-grained token с правом Contents: Read and write. Токен будет сохранён только в локальном хранилище этого сайта и затем будет общим с игрой.');
+   if(!token||!token.trim()){state.textContent='Отправка отменена: токен не введён';return;}
+   token=token.trim();try{localStorage.setItem('solo_github_log_token',token);}catch(e){throw new Error('Браузер не разрешил сохранить GitHub token: '+e.message);}
+  }
+  scene.render();
+  const dataUrl=engine.getRenderingCanvas().toDataURL('image/png');
+  const base64=dataUrl.slice(dataUrl.indexOf(',')+1);
+  if(!base64)throw new Error('Не удалось получить PNG текущего ракурса');
+  const now=new Date(),stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+  const filename='forest-stump-'+stamp+'.png';
+  const path='logs/model-screenshots/'+filename;
+  button.textContent='Отправка…';state.textContent='Отправляю текущий ракурс в GitHub…';
+  await uploadReportFile({
+   apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',
+   headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},
+   path,content:base64,message:'Add forest stump model screenshot '+filename,branch:'main',retries:3,timeoutMs:20000
+  });
+  state.textContent='Скриншот отправлен: '+path;
+  button.textContent='✓ Отправлено';
+ }catch(e){
+  state.textContent='Ошибка отправки: '+(e&&e.message||e);
+  button.textContent='Повторить отправку';
+  if(/отклонил токен|Contents: Read and write/.test(String(e&&e.message||e))){try{localStorage.removeItem('solo_github_log_token');}catch{}}
+ }finally{button.disabled=false;}
+};
 document.getElementById('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){state.textContent='Полноэкранный режим недоступен';}};
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());scene.executeWhenReady(()=>{state.textContent='Сцена готова · натуральная форма ствола · корни · годовые кольца · 1 750 травинок';});window.__WORLDFORGE_STUMP__={scene,engine,camera,root,grassMesh,trunk};
 }catch(e){fail(e);}window.addEventListener('error',e=>fail(e.error||e.message));
