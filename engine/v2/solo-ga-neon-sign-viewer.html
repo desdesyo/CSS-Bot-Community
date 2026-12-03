@@ -15,7 +15,7 @@ try{
 const B=window.BABYLON;if(!B)throw new Error('Babylon.js не загрузился');
 const canvas=document.getElementById('view'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
 const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.018,.025,.065,1);
-const camera=new B.ArcRotateCamera('sign-orbit',-Math.PI/2,1.22,11.5,new B.Vector3(0,0,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=6;camera.upperRadiusLimit=32;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;const fittedRadius=()=>{const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);return Math.min(32,Math.max(11.5,12.6/Math.max(.1,aspect)));};camera.radius=fittedRadius();
+const camera=new B.ArcRotateCamera('sign-orbit',-Math.PI/2,1.22,11.5,new B.Vector3(0,0,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=6;camera.upperRadiusLimit=32;camera.wheelDeltaPercentage=.012;camera.panningSensibility=0;const fittedRadius=()=>{const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);return Math.min(32,Math.max(11.5,12.6/Math.max(.1,aspect)));};camera.radius=fittedRadius(); // Fit the complete sign on portrait and landscape screens.
 const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.42;hemi.groundColor=new B.Color3(.06,.07,.16);
 const key=new B.DirectionalLight('softbox',new B.Vector3(-.4,-1,.5),scene);key.position=new B.Vector3(3,6,-5);key.intensity=1.1;
 const blue=new B.PointLight('cyan-neon-spill',new B.Vector3(0,0,-.2),scene);blue.diffuse=new B.Color3(.12,.72,1);blue.intensity=32;blue.range=12;
