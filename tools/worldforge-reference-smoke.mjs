@@ -37,6 +37,7 @@ try{
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-pen-drawer-collapsed.png'});
  await page.locator('#drawerHeader').click();
  await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
+ await page.waitForFunction(()=>document.querySelector('aside').getBoundingClientRect().height/innerHeight>.45,undefined,{timeout:5000});
  const expanded=await page.evaluate(()=>({height:document.querySelector('aside').getBoundingClientRect().height,ratio:document.querySelector('aside').getBoundingClientRect().height/innerHeight,display:getComputedStyle(document.querySelector('#drawerContent')).display,scrollHeight:document.querySelector('#drawerContent').scrollHeight,clientHeight:document.querySelector('#drawerContent').clientHeight,arrow:getComputedStyle(document.querySelector('#drawerArrow')).transform}));
  assert.ok(expanded.ratio>.45&&expanded.ratio<.60,'expanded drawer should occupy about half screen: '+JSON.stringify(expanded));
  assert.equal(expanded.display,'block','expanded drawer content must be visible');
