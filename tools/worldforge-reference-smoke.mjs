@@ -58,6 +58,8 @@ try{
  await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-diamond-fork.png'});
+ await page.locator('#drawerHeader').click();
+ await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.locator('#openPen').click();
  await page.locator('[data-model="mp5a3-r4"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('MP5A3 R4'),undefined,{timeout:15000});
