@@ -9,9 +9,11 @@
 <label for="semanticPrompt">Опиши предмет подробно — назначение, форма, размеры, материалы, важные детали</label>
 <textarea id="semanticPrompt" rows="4" class="wide" placeholder="Например: реалистичный городской внедорожник 2020-х годов, пятидверный кузов, чёрные пластиковые арки, стеклянные окна, четыре колеса, фары, зеркала и детализированный салон."></textarea>
 <button id="copyChatGPTPrompt" class="wide" style="margin-top:6px;background:#765c36;border-color:#c7a36c">ПОДГОТОВИТЬ ЗАДАНИЕ ДЛЯ CHATGPT</button>
-<label for="semanticPlanJson">Вставь сюда JSON-спецификацию, подготовленную ChatGPT</label><textarea id="semanticPlanJson" rows="8" class="wide" spellcheck="false" placeholder='{"schema":"worldforge.semantic-plan.v1", ...}'></textarea>
-<button id="buildFromPlan" class="wide" style="margin-top:6px">ПРОВЕРИТЬ И СОБРАТЬ МОДЕЛЬ</button>
+<label for="semanticPlanFile">Или загрузи JSON-файл спецификации</label><input id="semanticPlanFile" type="file" accept=".json,application/json" class="wide">
+<label for="semanticPlanJson">JSON-спецификация ChatGPT</label><textarea id="semanticPlanJson" rows="8" class="wide" spellcheck="false" placeholder='{"schema":"worldforge.semantic-plan.v1", ...}'></textarea>
+<div class="grid"><button id="buildFromPlan" class="wide">ПРОВЕРИТЬ И СОБРАТЬ</button><button id="downloadSemanticPlan" class="wide" disabled>СОХРАНИТЬ JSON</button></div>
 <button id="copyRepairPrompt" class="wide" style="margin-top:6px" hidden>СКОПИРОВАТЬ ЗАДАНИЕ НА ИСПРАВЛЕНИЕ</button>
+<button id="downloadRepairPrompt" class="wide" style="margin-top:6px" hidden>СКАЧАТЬ ЗАДАНИЕ НА ИСПРАВЛЕНИЕ</button>
 <div id="semanticStatus" class="status">Автономный режим: SOLO.Chat не нужен. Нажми «Подготовить задание», отправь его ChatGPT, вставь полученный JSON и запусти сборку. Старый preview сохраняется при ошибке.</div>
 
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
@@ -43,7 +45,7 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
-import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs?v=1';
+import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs?v=2';
 import { buildObjectAssembly, createObjectAssemblyMeshes } from './worldforge-universal-object-pipeline.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
@@ -95,41 +97,64 @@ $('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.
 const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
 let semanticMeshes=[],lastSemanticPlan=null,lastRepairPrompt='';
+function downloadSemanticFile(filename,textValue,type='application/json'){
+ const blob=new Blob([textValue],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 async function copySemanticText(value){
  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}
  const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();
- const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Браузер запретил копирование. Выдели текст вручную.');
+ const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Браузер запретил копирование. Используй скачивание задания.');
 }
+function updatePlanExportState(){ $('downloadSemanticPlan').disabled=!$('semanticPlanJson').value.trim(); }
+$('semanticPlanJson').addEventListener('input',updatePlanExportState);
+$('semanticPlanFile').addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(file.size>1000000){$('semanticStatus').textContent='Файл больше 1 МБ — загрузка отклонена.';event.target.value='';return;}
+ try{
+  const value=await file.text();parseChatGPTSemanticPlan(value);
+  $('semanticPlanJson').value=value;updatePlanExportState();
+  $('semanticStatus').textContent='JSON-файл загружен и прошёл проверку схемы. Можно собирать объект.';
+ }catch(error){$('semanticStatus').textContent='Файл не принят: '+error.message;}
+});
 $('copyChatGPTPrompt').onclick=async()=>{
- try{const prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);await copySemanticText(prompt);$('semanticStatus').textContent='Задание скопировано. Отправь его в ChatGPT; полученный JSON вставь в поле ниже.';}
- catch(e){$('semanticStatus').textContent='Не удалось подготовить задание: '+e.message;}
+ try{const prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);await copySemanticText(prompt);$('semanticStatus').textContent='Задание скопировано. Отправь его в ChatGPT и верни полный JSON сюда или загрузи JSON-файл.';}
+ catch(e){const prompt=createChatGPTPlanningPrompt($('semanticPrompt').value);downloadSemanticFile('worldforge-chatgpt-task.txt',prompt,'text/plain');$('semanticStatus').textContent='Буфер обмена недоступен — задание скачано в TXT.';}
+};
+$('downloadSemanticPlan').onclick=()=>{
+ const value=$('semanticPlanJson').value.trim();if(value)downloadSemanticFile('worldforge-object-plan.json',value);
 };
 $('copyRepairPrompt').onclick=async()=>{
- try{if(!lastRepairPrompt)throw Error('Сначала должна появиться ошибка сборки.');await copySemanticText(lastRepairPrompt);$('semanticStatus').textContent='Задание на исправление скопировано. Передай его ChatGPT и вставь исправленный полный JSON вместо предыдущего.';}
+ try{if(!lastRepairPrompt)throw Error('Сначала должна появиться ошибка сборки.');await copySemanticText(lastRepairPrompt);$('semanticStatus').textContent='Задание на исправление скопировано. Отправь его ChatGPT и импортируй исправленный JSON.';}
  catch(e){$('semanticStatus').textContent='Не удалось скопировать: '+e.message;}
 };
+$('downloadRepairPrompt').onclick=()=>{if(lastRepairPrompt)downloadSemanticFile('worldforge-repair-task.txt',lastRepairPrompt,'text/plain');};
 $('buildFromPlan').onclick=async()=>{
- const button=$('buildFromPlan'),prompt=$('semanticPrompt').value.trim(),status=$('semanticStatus');
+ const button=$('buildFromPlan'),prompt=$('semanticPrompt').value.trim(),status=$('semanticStatus'),raw=$('semanticPlanJson').value;
  if(!prompt){status.textContent='Сначала опиши исходный объект.';return;}
- button.disabled=true;$('copyRepairPrompt').hidden=true;lastRepairPrompt='';
+ button.disabled=true;$('copyRepairPrompt').hidden=true;$('downloadRepairPrompt').hidden=true;lastRepairPrompt='';lastSemanticPlan=null;
  try{
-  lastSemanticPlan=null;const plan=parseChatGPTSemanticPlan($('semanticPlanJson').value);lastSemanticPlan=plan;
+  const plan=parseChatGPTSemanticPlan(raw);lastSemanticPlan=plan;
   status.textContent='Проверка спецификации: '+plan.name+' · '+plan.components.length+' компонентов. Начинаю сборку…';
   const built=buildObjectAssembly(prompt,plan,{maxComponents:256,maxVertices:180000,maxTriangles:240000});
   const staged=createObjectAssemblyMeshes(B,scene,built,(key,role,sc)=>{
    const material=new B.PBRMaterial('WF '+key,sc),k=String(key||'default').toLowerCase();
-   material.albedoColor=k.includes('metal')||k.includes('steel')?new B.Color3(.42,.45,.47):k.includes('glass')?new B.Color3(.16,.25,.29):new B.Color3(.34,.36,.34);
-   material.metallic=k.includes('metal')||k.includes('steel')?.78:.08;material.roughness=k.includes('glass')?.16:.72;
+   material.albedoColor=k.includes('metal')||k.includes('steel')?new B.Color3(.42,.45,.47):k.includes('glass')?new B.Color3(.16,.25,.29):k.includes('rubber')?new B.Color3(.045,.05,.052):k.includes('wood')?new B.Color3(.28,.17,.09):new B.Color3(.34,.36,.34);
+   material.metallic=k.includes('metal')||k.includes('steel')?.78:0;
+   material.roughness=k.includes('glass')?.16:k.includes('metal')||k.includes('steel')?.34:.72;
    if(k.includes('glass')){material.alpha=.62;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}return material;
   });
   const previous=semanticMeshes;semanticMeshes=staged;semanticMeshes.forEach(m=>{m.isPickable=true;m.setEnabled(true);});previous.forEach(m=>m.dispose(false,true));
   const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
   if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(8,root.getBoundingInfo().boundingSphere.radiusWorld*3.2);}
-  status.textContent='Сборка успешна: '+built.totals.vertices+' вершин, '+built.totals.triangles+' треугольников, '+built.audit.componentCount+' деталей.\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
+  status.textContent='Сборка успешна: '+built.totals.vertices+' вершин, '+built.totals.triangles+' треугольников, '+built.audit.componentCount+' деталей.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
  }catch(error){
-  status.textContent='СПЕЦИФИКАЦИЯ ОТКЛОНЕНА: '+error.message+'\nПредыдущий preview сохранён. Можно попросить ChatGPT исправить JSON по диагностике.';
-  if(lastSemanticPlan){try{lastRepairPrompt=createChatGPTRepairPrompt(prompt,lastSemanticPlan,[{stage:'validation-or-build',message:error.message}]);$('copyRepairPrompt').hidden=false;}catch{}}
+  status.textContent='СПЕЦИФИКАЦИЯ ОТКЛОНЕНА: '+error.message+'\\nПредыдущий preview сохранён. Можно передать задание на исправление в ChatGPT.';
+  try{lastRepairPrompt=lastSemanticPlan?createChatGPTRepairPrompt(prompt,lastSemanticPlan,[{stage:'validation-or-build',message:error.message}]):createChatGPTValidationRepairPrompt(prompt,raw,error.message);
+   $('copyRepairPrompt').hidden=false;$('downloadRepairPrompt').hidden=false;
+  }catch{}
  }
  finally{button.disabled=false;}
+};
 };
 </script></body></html>
