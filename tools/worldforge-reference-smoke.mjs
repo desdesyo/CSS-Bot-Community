@@ -48,7 +48,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('GitHub подтвердил создание скриншота'),undefined,{timeout:30000});
  assert.ok(uploadPayload?.content?.length>100,'PNG content must be sent to GitHub API');
  assert.equal(uploadPayload.branch,'main');
- assert.match(uploadPayload.message,/WorldForge model screenshot/);
+ assert.match(uploadPayload.message,/WorldForge PNG/);
  assert.equal(downloadCount,0,'PNG screenshot must not download to the phone');
  const modelerHtml=await (await fetch(url)).text();
  assert.ok(!modelerHtml.includes("a.download='worldforge-cutout.png'"),'cutout PNG must not have a local download handler');
