@@ -109,7 +109,7 @@ $('build').onclick=async()=>{
   const mat=new B.PBRMaterial('visual-hull-material',scene);mat.albedoColor=new B.Color3(.48,.62,.58);mat.metallic=.05;mat.roughness=.78;model.material=mat;
   camera.target.set(0,0,0);camera.radius=4.8;
   $('metrics').textContent=result.geometry.voxelCount.toLocaleString('ru-RU')+' voxels · '+result.geometry.triangleCount.toLocaleString('ru-RU')+' tris';
-  say('3D visual hull построен.\nРакурсы: '+views.map(v=>v.direction).join(', ')+'\nЯчеек объёма: '+result.geometry.voxelCount+'\nТреугольников: '+result.geometry.triangleCount+'\nРазмер сетки: '+Object.values(result.geometry.resolution).join(' × ')+'\nЭто геометрическое пересечение силуэтов, не фотограмметрия. Вогнутости и невидимые детали не восстановлены.');
+  say('3D visual hull построен.\nРакурсы: '+views.map(v=>v.direction).join(', ')+'\nЯчеек объёма: '+result.geometry.voxelCount+'\nТреугольников: '+result.geometry.triangleCount+'\nРазмер сетки: '+Object.values(result.geometry.resolution).join(' × ')+'\nКомплект референсов сохранён для запроса: '+(referenceRequest||'не указан')+'. Для полного выпуска нужны спереди + сбоку + сверху. Это геометрическое пересечение силуэтов, не фотограмметрия. Вогнутости и невидимые детали не восстановлены.');
  }catch(e){say('Ошибка: '+e.message)}
 };
 $('export').onclick=async()=>{
