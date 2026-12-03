@@ -19,7 +19,7 @@ try {
     page.on("requestfailed", r => failures.push(profile.name + " request failed: " + r.url() + " " + (r.failure()?.errorText || "")));
     const response = await page.goto(base, { waitUntil: "networkidle", timeout: 45000 });
     assert.equal(response?.status(), 200, profile.name + ": viewer page must return HTTP 200");
-    await page.waitForFunction(() => window.__WORLDFORGE_SOLO_GA_SIGN__ && document.querySelector("#state")?.textContent.includes("Сцена готова"), { timeout: 20000 });
+    await page.waitForFunction(() => window.__WORLDFORGE_SOLO_GA_SIGN__ && document.querySelector("#state")?.textContent.includes("Сцена готова"), undefined, { timeout: 20000 });
     const info = await page.evaluate(() => {
       const api = window.__WORLDFORGE_SOLO_GA_SIGN__;
       const { scene, engine, camera, root, signCoreMeshes } = api;
@@ -31,7 +31,7 @@ try {
         coreStrokes: signCoreMeshes.length,
         haloStrokes: api.tubes.filter(m => m.name.endsWith("glow")).length,
         childMeshes: children.length,
-        visibleChildren: children.filter(m => m.isVisible && m.isEnabled() && m.getTotalVertices() > 0 && m.isInFrustum(camera)).length,
+        visibleChildren: children.filter(m => m.isVisible && m.isEnabled() && m.getTotalVertices() > 0 && m.isInFrustum(camera.getFrustumPlanes())).length,
         foreignMeshes: foreign.map(m => m.name),
         meshNames: scene.meshes.map(m => m.name),
         state: document.querySelector("#state").textContent,
