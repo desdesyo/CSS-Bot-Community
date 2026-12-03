@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WorldForge — Antique Casket Key 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101419;color:#eee;font:14px system-ui}#v{width:100%;height:100%;display:block;touch-action:none}#panel{position:fixed;z-index:2;top:12px;left:12px;padding:12px 14px;border:1px solid #80673f;border-radius:12px;background:#171c21eF;max-width:calc(100vw - 24px)}h1{font-size:16px;margin:0 0 5px}p{font-size:12px;color:#c5c0b5;margin:4px 0}button{background:#28251f;color:#f2d69b;border:1px solid #80673f;border-radius:8px;padding:8px 11px;margin:7px 5px 0 0}#hint{position:fixed;bottom:12px;left:12px;padding:8px 11px;border-radius:8px;background:#171c21dd;color:#ccc;font-size:12px}
+</style><script src="./vendor/babylon.js"></script></head><body>
+<div id="panel"><h1>WorldForge · Старинный ключ</h1><p>Антикварная латунь · 13 конструктивных элементов</p><p>Модель вращается в 3D</p><button id="reset">Сбросить ракурс</button><button id="wire">Каркас</button></div><div id="hint">Проведи пальцем для вращения · щипок для масштаба</div><canvas id="v"></canvas>
+<script>
+(()=>{const B=window.BABYLON,c=document.getElementById('v'),e=new B.Engine(c,true,{antialias:true}),s=new B.Scene(e);s.clearColor=new B.Color4(.055,.067,.08,1);
+const cam=new B.ArcRotateCamera('orbit',-Math.PI/2,1.18,.105,new B.Vector3(0,-.002,0),s);cam.lowerRadiusLimit=.035;cam.upperRadiusLimit=.4;cam.wheelPrecision=35;cam.panningSensibility=90;cam.attachControl(c,true);
+const hemi=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),s);hemi.intensity=.9;const key=new B.DirectionalLight('key',new B.Vector3(-.6,-1,.4),s);key.position=new B.Vector3(.2,.3,-.2);key.intensity=1.6;const fill=new B.PointLight('warm',new B.Vector3(.1,.04,.12),s);fill.diffuse=new B.Color3(1,.72,.4);fill.intensity=.18;
+function mat(n,col,metal,rough){let m=new B.PBRMaterial(n,s);m.albedoColor=B.Color3.FromHexString(col);m.metallic=metal;m.roughness=rough;return m}
+const brass=mat('Aged brass','#805326',.86,.42),bright=mat('Polished brass','#c08a3d',.9,.26),dark=mat('Dark bronze','#382414',.82,.62);
+const root=new B.TransformNode('Antique key',s),parts=[];
+function add(m,ma){m.material=ma;m.parent=root;parts.push(m);return m}
+function tube(n,pts,r,ma){return add(B.MeshBuilder.CreateTube(n,{path:pts.map(p=>new B.Vector3(...p)),radius:r,tessellation:10,cap:B.Mesh.CAP_ALL},s),ma)}
+function lathe(n,profile,ma){return add(B.MeshBuilder.CreateLathe(n,{shape:profile.map(p=>new B.Vector3(p[0],p[1],0)),tessellation:40,closed:false,sideOrientation:B.Mesh.DOUBLESIDE},s),ma)}
+// Circular forged bow and inner raised ring
+add(B.MeshBuilder.CreateTorus('Outer bow',{diameter:.0184,thickness:.00165,tessellation:72},s),brass).position.y=.026;
+add(B.MeshBuilder.CreateTorus('Inner ridge',{diameter:.0147,thickness:.00056,tessellation:64},s),bright).position.y=.026;
+// Scroll shoulders
+tube('Left shoulder',[[-.004,.016,0],[-.0048,.018,0],[-.0046,.020,0],[-.0032,.0218,0],[-.0015,.0225,0]],.00034,bright);
+tube('Right shoulder',[[.004,.016,0],[.0048,.018,0],[.0046,.020,0],[.0032,.0218,0],[.0015,.0225,0]],.00034,bright);
+// Turned stem
+lathe('Turned shaft',[[.00075,-.028],[.00095,-.0275],[.00105,-.025],[.0009,-.021],[.0009,.012],[.00115,.014],[.00135,.0155],[.0011,.0175],[.0009,.0185]],brass);
+lathe('Ferrule',[[.0009,-.0011],[.00135,-.0008],[.00145,0],[.00125,.0008],[.0009,.0011]],bright).position.y=.014;
+// Two helical engraved ridges
+for(let k=0;k<2;k++){let pts=[];for(let i=0;i<=72;i++){let t=i/72,a=t*Math.PI*5+k*Math.PI;pts.push([Math.cos(a)*.00113,-.023+t*.035,Math.sin(a)*.00113])}tube('Helical engraving '+k,pts,.000105,dark)}
+// Medallion at bow center
+let med=add(B.MeshBuilder.CreateCylinder('Bow medallion',{height:.0009,diameter:.0062,tessellation:48},s),bright);med.position.set(0,.026,0);med.rotation.x=Math.PI/2;
+let med2=add(B.MeshBuilder.CreateTorus('Medallion rim',{diameter:.0054,thickness:.00028,tessellation:48},s),dark);med2.position.set(0,.026,.00048);
+// Bit: stepped forged blade, beveled metal plates and wards
+function plate(n,w,h,d,x,y,z,ma){let m=add(B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},s),ma);m.position.set(x,y,z);return m}
+plate('Bit blade',.009,.0088,.0028,0,-.031,0,brass);
+plate('Blade shoulder',.0072,.0020,.0032,0,-.0268,0,bright);
+plate('Left ward',.0024,.0022,.0032,-.0042,-.0328,0,bright);
+plate('Right ward',.0023,.0021,.0032,.0041,-.0342,0,brass);
+plate('Terminal lug',.0024,.0011,.0031,0,-.0361,.00005,dark);
+const ground=B.MeshBuilder.CreateGround('Display ground',{width:.12,height:.12},s);ground.position.y=-.047;const gm=new B.StandardMaterial('Ground',s);gm.diffuseColor=new B.Color3(.065,.078,.09);gm.specularColor=new B.Color3(.12,.12,.12);ground.material=gm;
+const grid=B.MeshBuilder.CreateGround('Grid',{width:.12,height:.12,subdivisions:16},s);grid.position.y=-.0469;const gmat=new B.StandardMaterial('Grid material',s);gmat.wireframe=true;gmat.emissiveColor=new B.Color3(.12,.14,.15);gmat.alpha=.18;grid.material=gmat;grid.isPickable=false;
+document.getElementById('reset').onclick=()=>{cam.setTarget(new B.Vector3(0,-.002,0));cam.alpha=-Math.PI/2;cam.beta=1.18;cam.radius=.105};
+let wire=false;document.getElementById('wire').onclick=()=>{wire=!wire;for(const m of parts)m.material.wireframe=wire};
+e.runRenderLoop(()=>s.render());window.addEventListener('resize',()=>e.resize());
+})();
+</script></body></html>
