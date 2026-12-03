@@ -100,3 +100,15 @@ test('WorldForge terrain sculpting uses a vertical local brush with adjustable r
  assert.match(brush,/dx=v\.x-point\.x,dz=v\.z-point\.z,d=Math\.hypot\(dx,dz\)/);
  assert.match(brush,/nextY=v\.y\+direction\*strength\*weight/);
 });
+
+test('WorldForge cartographer exposes terrain profiles, layered materials, bridges, collectors, biome scatter and navigation audit',()=>{
+ for(const id of ['terrainFeature','applyTerrainFeature','applyTerrainLayers','createCartographyBridge','createArchCollector','scatterAuthoredBiome','auditNavigationSurface','cartographyStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/worldforge-cartography\.mjs/);
+ assert.match(html,/applyTerrainProfile/);
+ assert.match(html,/buildTerrainLayerColors/);
+ assert.match(html,/buildBridgeLayout/);
+ assert.match(html,/buildArchCollectorGeometry/);
+ assert.match(html,/buildNavigationSurface/);
+ assert.match(html,/scatterAuthoredBiome/);
+ assert.match(html,/cartographyStructures,transforms/);
+});
