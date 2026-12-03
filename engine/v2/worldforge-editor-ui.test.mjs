@@ -96,6 +96,7 @@ test('WorldForge terrain sculpting uses a vertical local brush with adjustable r
  assert.match(html,/id="sculptRadiusValue"/);
  assert.match(html,/applyTerrainHeightBrush/);
  assert.match(html,/direction:terrainBrushDirection/);
- assert.match(html,/const dx=v\.x-point\.x,dz=v\.z-point\.z,d=Math\.hypot\(dx,dz\)/);
- assert.match(html,/const nextY=v\.y\+direction\*strength\*weight/);
+ const brush=readFileSync(new URL('./worldforge-unified-editing.mjs',import.meta.url),'utf8');
+ assert.match(brush,/const dx=v\.x-point\.x,dz=v\.z-point\.z,d=Math\.hypot\(dx,dz\)/);
+ assert.match(brush,/const nextY=v\.y\+direction\*strength\*weight/);
 });
