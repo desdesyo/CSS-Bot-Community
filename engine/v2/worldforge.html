@@ -129,7 +129,7 @@ $("saveProject").onclick=()=>{const data=sceneProject(),blob=new Blob([JSON.stri
 $("loadProject").onclick=()=>$("projectFile").click();
 $("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{
  const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||data.version!==1||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");
- if(data.terrain&&Array.isArray(data.terrainSamples)){terrainConfig=data.terrain;terrainSamples=data.terrainSamples;rebuildTerrainMesh();}
+ assetRecords=Array.isArray(data.assets)?data.assets:assetRecords;placements=Array.isArray(data.placements)?data.placements:placements;\n if(data.terrain&&Array.isArray(data.terrainSamples)){terrainConfig=data.terrain;terrainSamples=data.terrainSamples;rebuildTerrainMesh();}
  if(data.sky?.preset){if(skyAssembly?.root)skyAssembly.root.dispose(false,true);skyAssembly=createAtmosphericSky(B,scene,{preset:data.sky.preset,diameter:data.sky.diameter||1600,segments:data.sky.segments||32});skyConfig=data.sky;}
  for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
  for(const item of data.cartographyStructures||[]){
