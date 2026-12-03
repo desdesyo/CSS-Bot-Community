@@ -57,7 +57,7 @@ function mat(name, color, roughness=0.8, metallic=0) {
   return m;
 }
 const renderPixelRatio=mobile?1:Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
-function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(mobile?1:state.scale*renderPixelRatio));}
+function applyRenderScale(){if(engine)engine.setHardwareScalingLevel(1/(mobile?state.scale:state.scale*renderPixelRatio));}
 function setLoadProgress(percent,label){
   const value=Math.max(0,Math.min(100,Math.round(percent)));
   const fill=$('loadProgressFill'),track=$('loadProgress');
@@ -1825,7 +1825,7 @@ async function submitMapOverviewReport(){
    mapAreaAtlas:{kind:'30-independent-user-positioned-camera-captures',format:'image/jpeg',width:contactSheet.width,height:contactSheet.height,columns:contactSheet.columns,rows:contactSheet.rows,tileWidth:contactSheet.tileWidth,tileHeight:contactSheet.tileHeight,tiles:contactSheet.tiles,imagePath:atlasPath,individualImages:imageRecords,uploaded:true},
    game:{started:state.started,paused:state.paused??false,round:state.roundNumber,team:state.playerTeam,fps:state.fps,scale:state.scale},
    visualAudit,performance:{fps:state.fps,baselineBeforeCapture:baselinePerformanceSamples,captureSamples:capturePerformanceSamples,postCaptureSamples:postCapturePerformanceSamples,captureDurationMs:+captureDurationMs.toFixed(1),frameSamples:state.frameSamples.slice(-240),renderSamples:issuePerformanceRing.slice(-240),lastP95:Number.isFinite(state.lastP95)?state.lastP95:null,renderMs:state.lastRenderMs,updateMs:state.lastUpdateMs},
-   render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'preserve-native-mobile-scale-no-dynamic-downscale'}
+   render:{engineWidth:engine.getRenderWidth(),engineHeight:engine.getRenderHeight(),canvasWidth:canvas.width,canvasHeight:canvas.height,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,activeMeshes:scene.getActiveMeshes().length,totalMeshes:scene.meshes.length,resolutionPolicy:'adaptive-mobile-and-desktop-render-scale-min-0.72-mobile'}
   };
   const batchFiles=[...contactSheet.images.map((image,index)=>({path:imageRecords[index].path,base64:image.base64})),{path:atlasPath,base64:contactSheet.base64},{path:viewmodelPath,base64:viewmodelUrl.split(',')[1]},{path:jsonPath,base64:encodeGameplayLog(JSON.stringify(report))}];
   await paintMapOverviewStatus(btn,'ОТПРАВКА 0/'+batchFiles.length+'…','Отправляю 30 JPEG, контактный лист, отдельный кадр вьюмодели и JSON одним Git commit.');
@@ -2175,7 +2175,7 @@ async function boot() {
     const hemi=new B.HemisphericLight('warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=.78;hemi.diffuse=new B.Color3(.55,.43,.46);hemi.groundColor=new B.Color3(.12,.12,.19);
     const sun=new B.DirectionalLight('low orange setting sun',new B.Vector3(0,-.24,-.65),scene);sun.position=new B.Vector3(0,18,32);sun.diffuse=new B.Color3(1,.43,.19);sun.intensity=1.12;
     const cityFill=new B.DirectionalLight('distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=new B.Color3(.24,.32,.49);cityFill.intensity=.22;
-    shadowGen=new B.ShadowGenerator(mobile?1024:2048,sun);shadowGen.useBlurExponentialShadowMap=true;shadowGen.usePercentageCloserFiltering=true;shadowGen.blurKernel=mobile?12:22;shadowGen.bias=.0003;shadowGen.normalBias=.014;shadowGen.darkness=.22;
+    shadowGen=new B.ShadowGenerator(mobile?512:2048,sun);shadowGen.useBlurExponentialShadowMap=!mobile;shadowGen.usePercentageCloserFiltering=!mobile;shadowGen.blurKernel=22;shadowGen.bias=.0003;shadowGen.normalBias=mobile?.02:.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
     const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
@@ -2280,11 +2280,11 @@ async function boot() {
         if(state.frameSamples.length){
           state.frameSamples.sort((a,b)=>a-b);
           const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
-          if(!mobile){const next=adaptiveScale(p95,state.scale,false);if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();}}
+          const next=adaptiveScale(p95,state.scale,mobile);if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();gameLogEvent('adaptive-render-scale',{profile:mobile?'mobile':'desktop',p95:+p95.toFixed(2),scale:+state.scale.toFixed(3),targetFrameMs:mobile?33.3:16.7});}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);
           $('fps').textContent=state.fps+' FPS';
-          $('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round((mobile?1:state.scale*renderPixelRatio)*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastRenderMs.toFixed(1)+'ms';
+          $('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · SCALE '+Math.round((mobile?state.scale:state.scale*renderPixelRatio)*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastUpdateMs.toFixed(1)+'ms / GPU '+state.lastRenderMs.toFixed(1)+'ms';
         }
         state.frameSamples.length=0;state.sampleAt=now;
       }
