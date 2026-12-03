@@ -1128,6 +1128,40 @@
       "verification": "Observed on 2026-12-02; gate resolution and subsequent execution not yet verified.",
       "successfulResolutions": 0,
       "updatedAt": "2026-12-02T14:00:00+07:00"
+    },
+    {
+      "id": "WEB-SOLO-GA-WRONG-SCENE-001",
+      "category": "webgl/babylonjs/visual-acceptance",
+      "fingerprint": "solo-ga-viewer:foreign-scene-mesh-or-missing-authored-neon-sign",
+      "title": "SOLO GA standalone viewer can be reported ready without proving the authored sign is rendered",
+      "signature": [
+        "Unexpected unowned scene meshes",
+        "SOLO GA geometry incomplete",
+        "fish model",
+        "Сцена готова"
+      ],
+      "severity": "high",
+      "status": "new-needs-research",
+      "rootCause": "The Pages publish workflow did not run a dedicated browser acceptance test for solo-ga-neon-sign-viewer.html. Its scene-ready label was based on the first rendered frame and did not verify that the expected seven authored neon strokes were present, visible and the only scene content besides the backdrop. A successful deployment and a ready label therefore did not establish that the correct object was shown.",
+      "diagnosis": "Inspect the exact deployed HTML and live Babylon scene. Enumerate scene.meshes, root.getChildMeshes(), mesh parentage, geometry vertex counts and camera-frustum visibility. Distinguish actual foreign meshes from a browser-inspection misidentification; do not infer a fish/default model from appearance alone.",
+      "safeNextSteps": [
+        "Require the standalone viewer to expose its authored sign root and seven neon core strokes.",
+        "Reject any scene mesh that is not parented to the sign root or the explicitly permitted backdrop.",
+        "Run a strict Playwright acceptance test on desktop and mobile before Pages artifact upload.",
+        "Assert the Babylon Engine constructor, first-frame ready state, all seven core tubes and seven halos, visible in-frustum geometry, zero foreign meshes and zero browser errors.",
+        "Exercise drag orbit, front/angled presets, spin and glow controls on the same deployed build.",
+        "Save desktop and mobile screenshots as release evidence and keep the exact commit SHA with the result."
+      ],
+      "doNotDo": [
+        "Do not treat CI green, HTTP 200 or the ready status label as visual acceptance.",
+        "Do not silently substitute a default/demo model or placeholder object.",
+        "Do not ignore an unexpected scene mesh.",
+        "Do not claim the viewer is ready until desktop and mobile browser acceptance both pass."
+      ],
+      "sources": [
+        "https://doc.babylonjs.com/"
+      ],
+      "validation": "A strict Playwright run on the exact publish commit must pass on desktop and mobile, with 7 neon core strokes, 7 glow strokes, visible sign geometry, no foreign meshes and working controls. Then verify the deployed Pages URL."
     }
   ]
 }
