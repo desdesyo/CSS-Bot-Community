@@ -38,6 +38,7 @@ try {
         error: document.querySelector("#error").textContent
       };
     });
+    console.log(JSON.stringify({ profile: profile.name, diagnostics: info }));
     assert.equal(info.engine, "function", profile.name + ": Babylon Engine constructor must exist");
     assert.ok(info.canvas[0] > 0 && info.canvas[1] > 0, profile.name + ": canvas must have a drawing buffer");
     assert.equal(info.coreStrokes, 7, profile.name + ": all seven SOLO GA neon core strokes must exist");
@@ -66,7 +67,7 @@ try {
     await page.getByRole("button", { name: "Свечение" }).click();
     assert.equal(await page.locator("#glow").getAttribute("aria-pressed"), "false", profile.name + ": glow control must toggle");
     assert.equal(failures.length, 0, profile.name + ": browser must have no console, page or network errors: " + failures.join("; "));
-    console.log(JSON.stringify({ profile: profile.name, result: "passed", ...info, dragChangedCamera: true, frontAndAngled: true, spin: true, glow: true }));
+    console.log(JSON.stringify({ profile: profile.name, result: "passed", dragChangedCamera: true, frontAndAngled: true, spin: true, glow: true }));
     await context.close();
   }
 } finally {
