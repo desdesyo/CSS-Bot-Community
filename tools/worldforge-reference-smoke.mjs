@@ -106,6 +106,15 @@ try{
  }));
  assert.ok(modelerControls.spin&&modelerControls.fill&&modelerControls.background&&modelerControls.inspection&&modelerControls.fullscreen,'All modeler controls must be present: '+JSON.stringify(modelerControls));
  assert.ok(modelerControls.cameraRadius>=4,'Car wheel must open fully framed, not cropped: '+JSON.stringify(modelerControls));
+ const wheelGeometry=await page.evaluate(()=>{const w=window.__WORLDFORGE_REFERENCE__.carWheel;const meshes=w?.meshes||[];return {meshCount:meshes.length,vertexCount:meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),nonOpaque:meshes.filter(m=>!m.material||m.material.alpha!==1||m.material.transparencyMode!==0).length,missingDepthWrite:meshes.filter(m=>!m.material?.forceDepthWrite).length,missingTwoSided:meshes.filter(m=>m.material?.backFaceCulling!==false||m.material?.twoSidedLighting!==true).length,tyre:meshes.filter(m=>m.name.includes('sealed radial tyre carcass')).length,treadBlocks:meshes.filter(m=>m.name==='Solid moulded tread lug').length,closedSpokes:meshes.filter(m=>m.name.startsWith('Closed sculpted forged spoke')).length};});
+ assert.ok(wheelGeometry.meshCount>=200,'Wheel must contain a dense, detailed solid assembly: '+JSON.stringify(wheelGeometry));
+ assert.ok(wheelGeometry.vertexCount>=12000,'Wheel geometry must retain detailed mesh density: '+JSON.stringify(wheelGeometry));
+ assert.equal(wheelGeometry.nonOpaque,0,'Every wheel mesh must use fully opaque materials: '+JSON.stringify(wheelGeometry));
+ assert.equal(wheelGeometry.missingDepthWrite,0,'Wheel materials must write depth: '+JSON.stringify(wheelGeometry));
+ assert.equal(wheelGeometry.missingTwoSided,0,'Wheel surfaces must render from both sides: '+JSON.stringify(wheelGeometry));
+ assert.equal(wheelGeometry.tyre,1,'Wheel must contain one continuous sealed tyre carcass');
+ assert.ok(wheelGeometry.treadBlocks>=140,'Tread must consist of solid 3D blocks: '+JSON.stringify(wheelGeometry));
+ assert.equal(wheelGeometry.closedSpokes,10,'All ten spokes must be closed solid meshes');
  const spinButton=page.locator('#spinModelBtn');
  await spinButton.click();
  await page.waitForFunction(()=>document.querySelector('#spinModelBtn')?.getAttribute('aria-pressed')==='true'&&document.querySelector('#spinModelBtn')?.textContent.includes('СТОП'),undefined,{timeout:5000});
