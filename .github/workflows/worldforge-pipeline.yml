@@ -52,7 +52,8 @@ jobs:
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-mp5-rebuild.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
-          node --check engine/v2/worldforge-mp5-rebuild.test.mjs engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-mp5a3-r3.test.mjs
+          node --check engine/v2/worldforge-mp5-rebuild.test.mjs
+          node --check engine/v2/worldforge-mp5a3-r3.test.mjs
           node --check .github/scripts/worldforge-build-mp5-rebuild.mjs
           node --check .github/scripts/worldforge-build-mp5a3-r3.mjs
       - name: Regression tests
