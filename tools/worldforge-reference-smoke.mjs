@@ -13,8 +13,10 @@ try{
  page.on('download',()=>downloadCount++);
  await page.route('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/**',async route=>{const req=route.request();uploadPayload=JSON.parse(req.postData()||'{}');await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({content:{path:req.url().split('/contents/')[1]}})});});
  page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text())});
- await page.goto(url,{waitUntil:'networkidle',timeout:90000});
- await page.waitForFunction(()=>/verts/i.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:30000});
+ await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+ await page.waitForFunction(()=>/verts/i.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:20000});
+ const requestedModel=new URL(url).searchParams.get('asset')||new URL(url).searchParams.get('model');
+ if(requestedModel==='tarrhun-bottle') await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('бутылка тархуна 0,5 л'),undefined,{timeout:10000});
  await page.waitForTimeout(1200);
  const fullscreen=await page.locator('#metricsPanel').evaluate(el=>({metrics:el.children[0]?.id,button:el.children[1]?.id,label:el.children[1]?.textContent}));
  assert.equal(fullscreen.metrics,'metrics','fullscreen control must sit directly below Verts');
@@ -64,7 +66,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="tarrhun-bottle"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('бутылка тархуна 0,5 л'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/\\d[\\d\\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
  await page.locator('#drawerHeader').click();
  await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  await page.waitForTimeout(800);
