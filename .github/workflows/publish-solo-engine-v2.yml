@@ -132,22 +132,13 @@ jobs:
       - name: Strict SOLO GA neon sign browser acceptance
         run: node tools/solo-ga-sign-smoke.mjs
 
-      - name: Audit desktop and mobile interfaces before publish
-        continue-on-error: true
-        env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          GITHUB_SHA: ${{ github.sha }}
-        run: node tools/ui-smoke.mjs
-
-      - name: Upload desktop and mobile visual audit evidence
+      - name: Upload SOLO GA desktop and mobile visual evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: solo-ui-audit-${{ github.run_number }}
-          path: |
-            artifacts/ui-audit/
-            artifacts/solo-ga-sign-audit/
-          if-no-files-found: warn
+          name: solo-ga-sign-acceptance-${{ github.run_number }}
+          path: artifacts/solo-ga-sign-audit/
+          if-no-files-found: error
           retention-days: 14
 
       - name: Prepare clean static game site
@@ -209,3 +200,38 @@ jobs:
       - name: Deploy SOLO Engine V2 to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact published source commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install live browser acceptance runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Verify the deployed Pages viewer, not only the build copy
+        env:
+          SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-neon-sign-viewer.html?release=${{ github.sha }}
+        run: node tools/solo-ga-sign-smoke.mjs
+
+      - name: Upload live Pages screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solo-ga-live-pages-${{ github.run_number }}
+          path: artifacts/solo-ga-sign-audit/
+          if-no-files-found: error
+          retention-days: 14
