@@ -212,3 +212,25 @@ A green syntax check, successful job exit, non-empty GLB, watertight mesh, or at
 - Treat the current geometry as a first authoring pass, not final acceptance. Refine against the source views and validate each visible component and both sides. Mark internal/unobserved geometry as inferred.
 - Build automation exports the candidate GLB and captures front/rear/left/right/top/bottom/oblique previews as a downloadable workflow artifact only. It must not overwrite the active asset or publish to Pages automatically.
 - Before any acceptance, inspect the actual exported GLB (not only the in-memory scene), compare it against the source references and protected baseline, and check shape, colour, component separation, negative spaces, normals, topology and target-device performance.
+
+
+## 12. Accepted environment material reference: natural lawn grass (2026-12-03)
+
+The user accepted the grass treatment in the forest-stump statuette as a reusable environment baseline (overall scene rating 7/10; grass specifically praised). Reuse this grass language for future outdoor maps and dioramas; do not automatically copy the stump, soil disk, or its composition.
+
+### Visual target
+- Individual narrow blades with tapered tips, slight bends and non-uniform height.
+- Natural variation across deep shadow green, medium leaf green and restrained sunlit yellow-green. Avoid a single flat green.
+- Layered clumps with irregular spacing and density. Keep ground readable; do not make a uniform carpet or obvious repeated tufts.
+- Blade silhouettes should overlap naturally at ground level and catch directional light. Avoid broad flat triangles, cubes, crossed-card forests, or noisy neon-green spikes.
+- Blend the grass into the terrain with believable contact and local variation. Use sparse/short blades near hard edges and denser patches in suitable soil.
+- Keep the accepted style as a material/vegetation reference, not as a requirement to reproduce the circular diorama base.
+
+### Technical and QA requirements
+- Use deterministic seeded placement so the same map and seed reproduce the same grass distribution.
+- Batch compatible blades into a small number of meshes/instances; keep triangle and draw-call budgets appropriate for mobile.
+- Vary blade height, width, bend, azimuth, and colour within controlled ranges. Avoid obvious repeated clumps and perfectly even spacing.
+- Verify alpha, back-face visibility, normals and lighting at grazing angles. No missing patches caused by UV seams, alpha clipping, z-fighting or failed texture loads.
+- The two texture holes reported by the user on the stump review are defects, even if automated image inspection did not detect them. Inspect all user-provided views and resolve visible holes before acceptance.
+- For outdoor maps, first reproduce the accepted grass character on a small terrain patch, then scale it through instancing/biome masks. Do not claim the full map vegetation is accepted from a single close-up.
+- Record blade count, mesh/instance count, triangles, material/texture count and target-device frame time.
