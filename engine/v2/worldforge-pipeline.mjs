@@ -171,7 +171,7 @@ export function applySceneOptimization(scene, { camera = scene.activeCamera, max
   for (const mesh of scene.meshes || []) {
     if (!mesh || mesh.isDisposed?.()) continue;
     mesh.alwaysSelectAsActiveMesh = false;
-    mesh.isPickable = mesh.metadata?.worldForgeAsset ? mesh.isPickable : false;
+    mesh.isPickable = (mesh.metadata?.worldForgeAsset || mesh.metadata?.worldForge?.schema === 'worldforge.object.v1') ? mesh.isPickable : false;
     if (mesh.isEnabled?.() && mesh.isVisible) {
       enabled++;
       vertices += mesh.getTotalVertices?.() || 0;
