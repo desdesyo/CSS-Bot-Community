@@ -1,0 +1,143 @@
+// Authored faceted crystal dining fork for SOLO WorldForge.
+// Geometry is built from indexed, tapered facet profiles; no primitive cylinders or cubes.
+export const DIAMOND_FORK_SPEC = Object.freeze({
+  name: "SOLO · colourless faceted diamond dining fork",
+  overallLength: 3.2,
+  tineCount: 4,
+  material: "transparent colourless diamond-like crystal",
+  construction: "authored faceted loft geometry"
+});
+
+function loft(B, scene, name, profile, sides, material, {facetTint = 0.1} = {}) {
+  const positions = [], indices = [], colors = [], uvs = [];
+  for (let r = 0; r < profile.length; r++) {
+    const p = profile[r];
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * Math.PI * 2 + Math.PI / sides;
+      const bevel = s % 2 === 0 ? 1 : 0.965;
+      positions.push(
+        p.x + Math.cos(a) * p.rx * bevel,
+        p.y,
+        (p.z || 0) + Math.sin(a) * p.rz * bevel
+      );
+      const tint = 1 - ((s % 4) * facetTint);
+      colors.push(tint, tint, Math.min(1, tint + .025), .96);
+      uvs.push(s / sides, r / (profile.length - 1));
+    }
+  }
+  for (let r = 0; r < profile.length - 1; r++) {
+    for (let s = 0; s < sides; s++) {
+      const a = r * sides + s, b = r * sides + (s + 1) % sides;
+      const c = (r + 1) * sides + (s + 1) % sides, d = (r + 1) * sides + s;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  const first = positions.length / 3;
+  positions.push(profile[0].x, profile[0].y, profile[0].z || 0);
+  colors.push(1, 1, 1, .96); uvs.push(.5, 0);
+  const last = positions.length / 3;
+  const end = profile[profile.length - 1];
+  positions.push(end.x, end.y, end.z || 0);
+  colors.push(1, 1, 1, .96); uvs.push(.5, 1);
+  for (let s = 0; s < sides; s++) {
+    indices.push(first, (s + 1) % sides, s);
+    const a = (profile.length - 1) * sides + s;
+    const b = (profile.length - 1) * sides + (s + 1) % sides;
+    indices.push(last, a, b);
+  }
+  const mesh = new B.Mesh(name, scene);
+  const vd = new B.VertexData();
+  vd.positions = positions; vd.indices = indices; vd.colors = colors; vd.uvs = uvs;
+  B.VertexData.ComputeNormals(positions, indices, vd.normals = []);
+  vd.applyToMesh(mesh, true);
+  mesh.material = material;
+  mesh.isPickable = true;
+  mesh.convertToFlatShadedMesh();
+  return mesh;
+}
+
+function crystalMaterial(B, scene, name, tint, alpha = .34) {
+  const m = new B.PBRMaterial(name, scene);
+  m.albedoColor = B.Color3.FromHexString(tint);
+  m.metallic = .02;
+  m.roughness = .075;
+  m.alpha = alpha;
+  m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND;
+  m.backFaceCulling = false;
+  m.indexOfRefraction = 2.35;
+  m.environmentIntensity = 1.25;
+  m.usePhysicalLightFalloff = true;
+  return m;
+}
+
+export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
+  if (!B?.Mesh || !B?.VertexData || !scene) throw new TypeError("Babylon.js and a scene are required.");
+  if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
+  const root = new B.TransformNode("SOLO colourless faceted diamond fork", scene);
+  root.scaling.setAll(scale);
+  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#e7f4ff", .32);
+  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .48);
+  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#b9d8f3", .28);
+  const meshes = [];
+  const add = (mesh, component) => {
+    mesh.parent = root;
+    mesh.metadata = {component, material: "colourless faceted diamond-like crystal"};
+    meshes.push(mesh);
+    return mesh;
+  };
+
+  // Long, gently tapered handle with a faceted grip and a subtle flared pommel.
+  add(loft(B, scene, "Faceted diamond handle", [
+    {x:0,y:-1.64,rx:.092,rz:.074},
+    {x:0,y:-1.59,rx:.112,rz:.081},
+    {x:0,y:-1.48,rx:.108,rz:.078},
+    {x:0,y:-1.30,rx:.094,rz:.069},
+    {x:0,y:-.88,rx:.076,rz:.060},
+    {x:0,y:-.42,rx:.067,rz:.054},
+    {x:0,y:-.08,rx:.070,rz:.055},
+    {x:0,y:.16,rx:.082,rz:.061},
+    {x:0,y:.29,rx:.105,rz:.066},
+    {x:0,y:.37,rx:.112,rz:.064}
+  ], 10, crystal, {facetTint:.045}), "handle");
+
+  // A real widening head/shoulder joins the four independent tines.
+  add(loft(B, scene, "Fork head · faceted shoulder", [
+    {x:0,y:.22,rx:.075,rz:.048},
+    {x:0,y:.29,rx:.112,rz:.054},
+    {x:0,y:.38,rx:.158,rz:.056},
+    {x:0,y:.48,rx:.177,rz:.052},
+    {x:0,y:.56,rx:.170,rz:.046},
+    {x:0,y:.61,rx:.158,rz:.040}
+  ], 10, bright, {facetTint:.065}), "head and neck");
+
+  // Four separate, parallel, slightly tapered tines with small faceted rounded tips.
+  const tineCenters = [-.126, -.042, .042, .126];
+  tineCenters.forEach((x, i) => {
+    const tine = loft(B, scene, "Diamond tine " + (i + 1), [
+      {x,y:.48,rx:.033,rz:.036},
+      {x,y:.56,rx:.032,rz:.034},
+      {x,y:.78,rx:.029,rz:.031},
+      {x,y:1.10,rx:.027,rz:.029},
+      {x,y:1.32,rx:.025,rz:.027},
+      {x,y:1.42,rx:.020,rz:.023},
+      {x,y:1.465,rx:.010,rz:.014},
+      {x,y:1.48,rx:.002,rz:.004}
+    ], 8, i % 2 ? crystal : bright, {facetTint:.075});
+    add(tine, "tine " + (i + 1));
+  });
+
+  // Fine bevelled facet bands at the neck and pommel are geometry, not painted rings.
+  add(loft(B, scene, "Neck transition facet", [
+    {x:0,y:.17,rx:.078,rz:.057},
+    {x:0,y:.205,rx:.089,rz:.061},
+    {x:0,y:.245,rx:.102,rz:.064}
+  ], 10, deep, {facetTint:.09}), "neck facet");
+  root.metadata = {
+    asset: "solo-diamond-fork",
+    dimensions: {length: DIAMOND_FORK_SPEC.overallLength, tineCount: 4, tineSpacing: .084},
+    components: ["faceted handle", "neck transition", "fork head", "four independent tapered tines"],
+    authoredGeometry: true,
+    reconstruction: "Parametrically authored faceted crystal; not photogrammetry."
+  };
+  return {root, meshes, materials:{crystal,bright,deep}, components:root.metadata.components};
+}
