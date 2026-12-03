@@ -166,3 +166,10 @@ test('WorldForge initializes GizmoManager before wiring transform controls',asyn
  assert.match(html,/gizmos\.rotationGizmoEnabled=true/);
  assert.match(html,/gizmos\.scaleGizmoEnabled=true/);
 });
+
+test('WorldForge declares selection and edit history state before transform handlers',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ const state=html.indexOf('selectedMesh=null,editHistory=[]');
+ const handlers=html.indexOf('function refreshObjectList()');
+ assert.ok(state>0);assert.ok(handlers>state);
+});
