@@ -131,7 +131,7 @@ test('adaptive resolution reduces load on a slow mobile frame budget', () => {
   assert.ok(Math.abs(adaptiveScale(55, .72, true) - .72) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(55, .8, true, .9) - .9) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(55, .95, true, .9) - .9) < 1e-9);
-  assert.ok(Math.abs(adaptiveScale(55, .95, true, 1.1) - .95) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .95, true, 1.1) - 1) < 1e-9);
 });
 test('desktop profile has independent scale bounds', () => {
   assert.ok(Math.abs(adaptiveScale(40, 1, false) - .94) < 1e-9);
@@ -599,15 +599,16 @@ test('night scene treats the external glTF loader as optional and announces the 
 });
 
 
-test('mobile rendering stays at exact CSS-pixel 1x with MSAA and Babylon DPR adaptation disabled', async () => {
+test('mobile gameplay render keeps a physical 720p floor while adaptive scaling remains enabled', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /renderPixelRatio=mobile\?1:/);
-  assert.match(engine, /setHardwareScalingLevel\(1\/\(mobile\?1:state\.scale\*renderPixelRatio\)\)/);
-  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
-  assert.match(engine, /\},false\);/);
-  assert.match(engine, /state\.scale=1;refreshViewportAfterRotation\(\);applyRenderScale\(\)/);
-  assert.match(engine, /if\(!mobile\)\{const next=adaptiveScale\(p95,state\.scale,false\)/);
-  assert.doesNotMatch(engine, /if\(mobile\)[^\n]*adaptiveScale/);
+  assert.match(engine, /renderPixelRatio=mobile\\?Math\\.min\\(Math\\.max\\(1,window\\.devicePixelRatio\\|\\|1\\),3\\)/);
+  assert.match(engine, /setHardwareScalingLevel\\(1\\/\\(state\\.scale\\*renderPixelRatio\\)\\)/);
+  assert.match(engine, /1280\\/width,720\\/height/);
+  assert.match(engine, /adaptiveScale\\(p95,state\\.scale,mobile,minimumMobileRenderScale\\(\\)\\)/);
+  assert.match(engine, /const resolution=renderResolution\\(\\)/);
+  assert.match(engine, /new B\\.Engine\\(canvas,false,\\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
+  assert.match(engine, /\\},false\\);/);
+  assert.match(engine, /state\\.scale=1;refreshViewportAfterRotation\\(\\);applyRenderScale\\(\\)/);
 });
 test('frame telemetry excludes browser suspension gaps from FPS and keeps render CPU time separate', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
