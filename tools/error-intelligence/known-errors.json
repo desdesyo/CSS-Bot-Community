@@ -1226,6 +1226,43 @@
       "successfulResolutions": 1,
       "updatedAt": "2026-12-03T17:09:00+07:00",
       "verification": "Verified by Publish SOLO Engine V2 run 47082653843. Desktop: camera radius 11.5, 27/27 visible sign meshes. Portrait mobile 390x844: camera radius 27.2677 fitted to aspect ratio, 27/27 visible sign meshes. The same assertions passed again against the exact deployed GitHub Pages URL in verify-live."
+    },
+    {
+      "id": "UI-SCREENSHOT-UPLOAD-HIDDEN-001",
+      "category": "ui/mobile/reporting",
+      "fingerprint": "solo-wg:touch-css-hides-cameraReport-and-manual-screenshot-entry-is-buried",
+      "title": "Screenshot upload entry is difficult to find and mobile photo report is hidden",
+      "signature": [
+        "@media(pointer:coarse) #cameraReport display:none",
+        "manualScreensQuick only inside #actions.open",
+        "no persistent screenshot upload trigger in HUD"
+      ],
+      "severity": "high",
+      "status": "verified-fixed",
+      "rootCause": "The mobile HUD stylesheet hid both cameraExport and cameraReport for coarse pointers. The manual screenshot uploader existed but was nested inside the diagnostics actions modal, so there was no persistent visible entry point during gameplay.",
+      "diagnosis": "Inspect computed styles for #cameraReport under pointer:coarse and check whether a screenshot upload trigger is persistently visible in #hudV3Tools. Verify click opens #manualScreensPanel and the file picker/send workflow is wired.",
+      "safeNextSteps": [
+        "Keep coordinate JSON export hidden on coarse pointers to save space.",
+        "Keep the 30-camera photo report visible in the camera placement panel on touch devices.",
+        "Expose a persistent СКРИН button in the HUD, wired to openManualScreensPanel.",
+        "Retain the existing file validation and upload flow; do not create a second uploader.",
+        "Run desktop, mobile portrait, and mobile landscape UI smoke tests."
+      ],
+      "doNotDo": [
+        "Do not hide #cameraReport on touch layouts.",
+        "Do not make users open the diagnostics eye menu just to find screenshot upload.",
+        "Do not add a second independent screenshot upload implementation."
+      ],
+      "observedCases": [
+        {
+          "runId": 47085261611,
+          "commit": "7ae53d85a44c20cad219d6d16b003c27320955e5",
+          "error": "UI smoke failed because the old assertion still expected cameraReport to be hidden on touch, despite the intended restored control."
+        }
+      ],
+      "verification": "Publish run 47085261974 completed successfully, including post-deploy verify-live. Live browser run 7b2d441a-d890-4212-8eed-1b7c7e5021a2 confirmed the persistent СКРИН button opens the screenshot upload panel, the file chooser is enabled, and ОТПРАВИТЬ remains disabled until files are selected. The mobile UI smoke assertion is being updated to require cameraReport visible on coarse pointers.",
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-03T17:28:00+07:00"
     }
   ]
 }
