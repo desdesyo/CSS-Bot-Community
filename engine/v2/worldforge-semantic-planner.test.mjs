@@ -67,14 +67,16 @@ test('repair loop stops at its configured limit',async()=>{
  assert.equal(result.result,null);assert.equal(repairs,2);assert.equal(result.iterations.length,3);
 });
 
-test('WorldForge browser UI wires free text, auth and atomic preview replacement',async()=>{
+test('WorldForge browser UI wires ChatGPT import and atomic preview replacement',async()=>{
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
  assert.match(html,/id="semanticPrompt"/);
- assert.match(html,/id="semanticAuth" type="password"/);
- assert.match(html,/requestSemanticPlan\(prompt,\{authToken:semanticAuthToken\}\)/);
- assert.match(html,/repairSemanticPlan\(textValue,current,findings,\{authToken:semanticAuthToken\}\)/);
+ assert.match(html,/id="copyChatGPTPrompt"/);
+ assert.match(html,/id="semanticPlanJson"/);
+ assert.match(html,/parseChatGPTSemanticPlan/);
+ assert.doesNotMatch(html,/id="semanticAuth"/);
+ assert.doesNotMatch(html,/requestSemanticPlan\(/);
  assert.ok(html.indexOf('const previous=semanticMeshes;semanticMeshes=staged;') < html.indexOf('previous.forEach(m=>m.dispose(false,true));'));
- assert.match(html,/Предыдущий принятый preview сохранён/);
+ assert.match(html,/Предыдущий preview сохранён/);
 });
 
 test('ChatGPT bridge creates a detailed provider-independent prompt and parses fenced JSON',()=>{
