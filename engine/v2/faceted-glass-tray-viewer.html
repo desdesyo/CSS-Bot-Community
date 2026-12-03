@@ -49,11 +49,11 @@ function buildGlassShell(sides=16){
   const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2;
   const ob0=[Math.cos(a0)*outerBottom,bottomY,Math.sin(a0)*outerBottom],ob1=[Math.cos(a1)*outerBottom,bottomY,Math.sin(a1)*outerBottom],ot0=[Math.cos(a0)*outerTop,topY,Math.sin(a0)*outerTop],ot1=[Math.cos(a1)*outerTop,topY,Math.sin(a1)*outerTop];
   const ib0=[Math.cos(a0)*innerBottom,innerFloorY,Math.sin(a0)*innerBottom],ib1=[Math.cos(a1)*innerBottom,innerFloorY,Math.sin(a1)*innerBottom],it0=[Math.cos(a0)*innerTop,topY-.035,Math.sin(a0)*innerTop],it1=[Math.cos(a1)*innerTop,topY-.035,Math.sin(a1)*innerTop];
-  addFace(ob0,ob1,ot1,ot0); // outer facet
-  addFace(ib1,ib0,it0,it1); // inner facet
-  addFace(ot0,ot1,it1,it0); // thick polished rim
-  addFace([0,innerFloorY,0],ib0,ib1,[0,innerFloorY,0]); // inner floor fan
-  addFace([0,bottomY,0],ob1,ob0,[0,bottomY,0]); // outer bottom
+  addFace(ob1,ob0,ot0,ot1); // outward-facing outer facet
+  addFace(ib0,ib1,it1,it0); // inward-facing inner facet
+  addFace(it0,it1,ot1,ot0); // upward-facing thick polished rim
+  addFace([0,innerFloorY,0],ib1,ib0,[0,innerFloorY,0]); // upward-facing inner floor fan
+  addFace([0,bottomY,0],ob0,ob1,[0,bottomY,0]); // downward-facing outer bottom
  }
  const mesh=new B.Mesh('Sixteen-sided thick-wall faceted tumbler',scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(mesh,true);
  mesh.material=glass;mesh.isPickable=true;parent(mesh);return mesh;
