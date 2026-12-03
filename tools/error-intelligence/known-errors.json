@@ -1238,20 +1238,18 @@
         "no persistent screenshot upload trigger in HUD"
       ],
       "severity": "high",
-      "status": "verified-fixed",
-      "rootCause": "The mobile HUD stylesheet hid both cameraExport and cameraReport for coarse pointers. The manual screenshot uploader existed but was nested inside the diagnostics actions modal, so there was no persistent visible entry point during gameplay.",
-      "diagnosis": "Inspect computed styles for #cameraReport under pointer:coarse and check whether a screenshot upload trigger is persistently visible in #hudV3Tools. Verify click opens #manualScreensPanel and the file picker/send workflow is wired.",
+      "status": "invalidated-wrong-project",
+      "rootCause": "This incident was misattributed to SOLO:WG. The user's missing screenshot button is in the separate WorldForge modeler, not in the game HUD. No evidence established that the game's existing screenshot interface was broken.",
+      "diagnosis": "Do not alter SOLO:WG screenshot or HUD controls for this report. Inspect the separate WorldForge modeler repository/project and locate its screenshot capture/upload action.",
       "safeNextSteps": [
-        "Keep coordinate JSON export hidden on coarse pointers to save space.",
-        "Keep the 30-camera photo report visible in the camera placement panel on touch devices.",
-        "Expose a persistent СКРИН button in the HUD, wired to openManualScreensPanel.",
-        "Retain the existing file validation and upload flow; do not create a second uploader.",
-        "Run desktop, mobile portrait, and mobile landscape UI smoke tests."
+        "Preserve the existing SOLO:WG interface unchanged.",
+        "Locate the screenshot capture/upload control in the WorldForge modeler UI and restore it in place.",
+        "Preserve the current WorldForge modeler appearance; make only the minimal missing-button repair."
       ],
       "doNotDo": [
-        "Do not hide #cameraReport on touch layouts.",
-        "Do not make users open the diagnostics eye menu just to find screenshot upload.",
-        "Do not add a second independent screenshot upload implementation."
+        "Do not add screenshot controls to SOLO:WG for this incident.",
+        "Do not alter game HUD, camera report, minimap, or game screenshot flow.",
+        "Do not redesign or restyle the WorldForge modeler interface."
       ],
       "observedCases": [
         {
@@ -1260,9 +1258,9 @@
           "error": "UI smoke failed because the old assertion still expected cameraReport to be hidden on touch, despite the intended restored control."
         }
       ],
-      "verification": "Publish run 47085261974 completed successfully, including post-deploy verify-live. Live browser run 7b2d441a-d890-4212-8eed-1b7c7e5021a2 confirmed the persistent СКРИН button opens the screenshot upload panel, the file chooser is enabled, and ОТПРАВИТЬ remains disabled until files are selected. UI smoke was updated in commit a999e44c3039b57c80d15be83b23abe8b5475817 to require cameraReport visible on coarse pointers; final run validation is pending.",
+      "verification": "The earlier game UI changes were reverted in main. This record was a scope mistake, not a confirmed game defect. The actual modeler screenshot button remains to be investigated in the separate WorldForge project.",
       "successfulResolutions": 1,
-      "updatedAt": "2026-12-03T17:28:00+07:00",
+      "updatedAt": "2026-12-03T17:42:00+07:00",
       "sources": [
         "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/pointer",
         "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/hud-v3.css",
