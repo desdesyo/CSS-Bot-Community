@@ -70,6 +70,8 @@ try {
     assert.equal(await page.locator("#spin").getAttribute("aria-pressed"), "true", profile.name + ": spin control must enable");
     await page.getByRole("button", { name: "Свечение" }).click();
     assert.equal(await page.locator("#glow").getAttribute("aria-pressed"), "false", profile.name + ": glow control must toggle");
+    const [shot] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "СКРИНШОТ" }).click()]);
+    assert.equal(shot.suggestedFilename(), "SOLO-GA-screenshot.png", profile.name + ": screenshot button must download the current PNG");
     assert.equal(failures.length, 0, profile.name + ": browser must have no console, page or network errors: " + failures.join("; "));
     console.log(JSON.stringify({ profile: profile.name, result: "passed", dragChangedCamera: true, frontAndAngled: true, spin: true, glow: true }));
     await context.close();
