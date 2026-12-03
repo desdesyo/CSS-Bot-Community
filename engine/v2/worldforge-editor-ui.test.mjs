@@ -98,5 +98,5 @@ test('WorldForge terrain sculpting uses a vertical local brush with adjustable r
  assert.match(html,/direction:terrainBrushDirection/);
  const brush=readFileSync(new URL('./worldforge-unified-editing.mjs',import.meta.url),'utf8');
  assert.match(brush,/dx=v\.x-point\.x,dz=v\.z-point\.z,d=Math\.hypot\(dx,dz\)/);
- assert.match(brush,/const nextY=v\.y\+direction\*strength\*weight/);
+ assert.match(brush,/nextY=v\.y\+direction\*strength\*weight/);
 });
