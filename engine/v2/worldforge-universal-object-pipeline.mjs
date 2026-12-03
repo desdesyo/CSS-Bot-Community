@@ -47,7 +47,7 @@ export function validateObjectPlan(brief, { maxComponents = 256, maxVertices = 1
     ids.add(component.id);
     if (typeof component.role !== 'string' || !component.role.trim()) throw new TypeError('Every component needs a semantic role.');
     if (typeof component.geometry !== 'object' || !component.geometry) throw new TypeError('Every component needs a geometry definition.');
-    if (!['section-loft','lathe','sweep','extruded-profile'].includes(component.geometry.type)) throw new TypeError('Unsupported or placeholder geometry strategy: ' + component.geometry.type);
+    if (!['section-loft','lathe','sweep','extruded-profile','beveled-profile','bezier-patch'].includes(component.geometry.type)) throw new TypeError('Unsupported or placeholder geometry strategy: ' + component.geometry.type);
     const estimate = estimateGeometryCost(component.geometry);
     vertexBudget += estimate.vertices; triangleBudget += estimate.triangles;
     if (vertexBudget > maxVertices || triangleBudget > maxTriangles) throw new RangeError('Object plan exceeds geometry budget before allocation.');
@@ -73,6 +73,8 @@ function estimateGeometryCost(g) {
     const p=g.path?.length||0, s=clamp(Math.floor(g.radialSegments||10),6,32);
     return {vertices:p*s,triangles:Math.max(0,p-1)*s*2};
   }
+  if(g.type==='beveled-profile'){const n=g.contour?.length||0;return {vertices:n*4,triangles:n*8-4};}
+  if(g.type==='bezier-patch'){const u=clamp(Math.floor(g.uSegments||12),2,64),v=clamp(Math.floor(g.vSegments||12),2,64);return {vertices:(u+1)*(v+1),triangles:u*v*2};}
   const p=g.contour?.length||0;
   return {vertices:p*2,triangles:Math.max(0,p-2)*2+p*2};
 }
@@ -149,6 +151,74 @@ function buildExtrudedProfile(g) {
   return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true};
 }
 
+function buildBeveledProfile(g) {
+  const contour=g.contour,depth=Number(g.depth??.2),bevelSize=Number(g.bevelSize??.025),bevelDepth=Number(g.bevelDepth??bevelSize);
+  if(!Array.isArray(contour)||contour.length<3||!contour.every(p=>Array.isArray(p)&&p.length===2&&p.every(finite)))throw new TypeError('Beveled profile needs at least three finite [x,y] points.');
+  if(!finite(depth)||depth<=0||!finite(bevelSize)||bevelSize<=0||!finite(bevelDepth)||bevelDepth<=0||bevelDepth>=depth/2)throw new RangeError('Bevel dimensions are invalid or exceed the extrusion depth.');
+  const area=contour.reduce((sum,p,i)=>sum+p[0]*contour[(i+1)%contour.length][1]-contour[(i+1)%contour.length][0]*p[1],0);
+  if(area<=1e-8)throw new TypeError('Beveled profile must be counter-clockwise with non-zero area.');
+  const n=contour.length;
+  for(let i=0;i<n;i++){
+    const a=contour[i],b=contour[(i+1)%n],c=contour[(i+2)%n];
+    const cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+    if(cross<=1e-8)throw new TypeError('Beveled profile currently requires a strictly convex contour.');
+  }
+  const inset=[];
+  for(let i=0;i<n;i++){
+    const prev=contour[(i+n-1)%n],cur=contour[i],next=contour[(i+1)%n];
+    const e1=[cur[0]-prev[0],cur[1]-prev[1]],e2=[next[0]-cur[0],next[1]-cur[1]];
+    const l1=Math.hypot(...e1),l2=Math.hypot(...e2),n1=[-e1[1]/l1,e1[0]/l1],n2=[-e2[1]/l2,e2[0]/l2];
+    let bx=n1[0]+n2[0],by=n1[1]+n2[1],bl=Math.hypot(bx,by)||1;bx/=bl;by/=bl;
+    const denom=bx*n1[0]+by*n1[1];if(denom<.05)throw new TypeError('Bevel offset is unstable for this contour.');
+    const offset=bevelSize/denom;inset.push([cur[0]+bx*offset,cur[1]+by*offset]);
+  }
+  const insetArea=inset.reduce((sum,p,i)=>sum+p[0]*inset[(i+1)%n][1]-inset[(i+1)%n][0]*p[1],0);
+  if(insetArea<=1e-8)throw new RangeError('Bevel width collapses the profile.');
+  const rings=[{contour:inset,z:-depth/2},{contour,z:-depth/2+bevelDepth},{contour,z:depth/2-bevelDepth},{contour:inset,z:depth/2}];
+  const positions=[],uvs=[],indices=[];
+  for(let r=0;r<rings.length;r++)for(let i=0;i<n;i++){const q=rings[r].contour[i];positions.push(q[0],q[1],rings[r].z);uvs.push(i/n,r/(rings.length-1));}
+  for(let r=0;r<rings.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n,a=r*n+i,b=r*n+j,c=(r+1)*n+i,d=(r+1)*n+j;indices.push(a,b,c,b,d,c);}
+  for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const base=(rings.length-1)*n;indices.push(base,base+i,base+i+1);}
+  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,closedSideSurface:true,beveled:true};
+}
+
+function buildBezierPatch(g) {
+  const cp=g.controlPoints,uSegments=clamp(Math.floor(g.uSegments||12),2,64),vSegments=clamp(Math.floor(g.vSegments||12),2,64);
+  if(!Array.isArray(cp)||cp.length!==4||cp.some(row=>!Array.isArray(row)||row.length!==4||row.some(p=>!Array.isArray(p)||p.length!==3||!p.every(finite))))throw new TypeError('Bezier patch requires a finite 4×4 grid of 3D control points.');
+  const bernstein=t=>[(1-t)**3,3*t*(1-t)**2,3*t*t*(1-t),t**3],positions=[],uvs=[],indices=[];
+  for(let v=0;v<=vSegments;v++)for(let u=0;u<=uSegments;u++){
+    const bu=bernstein(u/uSegments),bv=bernstein(v/vSegments),point=[0,0,0];
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++)for(let k=0;k<3;k++)point[k]+=cp[j][i][k]*bu[i]*bv[j];
+    positions.push(...point);uvs.push(u/uSegments,v/vSegments);
+    if(u<uSegments&&v<vSegments){const a=v*(uSegments+1)+u,b=a+1,c=a+uSegments+1,d=c+1;indices.push(a,c,b,b,c,d);}
+  }
+  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,parametric:true};
+}
+
+function applyGeometryModifiers(result, modifiers=[]) {
+  if(!Array.isArray(modifiers)||!modifiers.length)return result;
+  const p=result.positions;
+  for(const modifier of modifiers){
+    const type=modifier?.type,amount=Number(modifier.amount);
+    if(!finite(amount))throw new TypeError('Geometry modifier amount must be finite.');
+    const axis=['x','y','z'].indexOf(modifier.axis||'y');if(axis<0)throw new TypeError('Unknown geometry modifier axis.');
+    const others=[0,1,2].filter(v=>v!==axis),values=[];
+    for(let i=axis;i<p.length;i+=3)values.push(p[i]);
+    const min=Math.min(...values),max=Math.max(...values),span=Math.max(1e-8,max-min);
+    for(let i=0;i<p.length;i+=3){
+      const t=(p[i+axis]-min)/span-.5;
+      if(type==='twist'){
+        const angle=amount*t,c=Math.cos(angle),s=Math.sin(angle),a=p[i+others[0]],b=p[i+others[1]];
+        p[i+others[0]]=a*c-b*s;p[i+others[1]]=a*s+b*c;
+      }else if(type==='taper'||type==='bulge'){
+        const factor=type==='taper'?Math.max(.05,1+amount*t):Math.max(.05,1+amount*Math.cos(t*Math.PI));
+        p[i+others[0]]*=factor;p[i+others[1]]*=factor;
+      }else throw new TypeError('Unsupported geometry modifier: '+type);
+    }
+  }
+  return result;
+}
+
 export function buildComponentGeometry(component) {
   if(!component?.geometry)throw new TypeError('Component geometry is required.');
   const g=component.geometry;
@@ -157,7 +227,10 @@ export function buildComponentGeometry(component) {
   else if(g.type==='lathe')result=buildLathe(g);
   else if(g.type==='sweep')result=buildSweep(g);
   else if(g.type==='extruded-profile')result=buildExtrudedProfile(g);
+  else if(g.type==='beveled-profile')result=buildBeveledProfile(g);
+  else if(g.type==='bezier-patch')result=buildBezierPatch(g);
   else throw new TypeError('Unsupported geometry strategy: '+g.type);
+  applyGeometryModifiers(result,g.modifiers);
   const p=result.positions,idx=result.indices;
   if(p.some(v=>!finite(v)))throw new Error('Generated geometry contains non-finite coordinates.');
   for(const i of idx)if(!Number.isInteger(i)||i<0||i>=result.vertexCount)throw new Error('Generated geometry contains an invalid index.');
