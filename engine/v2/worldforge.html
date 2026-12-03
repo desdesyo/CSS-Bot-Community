@@ -184,7 +184,7 @@ $('buildFromPlan').onclick=async()=>{
   activeMeshes=semanticMeshes;activeAsset={asset:{id:'semantic-'+Date.now(),name:plan.name,url:'local://worldforge-semantic/'+encodeURIComponent(plan.name)+'.glb',source:'ChatGPT semantic specification / WorldForge geometry',author:'Generated in ChatGPT and assembled by WorldForge',license:'AI-generated procedural geometry'},meshes:semanticMeshes};assetRecords.push(activeAsset.asset);
   const root=semanticMeshes.find(m=>!m.parent)||semanticMeshes[0];
   if(root){camera.target.copyFrom(root.getBoundingInfo().boundingBox.centerWorld);camera.radius=Math.max(2,root.getBoundingInfo().boundingSphere.radiusWorld*2.4);chooseMesh(root);}
-  refreshObjectList();
+  refreshObjectList();scene.render();report();
   const sceneMeshes=editableMeshes().length;
   const activeSceneMeshes=semanticMeshes.filter(m=>m.isEnabled()&&m.isVisible).length;status.textContent='Сборка успешна: '+built.audit.componentCount+' деталей · '+built.totals.vertices+' вершин · '+built.totals.triangles+' треугольников.\\nВ сцене: '+sceneMeshes+' выбираемых мешей · '+activeSceneMeshes+' активных/видимых.\\nСтатус: PREVIEW ONLY — необходимы визуальная проверка, топология, материалы/UV и GLB round-trip.';
  }catch(error){
