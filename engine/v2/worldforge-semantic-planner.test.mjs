@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { WORLDFORGE_PLANNER_SCHEMA, validateSemanticPlan, requestSemanticPlan, buildWithSemanticRepair, DOMAIN_KNOWLEDGE } from './worldforge-semantic-planner.mjs';
-import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs';
+import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs';
 
 const contour=[[-1,-1],[1,-1],[1,1],[-1,1]];
 const plan=(category='vehicle')=>({
@@ -98,4 +98,18 @@ test('WorldForge UI uses ChatGPT import bridge and no longer requires SOLO.Chat 
  assert.match(html,/id="copyChatGPTPrompt"/);assert.match(html,/id="semanticPlanJson"/);assert.match(html,/parseChatGPTSemanticPlan/);
  assert.doesNotMatch(html,/id="semanticAuth"/);assert.doesNotMatch(html,/requestSemanticPlan\(/);
  assert.match(html,/Предыдущий preview сохранён/);
+});
+
+test('ChatGPT bridge creates a repair prompt even for malformed imported JSON',()=>{
+ const prompt=createChatGPTValidationRepairPrompt('Create a realistic desk lamp','{"schema":','Unexpected end of JSON input');
+ assert.match(prompt,/Unexpected end of JSON input/);assert.match(prompt,/Original invalid input/);assert.match(prompt,/worldforge.semantic-plan.v1/);
+});
+test('ChatGPT bridge rejects empty and oversized prompt input safely',()=>{
+ assert.throws(()=>createChatGPTPlanningPrompt(''),/at least 8 characters/);
+ assert.throws(()=>parseChatGPTSemanticPlan(''),/Paste the JSON/);
+});
+test('WorldForge UI supports JSON file import/export and repair task download',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/id="semanticPlanFile"/);assert.match(html,/id="downloadSemanticPlan"/);
+ assert.match(html,/id="downloadRepairPrompt"/);assert.match(html,/createChatGPTValidationRepairPrompt/);
 });
