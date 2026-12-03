@@ -144,13 +144,13 @@ function captureTwentyAngles(){
  try{
   for(let i=0;i<angles.length;i++){
    const a=angles[i];camera.alpha=a.alpha;camera.beta=a.beta;camera.radius=radius;camera.target.copyFrom(bounds.center);scene.render();
-   const data=canvas.toDataURL('image/png'),shot={...a,radius,target:bounds.center.clone(),data};angleShots.push(shot);
+   const data=$('view').toDataURL('image/png'),shot={...a,radius,target:bounds.center.clone(),data};angleShots.push(shot);
    const tile=document.createElement('div');tile.className='angleTile';
    const view=document.createElement('button');view.type='button';view.className='wide';view.title='Открыть ракурс '+(i+1);view.innerHTML='<img alt="Ракурс '+(i+1)+'" src="'+data+'"><span>'+(i+1)+'. '+a.label+'</span>';view.onclick=()=>restoreAuditAngle(i);
    const download=document.createElement('a');download.href=data;download.download='worldforge-angle-'+String(i+1).padStart(2,'0')+'.png';download.textContent='PNG';
    tile.append(view,download);$('angleGallery').append(tile);
   }
-  $('angleStatus').textContent='Готово: 20/20 ракурсов · '+meshes.length+' мешей · размер кадра '+canvas.width+'×'+canvas.height+'. Нажми на кадр для осмотра или PNG для скачивания.';
+  $('angleStatus').textContent='Готово: 20/20 ракурсов · '+meshes.length+' мешей · размер кадра '+$('view').width+'×'+$('view').height+'. Нажми на кадр для осмотра или PNG для скачивания.';
  }catch(e){$('angleStatus').textContent='Съёмка остановлена: '+e.message}
  finally{camera.alpha=previous.alpha;camera.beta=previous.beta;camera.radius=previous.radius;camera.target.copyFrom(previous.target);scene.render()}
 }
