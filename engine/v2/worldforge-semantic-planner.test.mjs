@@ -130,3 +130,13 @@ test('WorldForge UI includes a GitHub inbox pull action',async()=>{
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
  assert.match(html,/id="loadGitHubInbox"/);assert.match(html,/loadChatGPTInbox\(\)/);
 });
+
+test('GitHub inbox falls back from same-origin to the public raw endpoint',async()=>{
+ let calls=0;
+ const result=await loadChatGPTInbox(async()=>{
+  calls++;
+  if(calls===1)throw new Error('same-origin unavailable');
+  return {ok:true,json:async()=>({schema:'worldforge.chatgpt-inbox.v1',plan:null})};
+ });
+ assert.equal(calls,2);assert.equal(result.empty,true);
+});
