@@ -213,7 +213,7 @@ $('createCartographyBridge').onclick=()=>{try{
  const steel=createPBRMaterial(B,scene,{name:'Bridge galvanized steel',albedo:[.24,.29,.30],metallic:.72,roughness:.48});
  const concreteMat=createPBRMaterial(B,scene,{name:'Bridge pier concrete',albedo:[.31,.33,.32],roughness:.96});
  const built=createBridgeMeshes(B,scene,layout,{deckMaterial:deck,steelMaterial:steel,concreteMaterial:concreteMat});
- for(const m of built.meshes){m.computeWorldMatrix(true);m.freezeWorldMatrix();}
+ for(const m of built.meshes){m.computeWorldMatrix(true);m.freezeWorldMatrix();shadow.addShadowCaster(m);}
  cartographyRoots.push(built.root);cartographyStructures.push({kind:'bridge',style:layout.style,walkSurface:built.walkSurface,layout:{start:layout.start,end:layout.end,length:layout.length,width:layout.width,deckY:layout.deckY}});
  $('cartographyStatus').textContent='Мост построен: пролёт '+layout.length.toFixed(1)+' м · ширина '+layout.width.toFixed(1)+' м · ограждения, стойки и опоры: '+layout.beams.length+' элементов.';
  refreshObjectList();say('Мост создан с непрерывным настилом и опорами.');
@@ -222,7 +222,7 @@ $('createArchCollector').onclick=()=>{try{
  const geometry=buildArchCollectorGeometry({start:{x:Number($('tunnelStartX').value),z:Number($('tunnelStartZ').value)},end:{x:Number($('tunnelEndX').value),z:Number($('tunnelEndZ').value)},centerY:Number($('tunnelFloorY').value),innerRadius:Number($('tunnelRadius').value),wallThickness:.34,longitudinalSegments:32,archSegments:24});
  const material=createPBRMaterial(B,scene,{name:'Collector reinforced concrete',albedo:[.30,.33,.32],roughness:.95});
  const built=createArchCollectorMesh(B,scene,geometry,material);
- built.root.computeWorldMatrix(true);built.root.freezeWorldMatrix();
+ built.root.computeWorldMatrix(true);built.root.freezeWorldMatrix();shadow.addShadowCaster(built.root);
  cartographyRoots.push(built.root);cartographyStructures.push({kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY});
  $('cartographyStatus').textContent='Полый коллектор: проход '+geometry.clearWidth.toFixed(1)+' × '+geometry.clearHeight.toFixed(1)+' м · длина '+geometry.length.toFixed(1)+' м · вход и выход открыты.';
  refreshObjectList();say('Коллектор построен как полая арочная конструкция, не как глухой цилиндр.');
