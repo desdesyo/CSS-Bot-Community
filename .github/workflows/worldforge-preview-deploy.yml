@@ -46,12 +46,28 @@ jobs:
           node --check engine/v2/worldforge-universal-object-pipeline.test.mjs
           node --test engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-semantic-planner.test.mjs
 
+      - name: Install pinned Babylon browser bundles
+        run: |
+          set -euo pipefail
+          npm install --no-save babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
+          mkdir -p .tmp/worldforge-preview/vendor
+          cp node_modules/babylonjs/babylon.js .tmp/worldforge-preview/vendor/babylon.js
+          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js .tmp/worldforge-preview/vendor/babylonjs.loaders.min.js
+          cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js .tmp/worldforge-preview/vendor/babylonjs.serializers.min.js
+          test -s .tmp/worldforge-preview/vendor/babylon.js
+          test -s .tmp/worldforge-preview/vendor/babylonjs.loaders.min.js
+          test -s .tmp/worldforge-preview/vendor/babylonjs.serializers.min.js
+
       - name: Prepare isolated static preview assets
         run: |
           set -euo pipefail
           rm -rf .tmp/worldforge-preview
           mkdir -p .tmp/worldforge-preview
           cp -a engine/v2/. .tmp/worldforge-preview/
+          mkdir -p .tmp/worldforge-preview/vendor
+          cp node_modules/babylonjs/babylon.js .tmp/worldforge-preview/vendor/babylon.js
+          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js .tmp/worldforge-preview/vendor/babylonjs.loaders.min.js
+          cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js .tmp/worldforge-preview/vendor/babylonjs.serializers.min.js
           test -s .tmp/worldforge-preview/worldforge.html
           test -s .tmp/worldforge-preview/worldforge-chatgpt-bridge.mjs
           test -s .tmp/worldforge-preview/worldforge-inbox.json
