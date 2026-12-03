@@ -34,6 +34,8 @@ try {
         visibleChildren: children.filter(m => m.isVisible && m.isEnabled() && m.getTotalVertices() > 0 && scene.getActiveMeshes().data.includes(m)).length,
         foreignMeshes: foreign.map(m => m.name),
         meshNames: scene.meshes.map(m => m.name),
+        cameraRadius: camera.radius,
+        fittedRadius: api.fittedRadius(),
         state: document.querySelector("#state").textContent,
         error: document.querySelector("#error").textContent
       };
@@ -41,6 +43,8 @@ try {
     console.log(JSON.stringify({ profile: profile.name, diagnostics: info }));
     assert.equal(info.engine, "function", profile.name + ": Babylon Engine constructor must exist");
     assert.ok(info.canvas[0] > 0 && info.canvas[1] > 0, profile.name + ": canvas must have a drawing buffer");
+    assert.ok(info.cameraRadius + 0.1 >= info.fittedRadius, profile.name + ": camera must use the aspect-ratio fitted radius");
+    if (profile.name === "mobile") assert.ok(info.cameraRadius > 20, "mobile portrait must zoom out enough to fit the full sign width");
     assert.equal(info.coreStrokes, 7, profile.name + ": all seven SOLO GA neon core strokes must exist");
     assert.equal(info.haloStrokes, 7, profile.name + ": all seven neon halos must exist");
     assert.ok(info.visibleChildren >= 20, profile.name + ": dimensional sign meshes must be visible in camera frustum");
