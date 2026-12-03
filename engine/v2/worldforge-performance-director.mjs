@@ -96,6 +96,11 @@ export class PerformanceDirector {
       this.highSamples = 0;
     }
     this.maximumHardwareScaling = this.computeMaximumHardwareScaling();
+    const currentScaling = this.engine.getHardwareScalingLevel?.() || 1;
+    if (currentScaling > this.maximumHardwareScaling + .001) {
+      this.engine.setHardwareScalingLevel?.(this.maximumHardwareScaling);
+      this.adaptation = 'resolution-limit';
+    }
     if (this.lowSamples >= 3) {
       const next = Math.min(this.maximumHardwareScaling, Math.round(((this.engine.getHardwareScalingLevel?.() || 1) + .15) * 100) / 100);
       this.engine.setHardwareScalingLevel?.(next);
