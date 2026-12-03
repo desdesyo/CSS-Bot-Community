@@ -40,7 +40,7 @@
 <h3>6. LOD / ПРОИЗВОДИТЕЛЬНОСТЬ</h3><label>Низкополигональная LOD-модель (необязательно)</label><input id="lodModel" type="file" accept=".glb,.gltf" class="wide"><label>Дистанция переключения LOD</label><input id="lodDistance" type="number" value="65"><button id="applyLod" class="wide">НАЗНАЧИТЬ LOD</button>
 <div id="status" class="status">Ожидание действий.</div><p class="hint">Это рабочий pipeline для авторских моделей, рельефа, PBR, инстансинга и LOD. Он не подменяет финальные модели примитивами и не объявляет JSON-экспорт готовой картой Source.</p>
 </aside><div id="loading">Загрузка Babylon.js…</div>
-<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+<script src="./vendor/babylon.js"></script><script src="./vendor/babylonjs.loaders.min.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
 import { createBallpointPen } from './worldforge-pen-model.mjs?v=solo-ga-pen-r2';
@@ -130,7 +130,7 @@ function createPenAsset(){
  const asset={id:'solo-ga-ballpoint-pen-'+(assetRecords.length+1),name:'Реалистичная шариковая ручка SOLO GA',url:'local://worldforge-generated/ballpoint-pen-authored.glb',source:'WorldForge authored geometry',author:'SOLO GA',license:'User-authored'};
  activeAsset={asset,meshes,root:anchor};activeMeshes=meshes;assetRecords.push(asset);
  placements.push({assetId:asset.id,name:asset.name,x:0,y:0,z:0,rotationY:0,scale:1});
- chooseMesh(anchor);camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=6.2;
+ chooseMesh(anchor);camera.lowerRadiusLimit=3;camera.upperRadiusLimit=60;camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=6.2;
  window.__SOLO_GA_PEN__={root:anchor,modelRoot:created.root,meshes,components:created.components,materials:created.materials};
  say('Ручка загружена в WorldForge · '+meshes.length+' деталей · 9 конструктивных узлов. Можно вращать, менять форму, перемещать, экспортировать GLB и передавать картографу.');
  refreshObjectList();
