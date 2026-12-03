@@ -129,6 +129,9 @@ test('adaptive resolution reduces load on a slow mobile frame budget', () => {
   assert.ok(Math.abs(adaptiveScale(12, .99, true) - 1) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(55, .73, true) - .72) < 1e-9);
   assert.ok(Math.abs(adaptiveScale(55, .72, true) - .72) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .8, true, .9) - .9) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .95, true, .9) - .9) < 1e-9);
+  assert.ok(Math.abs(adaptiveScale(55, .95, true, 1.1) - .95) < 1e-9);
 });
 test('desktop profile has independent scale bounds', () => {
   assert.ok(Math.abs(adaptiveScale(40, 1, false) - .94) < 1e-9);
