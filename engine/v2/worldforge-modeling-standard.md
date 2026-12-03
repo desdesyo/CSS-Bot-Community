@@ -234,3 +234,10 @@ The user accepted the grass treatment in the forest-stump statuette as a reusabl
 - The two texture holes reported by the user on the stump review are defects, even if automated image inspection did not detect them. Inspect all user-provided views and resolve visible holes before acceptance.
 - For outdoor maps, first reproduce the accepted grass character on a small terrain patch, then scale it through instancing/biome masks. Do not claim the full map vegetation is accepted from a single close-up.
 - Record blade count, mesh/instance count, triangles, material/texture count and target-device frame time.
+
+## 13. Единая пользовательская среда моделей (2026-12-03)
+- Все самостоятельные 3D-объекты должны открываться в единственном синем универсальном модельере `worldforge-reference.html`.
+- Не создавать отдельные пользовательские страницы/просмотрщики для ручки, вилки, оружия, машин или других предметов.
+- Универсальный модельер обязан поддерживать вращение, приближение, обзор референсов, импорт распространённых форматов моделей, экспорт и снимок текущего viewport.
+- Картограф не является пользовательским модельером и не должен показываться пользователю как точка входа. Это внутренний инструмент ассистента для карт и размещения.
+- Проверка модели проводится в универсальном модельере на фактической геометрии, а не в отдельном тестовом просмотрщике.
