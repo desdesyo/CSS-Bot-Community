@@ -30,7 +30,8 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/function openModel\(modelId\)/);
  assert.match(html,/activeModelRoot/);
  assert.match(html,/diamondForkModel\.meshes/);
- assert.match(html,/tineCount: 4/);
+ assert.match(html,/Четыре зубца/);
+ assert.match(html,/diamondForkModel\.components/);
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
