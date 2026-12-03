@@ -71,10 +71,12 @@ test('automatic builder uses mask-based mesh geometry rather than a solid outlin
  assert.doesNotMatch(html,/пока не вырезаются из сетки/);
 });
 
-test('reference modeler sends generated GLB directly to the cartographer',()=>{
- assert.match(html,/sendToCartographer/);
- assert.match(html,/publishGeneratedAsset/);
- assert.match(html,/worldforge\.html\?worldforgeReceive=1/);
+test('blue reference modeler stays independent from the internal cartographer',()=>{
+ assert.doesNotMatch(html,/sendToCartographer/);
+ assert.doesNotMatch(html,/publishGeneratedAsset/);
+ assert.doesNotMatch(html,/worldforge\.html\?worldforgeReceive=1/);
+ assert.doesNotMatch(html,/worldforge_cartographer/);
  assert.match(html,/exportGLBBase64/);
- assert.match(html,/window\.open\('','worldforge_cartographer'\)/);
+ assert.match(html,/data-model="gaming-monitor"/);
+ assert.match(html,/createGamingMonitor/);
 });
