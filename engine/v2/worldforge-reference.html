@@ -57,7 +57,7 @@ let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,diamond
 function clearActiveModel(){if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;diamondForkModel=null;activeModelId=null;}
 function openModel(modelId){
  if(activeModelId===modelId&&activeModelRoot&&!activeModelRoot.isDisposed?.()){
-  camera.setTarget(modelId==='ballpoint-pen'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=modelId==='ballpoint-pen'?4.8:modelId==='diamond-fork'?4.25:1.25;return;
+  camera.setTarget(modelId==='ballpoint-pen'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=modelId==='ballpoint-pen'?4.8:modelId==='diamond-fork'?5.0:1.25;return;
  }
  clearActiveModel();
  if(modelId==='ballpoint-pen'){
@@ -71,7 +71,7 @@ function openModel(modelId){
   $('assetLibraryStatus').textContent='Открыта модель: MP5A3 R4 · '+mp5Model.meshes.length+' авторских деталей';
   status.textContent='MP5A3 R4 открыта для осмотра. Это визуальная модель по четырёхракурсному референсу; вращай и приближай для проверки.';
  }else if(modelId==='diamond-fork'){
-  diamondForkModel=createDiamondForkMeshes(B,scene);activeModelRoot=diamondForkModel.root;camera.setTarget(new B.Vector3(0,-.02,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=4.25;
+  diamondForkModel=createDiamondForkMeshes(B,scene);activeModelRoot=diamondForkModel.root;camera.setTarget(new B.Vector3(0,-.02,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=5.0;
   const count=diamondForkModel.meshes.reduce((n,m)=>n+m.getTotalVertices(),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts';
   $('assetLibraryStatus').textContent='Открыта модель: алмазная вилка · '+diamondForkModel.components.length+' конструктивных компонентов';
   status.textContent='Алмазная вилка открыта. Осмотри четыре зубца, огранку, шейку и рукоять; вращай пальцем, приближай двумя пальцами.';
