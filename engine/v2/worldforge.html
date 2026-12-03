@@ -259,7 +259,7 @@ function showSoloGASign(){
  }catch(e){say('Не удалось открыть SOLO GA: '+e.message)}
 }
 $('soloGASign').onclick=showSoloGASign;
-if(new URLSearchParams(location.search).has('soloPen')){try{createPenAsset();$('brand').textContent='SOLO GA / WORLDFORGE · РУЧКА';}catch(e){say('Не удалось загрузить ручку: '+e.message)}}
+if(new URLSearchParams(location.search).has('soloPen')){try{createPenAsset();$('brand').textContent='SOLO GA / WORLDFORGE · РУЧКА';}catch(e){window.__SOLO_GA_PEN_ERROR__=e?.stack||String(e);say('Не удалось загрузить ручку: '+e.message)}}
 
 const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});
