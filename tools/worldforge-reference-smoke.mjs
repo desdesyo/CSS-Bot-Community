@@ -115,6 +115,9 @@ try{
  assert.equal(wheelGeometry.tyre,1,'Wheel must contain one continuous sealed tyre carcass');
  assert.ok(wheelGeometry.treadBlocks>=140,'Tread must consist of solid 3D blocks: '+JSON.stringify(wheelGeometry));
  assert.equal(wheelGeometry.closedSpokes,10,'All ten spokes must be closed solid meshes');
+ const spokeGeometry=await page.evaluate(()=>{const w=window.__WORLDFORGE_REFERENCE__.carWheel;return (w?.meshes||[]).filter(m=>m.name.startsWith('Closed sculpted forged spoke')).map(m=>({name:m.name,vertices:m.getTotalVertices(),indices:m.getIndices()?.length||0,materialAlpha:m.material?.alpha,transparencyMode:m.material?.transparencyMode}));});
+ assert.equal(spokeGeometry.length,10,'All ten forged spokes must exist');
+ for(const spoke of spokeGeometry){assert.equal(spoke.vertices,20,'Each spoke must have front/rear polygon vertices: '+JSON.stringify(spoke));assert.equal(spoke.indices,108,'Each concave spoke must have fully triangulated caps and closed side walls: '+JSON.stringify(spoke));assert.equal(spoke.materialAlpha,1,'Spokes must be opaque');assert.equal(spoke.transparencyMode,0,'Spokes must use opaque rendering');}
  const spinButton=page.locator('#spinModelBtn');
  await spinButton.click();
  await page.waitForFunction(()=>document.querySelector('#spinModelBtn')?.getAttribute('aria-pressed')==='true'&&document.querySelector('#spinModelBtn')?.textContent.includes('СТОП'),undefined,{timeout:5000});
