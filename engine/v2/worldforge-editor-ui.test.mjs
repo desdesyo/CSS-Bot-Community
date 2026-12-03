@@ -18,6 +18,17 @@ test('WorldForge project save/load preserves editable object transforms',()=>{
  assert.match(html,/rotation:m\.rotation\.asArray\(\)/);
  assert.match(html,/scaling:m\.scaling\.asArray\(\)/);
 });
+test('WorldForge editor provides a 20-angle model inspection capture set',()=>{
+ assert.match(html,/id="capture20"/);
+ assert.match(html,/id="capture20Panel"/);
+ assert.match(html,/function makeAuditAngles\(\)/);
+ assert.match(html,/function captureTwentyAngles\(\)/);
+ assert.match(html,/for\(let i=0;i<8;i\+\+\)/);
+ assert.match(html,/angleShots\.length=0/);
+ assert.match(html,/worldforge-angle-/);
+ assert.match(html,/preserveDrawingBuffer:true/);
+});
+
 test('inline browser module has valid JavaScript syntax',()=>{
  const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
  assert.ok(match,'inline module script must exist');
