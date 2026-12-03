@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements, sampleHeightfieldHeight,
+  applySceneOptimization, buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements, sampleHeightfieldHeight,
   seededRandom, validateAssetRecord, validateWorldForgeDocument
 } from './worldforge-pipeline.mjs';
 
