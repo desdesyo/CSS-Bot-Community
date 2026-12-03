@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { WORLDFORGE_PLANNER_SCHEMA, validateSemanticPlan, requestSemanticPlan, buildWithSemanticRepair, DOMAIN_KNOWLEDGE } from './worldforge-semantic-planner.mjs';
+import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs';
 
 const contour=[[-1,-1],[1,-1],[1,1],[-1,1]];
 const plan=(category='vehicle')=>({
@@ -74,4 +75,25 @@ test('WorldForge browser UI wires free text, auth and atomic preview replacement
  assert.match(html,/repairSemanticPlan\(textValue,current,findings,\{authToken:semanticAuthToken\}\)/);
  assert.ok(html.indexOf('const previous=semanticMeshes;semanticMeshes=staged;') < html.indexOf('previous.forEach(m=>m.dispose(false,true));'));
  assert.match(html,/Предыдущий принятый preview сохранён/);
+});
+
+test('ChatGPT bridge creates a detailed provider-independent prompt and parses fenced JSON',()=>{
+ const prompt=createChatGPTPlanningPrompt('Create a realistic industrial desk lamp with articulated arm');
+ assert.match(prompt,/worldforge\.semantic-plan\.v1/);assert.match(prompt,/section-loft/);assert.match(prompt,/Never use a cube/);
+ const parsed=parseChatGPTSemanticPlan('```json\n'+JSON.stringify(plan('electronic'))+'\n```');
+ assert.equal(parsed.category,'electronic');assert.equal(parsed.components.length,2);
+});
+test('ChatGPT bridge rejects invalid JSON and invalid semantic plans',()=>{
+ assert.throws(()=>parseChatGPTSemanticPlan('{bad json'),/Invalid JSON/);
+ assert.throws(()=>parseChatGPTSemanticPlan(JSON.stringify({schema:'wrong'})),/schema/);
+});
+test('ChatGPT repair prompt preserves the current full plan and QA findings',()=>{
+ const prompt=createChatGPTRepairPrompt('Create a test asset',plan(),[{stage:'geometry',message:'profile self-intersects'}]);
+ assert.match(prompt,/profile self-intersects/);assert.match(prompt,/"id": "body"/);assert.match(prompt,/Preserve every unaffected component id/);
+});
+test('WorldForge UI uses ChatGPT import bridge and no longer requires SOLO.Chat credentials',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/id="copyChatGPTPrompt"/);assert.match(html,/id="semanticPlanJson"/);assert.match(html,/parseChatGPTSemanticPlan/);
+ assert.doesNotMatch(html,/id="semanticAuth"/);assert.doesNotMatch(html,/requestSemanticPlan\(/);
+ assert.match(html,/Предыдущий preview сохранён/);
 });
