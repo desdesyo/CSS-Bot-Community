@@ -100,6 +100,8 @@ jobs:
           cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
           cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
           cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
+          SERIALIZERS_LICENSE="$(find node_modules/babylonjs-serializers -maxdepth 2 -type f -iname 'license*' | head -n 1)"
+          test -n "$SERIALIZERS_LICENSE" && cp "$SERIALIZERS_LICENSE" engine/v2/vendor/BABYLON-SERIALIZERS-LICENSE.txt
           BABYLON_LICENSE="$(find node_modules/babylonjs -maxdepth 2 -type f -iname 'license*' | head -n 1)"
           LOADERS_LICENSE="$(find node_modules/babylonjs-loaders -maxdepth 2 -type f -iname 'license*' | head -n 1)"
           test -n "$BABYLON_LICENSE" && test -n "$LOADERS_LICENSE"
@@ -109,6 +111,7 @@ jobs:
           test -s engine/v2/vendor/babylon.js
           test -s engine/v2/vendor/babylonjs.loaders.min.js
           test -s engine/v2/vendor/babylonjs.serializers.min.js
+          test -s engine/v2/vendor/BABYLON-SERIALIZERS-LICENSE.txt
           npx playwright install --with-deps chromium
 
       - name: Serve repository for desktop/mobile UI audit
@@ -167,6 +170,7 @@ jobs:
           test -s dist/engine/v2/vendor/babylon.js
           test -s dist/engine/v2/vendor/babylonjs.loaders.min.js
           test -s dist/engine/v2/vendor/babylonjs.serializers.min.js
+          test -s dist/engine/v2/vendor/BABYLON-SERIALIZERS-LICENSE.txt
           test -s dist/engine/v2/vendor/BABYLON-LICENSE.txt
           test -s dist/engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
           test -s dist/engine/v2/assets/solo-menu-cover.jpeg
