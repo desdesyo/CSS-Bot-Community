@@ -78,8 +78,8 @@ for(let i=0;i<42;i++){const a=rand()*Math.PI*2,r=.72+rand()*.83,x=Math.cos(a)*r,
 +  }cursor+=1.26;
 + }
 + const emblem=B.MeshBuilder.CreateTorus('Violet emblem',{diameter:.12,thickness:.025,tessellation:48},scene);emblem.position.set(0,-.91,.105);emblem.material=violet;attach(emblem);
-+ const blue=new B.PointLight('Cyan sign spill',new B.Vector3(0,0,-.2),scene);blue.diffuse=new B.Color3(.12,.72,1);blue.intensity=25;blue.range=13;
-+ const purple=new B.PointLight('Violet sign spill',new B.Vector3(0,0,.7),scene);purple.diffuse=new B.Color3(.82,.12,1);purple.intensity=12;purple.range=10;
++ const blue=new B.PointLight('Cyan sign spill',new B.Vector3(0,0,-.2),scene);blue.diffuse=new B.Color3(.12,.72,1);blue.intensity=25;blue.range=13;blue.parent=signRoot;
++ const purple=new B.PointLight('Violet sign spill',new B.Vector3(0,0,.7),scene);purple.diffuse=new B.Color3(.82,.12,1);purple.intensity=12;purple.range=10;purple.parent=signRoot;
 + return signRoot;
 +}
 +function focusSign(){
