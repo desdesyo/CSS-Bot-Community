@@ -14,7 +14,7 @@ function loft(B, scene, name, profile, sides, material, {facetTint = 0.1} = {}) 
     const p = profile[r];
     for (let s = 0; s < sides; s++) {
       const a = (s / sides) * Math.PI * 2 + Math.PI / sides;
-      const bevel = s % 2 === 0 ? 1 : 0.965;
+      const bevel = s % 2 === 0 ? 1 : 0.86;
       positions.push(
         p.x + Math.cos(a) * p.rx * bevel,
         p.y,
@@ -62,8 +62,8 @@ function crystalMaterial(B, scene, name, tint, alpha = .34) {
   const m = new B.StandardMaterial(name, scene);
   m.diffuseColor = B.Color3.FromHexString(tint);
   m.specularColor = new B.Color3(1, .99, .96);
-  m.emissiveColor = new B.Color3(.10, .15, .21);
-  m.specularPower = 96;
+  m.emissiveColor = new B.Color3(.15, .21, .27);
+  m.specularPower = 192;
   m.alpha = alpha;
   m.backFaceCulling = false;
   m.separateCullingPass = true;
@@ -77,9 +77,9 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
   const root = new B.TransformNode("SOLO colourless faceted diamond fork", scene);
   root.scaling.setAll(scale);
-  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#f4fbff", .30);
-  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .42);
-  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#d9efff", .18);
+  const crystal = crystalMaterial(B, scene, "Diamond · clear optical crystal", "#eaf7ff", .26);
+  const bright = crystalMaterial(B, scene, "Diamond · polished facet highlights", "#ffffff", .38);
+  const deep = crystalMaterial(B, scene, "Diamond · cool internal reflections", "#d9efff", .14);
   const meshes = [];
   const add = (mesh, component) => {
     mesh.parent = root;
@@ -100,7 +100,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
     {x:0,y:.16,rx:.082,rz:.061},
     {x:0,y:.29,rx:.105,rz:.066},
     {x:0,y:.37,rx:.112,rz:.064}
-  ], 10, crystal, {facetTint:.045}), "handle");
+  ], 8, crystal, {facetTint:.18}), "handle");
 
   // A real widening head/shoulder joins the four independent tines.
   add(loft(B, scene, "Fork head · faceted shoulder", [
@@ -110,7 +110,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
     {x:0,y:.48,rx:.177,rz:.052},
     {x:0,y:.56,rx:.170,rz:.046},
     {x:0,y:.61,rx:.158,rz:.040}
-  ], 10, bright, {facetTint:.065}), "head and neck");
+  ], 8, bright, {facetTint:.2}), "head and neck");
 
   // Four separate, parallel, slightly tapered tines with small faceted rounded tips.
   const tineCenters = [-.126, -.042, .042, .126];
@@ -124,7 +124,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
       {x,y:1.42,rx:.020,rz:.023},
       {x,y:1.465,rx:.010,rz:.014},
       {x,y:1.48,rx:.002,rz:.004}
-    ], 8, i % 2 ? crystal : bright, {facetTint:.075});
+    ], 8, i % 2 ? crystal : bright, {facetTint:.22});
     add(tine, "tine " + (i + 1));
   });
 
@@ -133,7 +133,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
     {x:0,y:.17,rx:.078,rz:.057},
     {x:0,y:.205,rx:.089,rz:.061},
     {x:0,y:.245,rx:.102,rz:.064}
-  ], 10, deep, {facetTint:.09}), "neck facet");
+  ], 8, deep, {facetTint:.18}), "neck facet");
   root.metadata = {
     asset: "solo-diamond-fork",
     dimensions: {length: DIAMOND_FORK_SPEC.overallLength, tineCount: 4, tineSpacing: .084},
