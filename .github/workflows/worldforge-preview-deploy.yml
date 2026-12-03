@@ -1,0 +1,86 @@
+name: Deploy WorldForge isolated preview
+
+on:
+  push:
+    branches:
+      - feature/worldforge-modeler-main-20261202
+    paths:
+      - "engine/v2/worldforge-*"
+      - "engine/v2/WORLDFORGE_*"
+      - ".github/scripts/worldforge-preview-worker.mjs"
+      - ".wrangler-worldforge-preview.toml"
+      - ".github/workflows/worldforge-preview-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worldforge-preview-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout modeler development branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/worldforge-modeler-main-20261202
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate WorldForge modules and regression tests
+        run: |
+          set -euo pipefail
+          node --check engine/v2/worldforge-chatgpt-bridge.mjs
+          node --check engine/v2/worldforge-semantic-planner.mjs
+          node --check engine/v2/worldforge-universal-object-pipeline.mjs
+          node --check engine/v2/worldforge-semantic-planner.test.mjs
+          node --check engine/v2/worldforge-universal-object-pipeline.test.mjs
+          node --test engine/v2/worldforge-universal-object-pipeline.test.mjs engine/v2/worldforge-semantic-planner.test.mjs
+
+      - name: Prepare isolated static preview assets
+        run: |
+          set -euo pipefail
+          rm -rf .tmp/worldforge-preview
+          mkdir -p .tmp/worldforge-preview
+          cp -a engine/v2/. .tmp/worldforge-preview/
+          test -s .tmp/worldforge-preview/worldforge.html
+          test -s .tmp/worldforge-preview/worldforge-chatgpt-bridge.mjs
+          test -s .tmp/worldforge-preview/worldforge-inbox.json
+          test -s .tmp/worldforge-preview/worldforge-universal-object-pipeline.mjs
+
+      - name: Install Wrangler
+        working-directory: web-chat
+        run: npm install
+
+      - name: Deploy isolated WorldForge preview Worker
+        working-directory: web-chat
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret."; exit 1; }
+          npx wrangler deploy --config ../.wrangler-worldforge-preview.toml
+
+      - name: Verify live preview health and editor controls
+        run: |
+          set -euo pipefail
+          BASE="https://cssbc-worldforge-preview.descapan.workers.dev"
+          for i in $(seq 1 30); do
+            if curl --fail --silent --show-error "$BASE/health" -o health.json; then break; fi
+            sleep 2
+          done
+          jq -e '.ok == true and .service == "worldforge-preview"' health.json
+          curl --fail --silent --show-error "$BASE/worldforge.html" -o worldforge-live.html
+          grep -q 'id="copyChatGPTPrompt"' worldforge-live.html
+          grep -q 'id="loadGitHubInbox"' worldforge-live.html
+          grep -q 'id="semanticPlanFile"' worldforge-live.html
+          curl --fail --silent --show-error "$BASE/worldforge-inbox.json" | jq -e '.schema == "worldforge.chatgpt-inbox.v1"'
