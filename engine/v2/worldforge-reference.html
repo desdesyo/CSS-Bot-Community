@@ -87,7 +87,12 @@ function openModel(modelId){
   const count=gamingMonitorModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+gamingMonitorModel.meshes.length+' деталей';
   $('assetLibraryStatus').textContent='Открыта модель: игровой монитор SOLO · AOC-inspired 27-inch';
   status.textContent='Игровой монитор открыт в синем модельере. Вращай пальцем, приближай двумя пальцами; осмотри экран, кнопки, корпус, заднюю вентиляцию и подставку.';
- }else if(modelId==='car-wheel'){\n  carWheelModel=createCarWheel(B,scene);activeModelRoot=carWheelModel.root;camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=2.8;\n  const count=carWheelModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+carWheelModel.meshes.length+' деталей';\n  $('assetLibraryStatus').textContent='Открыта модель: автомобильное колесо SOLO GA · литой диск и радиальная шина';\n  status.textContent='Автомобильное колесо открыто. Осмотри литой диск, боковину шины, объёмный протектор, крепёж и ниппель со всех сторон.';\n }else throw new Error('Неизвестная модель: '+modelId);
+ }else if(modelId==='car-wheel'){
+  carWheelModel=createCarWheel(B,scene);activeModelRoot=carWheelModel.root;camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=2.8;
+  const count=carWheelModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+carWheelModel.meshes.length+' деталей';
+  $('assetLibraryStatus').textContent='Открыта модель: автомобильное колесо SOLO GA · литой диск и радиальная шина';
+  status.textContent='Автомобильное колесо открыто. Осмотри литой диск, боковину шины, объёмный протектор, крепёж и ниппель со всех сторон.';
+ }else throw new Error('Неизвестная модель: '+modelId);
  activeModelId=modelId;
 }
 function openPenModel(){openModel('ballpoint-pen');}
