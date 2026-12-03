@@ -6,6 +6,22 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smoothstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 
 export const CARTOGRAPHY_VERSION = 1;
+export const WATER_PRESETS = Object.freeze({
+  toxic:{albedo:[.55,.67,.08],emissive:[.12,.16,.015],alpha:.78},
+  river:{albedo:[.10,.32,.42],emissive:[.015,.045,.065],alpha:.72},
+  swamp:{albedo:[.18,.31,.17],emissive:[.025,.055,.018],alpha:.82}
+});
+export function buildWaterRibbonLayout({start,end,width=8,y=0,preset='river'}={}){
+ if(!start||!end||![start.x,start.z,end.x,end.z,width,y].every(finite)||width<1||!WATER_PRESETS[preset])throw new RangeError('Invalid water ribbon dimensions or preset.');
+ const dx=end.x-start.x,dz=end.z-start.z,length=Math.hypot(dx,dz);if(length<2)throw new RangeError('Water ribbon must be at least 2 metres long.');
+ return {kind:'water',start:{...start},end:{...end},width,y,length,yaw:Math.atan2(dx,dz),center:{x:(start.x+end.x)/2,z:(start.z+end.z)/2},preset};
+}
+export function createWaterRibbonMesh(B,scene,layout){
+ const root=new B.TransformNode('WorldForge water ribbon',scene),mesh=B.MeshBuilder.CreateGround('WorldForge water surface',{width:layout.width,height:layout.length,subdivisions:1},scene),palette=WATER_PRESETS[layout.preset];
+ const material=new B.PBRMaterial('WorldForge '+layout.preset+' water',scene);material.albedoColor=new B.Color3(...palette.albedo);material.emissiveColor=new B.Color3(...palette.emissive);material.metallic=.22;material.roughness=.12;material.alpha=palette.alpha;material.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;material.backFaceCulling=false;
+ mesh.material=material;mesh.position.set(layout.center.x,layout.y,layout.center.z);mesh.rotation.y=layout.yaw;mesh.parent=root;mesh.isPickable=true;mesh.checkCollisions=false;mesh.receiveShadows=false;mesh.metadata={worldForgeStructure:{kind:'water',preset:layout.preset,width:layout.width,length:layout.length}};
+ root.metadata={worldForgeStructure:{kind:'water',...layout}};return {root,meshes:[mesh],layout};
+}
 export const SKY_PRESETS = Object.freeze({
   clear:{horizon:[.62,.40,.27],zenith:[.035,.085,.19],sun:[1,.64,.35],sunDirection:[-.52,.24,.82]},
   overcast:{horizon:[.38,.43,.47],zenith:[.09,.14,.20],sun:[.68,.70,.72],sunDirection:[-.45,.30,.84]},
