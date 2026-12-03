@@ -93,3 +93,19 @@ export function createChatGPTValidationRepairPrompt(userRequest, rawInput, error
     rawInput.slice(0, 1000000)
   ].join('\\n\\n');
 }
+
+export const WORLDFORGE_CHATGPT_INBOX_URL = 'https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/feature/worldforge-modeler-main-20261202/engine/v2/worldforge-inbox.json';
+
+export async function loadChatGPTInbox(fetchImpl = fetch, { signal } = {}) {
+  const response = await fetchImpl(WORLDFORGE_CHATGPT_INBOX_URL + '?cache=' + Date.now(), {
+    method: 'GET', cache: 'no-store', credentials: 'omit', signal,
+    headers: { Accept: 'application/json' }
+  });
+  if (!response.ok) throw new Error('GitHub inbox request failed: HTTP ' + response.status);
+  const manifest = await response.json();
+  if (!manifest || manifest.schema !== 'worldforge.chatgpt-inbox.v1') throw new TypeError('Unsupported GitHub inbox manifest.');
+  if (!manifest.plan) return { empty: true, manifest };
+  validateSemanticPlan(manifest.plan);
+  if (typeof manifest.request !== 'string' || manifest.request.trim().length < 8) throw new TypeError('Inbox request description is missing.');
+  return { empty: false, manifest };
+}
