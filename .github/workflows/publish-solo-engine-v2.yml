@@ -137,7 +137,7 @@ jobs:
       # The failure remains visible in the step outcome and uploaded audit artifact.
       - name: Accept the universal WorldForge reference modeler on mobile
         env:
-          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?asset=ballpoint-pen
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=diamond-fork
         run: node tools/worldforge-reference-smoke.mjs
 
       - name: Accept the dedicated SOLO GA 3D modeler
