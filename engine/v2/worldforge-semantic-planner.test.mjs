@@ -182,3 +182,8 @@ test('WorldForge overview fits the complete scene bounds instead of resetting to
  assert.match(html,/\$\('fit'\)\.onclick=\(\)=>\{const fit=fitSceneToContent\(\)/);
  assert.doesNotMatch(html,/\$\('fit'\)\.onclick=\(\)=>\{camera\.target\.set\(0,0,0\);camera\.radius=terrainConfig/);
 });
+
+test('WorldForge automatically checks the assistant GitHub inbox after editor initialization',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/queueMicrotask\(\(\)=>\{\$\('loadGitHubInbox'\)\.click\(\);\}\)/);
+});
