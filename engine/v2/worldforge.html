@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#bar{position:fixed;z-index:5;top:5px;left:6px;right:6px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;pointer-events:none}#bar>*{pointer-events:auto}button,input,select{background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:7px;font:inherit}button{cursor:pointer}#brand,#stats,.panel{background:#0c1920d9;border:1px solid #526d73;border-radius:6px;padding:4px 7px;backdrop-filter:blur(6px)}#brand{font-size:10px;font-weight:800;letter-spacing:.5px;color:#d9bd89}#stats{margin-left:auto;font:9px ui-monospace,monospace}#bar button{font-size:10px;padding:4px 7px;border-radius:6px}#panel{position:fixed;z-index:6;right:8px;top:42px;bottom:8px;width:min(340px,calc(100vw - 16px));overflow:auto;background:#0c1920ed;border:1px solid #526d73;border-radius:9px;padding:9px}h3{margin:8px 0;color:#d9bd89;font-size:13px}label{display:block;color:#aebfc1;font-size:11px;margin:7px 0 3px}input[type=text],input[type=number]{width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wide{width:100%}#referenceShelf{display:flex;gap:6px;overflow-x:auto;padding:4px 1px 7px;min-height:54px}#referenceShelf .refTile{flex:0 0 68px;min-width:0;background:#14252c;border:1px solid #40575d;border-radius:6px;padding:3px}#referenceShelf img{width:60px;height:44px;object-fit:cover;display:block;border-radius:4px}#referenceShelf small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#b9c8c9}#referenceShelf button{padding:2px;font-size:9px;margin-top:2px}#objectList{width:100%;max-height:130px;overflow:auto;background:#101e24;border:1px solid #40575d;border-radius:7px;padding:5px}#objectList option{padding:5px}#transformGrid{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:4px;align-items:center}#transformGrid label{font-size:10px;margin:2px 0}#transformGrid input{width:100%;padding:6px 3px;font:11px ui-monospace,monospace}.editorActions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.editorActions button{font-size:11px}.hint{font-size:10px;color:#aabbbc;line-height:1.45}.status{white-space:pre-wrap;color:#c8d7d8;font:10px/1.5 ui-monospace,monospace;margin-top:8px}#loading{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);background:#0c1920ed;padding:14px;border-radius:8px}#loading[hidden]{display:none}#angleGallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}#angleGallery .angleTile{min-width:0;padding:3px;font-size:9px}#angleGallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px}#angleGallery a{display:block;text-align:center;color:#d9bd89;font-size:9px;padding:2px}@media(max-width:620px){#panel{top:auto;max-height:43vh;width:min(278px,calc(100vw - 16px));bottom:6px;padding:7px}#panel h3{font-size:11px;margin:6px 0}#panel .hint{font-size:9px;line-height:1.3}#panel button{font-size:10px;padding:4px 6px;border-radius:5px}#panel input,#panel select{font-size:10px;padding:4px}#panel label{font-size:9px;margin:5px 0 2px}#bar{top:4px;left:4px;right:4px;gap:3px}#bar button{font-size:9px;padding:3px 5px}#brand{font-size:9px;padding:3px 5px}#stats{order:9;margin:0;width:auto;font-size:8px;padding:3px 5px}}
 </style></head><body>
-<canvas id="view"></canvas><div id="bar"><span id="brand">WORLDFORGE / AUTHORING STUDIO</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="captureScreenshot" title="Сохранить текущий вид сцены в PNG">СКРИНШОТ</button><button id="capture20">20 РАКУРСОВ</button><button id="addReference">＋ РЕФЕРЕНС</button><input id="referenceFiles" type="file" accept="image/*" multiple hidden><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
+<canvas id="view"></canvas><div id="bar"><span id="brand">WORLDFORGE / AUTHORING STUDIO</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="captureScreenshot" title="Сохранить текущий вид сцены в PNG">СКРИНШОТ</button><button id="soloGASign" title="Показать и вращать 3D-вывеску SOLO GA">SOLO GA · ВЫВЕСКА</button><button id="capture20">20 РАКУРСОВ</button><button id="addReference">＋ РЕФЕРЕНС</button><input id="referenceFiles" type="file" accept="image/*" multiple hidden><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
 <aside id="panel" class="panel">
 <h3>ФОТО-РЕФЕРЕНСЫ</h3><div id="referenceCount" class="status">Локальная библиотека пуста.</div><div id="referenceShelf"></div><h3>0. СВЯЗКА МОДЕЛЬЕР ↔ КАРТОГРАФ</h3>
 <p class="hint">Модель из Reference Modeler поступает сюда автоматически. Нажми «Указать точку», затем коснись нужного места на карте. Картограф подгонит высоту по поверхности и разместит модель.</p>
@@ -176,6 +176,71 @@ $('capture20').onclick=captureTwentyAngles;$('capture20Panel').onclick=captureTw
 
 $('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180};
  $('captureScreenshot').onclick=()=>{try{const canvas=$('view');if(!canvas.width||!canvas.height)throw Error('Холст ещё не готов.');canvas.toBlob(blob=>{if(!blob){say('Не удалось создать PNG текущего вида.');return}const url=URL.createObjectURL(blob),a=document.createElement('a'),stamp=new Date().toISOString().replace(/[:.]/g,'-');a.href=url;a.download='worldforge-screenshot-'+stamp+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);say('Скриншот текущего вида сохранён в PNG.')},'image/png')}catch(e){say('Скриншот: '+e.message)}};
+
+let soloGASignRoot=null;
+function showSoloGASign(){
+ try{
+  if(!soloGASignRoot){
+   const root=new B.TransformNode('SOLO GA · dimensional neon club sign',scene);
+   const attach=m=>{m.parent=root;m.isPickable=true;return m};
+   const pbr=(name,color,roughness,metallic)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;return m};
+   const frame=pbr('SOLO GA · black anodized aluminum','#111827',.28,.82);
+   const face=pbr('SOLO GA · midnight enamel','#080f22',.24,.48);
+   const trim=pbr('SOLO GA · brushed titanium','#73849d',.22,.86);
+   const housing= B.MeshBuilder.CreateBox('Sign · metal housing',{width:9.35,height:2.65,depth:.34},scene);housing.material=frame;attach(housing);
+   const inset=B.MeshBuilder.CreateBox('Sign · inset enamel face',{width:9.12,height:2.42,depth:.045},scene);inset.position.z=-.195;inset.material=face;attach(inset);
+   const bar=(name,w,h,d,x,y,z,mat)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=mat;return attach(m)};
+   bar('Sign · upper titanium trim',9.15,.025,.025,0,1.205,-.245,trim);
+   bar('Sign · lower titanium trim',9.15,.025,.025,0,-1.205,-.245,trim);
+   for(const x of [-4.42,4.42]){
+    bar('Sign · side titanium trim',.025,2.4,.025,x,0,-.245,trim);
+    const standoff=B.MeshBuilder.CreateCylinder('Sign · wall standoff',{height:.45,diameter:.22,tessellation:32},scene);
+    standoff.rotation.x=Math.PI/2;standoff.position.set(x,0,.37);standoff.material=frame;attach(standoff);
+   }
+   const cyan=new B.StandardMaterial('SOLO GA · cyan neon glass',scene);
+   cyan.diffuseColor=new B.Color3(.12,.85,1);cyan.emissiveColor=new B.Color3(.18,.95,1);cyan.specularColor=B.Color3.White();cyan.specularPower=128;
+   const aura=new B.StandardMaterial('SOLO GA · cyan neon bloom',scene);
+   aura.diffuseColor=new B.Color3(.08,.55,1);aura.emissiveColor=new B.Color3(.08,.45,1);aura.alpha=.20;aura.disableLighting=true;
+   const violet=new B.StandardMaterial('SOLO GA · violet accent',scene);
+   violet.diffuseColor=new B.Color3(.9,.2,1);violet.emissiveColor=new B.Color3(.65,.08,1);
+   const glyphs={
+    S:[[[.82,1],[.16,1],[.04,.87],[.04,.61],[.18,.52],[.70,.48],[.84,.37],[.84,.14],[.70,0],[.04,0]]],
+    O:[[[.18,0],[.04,.14],[.04,.86],[.18,1],[.70,1],[.84,.86],[.84,.14],[.70,0],[.18,0]]],
+    L:[[[.06,1],[.06,0],[.84,0]]],
+    G:[[[.82,.84],[.68,1],[.18,1],[.04,.86],[.04,.14],[.18,0],[.70,0],[.84,.14],[.84,.49],[.49,.49]]],
+    A:[[[.04,0],[.43,1],[.55,1],[.94,0]],[[.20,.39],[.78,.39]]]
+   };
+   const order=['S','O','L','O',' ','G','A'];let cursor=-3.93;
+   for(const ch of order){
+    if(ch===' '){cursor+=.62;continue}
+    for(const stroke of glyphs[ch]){
+     const path=stroke.map(([x,y])=>new B.Vector3(cursor+x*1.05-.46,y*1.05-.525,-.29));
+     const glow=B.MeshBuilder.CreateTube('Neon '+ch+' · aura',{path,radius:.083,tessellation:12,cap:B.Mesh.CAP_ALL},scene);glow.material=aura;attach(glow);
+     const core=B.MeshBuilder.CreateTube('Neon '+ch+' · glass tube',{path,radius:.037,tessellation:12,cap:B.Mesh.CAP_ALL},scene);core.material=cyan;attach(core);
+    }
+    cursor+=1.26;
+   }
+   const medallion=B.MeshBuilder.CreateTorus('SOLO GA · violet emblem',{diameter:.12,thickness:.025,tessellation:48},scene);
+   medallion.position.set(0,-.91,.105);medallion.material=violet;attach(medallion);
+   for(const x of [-4.42,4.42])for(const y of [-1.08,1.08]){
+    const screw=B.MeshBuilder.CreateCylinder('Sign · flush fastener',{height:.025,diameter:.075,tessellation:32},scene);
+    screw.rotation.x=Math.PI/2;screw.position.set(x,y,-.245);screw.material=trim;attach(screw);
+   }
+   const blueLight=new B.PointLight('SOLO GA · cyan spill',new B.Vector3(0,0,-.2),scene);
+   blueLight.diffuse=new B.Color3(.12,.72,1);blueLight.intensity=25;blueLight.range=13;
+   const purpleLight=new B.PointLight('SOLO GA · violet spill',new B.Vector3(0,0,.7),scene);
+   purpleLight.diffuse=new B.Color3(.82,.12,1);purpleLight.intensity=12;purpleLight.range=10;
+   root.metadata={kind:'showcase',asset:'SOLO GA neon club sign'};
+   soloGASignRoot=root;
+  }
+  soloGASignRoot.setEnabled(true);
+  camera.setTarget(soloGASignRoot.getAbsolutePosition());
+  camera.alpha=-Math.PI/2+.18;camera.beta=1.22;camera.radius=15;
+  say('SOLO GA · вывеска загружена в новую сцену. Вращай пальцем/мышью, приближай двумя пальцами. Скриншот — кнопкой сверху.');
+ }catch(e){say('Не удалось открыть SOLO GA: '+e.message)}
+}
+$('soloGASign').onclick=showSoloGASign;
+
 const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});
 if(new URLSearchParams(location.search).has('worldforgeReceive'))setTimeout(()=>receiveBridgeAsset(),700);
