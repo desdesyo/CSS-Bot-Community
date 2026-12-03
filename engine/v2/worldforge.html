@@ -57,7 +57,7 @@ import { createBallpointPen } from './worldforge-pen-model.mjs?v=solo-ga-pen-r2'
 import { createGamingMonitor } from './worldforge-gaming-monitor.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 import { PerformanceDirector } from './worldforge-performance-director.mjs?v=1';
-import { applyTerrainProfile, buildTerrainLayerColors, buildBridgeLayout, buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, createBridgeMeshes, createArchCollectorMesh } from './worldforge-cartography.mjs?v=1';
+import { applyTerrainProfile, buildTerrainLayerColors, buildBridgeLayout, buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, createBridgeMeshes, createArchCollectorMesh, createAtmosphericSky } from './worldforge-cartography.mjs?v=2';
 import {getLatestGeneratedAsset,subscribeGeneratedAssets} from './worldforge-bridge.mjs?v=1';
 import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
 import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeReference} from './worldforge-reference-store.mjs?v=1';
@@ -72,7 +72,7 @@ const camera=new B.ArcRotateCamera('worldforge-camera',-Math.PI/2,1.02,180,B.Vec
 const hemi=new B.HemisphericLight('worldforge-ambient',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.22);
 const sun=new B.DirectionalLight('worldforge-sun',new B.Vector3(-.4,-1,.25),scene);sun.position=new B.Vector3(100,160,-80);sun.intensity=1.35;
 const shadow=new B.ShadowGenerator(2048,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=24;
-let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,cartographyStructures=[];
+let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],placements=[],terrainConfig=null,terrainSamples=null,cartographyStructures=[],skyAssembly=null,skyConfig=null;
 let placementMode=false,placementPoint=null,pendingBridgeAsset=null,targetMarker=null;
 const bridgeStatus=$('bridgeStatus');
 
