@@ -12,7 +12,7 @@
 <label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ</button>
 <h3>1. КОНТРОЛЬ ФОРМЫ · 20 КАМЕР</h3><p class="hint">Съёмка выбранной модели с 16 боковых/наклонных и 4 почти вертикальных ракурсов сверху и снизу. Нажми на миниатюру, чтобы вернуть камеру в этот ракурс; PNG можно скачать отдельно.</p><button id="capture20Panel" class="wide">СФОРМИРОВАТЬ 20 РАКУРСОВ</button><div id="angleStatus" class="status">Сначала выбери модель.</div><div id="angleGallery"></div><h3>2. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
-<h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createPen" class="wide" style="background:#765c36;border-color:#c7a36c">СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ</button><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
+<h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createPen" class="wide" style="background:#765c36;border-color:#c7a36c">СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ</button><button id="createMonitor" class="wide" style="background:#762d35;border-color:#c84b58;margin-top:5px">СОЗДАТЬ ИГРОВОЙ МОНИТОР 3D</button><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
 <h3>3. АВТОНОМНЫЙ СОЗДАТЕЛЬ 3D ПО ФОТО</h3>
 <p class="hint">WorldForge сам ищет фотографии предмета в Wikimedia Commons, проверяет открытые лицензии, загружает первый подходящий ракурс, локально удаляет фон, извлекает контуры и строит 3D-геометрию. Для MP5 уже подготовлен поисковый запуск. Модель создаётся в браузере и экспортируется в GLB.</p>
 <button id="openPhotoCreator" class="wide" style="background:#765c36;border-color:#c7a36c">НАЙТИ MP5 В ИНТЕРНЕТЕ И СОЗДАТЬ 3D</button>
@@ -44,6 +44,7 @@
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
 import { createBallpointPen } from './worldforge-pen-model.mjs?v=solo-ga-pen-r2';
+import { createGamingMonitor } from './worldforge-gaming-monitor.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
 import {getLatestGeneratedAsset,subscribeGeneratedAssets} from './worldforge-bridge.mjs?v=1';
 import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
@@ -136,6 +137,16 @@ function createPenAsset(){
  refreshObjectList();
 }
 $('createPen').onclick=()=>{try{createPenAsset()}catch(e){say('Ошибка создания ручки: '+e.message)}};
+function createMonitorAsset(){
+ if(window.__SOLO_GA_MONITOR__?.root&&!window.__SOLO_GA_MONITOR__.root.isDisposed?.()){const existing=window.__SOLO_GA_MONITOR__;chooseMesh(existing.root);camera.target.set(0,-.42,0);camera.radius=8.4;say('Игровой монитор уже создан · выбрана существующая модель.');return existing;}
+ const created=createGamingMonitor(B,scene);created.root.metadata={...(created.root.metadata||{}),worldForgeAssetRoot:true};
+ const asset={id:'solo-aoc-inspired-gaming-monitor-'+(assetRecords.length+1),name:'Игровой монитор SOLO · AOC-inspired 27-inch',url:'local://worldforge-generated/gaming-monitor-authored.glb',source:'WorldForge authored geometry',author:'SOLO GA',license:'User-authored'};
+ activeAsset={asset,meshes:created.meshes,root:created.root};activeMeshes=created.meshes;assetRecords.push(asset);placements.push({assetId:asset.id,name:asset.name,x:0,y:0,z:0,rotationY:0,scale:1});
+ chooseMesh(created.root);camera.lowerRadiusLimit=3;camera.upperRadiusLimit=70;camera.target.set(0,-.42,0);camera.alpha=-Math.PI/2+.22;camera.beta=1.16;camera.radius=8.4;
+ window.__SOLO_GA_MONITOR__={root:created.root,meshes:created.meshes,components:created.components,materials:created.materials};refreshObjectList();
+ say('Создан игровой монитор · '+created.meshes.length+' отдельных деталей · экран 16:9 · физические кнопки · красные акценты · подставка и задняя вентиляция. Вращай сцену пальцем, приближай и экспортируй GLB.');return created;
+}
+$('createMonitor').onclick=()=>{try{createMonitorAsset()}catch(e){say('Ошибка создания монитора: '+e.message)}};
 $('exportGLB').onclick=async()=>{try{if(!activeAsset)throw Error('Сначала создай или импортируй модель.');if(!B.GLTF2Export?.GLBAsync)throw Error('GLB exporter не загружен.');const wasEnabled=referencePlane?.isEnabled()??false;if(referencePlane)referencePlane.setEnabled(false);try{const exportName=(activeAsset.asset.name||'worldforge-asset').toLowerCase().replace(/[^a-z0-9а-я_-]+/gi,'-').replace(/^-|-$/g,'')||'worldforge-asset';const result=await B.GLTF2Export.GLBAsync(scene,exportName);result.downloadFiles();say('Экспорт GLB запущен: '+exportName+'.glb')}finally{if(referencePlane)referencePlane.setEnabled(wasEnabled)};}catch(e){say('Ошибка GLB: '+e.message)}};
 function localFile(file){return file?URL.createObjectURL(file):null}
 async function loadImageSamples(file,width,height){const url=localFile(file);try{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,width,height);const rgba=ctx.getImageData(0,0,width,height).data,out=new Array(width*height);for(let i=0;i<out.length;i++)out[i]=(rgba[i*4]+rgba[i*4+1]+rgba[i*4+2])/(3*255);return out}finally{URL.revokeObjectURL(url)}}
