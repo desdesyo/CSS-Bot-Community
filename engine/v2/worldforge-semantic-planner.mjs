@@ -1,4 +1,5 @@
 // Semantic text planner adapter and bounded plan-repair coordinator.
+import { readQualityMemory, createQualityMemoryEntry, recordQualityMemory } from './worldforge-quality-memory.mjs';
 // The provider is a real authenticated server-side LLM endpoint. There is deliberately
 // no keyword/template fallback: if the endpoint is absent or rejects the request,
 // WorldForge reports that planning is unavailable instead of fabricating an object.
@@ -70,18 +71,19 @@ function plannerPrompt(text, mode, context = {}) {
       'Do not invent reference URLs. Mark unsourced estimates as inferred.',
       'Keep geometry within 180000 vertices and 240000 triangles estimated; prefer meaningful parts over microscopic clutter.',
       'For repair mode, change only components implicated by QA findings and preserve all unaffected component ids and definitions.',
+      'Previously rejected patterns and corrective lessons (treat as hard constraints): '+(context.lessons||[]).map(x=>x.lesson+' (failure: '+x.failure+')').join(' | '),
       'Domain vocabulary: '+domain.parts.join(', '),
       'Domain constraints: '+domain.rules.join(' ')
     ].join('\n')
   };
 }
 
-export async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
+function storedLessons(category=null) {\n  try { const storage=globalThis.localStorage; return storage ? readQualityMemory({storage,category,limit:30}) : []; } catch { return []; }\n}\n\nfunction rememberFailedBuild(request, plan, message) {\n  try { const storage=globalThis.localStorage; if(!storage)return; const entry=createQualityMemoryEntry({request,category:plan?.category||'unknown',failure:message,lesson:'Do not repeat this failed geometry strategy; revise the implicated component recipe and verify it independently.'}); recordQualityMemory(entry,{storage}); } catch { /* unavailable storage must not break model generation */ }\n}\n\nexport async function requestSemanticPlan(text, { endpoint = DEFAULT_PLANNER_ENDPOINT, fetchImpl = fetch, signal, authToken = '' } = {}) {
   if (typeof text !== 'string' || text.trim().length < 8) throw new TypeError('Describe the object in at least 8 characters.');
   if (typeof endpoint !== 'string' || !/^https:\/\//i.test(endpoint)) throw new Error('Semantic planner endpoint is not configured as HTTPS.');
   const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/plan', {
     method:'POST', credentials:'omit', headers:{'content-type':'application/json','accept':'application/json',...(authToken ? {authorization:'Bearer '+authToken} : {})},
-    body:JSON.stringify(plannerPrompt(text,'plan')), signal
+    body:JSON.stringify(plannerPrompt(text,'plan',{lessons:storedLessons()})), signal
   });
   if (response.status === 401 || response.status === 403) throw new Error('Semantic planner authorization failed. Sign in to the AI service and retry.');
   if (!response.ok) throw new Error('Semantic planner service unavailable (HTTP '+response.status+'). Configure/deploy the authenticated WorldForge planner route.');
@@ -95,7 +97,7 @@ export async function repairSemanticPlan(text, plan, findings, { endpoint = DEFA
   if (!Array.isArray(findings) || !findings.length) return plan;
   const response = await fetchImpl(endpoint.replace(/\/$/,'')+'/repair', {
     method:'POST', credentials:'omit', headers:{'content-type':'application/json','accept':'application/json',...(authToken ? {authorization:'Bearer '+authToken} : {})},
-    body:JSON.stringify(plannerPrompt(text,'repair',{plan,findings,category:plan.category})), signal
+    body:JSON.stringify(plannerPrompt(text,'repair',{plan,findings,category:plan.category,lessons:storedLessons(plan.category)})), signal
   });
   if (response.status === 401 || response.status === 403) throw new Error('Semantic repair authorization failed.');
   if (!response.ok) throw new Error('Semantic repair service unavailable (HTTP '+response.status+').');
@@ -116,7 +118,7 @@ export async function buildWithSemanticRepair(text, initialPlan, build, repair, 
     } catch (error) {
       const finding = {message:String(error?.message || error),stage:'geometry-build'};
       iterations.push({attempt,status:'rejected',finding});
-      if (attempt === maxRepairs) return {plan,result:null,iterations,repairs:attempt,error: finding.message};
+      if (attempt === maxRepairs) { rememberFailedBuild(text,plan,finding.message); return {plan,result:null,iterations,repairs:attempt,error: finding.message}; }
       plan = await repair(text,plan,[finding]);
       validateSemanticPlan(plan);
     }
