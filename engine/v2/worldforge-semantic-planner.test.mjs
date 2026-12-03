@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { WORLDFORGE_PLANNER_SCHEMA, validateSemanticPlan, requestSemanticPlan, buildWithSemanticRepair, DOMAIN_KNOWLEDGE } from './worldforge-semantic-planner.mjs';
-import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan } from './worldforge-chatgpt-bridge.mjs';
+import { createChatGPTPlanningPrompt, createChatGPTRepairPrompt, createChatGPTValidationRepairPrompt, parseChatGPTSemanticPlan, loadChatGPTInbox, WORLDFORGE_CHATGPT_INBOX_URL } from './worldforge-chatgpt-bridge.mjs';
 
 const contour=[[-1,-1],[1,-1],[1,1],[-1,1]];
 const plan=(category='vehicle')=>({
@@ -112,4 +112,21 @@ test('WorldForge UI supports JSON file import/export and repair task download',a
  const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
  assert.match(html,/id="semanticPlanFile"/);assert.match(html,/id="downloadSemanticPlan"/);
  assert.match(html,/id="downloadRepairPrompt"/);assert.match(html,/createChatGPTValidationRepairPrompt/);
+});
+
+test('GitHub inbox loads and validates the assistant-authored specification',async()=>{
+ const manifest={schema:'worldforge.chatgpt-inbox.v1',request:'Create a test electronic device',updatedAt:'2026-12-03T00:00:00Z',plan:plan('electronic')};
+ const result=await loadChatGPTInbox(async url,init)=>({ok:true,status:200,json:async()=>manifest});
+ assert.equal(result.empty,false);assert.equal(result.manifest.plan.category,'electronic');
+ assert.match(WORLDFORGE_CHATGPT_INBOX_URL,/raw\.githubusercontent\.com/);
+});
+test('GitHub inbox rejects invalid manifests and reports an empty inbox',async()=>{
+ const empty=await loadChatGPTInbox(async()=>({ok:true,json:async()=>({schema:'worldforge.chatgpt-inbox.v1',plan:null})}));
+ assert.equal(empty.empty,true);
+ await assert.rejects(()=>loadChatGPTInbox(async()=>({ok:true,json:async()=>({schema:'wrong',plan:null})})),/manifest/);
+ await assert.rejects(()=>loadChatGPTInbox(async()=>({ok:false,status:503})),/HTTP 503/);
+});
+test('WorldForge UI includes a GitHub inbox pull action',async()=>{
+ const html=await readFile(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(html,/id="loadGitHubInbox"/);assert.match(html,/loadChatGPTInbox\(\)/);
 });
