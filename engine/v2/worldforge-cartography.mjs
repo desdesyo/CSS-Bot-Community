@@ -134,7 +134,7 @@ export function auditCartography({metrics={},budgets={},assets=[],structures=[],
   const issues=[];
   if(!terrain)issues.push({severity:'critical',code:'terrain-missing',message:'Не создан рельеф карты.'});
   for(const [key,limit] of Object.entries(budgets))if(finite(limit)&&finite(metrics[key])&&metrics[key]>limit)issues.push({severity:'critical',code:'budget-'+key,message:key+' '+metrics[key]+' / '+limit});
-  for(const asset of assets)if(!asset||asset.provenance!=='authored'||!asset.license)issues.push({severity:'warning',code:'asset-provenance',message:'У ассета отсутствует подтверждённое авторство или лицензия.'});
+  for(const asset of assets)if(!asset||!asset.license||!(asset.provenance==='authored'||(asset.author&&asset.source)))issues.push({severity:'warning',code:'asset-provenance',message:'У ассета отсутствует подтверждённое авторство, источник или лицензия.'});
   if(structures.some(s=>s.kind==='bridge'&&!s.walkSurface))issues.push({severity:'critical',code:'bridge-walk-surface',message:'У моста отсутствует игровая поверхность.'});
   if(structures.some(s=>s.kind==='arch-collector'&&(!s.clearWidth||!s.clearHeight)))issues.push({severity:'critical',code:'collector-clearance',message:'Недостаточный просвет коллектора.'});
   return {passed:!issues.some(x=>x.severity==='critical'),issues};
@@ -156,7 +156,7 @@ export function createArchCollectorMesh(B,scene,geometry,material) {
   const mesh=new B.Mesh('WorldForge arch collector',scene),data=new B.VertexData();
   data.positions=geometry.positions;data.indices=geometry.indices;data.uvs=geometry.uvs;data.normals=[];
   B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);
-  mesh.material=material;mesh.checkCollisions=true;mesh.receiveShadows=true;
+  mesh.material=material;mesh.checkCollisions=true;mesh.isPickable=true;mesh.receiveShadows=true;
   mesh.metadata={worldForgeStructure:{kind:'arch-collector',clearWidth:geometry.clearWidth,clearHeight:geometry.clearHeight,length:geometry.length,entry:geometry.entry,exit:geometry.exit,floorY:geometry.floorY}};
   return {root:mesh,meshes:[mesh],geometry};
 }
