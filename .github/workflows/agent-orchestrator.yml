@@ -5,6 +5,12 @@ on:
     types: [opened, labeled]
   issue_comment:
     types: [created]
+  workflow_run:
+    workflows: ["Deploy GitHub Chat to Cloudflare"]
+    types: [completed]
+    branches: [github-chat-prototype]
+  schedule:
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -114,7 +120,6 @@ jobs:
       group: cssbc-agent-builder-global
       cancel-in-progress: false
     if: >-
-      github.event_name == 'push' ||
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' &&
