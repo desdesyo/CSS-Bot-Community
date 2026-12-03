@@ -40,6 +40,7 @@ interface Env {
   SOLO_AI_API_KEY?: string;
   SOLO_AI_MODEL?: string;
   SOLO_AGENT_AUTOMATION_ENABLED?: string;
+  SOLO_PI_AGENT_TIMEOUT_MS?: string;
   EXPERT_MODEL?: string;
   MESHY_API_KEY?: string;
   SOLO_COMPUTE_WORKER_TOKEN?: string;
@@ -2024,9 +2025,14 @@ LEARNING FROM CORRECTIONS
           const result = await Promise.race([
             this.harness.wait(receipt.operationId, { session: sessionId }),
             new Promise<never>((_, reject) => {
+              const providerTimeoutMs = agentRole === "user"
+                ? 35_000
+                : Math.max(45_000, Math.min(240_000, Number(this.env.SOLO_PI_AGENT_TIMEOUT_MS) || 150_000));
               providerWaitTimer = setTimeout(
-                () => reject(new Error("SOLO_PI_PROVIDER_TIMEOUT: Pi provider did not finish within 35 seconds")),
-                agentRole === "user" ? 35_000 : 90_000
+                () => reject(new Error("SOLO_PI_PROVIDER_TIMEOUT: Pi provider " +
+                  (candidate?.provider || "unknown") + "/" + (candidate?.id || "unknown") +
+                  " did not finish within " + Math.round(providerTimeoutMs / 1000) + " seconds")),
+                providerTimeoutMs
               );
             })
           ]).finally(() => clearTimeout(providerWaitTimer!));
@@ -2065,6 +2071,9 @@ LEARNING FROM CORRECTIONS
           if (toolCalls.length) {
             throw new Error("A tool call already ran during the failed provider attempt; automatic retry stopped to prevent duplicate side effects. " + harnessFailure);
           }
+          if (["aborted", "unanswered", "error", "failed"].includes(String(result.status || "").toLowerCase())) {
+            throw new Error("SOLO_PI_PROVIDER_UNANSWERED: " + harnessFailure);
+          }
         } catch (error) {
           harnessFailure = String(error instanceof Error ? error.message : error).slice(0, 1400);
           if (/tool call already ran/.test(harnessFailure)) throw error;
@@ -2086,7 +2095,8 @@ LEARNING FROM CORRECTIONS
             }
           }
           const providerKey = candidate?.provider === "google" ? "gemini" : candidate?.provider;
-          if (providerKey && /429|RESOURCE_EXHAUSTED|quota|rate.?limit|insufficient credit|billing|401|403|402|503/i.test(harnessFailure)) {
+          const unanswered = /SOLO_PI_PROVIDER_UNANSWERED|SOLO_PI_PROVIDER_TIMEOUT|\\"status\\":\\"(aborted|unanswered|error|failed)\\"/i.test(harnessFailure);
+          if (providerKey && (unanswered || /429|RESOURCE_EXHAUSTED|quota|rate.?limit|insufficient credit|billing|401|403|402|503/i.test(harnessFailure))) {
             const quotaExhausted = /RESOURCE_EXHAUSTED|daily.*quota|quota.*exhaust|exceeded.*quota|insufficient credit|billing/i.test(harnessFailure);
             const authFailure = /401|403|API key not valid|unauthorized|forbidden/i.test(harnessFailure);
             const now = Date.now();
@@ -2094,12 +2104,13 @@ LEARNING FROM CORRECTIONS
             const duration = providerKey === "workers-ai" && quotaExhausted
               ? Math.max(60_000, nextUtcReset - now)
               : quotaExhausted || authFailure ? 6 * 60 * 60 * 1000
+              : unanswered ? 90_000
               : /429|rate.?limit/i.test(harnessFailure) ? 5 * 60 * 1000
               : /503/.test(harnessFailure) ? 90 * 1000 : 3 * 60 * 1000;
             await this.ctx.storage.put("provider:circuit:" + providerKey, now + duration);
             await this.ctx.storage.put("provider:circuit-meta:" + providerKey, {
               openedAt: now, retryAt: now + duration,
-              reason: quotaExhausted ? "quota" : authFailure ? "auth" : /429|rate.?limit/i.test(harnessFailure) ? "rate-limit" : "transient",
+              reason: quotaExhausted ? "quota" : authFailure ? "auth" : unanswered ? "transient" : /429|rate.?limit/i.test(harnessFailure) ? "rate-limit" : "transient",
               error: harnessFailure.slice(0, 500)
             });
             if (quotaExhausted && providerKey === "workers-ai") {
