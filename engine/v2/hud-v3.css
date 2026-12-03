@@ -38,7 +38,7 @@
 #cameraPlacementPanel .camera-save{font-size:17px!important}
 #cameraPlacementPanel .camera-action-row button{min-height:42px;font-size:11px!important}
 #cameraPlacementPanel .camera-action-help{display:none!important}
-@media(pointer:coarse){#cameraPlacementPanel #cameraExport,#cameraPlacementPanel #cameraReport{display:none!important}}
+@media(pointer:coarse){#cameraPlacementPanel #cameraExport{display:none!important}#cameraPlacementPanel #cameraReport{display:block!important;grid-column:1/-1}}
 #cameraPlacementPanel #cameraGoTo:after{content:""}
 #cameraPlacementPanel #cameraGoTo{font-size:0!important}
 #cameraPlacementPanel #cameraGoTo:before{content:"ПЕРЕЙТИ";font-size:9px;white-space:nowrap}
@@ -273,3 +273,15 @@ html,body{isolation:isolate}
 
 /* The menu/loading/pause overlay must cover every gameplay HUD layer. */
 #overlay{z-index:100000!important}
+
+
+/* Always-visible screenshot uploader: no longer buried behind the diagnostics eye menu. */
+#hudScreensQuick{
+ position:fixed!important;left:8px!important;top:172px!important;z-index:36!important;
+ width:auto!important;min-width:58px!important;height:38px!important;min-height:38px!important;
+ padding:0 10px!important;border:1px solid #83b9a7!important;border-radius:8px!important;
+ background:#102a2b!important;color:#d1f0e2!important;
+ font:800 10px system-ui!important;letter-spacing:.3px!important;
+ box-shadow:0 3px 12px #0009;pointer-events:auto!important;touch-action:manipulation!important;
+}
+@media(min-width:700px){#hudScreensQuick{left:12px!important;top:205px!important}}
