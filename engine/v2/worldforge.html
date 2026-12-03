@@ -8,7 +8,7 @@
 <h3>0. СОЗДАТЬ ЛЮБОЙ 3D-ОБЪЕКТ ПО ТЕКСТУ</h3>
 <label for="semanticPrompt">Опиши предмет подробно — назначение, форма, размеры, материалы, важные детали</label>
 <textarea id="semanticPrompt" rows="4" class="wide" placeholder="Например: реалистичный городской внедорожник 2020-х годов, пятидверный кузов, чёрные пластиковые арки, стеклянные окна, четыре колеса, фары, зеркала и детализированный салон."></textarea>
-<button id="semanticGenerate" class="wide" style="margin-top:6px;background:#765c36;border-color:#c7a36c">СОЗДАТЬ ПО ТЕКСТУ — AI ПЛАНИРОВЩИК</button>
+<label for="semanticAuth">Пароль SOLO.Chat для защищённого AI-планировщика (не сохраняется)</label><input id="semanticAuth" type="password" autocomplete="current-password" class="wide" placeholder="Пароль SOLO.Chat"><button id="semanticGenerate" class="wide" style="margin-top:6px;background:#765c36;border-color:#c7a36c">СОЗДАТЬ ПО ТЕКСТУ — AI ПЛАНИРОВЩИК</button>
 <div id="semanticStatus" class="status">Планировщик готов. Результат будет собран из отдельных компонентов; принятые объекты не заменяются до успешной сборки.</div>
 
 <h3>1. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
@@ -91,17 +91,19 @@ $('export').onclick=()=>{try{const doc=createWorldForgeDocument({name:'WorldForg
 $('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=terrainConfig?Math.max(terrainConfig.width,terrainConfig.depth)*.9:180};
 const report=()=>{const m=applySceneOptimization(scene,{camera});$('stats').textContent='Meshes '+m.enabledMeshes+' · vertices '+m.vertices.toLocaleString('ru-RU')+' · instances '+m.instances};
 engine.runRenderLoop(()=>{scene.render();report()});refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
-let semanticMeshes=[];
+let semanticMeshes=[],semanticAuthToken='';
 $('semanticGenerate').onclick=async()=>{
  const button=$('semanticGenerate'),prompt=$('semanticPrompt').value.trim(),status=$('semanticStatus');
  if(!prompt){status.textContent='Сначала опиши объект.';return;}
- button.disabled=true;status.textContent='1/4 · Отправляю описание семантическому AI-планировщику…';
+ button.disabled=true;
+ if($('semanticAuth').value.trim()){semanticAuthToken=$('semanticAuth').value.trim();$('semanticAuth').value='';}
+ status.textContent='1/4 · Отправляю описание семантическому AI-планировщику…';
  try{
-  const plan=await requestSemanticPlan(prompt);
+  const plan=await requestSemanticPlan(prompt,{authToken:semanticAuthToken});
   status.textContent='2/4 · Получена спецификация: '+plan.name+' / '+plan.category+' / '+plan.components.length+' компонентов. Проверяю геометрию…';
   const built=await buildWithSemanticRepair(prompt,plan,
    async current=>buildObjectAssembly(prompt,current,{maxComponents:256,maxVertices:180000,maxTriangles:240000}),
-   (textValue,current,findings)=>repairSemanticPlan(textValue,current,findings),
+   (textValue,current,findings)=>repairSemanticPlan(textValue,current,findings,{authToken:semanticAuthToken}),
    {maxRepairs:2});
   if(!built.result)throw new Error('Сборка отклонена после '+built.repairs+' исправлений: '+built.error);
   const staged=createObjectAssemblyMeshes(B,scene,built.result,(key,role,sc)=>{
