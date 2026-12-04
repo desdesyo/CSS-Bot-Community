@@ -639,3 +639,18 @@
 **Регрессионная защита:** тест фиксирует A=(35,42), B=(-35,-42), T=(-68,22), CT=(68,-22), а также все четыре куба и пять прыжковых связей.
 
 **Статус:** FIX APPLIED / AWAITING CI AND LIVE MOBILE VERIFICATION.
+
+
+### ERR-037 — Poison River: release tests проверяли устаревшую inline-формулу спавнов (2026-12-04)
+
+**Источник:** failed job build, [Publish SOLO Engine V2 run 47334371119](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47334371119), job 145045853885; commit `b22aa380e3824c531d22de6c7c03ed228c15df34`.
+
+**Наблюдаемый сбой:** 178/180 тестов прошли. Два теста (#162 и #178) упали на assertions, ожидавших старую inline-формулу `team==='CT'?68:-68,z=team==='CT'?-22:22` в `engine.js`. Текущий runtime получает координаты из `POISON_RIVER_SPEC.spawnAnchors[team]` в `getSelectedMapSpawn()`.
+
+**Подтверждённая причина:** тесты не были обновлены после централизации координат в мировой спецификации карты. Это устаревшие проверки исходного текста, а не доказательство неверных координат или ошибки запуска игры. Значения T=(-68,22) и CT=(68,-22) остаются закреплены в тестах спецификации карты.
+
+**Исправление:** оба устаревших assertions заменены проверкой чтения `POISON_RIVER_SPEC.spawnAnchors[team]` и использования `getSelectedMapSpawn(state.playerTeam)`. Проверки координат остаются на уровне спецификации карты; runtime-тест подтверждает использование этой спецификации движком.
+
+**Запрет обхода:** не добавлять обратно дублирующие координаты в `engine.js`, не ослаблять тесты и не отключать assertions. После commit требуется полный Core CI и Publish workflow, включая браузерную проверку WorldForge АК-74 и live Pages verification.
+
+**Статус:** FIX COMMITTED / AWAITING CI AND PUBLISH VERIFICATION.
