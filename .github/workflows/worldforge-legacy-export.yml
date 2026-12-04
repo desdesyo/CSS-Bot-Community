@@ -1,6 +1,9 @@
 name: WorldForge Legacy Model Migration
 permissions:
   contents: write
+concurrency:
+  group: worldforge-legacy-export-${{ github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
