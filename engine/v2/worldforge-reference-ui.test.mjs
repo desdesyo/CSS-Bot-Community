@@ -71,9 +71,10 @@ test('automatic builder uses mask-based mesh geometry rather than a solid outlin
  assert.doesNotMatch(html,/пока не вырезаются из сетки/);
 });
 
-test('blue reference modeler stays independent from the internal cartographer',()=>{
- assert.doesNotMatch(html,/sendToCartographer/);
- assert.doesNotMatch(html,/publishGeneratedAsset/);
+test('blue reference modeler remains decoupled from cartographer internals through the shared asset bridge',()=>{
+ assert.match(html,/sendToCartographer/);
+ assert.match(html,/publishGeneratedAsset/);
+ assert.match(html,/worldforge-bridge\.mjs/);
  assert.doesNotMatch(html,/worldforge\.html\?worldforgeReceive=1/);
  assert.doesNotMatch(html,/worldforge_cartographer/);
  assert.match(html,/exportGLBBase64/);
