@@ -98,7 +98,7 @@ export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
  const waterLayout=features.river?buildWaterRibbonLayout({start:{x:-width*.48,z:riverZ},end:{x:width*.48,z:riverZ},width:riverWidth,y:-1.35,preset:brief.theme==='toxic-industrial'?'toxic':'river'}):null;
  const roads=[];
  if(features.roads){
-  roads.push({id:'main-road',kind:'road',points:[attackerSpawn,{x:0,z:depth*.15},...(features.bridge?[{x:0,z:riverWidth*1.65}]:[]),{x:0,z:-depth*.16},defenderSpawn],width:5,surface:'asphalt'});
+  roads.push({id:'main-road',kind:'road',points:[attackerSpawn,{x:0,z:depth*.15},...(features.bridge?[bridgeEnd,bridgeStart]:[]),{x:0,z:-depth*.16},defenderSpawn],width:5,surface:'asphalt'});
   objectivePoints.forEach(o=>roads.push({id:'objective-road-'+o.id,kind:'road',points:[{x:0,z:o.z},o],width:3.5,surface:'asphalt'}));
  }
  const exclusionZones=[{x:attackerSpawn.x,z:attackerSpawn.z,radius:13},{x:defenderSpawn.x,z:defenderSpawn.z,radius:13},...objectivePoints.map(o=>({x:o.x,z:o.z,radius:12}))];
