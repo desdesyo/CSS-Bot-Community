@@ -12,6 +12,7 @@ on:
       - "tools/ui-smoke.mjs"
       - "tools/solo-ga-sign-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
+      - "tools/worldforge-offline-cat-smoke.mjs"
       - "README.md"
 
 permissions:
@@ -74,6 +75,10 @@ jobs:
           node --check engine/v2/audio/audio-engine.mjs
           node --check engine/v2/audio/audio-assets.mjs
           node --check engine/v2/worldforge-tarrhun-bottle.mjs
+          node --check engine/v2/worldforge-agent-orchestrator.mjs
+          node --check engine/v2/worldforge-offline-agent.mjs
+          node --check engine/v2/worldforge-cat-figurine.mjs
+          node --check tools/worldforge-offline-cat-smoke.mjs
 
       - name: Run all engine unit tests
         run: |
@@ -137,6 +142,12 @@ jobs:
           cat /tmp/solo-ui-server.log
           exit 1
 
+      - name: Run autonomous cat production end-to-end in Chromium
+        env:
+          SOLO_BASE_URL: http://127.0.0.1:4173
+          SOLO_RELEASE: ${{ github.sha }}
+        run: node tools/worldforge-offline-cat-smoke.mjs
+
       # Keep the Pages release available while this independent HUD/pointer-lock audit is diagnosed.
       # The failure remains visible in the step outcome and uploaded audit artifact.
       - name: Accept the universal WorldForge reference modeler on mobile
@@ -157,6 +168,7 @@ jobs:
           path: |
             artifacts/solo-ga-sign-audit/
             artifacts/worldforge-reference-audit/
+            artifacts/ui-audit/
           if-no-files-found: error
           retention-days: 14
 
@@ -253,6 +265,12 @@ jobs:
           SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=tarrhun-bottle&release=${{ github.sha }}
         run: node tools/worldforge-reference-smoke.mjs
 
+      - name: Verify autonomous cat production on the published Pages release
+        env:
+          SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
+          SOLO_RELEASE: ${{ github.sha }}
+        run: node tools/worldforge-offline-cat-smoke.mjs
+
       - name: Upload live Pages screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -261,5 +279,6 @@ jobs:
           path: |
             artifacts/solo-ga-sign-audit/
             artifacts/worldforge-reference-audit/
+            artifacts/ui-audit/
           if-no-files-found: error
           retention-days: 14
