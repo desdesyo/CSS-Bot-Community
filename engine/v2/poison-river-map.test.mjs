@@ -14,7 +14,7 @@ test('Poison River is authored as a 90-degree horizontal east-west river layout'
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
- assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','dry-concrete-tunnel','high-risk-jump']);
+ assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','dry-concrete-collector','high-risk-jump']);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
  assert.equal(POISON_RIVER_SPEC.objectives.A.side,'south-bank');
  assert.equal(POISON_RIVER_SPEC.objectives.B.side,'north-bank');
@@ -82,7 +82,7 @@ test('Long, Short and Mid routes are explicit authored tactical lanes',async()=>
  assert.deepEqual(lanes.long.map(x=>x.id),['T-to-B','CT-to-A']);
  assert.deepEqual(lanes.short.map(x=>x.id),['T-to-A','CT-to-B']);
  assert.equal(lanes.long[0].crossing,'left-bridge');
- assert.equal(lanes.long[1].crossing,'right-concrete-tunnel');
+ assert.equal(lanes.long[1].crossing,'dry-concrete-collector');
  assert.ok(lanes.short.every(x=>x.crossing===null));
  assert.deepEqual(lanes.mid.sequence,['diagonal-left','diagonal-right','diagonal-right','diagonal-right','diagonal-left']);
  assert.equal(lanes.mid.bypassAllowed,false);
