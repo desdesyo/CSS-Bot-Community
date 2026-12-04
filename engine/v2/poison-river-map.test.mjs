@@ -113,7 +113,9 @@ test('navigation grid links both diagonal river banks through all four jump plat
  const links=POISON_RIVER_JUMP_LINKS;
  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-12,maxZ:12,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks:links});
  const path=findPathAStar(POISON_RIVER_JUMP_LINKS[0][0],POISON_RIVER_JUMP_LINKS.at(-1)[1],grid,.38,1.5);
- assert.ok(path.length>=5,JSON.stringify(path));
+ const navNodes=POISON_RIVER_JUMP_LINKS.flat().map(p=>{const x=Math.round((p.x-grid.minX)/grid.cellSize),z=Math.round((p.z-grid.minZ)/grid.cellSize);return{p,cell:{x,z},walkable:grid.walkable[z*grid.width+x]===1};});
+ console.log('POISON_RIVER_DIAGONAL_NAV',JSON.stringify({navNodes,links:grid.jumpLinks}));
+ assert.ok(path.length>=5,JSON.stringify({path,navNodes}));
  for(const p of pads)assert.ok(path.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<=2.2));
 });
 test('Poison River uses a textured heightfield and a diagonal meandering river ribbon',async()=>{
