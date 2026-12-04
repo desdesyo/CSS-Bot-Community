@@ -29,7 +29,7 @@ try {
         canvas: [document.querySelector("#view").width, document.querySelector("#view").height],
         penMeshes: pen?.meshes?.length || 0,
         components: pen?.components || [],
-        rootRegistered: !!pen?.root && !!api?.scene?.meshes?.includes(pen.root),
+        rootRegistered: !!pen?.root && !!api?.scene?.transformNodes?.includes(pen.root),
         rootMetadata: pen?.root?.metadata?.worldForgeAssetRoot,
         selected: api?.selectedMesh?.name,
         objectOptions: [...document.querySelectorAll("#objectList option")].map(x => x.textContent),
