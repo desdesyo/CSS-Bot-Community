@@ -1,4 +1,4 @@
-import { validatePoisonRiverBlueprint } from './poison-river-blueprint-contract.mjs';
+import { validatePoisonRiverBlueprint, validateStoredPoisonRiverBlueprint } from './poison-river-blueprint-contract.mjs';
 // Shared, quota-free handoff between the WorldForge reference modeler and map cartographer.
 // GLB bytes stay in IndexedDB; BroadcastChannel only signals that a new asset is ready.
 const DB_NAME='solo-worldforge-bridge', STORE='generated-assets', CHANNEL='solo-worldforge-assets';
@@ -34,10 +34,31 @@ export function subscribeGeneratedAssets(callback){
 
 
 /** Store the latest independently-QA'd cartography navigation manifest for the game runtime. */
+export async function publishUserBlueprintReference({blob,name='User map drawing',role='overall-layout'}={}){
+ if(!(blob instanceof Blob)||blob.size<=100||!/^image\/(png|jpeg|webp)$/i.test(blob.type))throw new TypeError('A real PNG/JPEG/WebP user drawing is required.');
+ if(!['overall-layout','top-down-layout','layout','subzone','terrain','crossing','objective'].includes(role))throw new TypeError('Unsupported Poison River blueprint role.');
+ const id='user-blueprint-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+ const record={id,kind:'user-blueprint',source:'user-drawing',priority:'highest',approvedByUser:true,name:String(name),role,blob,format:blob.type,mediaType:blob.type,savedAt:Date.now()};
+ const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close();
+ try{const channel=new BroadcastChannel(CHANNEL);channel.postMessage({type:'blueprint-ready',id,role});channel.close()}catch{}
+ return{id,name:record.name,mediaType:record.mediaType,role,priority:'highest'};
+}
+export async function getLatestUserBlueprintReferences(){
+ const db=await openDB();const records=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});db.close();
+ return records.filter(record=>record.kind==='user-blueprint'&&record.source==='user-drawing'&&record.priority==='highest'&&record.approvedByUser===true&&record.blob instanceof Blob).sort((a,b)=>b.savedAt-a.savedAt).map(record=>({id:record.id,name:record.name,mediaType:record.mediaType,role:record.role,blob:record.blob,savedAt:record.savedAt}));
+}
+
 export async function publishCartographyPlan(plan){
  if(!plan||plan.schemaVersion!==1||!plan.navigation||!(Array.isArray(plan.navigation.walkable)||ArrayBuffer.isView(plan.navigation.walkable))||!plan.qa?.passed)throw new TypeError('Only a QA-passed autonomous cartography plan can be published.');
  const blueprintCheck=validatePoisonRiverBlueprint(plan.brief,plan.blueprint);
  if(!blueprintCheck.valid)throw new TypeError('Poison River cartography cannot be published without the user\'s approved highest-priority layout drawing: '+blueprintCheck.reason+'.');
+ if(blueprintCheck.required){
+  const db=await openDB();
+  const stored=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});
+  db.close();
+  const storedCheck=validateStoredPoisonRiverBlueprint(plan.blueprint,stored);
+  if(!storedCheck.valid)throw new TypeError('Poison River drawing reference is not a stored user-uploaded image: '+storedCheck.reason+'.');
+ }
  const nav=plan.navigation;
  if(nav.walkable.length!==nav.width*nav.height||!Number.isFinite(nav.minX)||!Number.isFinite(nav.maxX)||!Number.isFinite(nav.minZ)||!Number.isFinite(nav.maxZ)||!Number.isFinite(nav.cellSize))throw new TypeError('Cartography navigation manifest is malformed.');
  const id='nav-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
