@@ -69,12 +69,12 @@ test('water ribbon layouts preserve the selected width, height, preset and direc
 
 
 test('GLB geometry QA rejects empty, non-finite and over-budget assets while accepting clean meshes',()=>{
- const makeMesh=(name='authored-mesh')=>({name,material:{},getTotalVertices:()=>4,getTotalIndices:()=>6,getIndices:()=>[0,1,2,0,2,3],getVerticesData:kind=>kind==='position'?[0,0,0,1,0,0,1,1,0,0,1,0]:kind==='normal'?[0,0,1,0,0,1,0,0,1,0,0,1]:null});
+ const makeMesh=(name='authored-mesh')=>({name,material:{},getTotalVertices:()=>8,getTotalIndices:()=>36,getIndices:()=>[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,0,4,7,0,7,3,1,2,6,1,6,5],getVerticesData:kind=>kind==='position'?[0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1]:kind==='normal'?Array(24).fill(1):null});
  const clean=auditAuthoredAssetGeometry({meshes:[makeMesh()]});
- assert.equal(clean.passed,true);assert.equal(clean.metrics.triangles,2);assert.deepEqual(clean.metrics.size,[1,1,0]);
+ assert.equal(clean.passed,true);assert.equal(clean.metrics.triangles,12);assert.deepEqual(clean.metrics.size,[1,1,1]);
  const empty=auditAuthoredAssetGeometry({meshes:[]});assert.equal(empty.passed,false);assert.ok(empty.issues.some(x=>x.code==='mesh-missing'));
- const invalid=makeMesh('bad-mesh');invalid.getVerticesData=kind=>kind==='position'?[0,0,0,1,0,0,NaN,1,0,0,1,0]:[0,0,1,0,0,1,0,0,1,0,0,1];
+ const invalid=makeMesh('bad-mesh');invalid.getVerticesData=kind=>kind==='position'?[0,0,0,1,0,0,NaN,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1]:Array(24).fill(1);
  assert.equal(auditAuthoredAssetGeometry({meshes:[invalid]}).passed,false);
- const heavy=makeMesh();heavy.getTotalVertices=()=>4;heavy.getIndices=()=>Array(303).fill(0).map((_,i)=>i%4);heavy.getTotalIndices=()=>303;
+ const heavy=makeMesh();heavy.getIndices=()=>Array(303).fill(0).map((_,i)=>i%8);heavy.getTotalIndices=()=>303;
  assert.equal(auditAuthoredAssetGeometry({meshes:[heavy],maxTriangles:20}).passed,false);
 });
