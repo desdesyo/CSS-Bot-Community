@@ -23,6 +23,9 @@ test('optimizer classifies dynamic, instanced and transparent geometry as preser
   assert.ok(classifyOptimizerMesh(mesh({ skeleton: {} })).reasons.includes('skinned-mesh'));
   assert.ok(classifyOptimizerMesh(mesh({ morphTargetManager: {} })).reasons.includes('morph-targets'));
   assert.ok(classifyOptimizerMesh(mesh({ isAnInstance: true })).reasons.includes('instance'));
+  assert.ok(classifyOptimizerMesh(mesh({ animations: [{}] })).reasons.includes('animated-mesh'));
+  assert.ok(classifyOptimizerMesh(mesh({ physicsImpostor: {} })).reasons.includes('physics-bound'));
+  assert.ok(classifyOptimizerMesh(mesh({ material: { alpha: 1, normalTexture: {} } })).reasons.includes('advanced-material-maps'));
   assert.ok(classifyOptimizerMesh(mesh({ material: { alpha: 0.5 } })).reasons.includes('transparent-material'));
   assert.equal(classifyOptimizerMesh(mesh({ material: { alpha: 1, transparencyMode: 0 } })).eligible, true);
   assert.ok(classifyOptimizerMesh(mesh({ material: { alpha: 1, transparencyMode: 2 } })).reasons.includes('transparent-material'));
@@ -47,5 +50,5 @@ test('report never claims success without at least one passed audit', () => {
   const report = buildOptimizerReport({ source: { triangles: 100, vertices: 60 }, output: { triangles: 50, vertices: 30 }, settings: {}, audits: [] });
   assert.equal(report.passed, false);
   assert.equal(report.triangleReduction, 0.5);
-  assert.ok(report.limitations.some(item => item.includes('does not bake a new texture atlas')));
+  assert.ok(report.limitations.some(item => item.includes('separate reversible atlas bake')));
 });
