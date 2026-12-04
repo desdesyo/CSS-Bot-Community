@@ -438,15 +438,16 @@ async function runBatchModelQA(){
    const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];
    const geometry=evaluateModelMeshes(meshes),visual=await runWorldForgeVisualQA(root,{repair:false});
    results.push({id,geometry:{score:geometry.score,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,blockers:geometry.blockers,warnings:geometry.warnings},visual:{passed:visual.passed,viewCount:visual.viewCount,requiredViewCount:visual.requiredViewCount,blockers:visual.blockers,warnings:visual.warnings,materialCount:visual.materialReport.materialCount,transparentCount:visual.materialReport.transparentCount,transparentOverlapCount:visual.transparentOverlap.count}});
+   window.__WORLDFORGE_BATCH_MODEL_QA__={createdAt:new Date().toISOString(),models:results.slice(),completed:i+1,total:ids.length,complete:false,passed:null};
    status.textContent='ПАКЕТНЫЙ QA · '+(i+1)+'/'+ids.length+' · '+id+' · '+visual.viewCount+'/'+visual.requiredViewCount+' ракурсов';
   }
-  window.__WORLDFORGE_BATCH_MODEL_QA__={createdAt:new Date().toISOString(),models:results,passed:results.every(x=>!x.geometry.blockers.length&&x.visual.passed)};
+  window.__WORLDFORGE_BATCH_MODEL_QA__={createdAt:new Date().toISOString(),models:results,completed:ids.length,total:ids.length,complete:true,passed:results.every(x=>!x.geometry.blockers.length&&x.visual.passed)};
   const failed=results.filter(x=>x.geometry.blockers.length||!x.visual.passed);
   const summary='ПАКЕТНЫЙ QA завершён: '+results.length+' моделей · '+results.reduce((n,x)=>n+x.visual.viewCount,0)+' кадров. Блокировок: '+failed.length+'.';
   $('assetLibraryStatus').textContent=summary;
   status.textContent=summary+'\\n'+results.map(x=>x.id+': геометрия '+x.geometry.score+'/100 · '+(x.visual.passed?'14/14 кадров':'БЛОКИРОВКА')+' · прозрачные пересечения '+x.visual.transparentOverlapCount).join('\\n')+'\\nПолный отчёт: window.__WORLDFORGE_BATCH_MODEL_QA__. Пиксельные метрики не заменяют художественную оценку.';
   return window.__WORLDFORGE_BATCH_MODEL_QA__;
- }catch(error){status.textContent='ПАКЕТНЫЙ QA ПРЕРВАН: '+error.message;throw error}
+ }catch(error){window.__WORLDFORGE_BATCH_MODEL_QA__={createdAt:new Date().toISOString(),models:results.slice(),completed:results.length,total:ids.length,complete:false,passed:false,error:error.message};status.textContent='ПАКЕТНЫЙ QA ПРЕРВАН: '+error.message;throw error}
  finally{button.disabled=false;button.textContent='ПАКЕТНЫЙ QA · ВСЕ МОДЕЛИ';}
 }
 $('batchModelQA').onclick=()=>runBatchModelQA().catch(()=>{});
