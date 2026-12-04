@@ -163,3 +163,30 @@ export function selectAuthoredAssetSlot({assetName='',metadata={},slots=[],occup
  if(!slot)return {matched:false,reason:'no-confident-semantic-slot'};
  return {matched:true,slotId:slot.id,category:slot.category,position:{x:slot.x,z:slot.z},confidence:(slot.category==='tree'||slot.category==='dead-tree') ? 0.82 : 0.94};
 }
+
+
+export function auditAutonomousCartographyPlan(plan) {
+ if(!plan||plan.schemaVersion!==AUTOCARTOGRAPHER_VERSION||!plan.brief)throw new TypeError('Unsupported autonomous cartography plan.');
+ const issues=[],warnings=[],w=plan.brief.dimensions.width,d=plan.brief.dimensions.depth;
+ const heights=plan.terrain?.heights,expected=(plan.terrain?.segmentsX+1)*(plan.terrain?.segmentsZ+1);
+ if(!heights||heights.length!==expected||!Array.from(heights).every(v=>finite(v)&&v>=0&&v<=1))issues.push({severity:'critical',code:'heightfield-invalid',message:'Heightfield содержит неверные или нечисловые значения.'});
+ if(!plan.navigation?.walkable||plan.navigation.walkable.length!==plan.navigation.width*plan.navigation.height)issues.push({severity:'critical',code:'navigation-grid-invalid',message:'Навигационная сетка повреждена.'});
+ else if(plan.navigation.walkableCount<plan.navigation.walkable.length*.35)issues.push({severity:'critical',code:'navigation-coverage',message:'Проходимая площадь меньше 35% карты.'});
+ if(plan.brief.features.river&&(!plan.water||(!plan.bridge&&!plan.collector)))issues.push({severity:'critical',code:'river-crossing-missing',message:'Река не имеет водной поверхности или безопасной переправы.'});
+ if(plan.water&&plan.bridge&&plan.bridge.layout.deckY<=plan.water.y+.65)issues.push({severity:'critical',code:'bridge-water-clearance',message:'Настил моста недостаточно поднят над водой.'});
+ if(plan.brief.features.river&&!plan.routes?.attackerToDefender?.found)issues.push({severity:'critical',code:'faction-route-missing',message:'Между T и CT нет связного игрового маршрута.'});
+ if((plan.routes?.attackerToObjectives||[]).some(route=>!route.found)||(plan.routes?.defenderToObjectives||[]).some(route=>!route.found))issues.push({severity:'critical',code:'objective-route-missing',message:'Не все игровые цели достижимы для обеих команд.'});
+ const plots=plan.buildingPlots||[];
+ for(let i=0;i<plots.length;i++){
+  const a=plots[i];
+  if(!a?.center||![a.center.x,a.center.z,a.width,a.depth].every(finite)||a.width<=0||a.depth<=0)issues.push({severity:'critical',code:'building-plot-invalid',message:'Строительный участок '+i+' имеет неверную геометрию.'});
+  else if(Math.abs(a.center.x)+a.width/2>w/2||Math.abs(a.center.z)+a.depth/2>d/2)issues.push({severity:'critical',code:'building-plot-out-of-bounds',message:'Участок '+a.id+' выходит за границы карты.'});
+  for(let j=0;j<i;j++){const b=plots[j];if(a?.center&&b?.center&&Math.abs(a.center.x-b.center.x)<(a.width+b.width)/2&&Math.abs(a.center.z-b.center.z)<(a.depth+b.depth)/2)issues.push({severity:'critical',code:'building-plots-overlap',message:'Строительные участки '+a.id+' и '+b.id+' пересекаются.'});}
+ }
+ for(const slot of plan.assetSlots||[])if(!slot?.id||!slot.category||![slot.x,slot.z].every(finite)||Math.abs(slot.x)>w/2||Math.abs(slot.z)>d/2)issues.push({severity:'critical',code:'asset-slot-invalid',message:'Неверная точка размещения авторского ассета.'});
+ if((plan.metrics?.terrainTriangles||0)>plan.brief.constraints.maxTriangles)issues.push({severity:'critical',code:'triangle-budget-exceeded',message:'Рельеф превышает лимит треугольников.'});
+ if((plan.navigation?.width||0)*(plan.navigation?.height||0)>100000)issues.push({severity:'critical',code:'navigation-budget-exceeded',message:'Навигационная сетка превышает бюджет производительности.'});
+ if((plan.assetSlots||[]).length)warnings.push({code:'authored-assets-pending',message:'Для '+plan.assetSlots.length+' слотов нужны соответствующие авторские GLB-модели.'});
+ if(plan.brief.features.vegetation&&!(plan.assetSlots||[]).some(slot=>slot.category==='tree'||slot.category==='dead-tree'))warnings.push({code:'vegetation-assets-missing',message:'Не запланированы слоты растительности.'});
+ return {passed:!issues.some(issue=>issue.severity==='critical'),issues,warnings,metrics:{terrainVertices:plan.metrics?.terrainVertices||0,terrainTriangles:plan.metrics?.terrainTriangles||0,navCells:(plan.navigation?.width||0)*(plan.navigation?.height||0),walkableCells:plan.navigation?.walkableCount||0,buildingPlots:plots.length,assetSlots:(plan.assetSlots||[]).length}};
+}
