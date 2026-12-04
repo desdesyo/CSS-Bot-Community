@@ -31,7 +31,7 @@ try {
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
   const cartographer = await context.newPage();
   cartographer.on("pageerror", error => pageErrors.push("cartographer: " + error.message));
-  cartographer.on("console", message => { if (message.type() === "error") pageErrors.push("cartographer console: " + message.text()); });
+  cartographer.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) pageErrors.push("cartographer HTTP " + response.status() + ": " + response.url()); });
   await cartographer.goto(base + "/engine/v2/worldforge.html", { waitUntil: "domcontentloaded", timeout: 45000 });
   await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.placeAssetAtPoint), null, { timeout: 30000 });
   await cartographer.waitForFunction(() => (window.__WORLDFORGE__?.pendingBridgeAsset?.blob?.size || 0) > 0, null, { timeout: 30000 });
