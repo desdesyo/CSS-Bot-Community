@@ -123,3 +123,15 @@ test('WorldForge project persistence includes terrain samples, sky and rebuildab
  assert.match(html,/createAtmosphericSky\(B,scene/);
  assert.match(html,/assetRecords=Array\.isArray\(data\.assets\)/);
 });
+
+test('Reference Modeler publishes a quality-gated GLB to the shared cartographer bridge',()=>{
+ const referencePage=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+ const cartographer=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(referencePage,/worldforge-bridge\.mjs/);
+ assert.match(referencePage,/publishGeneratedAsset/);
+ assert.match(referencePage,/publishCurrentModelToCartographer/);
+ assert.match(referencePage,/id="sendToCartographer"/);
+ assert.match(referencePage,/assertModelExportable\(qa\)/);
+ assert.match(referencePage,/autoTransferPending/);
+ assert.match(cartographer,/void receiveBridgeAsset\(\)/);
+});
