@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored as a 90-degree horizontal east-west river layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,5);
+ assert.equal(POISON_RIVER_SPEC.version,6);
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
@@ -149,4 +149,16 @@ test('toxic river hazard follows the rotated world-space channel and exempts rai
  assert.equal(isPoisonRiverWaterAt(-44,0,1.2),false);
  assert.equal(isPoisonRiverWaterAt(43,0,-3.4),false); // dry collector is exempt even below the waterline
  assert.equal(isPoisonRiverWaterAt(43,8,-3.4),false);
+});
+
+test('toxic river remains traversable at wading height while all authored crossings stay dry',async()=>{
+ const {isPoisonRiverChannelAt,isPoisonRiverWaterAt,samplePoisonRiverWalkHeight}=await import('./poison-river-map.mjs');
+ assert.equal(isPoisonRiverChannelAt(0,0),true);
+ assert.equal(isPoisonRiverWaterAt(0,0,-.32),true);
+ assert.equal(samplePoisonRiverWalkHeight(0,0),-.32);
+ assert.equal(isPoisonRiverChannelAt(-44,0),false);
+ assert.equal(isPoisonRiverChannelAt(43,0),false);
+ assert.equal(isPoisonRiverChannelAt(0,9),false);
+ for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(isPoisonRiverChannelAt(p.x,p.z),false);
+ assert.equal(isPoisonRiverWaterAt(0,0,1.45),false);
 });
