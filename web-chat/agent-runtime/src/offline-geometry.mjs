@@ -57,7 +57,8 @@ export function makeEllipsoid({ name = "Ellipsoid", center = [0, 0, 0], radii = 
   }
   for (let y = 0; y < rings; y++) for (let x = 0; x < segments; x++) {
     const a = y * (segments + 1) + x, b = a + segments + 1;
-    indices.push(a, b, a + 1, a + 1, b, b + 1);
+    if (y > 0) indices.push(a, b, a + 1);
+    if (y < rings - 1) indices.push(a + 1, b, b + 1);
   }
   return createMesh(name, positions, indices, material);
 }
@@ -193,8 +194,9 @@ export function exportGlb(meshes, { maxTriangles = 40000 } = {}) {
     const normalAccessor = addAccessor(nView, 5126, normals.length / 3, "VEC3");
     const indexAccessor = addAccessor(iView, use32 ? 5125 : 5123, indexArray.length, "SCALAR");
     const mat = { ...DEFAULT_MATERIAL, ...(mesh.material || {}) };
-    const color = vector(mat.baseColorFactor, "material.baseColorFactor");
-    if (color.length !== 3 && color.length !== 4) throw new Error("Material color must be RGBA");
+    if (!Array.isArray(mat.baseColorFactor) || (mat.baseColorFactor.length !== 3 && mat.baseColorFactor.length !== 4)) throw new Error("Material color must be RGB or RGBA");
+    const color = mat.baseColorFactor.map((n, i) => finite(Number(n), "material.baseColorFactor[" + i + "]"));
+    if (color.some(n => n < 0 || n > 1)) throw new Error("Material color channels must be between 0 and 1");
     if (color.length === 3) color.push(1);
     const metallic = finite(Number(mat.metallicFactor), "metallicFactor");
     const roughness = finite(Number(mat.roughnessFactor), "roughnessFactor");
