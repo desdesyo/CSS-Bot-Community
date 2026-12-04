@@ -41,13 +41,25 @@ function terrainHeight(x,z){
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
-export function samplePoisonRiverWalkHeight(x,z){return terrainHeight(x,z);}
-export function samplePoisonRiverLocalWalkHeight(x,z){return terrainHeight(x,z);}
+function crossingSurface(x,z){
+ for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.65&&Math.abs(z-p.z)<=1.65)return .55;
+ const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),cross=(x-p.x)*f.nx+(z-p.z)*f.nz;
+ if(Math.abs(ch.along-.19)<.035&&Math.abs(cross)<=11)return 5.8;
+ if(Math.abs(ch.along-.19)<.055&&Math.abs(cross)<=22)return 5.8+(Math.abs(cross)-11)*.1;
+ if(Math.abs(ch.along-.82)<.055){
+  const tangentOffset=(x-p.x)*f.nx-(z-p.z)*f.nz;
+  if(Math.abs(tangentOffset)<=4.6&&Math.abs(cross)<=11)return .13;
+  if(Math.abs(tangentOffset)<=4.6&&Math.abs(cross)<=22)return .13+(Math.abs(cross)-11)*.27;
+ }
+ return null;
+}
+export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??terrainHeight(x,z);}
+export function samplePoisonRiverLocalWalkHeight(x,z){return samplePoisonRiverWalkHeight(x,z);}
 export function isPoisonRiverChannelAt(x,z){return channelDistance(x,z).distance<7.4;}
-export function isPoisonRiverWaterAt(x,z,footY=-1.2){return isPoisonRiverChannelAt(x,z)&&footY<-0.2;}
-export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;return !isPoisonRiverChannelAt(x,z)||Math.abs(x+z)<7.0;}
-export function isPoisonRiverCollectorAt(x,z){const ch=channelDistance(x,z);return ch.along>.68&&ch.along<.91&&Math.abs(ch.distance)<7.5;}
-export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-.62,-.22,.22,.62].map((u,i)=>{const t=.5+u*.075,p=riverCenter(t),f=riverFrame(t);return Object.freeze({id:"container-"+(i+1),x:p.x+f.nx*(i%2?2.2:-2.2),z:p.z+f.nz*(i%2?2.2:-2.2),top:0.15,halfWidth:1.8,halfDepth:1.8});}));
+export function isPoisonRiverWaterAt(x,z,footY=-1.2){return isPoisonRiverChannelAt(x,z)&&crossingSurface(x,z)===null&&footY<-.2;}
+export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;return crossingSurface(x,z)!==null||!isPoisonRiverChannelAt(x,z);}
+export function isPoisonRiverCollectorAt(x,z){const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),tangentOffset=(x-p.x)*f.nx-(z-p.z)*f.nz;return ch.along>.78&&ch.along<.86&&Math.abs(tangentOffset)<=4.6&&Math.abs(ch.distance)<11;}
+export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-.62,-.22,.22,.62].map((u,i)=>{const t=.5+u*.075,p=riverCenter(t),f=riverFrame(t);return Object.freeze({id:"container-"+(i+1),x:p.x+f.nx*(i%2?2.2:-2.2),z:p.z+f.nz*(i%2?2.2:-2.2),top:0.55,halfWidth:1.8,halfDepth:1.8});}));
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
 export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const a=POISON_RIVER_JUMP_PLATFORMS[Math.max(0,i-1)]||{x:riverCenter(.43).x,z:riverCenter(.43).z};const b=POISON_RIVER_JUMP_PLATFORMS[Math.min(3,i)]||{x:riverCenter(.57).x,z:riverCenter(.57).z};return Object.freeze([a,b]);}));
 export function poisonRiverLocalToWorld(x,z){return{x,z};}
