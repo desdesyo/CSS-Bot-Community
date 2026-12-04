@@ -4,8 +4,12 @@ export const TARRHUN_OPTICAL_PROFILE = Object.freeze({
   glassRefractionIntensity: .12,
   liquidAlpha: .96,
   liquidRoughness: .16,
-  liquidColor: "#238b35",
-  liquidEnvironmentIntensity: .58,
+  liquidColor: "#16812d",
+  liquidEnvironmentIntensity: .42,
+  innerGlassAlpha: .18,
+  innerGlassColor: "#8fb89a",
+  innerGlassEnvironmentIntensity: .55,
+  labelTextureWidth: 2048,
   labelPanelCount: 4,
   liquidRefraction: false
 });
@@ -78,7 +82,7 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   glass.subSurface.indexOfRefraction = 1.48;
   glass.subSurface.refractionIntensity = TARRHUN_OPTICAL_PROFILE.glassRefractionIntensity;
   glass.subSurface.tintColor = new B.Color3(.72, .94, .78);
-  const innerGlass = pbr("Bottle · inner glass reflections", "#c5edce", .02, .12, .34);innerGlass.environmentIntensity=.72;
+  const innerGlass = pbr("Bottle · inner glass reflections", TARRHUN_OPTICAL_PROFILE.innerGlassColor, .02, .12, TARRHUN_OPTICAL_PROFILE.innerGlassAlpha);innerGlass.environmentIntensity=TARRHUN_OPTICAL_PROFILE.innerGlassEnvironmentIntensity;
   innerGlass.backFaceCulling = false; innerGlass.separateCullingPass = true; innerGlass.needDepthPrePass = true;
   const soda = pbr("Tarrhun soda · deep emerald carbonated liquid", TARRHUN_OPTICAL_PROFILE.liquidColor, .02, TARRHUN_OPTICAL_PROFILE.liquidRoughness, TARRHUN_OPTICAL_PROFILE.liquidAlpha);
   soda.subSurface.isRefractionEnabled = TARRHUN_OPTICAL_PROFILE.liquidRefraction;
@@ -174,25 +178,25 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   ring("Cap lower rolled edge",1.175,.164,.012,capEdge,64);
 
   // A full wrap label with legible Cyrillic typography and restrained botanical graphics.
-  const labelTexture = new B.DynamicTexture("Tarrhun bottle label print",{width:1024,height:512},scene,false);
+  const labelTexture = new B.DynamicTexture("Tarrhun bottle label print",{width:TARRHUN_OPTICAL_PROFILE.labelTextureWidth,height:512},scene,false);
   const c=labelTexture.getContext();
-  c.fillStyle="#eee6c5"; c.fillRect(0,0,1024,512);
-  // Four compact front-facing label panels repeat around the wrap so the brand
-  // remains readable from every azimuth instead of being clipped at the seam.
+  const panelWidth=TARRHUN_OPTICAL_PROFILE.labelTextureWidth/TARRHUN_OPTICAL_PROFILE.labelPanelCount;
+  c.fillStyle="#eee6c5"; c.fillRect(0,0,TARRHUN_OPTICAL_PROFILE.labelTextureWidth,512);
+  // Four large, high-contrast panels repeat around the full wrap for readable branding from every side.
   for(let panel=0;panel<TARRHUN_OPTICAL_PROFILE.labelPanelCount;panel++){
-    const x=panel*256, cx=x+128;
-    c.fillStyle="#eee6c5"; c.fillRect(x,0,256,512);
-    c.strokeStyle="#275d36"; c.lineWidth=7; c.strokeRect(x+7,10,242,492);
-    c.strokeStyle="#91a66f"; c.lineWidth=2; c.strokeRect(x+14,18,228,476);
+    const x=panel*panelWidth, cx=x+panelWidth/2;
+    c.fillStyle="#eee6c5"; c.fillRect(x,0,panelWidth,512);
+    c.strokeStyle="#275d36"; c.lineWidth=10; c.strokeRect(x+12,10,panelWidth-24,492);
+    c.strokeStyle="#91a66f"; c.lineWidth=3; c.strokeRect(x+24,22,panelWidth-48,468);
     c.fillStyle="#245b35"; c.textAlign="center"; c.textBaseline="alphabetic";
-    c.font="bold 17px Georgia"; c.fillText("ЛИМОНАД ГАЗИРОВАННЫЙ",cx,104);
-    c.font="bold 52px Georgia"; c.fillText("ТАРХУН",cx,226);
-    c.strokeStyle="#78945d"; c.lineWidth=3;
-    c.beginPath(); c.moveTo(x+38,270); c.bezierCurveTo(x+78,230,x+102,238,x+116,270); c.stroke();
-    c.beginPath(); c.moveTo(x+140,270); c.bezierCurveTo(x+154,238,x+178,230,x+218,270); c.stroke();
-    c.fillStyle="#315d36"; c.font="bold 17px Georgia"; c.fillText("НАСТОЯЩИЙ ВКУС ТРАВ",cx,324);
-    c.font="bold 23px Arial"; c.fillText("0,5 л",cx,414);
-    c.fillStyle="#8b9a68"; c.font="13px Arial"; c.fillText("НАТУРАЛЬНЫЙ НАПИТОК",cx,452);
+    c.font="bold 26px Arial"; c.fillText("ГАЗИРОВАННЫЙ НАПИТОК",cx,94,panelWidth-56);
+    c.font="bold 94px Arial"; c.fillText("ТАРХУН",cx,238,panelWidth-56);
+    c.strokeStyle="#78945d"; c.lineWidth=5;
+    c.beginPath(); c.moveTo(x+82,278); c.bezierCurveTo(x+160,228,x+220,238,x+252,278); c.stroke();
+    c.beginPath(); c.moveTo(x+panelWidth-252,278); c.bezierCurveTo(x+panelWidth-220,238,x+panelWidth-160,228,x+panelWidth-82,278); c.stroke();
+    c.fillStyle="#315d36"; c.font="bold 24px Arial"; c.fillText("ЭСТРАГОН · ТРАВЯНОЙ ВКУС",cx,344,panelWidth-56);
+    c.font="bold 34px Arial"; c.fillText("0,5 л",cx,432);
+    c.fillStyle="#8b9a68"; c.font="18px Arial"; c.fillText("НАТУРАЛЬНЫЙ ЛИМОНАД",cx,468,panelWidth-56);
   }
   labelTexture.update();
   const label = B.MeshBuilder.CreateCylinder("Wrapped ivory tarrhun paper label",{
