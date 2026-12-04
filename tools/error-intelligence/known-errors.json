@@ -2207,12 +2207,13 @@
       "severity": "critical",
       "status": "fix-applied-awaiting-verification",
       "rootCause": "The map used a horizontal local channel frame for the water, terrain profile, walk-height, hazard mask and crossing geometry. The new user drawing requires a southwest-to-northeast diagonal channel. Spawn marker world anchors and terrain-height pads were also using opposite local positions, so the visible spawn and sampled floor could diverge.",
-      "diagnosis": "The user supplied a top-down blueprint and clarified the relative positions of T, CT, A and B. The 30-camera report available in the repository belongs to the previous city map and cannot verify Poison River. A single diagonal channel basis was required across all map systems.",
+      "diagnosis": "The user supplied a top-down blueprint and clarified the relative positions of T, CT, A and B. The 30-camera report available in the repository belongs to the previous city map and cannot verify Poison River. A single diagonal channel basis was required across all map systems. Дополнительно найдено и декодировано logs/47.jpeg: референс показывает двойной круглый бетонный коллектор с двумя параллельными стволами; прямоугольный одиночный короб не соответствовал источнику.",
       "safeNextSteps": [
         "Use poisonRiverChannelToLocal and poisonRiverLocalToChannel for river mesh, banks, terrain profile, walk-height, hazard mask, bridge, collector, jump pads and forest placement",
         "Keep world anchors from POISON_RIVER_MASTER_SPEC and assert actual T/CT spawn marker world positions",
         "Review the workbench top-down and all 30 user-set cameras before visual acceptance",
-        "Run mobile performance checks at the target resolution"
+        "Run mobile performance checks at the target resolution",
+        "Сверять форму коллектора с logs/47.jpeg: два круглых сухих ствола, четыре портала и общий бетонный портал/укрепление берегов"
       ],
       "doNotDo": [
         "Do not rotate the map root a second time to hide a mismatch",
@@ -2223,7 +2224,8 @@
       "sources": [
         "docs/POISON_RIVER_MASTER_SPEC.md",
         "engine/v2/poison-river-map.mjs",
-        "engine/v2/poison-river-map.test.mjs"
+        "engine/v2/poison-river-map.test.mjs",
+        "logs/47.jpeg"
       ],
       "validation": "Diagonal map tests and workbench preview must pass; then verify the author drawing, all 30 user cameras, gameplay traversal and 30+ FPS on the user's device."
     },
