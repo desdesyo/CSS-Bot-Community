@@ -163,6 +163,8 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  assert.match(workbench,/id="fit"/);
  assert.match(workbench,/id="hill"/);
  assert.match(workbench,/channelRelief/);
+ assert.match(workbench,/g\\.collector\\.sealed/);
+ assert.doesNotMatch(workbench,/g\\.tunnel/);
 });
 
 test('toxic water exposure applies the exact five-second damage ramp',async()=>{
