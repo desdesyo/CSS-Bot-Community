@@ -105,3 +105,13 @@ export function analyzeRenderedView(imageData,width,height){
  const total=Math.ceil(width/stride)*Math.ceil(height/stride),mean=sum/total,variance=Math.max(0,sumSq/total-mean*mean);
  return {foregroundRatio:foreground/total,highlightRatio:bright/total,darkRatio:veryDark/total,meanLuminance:mean,luminanceDeviation:Math.sqrt(variance),opaqueRatio:opaque/total};
 }
+
+export function inspectTransparentLayerIntersections(meshes){
+ const transparent=(meshes||[]).filter(mesh=>mesh?.material&&((mesh.material.alpha??1)<.985||mesh.material.transparencyMode===2));
+ const warnings=[],pairs=[];
+ const bounds=(mesh)=>{mesh.computeWorldMatrix?.(true);const b=mesh.getBoundingInfo?.()?.boundingBox;if(!b)return null;const lo=b.minimumWorld,hi=b.maximumWorld;return {lo,hi,volume:Math.max(0,hi.x-lo.x)*Math.max(0,hi.y-lo.y)*Math.max(0,hi.z-lo.z)}};
+ const all=(meshes||[]).map(mesh=>({mesh,b:bounds(mesh)})).filter(x=>x.b);
+ for(const item of transparent){const a=bounds(item);if(!a)continue;for(const other of all){if(other.mesh===item||!other.b)continue;const dx=Math.max(0,Math.min(a.hi.x,other.b.hi.x)-Math.max(a.lo.x,other.b.lo.x)),dy=Math.max(0,Math.min(a.hi.y,other.b.hi.y)-Math.max(a.lo.y,other.b.lo.y)),dz=Math.max(0,Math.min(a.hi.z,other.b.hi.z)-Math.max(a.lo.z,other.b.lo.z)),intersection=dx*dy*dz,ratio=intersection/Math.max(1e-9,Math.min(a.volume,other.b.volume));if(ratio>.08)pairs.push({transparentMesh:item.name,overlappingMesh:other.mesh.name,overlapRatio:ratio});}}
+ if(pairs.length)warnings.push('Обнаружено '+pairs.length+' пересечений AABB прозрачных слоёв с другими деталями; требуется контроль стыков вблизи (это консервативный тест объёмов, не доказательство самопересечения сеток).');
+ return {count:pairs.length,pairs,warnings};
+}
