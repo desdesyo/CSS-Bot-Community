@@ -60,7 +60,9 @@ test('toxic river exposure applies the specified escalating damage',()=>{
 
 test('forest trunks and boughs are authored through the native WorldForge modeler',async()=>{
  const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
- assert.match(source,/buildSweepGeometry/);\n assert.match(source,/PR overcast sky/);\n assert.match(source,/rampsPassed/);
+ assert.match(source,/buildSweepGeometry/);
+ assert.match(source,/PR overcast sky/);
+ assert.match(source,/rampsPassed/);
  assert.match(source,/instanced-authored-conifer-trunks/);
  assert.match(source,/instanced-bark-boughs/);
  assert.doesNotMatch(source,/mapRotationDegrees:\s*90/);
