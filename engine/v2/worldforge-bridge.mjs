@@ -1,3 +1,4 @@
+import { validatePoisonRiverBlueprint } from './poison-river-blueprint-contract.mjs';
 // Shared, quota-free handoff between the WorldForge reference modeler and map cartographer.
 // GLB bytes stay in IndexedDB; BroadcastChannel only signals that a new asset is ready.
 const DB_NAME='solo-worldforge-bridge', STORE='generated-assets', CHANNEL='solo-worldforge-assets';
@@ -35,10 +36,12 @@ export function subscribeGeneratedAssets(callback){
 /** Store the latest independently-QA'd cartography navigation manifest for the game runtime. */
 export async function publishCartographyPlan(plan){
  if(!plan||plan.schemaVersion!==1||!plan.navigation||!(Array.isArray(plan.navigation.walkable)||ArrayBuffer.isView(plan.navigation.walkable))||!plan.qa?.passed)throw new TypeError('Only a QA-passed autonomous cartography plan can be published.');
+ const blueprintCheck=validatePoisonRiverBlueprint(plan.brief,plan.blueprint);
+ if(!blueprintCheck.valid)throw new TypeError('Poison River cartography cannot be published without the user\'s approved highest-priority layout drawing: '+blueprintCheck.reason+'.');
  const nav=plan.navigation;
  if(nav.walkable.length!==nav.width*nav.height||!Number.isFinite(nav.minX)||!Number.isFinite(nav.maxX)||!Number.isFinite(nav.minZ)||!Number.isFinite(nav.maxZ)||!Number.isFinite(nav.cellSize))throw new TypeError('Cartography navigation manifest is malformed.');
  const id='nav-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
- const record={id,kind:'cartography-plan',schemaVersion:1,name:plan.brief?.name||'WorldForge map',brief:plan.brief,qa:{passed:true,issues:plan.qa.issues||[]},navigation:{minX:nav.minX,minZ:nav.minZ,maxX:nav.maxX,maxZ:nav.maxZ,width:nav.width,height:nav.height,cellSize:nav.cellSize,walkable:Array.from(nav.walkable),jumpLinks:Array.isArray(nav.jumpLinks)?nav.jumpLinks:[]},routes:plan.routes||{},assetSlots:plan.assetSlots||[],createdAt:Date.now()};
+ const record={id,kind:'cartography-plan',schemaVersion:1,name:plan.brief?.name||'WorldForge map',brief:plan.brief,blueprint:plan.blueprint?{source:plan.blueprint.source,priority:plan.blueprint.priority,approvedByUser:plan.blueprint.approvedByUser,references:plan.blueprint.references.map(ref=>({id:ref.id,name:ref.name,mediaType:ref.mediaType,role:ref.role}))}:null,qa:{passed:true,issues:plan.qa.issues||[]},navigation:{minX:nav.minX,minZ:nav.minZ,maxX:nav.maxX,maxZ:nav.maxZ,width:nav.width,height:nav.height,cellSize:nav.cellSize,walkable:Array.from(nav.walkable),jumpLinks:Array.isArray(nav.jumpLinks)?nav.jumpLinks:[]},routes:plan.routes||{},assetSlots:plan.assetSlots||[],createdAt:Date.now()};
  const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close();
  try{const channel=new BroadcastChannel(CHANNEL);channel.postMessage({type:'cartography-ready',id});channel.close()}catch{}
  return {id,name:record.name,navCells:nav.width*nav.height};
