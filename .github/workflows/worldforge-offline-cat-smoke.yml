@@ -92,8 +92,10 @@ jobs:
             echo "Accepted cottage GLB is already current."
           else
             git commit -m "feat(worldforge): publish accepted cottage GLB"
+            git stash push -u -m "WorldForge temporary browser QA output"
             git fetch origin main
             git rebase origin/main
+            git stash pop
             git push origin HEAD:main
           fi
 
