@@ -61,7 +61,8 @@ export function inspectMaterialAppearance(meshes=[],{roughnessWarning=.9,alphaTo
   const roughness=Number.isFinite(material.roughness)?material.roughness:
    Number.isFinite(material.microSurface)?1-material.microSurface:null;
   const intentional=!!(material.metadata?.worldforgeTransparencyIntent||material.worldforgeTransparencyIntent);
-  const hasEnvironment=!!(material.reflectionTexture||material.environmentTexture||material.getScene?.()?.environmentTexture);
+  const environment=material.reflectionTexture||material.environmentTexture||material.getScene?.()?.environmentTexture;
+  const hasEnvironment=!!environment&&!(typeof environment.isReady==='function'&&!environment.isReady());
   const row={name,alpha,metallic,roughness,transparent:alpha<1-alphaTolerance,intentionalTransparency:intentional,hasEnvironment};
   if(row.transparent&&!intentional)blockers.push('материал '+name+': непреднамеренная прозрачность (alpha '+alpha.toFixed(3)+')');
   if(metallic!==null&&metallic>.15&&!hasEnvironment)blockers.push('материал '+name+': металлический PBR без environment/reflection texture — отражения не будут корректными');
