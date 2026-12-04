@@ -24,8 +24,12 @@ test("tarrhun liquid keeps a stable green albedo without extra liquid refraction
   assert.equal(TARRHUN_OPTICAL_PROFILE.liquidAlpha, .96);
   assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRefraction, false);
   assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRoughness, .16);
-  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidColor, "#238b35");
-  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidEnvironmentIntensity, .58);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidColor, "#16812d");
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidEnvironmentIntensity, .42);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.innerGlassAlpha, .18);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.innerGlassColor, "#8fb89a");
+  assert.equal(TARRHUN_OPTICAL_PROFILE.innerGlassEnvironmentIntensity, .55);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.labelTextureWidth, 2048);
   assert.equal(TARRHUN_OPTICAL_PROFILE.labelPanelCount, 4);
   assert.equal(TARRHUN_OPTICAL_PROFILE.glassRefractionIntensity, .12);
 });
