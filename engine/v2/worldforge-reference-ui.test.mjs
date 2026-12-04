@@ -129,7 +129,8 @@ test('offline cat sculpture is available in the blue modeler and exports through
  assert.match(html,/SceneLoader\.ImportMeshAsync\(null,'\.\/generated\//);
  assert.match(html,/legacy-forest-stump-diorama/);
  assert.match(html,/createCatFigurine/);
- assert.match(html,/model\?\.metadata\?\.triangleCount/);\n assert.match(html,/setModelMetrics\(catFigurineModel\)/);
+ assert.match(html,/model\?\.metadata\?\.triangleCount/);
+ assert.match(html,/setModelMetrics\(catFigurineModel\)/);
  assert.match(html,/SOLO-offline-cat-figurine/);
  assert.match(cat,/providerIndependent:\s*true/);
  assert.match(cat,/buildCatFigurineGeometry/);
