@@ -2102,6 +2102,35 @@
         "https://playwright.dev/docs/api/class-page#page-wait-for-function"
       ],
       "validation": "The regression test must pass; the mobile browser acceptance must select AK-74, recognize its metrics, prove turntable rotation changes, and the Pages workflow must deploy and pass live verification."
+    },
+    {
+      "id": "WORLDforge-METRICS-CYRILLIC-BOUNDARY-001",
+      "category": "testing/worldforge-browser-smoke",
+      "fingerprint": "worldforge:javascript-ascii-word-boundary-cyrillic-metrics",
+      "title": "WorldForge metric assertion rejected Russian details suffix because JavaScript word boundary is ASCII-only",
+      "signature": [
+        "false !== true",
+        "MODEL_METRICS_PATTERN",
+        "деталей\\\\b"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The shared metric regex ended with \\\\b after the Cyrillic word 'деталей'. JavaScript's standard word-boundary assertion treats ASCII letters, digits and underscore as word characters, so a boundary after a Cyrillic letter is not recognized.",
+      "diagnosis": "The new test for a comma-grouped metrics string failed even though its numeric fields were valid. The failing assertion was the shared pattern's final word boundary, not the thousands separator.",
+      "safeNextSteps": [
+        "Use an explicit whitespace-or-end assertion after the Russian suffix instead of ASCII \\\\b",
+        "Keep test cases for Cyrillic text and both space/comma thousands separators",
+        "Re-run the WorldForge assertion suite before the mobile browser smoke"
+      ],
+      "doNotDo": [
+        "Do not drop validation of the Russian details suffix",
+        "Do not replace the suffix check with a loose match for any occurrence of 'verts'"
+      ],
+      "sources": [
+        "tools/worldforge-reference-assertions.mjs",
+        "tools/worldforge-reference-assertions.test.mjs"
+      ],
+      "validation": "The shared assertion tests and the complete mobile WorldForge browser acceptance must pass."
     }
   ]
 }
