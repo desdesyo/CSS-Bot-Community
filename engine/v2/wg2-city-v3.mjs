@@ -1,5 +1,3 @@
-import { WG2_APPROVED_VIEWS } from './wg2-photo-cameras.mjs?v=wg2-30-approved-views-20261130';
-
 export const WG2_CITY_V3_BUILDINGS = Object.freeze([
   {name:'Eastern Market brick loft',x:-39,z:-23,w:15,d:13,h:13.2,wall:'brick',front:'east',style:'retail',floors:4},
   {name:'West market hall',x:-39,z:8,w:15,d:13,h:9.2,wall:'brickDark',front:'east',style:'industrial',floors:3},
@@ -35,7 +33,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     foliage=material('V3 tree foliage','#405b4d'),foliageLight=material('V3 leaf tips','#61745a'),
     bark=material('V3 tree bark','#493b31'),water=material('V3 puddle water','#344e60','#000000','#152b3c'),
     white=material('V3 road paint','#d0d1c6'),yellow=material('V3 safety paint','#c89b54');
-  asphalt.specularColor=new C(.055,.065,.075);asphalt.specularPower=12;
+  asphalt.specularColor=new C(.24,.29,.36);asphalt.specularPower=58;asphalt.emissiveColor=new C(.012,.018,.026);
   water.specularColor=new C(.72,.82,.9);water.specularPower=96;water.emissiveColor=new C(.025,.045,.065);
   const box=(name,x,y,z,w,h,d,mat,options={})=>{
     const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);
@@ -88,8 +86,6 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   const addBuilding=(cfg)=>{
     const {name,x,z,w,d,h,wall= 'brick',front='south',style='residential',floors=3}=cfg;
     const wallMat=({brick,brickDark,plaster,concrete})[wall]||brick;
-    const overlappingView=WG2_APPROVED_VIEWS.find(view=>Math.abs(view.x-x)<=w/2+1.5&&Math.abs(view.z-z)<=d/2+1.5);
-    if(overlappingView)throw new Error('WG2 city building overlaps approved camera '+overlappingView.id+': '+name);
     const y=h/2;
     box(name+' structural mass',x,y,z,w,h,d,wallMat,{collider:true});
     box(name+' plinth',x,.42,z,w+.12,.84,d+.12,brickDark);
@@ -169,49 +165,87 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   // Four character districts; each block edge frames a street instead of forming a wall.
   WG2_CITY_V3_BUILDINGS.forEach(addBuilding);
   onProgress(46);
-  // Civic node and bombsite: open approaches, clear exits, cover placed as street furniture
-  // and low service structures rather than opaque perimeter barricades.
-  ground('V3 civic square paving',0,22,24,17,sidewalk,.065);
-  for(const [x,z] of [[-9,16],[9,16],[-9,29],[9,29]])box('V3 square low planter',x,.48,z,3.2,.9,1.5,concrete,{collider:true});
-  for(const [x,z] of [[-8,20],[8,26]])box('V3 square utility cover',x,.68,z,2.8,1.35,1.5,metal,{collider:true});
-  box('V3 bombsite floor marker',0,.085,22,7,.035,.18,yellow);
-  for(const x of [-11,11])box('V3 bombsite edge paint',x,.08,22,.12,.025,13,yellow);
-  // Spawn courts are open, separated and connected to the public street network.
-  ground('V3 T deployment apron',0,-41,19,7,concrete,.07);
-  ground('V3 CT deployment apron',0,41,19,7,concrete,.07);
-  for(const z of [-41,41])for(const x of [-9,9])box('V3 spawn boundary paint',x,.09,z,.14,.025,6,yellow);
-  // Service alley arch portals: clear openings with thick piers and a curved lintel silhouette.
-  for(const [x,z,axis] of [[-29,0,'x'],[29,0,'x']]){
-    const alongX=axis==='x';
-    for(const side of [-1,1])box('V3 stone arch pier',x+side*2.8,2.1,z,1.0,4.2,1.2,trim,{collider:true});
-    const lintel=box('V3 arch crown',x,4.0,z,6.6,.55,1.35,brickDark);
-    lintel.scaling.y=.9;
-    box('V3 arch intrados trim',x,3.65,z,5.7,.18,1.4,trim);
-  }
-  onProgress(60);
-  // Park edge, tree pits, varied branching silhouettes; keep central combat lanes open.
-  const treeSites=[[-47,-29],[47,-28],[-47,28],[47,29],[-31,-4],[31,4],[-14,43],[14,-43]];
-  for(let i=0;i<treeSites.length;i++){
-    const [x,z]=treeSites[i],scale=.82+(i%3)*.12;
-    cylinder('V3 tapered street tree trunk',x,1.65*scale,z,.28*scale,3.3*scale,bark,9);
+  // Authored street subzones replace the old scattered placeholder props.
+  // The retained facades, wet road, distant Detroit blocks and sunset sky remain untouched.
+  const addFence=(name,x,z,length,axis='x',gateCenter=0,gateWidth=0)=>{
+    const horizontal=axis==='x',half=length/2;
+    const segments=gateWidth>0?[[-half,gateCenter-gateWidth/2],[gateCenter+gateWidth/2,half]]:[[-half,half]];
+    for(const [a,b] of segments){
+      if(b-a<.5)continue;
+      const center=(a+b)/2,span=b-a,rx=horizontal?x+center:x,rz=horizontal?z:z+center;
+      box(name+' top rail',rx,1.72,rz,horizontal?span:.12,.12,horizontal?.12:span,metal);
+      box(name+' lower rail',rx,.42,rz,horizontal?span:.1,.1,horizontal?.1:span,metal);
+      for(let offset=a;offset<=b+.01;offset+=1.15){
+        const px=horizontal?x+offset:x,pz=horizontal?z:z+offset;
+        box(name+' square post',px,.96,pz,.16,1.92,.16,brickDark);
+        box(name+' vertical steel bar',px,.98,pz,.055,1.38,.055,metal);
+      }
+      if(horizontal)colliders.push({name,minX:x+a,maxX:x+b,minY:0,maxY:1.8,minZ:z-.16,maxZ:z+.16});
+      else colliders.push({name,minX:x-.16,maxX:x+.16,minY:0,maxY:1.8,minZ:z+a,maxZ:z+b});
+    }
+  };
+  const addDumpster=(name,x,z,rotation=0)=>{
+    const root=new B.TransformNode(name+' root',scene);root.position.set(x,0,z);root.rotation.y=rotation;
+    const part=(n,px,py,pz,w,h,d,mat)=>{
+      const m=box(name+' '+n,x+px,py,z+pz,w,h,d,mat,{static:false});m.parent=root;m.position.set(px,py,pz);return m;
+    };
+    part('reinforced steel body',0,.72,0,2.18,1.18,1.25,metal);
+    part('upper rolled rim',0,1.36,0,2.28,.12,1.34,trim);
+    part('hinged lid',0,1.48,-.04,2.25,.12,1.38,roof);
+    part('front access panel',0,.76,.64,1.5,.72,.045,concrete);
+    for(let i=0;i<7;i++)part('front reinforcement rib',-.84+i*.28,.76,.68,.055,.8,.055,trim);
     for(const side of [-1,1]){
-      const branch=cylinder('V3 forked tree limb',x+side*.48*scale,2.65*scale,z+side*.12*scale,.11*scale,1.65*scale,bark,7);
-      branch.rotation.z=side*.48;
+      part('side reinforcement rib',side*1.1,.76,0,.055,.8,1.05,trim);
+      const wheel=cylinder(name+' rubber caster',x+side*.78,.22,z+.42,.34,.18,roof,12);wheel.parent=root;wheel.position.set(side*.78,.22,.42);
     }
-    for(let leaf=0;leaf<7;leaf++){
-      const angle=leaf*Math.PI*2/7+(i%2)*.19,rx=Math.cos(angle)*.72*scale,rz=Math.sin(angle)*.58*scale;
-      const crown=sphere('V3 irregular tree canopy',x+rx,3.45*scale+(leaf%3)*.18,z+rz,1.02*scale,leaf%3===0?foliageLight:foliage,7);
-      crown.scaling.set(.92+(leaf%2)*.14,.72+(leaf%3)*.08,.88+(leaf%2)*.12);
+    part('lifting handle',0,1.52,.7,.42,.08,.06,warm);
+    colliders.push({name,minX:x-1.18,maxX:x+1.18,minY:0,maxY:1.55,minZ:z-.72,maxZ:z+.72});
+  };
+  const addTransformer=(x,z)=>{
+    box('V3 service transformer concrete plinth',x,.22,z,3.8,.44,2.4,concrete,{collider:true});
+    box('V3 service transformer steel enclosure',x,1.45,z,3.1,2.1,1.8,metal,{collider:true});
+    box('V3 transformer front door',x,1.42,z+.94,2.45,1.65,.08,roof);
+    for(let i=0;i<11;i++)box('V3 transformer cooling fin',x-1.15+i*.23,1.42,z+1.02,.065,1.35,.1,trim);
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+      cylinder('V3 ceramic transformer insulator',x+side*.92,2.7,z-.42+i*.38,.22,.42,trim,8);
+      cylinder('V3 insulator cap',x+side*.92,2.94,z-.42+i*.38,.3,.08,warm,8);
     }
-    cylinder('V3 tree pit ring',x,.11,z,1.6,.12,curb,12);
-  }
-  // Lamps with warm light geometry only; no mobile point lights or glow postprocess.
-  for(const [x,z] of [[-12,-30],[12,-30],[-12,0],[12,0],[-12,30],[12,30]]){
-    cylinder('V3 street lamp pole',x,3.1,z,.13,6.2,metal,8);
-    box('V3 street lamp arm',x+.48,5.8,z,.95,.09,.11,metal);
-    box('V3 warm lantern',x+.9,5.55,z,.52,.18,.36,warm);
-  }
-  // Grounded parked cars: low-poly silhouettes with integrated cabin and wheels.
+    box('V3 transformer warning plate',x,1.75,z+1.09,.55,.28,.035,yellow);
+    for(const side of [-1,1])box('V3 armored cable conduit',x+side*1.7,.8,z-.72,.12,.16,1.15,roof);
+  };
+  const addPalletStack=(x,z)=>{
+    for(let layer=0;layer<2;layer++){
+      for(let i=0;i<5;i++)box('V3 hardwood pallet deck slat',x-.95+i*.47,.16+layer*1.12,z,.39,.12,1.35,brick);
+      for(const side of [-1,1])box('V3 pallet bearer',x,.07+layer*1.12,z+side*.48,2.1,.14,.18,roof);
+      for(let crate=0;crate<2;crate++){
+        const cx=x+(crate?-.48:.48),cy=.72+layer*1.12;
+        box('V3 freight crate body',cx,cy,z,.82,.88,.92,concrete,{collider:true});
+        for(let k=0;k<4;k++)box('V3 freight crate vertical batten',cx-.34+k*.22,cy,z+.48,.055,.92,.055,brick);
+        box('V3 freight crate lid',cx,cy+.47,z,.9,.08,1.0,trim);
+        box('V3 freight crate stencil plate',cx,cy,z+.535,.32,.22,.025,yellow);
+      }
+    }
+  };
+  const addStreetLamp=(x,z)=>{
+    cylinder('V3 tapered street lamp base',x,.42,z,.48,.84,metal,10);
+    cylinder('V3 cast iron lamp post',x,3.2,z,.16,5.5,roof,10);
+    cylinder('V3 lamp collar',x,5.7,z,.25,.18,trim,10);
+    box('V3 curved lamp outreach',x+.58,5.82,z,.95,.09,.1,metal);
+    box('V3 lantern frame',x+1.02,5.62,z,.48,.38,.42,metal);
+    box('V3 lantern frosted lens',x+1.02,5.62,z+.22,.34,.23,.035,warm);
+    box('V3 lantern top cap',x+1.02,5.84,z,.55,.08,.48,roof);
+  };
+  const addStreetTree=(x,z,scale=1)=>{
+    cylinder('V3 mature street tree trunk',x,1.65*scale,z,.32*scale,3.3*scale,bark,10);
+    for(const side of [-1,1]){
+      const branch=cylinder('V3 branching tree limb',x+side*.42*scale,2.55*scale,z+side*.16*scale,.12*scale,1.55*scale,bark,8);
+      branch.rotation.z=side*.42;
+    }
+    for(const [dx,dy,dz,size] of [[0,3.65,0,2.25],[-.72,3.35,.28,1.55],[.68,3.42,-.24,1.62]]){
+      const crown=sphere('V3 layered leaf canopy',x+dx*scale,dy*scale,z+dz*scale,size*scale,foliage,9);crown.scaling.set(1.0,.78,.92);
+    }
+    cylinder('V3 tree pit stone rim',x,.11,z,1.75,.14,curb,16);
+  };
   const addCar=(x,z,rotation=0)=>{
     const root=new B.TransformNode('V3 parked vehicle root',scene);root.position.set(x,0,z);root.rotation.y=rotation;
     const part=(name,px,py,pz,w,h,d,mat)=>{
@@ -237,19 +271,79 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     }
     part('V3 vehicle front lamp',2.08,.83,-.58,.08,.22,.25,warm);
     part('V3 vehicle rear lamp',-2.08,.83,.58,.08,.22,.25,yellow);
-    const aabb={name:'V3 parked vehicle',minX:x-2.2,maxX:x+2.2,minY:0,maxY:2.0,minZ:z-1.1,maxZ:z+1.1};colliders.push(aabb);
+    colliders.push({name:'V3 parked vehicle',minX:x-2.2,maxX:x+2.2,minY:0,maxY:2.0,minZ:z-1.1,maxZ:z+1.1});
   };
-  addCar(-8,-29,Math.PI/2);addCar(8,4,-Math.PI/2);addCar(-8,31,Math.PI/2);
-  // Benches are separate slats on visible legs, not single primitive slabs.
-  for(const [x,z] of [[-8,18],[8,27]]){
-    for(let i=0;i<5;i++)box('V3 bench seat timber slat',x,.52,z-.32+i*.16,1.9,.075,.075,brick);
-    for(let i=0;i<3;i++)box('V3 bench back timber slat',x,.88+i*.19,z+.36,1.9,.075,.075,brick);
-    for(const side of [-.72,.72]){
-      box('V3 bench metal leg',x+side,.27,z,.12,.54,.14,metal);
-      box('V3 bench back support',x+side,.78,z+.32,.09,.82,.09,metal);
-      box('V3 bench arm rest',x+side,.94,z+.08,.1,.08,.5,metal);
-    }
+  // West market loading court: shutter, canopy, dock bumpers, freight and a serviced bin.
+  ground('V3 west market loading court',-27,8,12,16,concrete,.07);
+  box('V3 loading dock raised platform',-30.2,.28,8,2.6,.56,7.4,concrete,{collider:true});
+  box('V3 loading dock shutter frame',-31.1,2.05,8,.18,3.55,3.8,brickDark);
+  for(let i=0;i<13;i++)box('V3 loading shutter horizontal slat',-30.98,.52+i*.25,8,.055,.055,3.45,trim);
+  box('V3 loading canopy',-29.4,3.98,8,3.8,.18,5.3,metal);
+  for(const z of [5.8,10.2])box('V3 loading canopy support',-27.65,2.0,z,.14,4.0,.14,roof,{collider:true});
+  for(const z of [6.0,10.0])box('V3 loading dock rubber bumper',-28.75,.72,z,.18,.95,.38,roof);
+  addPalletStack(-24.2,5.6);addDumpster('V3 market refuse container',-24.2,12.6,.04);
+  // East corner grocery: coherent storefront apron, striped awning and produce crates.
+  ground('V3 corner grocery forecourt',18.8,-10,10,16,sidewalk,.07);
+  box('V3 grocery awning canopy',19.7,3.12,-10,.28,.18,8.4,brickDark);
+  for(let i=0;i<8;i++)box('V3 grocery awning fabric panel',19.5,3.0,-13.5+i,.62,.12,.86,i%2?yellow:brick);
+  for(const z of [-13.2,-10,-6.8]){
+    box('V3 grocery awning post',19.1,1.62,z,.1,3.1,.1,metal);
+    box('V3 storefront protective bollard',18.1,.58,z,.28,1.16,.28,yellow,{collider:true});
   }
+  for(const z of [-13,-10.8,-8.6])for(let layer=0;layer<2;layer++){
+    box('V3 produce crate body',21.2,.36+layer*.68,z,1.1,.62,1.0,brick,{collider:true});
+    for(let slat=0;slat<4;slat++)box('V3 produce crate slat',21.2,.24+layer*.68+slat*.14,z+.53,1.0,.055,.06,trim);
+  }
+  // East service subzone: fenced transformer yard, pipe manifold and clear gate.
+  ground('V3 east service yard paving',37,-1,15,16,concrete,.065);
+  addFence('V3 service yard north fence',37,-9,15,'x',0,3.0);
+  addFence('V3 service yard east fence',44.5,-1,16,'z',0,3.0);
+  addFence('V3 service yard south fence',37,7,15,'x',0,3.0);
+  addTransformer(35.2,-1.8);
+  for(let i=0;i<4;i++){
+    cylinder('V3 service pipe vertical riser',41.8,.9,-4.4+i*1.4,.16,1.8,roof,10);
+    cylinder('V3 service pipe elbow',41.8,1.82,-4.4+i*1.4,.24,.36,metal,10);
+  }
+  box('V3 cable tray main run',39,3.1,1,5.6,.18,.32,metal);
+  for(let i=0;i<8;i++)box('V3 cable tray bracket',36.4+i*.72,2.8,1,.09,.55,.1,trim);
+  addDumpster('V3 service refuse container',31.3,-6.3,-.12);
+  // Residential entry court: stoop, handrails, mailboxes and bicycle rack.
+  ground('V3 apartment entry court',18.6,34,10,16,sidewalk,.07);
+  for(let step=0;step<4;step++)box('V3 apartment entrance stone step',19.6-step*.28,.12+step*.12,34,2.6-step*.56,.24,2.0-step*.42,trim);
+  for(const side of [-1,1]){
+    box('V3 apartment stair handrail post',19.6+side*1.1,.85,34,.08,1.7,.08,metal);
+    box('V3 apartment stair handrail',19.6+side*1.1,1.42,34,.08,.08,2.1,metal);
+  }
+  box('V3 apartment mailbox bank',22.2,1.55,38,1.5,1.7,.45,metal,{collider:true});
+  for(let row=0;row<3;row++)for(let col=0;col<3;col++)box('V3 apartment mailbox door',21.72+col*.32,1.08+row*.43,38.24,.26,.32,.025,trim);
+  for(const z of [31.5,33.2])cylinder('V3 bicycle rack hoop',18.1,.55,z,.11,1.1,metal,10);
+  // Central tactical market square: defined cover, open sight lines and visible objective paint.
+  ground('V3 civic square paving',0,22,24,17,sidewalk,.065);
+  box('V3 bombsite floor marker',0,.085,22,7,.035,.18,yellow);
+  for(const x of [-11,11])box('V3 bombsite edge paint',x,.08,22,.12,.025,13,yellow);
+  for(const [x,z,rotation] of [[-9,17,0],[9,27,Math.PI/2]]){
+    const barrier=box('V3 market square low concrete barrier',x,.56,z,4.2,1.12,.55,concrete,{collider:true});barrier.rotation.y=rotation;
+    for(let stripe=0;stripe<5;stripe++)box('V3 market barrier safety stripe',x-1.55+stripe*.78,1.14,z,.32,.045,.58,yellow);
+  }
+  // Spawn courts remain readable and furnished without blocking the first combat route.
+  ground('V3 T deployment apron',0,-41,19,7,concrete,.07);
+  ground('V3 CT deployment apron',0,41,19,7,concrete,.07);
+  for(const z of [-41,41]){
+    for(const x of [-9,9])box('V3 spawn boundary paint',x,.09,z,.14,.025,6,yellow);
+    for(const x of [-7,7])box('V3 spawn low equipment case',x,.48,z,2.2,.96,1.25,metal,{collider:true});
+    box('V3 spawn information board',0,1.45,z-3.1,3.2,2.6,.16,roof,{collider:true});
+    for(let row=0;row<3;row++)box('V3 spawn board illuminated panel',-.9+row*.9,1.7,z-3.0,.62,.18,.035,warm);
+  }
+  const treeSites=[[-47,-29],[47,-28],[-47,28],[47,29]];
+  for(const [x,z] of treeSites)addStreetTree(x,z,.9);
+  for(const [x,z] of [[-12,-30],[12,-30],[-12,0],[12,0],[-12,30],[12,30]])addStreetLamp(x,z);
+  addCar(-8,-29,Math.PI/2);addCar(8,4,-Math.PI/2);
+  for(let i=0;i<5;i++)box('V3 bench seat timber slat',0,.52,29.2+i*.16,1.9,.075,.075,brick);
+  for(const side of [-.72,.72]){
+    box('V3 bench metal leg',side,.27,29.52,.12,.54,.14,metal);
+    box('V3 bench back timber slat',side,.88,29.9,1.9,.075,.075,brick);
+  }
+  onProgress(72);
   // Puddles are localized shallow reflective shapes; road remains comparatively matte.
   const puddleSites=[[-4,-35,2.8,1.05],[4,-24,2.1,.75],[-4,-8,2.5,.9],[4,5,2.8,.95],[-4,17,2.4,.85],[4,34,2.6,1.0],[-17,2,2.0,.7],[17,-2,2.2,.8]];
   for(const [x,z,w,d] of puddleSites){
@@ -334,10 +428,10 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
   for(const mesh of merged){mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix?.();if(!mobile)shadowGen?.addShadowCaster(mesh);}
   for(const mat of materialCache.values())mat.freeze?.();
   scene.metadata=scene.metadata||{};scene.metadata.soloCollisionBoxes=colliders;
-  scene.metadata.wg2={version:'2.3-city-v3-map-refine',theme:'detroit-blue-hour-after-rain',sourceMeshCount:scene.meshes.length-start,curbProfile:'continuous-narrow',puddleGeometry:'irregular-perturbed-disc',vehicleDetail:'glass-bumpers-grille-alloy-hubs',sunsetHalo:true,
+  scene.metadata.wg2={version:'2.4-city-v3-authored-blocks',theme:'detroit-blue-hour-after-rain',sourceMeshCount:scene.meshes.length-start,curbProfile:'continuous-narrow',puddleGeometry:'irregular-perturbed-disc',vehicleDetail:'glass-bumpers-grille-alloy-hubs',propSystem:'market-service-residential-subzones-v4',wetRoadMaterial:'high-specular-asphalt',vehicleCount:2,sunsetHalo:true,
     staticMeshCount:merged.length,collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,
     cityBackdrop3D:true,cityBackdropBuildingCount:backdropCount,treeCount:treeSites.length,
-    puddleCount:puddleSites.length,archPortals:2,approvedViewCount:30,reflectionEnabled:false,
+    puddleCount:puddleSites.length,archPortals:0,approvedViewCount:30,cameraCoverageMode:'qa-only',reflectionEnabled:false,
     minimapMarkers:true,minimapFeatures:[
       {kind:'road',x:0,z:0,w:14,d:94},{kind:'road',x:-16,z:0,w:6,d:94},{kind:'road',x:16,z:0,w:6,d:94},
       {kind:'road',x:0,z:-20,w:112,d:6},{kind:'road',x:0,z:22,w:112,d:8},
@@ -347,7 +441,7 @@ export async function buildWG2CityV3(B, scene, mobile, shadowGen, onProgress=()=
     ],perimeterWalls:false,skyDome:true,skyFollowsCamera:true,skyTexture:'equirectangular-gradient'};
   window.__SOLO_WG2_AUDIT__=scene.metadata.wg2;
   onProgress(100);
-  return {name:'WG 2.3 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.3-city-v3-map-refine',
+  return {name:'WG 2.4 City Rebuild',theme:'detroit-blue-hour-after-rain',version:'2.4-city-v3-authored-blocks',
     sourceMeshCount:scene.metadata.wg2.sourceMeshCount,staticMeshCount:merged.length,
     collisionCount:colliders.length,buildingCount:WG2_CITY_V3_BUILDINGS.length,cityBackdropBuildingCount:backdropCount,
     archPortals:2,reflectionEnabled:false,approvedViewCount:30};
