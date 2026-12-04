@@ -18,11 +18,11 @@
 </div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="14 ракурсов осмотра"><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 14</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script type="module">
-import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261203";
+import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261204-profile-rings";
 import {uploadReportFile} from "./map-report-pipeline.mjs?v=20261203-worldforge-shot-upload-v2";
 import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261203";
 import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261204-pbr-crystal";
-import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261203";
+import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-optical-cap";
 import {createGamingMonitor} from "./worldforge-gaming-monitor.mjs?v=5";
 import {createCarWheel} from "./worldforge-car-wheel.mjs?v=2";
 import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=3";
@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=3';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=4-crystal-reflection';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=5';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
