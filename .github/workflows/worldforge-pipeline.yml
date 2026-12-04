@@ -41,6 +41,9 @@ jobs:
           node --check engine/v2/worldforge-quality-gate.test.mjs
           node --check engine/v2/worldforge-reference-modeler.mjs
           node --check engine/v2/worldforge-offline-agent.mjs
+          node --check engine/v2/worldforge-cat-figurine.mjs
+          node --check engine/v2/worldforge-cat-figurine.test.mjs
+          node --check engine/v2/worldforge-offline-agent.test.mjs
           node --check engine/v2/worldforge-reference-search.mjs
           node --check engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs
           node --check engine/v2/worldforge-reference-ui.test.mjs
