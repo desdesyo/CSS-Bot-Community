@@ -31,7 +31,7 @@ import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackg
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
 import {evaluateModelMeshes,assertModelExportable} from './worldforge-quality-gate.mjs?v=2';
-import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=2';
+import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=3';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const drawer=$('toolDrawer'),drawerToggle=$('drawerHeader');
 function setDrawerOpen(open){drawer.classList.toggle('open',open);drawerToggle.setAttribute('aria-expanded',String(open));drawerToggle.setAttribute('aria-label',open?'Свернуть панель инструментов':'Развернуть панель инструментов');}
