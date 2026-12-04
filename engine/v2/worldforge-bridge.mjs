@@ -47,3 +47,25 @@ export async function getLatestCartographyPlan(){
  const db=await openDB();const records=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});db.close();
  return records.filter(record=>record.kind==='cartography-plan'&&record.schemaVersion===1).sort((a,b)=>b.createdAt-a.createdAt)[0]||null;
 }
+
+
+/** Attach QA-approved authored GLB placements to the latest published cartography plan. */
+export async function publishCartographyAssetPlacement({assetId,name,placements,slotIds=[]}={}){
+ if(typeof assetId!=='string'||!assetId||!Array.isArray(placements)||!placements.length)throw new TypeError('A GLB asset ID and at least one placement are required.');
+ if(placements.some(p=>![p.x,p.y,p.z].every(Number.isFinite)))throw new TypeError('Cartography asset placement contains invalid coordinates.');
+ const db=await openDB();
+ const result=await new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),request=store.getAll();let saved=false;
+  request.onsuccess=()=>{
+   const record=(request.result||[]).filter(item=>item.kind==='cartography-plan'&&item.schemaVersion===1).sort((a,b)=>b.createdAt-a.createdAt)[0];
+   if(!record||record.qa?.passed!==true)return;
+   record.placedAssets=Array.isArray(record.placedAssets)?record.placedAssets:[];
+   const existing=record.placedAssets.find(item=>item.assetId===assetId);
+   const entry={assetId,name:String(name||assetId),placements:placements.map(p=>({x:p.x,y:p.y,z:p.z,rotationY:Number(p.rotationY)||0,scale:p.scale??1,slotId:p.slotId||null})),slotIds:[...new Set(slotIds.filter(x=>typeof x==='string'))]};
+   if(existing)Object.assign(existing,entry);else record.placedAssets.push(entry);
+   store.put(record);saved=true;
+  };
+  request.onerror=()=>reject(request.error);tx.oncomplete=()=>resolve(saved);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+ });
+ db.close();return {saved:result,assetId,placements:placements.length};
+}
