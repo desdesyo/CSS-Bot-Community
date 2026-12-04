@@ -25,6 +25,7 @@ export function configureBotVisuals(meshes = [], hitboxes = [], enabled = false)
     }
     mesh.isVisible = !!enabled;
     mesh.visibility = enabled ? 1 : 0;
+    if(enabled&&mesh.metadata?.botHitZone==='head')mesh.isPickable=true;
     if (!enabled) {
       mesh.isPickable = false;
       mesh.receiveShadows = false;
