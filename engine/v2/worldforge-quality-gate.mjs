@@ -43,7 +43,7 @@ export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvid
 export function assertModelExportable(report){if(!report||!Array.isArray(report.blockers))throw new TypeError('WorldForge QA report required');if(report.blockers.length)throw new Error('WorldForge quality gate: '+report.blockers.join('; '));return report}
 
 
-const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction/i;
+const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction|liquid|soda|water|juice|fluid/i;
 const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|crystal|polished|lacquer|gloss/i;
 export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
  const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))],blockers=[],warnings=[],details=[];
@@ -73,14 +73,15 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
    if('transparencyMode' in material)material.transparencyMode=0;
    if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
   }
-  if('environmentIntensity' in material)material.environmentIntensity=Math.max(Number(material.environmentIntensity)||0,environmentIntensity);
+  const alpha=Number.isFinite(material.alpha)?material.alpha:1,intentionalTransparent=TRANSPARENT_MATERIAL_HINT.test(name)&&alpha<.985,crystal=/crystal/i.test(name),liquid=/liquid|soda|water|juice|fluid/i.test(name),glass=/glass|lens/i.test(name);
+  if('environmentIntensity' in material){const current=Number.isFinite(material.environmentIntensity)?material.environmentIntensity:1;if(intentionalTransparent){const target=crystal?.95:liquid?.78:glass?.78:.85;material.environmentIntensity=Math.min(current,target);}else if(REFLECTIVE_MATERIAL_HINT.test(name)||(Number.isFinite(material.metallic)&&material.metallic>.2)|| (Number.isFinite(material.roughness)&&material.roughness<.25)){material.environmentIntensity=Math.max(current,environmentIntensity);}}
   if(Number.isFinite(material.metallic)&&Number.isFinite(material.roughness)&&material.metallic>.45&&material.roughness>.68){
    const previous=material.roughness;material.roughness=.56;
    changes.push(name+': roughness '+previous.toFixed(2)+' → 0.56 для читаемых отражений');
   }
-  if(TRANSPARENT_MATERIAL_HINT.test(name)&&material.alpha<.3&&material.alpha>0){
-   const previous=material.alpha;material.alpha=Math.min(.42,previous+.12);
-   changes.push(name+': прозрачность усилена '+previous.toFixed(2)+' → '+material.alpha.toFixed(2));
+  if(intentionalTransparent&&material.alpha>0){
+   const target=crystal?.42:glass?( /inner/i.test(name)?.34:.44):liquid?.96:.4;
+   if(material.alpha<target){const previous=material.alpha;material.alpha=target;changes.push(name+': прозрачность откалибрована '+previous.toFixed(2)+' → '+material.alpha.toFixed(2));}
    if('transparencyMode' in material)material.transparencyMode=2;
    if('separateCullingPass' in material)material.separateCullingPass=true;
    if('needDepthPrePass' in material)material.needDepthPrePass=true;
