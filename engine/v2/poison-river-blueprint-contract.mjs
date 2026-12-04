@@ -8,3 +8,13 @@ export function validatePoisonRiverBlueprint(brief,blueprint){
  if(!hasLayout)return{required:true,valid:false,reason:'user-layout-drawing-required'};
  return{required:true,valid:true,reason:null,referenceCount:references.length,layoutReferenceCount:references.filter(ref=>['overall-layout','top-down-layout','layout'].includes(ref.role)).length};
 }
+
+/** Verify the reference IDs resolve to actual user-uploaded image Blobs in IndexedDB. */
+export function validateStoredPoisonRiverBlueprint(blueprint,storedRecords){
+ if(!blueprint||!Array.isArray(blueprint.references)||!Array.isArray(storedRecords))return{valid:false,reason:'user-blueprint-storage-missing'};
+ for(const ref of blueprint.references){
+  const stored=storedRecords.find(record=>record?.id===ref.id&&record.kind==='user-blueprint'&&record.source==='user-drawing'&&record.priority==='highest'&&record.approvedByUser===true&&record.name===ref.name&&record.format===ref.mediaType&&record.role===ref.role&&typeof Blob!=='undefined'&&record.blob instanceof Blob&&record.blob.size>100);
+  if(!stored)return{valid:false,reason:'user-blueprint-reference-not-found',referenceId:ref.id};
+ }
+ return{valid:true,reason:null,referenceCount:blueprint.references.length};
+}
