@@ -350,7 +350,7 @@ function createCatFigurineAgentRegistry(){
  });
  registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.audit||!state.visualQA?.passed||!state.published?.roundTrip?.passed)throw Error('Required production evidence is missing: geometry, 14-view visual QA or GLB round-trip.');
-  return {accepted:true,acceptance:'technical',providerIndependent:true,geometryParts:state.geometry.partCount,triangles:state.audit.triangleCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,artisticSimilarity:'not-evaluated'};
+  return {accepted:true,acceptance:'technical',providerIndependent:true,geometryParts:state.geometry.partCount,triangles:state.audit.triangleCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,visualViews:state.visualQA.viewCount,materialCount:state.visualQA.materialReport.materialCount,artisticSimilarity:'not-evaluated'};
  });
  return registry;
 }
