@@ -100,8 +100,8 @@ test('forest stump moss hugs the bark and grass coverage is deterministic',()=>{
 });
 const neonSign=readFileSync(new URL('./solo-ga-neon-sign-viewer.html',import.meta.url),'utf8');
 test('closed neon glyph paths do not receive overlapping end caps',()=>{
- assert.match(neonSign,/const closed=path\\.length>3&&B\\.Vector3\\.Distance\\(path\\[0\\],path\\[path\\.length-1\\]\\)<1e-5/);
- assert.match(neonSign,/if\\(closed\\)path\\.pop\\(\\)/);
+ assert.match(neonSign,/const closed=path\.length>3&&B\.Vector3\.Distance\(path\[0\],path\[path\.length-1\]\)<1e-5/);
+ assert.match(neonSign,/if\(closed\)path\.pop\(\)/);
  assert.match(neonSign,/closePath:closed/);
  assert.match(neonSign,/cap,/);
 });
