@@ -49,8 +49,8 @@ async function captureViewportPixels(){
  context.drawImage(source,(256-width)/2,(256-height)/2,width,height);
  return new Uint8ClampedArray(context.getImageData(0,0,256,256).data);
 }
-function showOriginal(){if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}for(const mesh of optimizedMeshes){mesh.setEnabled(false);mesh.isVisible=false;}fitCamera(sourceMeshes);}
-function showOptimized(){if(atlasBakeResult){for(const mesh of atlasUnbakedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}commitBakedReplacement(atlasBakeResult);fitCamera([atlasBakeResult.baked,...atlasUnbakedMeshes]);return;}for(const mesh of sourceMeshes){if(!preservedMeshes.includes(mesh)){mesh.setEnabled(false);mesh.isVisible=false;}else{mesh.setEnabled(true);mesh.isVisible=true;}}for(const mesh of optimizedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera([...optimizedMeshes,...preservedMeshes]);}
+function showOriginal(){if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}for(const mesh of optimizedMeshes){mesh.setEnabled(false);mesh.isVisible=false;}fitCamera(sourceMeshes);$('export').disabled=optimizedMeshes.length===0;}
+function showOptimized(){if(atlasBakeResult){for(const mesh of atlasUnbakedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}commitBakedReplacement(atlasBakeResult);fitCamera([atlasBakeResult.baked,...atlasUnbakedMeshes]);return;}if(!optimizedMeshes.length){for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera(sourceMeshes);return;}for(const mesh of sourceMeshes){if(!preservedMeshes.includes(mesh)){mesh.setEnabled(false);mesh.isVisible=false;}else{mesh.setEnabled(true);mesh.isVisible=true;}}for(const mesh of optimizedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera([...optimizedMeshes,...preservedMeshes]);}
 $('bakeAtlas').onclick=async()=>{
  if(!sourceMeshes.length)return;
  setBusy(true);
