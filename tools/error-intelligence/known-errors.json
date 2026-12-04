@@ -1594,7 +1594,7 @@
         "Malformed case: WF-TARRHUN-TEST-COLOR-001"
       ],
       "severity": "medium",
-      "status": "fix-applied-awaiting-validation",
+      "status": "verified-fixed",
       "rootCause": "New structured error records were added without the required sources array; cli.mjs validate requires id, title, non-empty signature and sources array for every record.",
       "safeNextSteps": [
         "Read the actual validator schema before adding records",
@@ -1609,7 +1609,7 @@
       "sources": [],
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47308891535,
@@ -1617,6 +1617,18 @@
           "commit": "17322d865783152b0ecc107a65aa123fa12a0fff",
           "error": "Malformed case for five newly added records",
           "resolution": "Added required sources arrays to all new records"
+        }
+      ],
+      "updatedAt": "2026-12-04T09:44:00Z",
+      "verifiedSolutions": [
+        {
+          "runId": 47309334208,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47309334208",
+          "commit": "8c419f8b031a71a0b1f6b490a0da6d7a1b626ba8",
+          "successfulSteps": [
+            "Validate knowledge and incident databases",
+            "Run error intelligence regression tests"
+          ]
         }
       ]
     }
