@@ -1838,7 +1838,7 @@ test('squad suppression uses only recent allied damage reports and emits a bound
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/function damageBot\(bot,damage,credit=false,sourceId=null\)/);
  assert.match(engine,/bot\.lastThreatPosition=\{x:source\.root\.position\.x/);
- assert.match(engine,/damageBot\(bot,hit\.pickedMesh\.name\.startsWith\('head-'\)\?Math\.max\(85,p\.damage\*2\):p\.damage,p\.ownerId==='player',p\.ownerId\)/);
+ assert.match(engine,/damageBot\(bot,isBotHeadHit\(hit\.pickedMesh,bot\)\?Math\.max\(100,p\.damage\*2\):p\.damage,p\.ownerId==='player',p\.ownerId\)/);
  assert.match(engine,/selectSquadSuppressionTarget\(\{bot:/);
  assert.match(engine,/if\(!chosen&&!bot\.coverGoal\)/);
  assert.match(engine,/bot\.combatState='suppress'/);
