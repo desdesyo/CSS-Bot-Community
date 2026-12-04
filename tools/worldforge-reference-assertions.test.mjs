@@ -18,3 +18,17 @@ test('metric pattern is not double-escaped', () => {
   assert.ok(MODEL_METRICS_PATTERN.source.includes('\\d'));
   assert.equal(MODEL_METRICS_PATTERN.source.includes('\\\\d'), false);
 });
+
+test('built-in model branches publish complete metrics through the shared formatter', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../engine/v2/worldforge-reference.html', import.meta.url), 'utf8');
+  for (const modelId of ['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine']) {
+    const branch = new RegExp("modelId\\s*===\\s*['\"]" + modelId + "['\"]");
+    assert.match(html, branch, 'missing openModel branch for ' + modelId);
+  }
+  for (const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel']) {
+    assert.ok(html.includes('setModelMetrics(' + model + ')'), model + ' must use the shared complete-metrics formatter');
+  }
+  assert.match(html, /function setModelMetrics\\(model\\)/);
+  assert.match(html, /getIndices\\?\\.\\(\\)/);
+});
