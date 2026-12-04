@@ -67,6 +67,7 @@ function crystalMaterial(B, scene, name, tint, alpha = .34) {
   m.useVertexColor = true;
   m.useVertexAlpha = true;
   m.alpha = alpha;
+  m.metadata = {...(m.metadata || {}), worldforgeTransparencyIntent: alpha < .995};
   m.backFaceCulling = false;
   m.separateCullingPass = true;
   m.useAlphaFromDiffuseTexture = false;
