@@ -1726,6 +1726,50 @@
           "commit": "0fe4c256f41de467a588dad5d8e188debcd6dcc9"
         }
       ]
+    },
+    {
+      "id": "PR-RUNTIME-WALKABILITY-IMPORT-001",
+      "category": "runtime/gameplay/navigation",
+      "fingerprint": "browser:referenceerror-is-poison-river-walkable-at-undefined",
+      "title": "Poison River startup fails because the walkability predicate is not imported",
+      "signature": [
+        "ReferenceError: isPoisonRiverWalkableAt is not defined",
+        "activeMapWalkable",
+        "buildNavigationGrid"
+      ],
+      "severity": "critical",
+      "status": "fix-applied-awaiting-browser-verification",
+      "rootCause": "engine/v2/engine.js calls isPoisonRiverWalkableAt(x,z) from activeMapWalkable during Poison River navigation-grid construction, but the named import from poison-river-map.mjs omitted this exported function.",
+      "diagnosis": "The map module exports isPoisonRiverWalkableAt, but engine.js imports only the height, jump-platform, jump-link, channel and water helpers. The unresolved identifier throws during buildNavigationGrid; the overlay reaches error and #start stays disabled.",
+      "safeNextSteps": [
+        "Import isPoisonRiverWalkableAt from poison-river-map.mjs in engine.js.",
+        "Add a regression test that checks both the export and its named runtime import.",
+        "Make the browser smoke test assert engineState=ready and print bootstrap error text before attempting #start.",
+        "Run engine unit tests, Poison River map validation, then live browser acceptance through actual gameplay start."
+      ],
+      "doNotDo": [
+        "Do not replace the walkability predicate with an always-true value.",
+        "Do not enable #start after a bootstrap error.",
+        "Do not treat screenshot capture or map geometry checks as proof that gameplay navigation initialized."
+      ],
+      "sources": [],
+      "validation": "Poison River must reach engineState=ready, #start must be enabled, buildNavigationGrid must complete, and the browser acceptance must verify gameplay.started=true with bots disabled.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "date": "2026-12-04",
+          "reportedBy": "browser acceptance",
+          "branch": "main",
+          "headSha": "0fe4c256f41de467a588dad5d8e188debcd6dcc9",
+          "runId": 47322502222,
+          "jobId": 145006589122,
+          "error": "ReferenceError: isPoisonRiverWalkableAt is not defined at activeMapWalkable (engine.js:397:132), then buildNavigationGrid (engine-core.mjs:222:87), then boot (engine.js:2224:98).",
+          "evidence": "Downloaded solo-ui-audit-926 artifact report.json recorded the ReferenceError in consoleErrors; #start was disabled and Playwright timed out trying to click it."
+        }
+      ],
+      "updatedAt": "2026-12-04T18:20:00+07:00"
     }
   ]
 }

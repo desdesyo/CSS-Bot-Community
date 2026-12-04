@@ -324,6 +324,9 @@ async function auditPoisonRiverRuntime(){
   const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river');runtimeUrl.searchParams.set('assets','skip');
   await page.goto(runtimeUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
+  const boot=await page.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,quality:document.getElementById('quality')?.textContent||null}));
+  if(boot.state!=='ready')throw new Error('Poison River engine bootstrap did not reach ready state: '+JSON.stringify(boot)+'; console='+JSON.stringify(report.consoleErrors.filter(x=>x.context==='poison-river-runtime')));
+  if(await page.locator('#start').isDisabled())throw new Error('Poison River start button remained disabled after engineState=ready: '+JSON.stringify(boot));
   const runtime=await page.evaluate(()=>({
    mode:window.__SOLO_MAP_MODE__||null,
    choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),

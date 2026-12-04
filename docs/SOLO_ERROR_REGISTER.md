@@ -573,3 +573,16 @@
 **Регрессионная проверка:** SOLO Engine V2 source checks [47322502132](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502132) — Run all engine unit tests SUCCESS; WG 2.0 Map Validation [47322502723](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502723) — Poison River geometry prototype tests SUCCESS; CSSBC Core CI [47322502190](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502190) SUCCESS на SHA `0fe4c256`.
 
 **Статус:** FIX APPLIED / AWAITING LIVE PAGES VERIFICATION.
+
+
+### ERR-032 — Poison River startup: не импортирован предикат проходимости (2026-12-04)
+
+**Симптом:** после исправления ERR-031 запуск карты снова обрывался; кнопка «ЗАПУСК» оставалась заблокированной.
+
+**Точная ошибка из browser artifact:** `ReferenceError: isPoisonRiverWalkableAt is not defined`.
+
+**Первопричина:** `engine/v2/poison-river-map.mjs` экспортирует `isPoisonRiverWalkableAt`, а `engine/v2/engine.js` вызывает его внутри `activeMapWalkable()`, но не импортирует. Ошибка возникает при построении `buildNavigationGrid`. Доказательство: [SOLO browser interface audit #926](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502222), job `145006589122`, artifact `solo-ui-audit-926`.
+
+**Исправление:** добавлен недостающий именованный импорт; добавлена регрессионная проверка import/export; браузерный smoke теперь обязан явно проверить `engineState=ready` и состояние кнопки запуска, выводя bootstrap error и console diagnostics вместо непрозрачного тайм-аута.
+
+**Статус:** FIX APPLIED / AWAITING ENGINE, MAP AND LIVE BROWSER VERIFICATION.
