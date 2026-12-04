@@ -23,6 +23,9 @@ test("crown cap uses a continuous 32-flute formed skirt with bounded relief", ()
 test("tarrhun liquid keeps a stable green albedo without extra liquid refraction", () => {
   assert.equal(TARRHUN_OPTICAL_PROFILE.liquidAlpha, .96);
   assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRefraction, false);
-  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRoughness, .18);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRoughness, .16);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidColor, "#238b35");
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidEnvironmentIntensity, .58);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.labelPanelCount, 4);
   assert.equal(TARRHUN_OPTICAL_PROFILE.glassRefractionIntensity, .12);
 });
