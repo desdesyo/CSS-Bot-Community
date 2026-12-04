@@ -42,7 +42,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine/v2/generated/antique-casket-key.glb engine/v2/generated/faceted-glass-tray.glb engine/v2/generated/forest-stump-diorama.glb engine/v2/generated/legacy-model-export-report.json
+          git add engine/v2/generated/antique-casket-key.glb engine/v2/generated/faceted-glass-tray.glb engine/v2/generated/forest-stump-diorama.glb engine/v2/generated/solo-ga-neon-sign.glb engine/v2/generated/legacy-model-export-report.json
           if ! git diff --cached --quiet; then
             git commit -m "Migrate legacy WorldForge models into shared asset library"
             git push origin HEAD:main
