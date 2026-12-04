@@ -28,6 +28,17 @@ test("Agent preserves independent text fallback and safe timeout guard", async (
   assert.match(agent, /SOLO_PI_ABORT_UNCONFIRMED/);
 });
 
+test("Provider-reported aborted/unanswered responses are eligible for browser-local fallback, user cancellations are not", async () => {
+  const agent = await read("./agent-runtime/src/index.ts");
+  const html = await read("./public/index.html");
+  assert.match(agent, /const providerAborted = \/SOLO_PI_PROVIDER_UNANSWERED/);
+  assert.match(html, /const providerAborted=\/SOLO_PI_PROVIDER_UNANSWERED/);
+  assert.match(agent, /if \(providerAborted\) return true/);
+  assert.match(html, /if\(providerAborted\)return true/);
+  assert.match(agent, /cancel\(\?:led\|ed\)\|aborted/);
+  assert.match(html, /cancel\(\?:led\|ed\)\|aborted/);
+});
+
 test("Configured AI providers share a persistent round-robin with per-provider failover", async () => {
   const agent = await read("./agent-runtime/src/index.ts");
   assert.match(agent, /rotateProviderCandidates/);
