@@ -45,21 +45,33 @@ jobs:
           retention-days: 14
       - name: Commit migrated GLB assets
         if: success()
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add engine/v2/generated/antique-casket-key.glb engine/v2/generated/faceted-glass-tray.glb engine/v2/generated/forest-stump-diorama.glb engine/v2/generated/solo-ga-neon-sign.glb engine/v2/generated/legacy-model-export-report.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Migrate legacy WorldForge models into shared asset library"
-            for attempt in 1 2 3; do
-              git fetch origin main
-              git rebase origin/main
-              if git push origin HEAD:main; then
-                exit 0
-              fi
-              echo "Push race on attempt $attempt; retrying after refreshing main"
-              sleep 2
-            done
-            echo "Could not publish migrated GLB assets after three fast-forward retries" >&2
-            exit 1
+          if git diff --cached --quiet; then
+            echo "No generated legacy assets changed."
+            exit 0
           fi
+          git commit -m "Migrate legacy WorldForge models into shared asset library"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              for file in engine/v2/generated/*.glb engine/v2/generated/legacy-model-export-report.json; do
+                if git ls-files -u -- "$file" | grep -q .; then
+                  git checkout --theirs -- "$file"
+                  git add "$file"
+                fi
+              done
+              GIT_EDITOR=true git rebase --continue
+            fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push race on attempt $attempt; refreshing main before retry"
+            sleep 2
+          done
+          echo "Could not publish migrated GLB assets after three fast-forward retries" >&2
+          exit 1
