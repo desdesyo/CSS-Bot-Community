@@ -181,3 +181,11 @@ test('blue modeler exposes persistent cross-model learning and user feedback con
  assert.match(html,/evaluateWorldForgeLearning/);
  assert.match(html,/WORLD_FORGE_REFERENCE_CASES/);
 });
+
+
+test('legacy training-reference GLBs cannot be overwritten by ordinary pushes',()=>{
+ const workflow=readFileSync(new URL('../../.github/workflows/worldforge-legacy-export.yml',import.meta.url),'utf8');
+ assert.match(workflow,/allow_reference_overwrite/);
+ assert.match(workflow,/github\.event_name == 'workflow_dispatch'/);
+ assert.doesNotMatch(workflow,/engine\/v2\/worldforge-reference\.html/);
+});
