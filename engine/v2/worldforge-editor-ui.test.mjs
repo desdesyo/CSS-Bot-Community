@@ -184,3 +184,18 @@ test('WorldForge project restore rebuilds autonomous road surfaces and building 
  assert.match(html,/data\.autonomousPlan\?\.buildingPlots/);
  assert.match(html,/createAutonomousBuildingPlotOutline\(plot\)/);
 });
+
+test('QA-passed cartography publishes a shared runtime navigation manifest',()=>{
+ assert.match(html,/publishCartographyPlan\(plan\)/);
+ assert.match(html,/runtimeProfile=\/poison river\|ядовит\|токсичн\/i\.test\(briefText\)/);
+ const bridge=readFileSync(new URL('./worldforge-bridge.mjs',import.meta.url),'utf8');
+ assert.match(bridge,/export async function publishCartographyPlan/);
+ assert.match(bridge,/export async function getLatestCartographyPlan/);
+});
+test('game runtime consumes only bounds-compatible WorldForge navigation for Poison River A*',()=>{
+ const engine=readFileSync(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/getLatestCartographyPlan/);
+ assert.match(engine,/adaptWorldForgeNavigationForRuntime/);
+ assert.match(engine,/navigationGrid=adapted\.grid/);
+ assert.match(engine,/worldforge-navigation-applied/);
+});
