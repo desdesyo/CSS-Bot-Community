@@ -49,6 +49,7 @@ export function createBallpointPen(B, scene, { scale = 1 } = {}) {
     const m = new B.PBRMaterial(name, scene);
     m.albedoColor = B.Color3.FromHexString(color);
     m.metallic = metallic; m.roughness = roughness; m.alpha = alpha;
+    m.metadata = {...(m.metadata || {}), worldforgeTransparencyIntent: alpha < .995};
     if (alpha < 1) m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND;
     materials[name] = m; return m;
   };
