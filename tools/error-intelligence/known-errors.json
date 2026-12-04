@@ -2427,6 +2427,37 @@
         "engine/v2/poison-river-map.test.mjs"
       ],
       "validation": "The map test must pass with an epsilon smaller than 1e-9 while retaining exact checks for authored constant heights."
+    },
+    {
+      "id": "POISON-RIVER-ROOT-TDZ-001",
+      "category": "runtime/poison-river",
+      "fingerprint": "poison-river:collector-mesh-parented-before-map-root-initialization",
+      "title": "Poison River runtime failed because collector meshes used the shared root before initialization",
+      "signature": [
+        "Cannot access 'root' before initialization",
+        "buildPoisonRiverMap",
+        "PR collector outer barrel",
+        "PR diagonal map root"
+      ],
+      "severity": "critical",
+      "status": "fix-applied-awaiting-browser-verification",
+      "rootCause": "The double-barrel collector created tube meshes and assigned their parent to the shared map root before the const root declaration at the end of buildPoisonRiverMap. JavaScript's temporal dead zone caused the runtime bootstrap to throw.",
+      "diagnosis": "SOLO UI Acceptance run 47379878094 reproduced the error in the actual Poison River runtime; the standalone preview timed out because it imports the same map module.",
+      "safeNextSteps": [
+        "Initialize the single shared diagonal root before creating any map mesh that needs to be parented to it.",
+        "Run the full browser UI acceptance and require engineState=ready for Poison River.",
+        "Capture the diagonal workbench views and check that the collector portals are clear."
+      ],
+      "doNotDo": [
+        "Do not suppress the bootstrap exception or skip the Poison River browser audit.",
+        "Do not add a second root or a second map rotation to work around the temporal-dead-zone error."
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.mjs",
+        "tools/ui-smoke.mjs",
+        "tools/poison-river-preview-capture.mjs"
+      ],
+      "validation": "Verified only after the current-main PR's browser UI acceptance and diagonal preview capture pass."
     }
   ]
 }
