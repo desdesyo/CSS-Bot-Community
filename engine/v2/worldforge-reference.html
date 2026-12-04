@@ -423,6 +423,30 @@ async function inspectWorldForgeImage(dataUrl,contactSheet=null,index=0){
  const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
  return analyzeRenderedView(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
 }
+async function persistWorldForgeVisualEvidence(modelId,captureEvidence,contactSheetDataUrl,createdAt){
+ const dbName='solo-worldforge-visual-qa',storeName='captures';
+ const db=await new Promise((resolve,reject)=>{
+  const request=indexedDB.open(dbName,1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(storeName))request.result.createObjectStore(storeName,{keyPath:'id'});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Не удалось открыть хранилище визуального QA.'));
+ });
+ const manifestKey='manifest:'+modelId+':'+createdAt;
+ try{
+  const raw=atob(contactSheetDataUrl.split(',')[1]),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  const contactSheetBlob=new Blob([bytes],{type:'image/png'});
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(storeName,'readwrite'),store=tx.objectStore(storeName);
+   for(const item of captureEvidence)store.put(item);
+   store.put({id:manifestKey,modelId,createdAt,captureCount:captureEvidence.length,captures:captureEvidence.map(({image,...item})=>item),contactSheet:contactSheetBlob});
+   tx.oncomplete=()=>resolve();
+   tx.onerror=()=>reject(tx.error||new Error('Не удалось сохранить PNG-доказательства визуального QA.'));
+   tx.onabort=()=>reject(tx.error||new Error('Сохранение визуального QA отменено.'));
+  });
+  return {manifestKey,captureKeys:captureEvidence.map(item=>item.id),captureCount:captureEvidence.length,contactSheetBytes:contactSheetBlob.size,storage:'IndexedDB:'+dbName};
+ }finally{db.close();}
+}
 function getWorldForgeFramingMeshes(meshes){let visible=meshes.filter(mesh=>mesh.isEnabled?.()!==false&&mesh.isVisible!==false&&(Number.isFinite(mesh.visibility)?mesh.visibility:1)>.01);if(!visible.length){for(const mesh of meshes){mesh.setEnabled?.(true);mesh.isVisible=true;mesh.visibility=1;}visible=meshes;}return visible;}
 async function runWorldForgeVisualQA(root,{repair=true}={}){
  if(!root||root.isDisposed?.())throw new Error('Нет активной модели для визуального QA.');
@@ -434,13 +458,15 @@ async function runWorldForgeVisualQA(root,{repair=true}={}){
  const framingMeshes=getWorldForgeFramingMeshes(meshes),bounds=framingMeshes.map(mesh=>{mesh.computeWorldMatrix(true);mesh.refreshBoundingInfo?.();return mesh.getBoundingInfo().boundingBox;});
  const min=new B.Vector3(Math.min(...bounds.map(b=>b.minimumWorld.x)),Math.min(...bounds.map(b=>b.minimumWorld.y)),Math.min(...bounds.map(b=>b.minimumWorld.z)));
  const max=new B.Vector3(Math.max(...bounds.map(b=>b.maximumWorld.x)),Math.max(...bounds.map(b=>b.maximumWorld.y)),Math.max(...bounds.map(b=>b.maximumWorld.z)));
- const center=min.add(max).scale(.5),radius=Math.max(.05,max.subtract(min).length()*1.45),captures=[],contactSheet=document.createElement('canvas');contactSheet.width=1440;contactSheet.height=1440;
+ const center=min.add(max).scale(.5),radius=Math.max(.05,max.subtract(min).length()*1.45),captures=[],captureEvidence=[],qaCreatedAt=new Date().toISOString(),contactSheet=document.createElement('canvas');contactSheet.width=1440;contactSheet.height=1440;
  try{camera.setTarget(center);camera.radius=radius;camera.lowerRadiusLimit=.01;camera.minZ=Math.max(.0001,radius*.001);
-  for(let i=0;i<inspectionViews.length;i++){const view=inspectionViews[i];window.__WORLDFORGE_VISUAL_QA_PROGRESS__={modelId:activeModelId,view:i+1,totalViews:inspectionViews.length,stage:'render'};if(window.__WORLDFORGE_BATCH_MODEL_QA__&&!window.__WORLDFORGE_BATCH_MODEL_QA__.complete)status.textContent='ПАКЕТНЫЙ QA · '+window.__WORLDFORGE_BATCH_MODEL_QA__.completed+'/'+window.__WORLDFORGE_BATCH_MODEL_QA__.total+' · '+activeModelId+' · ракурс '+(i+1)+'/'+inspectionViews.length;camera.alpha=view.alpha;camera.beta=view.beta;camera.radius=radius*(view.radiusFactor||1);scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const png=await captureWorldForgeScreenshot();window.__WORLDFORGE_VISUAL_QA_PROGRESS__={modelId:activeModelId,view:i+1,totalViews:inspectionViews.length,stage:'pixel-analysis'};const metrics=await inspectWorldForgeImage(png,contactSheet,i);captures.push({index:i+1,label:view.label,...metrics});$('inspectionReadout').textContent='QA '+(i+1)+' / '+inspectionViews.length;status.textContent='ВИЗУАЛЬНЫЙ QA · РАКУРС '+(i+1)+'/'+inspectionViews.length+' · '+view.label;}
+  for(let i=0;i<inspectionViews.length;i++){const view=inspectionViews[i];window.__WORLDFORGE_VISUAL_QA_PROGRESS__={modelId:activeModelId,view:i+1,totalViews:inspectionViews.length,stage:'render'};if(window.__WORLDFORGE_BATCH_MODEL_QA__&&!window.__WORLDFORGE_BATCH_MODEL_QA__.complete)status.textContent='ПАКЕТНЫЙ QA · '+window.__WORLDFORGE_BATCH_MODEL_QA__.completed+'/'+window.__WORLDFORGE_BATCH_MODEL_QA__.total+' · '+activeModelId+' · ракурс '+(i+1)+'/'+inspectionViews.length;camera.alpha=view.alpha;camera.beta=view.beta;camera.radius=radius*(view.radiusFactor||1);scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const png=await captureWorldForgeScreenshot();const binary=atob(png.split(',')[1]),pngBytes=new Uint8Array(binary.length);for(let j=0;j<binary.length;j++)pngBytes[j]=binary.charCodeAt(j);const digest=await crypto.subtle.digest('SHA-256',pngBytes),imageHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join(''),capturedAt=new Date().toISOString(),captureKey=activeModelId+':'+qaCreatedAt+':'+i;captureEvidence.push({id:captureKey,modelId:activeModelId,index:i+1,angle:((view.alpha*180/Math.PI)%360+360)%360,beta:view.beta,label:view.label,capturedAt,imageHash,byteLength:pngBytes.length,image:new Blob([pngBytes],{type:'image/png'})});window.__WORLDFORGE_VISUAL_QA_PROGRESS__={modelId:activeModelId,view:i+1,totalViews:inspectionViews.length,stage:'pixel-analysis'};const metrics=await inspectWorldForgeImage(png,contactSheet,i);captures.push({index:i+1,label:view.label,imageHash,capturedAt,evidenceKey:captureKey,...metrics});$('inspectionReadout').textContent='QA '+(i+1)+' / '+inspectionViews.length;status.textContent='ВИЗУАЛЬНЫЙ QA · РАКУРС '+(i+1)+'/'+inspectionViews.length+' · '+view.label;}
  }finally{camera.alpha=saved.alpha;camera.beta=saved.beta;camera.radius=saved.radius;camera.setTarget(saved.target);camera.lowerRadiusLimit=saved.lowerRadiusLimit;camera.upperRadiusLimit=saved.upperRadiusLimit;camera.minZ=saved.minZ;scene.clearColor=saved.clearColor;ground.isVisible=saved.groundVisible;modelSpinEnabled=previousSpin;$('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / '+inspectionViews.length+' · '+inspectionViews[inspectionIndex].label;}
  const emptyViews=captures.filter(view=>view.foregroundRatio<.003),blockers=[...materialReport.blockers];if(emptyViews.length)blockers.push('Модель пропадает/почти не видна в ракурсах: '+emptyViews.map(v=>v.index+' '+v.label).join(', '));
  const warnings=[...materialReport.warnings,...transparentOverlap.warnings];if(materialReport.transparentCount)warnings.push('Прозрачных материалов: '+materialReport.transparentCount+'; проверь стеклянные слои и внутренние детали.');
- const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,contactSheet:contactSheet.toDataURL('image/png'),bounds:{min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z},center:{x:center.x,y:center.y,z:center.z},cameraRadius:radius},materialReport,transparentOverlap,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
+ const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,contactSheet:contactSheet.toDataURL('image/png'),bounds:{min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z},center:{x:center.x,y:center.y,z:center.z},cameraRadius:radius},materialReport,transparentOverlap,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError,evidencePersisted:false,evidenceStorage:null,evidenceManifestKey:null};
+ try{const evidence=await persistWorldForgeVisualEvidence(activeModelId,captureEvidence,report.contactSheet,qaCreatedAt);report.evidencePersisted=true;report.evidenceStorage=evidence.storage;report.evidenceManifestKey=evidence.manifestKey;report.evidenceCaptureKeys=evidence.captureKeys;}
+ catch(error){report.blockers.push('Не удалось сохранить доказательства визуального QA: '+error.message);report.evidenceError=error.message;report.passed=false;}
  root.metadata={...(root.metadata||{}),worldForgeVisualQA:report};window.__WORLDFORGE_LAST_VISUAL_QA__=report;return report;
 }
 async function runBatchModelQA(){
