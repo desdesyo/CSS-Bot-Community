@@ -10,12 +10,14 @@ import {
 
 test('Poison River is authored as a 90-degree horizontal east-west river layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,3);
+ assert.equal(POISON_RIVER_SPEC.version,4);
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.type),['bridge','dry-concrete-tunnel','high-risk-jump']);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:-22},CT:{x:68,z:22}});
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
+ assert.equal(POISON_RIVER_SPEC.objectives.A.side,'south-bank');
+ assert.equal(POISON_RIVER_SPEC.objectives.B.side,'north-bank');
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
  assert.equal(POISON_RIVER_SPEC.hillStream.localCenter.z,-20);
  assert.ok(POISON_RIVER_SPEC.hillStream.minimumRelief>=1.2);
