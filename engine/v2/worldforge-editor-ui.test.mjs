@@ -241,3 +241,11 @@ test('UV bake quality report exposes texel density and reversible source-state p
  assert.match(html,/средний SSIM/);
  assert.match(html,/restoreBakedReplacement\(activeUvBake\)/);
 });
+
+test('current cartographer exposes provider-free Asset Factory handoff',()=>{
+ assert.match(html,/id="optimizeAsset"/);
+ assert.match(html,/saveOptimizerInput/);
+ assert.match(html,/worldforge-asset-optimizer\.html/);
+ assert.match(html,/GLBAsync/);
+ assert.match(html,/Исходная сцена не изменена/);
+});
