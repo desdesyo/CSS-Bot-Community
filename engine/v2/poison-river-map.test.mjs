@@ -68,7 +68,8 @@ test('walk heights match the concrete bridge and collector crossings in authored
  assert.ok(samplePoisonRiverLocalWalkHeight(bridgeApproach.x,bridgeApproach.z)>samplePoisonRiverHeight(bridgeApproach.x,bridgeApproach.z));
  assert.ok(samplePoisonRiverLocalWalkHeight(collectorApproach.x,collectorApproach.z)>samplePoisonRiverHeight(collectorApproach.x,collectorApproach.z));
 
- assert.equal(samplePoisonRiverLocalWalkHeight(-9,0),.24);
+ const jumpStart=poisonRiverChannelToLocal(-9,0);
+ assert.equal(samplePoisonRiverLocalWalkHeight(jumpStart.x,jumpStart.z),.24);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-28,-12)-8.4)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-33.2,-12)-8.4)<1e-9);
@@ -109,7 +110,7 @@ test('navigation grid links both diagonal river banks through all four jump plat
  const pads=POISON_RIVER_JUMP_PLATFORMS;
  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
  const walkable=(x,z)=>isPoisonRiverWalkableAt(x,z);
- const links=[[{x:0,z:9},{x:-2.5,z:5.4}],[{x:-2.5,z:5.4},{x:2.5,z:1.8}],[{x:2.5,z:1.8},{x:-2.5,z:-1.8}],[{x:-2.5,z:-1.8},{x:2.5,z:-5.4}],[{x:2.5,z:-5.4},{x:0,z:-9}]];
+ const links=POISON_RIVER_JUMP_LINKS;
  const grid=buildNavigationGrid(colliders,.38,1.5,{minX:-12,maxX:12,minZ:-12,maxZ:12,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:walkable,jumpLinks:links});
  const path=findPathAStar(POISON_RIVER_JUMP_LINKS[0][0],POISON_RIVER_JUMP_LINKS.at(-1)[1],grid,.38,1.5);
  assert.ok(path.length>=5,JSON.stringify(path));
