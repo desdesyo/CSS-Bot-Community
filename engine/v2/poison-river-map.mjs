@@ -362,12 +362,16 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const trees=(label,crossCenter,count,spreadCross,spreadAlong,seed)=>{let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
   const trunk=B.MeshBuilder.CreateCylinder('PR forest '+label+' trunk instances',{diameter:1,height:1,tessellation:8},scene);trunk.material=materials.bark;trunk.isPickable=false;trunk.position.y=-1000;trunk.computeWorldMatrix(true);
   const canopy=B.MeshBuilder.CreateCylinder('PR forest '+label+' canopy instances',{height:1,diameterTop:.08,diameterBottom:1,tessellation:mobile?7:9},scene);canopy.material=materials.grass;canopy.isPickable=false;canopy.position.y=-1000;canopy.computeWorldMatrix(true);
-  const tm=[],cm=[];
-  for(let i=0;i<count;i++){const cross=crossCenter+(rand()-.5)*spreadCross,along=(rand()-.5)*spreadAlong,p=poisonRiverChannelToLocal(cross,along),x=p.x,z=p.z,y=samplePoisonRiverHeight(x,z),th=3.2+rand()*2.1,d=.34+rand()*.18,yaw=rand()*Math.PI*2;
+  const tm=[],cm=[],keepouts=[[-22,-68],[22,68],[-42,35],[42,-35],[-31.1,-31.1],[30.4,30.4]];
+  let placed=0,attempts=0;
+  while(placed<count&&attempts<count*6){attempts++;const cross=crossCenter+(rand()-.5)*spreadCross,along=(rand()-.5)*spreadAlong,p=poisonRiverChannelToLocal(cross,along),x=p.x,z=p.z;
+   if(keepouts.some(([kx,kz])=>Math.hypot(x-kx,z-kz)<10))continue;
+   const y=samplePoisonRiverHeight(x,z),th=3.2+rand()*2.1,d=.34+rand()*.18,yaw=rand()*Math.PI*2;placed++;
    tm.push(...B.Matrix.Compose(new B.Vector3(d,th,d),B.Quaternion.RotationYawPitchRoll(yaw,0,0),new B.Vector3(x,y+th/2+1000,z)).m);
    for(const l of [{d:3.1,h:2.1,o:1.05},{d:2.45,h:1.85,o:2},{d:1.65,h:1.5,o:2.85}])cm.push(...B.Matrix.Compose(new B.Vector3(l.d,l.h,l.d),B.Quaternion.RotationYawPitchRoll(rand()*Math.PI*2,0,0),new B.Vector3(x,y+th+l.o+1000,z)).m);
-   const c=cylinder('PR forest trunk collider '+label+' '+(i+1),x,y,z,d,th,materials.collider,8);c.visibility=0;c.isPickable=false;c.checkCollisions=true;treePlacements.push({label,x,z,y,th});
+   const c=cylinder('PR forest trunk collider '+label+' '+placed,x,y,z,d,th,materials.collider,8);c.visibility=0;c.isPickable=false;c.checkCollisions=true;treePlacements.push({label,x,z,y,th});
   }
+  if(placed<count)throw new Error('Unable to place all forest instances outside tactical keep-outs: '+label+' '+placed+'/'+count);
   trunk.thinInstanceSetBuffer('matrix',new Float32Array(tm),16,true);canopy.thinInstanceSetBuffer('matrix',new Float32Array(cm),16,true);
   trunk.metadata={instanceCount:count,sharedGeometry:true,sourceOffsetY:-1000};canopy.metadata={instanceCount:count*3,sharedGeometry:true,sourceOffsetY:-1000};
  };
@@ -378,8 +382,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const s of spawns){for(const side of [-1,1]){const x=s.x+side*5.7,y=samplePoisonRiverHeight(x,s.z);box('PR '+s.team+' base barricade',x,y,s.z,.45,1.7,7.6,materials.steel,true);}
   for(let i=0;i<offsets.length;i++){const [dx,dz]=offsets[i],x=s.x+dx,z=s.z+dz,y=samplePoisonRiverHeight(x,z),m=B.MeshBuilder.CreateCylinder('PR '+s.team+' spawn marker '+(i+1),{diameter:.8,height:.12,tessellation:16},scene);m.position.set(x,y+.11,z);m.material=materials.yellow;m.metadata={team:s.team,spawnIndex:i+1,groundHeight:y};}
  }
- const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to collector',7,.7,-50],['PR route collector to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
- for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
+ // Tactical lanes are data-driven and rendered separately; no visible debug waypoint spheres.
  scene.metadata=scene.metadata||{};
  scene.metadata.poisonRiverTacticalLanes=POISON_RIVER_SPEC.tacticalLanes;
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right collector|collector |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR diagonal map root',scene);
