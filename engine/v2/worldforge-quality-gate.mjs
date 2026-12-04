@@ -74,13 +74,13 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
    if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
   }
   const alpha=Number.isFinite(material.alpha)?material.alpha:1,intentionalTransparent=TRANSPARENT_MATERIAL_HINT.test(name)&&alpha<.985,crystal=/crystal/i.test(name),liquid=/liquid|soda|water|juice|fluid/i.test(name),glass=/glass|lens/i.test(name);
-  if('environmentIntensity' in material){const current=Number.isFinite(material.environmentIntensity)?material.environmentIntensity:1;if(intentionalTransparent){const target=crystal?.95:liquid?.78:glass?.78:.85;material.environmentIntensity=Math.min(current,target);}else if(REFLECTIVE_MATERIAL_HINT.test(name)||(Number.isFinite(material.metallic)&&material.metallic>.2)|| (Number.isFinite(material.roughness)&&material.roughness<.25)){material.environmentIntensity=Math.max(current,environmentIntensity);}}
+  if('environmentIntensity' in material){const current=Number.isFinite(material.environmentIntensity)?material.environmentIntensity:1;if(intentionalTransparent){const target=crystal ? 0.95 : liquid ? 0.78 : glass ? 0.78 : 0.85;material.environmentIntensity=Math.min(current,target);}else if(REFLECTIVE_MATERIAL_HINT.test(name)||(Number.isFinite(material.metallic)&&material.metallic>.2)|| (Number.isFinite(material.roughness)&&material.roughness<.25)){material.environmentIntensity=Math.max(current,environmentIntensity);}}
   if(Number.isFinite(material.metallic)&&Number.isFinite(material.roughness)&&material.metallic>.45&&material.roughness>.68){
    const previous=material.roughness;material.roughness=.56;
    changes.push(name+': roughness '+previous.toFixed(2)+' → 0.56 для читаемых отражений');
   }
   if(intentionalTransparent&&material.alpha>0){
-   const target=crystal?.42:glass?( /inner/i.test(name)?.34:.44):liquid?.96:.4;
+   const target=crystal ? 0.42 : glass ? (/inner/i.test(name) ? 0.34 : 0.44) : liquid ? 0.96 : 0.4;
    if(material.alpha<target){const previous=material.alpha;material.alpha=target;changes.push(name+': прозрачность откалибрована '+previous.toFixed(2)+' → '+material.alpha.toFixed(2));}
    if('transparencyMode' in material)material.transparencyMode=2;
    if('separateCullingPass' in material)material.separateCullingPass=true;
