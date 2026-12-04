@@ -129,7 +129,7 @@ test('toxic water exposure applies the exact five-second damage ramp',async()=>{
  for(let i=0;i<5;i++){const next=advancePoisonRiverExposure(elapsed,1);elapsed=next.elapsedSeconds;damage.push(...next.ticks.map(t=>t.damage));}
  assert.deepEqual(damage,[12,16,20,24,28]);
  assert.equal(damage.reduce((a,b)=>a+b,0),100);
- assert.equal(advancePoisonRiverExposure(0,4.99).damage,80);
+ assert.equal(advancePoisonRiverExposure(0,4.99).damage,72);
  assert.equal(advancePoisonRiverExposure(0,5).dead,true);
 });
 test('toxic river hazard follows the rotated world-space channel and exempts raised crossings',async()=>{
