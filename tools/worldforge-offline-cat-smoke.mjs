@@ -1,10 +1,12 @@
 import { chromium } from "playwright";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const base = process.env.SOLO_BASE_URL || "http://127.0.0.1:4173";
 const release = process.env.SOLO_RELEASE || "";
 const releaseQuery = release ? "?release=" + encodeURIComponent(release) : "";
 const output = "artifacts/ui-audit";
+const stumpSource = await readFile(new URL("../engine/v2/forest-stump-statue-viewer.html", import.meta.url), "utf8");
+if (stumpSource.includes("CreateSphere('Moss patch") || !stumpSource.includes("Conformal moss patch") || !stumpSource.includes("grassCount=2200")) throw new Error("Forest stump moss/grass regression: conformal moss patches and even grass distribution are required.");
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist"] });
 const context = await browser.newContext({ viewport: { width: 960, height: 720 }, deviceScaleFactor: 1 });
