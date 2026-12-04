@@ -164,7 +164,7 @@ export function createCarWheel(B,scene,{scale=1}={}){
   I:[[[.5,0],[.5,1]]]
  };
  const addSidewallWord=(word,centerAngle,sideZ,reverse=false)=>{
-  const radius=.705,charWidth=.031,charHeight=.024,advance=.041;
+  const radius=.77,charWidth=.031,charHeight=.02,advance=.041;
   for(let i=0;i<word.length;i++){
    const paths=glyphs[word[i]]||[];
    for(const path of paths){
