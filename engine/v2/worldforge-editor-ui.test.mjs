@@ -142,22 +142,21 @@ test('cartographer consumes each transferred GLB once and ignores stale bridge r
  assert.match(bridge,/record=>!record\.consumedAt/);
  assert.match(bridge,/markGeneratedAssetConsumed/);
  assert.match(cartographer,/markGeneratedAssetConsumed\(record\.id\)/);
- assert.match(cartographer,/worldforge-bridge\.mjs\?v=2/);
+ assert.match(cartographer,/worldforge-bridge\.mjs\?v=3/);
  assert.match(cartographer,/collisionMode:'babylon-mesh-bounds'/);
  assert.match(cartographer,/node\.checkCollisions=node\.getTotalVertices/);
 });
 
-test('WorldForge project save embeds GLB geometry and restores asset transforms',async()=>{
- const editor=await read('worldforge.html');
- assert.match(editor,/worldforge-project-assets\\.mjs\\?v=1/);
- assert.match(editor,/embeddedAssets/);
- assert.match(editor,/GLBAsync/);
- assert.match(editor,/data\.version===2/);
- assert.match(editor,/worldForgeAssetId/);
- assert.match(editor,/scene\.transformNodes/);
- assert.match(editor,/saveProject:buildProjectFile/);
-});
-test('WorldForge bridge exposes stored consumed GLB assets for project recovery',async()=>{
- const bridge=await read('worldforge-bridge.mjs');
+test('WorldForge project save embeds GLB geometry and restores asset transforms',()=>{
+ const bridge=readFileSync(new URL('./worldforge-bridge.mjs',import.meta.url),'utf8');
+ assert.match(html,/worldforge-project-assets\.mjs\?v=1/);
+ assert.match(html,/embeddedAssets/);
+ assert.match(html,/GLBAsync/);
+ assert.match(html,/data\.version===2/);
+ assert.match(html,/worldForgeAssetId/);
+ assert.match(html,/scene\.transformNodes/);
+ assert.match(html,/saveProject:buildProjectFile/);
+ assert.match(html,/doc\.editor=await buildProjectFile\(\)/);
+ assert.match(html,/worldforge-bridge\.mjs\?v=3/);
  assert.match(bridge,/getGeneratedAssetById/);
 });
