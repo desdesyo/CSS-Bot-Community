@@ -1,7 +1,10 @@
+import { validatePoisonRiverBlueprint } from './poison-river-blueprint-contract.mjs';
 // Keep statements on real source lines; literal \\n separators between statements break ES-module parsing.
 // Adapts a published WorldForge navigation manifest to the SOLO runtime A* grid contract.
 export function adaptWorldForgeNavigationForRuntime(manifest,{minX,maxX,minZ,maxZ,cellSize=1.5,runtimeGrid=null}={}){
  if(!manifest||manifest.kind!=='cartography-plan'||manifest.schemaVersion!==1||manifest.qa?.passed!==true) return {applied:false,reason:'no-qa-passed-cartography-plan'};
+ const blueprintCheck=validatePoisonRiverBlueprint(manifest.brief,manifest.blueprint);
+ if(!blueprintCheck.valid)return {applied:false,reason:blueprintCheck.reason};
  const source=manifest.navigation;
  if(!source||!Array.isArray(source.walkable)||source.walkable.length!==source.width*source.height) return {applied:false,reason:'invalid-navigation-manifest'};
  const sameBounds=Math.abs(source.minX-minX)<.01&&Math.abs(source.maxX-maxX)<.01&&Math.abs(source.minZ-minZ)<.01&&Math.abs(source.maxZ-maxZ)<.01;
