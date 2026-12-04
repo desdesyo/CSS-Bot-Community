@@ -7,7 +7,7 @@
 <section id="panel"><h1>SOLO GA · NEON CLUB SIGN</h1><p>Объёмные неоновые трубки, металлическая кассета, световой ореол</p><p id="state">Создание сцены…</p><p id="error"></p></section>
 <div id="hint">Проводи пальцем — вращение · щипок — приближение</div>
 <nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="side">Под углом</button><button id="spin" aria-pressed="false">Вращение</button><button id="glow" aria-pressed="true">Свечение</button><button id="shot">PNG</button><button id="full">На весь экран</button></nav>
-<script src="./vendor/babylon.js"></script><script>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script>
 (()=>{'use strict';
 const state=document.getElementById('state'),error=document.getElementById('error');
 function fail(e){error.style.display='block';error.textContent='Ошибка: '+(e&&e.message||e);state.textContent='Сцена не запущена';}
