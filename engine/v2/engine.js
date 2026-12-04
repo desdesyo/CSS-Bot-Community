@@ -3,7 +3,8 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
-import { getLatestCartographyPlan } from './worldforge-bridge.mjs?v=4';
+import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=5';
+import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=1';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=1';
 import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
@@ -2224,6 +2225,7 @@ async function boot() {
     if(POISON_RIVER_MODE){
       void getLatestCartographyPlan().then(manifest=>{
         if(!manifest||!manifest.brief?.features?.river)return;
+        void importWorldForgePlacedAssets(BABYLON,scene,manifest,getGeneratedAssetById).then(result=>{window.__SOLO_WORLDFORGE_ASSETS__=result;gameLogEvent('worldforge-assets-applied',result);}).catch(error=>{window.__SOLO_WORLDFORGE_ASSETS__={loaded:0,error:String(error?.message||error)};});
         const adapted=adaptWorldForgeNavigationForRuntime(manifest,{minX:-74,maxX:74,minZ:-88,maxZ:88,cellSize:1.5});
         if(!adapted.applied){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:adapted.reason};return;}
         navigationGrid=adapted.grid;
