@@ -16,7 +16,7 @@ function memoryStore() {
 }
 
 test("offline task contract is strict and contains no arbitrary execution action", () => {
-  assert.deepEqual(OFFLINE_TASK_ACTIONS, ["build-sweep", "build-extrusion", "audit-mesh", "audit-batch"]);
+  assert.deepEqual(OFFLINE_TASK_ACTIONS, ["build-sweep", "build-extrusion", "build-cat-figurine", "audit-mesh", "audit-batch"]);
   const task = createOfflineTask({ id: "audit-1", action: "audit-mesh", params: { positions: [0,0,0,1,0,0,0,1,0], indices: [0,1,2] }, createdAt: 10 });
   assert.equal(validateOfflineTask(task), task);
   assert.throws(() => createOfflineTask({ id: "bad", action: "shell", params: { command: "whoami" } }), /not allowlisted/);
@@ -44,6 +44,16 @@ test("offline extrusion rejects invalid outlines and creates indexed geometry", 
     id: "bad-extrude", action: "build-extrusion",
     params: { points: [{x:0,y:0},{x:2,y:2},{x:0,y:2},{x:2,y:0}], depth: .2 }
   })), /simple non-self-intersecting/);
+});
+
+test("offline task runner builds and validates the cat figurine without an external 3D provider", () => {
+  const result = executeOfflineTask(createOfflineTask({ id: "cat-1", action: "build-cat-figurine", params: {} }));
+  assert.equal(result.kind, "generated-model");
+  assert.equal(result.providerIndependent, true);
+  assert.ok(result.partCount >= 25);
+  assert.ok(result.triangleCount > 5000 && result.triangleCount <= 40000);
+  assert.equal(result.invalidParts, undefined);
+  assert.ok(result.meshes.every(mesh => mesh.audit.valid && mesh.audit.closed), "all generated components must pass closed topology checks");
 });
 
 test("offline mesh audit reports malformed and open geometry without a provider", () => {
