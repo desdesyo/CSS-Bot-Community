@@ -43,9 +43,16 @@ try{
  const stored=await page.evaluate(async()=>{
   const {getLatestGeneratedAsset}=await import("./worldforge-bridge.mjs");
   const asset=await getLatestGeneratedAsset();
-  return asset?{id:asset.id,name:asset.name,byteLength:asset.blob?.size||0,metadata:asset.metadata||{}}:null;
+  if(!asset?.blob)return null;
+  const bytes=new Uint8Array(await asset.blob.arrayBuffer());let binary="";
+  for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+  return {id:asset.id,name:asset.name,byteLength:asset.blob.size,metadata:asset.metadata||{},base64:btoa(binary)};
  });
- if(!stored?.id||stored.byteLength<1000)throw new Error("Cottage GLB was not persisted to the WorldForge bridge: "+JSON.stringify(stored));
+ if(!stored?.id||stored.byteLength<1000||!stored.base64)throw new Error("Cottage GLB was not persisted to the WorldForge bridge: "+JSON.stringify({...stored,base64:undefined}));
+ const glbBytes=Buffer.from(stored.base64,"base64");delete stored.base64;
+ if(glbBytes.toString("ascii",0,4)!=="glTF"||glbBytes.length!==stored.byteLength)throw new Error("Cottage GLB bytes are invalid or truncated.");
+ await mkdir("engine/v2/generated",{recursive:true});
+ await writeFile("engine/v2/generated/solo-cottage.glb",glbBytes);
  const cartographer=await context.newPage();
  cartographer.on("pageerror",error=>errors.push("cartographer: "+error.message));
  await cartographer.goto(base+"/engine/v2/worldforge.html",{waitUntil:"domcontentloaded",timeout:45000});
@@ -63,7 +70,7 @@ try{
  if(!restored.id||restored.rootId!==restored.id||restored.meshes<1)throw new Error("Restored cottage project lost its GLB asset: "+JSON.stringify(restored));
  await cartographer.screenshot({path:output+"/worldforge-cottage-cartographer.png",fullPage:true});
  if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
- const evidence={ok:true,model:"WorldForge native parametric cottage",components:report.match(/(\d+) компонентов/)?.[1]||null,geometry:report,metrics:geometry.metrics,visualViews:visual.viewCount,triangles:visual.learning?.geometryReport?.triangles||null,materials:visual.materialReport.materialCount,environmentReady:visual.environmentReady,glb:stored,cartographerReceived:received,projectVersion:project.version,embeddedAssets:project.embeddedAssets.length,restored,screenshots:[output+"/worldforge-cottage-modeler.png",output+"/worldforge-cottage-14-view-qa.png",output+"/worldforge-cottage-cartographer.png"]};
+ const evidence={ok:true,model:"WorldForge native parametric cottage",components:report.match(/(\d+) компонентов/)?.[1]||null,geometry:report,metrics:geometry.metrics,visualViews:visual.viewCount,triangles:visual.learning?.geometryReport?.triangles||null,materials:visual.materialReport.materialCount,environmentReady:visual.environmentReady,glb:stored,cartographerReceived:received,projectVersion:project.version,embeddedAssets:project.embeddedAssets.length,restored,repoAsset:"engine/v2/generated/solo-cottage.glb",screenshots:[output+"/worldforge-cottage-modeler.png",output+"/worldforge-cottage-14-view-qa.png",output+"/worldforge-cottage-cartographer.png"]};
  await writeFile(output+"/worldforge-cottage-acceptance.json",JSON.stringify(evidence,null,2));
  console.log(JSON.stringify(evidence,null,2));
 }catch(error){
