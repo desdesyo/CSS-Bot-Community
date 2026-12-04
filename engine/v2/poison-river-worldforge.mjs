@@ -156,7 +156,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  mats.terrain.albedoTexture=soilTexture;mats.terrain.roughness=.96;mats.water.albedoTexture=waterTexture;mats.water.roughness=.22;
  const sky=B.MeshBuilder.CreateSphere("PR overcast sky",{diameter:420,segments:24},scene);const skyMat=new B.StandardMaterial("PR overcast blue grey sky",scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=B.Color3.FromHexString("#71808a");skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;
  scene.clearColor=B.Color4.FromHexString("#71808aff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0014:.001;scene.fogColor=B.Color3.FromHexString("#748087");scene.fogEnabled=true;
- const ground=terrainMesh(B,scene,mats.terrain);
+ const ground=terrainMesh(B,scene,mats.terrain);ground.checkCollisions=false;ground.isPickable=false;
  // river gorge banks: raised rough escarpment ribs following both sides of the water
  for(let i=0;i<84;i++){const t=(i+.5)/84,p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreatePolyhedron("PR fractured river escarpment "+i+" "+side,{type:1,size:1.9+(i%4)*.35},scene);rock.position.set(x,y+.65,z);rock.scaling.set(1.6,1.1,1.25);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*(side));rock.material=mats.concrete;rock.checkCollisions=true;}}
  buildWater(B,scene,mats.water);
