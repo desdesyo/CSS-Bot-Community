@@ -19,6 +19,11 @@ test('Poison River is authored as a 90-degree horizontal east-west river layout'
  assert.equal(POISON_RIVER_SPEC.objectives.A.side,'south-bank');
  assert.equal(POISON_RIVER_SPEC.objectives.B.side,'north-bank');
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,192);
+ assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.long.map(x=>[x.from,x.to]),[['T','B'],['CT','A']]);
+ assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.short.map(x=>[x.from,x.to]),[['T','A'],['CT','B']]);
+ assert.equal(POISON_RIVER_SPEC.tacticalLanes.mid.cubeCount,4);
+ assert.equal(POISON_RIVER_SPEC.tacticalLanes.mid.jumpCount,5);
+ assert.equal(POISON_RIVER_SPEC.tacticalLanes.mid.bypassAllowed,false);
  assert.equal(POISON_RIVER_SPEC.hillStream.localCenter.z,-20);
  assert.ok(POISON_RIVER_SPEC.hillStream.minimumRelief>=1.2);
 });
@@ -70,6 +75,19 @@ test('walk heights match the concrete bridge and tunnel crossings in authored co
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-33.2,-12)-8.4)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(22.8,13)-4.1)<1e-9);
+});
+test('Long, Short and Mid routes are explicit authored tactical lanes',async()=>{
+ const lanes=POISON_RIVER_SPEC.tacticalLanes;
+ assert.equal(lanes.coordinateFrame,'pre-rotation-local');
+ assert.deepEqual(lanes.long.map(x=>x.id),['T-to-B','CT-to-A']);
+ assert.deepEqual(lanes.short.map(x=>x.id),['T-to-A','CT-to-B']);
+ assert.equal(lanes.long[0].crossing,'left-bridge');
+ assert.equal(lanes.long[1].crossing,'right-concrete-tunnel');
+ assert.ok(lanes.short.every(x=>x.crossing===null));
+ assert.deepEqual(lanes.mid.sequence,['diagonal-left','diagonal-right','diagonal-right','diagonal-right','diagonal-left']);
+ assert.equal(lanes.mid.bypassAllowed,false);
+ const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ for(const name of ['PR lane Long T-to-B','PR lane Long CT-to-A','PR lane Short T-to-A','PR lane Short CT-to-B'])assert.ok(source.includes(name),name);
 });
 test('four stationary central containers form the required diagonal zig-zag route',()=>{
  assert.equal(POISON_RIVER_LOCAL_JUMP_PLATFORMS.length,4);
