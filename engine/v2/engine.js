@@ -27,7 +27,7 @@ const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
 const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
-const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:-35,z:-42}:BOMB_SITE;
+const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:POISON_RIVER_SPEC.objectives.B.x,z:POISON_RIVER_SPEC.objectives.B.z}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
 let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
@@ -391,7 +391,7 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE){const x=team==='CT'?68:-68,z=team==='CT'?-22:22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
+  if(POISON_RIVER_MODE){const anchor=POISON_RIVER_SPEC.spawnAnchors[team];const x=anchor.x,z=anchor.z;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
 function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;const dryCollectorApproach=Math.abs(z)>=8.8&&Math.abs(x-43)<=2.4;return isPoisonRiverWalkableAt(x,z)||dryCollectorApproach}
@@ -1244,13 +1244,23 @@ function drawMinimap(){
   ctx.strokeStyle='#ffffff18';ctx.beginPath();ctx.moveTo(px(0),projection.top);ctx.lineTo(px(0),projection.top+projection.height);ctx.moveTo(projection.left,py(0));ctx.lineTo(projection.left+projection.width,py(0));ctx.stroke();
   // Draw only collision geometry from the active world; stale hand-drawn map
   // coordinates made the old radar disagree with City V3's actual streets.
+  const mapFeatures=scene.metadata?.wg2?.minimapFeatures;
+  if(Array.isArray(mapFeatures)){
+    for(const feature of mapFeatures){
+      if(!feature||![feature.x,feature.z,feature.w,feature.d].every(Number.isFinite))continue;
+      const x=px(feature.x-feature.w/2),y=py(feature.z-feature.d/2),w=Math.max(1,feature.w*scale),h=Math.max(1,feature.d*scale);
+      ctx.fillStyle=feature.kind==='road'?'#26343bdc':feature.kind==='sidewalk'?'#7b8580c9':'#a49b8acb';
+      ctx.fillRect(x,y,w,h);
+      if(feature.kind==='building'){ctx.strokeStyle='#d0c5ad';ctx.lineWidth=.8;ctx.strokeRect(x,y,w,h);}
+    }
+  }
   ctx.fillStyle='#9aa69b88';
   for(const b of collisionBoxes){
     const x=px(b.minX),y=py(b.minZ),w=Math.max(1,(b.maxX-b.minX)*scale),h=Math.max(1,(b.maxZ-b.minZ)*scale);
     ctx.fillRect(x,y,w,h);
   }
   const site=ACTIVE_BOMB_SITE;
-  if(POISON_RIVER_MODE){ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(35-7),py(42-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(35-1.8),py(42-1.8),3.6*scale,3.6*scale);}
+  if(POISON_RIVER_MODE){const a=POISON_RIVER_SPEC.objectives.A;ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(a.x-7),py(a.z-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(a.x-1.8),py(a.z-1.8),3.6*scale,3.6*scale);}
   ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;
   if(site&&Number.isFinite(site.x+site.z)){ctx.strokeRect(px(site.x-7),py(site.z-7),14*scale,14*scale);ctx.fillStyle='#e6b44f';ctx.fillRect(px(site.x-1.8),py(site.z-1.8),3.6*scale,3.6*scale);}
   for(const [team,color] of [['T','#a75c4d'],['CT','#527b9c']]){
@@ -2109,7 +2119,7 @@ async function sendManualScreenshots(){
 function toggleGameplayRecording(){if(gameLogUploading)return;if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();$('logsQuick').textContent='● ЛОГИ';$('logsQuick').title='Запись остановлена. Используй «Отправить в GitHub» для загрузки.';updateLogStatus();}else startGameplayLog();}
 function handleGameplayLogs(){if(gameLogUploading)return;if(gameLogRecording){gameLogEvent('recording-stop',{records:gameLogRecords.length,events:gameLogEvents.length});gameLogRecording=false;persistFieldAtlas(true);void persistGameLog();$('logsQuick').textContent='● ЛОГИ';$('logsQuick').title='Запись остановлена. Для отправки нажми отдельную кнопку «ОТПРАВИТЬ В GITHUB» в диагностике.';updateLogStatus();return;}startGameplayLog();$('logsQuick').title='Запись идёт. Нажми ещё раз, чтобы только остановить запись.';}
 function showMenuTab(tab){for(const button of document.querySelectorAll('[data-menu-tab]'))button.classList.toggle('active',button.dataset.menuTab===tab);for(const pane of document.querySelectorAll('.menuPane'))pane.classList.toggle('active',pane.id==='pane-'+tab);if(tab==='logs')updateLogStatus();}
-function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_menu_settings_v1')||'{}');state.lookSensitivity=Math.max(.5,Math.min(2.5,Number(s.sensitivity)||1));const fov=Math.max(65,Math.min(100,Number(s.fov)||80));$('lookSensitivity').value=state.lookSensitivity;$('fieldOfView').value=fov;$('showMinimap').checked=s.minimap!==false;$('lookSensitivityValue').textContent=state.lookSensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=fov+'°';if(camera)camera.fov=fov*Math.PI/180;$('minimap').style.display=s.minimap===false?'none':'';}catch(e){}}
+function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_menu_settings_v1')||'{}');state.lookSensitivity=Math.max(.5,Math.min(2.5,Number(s.sensitivity)||1));const fov=Math.max(65,Math.min(100,Number(s.fov)||80)),showMinimap=CITY_V3_MODE?true:s.minimap!==false;$('lookSensitivity').value=state.lookSensitivity;$('fieldOfView').value=fov;$('showMinimap').checked=showMinimap;$('lookSensitivityValue').textContent=state.lookSensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=fov+'°';if(camera)camera.fov=fov*Math.PI/180;$('minimap').style.display=showMinimap?'':'none';if(CITY_V3_MODE&&s.minimap===false){s.minimap=true;localStorage.setItem('solo_menu_settings_v1',JSON.stringify(s));}}catch(e){}}
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
 let pendingMapSelection=MAP_SELECTION;
 function updateMapBrowser(){
