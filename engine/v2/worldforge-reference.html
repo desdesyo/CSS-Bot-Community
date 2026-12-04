@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=3';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=3';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=5';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
@@ -387,7 +387,7 @@ async function runWorldForgeVisualQA(root,{repair=true}={}){
  const meshes=root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0);if(!meshes.length)throw new Error('В модели нет отображаемых мешей.');
  const materialFix=repair?repairWorldForgeMaterials(meshes):{changes:[]};
  if(scene.environmentTexture?.isReady&&!scene.environmentTexture.isReady())await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve();};const timer=setTimeout(finish,10000);scene.environmentTexture.onLoadObservable?.addOnce(finish);scene.environmentTexture.onErrorObservable?.addOnce(finish);});
- const environmentReady=!!scene.environmentTexture&&scene.environmentTexture.isReady?.()!==false,materialReport=inspectMaterialQuality(meshes,{environmentReady});
+ const environmentReady=!!scene.environmentTexture&&scene.environmentTexture.isReady?.()!==false,materialReport=inspectMaterialQuality(meshes,{environmentReady}),transparentOverlap=inspectTransparentLayerIntersections(meshes);
  const saved={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:camera.target.clone()},previousSpin=modelSpinEnabled;modelSpinEnabled=false;
  const bounds=meshes.map(mesh=>{mesh.computeWorldMatrix(true);return mesh.getBoundingInfo().boundingBox;});
  const min=new B.Vector3(Math.min(...bounds.map(b=>b.minimumWorld.x)),Math.min(...bounds.map(b=>b.minimumWorld.y)),Math.min(...bounds.map(b=>b.minimumWorld.z)));
@@ -397,8 +397,8 @@ async function runWorldForgeVisualQA(root,{repair=true}={}){
   for(let i=0;i<inspectionViews.length;i++){const view=inspectionViews[i];camera.alpha=view.alpha;camera.beta=view.beta;scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const png=await captureWorldForgeScreenshot(),metrics=await inspectWorldForgeImage(png);captures.push({index:i+1,label:view.label,...metrics});$('inspectionReadout').textContent='QA '+(i+1)+' / '+inspectionViews.length;status.textContent='ВИЗУАЛЬНЫЙ QA · РАКУРС '+(i+1)+'/'+inspectionViews.length+' · '+view.label;}
  }finally{camera.alpha=saved.alpha;camera.beta=saved.beta;camera.radius=saved.radius;camera.setTarget(saved.target);camera.lowerRadiusLimit=.8;modelSpinEnabled=previousSpin;$('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / '+inspectionViews.length+' · '+inspectionViews[inspectionIndex].label;}
  const emptyViews=captures.filter(view=>view.foregroundRatio<.003),blockers=[...materialReport.blockers];if(emptyViews.length)blockers.push('Модель пропадает/почти не видна в ракурсах: '+emptyViews.map(v=>v.index+' '+v.label).join(', '));
- const warnings=[...materialReport.warnings];if(materialReport.transparentCount)warnings.push('Прозрачных материалов: '+materialReport.transparentCount+'; проверь стеклянные слои и внутренние детали.');
- const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
+ const warnings=[...materialReport.warnings,...transparentOverlap.warnings];if(materialReport.transparentCount)warnings.push('Прозрачных материалов: '+materialReport.transparentCount+'; проверь стеклянные слои и внутренние детали.');
+ const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,transparentOverlap,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
  root.metadata={...(root.metadata||{}),worldForgeVisualQA:report};window.__WORLDFORGE_LAST_VISUAL_QA__=report;return report;
 }
 $('exportPen').onclick=async()=>{try{if(!activeModelRoot)throw Error('Сначала выбери модель в меню.');const root=activeModelRoot;assertModelExportable(evaluateModelMeshes(root?.getChildMeshes?.(false)||[]));const visual=await runWorldForgeVisualQA(root);if(!visual.passed)throw Error('Визуальный QA заблокировал экспорт: '+visual.blockers.join('; '));const filename=activeModelId==='cat-figurine'?'SOLO-offline-cat-figurine':activeModelId==='ballpoint-pen'?'SOLO-GA-ballpoint-pen':activeModelId==='diamond-fork'?'SOLO-diamond-fork':activeModelId==='tarrhun-bottle'?'SOLO-tarrhun-glass-bottle-500ml':'SOLO-GA-MP5A3-R4';const result=await B.GLTF2Export.GLBAsync(scene,filename,{shouldExportNode:node=>node===root||node.parent===root});result.downloadFiles();status.textContent='Экспорт текущей модели GLB запущен.'}catch(e){status.textContent='Экспорт не выполнен: '+e.message}};
@@ -413,7 +413,7 @@ $('offlineAudit').onclick=async()=>{
   await queue.enqueue(createOfflineTask({id:'wf-audit-'+crypto.randomUUID(),action:'audit-batch',params:{meshes}}));
   const completed=await queue.runNext();if(!completed||completed.status!=='completed')throw Error(completed?.lastError||'Локальная задача не завершилась.');
   const report=completed.result,summary='ОФЛАЙН QA: '+report.meshCount+' мешей · '+report.triangleCount.toLocaleString('ru-RU')+' треугольников · некорректных: '+report.invalidMeshes+' · открытых: '+report.openMeshes;
-  status.textContent=summary+'\\nЗадача сохранена в IndexedDB. Проверка выполнена локально, без ИИ-провайдера, API-ключа и сетевого запроса.';
+  status.textContent=summary+'\\nВизуальный QA: '+visual.viewCount+'/'+visual.requiredViewCount+' кадров · материалы '+visual.materialReport.materialCount+' · прозрачные слои '+visual.materialReport.transparentCount+' · пересечения слоёв '+visual.transparentOverlap.count+'.\\n'+visual.warnings.join('\\n')+'\\nПиксельные метрики — не экспертная оценка реализма.';
   $('assetLibraryStatus').textContent=summary;
  }catch(error){status.textContent='ОФЛАЙН QA НЕ ВЫПОЛНЕН: '+(error?.message||error);}
  finally{store?.close?.();button.disabled=false;button.textContent='АВТОНОМНЫЙ QA · ОФЛАЙН';}
