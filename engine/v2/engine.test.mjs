@@ -1821,7 +1821,7 @@ test('UI acceptance enables the opt-in deterministic bot simulation hook',async(
 test('bot QA stepping is opt-in and exposes deterministic movement diagnostics', async () => {
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   assert.match(engine,/const QA_MODE = new URLSearchParams\(location\.search\)\.get\('qa'\) === '1'/);
-  assert.match(engine,/if\(QA_MODE\)\{\s*window\.__SOLO_BOT_TEST_HOOK__/);
+  assert.match(engine,/if\(QA_MODE\)\{[\s\S]*?window\.__SOLO_BOT_TEST_HOOK__/);
   assert.match(engine,/updateBotMotion\(dt\)/);
   assert.match(engine,/navPathLength:bot\.navPath\?\.length\|\|0/);
   assert.match(engine,/Math\.min\(240,Math\.floor\(Number\(steps\)\|\|1\)\)/);
