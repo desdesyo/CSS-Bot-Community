@@ -308,9 +308,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Dry concrete collector: a covered, traversable passage, never an underwater collector.
  const tz=43,floor=1.2,width=5.6,collectorClearHeight=2.6,barrelCenters=[41.4,44.6];
  for(const lane of barrelCenters){
-  channelRamp('PR collector west approach ramp '+lane,-20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(-20.8,lane))),-9,floor,lane,2.6,.3,materials.concrete);
+  channelRamp('PR collector west approach ramp'+(lane===41.4?'':' barrel 2'),-20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(-20.8,lane))),-9,floor,lane,2.6,.3,materials.concrete);
   channelBox('PR right collector floor '+lane,0,floor-.28,lane,18,.28,2.6,materials.concrete,true);
-  channelRamp('PR collector east approach ramp '+lane,9,floor,20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(20.8,lane))),lane,2.6,.3,materials.concrete);
+  channelRamp('PR collector east approach ramp'+(lane===41.4?'':' barrel 2'),9,floor,20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(20.8,lane))),lane,2.6,.3,materials.concrete);
  }
  const collectorPortals=[];
  for(let i=0;i<barrelCenters.length;i++){
