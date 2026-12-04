@@ -571,3 +571,15 @@
 - Batch visual QA текущего MAIN (14 ракурсов на каждый из 11 объектов) теперь сохраняет все PNG и contact sheet в IndexedDB с SHA-256 по исходным байтам; CI выгружает кадры в artifacts и перепроверяет хеши.
 
 **Проверка:** ожидается новый PR из ветки, созданной от актуального `main`; обязательны WorldForge Pipeline и `WorldForge Offline Cat Smoke` (полный браузерный пакетный QA 11 моделей). До прохождения этих запусков не объявлять библиотеку моделей принятой и не публиковать изменение.
+
+
+### ERR-004 — контрольное расследование и исправление (2026-12-04)
+
+**Подтверждённая первопричина из artifact** [solo-ui-acceptance-836](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47317867084): консоль Poison River содержала `ReferenceError: POISON_RIVER_JUMP_LINKS is not defined` в `engine/v2/engine.js:2224`. Карта и геометрия успевали построиться, но boot прерывался при создании navigation grid, поэтому кнопка `#start` оставалась disabled. Предыдущая проверка принимала состояние overlay `error` за допустимое и не выводила boot error до клика.
+
+**Исправление в PR #274:**
+- `POISON_RIVER_JUMP_LINKS` добавлен в явный импорт из `poison-river-map.mjs`.
+- Добавлен регрессионный тест, проверяющий импорт и использование jump-link table.
+- UI smoke теперь требует строго `engineState === 'ready'`, активную кнопку запуска и выводит boot/loadState при отказе. Состояние `error` больше не принимается как успешная инициализация.
+
+**Статус:** кодовая причина исправлена; закрыть ERR-004 только после повторного успешного Poison River runtime smoke и полного SOLO UI Acceptance.
