@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { buildNavigationGrid, findPathAStar } from './engine-core.mjs';
 import {
- POISON_RIVER_SPEC, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_LOCAL_JUMP_PLATFORMS,
+ POISON_RIVER_SPEC, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_LINKS, POISON_RIVER_LOCAL_JUMP_PLATFORMS, isPoisonRiverWalkableAt,
  samplePoisonRiverHeight, samplePoisonRiverWalkHeight, samplePoisonRiverLocalWalkHeight,
  auditPoisonRiverGeometry, validatePoisonRiverLayout
 } from './poison-river-map.mjs';
@@ -164,8 +164,6 @@ test('toxic river remains traversable at wading height while all authored crossi
 });
 
 test('Poison River geometry audit tracks the overcast sky mesh name',async()=>{const source=await import('node:fs/promises').then(fs=>fs.readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8'));assert.match(source,/m\.name==='PR overcast sky'/);});
-
-import {buildNavigationGrid,findPathAStar} from './engine-core.mjs';
 test('Poison River navigation has a connected route across safe bridge, collector or jump-pad crossings',()=>{
  assert.equal(isPoisonRiverWalkableAt(-68,22),true);
  assert.equal(isPoisonRiverWalkableAt(68,-22),true);
