@@ -27,11 +27,11 @@ try{
   {label:'02-overview',alpha:-Math.PI/2,beta:1.08,radius:145,target:[0,1.4,0]},
   {label:'03-bank-left',alpha:-Math.PI/2,beta:1.2,radius:78,target:[18,1,-46]},
   {label:'04-bank-right',alpha:Math.PI/2,beta:1.2,radius:78,target:[46,1,-18]},
-  {label:'05-laboratory',alpha:-Math.PI/2,beta:1.05,radius:34,target:[35,5.2,42]},
-  {label:'06-server-room',alpha:Math.PI/2,beta:1.05,radius:34,target:[-35,-1.35,-42]},
-  {label:'07-left-bridge',alpha:0,beta:1.05,radius:25,target:[-31.1,1.2,31.1]},
-  {label:'08-right-dry-collector',alpha:0,beta:1.05,radius:25,target:[29.35,1.2,-29.35]},
-  {label:'09-container-jump',alpha:-Math.PI/2,beta:1.05,radius:25,target:[0,2,0]}
+  {label:'05-laboratory',alpha:-Math.PI/2,beta:1.05,radius:34,target:[58,8,60]},
+  {label:'06-server-room',alpha:Math.PI/2,beta:1.05,radius:34,target:[-38,-3,-42]},
+  {label:'07-left-bridge',alpha:0,beta:1.05,radius:25,target:[-48,5.8,54]},
+  {label:'08-right-dry-collector',alpha:0,beta:1.05,radius:25,target:[56,1.85,-49]},
+  {label:'09-container-jump',alpha:-Math.PI/2,beta:1.05,radius:25,target:[0,0,0]}
  ];
  const captures=[];
  for(const view of views){
