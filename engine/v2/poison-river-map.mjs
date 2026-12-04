@@ -18,12 +18,12 @@ export const POISON_RIVER_SPEC=Object.freeze({
  tacticalLanes:Object.freeze({
   coordinateFrame:'diagonal-map-local',
   long:Object.freeze([
-   Object.freeze({id:'T-to-B',from:'T',to:'B',crossing:'left-bridge',points:Object.freeze([[-22,-68],[-12,-58],[-4,-50],[0,-44],[12,-40],[26,-38],[42,-35]])}),
-   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'dry-concrete-collector',points:Object.freeze([[22,68],[12,60],[5,51],[0,43],[-12,41],[-27,38],[-42,35]])})
+   Object.freeze({id:'T-to-B',from:'T',to:'B',crossing:'left-bridge',points:Object.freeze([[-22,-68],[-28,-55],[-31.1,-44],[-31.1,-31.1],[-15,-26],[12,-31],[42,-35]])}),
+   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'dry-concrete-collector',points:Object.freeze([[22,68],[28,55],[30.4,44],[30.4,30.4],[15,26],[-12,31],[-42,35]])})
   ]),
   short:Object.freeze([
-   Object.freeze({id:'T-to-A',from:'T',to:'A',crossing:null,points:Object.freeze([[-22,-68],[-38,-56],[-54,-42],[-58,-20],[-54,4],[-48,24],[-42,35]])}),
-   Object.freeze({id:'CT-to-B',from:'CT',to:'B',crossing:null,points:Object.freeze([[22,68],[38,56],[54,42],[58,20],[54,-4],[48,-24],[42,-35]])})
+   Object.freeze({id:'T-to-A',from:'T',to:'A',crossing:null,points:Object.freeze([[-22,-68],[-36,-48],[-49,-25],[-52,0],[-49,23],[-42,35]])}),
+   Object.freeze({id:'CT-to-B',from:'CT',to:'B',crossing:null,points:Object.freeze([[22,68],[36,48],[49,25],[52,0],[49,-23],[42,-35]])})
   ]),
   mid:Object.freeze({id:'four-fixed-cubes-five-jumps',center:Object.freeze({x:0,z:0}),cubeCount:4,jumpCount:5,sequence:Object.freeze(['diagonal-left','diagonal-right','diagonal-right','diagonal-right','diagonal-left']),bypassAllowed:false})
  }),
@@ -175,16 +175,19 @@ export function auditPoisonRiverGeometry(scene){
  const collector=meshes.find(m=>m.name==='PR right collector shell'),collectorApproachCutTriangles=terrain?.metadata?.collectorApproachCutTriangles||0;
  const awp=['PR west sniper perch access ramp','PR east sniper perch access ramp'].every(n=>names.includes(n));
  const crossings=['PR bridge west approach ramp','PR bridge east approach ramp','PR collector west approach ramp','PR collector east approach ramp'].every(n=>names.includes(n));
- const orientation=scene?.metadata?.poisonRiverOrientation?.axis==='east-west';
+ const orientation=scene?.metadata?.poisonRiverOrientation?.axis==='diagonal-southwest-northeast';
+ const worldPosition=mesh=>{if(!mesh)return null;mesh.computeWorldMatrix?.(true);return mesh.getAbsolutePosition?.()||null;};
+ const tWorld=worldPosition(t[0]),ctWorld=worldPosition(ct[0]);
+ const spawnAnchorsPassed=!!tWorld&&!!ctWorld&&Math.hypot(tWorld.x-POISON_RIVER_SPEC.spawnAnchors.T.x,tWorld.z-POISON_RIVER_SPEC.spawnAnchors.T.z)<.25&&Math.hypot(ctWorld.x-POISON_RIVER_SPEC.spawnAnchors.CT.x,ctWorld.z-POISON_RIVER_SPEC.spawnAnchors.CT.z)<.25;
  const river=meshes.find(m=>m.name==='PR toxic river'),banks=meshes.filter(m=>m.name.startsWith('PR natural gravel river bank'));
- const riverPassed=river?.metadata?.role==='natural-meandering-river'&&(river.metadata.centerlineAmplitude||0)>=.5&&(river.metadata.widthVariation||0)>=1&&banks.length===2;
+ const riverPassed=river?.metadata?.role==='natural-meandering-river'&&river.metadata.axis==='southwest-northeast'&&(river.metadata.centerlineAmplitude||0)>=.5&&(river.metadata.widthVariation||0)>=1&&banks.length===2;
  const terrainTexture=!!terrain?.material?.albedoTexture;
  const hillStream=meshes.find(m=>m.name==='PR hilltop toxic stream'),hillRocks=meshes.find(m=>m.name==='PR hill shoulder boulder instances'),channelRelief=hillStream?.metadata?.channelRelief||0,hillPassed=!!hillStream&&channelRelief>=POISON_RIVER_SPEC.hillStream.minimumRelief&&hillStream.metadata?.meandering===true&&(hillStream.metadata?.width||99)<=2.5&&(hillRocks?.metadata?.instanceCount||0)>=30;
- const passed=!!terrain?.metadata?.heightfield&&terrainTexture&&riverPassed&&!!sky&&maxGrade<=.48&&padsA.spread<=.03&&padsB.spread<=.03&&t.length===5&&ct.length===5&&trees===192&&trunk===192&&canopy===576&&collidableRamps.length===0&&!!collector?.metadata?.sealedInterior&&collectorApproachCutTriangles>0&&awp&&crossings&&orientation&&hillPassed;
+ const passed=!!terrain?.metadata?.heightfield&&terrainTexture&&riverPassed&&!!sky&&maxGrade<=.48&&padsA.spread<=.03&&padsB.spread<=.03&&t.length===5&&ct.length===5&&spawnAnchorsPassed&&trees===192&&trunk===192&&canopy===576&&collidableRamps.length===0&&!!collector?.metadata?.sealedInterior&&collectorApproachCutTriangles>0&&awp&&crossings&&orientation&&hillPassed;
  return{
   heightfield:!!terrain?.metadata?.heightfield,terrainTexture,river:{exists:!!river,role:river?.metadata?.role||null,centerlineAmplitude:river?.metadata?.centerlineAmplitude||0,widthVariation:river?.metadata?.widthVariation||0,naturalBanks:banks.length,passed:riverPassed},maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,
   objectivePads:{A:padsA,B:padsB,maxAllowedSpread:.03,passed:padsA.spread<=.03&&padsB.spread<=.03},
-  spawn:{T:{count:t.length},CT:{count:ct.length},passed:t.length===5&&ct.length===5},
+  spawn:{T:{count:t.length,world:tWorld?{x:+tWorld.x.toFixed(3),z:+tWorld.z.toFixed(3)}:null},CT:{count:ct.length,world:ctWorld?{x:+ctWorld.x.toFixed(3),z:+ctWorld.z.toFixed(3)}:null},anchorsPassed:spawnAnchorsPassed,passed:t.length===5&&ct.length===5&&spawnAnchorsPassed},
   forest:{trees,trunkInstances:trunk,canopyInstances:canopy,passed:trees===192&&trunk===192&&canopy===576},
   sky:{exists:!!sky,passed:!!sky},
   ramps:{walkableSurfaces:ramps.length,collidableSurfaces:collidableRamps.length,passed:collidableRamps.length===0},
