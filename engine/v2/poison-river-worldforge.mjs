@@ -141,7 +141,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  addBuilding(B,scene,"PR A laboratory",58,60,terrainHeight(58,60), "lab",mats);
  addBuilding(B,scene,"PR B server room",-38,-42,terrainHeight(-38,-42),"server",mats);
  // tactical bases with contextual props and perimeter defenses
- for(const s of [{team:"T",x:-42,z:74},{team:"CT",x:42,z:-74}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
+ for(const s of [{team:"T",x:20,z:54},{team:"CT",x:18,z:-62}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
  // 360 hand-authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],crownMatrices=[],keepouts=[[20,54,18],[18,-62,18],[-38,-42,22],[58,60,24]];
