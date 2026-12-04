@@ -37,9 +37,10 @@ function terrainHeight(x,z){
  const southEast=2.4*smooth((x+10)/90)*smooth((z+10)/90);
  const northWest=-1.4*smooth((-x+5)/80)*smooth((-z+5)/80);
  let h=broad+rough+ridge+valley+southEast+northWest;
- // broad playable terraces for the two objective compounds
- h=lerp(h,8.0,Math.exp(-(((x-58)**2)/260+((z-60)**2)/220)));
- h=lerp(h,-3.0,Math.exp(-(((x+38)**2)/260+((z+42)**2)/220)));
+ // Flat, buildable compound pads with a sculpted perimeter transition.
+ const aEdge=Math.max(Math.abs(x-58)/18,Math.abs(z-60)/15),bEdge=Math.max(Math.abs(x+38)/18,Math.abs(z+42)/15);
+ const aPad=1-smooth((aEdge-.82)/.18),bPad=1-smooth((bEdge-.82)/.18);
+ h=lerp(h,8.0,aPad);h=lerp(h,-3.0,bPad);
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
