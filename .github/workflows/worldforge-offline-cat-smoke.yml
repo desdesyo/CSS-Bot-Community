@@ -27,6 +27,7 @@ on:
       - "engine/v2/WORLDFORGE_*"
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
+      - "tools/worldforge-offline-cottage-smoke.mjs"
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
 
 permissions:
