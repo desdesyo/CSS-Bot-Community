@@ -667,3 +667,16 @@
 **Исправление:** название теста приведено к фактическому контракту City V3; assertion проверяет включённый слой `minimapMarkers:true` и наличие `minimapFeatures`. Проверка не ослаблена: она теперь требует именно данные, нужные радару.
 
 **Статус:** FIX COMMITTED / AWAITING CI AND PUBLISH VERIFICATION.
+
+
+### ERR-039 — SOLO Engine: cache-busting assertions отставали от версий runtime-модулей (2026-12-04)
+
+**Источник:** [SOLO Engine V2 source checks run 47335720531](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47335720531), job 145050438327; commit `7bcc0bb00452a0df09e4e46d7e8bd0b0624f8148`.
+
+**Наблюдаемый сбой:** тесты #155 и #166 требовали версии `poison-river-dry-collector-r12` и `engine.js ... runtime-r16`, тогда как актуальные исходники уже публикуют `poison-river-coordinate-contract-r13` и `engine.js ... runtime-r17`.
+
+**Подтверждённая причина:** assertions фиксировали предыдущие cache-busting идентификаторы и не были синхронизированы с последующим изменением runtime-контракта. Это stale-test failure; импорт и HTML ссылаются на текущие версии.
+
+**Исправление:** assertions обновлены на фактические идентификаторы r13/r17; проверка cache-busting сохранена, включая согласование карты и workbench.
+
+**Статус:** FIX COMMITTED / AWAITING CI AND PUBLISH VERIFICATION.
