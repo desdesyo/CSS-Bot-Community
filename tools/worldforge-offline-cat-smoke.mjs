@@ -10,7 +10,7 @@ const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 try {
   await page.goto(base + "/engine/v2/worldforge-reference.html", { waitUntil: "domcontentloaded", timeout: 45000 });
-  await page.waitForSelector("#status", { timeout: 30000 });
+  await page.waitForSelector("#status", { state: "attached", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.BABYLON?.Engine), null, { timeout: 30000 });
   await page.locator("#drawerHeader").click();
   await page.locator("#openPen").click();
