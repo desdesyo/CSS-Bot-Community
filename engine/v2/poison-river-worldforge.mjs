@@ -66,14 +66,16 @@ function terrainMesh(B,scene,material){
 }
 function addBox(B,scene,name,x,y,z,w,h,d,material,collide=true){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=collide;m.isPickable=true;return m;}
 function addCylinder(B,scene,name,x,y,z,diameter,height,material,segments=16){const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:segments},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=true;return m;}
-function makeTree(B,scene,x,z,scale,yaw,mats,index){
- const y=terrainHeight(x,z),root=new B.TransformNode("PR authored tree "+index,scene);root.position.set(x,y,z);root.rotation.y=yaw;root.scaling.set(scale,scale,scale);
- const trunk= B.MeshBuilder.CreateCylinder("PR tree trunk "+index,{height:6.8,diameterTop:.22,diameterBottom:.72,tessellation:9},scene);trunk.position.y=3.4;trunk.material=mats.bark;trunk.parent=root;trunk.checkCollisions=true;
- for(let k=0;k<7;k++){const h=1.5+k*.67,rad=2.5-k*.27;for(let s=0;s<4;s++){const a=s*Math.PI/2+k*.61;const b=B.MeshBuilder.CreateCylinder("PR tree bough "+index+"-"+k+"-"+s,{height:rad*1.55,diameterTop:.035,diameterBottom:.24,tessellation:5},scene);b.position.set(Math.cos(a)*rad*.35,h,Math.sin(a)*rad*.35);b.rotation.z=Math.cos(a)*-.75;b.rotation.x=Math.sin(a)*.75;b.parent=root;b.material=mats.bark;const crown=B.MeshBuilder.CreateSphere("PR needle cluster "+index+"-"+k+"-"+s,{diameter:1,segments:5},scene);crown.scaling.set(rad*.72,1.1,rad*.72);crown.position.set(Math.cos(a)*rad*.55,h+.45,Math.sin(a)*rad*.55);crown.parent=root;crown.material=(k+s)%3===0?mats.foliageDark:mats.foliage;}
- }
- const top=B.MeshBuilder.CreateSphere("PR crown apex "+index,{diameter:1,segments:6},scene);top.scaling.set(1.15,3.1,1.15);top.position.y=7.5;top.parent=root;top.material=mats.foliageDark;
- return root;
+function createTreeTemplates(B,scene,mats){
+ const trunk=B.MeshBuilder.CreateCylinder("PR WorldForge conifer trunk template",{height:6.8,diameterTop:.22,diameterBottom:.72,tessellation:9},scene);trunk.position.y=3.4;trunk.material=mats.bark;trunk.checkCollisions=false;trunk.isVisible=false;
+ const foliage=[];
+ for(let k=0;k<7;k++){const h=1.5+k*.67,rad=2.5-k*.27;for(let s=0;s<4;s++){const a=s*Math.PI/2+k*.61;const branch=B.MeshBuilder.CreateCylinder("PR WorldForge bough template",{height:rad*1.55,diameterTop:.035,diameterBottom:.24,tessellation:5},scene);branch.position.set(Math.cos(a)*rad*.35,h,Math.sin(a)*rad*.35);branch.rotation.z=Math.cos(a)*-.75;branch.rotation.x=Math.sin(a)*.75;branch.material=mats.bark;foliage.push(branch);const crown=B.MeshBuilder.CreateSphere("PR WorldForge needle cluster template",{diameter:1,segments:5},scene);crown.scaling.set(rad*.72,1.1,rad*.72);crown.position.set(Math.cos(a)*rad*.55,h+.45,Math.sin(a)*rad*.55);crown.material=(k+s)%3===0?mats.foliageDark:mats.foliage;foliage.push(crown);}}
+ const top=B.MeshBuilder.CreateSphere("PR WorldForge crown apex template",{diameter:1,segments:6},scene);top.scaling.set(1.15,3.1,1.15);top.position.y=7.5;top.material=mats.foliageDark;foliage.push(top);
+ for(const m of [trunk,...foliage])m.computeWorldMatrix(true);
+ const leaves=B.Mesh.MergeMeshes(foliage,true,true,undefined,false,true);leaves.name="PR WorldForge merged conifer crown template";leaves.material=mats.foliage;leaves.isVisible=false;leaves.checkCollisions=false;
+ return {trunk,leaves};
 }
+
 function buildWater(B,scene,waterMat){
  const pos=[],idx=[],uv=[],steps=240;
  for(let i=0;i<=steps;i++){const t=i/steps,p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){pos.push(p.x+f.nx*side*5.1,-1.15+Math.sin(t*30)*.045,p.z+f.nz*side*5.1);uv.push(side*.5+.5,t*18);if(i<steps){const a=i*2,b=a+1,c=a+2,d=a+3;idx.push(a,c,b,b,c,d);}}}
@@ -121,8 +123,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const s of [{team:"T",x:-60,z:55},{team:"CT",x:60,z:-55}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
  // 360 hand-authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const keepouts=[[-60,55,18], [60,-55,18],[-43,-43,22],[43,43,24]];
- for(let i=0;i<560&&treeCount<360;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<17)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(Math.abs(x+z)<9)continue;const scale=.72+rand()*.7;makeTree(B,scene,x,z,scale,rand()*Math.PI*2,mats,treeCount++);}
+ const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],crownMatrices=[],keepouts=[[-60,55,18],[60,-55,18],[-43,-43,22],[43,43,24]];
+ for(let i=0;i<560&&treeCount<360;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<17)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(Math.abs(x+z)<9)continue;const scale=.72+rand()*.7,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
+ templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.leaves.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-merged-authored-conifer-crowns",count:treeCount}};
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
  for(const s of [{team:"T",x:-60,z:55},{team:"CT",x:60,z:-55}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const m of meshes){if(m.name.includes("tree")||m.name.includes("needle")||m.name.includes("escarpment")||m.name.includes("laboratory")||m.name.includes("server"))shadowGen.addShadowCaster(m);m.receiveShadows=true;}}
