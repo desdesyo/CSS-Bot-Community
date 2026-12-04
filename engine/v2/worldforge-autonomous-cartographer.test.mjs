@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { interpretCartographyBrief, buildAutonomousCartographyPlan, findCartographyPath, repairAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs';
+
+test('brief interpretation extracts tactical map requirements without a remote AI provider',()=>{
+ const brief=interpretCartographyBrief('Poison River: токсичная река, лес, мост, лаборатория A и серверная B, бетонный коллектор, дороги');
+ assert.equal(brief.theme,'toxic-industrial');
+ assert.deepEqual(brief.features,{river:true,bridge:true,collector:true,vegetation:true,roads:true});
+ assert.deepEqual(brief.objectives.map(x=>x.id),['A','B']);
+});
+
+test('autonomous compiler builds terrain, water, bridge, collector, roads and asset slots from one brief',()=>{
+ const plan=buildAutonomousCartographyPlan('Poison River: токсичная река, лес, мост, лаборатория A и серверная B, бетонный коллектор, дороги');
+ assert.equal(plan.qa.passed,true,JSON.stringify(plan.qa.issues));
+ assert.equal(plan.terrain.heights.length,(plan.terrain.segmentsX+1)*(plan.terrain.segmentsZ+1));
+ assert.equal(plan.water.preset,'toxic');
+ assert.ok(plan.bridge.layout.walkSurface);
+ assert.ok(plan.collector.clearWidth>=4.6);
+ assert.ok(plan.roads.length>=3);
+ assert.ok(plan.assetSlots.some(x=>x.category==='dead-tree'&&x.requiresAuthoredAsset));
+ assert.equal(plan.navigation.walkable.length,plan.navigation.width*plan.navigation.height);
+});
+
+test('tactical spawns and both objectives have connected routes across a river',()=>{
+ const plan=buildAutonomousCartographyPlan('River map with bridge, forest, roads, laboratory A and server B');
+ assert.equal(plan.routes.attackerToDefender.found,true,JSON.stringify(plan.qa.issues));
+ assert.ok(plan.routes.attackerToObjectives.every(x=>x.found));
+ assert.ok(plan.routes.defenderToObjectives.every(x=>x.found));
+ const route=findCartographyPath(plan.navigation,plan.spawns.attacker,plan.spawns.defender);
+ assert.equal(route.found,true);assert.ok(route.path.length>10);
+});
+
+test('planner remains deterministic for the same brief and seed',()=>{
+ const a=buildAutonomousCartographyPlan('River bridge forest map',{seed:42});
+ const b=buildAutonomousCartographyPlan('River bridge forest map',{seed:42});
+ assert.deepEqual(Array.from(a.terrain.heights),Array.from(b.terrain.heights));
+ assert.deepEqual(a.routes.attackerToDefender.path,b.routes.attackerToDefender.path);
+ assert.deepEqual(a.metrics,b.metrics);
+});
+
+test('plain urban brief does not invent a river crossing or a water body',()=>{
+ const plan=buildAutonomousCartographyPlan('Urban Detroit neighborhood with roads and buildings');
+ assert.equal(plan.water,null);assert.equal(plan.bridge,null);assert.equal(plan.qa.passed,true);
+ assert.equal(plan.brief.features.roads,true);
+});
+
+test('repair pass records its decision and preserves a passing map',()=>{
+ const plan=buildAutonomousCartographyPlan('River with bridge and two objectives');
+ const repaired=repairAutonomousCartographyPlan(plan);
+ assert.equal(repaired.qa.passed,true);assert.equal(repaired.qa.repairAttempts,0);
+ assert.ok(Array.isArray(repaired.qa.repairs));
+});
+
+test('invalid and underspecified briefs are rejected instead of silently generating a map',()=>{
+ assert.throws(()=>interpretCartographyBrief(''),/хотя бы несколькими словами/);
+ assert.throws(()=>buildAutonomousCartographyPlan(null),/хотя бы несколькими словами/);
+});
