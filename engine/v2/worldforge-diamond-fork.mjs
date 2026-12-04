@@ -4,6 +4,8 @@ export const DIAMOND_FORK_SPEC = Object.freeze({
   name: "SOLO · colourless faceted diamond dining fork",
   overallLength: 3.0,
   tineCount: 4,
+  tineLength: .70,
+  tipSweep: .071,
   material: "transparent colourless diamond-like crystal",
   construction: "authored faceted loft geometry"
 });
@@ -86,13 +88,13 @@ export function buildDiamondForkTineProfiles() {
     name: "Diamond tine " + (i + 1),
     profile: [
       {x:baseX,y:.48,z:0,rx:.033,rz:.036},
-      {x:baseX,y:.56,z:-.002,rx:.032,rz:.034},
-      {x:baseX*.995,y:.75,z:-.009,rx:.029,rz:.031},
-      {x:baseX*.99,y:.98,z:-.021,rx:.027,rz:.029},
-      {x:baseX*.98,y:1.16,z:-.033,rx:.024,rz:.026},
-      {x:baseX*.97,y:1.245,z:-.041,rx:.018,rz:.021},
-      {x:baseX*.97,y:1.285,z:-.045,rx:.009,rz:.013},
-      {x:baseX*.97,y:1.29,z:-.046,rx:.002,rz:.004}
+      {x:baseX*.995,y:.55,z:-.004,rx:.032,rz:.034},
+      {x:baseX*.97,y:.70,z:-.018,rx:.029,rz:.031},
+      {x:baseX*.93,y:.87,z:-.037,rx:.027,rz:.029},
+      {x:baseX*.88,y:1.02,z:-.053,rx:.024,rz:.026},
+      {x:baseX*.85,y:1.10,z:-.063,rx:.018,rz:.021},
+      {x:baseX*.84,y:1.165,z:-.069,rx:.009,rz:.013},
+      {x:baseX*.84,y:1.18,z:-.071,rx:.002,rz:.004}
     ]
   }));
 }
@@ -116,14 +118,14 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   // Long, gently tapered handle with a faceted grip and a subtle flared pommel.
   add(loft(B, scene, "Faceted diamond handle", [
     {x:0,y:-1.64,rx:.092,rz:.074},
-    {x:0,y:-1.59,rx:.112,rz:.081},
-    {x:0,y:-1.48,rx:.108,rz:.078},
-    {x:0,y:-1.30,rx:.094,rz:.069},
-    {x:0,y:-.88,rx:.076,rz:.060},
-    {x:0,y:-.42,rx:.067,rz:.054},
-    {x:0,y:-.08,rx:.070,rz:.055},
-    {x:0,y:.16,rx:.082,rz:.061},
-    {x:0,y:.29,rx:.105,rz:.066},
+    {x:.004,y:-1.59,rx:.112,rz:.081},
+    {x:.012,y:-1.48,rx:.108,rz:.078},
+    {x:.017,y:-1.30,rx:.094,rz:.069},
+    {x:.014,y:-.88,rx:.076,rz:.060},
+    {x:.006,y:-.42,rx:.067,rz:.054},
+    {x:-.004,y:-.08,rx:.070,rz:.055},
+    {x:-.008,y:.16,rx:.082,rz:.061},
+    {x:-.006,y:.29,rx:.105,rz:.066},
     {x:0,y:.37,rx:.112,rz:.064}
   ], 8, crystal, {facetTint:.25}), "handle");
 
@@ -154,7 +156,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   ], 8, deep, {facetTint:.25}), "neck facet");
   root.metadata = {
     asset: "solo-diamond-fork",
-    dimensions: {length: DIAMOND_FORK_SPEC.overallLength, tineCount: 4, tineSpacing: .084, tineLength: .81, tipSweep: .046},
+    dimensions: {length: DIAMOND_FORK_SPEC.overallLength, tineCount: 4, tineSpacing: .084, tineLength: DIAMOND_FORK_SPEC.tineLength, tipSweep: DIAMOND_FORK_SPEC.tipSweep},
     components: ["faceted handle", "neck transition", "fork head", "four independent tapered tines"],
     authoredGeometry: true,
     reconstruction: "Parametrically authored faceted crystal; not photogrammetry."
