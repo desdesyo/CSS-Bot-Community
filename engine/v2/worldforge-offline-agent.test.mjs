@@ -11,7 +11,14 @@ function memoryStore() {
     async getAll() { return [...records.values()].map(value => structuredClone(value)); },
     async get(id) { const value = records.get(id); return value ? structuredClone(value) : null; },
     async put(value) { records.set(value.id, structuredClone(value)); },
-    async delete(id) { records.delete(id); }
+    async delete(id) { records.delete(id); },
+    async claimNext(now, leaseMs) {
+      const task = [...records.values()].filter(value => value.status === "queued").sort((a,b) => a.createdAt-b.createdAt || a.id.localeCompare(b.id))[0];
+      if (!task) return null;
+      const claimed = { ...task, status: "running", attempts: task.attempts + 1, startedAt: now, leaseUntil: now + leaseMs };
+      records.set(claimed.id, structuredClone(claimed));
+      return structuredClone(claimed);
+    }
   };
 }
 
@@ -82,12 +89,29 @@ test("offline queue persists, resumes interrupted tasks and completes in FIFO or
   assert.equal(first.id, "first");
   assert.equal(first.status, "completed");
   assert.equal(first.attempts, 1);
-  await store.put({ ...first, id: "interrupted", status: "running", result: undefined });
+  await store.put({ ...first, id: "interrupted", status: "running", startedAt: 0, leaseUntil: 0, result: undefined });
   assert.deepEqual(await queue.recoverInterrupted(), ["interrupted"]);
   const second = await queue.runNext();
   assert.equal(second.id, "interrupted");
   assert.equal(second.status, "completed");
   assert.equal((await queue.snapshot()).filter(task => task.status === "queued").length, 1);
+});
+
+test("active task leases are not stolen and concurrent tabs cannot claim the same queued task", async () => {
+  const store = memoryStore();
+  const active = createOfflineTask({ id: "active", action: "audit-mesh", params: { positions: [0,0,0,1,0,0,0,1,0], indices: [0,1,2] }, createdAt: 1 });
+  await store.put({ ...active, status: "running", startedAt: 1000, leaseUntil: 121000 });
+  const queue = createOfflineTaskQueue(store, { clock: () => 2000 });
+  assert.deepEqual(await queue.recoverInterrupted(), []);
+  assert.equal(await queue.runNext(), null);
+
+  const shared = memoryStore();
+  await shared.put(createOfflineTask({ id: "single", action: "audit-mesh", params: { positions: [0,0,0,1,0,0,0,1,0], indices: [0,1,2] }, createdAt: 1 }));
+  const a = createOfflineTaskQueue(shared, { clock: () => 3000 });
+  const b = createOfflineTaskQueue(shared, { clock: () => 3001 });
+  const results = await Promise.all([a.runNext(), b.runNext()]);
+  assert.equal(results.filter(Boolean).length, 1);
+  assert.equal(results.filter(Boolean)[0].status, "completed");
 });
 
 test("failed local task can be explicitly retried; duplicate IDs cannot mutate queued work", async () => {
