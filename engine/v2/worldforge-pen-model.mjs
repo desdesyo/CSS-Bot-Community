@@ -1,6 +1,8 @@
 // Authored, reference-informed ballpoint pen asset for SOLO GA.
 // The pen is built from coherent lathed profiles and purpose-made clip geometry,
 // not from a stack of generic primitive placeholders.
+export const PEN_DETAIL_RING_TESSELLATION = 40;
+
 export const PEN_MODEL_SPEC = Object.freeze({
   name: "SOLO GA · transparent blue retractable ballpoint pen",
   overallLength: 2.96,
@@ -102,7 +104,7 @@ export function createBallpointPen(B, scene, { scale = 1 } = {}) {
     mesh.material = material; return parent(mesh);
   };
   const ring = (name, y, radius, tube, material) => {
-    const m = B.MeshBuilder.CreateTorus(name, { diameter: radius * 2, thickness: tube, tessellation: 64 }, scene);
+    const m = B.MeshBuilder.CreateTorus(name, { diameter: radius * 2, thickness: tube, tessellation: PEN_DETAIL_RING_TESSELLATION }, scene);
     m.position.y = y; m.material = material; return parent(m);
   };
 
