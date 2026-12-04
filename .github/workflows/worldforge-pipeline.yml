@@ -61,6 +61,8 @@ jobs:
           node --check engine/v2/worldforge-tarrhun-bottle.test.mjs
           node --check engine/v2/worldforge-pen-model.mjs
           node --check engine/v2/worldforge-mp5a3-r4.mjs
+          node --check engine/v2/worldforge-gaming-monitor.mjs
+          node --check engine/v2/worldforge-gaming-monitor.test.mjs
           node --check engine/v2/worldforge-mp5a3-r4.test.mjs
           node --check engine/v2/worldforge-car-wheel.mjs
           node --check engine/v2/worldforge-car-wheel.test.mjs
