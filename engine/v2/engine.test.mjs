@@ -1582,13 +1582,13 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r7/);
+ assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r8/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
  assert.match(engine,/dry concrete collector/);
- assert.match(index,/engine\.js\?v=20261204-poison-river-runtime-r5/);
- assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r7/);
+ assert.match(index,/engine\.js\?v=20261204-poison-river-runtime-r6/);
+ assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r8/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1754,7 +1754,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261204-poison-river-runtime-r5/);
+  assert.match(html, /engine\.js\?v=20261204-poison-river-runtime-r6/);
 });
 
 
