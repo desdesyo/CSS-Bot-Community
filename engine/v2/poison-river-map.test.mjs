@@ -69,7 +69,7 @@ test('walk heights match the concrete bridge and collector crossings in authored
  assert.ok(samplePoisonRiverLocalWalkHeight(collectorApproach.x,collectorApproach.z)>samplePoisonRiverHeight(collectorApproach.x,collectorApproach.z));
 
  const jumpStart=poisonRiverChannelToLocal(-10.5,0);
- assert.equal(samplePoisonRiverLocalWalkHeight(jumpStart.x,jumpStart.z),.24);
+ assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(jumpStart.x,jumpStart.z)-.24)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-28,-12)-8.4)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-33.2,-12)-8.4)<1e-9);
