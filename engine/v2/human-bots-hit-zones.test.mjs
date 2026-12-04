@@ -11,3 +11,10 @@ test('classifies torso materials as body and leaves unrelated props unclassified
  assert.equal(classifyBotHitZone({name:'soldier-chest-primitive',material:{name:'uniform_torso'}}),'body');
  assert.equal(classifyBotHitZone({name:'rifle-sight',material:{name:'metal'}}),null);
 });
+
+test('body proxy ends below the head hitbox so torso rays cannot mask headshots',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('./human-bots.mjs',import.meta.url),'utf8');
+ assert.match(source,/height:1\.32,radius:\.28/);
+ assert.match(source,/body\.position\.y=\.83/);
+});
