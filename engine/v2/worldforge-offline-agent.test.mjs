@@ -54,10 +54,12 @@ test("offline mesh audit reports malformed and open geometry without a provider"
   assert.equal(result.valid, true);
   assert.equal(result.closed, false);
   assert.equal(result.boundaryEdges, 3);
-  assert.throws(() => executeOfflineTask(createOfflineTask({
+  const malformed = executeOfflineTask(createOfflineTask({
     id: "audit-bad", action: "audit-mesh",
     params: { positions: [0,0,0], indices: [0,1,2] }
-  })), /invalid|vertices|indices/i);
+  }));
+  assert.equal(malformed.valid, false);
+  assert.equal(malformed.invalidIndices, 1);
 });
 
 test("offline queue persists, resumes interrupted tasks and completes in FIFO order", async () => {
