@@ -231,3 +231,13 @@ test('WorldForge exposes reversible UV atlas baking and paired 20-angle quality 
  assert.match(html,/compareBakeViews\(before,after\)/);
  assert.match(html,/makeAuditAngles\(\)/);
 });
+
+test('UV bake quality report exposes texel density and reversible source-state preservation',()=>{
+ const baker=readFileSync(new URL('./worldforge-uv-baker.mjs',import.meta.url),'utf8');
+ assert.match(baker,/estimatedTexelsPerTriangle/);
+ assert.match(baker,/sourceStates/);
+ assert.match(baker,/state\.enabled/);
+ assert.match(baker,/state\.visibility/);
+ assert.match(html,/средний SSIM/);
+ assert.match(html,/restoreBakedReplacement\(activeUvBake\)/);
+});
