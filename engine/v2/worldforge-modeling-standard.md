@@ -242,3 +242,13 @@ The user accepted the grass treatment in the forest-stump statuette as a reusabl
 - Картограф не является пользовательским модельером и не должен показываться пользователю как точка входа. Это внутренний инструмент ассистента для карт и размещения.
 - Проверка модели проводится в универсальном модельере на фактической геометрии, а не в отдельном тестовом просмотрщике.
 \n\n## 12. Dimensional fit for surface details\n\n- Every raised ring, rib, seam, collar, grip groove or trim feature must be dimensioned against the local host profile at its exact axial position.\n- For a circumferential detail, derive its radius from the measured/interpolated host radius; do not use a fixed guessed diameter across a tapered body.\n- A decorative torus must sit flush with or be intentionally recessed into the host surface. Reject visibly floating rings, oversized loops and detached detail layers.\n- Review the detail in front, side and oblique views at normal inspection scale. A detail that reads as a separate halo rather than a molded feature fails fit acceptance.\n- Keep the user's accepted asset unchanged when feedback is explicitly training-only; transfer the lesson to future assets rather than silently revising the accepted model.\n
+
+## 15. Local asset optimization and evidence-backed release (2026-12-04)
+
+- The Asset Factory may simplify only eligible static opaque meshes; preserve skinned, animated, instanced, morph-target and transparent meshes unless a separately validated pipeline exists.
+- A simplification is accepted only after finite/index/material/bounds checks. On any failure, retain the source mesh.
+- Atlas baking is limited to opaque static UV0 meshes with supported material maps. Bake Base Color and packed ORM; preserve transparent glass/crystal, emissive, normal-map and advanced-material layers separately.
+- Compare the same viewport before/after atlas bake. Reject the bake and restore source meshes if image similarity is below 0.94 or mean absolute RGB error exceeds 0.035.
+- Do not equate fewer meshes with higher quality. Verify silhouette, material response, texture sampling, seams, reflections and target-device performance.
+- The 14-view visual QA must persist each PNG plus a contact-sheet manifest in IndexedDB, hash the raw PNG bytes and export evidence artifacts in CI. Missing evidence blocks acceptance.
+- The browser pipeline does not replace expert semantic review. Each model remains unaccepted until its real exported GLB has been inspected and the user-facing visual defects have been repaired.
