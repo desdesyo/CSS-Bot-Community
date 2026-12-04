@@ -24,4 +24,4 @@ jobs:
         with:
           node-version: 22
       - name: Test Poison River geometry, orientation, navigation and City V3 HUD
-        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs
