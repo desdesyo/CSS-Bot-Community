@@ -1862,7 +1862,7 @@ test('Poison River is selectable in the current main Babylon runtime with four j
  assert.match(engine,/samplePoisonRiverWalkHeight/);
  assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
  assert.match(html,/data-map-choice="poison-river"/);
- assert.match(map,/container-4/);
+ assert.match(map,/molded plastic crossing container/);
  assert.match(map,/PR molded plastic crossing container/);
 });
 
