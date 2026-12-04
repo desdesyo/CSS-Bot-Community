@@ -41,9 +41,10 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/get\('model'\)/);
  assert.match(html,/openModel\(startupModel\)/);
  assert.match(html,/activeModelId==='diamond-fork'\?'SOLO-diamond-fork'/);
- assert.match(diamond,/new B\.StandardMaterial/);
- assert.match(diamond,/m\.alpha = alpha/);
- assert.match(diamond,/m\.specularPower = 128/);
+ assert.ok(diamond.includes('new B.PBRMaterial(name, scene)'));
+ assert.ok(diamond.includes('m.environmentIntensity = 1.25'));
+ assert.ok(diamond.includes('m.subSurface.isRefractionEnabled = true'));
+ assert.ok(diamond.includes('m.alpha = alpha'));
  assert.match(diamond,/buildDiamondForkTineProfiles/);
  assert.match(diamond,/y:1\.29,z:-\.046/);
  assert.match(diamond,/tipSweep: \.046/);
