@@ -30,7 +30,7 @@ on:
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: worldforge-offline-cat-smoke-${{ github.event.pull_request.number || github.ref }}
@@ -79,6 +79,23 @@ jobs:
 
       - name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff
         run: node tools/worldforge-offline-cottage-smoke.mjs
+
+      - name: Commit the accepted cottage GLB to the model library
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s engine/v2/generated/solo-cottage.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git rebase origin/main
+          git add engine/v2/generated/solo-cottage.glb
+          if git diff --cached --quiet; then
+            echo "Accepted cottage GLB is already current."
+          else
+            git commit -m "feat(worldforge): publish accepted cottage GLB"
+            git push origin HEAD:main
+          fi
 
       - name: Build cat locally and run offline QA
         env:
