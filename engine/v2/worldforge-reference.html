@@ -123,7 +123,7 @@ async function renderMyReferenceGallery(){
 renderMyReferenceGallery();
 let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null;
 function clearActiveModel(){if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;activeModelId=null;}
-function openModel(modelId){
+function openModel(modelId,{catGeometry=null}={}){
  if(activeModelId===modelId&&activeModelRoot&&!activeModelRoot.isDisposed?.()){
   camera.setTarget(modelId==='ballpoint-pen'?B.Vector3.Zero():modelId==='gaming-monitor'?new B.Vector3(0,-.42,0):modelId==='cat-figurine'?new B.Vector3(0,1.42,0):modelId==='car-wheel'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=modelId==='gaming-monitor'?Math.PI/2-.22:-Math.PI/2+.18;camera.beta=modelId==='gaming-monitor'?1.16:1.12;camera.radius=modelId==='ballpoint-pen'?4.8:modelId==='diamond-fork'?5.0:modelId==='tarrhun-bottle'?3.8:modelId==='gaming-monitor'?8.4:modelId==='car-wheel'?4.2:modelId==='cat-figurine'?4.8:1.25;applyAdaptiveBackground(activeModelRoot);stopInspectionTour();setInspectionView(0);return;
  }
@@ -159,7 +159,7 @@ function openModel(modelId){
   $('assetLibraryStatus').textContent='Открыта модель: автомобильное колесо SOLO GA · литой диск и радиальная шина';
   status.textContent='Автомобильное колесо открыто. Осмотри литой диск, боковину шины, объёмный протектор, крепёж и ниппель со всех сторон.';
  }else if(modelId==='cat-figurine'){
-  catFigurineModel=createCatFigurine(B,scene);activeModelRoot=catFigurineModel.root;camera.setTarget(new B.Vector3(0,1.42,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=4.8;
+  catFigurineModel=createCatFigurine(B,scene,{parts:catGeometry?.meshes});activeModelRoot=catFigurineModel.root;camera.setTarget(new B.Vector3(0,1.42,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=4.8;
   const count=catFigurineModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),triangles=catFigurineModel.metadata.triangleCount;
   $('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+triangles.toLocaleString('ru-RU')+' tris · '+catFigurineModel.meshes.length+' деталей';
   $('assetLibraryStatus').textContent='Открыта локальная скульптура кошки · '+catFigurineModel.meshes.length+' редактируемых компонентов';
@@ -254,19 +254,20 @@ function createCatFigurineAgentRegistry(){
  registry.register('build_cat_geometry',WORLD_FORGE_EMPTY_ARGS,async()=>{
   let store=null;
   try{
-   store=await createIndexedDbOfflineTaskStore();
+   const taskId='wf-cat-agent-'+crypto.randomUUID();
+   store=await createIndexedDbOfflineTaskStore({databaseName:'solo-worldforge-agent-'+taskId});
    const queue=createOfflineTaskQueue(store);await queue.recoverInterrupted();
-   const task=createOfflineTask({id:'wf-cat-agent-'+crypto.randomUUID(),action:'build-cat-figurine',params:{}});
+   const task=createOfflineTask({id:taskId,action:'build-cat-figurine',params:{}});
    await queue.enqueue(task);
    const completed=await queue.runNext();
    if(!completed||completed.status!=='completed')throw Error(completed?.lastError||'Offline geometry task did not complete.');
-   if(completed.result?.kind!=='generated-model'||completed.result.providerIndependent!==true||!completed.result.meshes?.length)throw Error('Offline cat generator returned an invalid result.');
+   if(completed.id!==task.id||completed.result?.kind!=='generated-model'||completed.result.providerIndependent!==true||!completed.result.meshes?.length)throw Error('Offline cat generator returned an invalid or mismatched task result.');
    state.geometry=completed.result;
    return {ok:true,taskId:completed.id,parts:completed.result.partCount,triangles:completed.result.triangleCount,allPartsClosed:completed.result.meshes.every(part=>part.audit?.valid&&part.audit?.closed)};
   }finally{store?.close?.();}
  });
  registry.register('instantiate_cat',WORLD_FORGE_EMPTY_ARGS,async()=>{
-  openModel('cat-figurine');
+  openModel('cat-figurine',{catGeometry:state.geometry});
   const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];
   if(!root||!meshes.length)throw Error('Cat model was not instantiated in the live viewport.');
   state.meshCount=meshes.length;
@@ -280,11 +281,12 @@ function createCatFigurineAgentRegistry(){
   let store=null;
   try{
    const meshes=renderable.map(mesh=>({name:mesh.name,positions:Array.from(mesh.getVerticesData(B.VertexBuffer.PositionKind)||[]),indices:Array.from(mesh.getIndices()||[])})).filter(mesh=>mesh.positions.length>=9&&mesh.indices.length>=3);
-   store=await createIndexedDbOfflineTaskStore();
+   const taskId='wf-cat-audit-'+crypto.randomUUID();
+   store=await createIndexedDbOfflineTaskStore({databaseName:'solo-worldforge-audit-'+taskId});
    const queue=createOfflineTaskQueue(store);await queue.recoverInterrupted();
-   await queue.enqueue(createOfflineTask({id:'wf-cat-audit-'+crypto.randomUUID(),action:'audit-batch',params:{meshes}}));
+   await queue.enqueue(createOfflineTask({id:taskId,action:'audit-batch',params:{meshes:meshes.map(mesh=>({...mesh,expectedClosed:true}))}}));
    const completed=await queue.runNext();
-   if(!completed||completed.status!=='completed')throw Error(completed?.lastError||'Offline topology audit failed.');
+   if(!completed||completed.id!==taskId||completed.status!=='completed')throw Error(completed?.lastError||'Offline topology audit failed or returned a different task.');
    const audit=completed.result;
    if(audit.invalidMeshes||audit.openMeshes)throw Error('Offline topology QA failed: invalid '+audit.invalidMeshes+', open '+audit.openMeshes+'.');
    state.qa=qa;state.audit=audit;
