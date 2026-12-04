@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,20);
+ assert.equal(POISON_RIVER_SPEC.version,21);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
@@ -37,7 +37,7 @@ test('four fixed container platforms form five safe jumps',()=>{
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
  const start=poisonRiverChannelToWorld(-10,-1),end=poisonRiverChannelToWorld(10,1);
  for(const point of [start,end]){
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(point.x,point.z)-2.05)<.1);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(point.x,point.z)-1.75)<.1);
   assert.equal(isPoisonRiverWalkableAt(point.x,point.z),true);
   assert.equal(isPoisonRiverWaterAt(point.x,point.z,2.05),false);
  }
