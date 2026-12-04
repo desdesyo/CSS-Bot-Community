@@ -39,7 +39,9 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(diamond,/new B\.StandardMaterial/);
  assert.match(diamond,/m\.alpha = alpha/);
  assert.match(diamond,/m\.specularPower = 128/);
- assert.match(diamond,/tineCenters = \[-\.126, -\.042, \.042, \.126\]/);
+ assert.match(diamond,/buildDiamondForkTineProfiles/);
+ assert.match(diamond,/y:1\.29,z:-\.046/);
+ assert.match(diamond,/tipSweep: \.046/);
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
