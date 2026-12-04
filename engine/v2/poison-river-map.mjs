@@ -11,7 +11,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
   B:Object.freeze({name:'SERVER ROOM',x:-35,z:-42,elevation:-1.35,side:'north-bank'})
  }),
  river:Object.freeze({axis:'east-west',width:18,length:124,depth:2.4,waterSurface:.05,riverBed:-2.35}),
- crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'right-concrete-tunnel',type:'dry-concrete-tunnel'},{id:'mid-container-jump',type:'high-risk-jump'}]),
+ crossings:Object.freeze([{id:'left-bridge',type:'bridge'},{id:'dry-concrete-collector',type:'dry-concrete-collector'},{id:'mid-container-jump',type:'high-risk-jump'}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:22}),CT:Object.freeze({x:68,z:-22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
  hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:2.0}),
@@ -19,7 +19,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
   coordinateFrame:'pre-rotation-local',
   long:Object.freeze([
    Object.freeze({id:'T-to-B',from:'T',to:'B',crossing:'left-bridge',points:Object.freeze([[-22,-68],[-12,-58],[-4,-50],[0,-44],[12,-40],[26,-38],[42,-35]])}),
-   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'right-concrete-tunnel',points:Object.freeze([[22,68],[12,60],[5,51],[0,43],[-12,41],[-27,38],[-42,35]])})
+   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'dry-concrete-collector',points:Object.freeze([[22,68],[12,60],[5,51],[0,43],[-12,41],[-27,38],[-42,35]])})
   ]),
   short:Object.freeze([
    Object.freeze({id:'T-to-A',from:'T',to:'A',crossing:null,points:Object.freeze([[-22,-68],[-38,-56],[-54,-42],[-58,-20],[-54,4],[-48,24],[-42,35]])}),
@@ -308,7 +308,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  ramp('PR bridge east approach ramp',9.6,bridgeY,17.2,samplePoisonRiverHeight(17.2,-44),-44,5.6,.28,materials.steel);
  for(const z of [-46.55,-41.45])box('PR left bridge rail',0,1.2,z,19.2,.65,.16,materials.yellow,true);
  for(const x of [-7,7])for(const z of [-47.2,-40.8])box('PR bridge pier',x,-2.35,z,.85,3.15,1,materials.concrete,true);
- // Fully enclosed dry concrete passage, not an open trench.
+ // Dry concrete collector: a covered, traversable passage, never an underwater tunnel.
  const tz=43,floor=-3.4,roofY=-.8,width=5.6,collectorClearHeight=2.6;
  ramp('PR tunnel west approach ramp',-20.8,samplePoisonRiverHeight(-20.8,tz),-9,floor,tz,8.8,.3,materials.concrete);
  box('PR right tunnel floor',0,floor-.28,tz,18,.28,width,materials.concrete,true);
