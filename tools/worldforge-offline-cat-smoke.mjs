@@ -100,7 +100,7 @@ try {
   await optimizerPage.waitForURL(/worldforge-asset-optimizer\.html/,{timeout:45000});
   await optimizerPage.waitForFunction(()=>{const button=document.querySelector("#bakeAtlas");return button&&!button.disabled;},null,{timeout:60000});
   await optimizerPage.locator("#bakeAtlas").click();
-  await optimizerPage.waitForFunction(()=>{const qa=document.querySelector("#qa")?.textContent||"",status=document.querySelector("#status")?.textContent||"";return qa.includes("Texture Atlas: PASS")||status.includes("Запекание атласа остановлено")||status.includes("PBR QA остановлен");},null,{timeout:180000});
+  await optimizerPage.waitForFunction(()=>{const qa=document.querySelector("#qa")?.textContent||"",status=document.querySelector("#status")?.textContent||"";return qa.includes("Texture Atlas: PASS")||status.includes("Запекание атласа остановлено")||status.includes("Запекание PBR-атласа остановлено")||status.includes("PBR QA остановлен");},null,{timeout:180000});
   const atlasBake=await optimizerPage.evaluate(()=>({qa:document.querySelector("#qa")?.textContent||"",status:document.querySelector("#status")?.textContent||"",exportDisabled:document.querySelector("#export")?.disabled??true,metrics:document.querySelector("#metrics")?.textContent||""}));
   if(!atlasBake.qa.includes("Texture Atlas: PASS")||atlasBake.exportDisabled)throw new Error("Asset Factory atlas bake did not pass its viewport-difference gate: "+JSON.stringify(atlasBake));
   await optimizerPage.screenshot({path:output+"/worldforge-asset-factory-atlas.png",fullPage:true});
