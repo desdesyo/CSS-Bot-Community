@@ -105,6 +105,12 @@ test('closed neon glyph paths do not receive overlapping end caps',()=>{
  assert.match(neonSign,/closePath:closed/);
  assert.match(neonSign,/cap,/);
 });
+test('neon sign is published as a real GLB asset in the blue model library',()=>{
+ const glb=readFileSync(new URL('./generated/solo-ga-neon-sign.glb',import.meta.url));
+ assert.equal(glb.toString('utf8',0,4),'glTF');
+ assert.ok(glb.length>200000);
+ assert.match(html,/legacy-solo-ga-neon-sign/);
+});
 
 const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
