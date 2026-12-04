@@ -654,3 +654,16 @@
 **Запрет обхода:** не добавлять обратно дублирующие координаты в `engine.js`, не ослаблять тесты и не отключать assertions. После commit требуется полный Core CI и Publish workflow, включая браузерную проверку WorldForge АК-74 и live Pages verification.
 
 **Статус:** FIX COMMITTED / AWAITING CI AND PUBLISH VERIFICATION.
+
+
+### ERR-038 — City V3: тест требовал отключённые маркеры после добавления слоя мини-карты (2026-12-04)
+
+**Источник:** failed job build, [Publish SOLO Engine V2 run 47335514156](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47335514156), job 145049734848; commit `34b957b2b219e8d6d8ec1c5997f703af6e2d9805`.
+
+**Наблюдаемый сбой:** 7/8 тестов City V3 прошли. Первый тест требовал `minimapMarkers:false`, но текущий сборщик экспортирует `minimapMarkers:true` и авторизованный массив `minimapFeatures` с дорогами, тротуарами и контурами зданий.
+
+**Подтверждённая причина:** тест сохранил старое требование «без маркеров» после реализации иного поведения — полноценного слоя карты. Это устаревшее ожидание теста, не отсутствие мини-карты в runtime.
+
+**Исправление:** название теста приведено к фактическому контракту City V3; assertion проверяет включённый слой `minimapMarkers:true` и наличие `minimapFeatures`. Проверка не ослаблена: она теперь требует именно данные, нужные радару.
+
+**Статус:** FIX COMMITTED / AWAITING CI AND PUBLISH VERIFICATION.
