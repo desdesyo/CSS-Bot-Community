@@ -31,11 +31,17 @@ try {
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
   const cartographer = await context.newPage();
   cartographer.on("pageerror", error => pageErrors.push("cartographer: " + error.message));
+  cartographer.on("console", message => { if (message.type() === "error") pageErrors.push("cartographer console: " + message.text()); });
   await cartographer.goto(base + "/engine/v2/worldforge.html", { waitUntil: "domcontentloaded", timeout: 45000 });
   await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.placeAssetAtPoint), null, { timeout: 30000 });
   await cartographer.waitForFunction(() => (window.__WORLDFORGE__?.pendingBridgeAsset?.blob?.size || 0) > 0, null, { timeout: 30000 });
   await cartographer.evaluate(() => window.__WORLDFORGE__.placeAssetAtPoint(0, 0, 0));
-  await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.activeAsset?.asset?.id), null, { timeout: 30000 });
+  try {
+    await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.activeAsset?.asset?.id), null, { timeout: 30000 });
+  } catch (error) {
+    const status = await cartographer.locator("#bridgeStatus").innerText().catch(() => "bridge status unavailable");
+    throw new Error("Cartographer placement failed: " + status + " | " + error.message);
+  }
   const project = await cartographer.evaluate(async () => await window.__WORLDFORGE__.saveProject());
   if (project.version !== 2 || project.embeddedAssets?.length !== 1 || project.embeddedAssets[0].base64.length < 1000) throw new Error("Cartographer project did not embed the transferred GLB geometry.");
   await cartographer.locator("#projectFile").setInputFiles({ name: "worldforge-project.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)) });
