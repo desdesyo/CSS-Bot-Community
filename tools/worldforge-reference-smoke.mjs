@@ -1,12 +1,17 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { MODEL_METRICS_PATTERN } from './worldforge-reference-assertions.mjs';
 
 const url=process.env.SOLO_REFERENCE_URL;
 if(!url)throw new Error('SOLO_REFERENCE_URL is required');
 await mkdir('artifacts/worldforge-reference-audit',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const errors=[];let uploadPayload=null,downloadCount=0;
+async function waitForModelMetrics(page,label,timeout=15000){
+ try{await page.waitForFunction(pattern=>new RegExp(pattern,'i').test(document.querySelector('#metrics')?.textContent||''),MODEL_METRICS_PATTERN.source,{timeout});}
+ catch(error){const state=await page.evaluate(()=>({metrics:document.querySelector('#metrics')?.textContent||'',status:document.querySelector('#assetLibraryStatus')?.textContent||'',model:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.name||null,spin:window.__WORLDFORGE_REFERENCE__?.spinEnabled}));throw new Error(label+' metrics did not become ready: '+JSON.stringify(state)+'; browserErrors='+errors.join(' | ')+'; '+error.message);}
+}
 try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  page.on('pageerror',e=>errors.push('pageerror: '+e.message));
@@ -58,7 +63,7 @@ try{
  for(const modelId of ['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign']) assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
  await page.locator('[data-model="ak74"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('авторская модель АК-74'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/verts · [\\d\\s]+ tris · [\\d\\s]+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'AK-74');
  const ak74Spin=await page.evaluate(()=>({enabled:window.__WORLDFORGE_REFERENCE__?.spinEnabled,rotation:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.rotation.y}));
  assert.equal(ak74Spin.enabled,true,'AK-74 must launch with its turntable enabled');
  await page.waitForTimeout(500);
@@ -68,7 +73,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="diamond-fork"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('алмазная вилка'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'Diamond fork');
  await page.locator('#drawerHeader').click();
  await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  await page.waitForTimeout(800);
