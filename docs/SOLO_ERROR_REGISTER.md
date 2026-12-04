@@ -540,3 +540,18 @@
 **Причина:** push, созданный GITHUB_TOKEN, не запускает обычные downstream push workflows.
 **Исправление:** добавлены workflow_run follow-ups для Pages publishing и Offline Cat QA; они должны checkout latest main и передавать точный checkout SHA через build/artifact/verify-live.
 **Статус:** FIX APPLIED / AWAITING WORKFLOW-RUN VERIFICATION.
+
+
+### ERR-030 — Error Intelligence validation: новые записи не содержали обязательный sources array (2026-12-04)
+
+**Контекст:** SOLO Error Intelligence validation #98, run [47308891535](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47308891535), job validate (144958843030), commit 17322d865783152b0ecc107a65aa123fa12a0fff, step Validate knowledge and incident databases.
+
+**Точная ошибка:** validator вернул Malformed case для пяти новых записей WF-TEST-REGEX-ESCAPE-001, WF-TARRHUN-TEST-COLOR-001, WF-REFERENCE-CATALOG-COUNT-001, WF-REFERENCE-WHEEL-COUNT-001 и GHA-WORLDFORGE-BOT-COMMIT-TRIGGER-001.
+
+**Подтверждённая причина:** tools/error-intelligence/cli.mjs требует, чтобы каждая запись known-errors.json содержала id, title, непустой signature и массив sources. Новые записи были созданы без sources.
+
+**Исправление:** всем пяти записям добавлен sources: []; добавлена отдельная запись WF-ERROR-REGISTRY-SCHEMA-001, чтобы это требование не потерялось.
+
+**Проверка:** исправление ожидает повторного SOLO Error Intelligence validation workflow. Проверку нельзя считать пройденной до успешного выполнения обоих validate-шагов.
+
+**Статус:** FIX APPLIED / AWAITING VALIDATION. Валидатор не ослаблять.

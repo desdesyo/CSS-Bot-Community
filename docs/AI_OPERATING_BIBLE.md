@@ -57,3 +57,4 @@ GitHub является постоянным источником истины �
 - Batch related edits; inspect concurrency groups and active/pending runs before pushing. After pushing, verify the latest surviving run uses latest main SHA.
 - Generated-file workflows using GITHUB_TOKEN must have a trusted workflow_run release/QA follow-up that checks out current main.
 - Every status states exact changes, registry IDs, passed checks, remaining failures/pending checks and latest tested/deployed SHA. Never claim more than the evidence.
+- Validate structured registry records against the real CLI schema before commit; every known-error record requires a sources array (use an empty array when no external source was consulted).

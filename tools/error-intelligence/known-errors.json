@@ -1437,7 +1437,8 @@
           "commit": "5ab28c34",
           "testStep": "Regression tests"
         }
-      ]
+      ],
+      "sources": []
     },
     {
       "id": "WF-TARRHUN-TEST-COLOR-001",
@@ -1470,7 +1471,8 @@
           "commit": "fc94cd66",
           "testStep": "Regression tests"
         }
-      ]
+      ],
+      "sources": []
     },
     {
       "id": "WF-REFERENCE-CATALOG-COUNT-001",
@@ -1504,7 +1506,8 @@
           "error": "Expected 10 selectable models; actual 11",
           "fixCommit": "68af9a01"
         }
-      ]
+      ],
+      "sources": []
     },
     {
       "id": "WF-REFERENCE-WHEEL-COUNT-001",
@@ -1538,7 +1541,8 @@
           "error": "Expected 148, actual 172",
           "fix": "Changed assertion to >=148"
         }
-      ]
+      ],
+      "sources": []
     },
     {
       "id": "GHA-WORLDFORGE-BOT-COMMIT-TRIGGER-001",
@@ -1576,6 +1580,43 @@
             47306906649,
             47306906308
           ]
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "WF-ERROR-REGISTRY-SCHEMA-001",
+      "category": "ci/error-intelligence/schema",
+      "fingerprint": "registry:known-error-record-missing-sources-array",
+      "title": "Error Intelligence validation rejects known-error records missing sources array",
+      "signature": [
+        "Malformed case: WF-TEST-REGEX-ESCAPE-001",
+        "Malformed case: WF-TARRHUN-TEST-COLOR-001"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-validation",
+      "rootCause": "New structured error records were added without the required sources array; cli.mjs validate requires id, title, non-empty signature and sources array for every record.",
+      "safeNextSteps": [
+        "Read the actual validator schema before adding records",
+        "Include sources: [] when no external sources were consulted",
+        "Run cli.mjs validate and capture.mjs validate before committing",
+        "Wait for SOLO Error Intelligence validation workflow"
+      ],
+      "doNotDo": [
+        "Do not weaken the validator to accept incomplete records",
+        "Do not omit the validation workflow"
+      ],
+      "sources": [],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47308891535,
+          "jobId": 144958843030,
+          "commit": "17322d865783152b0ecc107a65aa123fa12a0fff",
+          "error": "Malformed case for five newly added records",
+          "resolution": "Added required sources arrays to all new records"
         }
       ]
     }

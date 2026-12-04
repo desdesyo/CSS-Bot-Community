@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
+      - ".github/workflows/worldforge-offline-cat-smoke.yml"
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
       - "tools/solo-ga-sign-smoke.mjs"

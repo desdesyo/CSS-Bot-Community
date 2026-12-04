@@ -64,6 +64,8 @@ These rules govern every automated or assistant-driven change in this repository
 - After fixing, rerun the exact failed scenario and relevant regressions. Update the same record with the successful run and test step. Core CI does not verify browser smoke, Pages deployment, visual model audit or live runtime unless that exact gate passed.
 - Never mark an incident verified-fixed before the exact regression check passes. Preserve unsuccessful attempts; never weaken/delete assertions to get green CI.
 
+- Every known-errors.json record must include the validator-required sources array, even when empty; run both Error Intelligence validation commands before committing registry changes.
+
 ## 4.4. GitHub Actions run orchestration — mandatory
 - Batch related source, test, instruction and registry edits into one coherent commit whenever possible. Avoid chains of tiny commits that repeatedly start and supersede expensive workflows.
 - cancel-in-progress: false preserves an active run, but GitHub concurrency retains only one pending run per group; a newer pending run can replace an older one. Check active/pending run IDs and SHAs before every push, then confirm the surviving run targets current main.
