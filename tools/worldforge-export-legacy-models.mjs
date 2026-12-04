@@ -30,11 +30,25 @@ try{
   for(const item of pages){
     const page=await browser.newPage({viewport:{width:1200,height:900}});
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
-    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-    const nav=await page.goto('http://127.0.0.1:4174'+item.url,{waitUntil:'domcontentloaded',timeout:90000});
+    page.on('pageerror',e=>{errors.push(e.message);console.log('['+item.id+'] pageerror: '+e.message)});
+    page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log('['+item.id+'] console: '+m.text())}});
+    page.on('requestfailed',r=>console.log('['+item.id+'] request failed: '+r.url()+' '+(r.failure()?.errorText||'')));
+    console.log('Opening legacy model '+item.id);
+    const nav=await page.goto('http://127.0.0.1:4174'+item.url,{waitUntil:'domcontentloaded',timeout:60000});
     if(!nav||nav.status()>=400)throw new Error(item.id+' viewer HTTP '+(nav?.status()??'no response'));
-    await page.waitForFunction(({global})=>window[global]?.scene&&window.BABYLON?.GLTF2Export?.GLBAsync, {global:item.global}, {timeout:90000});
+    await page.waitForFunction(({global})=>!!window[global]?.scene, {global:item.global}, {timeout:30000}).catch(async error=>{
+      const diag=await page.evaluate(({global})=>({title:document.title,babylon:!!window.BABYLON,global:!!window[global],scripts:[...document.scripts].map(x=>x.src),errors:window.__legacyLoadError||null}),{global:item.global});
+      throw new Error(item.id+' scene did not initialize: '+JSON.stringify(diag)+'; '+error.message);
+    });
+    if(!await page.evaluate(()=>!!window.BABYLON?.GLTF2Export?.GLBAsync)){
+      console.log('['+item.id+'] serializer not ready; loading serializer explicitly');
+      await page.addScriptTag({url:'https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js'});
+    }
+    const serializerReady=await page.evaluate(()=>!!window.BABYLON?.GLTF2Export?.GLBAsync);
+    if(!serializerReady){
+      const diag=await page.evaluate(()=>({babylon:!!window.BABYLON,scripts:[...document.scripts].map(x=>x.src)}));
+      throw new Error(item.id+' Babylon serializer unavailable: '+JSON.stringify(diag));
+    }
     const exported=await page.evaluate(async ({global,name})=>{
       const api=window[global],B=window.BABYLON;
       const root=api.root;
