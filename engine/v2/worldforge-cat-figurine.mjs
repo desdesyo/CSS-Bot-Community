@@ -186,7 +186,7 @@ export function buildCatFigurineGeometry() {
   return parts;
 }
 
-export function createCatFigurine(BABYLON, scene) {
+export function createCatFigurine(BABYLON, scene, { parts: suppliedParts } = {}) {
   if (!BABYLON?.Mesh || !BABYLON?.VertexData || !scene) throw new TypeError("Babylon.js Mesh, VertexData and a scene are required.");
   const root = new BABYLON.TransformNode("SOLO Offline Cat Figurine", scene);
   const materials = {
@@ -204,7 +204,25 @@ export function createCatFigurine(BABYLON, scene) {
   materials.rose.albedoColor = new BABYLON.Color3(.42,.12,.13); materials.rose.metallic=.18; materials.rose.roughness=.42;
   materials.base.albedoColor = new BABYLON.Color3(.12,.14,.17); materials.base.metallic=.68; materials.base.roughness=.29;
   const materialFor = key => materials[key] || materials.bronze;
-  const parts = buildCatFigurineGeometry();
+  const parts = suppliedParts == null ? buildCatFigurineGeometry() : suppliedParts.map(part => {
+    const positions = part.geometry?.positions;
+    const indices = part.geometry?.indices;
+    if ((!Array.isArray(positions) && !ArrayBuffer.isView(positions)) ||
+        (!Array.isArray(indices) && !ArrayBuffer.isView(indices))) {
+      throw new TypeError("Supplied cat part is missing its generated geometry buffers: " + String(part.name || "unnamed"));
+    }
+    return {
+      name: String(part.name || "Cat part"),
+      role: String(part.role || "sculpted-part"),
+      material: String(part.material || "bronze"),
+      geometry: {
+        positions: Array.from(positions),
+        indices: Array.from(indices),
+        vertexCount: positions.length / 3,
+        triangleCount: indices.length / 3
+      }
+    };
+  });
   const meshes = parts.map(part => makeMesh(BABYLON,scene,root,part.name,part.geometry,materialFor(part.material),part.role));
   root.position.y = 0;
   root.metadata = { worldForge: { generator: "offline-parametric-sculpture", providerIndependent: true, partCount: meshes.length, triangleCount: meshes.reduce((sum,mesh)=>sum+(mesh.metadata?.worldForge?.triangleCount||0),0), pivot: "pedestal-bottom" } };
