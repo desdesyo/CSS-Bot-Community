@@ -9,6 +9,7 @@ on:
     paths:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
+      - "tools/worldforge-offline-cat-smoke.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
       - ".github/workflows/solo-ui-acceptance.yml"
       - ".github/workflows/publish-solo-engine-v2.yml"
@@ -63,6 +64,10 @@ jobs:
 
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
+
+      - name: Audit provider-free WorldForge cat model and offline QA
+        if: always()
+        run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Upload browser screenshots and report
         if: always()
