@@ -540,7 +540,7 @@ async function runAutonomousCottageProduction(){
   const accepted=result.tool_results.find(item=>item.tool==='accept_artifact')?.result;
   status.textContent='✓ КОТТЕДЖ СОЗДАН ШТАТНЫМ WORLDFORGE\n'+accepted.geometryParts+' компонентов · '+accepted.triangles.toLocaleString('ru-RU')+' треугольников · GLB '+Math.round(accepted.glbBytes/1024)+' КБ\nПовторный импорт: '+accepted.roundTrip.meshCount+' мешей · '+accepted.roundTrip.triangles.toLocaleString('ru-RU')+' треугольников\nВизуальный QA: '+accepted.visualViews+'/14 ракурсов · '+accepted.materialCount+' материалов. Художественное сходство требует экспертного просмотра.';
   $('assetLibraryStatus').textContent='Коттедж WorldForge создан · топология PASS · GLB передан картографу.';
-  button.textContent='✓ КОТТЕДЖ СОЗДАН И ПЕРЕДАН';
+  button.textContent='✓ КОТТЕДЖ СОЗДАН И ПЕРЕДАН';setDrawerOpen(false);
  }catch(error){
   status.textContent='СОЗДАНИЕ КОТТЕДЖА ОСТАНОВЛЕНО: '+(error?.message||error);
   button.textContent='ПОВТОРИТЬ СОЗДАНИЕ КОТТЕДЖА';
