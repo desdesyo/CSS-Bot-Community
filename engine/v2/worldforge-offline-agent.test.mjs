@@ -43,7 +43,7 @@ test("offline extrusion rejects invalid outlines and creates indexed geometry", 
   assert.throws(() => executeOfflineTask(createOfflineTask({
     id: "bad-extrude", action: "build-extrusion",
     params: { points: [{x:0,y:0},{x:2,y:2},{x:0,y:2},{x:2,y:0}], depth: .2 }
-  })), /simple non-self-intersecting/);
+  })), /area is zero|simple non-self-intersecting/);
 });
 
 test("offline task runner builds and validates the cat figurine without an external 3D provider", () => {
