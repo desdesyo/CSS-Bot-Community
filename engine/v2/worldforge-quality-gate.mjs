@@ -80,10 +80,18 @@ export function inspectAssemblySeams(meshes=[],{precision=1e-5,maxReported=100}=
  for(let meshIndex=0;meshIndex<meshes.length;meshIndex++) {
   const mesh=meshes[meshIndex],positions=mesh?.getVerticesData?.('position')||[],indices=mesh?.getIndices?.()||[];
   if(!positions.length||!indices.length)continue;
+  mesh.computeWorldMatrix?.(true);
+  const matrix=mesh.getWorldMatrix?.()?.m;
+  const worldPoint=id=>{
+   const x=Number(positions[id*3]),y=Number(positions[id*3+1]),z=Number(positions[id*3+2]);
+   if(!matrix||matrix.length<16)return [x,y,z];
+   const w=x*matrix[3]+y*matrix[7]+z*matrix[11]+matrix[15]||1;
+   return [(x*matrix[0]+y*matrix[4]+z*matrix[8]+matrix[12])/w,(x*matrix[1]+y*matrix[5]+z*matrix[9]+matrix[13])/w,(x*matrix[2]+y*matrix[6]+z*matrix[10]+matrix[14])/w];
+  };
   for(let i=0;i+2<indices.length;i+=3) {
    const ids=[indices[i],indices[i+1],indices[i+2]];
    if(ids.some(id=>!Number.isInteger(id)||id<0||id*3+2>=positions.length))continue;
-   const vertices=ids.map(id=>[quantize(positions[id*3]),quantize(positions[id*3+1]),quantize(positions[id*3+2])].join(',')).sort();
+   const vertices=ids.map(id=>worldPoint(id).map(quantize).join(',')).sort();
    const key=vertices.join('|'),owner=owners.get(key)||new Set();owner.add(meshIndex);owners.set(key,owner);
   }
  }
