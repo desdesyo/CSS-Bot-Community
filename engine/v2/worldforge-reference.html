@@ -204,8 +204,8 @@ async function openLegacyModel(modelId){
  const catalog={
   'legacy-antique-casket-key':{file:'antique-casket-key.glb',name:'Старинный ключ · перенесённая авторская модель'},
   'legacy-faceted-glass-tray':{file:'faceted-glass-tray.glb',name:'Гранёный стакан и поднос · перенесённая авторская модель'},
-  'legacy-forest-stump-diorama':{file:'forest-stump-diorama.glb',name:'Лесной пенёк · перенесённая авторская модель'},
-  'legacy-solo-ga-neon-sign':{file:'solo-ga-neon-sign.glb',name:'Неоновая вывеска SOLO GA · перенесённая авторская модель'}
+  'legacy-forest-stump-diorama':{file:'forest-stump-diorama.glb?v=20261204-conformal-moss',name:'Лесной пенёк · перенесённая авторская модель'},
+  'legacy-solo-ga-neon-sign':{file:'solo-ga-neon-sign.glb?v=20261204-closed-neon-loops',name:'Неоновая вывеска SOLO GA · перенесённая авторская модель'}
  };
  const item=catalog[modelId];if(!item)throw new Error('Неизвестная перенесённая модель: '+modelId);
  clearActiveModel();
