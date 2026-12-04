@@ -177,3 +177,10 @@ test('WorldForge exposes the autonomous cartographer and persists its generated 
  assert.match(html,/selectAuthoredAssetSlot/);
  assert.match(html,/autonomousPlan:window\.__WORLDFORGE_AUTOCARTOGRAPHY__/);
 });
+
+test('WorldForge project restore rebuilds autonomous road surfaces and building plot outlines',()=>{
+ assert.match(html,/item\.kind==="road"/);
+ assert.match(html,/createAutonomousRoadMesh\(item\)/);
+ assert.match(html,/data\.autonomousPlan\?\.buildingPlots/);
+ assert.match(html,/createAutonomousBuildingPlotOutline\(plot\)/);
+});
