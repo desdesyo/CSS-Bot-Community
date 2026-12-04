@@ -199,3 +199,9 @@ test('game runtime consumes only bounds-compatible WorldForge navigation for Poi
  assert.match(engine,/navigationGrid=adapted\.grid/);
  assert.match(engine,/worldforge-navigation-applied/);
 });
+
+test('shared bridge keeps navigation manifests separate from binary GLB delivery records',()=>{
+ const bridge=readFileSync(new URL('./worldforge-bridge.mjs',import.meta.url),'utf8');
+ assert.match(bridge,/record\.kind!==\x27cartography-plan\x27&&record\.blob instanceof Blob/);
+ assert.match(bridge,/record\.kind===\x27cartography-plan\x27/);
+});
