@@ -17,7 +17,10 @@ export function classifyOptimizerMesh(mesh) {
   if (mesh?.morphTargetManager) reasons.push('morph-targets');
   if (mesh?.hasThinInstances) reasons.push('thin-instances');
   if (mesh?.isAnInstance) reasons.push('instance');
+  if (mesh?.physicsBody || mesh?.physicsImpostor) reasons.push('physics-bound');
+  if (mesh?.animations?.length) reasons.push('animated-mesh');
   const material = mesh?.material;
+  if (material?.normalTexture || material?.bumpTexture || material?.emissiveTexture || material?.opacityTexture) reasons.push('advanced-material-maps');
   if (material && (material.alpha < 0.999 || (material.transparencyMode != null && material.transparencyMode !== 0))) reasons.push('transparent-material');
   if (material?.getClassName?.() === 'MultiMaterial' && (material.subMaterials || []).some(m => m && (m.alpha < 0.999 || (m.transparencyMode != null && m.transparencyMode !== 0)))) reasons.push('transparent-sub-material');
   return { eligible: reasons.length === 0, reasons };
