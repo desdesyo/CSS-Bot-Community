@@ -87,13 +87,13 @@ jobs:
           test -s engine/v2/generated/solo-cottage.glb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git rebase origin/main
           git add engine/v2/generated/solo-cottage.glb
           if git diff --cached --quiet; then
             echo "Accepted cottage GLB is already current."
           else
             git commit -m "feat(worldforge): publish accepted cottage GLB"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
 
