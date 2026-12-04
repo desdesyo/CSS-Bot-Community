@@ -1585,7 +1585,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=poison-river-coordinate-contract-r13/);
+ assert.match(engine,/poison-river-map\.mjs\?v=poison-river-diagonal-blueprint-r1/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1596,7 +1596,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-city-v3-authored-blocks-r21/);
- assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-coordinate-contract-r13/);
+ assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-diagonal-blueprint-r1/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1872,7 +1872,7 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
  const workflow=await readFile(new URL('../../.github/workflows/solo-ui-acceptance.yml',import.meta.url),'utf8');
  assert.match(engine,/testJumpTraversal/);
- assert.match(engine,/testTunnelTraversal/);
+ assert.match(engine,/testCollectorTraversal/);
  assert.match(engine,/bot\.health=100000/);
  assert.match(engine,/candidate\.jumpTestActive=false/);
  assert.match(engine,/jumpTraversalStatus/);
