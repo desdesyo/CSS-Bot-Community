@@ -140,7 +140,7 @@ test('layout audit requires the new concrete collector, sniper nests, forests an
  assert.ok(source.includes("crossing:'dry-concrete-collector'"));
  assert.ok(source.includes("moulded plastic crossing cubes"));
  assert.ok(source.includes("materialClass:'moulded-plastic'"));
- assert.ok(source.includes("'#a7a02b'"));
+ assert.ok(source.includes("'#398a46'"));
  assert.ok(source.includes('instanceCount:count*3'));
 });
 test('runtime, workbench and mobile game keep Poison River selectable',async()=>{
