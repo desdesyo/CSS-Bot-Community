@@ -25,14 +25,14 @@ import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261203"
 import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261203";
 import {createGamingMonitor} from "./worldforge-gaming-monitor.mjs?v=5";
 import {createCarWheel} from "./worldforge-car-wheel.mjs?v=2";
-import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=2";
-import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore} from "./worldforge-offline-agent.mjs?v=2";
+import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=3";
+import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore} from "./worldforge-offline-agent.mjs?v=3";
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
 import {evaluateModelMeshes,assertModelExportable} from './worldforge-quality-gate.mjs?v=2';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=3';
-import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=1';
+import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const drawer=$('toolDrawer'),drawerToggle=$('drawerHeader');
 function setDrawerOpen(open){drawer.classList.toggle('open',open);drawerToggle.setAttribute('aria-expanded',String(open));drawerToggle.setAttribute('aria-label',open?'Свернуть панель инструментов':'Развернуть панель инструментов');}
