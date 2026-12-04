@@ -62,6 +62,28 @@ try {
     await page.getByRole("button", { name: /СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ/ }).click();
     await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("выбрана существующая модель"));
     assert.equal(await page.evaluate(() => window.__WORLDFORGE__.scene.meshes.length), before, profile.name + ": create button must reuse, not duplicate, the pen asset");
+    await page.locator("#autocartographerBrief").fill("Poison River: токсичная река, лес, мост, лаборатория A и серверная B, бетонный коллектор, дороги");
+    await page.locator("#runAutonomousCartographer").click();
+    await page.waitForFunction(() => window.__WORLDFORGE_AUTOCARTOGRAPHY__?.qa?.passed === true && window.__WORLDFORGE_NAV_AUDIT__?.routesConnected === true && window.__WORLDFORGE__?.scene?.getMeshByName("Autonomous WorldForge terrain"), null, { timeout: 30000 });
+    const mapAcceptance = await page.evaluate(() => {
+      const scene = window.__WORLDFORGE__?.scene, plan = window.__WORLDFORGE_AUTOCARTOGRAPHY__;
+      return { qa: plan?.qa?.passed === true, connected: plan?.routes?.attackerToDefender?.found === true,
+        plots: plan?.buildingPlots?.length || 0, assetSlots: plan?.assetSlots?.length || 0,
+        roads: scene?.meshes?.filter(mesh => mesh.name.startsWith("WorldForge authored road")).length || 0,
+        water: !!scene?.getMeshByName("WorldForge water surface"),
+        bridge: !!scene?.getTransformNodeByName("WorldForge bridge assembly"),
+        terrain: !!scene?.getMeshByName("Autonomous WorldForge terrain") };
+    });
+    assert.equal(mapAcceptance.qa, true, profile.name + ": autonomous cartography QA must pass");
+    assert.equal(mapAcceptance.connected, true, profile.name + ": T-to-CT navigation must connect");
+    assert.ok(mapAcceptance.plots >= 2, profile.name + ": objective building plots must be generated");
+    assert.ok(mapAcceptance.assetSlots >= 2, profile.name + ": authored asset slots must be reserved");
+    assert.ok(mapAcceptance.roads >= 1, profile.name + ": road surfaces must be built");
+    assert.equal(mapAcceptance.water, true, profile.name + ": water surface must be built");
+    assert.equal(mapAcceptance.bridge, true, profile.name + ": bridge assembly must be built");
+    assert.equal(mapAcceptance.terrain, true, profile.name + ": terrain mesh must be built");
+    await page.screenshot({ path: outDir + "/autonomous-cartographer-" + profile.name + ".png", fullPage: true });
+
     assert.equal(failures.length, 0, profile.name + ": no browser runtime errors: " + failures.join("; "));
     console.log(JSON.stringify({ profile: profile.name, result: "passed", newInterface: true, penPreloaded: true, duplicateCreation: true }));
     await context.close();
