@@ -1,5 +1,12 @@
 // Authored 500 ml glass soda bottle with visible tarrhun soda.
 // Continuous lathed profiles, hollow glass wall, separate liquid volume and crown closure.
+export const TARRHUN_OPTICAL_PROFILE = Object.freeze({
+  glassRefractionIntensity: .12,
+  liquidAlpha: .96,
+  liquidRoughness: .18,
+  liquidRefraction: false
+});
+
 export const TARRHUN_BOTTLE_SPEC = Object.freeze({
   name: "SOLO · 500 ml glass tarrhun soda bottle",
   capacityMl: 500,
@@ -66,14 +73,12 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   glass.backFaceCulling = false; glass.separateCullingPass = true; glass.needDepthPrePass = true;
   glass.subSurface.isRefractionEnabled = true;
   glass.subSurface.indexOfRefraction = 1.48;
-  glass.subSurface.refractionIntensity = .22;
+  glass.subSurface.refractionIntensity = TARRHUN_OPTICAL_PROFILE.glassRefractionIntensity;
   glass.subSurface.tintColor = new B.Color3(.72, .94, .78);
   const innerGlass = pbr("Bottle · inner glass reflections", "#c5edce", .02, .12, .26);
   innerGlass.backFaceCulling = false; innerGlass.separateCullingPass = true; innerGlass.needDepthPrePass = true;
-  const soda = pbr("Tarrhun soda · luminous green liquid", "#43c94c", .02, .12, .9);
-  soda.subSurface.isRefractionEnabled = true;
-  soda.subSurface.indexOfRefraction = 1.34;
-  soda.subSurface.refractionIntensity = .08;
+  const soda = pbr("Tarrhun soda · stable emerald liquid", "#43c94c", .02, TARRHUN_OPTICAL_PROFILE.liquidRoughness, TARRHUN_OPTICAL_PROFILE.liquidAlpha);
+  soda.subSurface.isRefractionEnabled = TARRHUN_OPTICAL_PROFILE.liquidRefraction;
   soda.emissiveColor = new B.Color3(.025, .12, .012);
   const capMetal = pbr("Crown cap · deep green lacquered metal", "#176b35", .72, .28);
   const capEdge = pbr("Crown cap · exposed aluminium", "#b8c5b8", .82, .24);
