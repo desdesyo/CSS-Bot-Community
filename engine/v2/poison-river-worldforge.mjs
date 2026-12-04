@@ -24,7 +24,7 @@ function riverCenter(t){ // t=0 southwest, t=1 northeast; authored meander, not 
  return {x:x+bend*SQ,z:z+bend*SQ};
 }
 function riverFrame(t){const a=riverCenter(Math.max(0,t-.002)),b=riverCenter(Math.min(1,t+.002));let dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return {nx:-dz/l,nz:dx/l};}
-function channelDistance(x,z){let best=1e9,along=0;for(let i=0;i<=160;i++){const t=i/160,p=riverCenter(t),d=Math.hypot(x-p.x,z-p.z);if(d<best){best=d;along=t;}}return {distance:best,along};}
+function channelDistance(x,z){const along=clamp((x-z+164)/328,0,1),p=riverCenter(along);return{distance:Math.hypot(x-p.x,z-p.z),along};}
 function hash(x,z){let n=Math.imul(Math.floor(x*127.1),Math.floor(z*311.7));n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295;}
 function terrainHeight(x,z){
  const ch=channelDistance(x,z),d=ch.distance;
@@ -66,6 +66,17 @@ function terrainMesh(B,scene,material){
 }
 function addBox(B,scene,name,x,y,z,w,h,d,material,collide=true){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=collide;m.isPickable=true;return m;}
 function addCylinder(B,scene,name,x,y,z,diameter,height,material,segments=16){const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:segments},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=true;return m;}
+function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,innerRadius,material){
+ const sides=24,positions=[],indices=[],tx=-az,tz=ax;
+ for(const radius of [outerRadius,innerRadius])for(const end of [-1,1])for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2,along=end*length*.5;positions.push(cx+ax*along+tx*Math.cos(a)*radius,cy+Math.sin(a)*radius,cz+az*along+tz*Math.cos(a)*radius);}
+ const ring=sides;
+ for(let i=0;i<sides;i++){const j=(i+1)%sides;
+  const os=i,oe=ring+i,osj=j,oej=ring+j,is=ring*2+i,ie=ring*3+i,isj=ring*2+j,iej=ring*3+j;
+  indices.push(os,oe,osj,osj,oe,oej);indices.push(is,isj,ie,isj,iej,ie);
+  indices.push(os,osj,is,osj,isj,is);indices.push(oe,ie,oej,oej,ie,iej);
+ }
+ const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-collector",innerRadius,outerRadius,length}};return mesh;
+}
 function createTreeTemplates(B,scene,mats){
  const trunk=B.MeshBuilder.CreateCylinder("PR WorldForge conifer trunk template",{height:6.8,diameterTop:.22,diameterBottom:.72,tessellation:9},scene);trunk.position.y=3.4;trunk.material=mats.bark;trunk.checkCollisions=false;trunk.isVisible=false;
  const foliage=[];
@@ -123,8 +134,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(let i=0;i<84;i++){const t=(i+.5)/84,p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreatePolyhedron("PR fractured river escarpment "+i+" "+side,{type:1,size:1.9+(i%4)*.35},scene);rock.position.set(x,y+.65,z);rock.scaling.set(1.6,1.1,1.25);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*(side));rock.material=mats.concrete;rock.checkCollisions=true;}}
  buildWater(B,scene,mats.water);
  // Three distinct crossings: left timber/steel bridge, right dry twin-barrel culvert, central four plastic containers.
- {const t=.19,p=riverCenter(t),f=riverFrame(t),y=1.15;const deck=addBox(B,scene,"PR left bridge timber deck",p.x,1.15,p.z,7.8,.48,22,mats.concrete);deck.rotation.y=Math.PI/4;for(let s of [-1,1]){const rail=addBox(B,scene,"PR left bridge steel guardrail",p.x+s*3.6,y+1.0,p.z, .22,1.2,22,mats.steel);rail.rotation.y=Math.PI/4;}for(let i=-2;i<=2;i++)addBox(B,scene,"PR bridge cross beam "+i,p.x+i*1.25,y-.4,p.z,8,.38,.38,mats.steel);}
- {const t=.82,p=riverCenter(t),f=riverFrame(t),y=1.0;for(let s of [-1,1]){const pipe=addCylinder(B,scene,"PR right dry concrete collector barrel "+s,p.x+f.nx*s*2.6,y,p.z+f.nz*s*2.6,4.2,18,mats.concrete,24);pipe.rotation.x=Math.PI/2;pipe.rotation.z=-Math.PI/4;pipe.checkCollisions=true;}const apron=addBox(B,scene,"PR collector dry access apron",p.x,y+.2,p.z,13,.5,24,mats.concrete);apron.rotation.y=Math.PI/4;}
+ {const t=.19,p=riverCenter(t),f=riverFrame(t),y=5.8,angle=Math.atan2(f.nx,f.nz);const deck=addBox(B,scene,"PR left bridge timber deck",p.x,y,p.z,7.8,.48,22,mats.concrete);deck.rotation.y=angle;for(let s of [-1,1]){const rail=addBox(B,scene,"PR left bridge steel guardrail",p.x+s*3.6,y+1.0,p.z,.22,1.2,22,mats.steel);rail.rotation.y=angle;}for(let i=-2;i<=2;i++)addBox(B,scene,"PR bridge cross beam "+i,p.x+i*1.25,y-.4,p.z,8,.38,.38,mats.steel);for(const side of [-1,1]){const ramp=addBox(B,scene,"PR bridge stone approach ramp "+side,p.x+f.nx*side*15,y+1.1,p.z+f.nz*side*15,7.8,.38,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=-side*.12;}}
+ {const t=.82,p=riverCenter(t),f=riverFrame(t),tx=f.nx,tz=-f.nz,y=1.85,angle=Math.atan2(f.nx,f.nz);for(let s of [-1,1])addHollowCollectorTube(B,scene,"PR right dry twin concrete collector "+s,p.x+tx*s*2.25,y,p.z+tz*s*2.25,f.nx,f.nz,22,2.15,1.72,mats.concrete);for(const side of [-1,1]){const ramp=addBox(B,scene,"PR collector descending access ramp "+side,p.x+f.nx*side*16,y+1.65,p.z+f.nz*side*16,5.4,.32,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=side*.28;}const apron=addBox(B,scene,"PR collector dry access apron",p.x,y-.05,p.z,9,.28,22,mats.concrete);apron.rotation.y=angle;}
  for(let i=0;i<4;i++){const p=POISON_RIVER_JUMP_PLATFORMS[i];const c=addBox(B,scene,"PR molded plastic crossing container "+(i+1),p.x,.15,p.z,3.2,.8,3.2,i%2?mats.lab:mats.yellow);c.rotation.y=(i%2?-.18:.18);for(let side of [-1,1])addBox(B,scene,"PR container molded rib "+i+" "+side,p.x+side*1.3,.2,p.z,.08,.65,3.0,mats.steel,false);}
  // A elevated laboratory SE, B recessed server compound NW
  addBuilding(B,scene,"PR A laboratory",43,43,terrainHeight(43,43), "lab",mats);
