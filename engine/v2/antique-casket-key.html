@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>WorldForge — Antique Casket Key 3D</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101419;color:#eee;font:14px system-ui}#v{width:100%;height:100%;display:block;touch-action:none}#panel{position:fixed;z-index:2;top:12px;left:12px;padding:12px 14px;border:1px solid #80673f;border-radius:12px;background:#171c21eF;max-width:calc(100vw - 24px)}h1{font-size:16px;margin:0 0 5px}p{font-size:12px;color:#c5c0b5;margin:4px 0}button{background:#28251f;color:#f2d69b;border:1px solid #80673f;border-radius:8px;padding:8px 11px;margin:7px 5px 0 0}#hint{position:fixed;bottom:12px;left:12px;padding:8px 11px;border-radius:8px;background:#171c21dd;color:#ccc;font-size:12px}
-</style><script src="./vendor/babylon.js"></script></head><body>
+</style><script src="./vendor/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script></head><body>
 <div id="panel"><h1>WorldForge · Старинный ключ</h1><p>Антикварная латунь · 13 конструктивных элементов</p><p>Модель вращается в 3D</p><button id="reset">Сбросить ракурс</button><button id="wire">Каркас</button></div><div id="hint">Проведи пальцем для вращения · щипок для масштаба</div><canvas id="v"></canvas>
 <script>
 (()=>{const B=window.BABYLON,c=document.getElementById('v'),e=new B.Engine(c,true,{antialias:true}),s=new B.Scene(e);s.clearColor=new B.Color4(.055,.067,.08,1);
@@ -39,6 +39,6 @@ const ground=B.MeshBuilder.CreateGround('Display ground',{width:.12,height:.12},
 const grid=B.MeshBuilder.CreateGround('Grid',{width:.12,height:.12,subdivisions:16},s);grid.position.y=-.0469;const gmat=new B.StandardMaterial('Grid material',s);gmat.wireframe=true;gmat.emissiveColor=new B.Color3(.12,.14,.15);gmat.alpha=.18;grid.material=gmat;grid.isPickable=false;
 document.getElementById('reset').onclick=()=>{cam.setTarget(new B.Vector3(0,-.002,0));cam.alpha=-Math.PI/2;cam.beta=1.18;cam.radius=.105};
 let wire=false;document.getElementById('wire').onclick=()=>{wire=!wire;for(const m of parts)m.material.wireframe=wire};
-e.runRenderLoop(()=>s.render());window.addEventListener('resize',()=>e.resize());
+window.__WORLDFORGE_KEY__={scene:s,engine:e,camera:cam,root,parts};e.runRenderLoop(()=>s.render());window.addEventListener('resize',()=>e.resize());
 })();
 </script></body></html>
