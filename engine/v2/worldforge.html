@@ -70,7 +70,7 @@ import {getLatestGeneratedAsset,markGeneratedAssetConsumed,subscribeGeneratedAss
 import {blobToBase64,base64ToBlob} from './worldforge-project-assets.mjs?v=1';
 import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
 import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeReference} from './worldforge-reference-store.mjs?v=1';
-import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot } from './worldforge-autonomous-cartographer.mjs?v=2';
+import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomousCartographyPlan, repairAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs?v=3';
 window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 let selectedMesh=null;const editHistory=[];
@@ -286,8 +286,8 @@ function createAutonomousRoadMesh(road){
 $('runAutonomousCartographer').onclick=()=>{
  const button=$('runAutonomousCartographer');button.disabled=true;
  try{
-  const plan=buildAutonomousCartographyPlan($('autocartographerBrief').value);
-  if(!plan.qa.passed)throw Error('Проект не прошёл QA: '+plan.qa.issues.map(x=>x.message).join('; '));
+  let plan=buildAutonomousCartographyPlan($('autocartographerBrief').value);let independentAudit=auditAutonomousCartographyPlan(plan);if(!independentAudit.passed){plan=repairAutonomousCartographyPlan(plan);independentAudit=auditAutonomousCartographyPlan(plan);}plan.qa={...independentAudit,repairAttempts:plan.qa.repairAttempts||0,repairs:plan.qa.repairs||[]};
+  if(!plan.qa.passed)throw Error('Проект не прошёл QA после автоматического ремонта: '+plan.qa.issues.map(x=>x.message).join('; '));
   for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
   if(terrain)terrain.dispose();
   terrainConfig={...plan.terrain};terrainSamples=Array.from(plan.terrain.heights);
@@ -317,7 +317,7 @@ $('runAutonomousCartographer').onclick=()=>{
   window.__WORLDFORGE_AUTOCARTOGRAPHY__={schemaVersion:plan.schemaVersion,brief:plan.brief,metrics:plan.metrics,qa:plan.qa,routes:{attackerToDefender:{found:plan.routes.attackerToDefender.found,length:plan.routes.attackerToDefender.length},attackerToObjectives:plan.routes.attackerToObjectives.map(x=>({objective:x.objective,found:x.found,length:x.length})),defenderToObjectives:plan.routes.defenderToObjectives.map(x=>({objective:x.objective,found:x.found,length:x.length}))},roads:plan.roads,buildingPlots:plan.buildingPlots,districts:plan.districts,spawns:plan.spawns,objectives:plan.objectives,assetSlots:plan.assetSlots,filledAssetSlots:[],createdAt:plan.createdAt};
   window.__WORLDFORGE_NAV_AUDIT__={walkable:plan.navigation.walkableCount,blocked:plan.navigation.blockedCount,width:plan.navigation.width,height:plan.navigation.height,cellSize:plan.navigation.cellSize,routesConnected:plan.routes.attackerToDefender.found};
   camera.target.set(0,0,0);camera.radius=Math.max(plan.brief.dimensions.width,plan.brief.dimensions.depth)*.78;camera.alpha=-Math.PI/2.5;camera.beta=1.12;
-  const statusText='АВТОКАРТОГРАФ: QA PASS\\n'+plan.brief.name+' · '+plan.brief.theme+'\\nРельеф: '+plan.metrics.terrainVertices.toLocaleString('ru-RU')+' вершин / '+plan.metrics.terrainTriangles.toLocaleString('ru-RU')+' треугольников\\nНавигация: '+plan.metrics.walkableCells.toLocaleString('ru-RU')+' проходимых ячеек · маршрут T–CT: '+(plan.routes.attackerToDefender.found?'СВЯЗАН':'ОШИБКА')+'\\nСтруктуры: '+(plan.water?'река · ':'')+(plan.bridge?'мост · ':'')+(plan.collector?'коллектор · ':'')+plan.roads.length+' дорожных сегментов\\nУчастки зданий: '+plan.buildingPlots.length+' · слоты авторских GLB: '+plan.assetSlots.length+' · автоматические заглушки запрещены';
+  const statusText='АВТОКАРТОГРАФ: QA PASS · ремонтов '+plan.qa.repairAttempts+'\\n'+plan.brief.name+' · '+plan.brief.theme+'\\nРельеф: '+plan.metrics.terrainVertices.toLocaleString('ru-RU')+' вершин / '+plan.metrics.terrainTriangles.toLocaleString('ru-RU')+' треугольников\\nНавигация: '+plan.metrics.walkableCells.toLocaleString('ru-RU')+' проходимых ячеек · маршрут T–CT: '+(plan.routes.attackerToDefender.found?'СВЯЗАН':'ОШИБКА')+'\\nСтруктуры: '+(plan.water?'река · ':'')+(plan.bridge?'мост · ':'')+(plan.collector?'коллектор · ':'')+plan.roads.length+' дорожных сегментов\\nУчастки зданий: '+plan.buildingPlots.length+' · слоты авторских GLB: '+plan.assetSlots.length+' · автоматические заглушки запрещены';
   $('autocartographerStatus').textContent=statusText;$('cartographyStatus').textContent=statusText;refreshObjectList();say('Автокартограф построил карту. QA пройден, навигационная связность подтверждена. Слоты для зданий и растительности ожидают авторские GLB.'); 
  }catch(e){$('autocartographerStatus').textContent='АВТОПОСТРОЕНИЕ ОСТАНОВЛЕНО\\n'+e.message;say('Автокартограф: '+e.message)}
  finally{button.disabled=false;}
