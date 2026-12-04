@@ -7,7 +7,7 @@
 <section id="panel"><h1>Гранёный стакан · статуэтка</h1><p>Прозрачное толстостенное стекло, фасетная огранка и металлический поднос</p><p id="state">Создание сцены…</p><p id="error"></p></section>
 <div id="hint">Проводи пальцем — вращение · щипок — приближение</div>
 <nav id="toolbar"><button id="reset">Общий вид</button><button id="front">Спереди</button><button id="top">Сверху</button><button id="spin" aria-pressed="false">Вращение</button><button id="light" aria-pressed="false">Свет</button><button id="shot">PNG</button><button id="uploadShot">Отправить скриншот</button><button id="full">На весь экран</button></nav>
-<script src="./vendor/babylon.js"></script><script type="module">
+<script src="./vendor/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script type="module">
 import { uploadReportFile } from "./map-report-pipeline.mjs?v=20261203-glass-tray";
 (()=>{'use strict';
 const state=document.getElementById('state'),error=document.getElementById('error');
