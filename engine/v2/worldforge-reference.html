@@ -429,7 +429,7 @@ async function runWorldForgeVisualQA(root,{repair=true}={}){
  const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,transparentOverlap,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
  root.metadata={...(root.metadata||{}),worldForgeVisualQA:report};window.__WORLDFORGE_LAST_VISUAL_QA__=report;return report;
 }
-async function runBatchModelQA(){
+async async function runBatchModelQA(){
  const button=$('batchModelQA'),ids=['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama'];
  button.disabled=true;button.textContent='ПАКЕТНЫЙ QA…';const results=[];
  try{
