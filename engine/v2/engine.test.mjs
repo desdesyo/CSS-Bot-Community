@@ -604,7 +604,9 @@ test('mobile gameplay render keeps a physical 720p floor while adaptive scaling 
   assert.ok(engine.includes('renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3)'));
   assert.ok(engine.includes('setHardwareScalingLevel(1/(state.scale*renderPixelRatio))'));
   assert.ok(engine.includes('1280/width,720/height'));
-  assert.ok(engine.includes('adaptiveScale(p95,state.scale,mobile,minimumMobileRenderScale())'));
+  assert.ok(engine.includes('updateMobileFallback(state,{p95,scale:state.scale,minScale:state.scale})'));
+  assert.ok(!engine.includes('adaptiveScale(p95,state.scale'));
+  assert.ok(!engine.includes('state.scale=next'));
   assert.ok(engine.includes('const resolution=renderResolution()'));
   assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
   assert.ok(engine.includes('},false);'));
@@ -1592,7 +1594,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:POISON_RIVER_MODE\?\(z>0\?'T':'CT'\):\(z<0\?'T':'CT'\)/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
- assert.match(index,/engine\.js\?v=20261204-poison-river-runtime-r12/);
+ assert.match(index,/engine\.js\?v=20261204-poison-river-runtime-r13/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r10/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
@@ -1759,7 +1761,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
-  assert.match(html, /engine\.js\?v=20261204-poison-river-runtime-r12/);
+  assert.match(html, /engine\.js\?v=20261204-poison-river-runtime-r13/);
 });
 
 
