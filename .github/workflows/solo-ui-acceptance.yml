@@ -66,6 +66,7 @@ jobs:
         run: node tools/ui-smoke.mjs
 
       - name: Audit provider-free WorldForge cat model and offline QA
+        if: always()
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Upload browser screenshots and report
