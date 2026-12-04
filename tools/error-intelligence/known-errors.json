@@ -2008,6 +2008,38 @@
         "engine/v2/engine.js"
       ],
       "validation": "City V3 tests and Publish workflow must pass; live mobile screenshot must show authored road, sidewalk, building and player/team markers."
+    },
+    {
+      "id": "SOLO-STALE-RUNTIME-CACHE-ASSERTIONS-001",
+      "category": "testing/release-cache-busting",
+      "fingerprint": "solo:test-asserts-outdated-runtime-cache-version",
+      "title": "SOLO source tests expected stale runtime cache-busting identifiers",
+      "signature": [
+        "poison-river-dry-collector-r12",
+        "poison-river-coordinate-contract-r13",
+        "runtime-r16",
+        "runtime-r17"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The runtime import and HTML script references had advanced to Poison River map cache r13 and engine runtime r17, while source tests still asserted the previous r12/r16 strings.",
+      "diagnosis": "Compare the exact cache version in engine.js, index.html and workbench with the test expectations. This is a stale assertion when all runtime references agree on the current version.",
+      "safeNextSteps": [
+        "Update assertions to the actual current cache identifiers",
+        "Keep assertions that verify the map/workbench imports and HTML runtime URL are cache-busted",
+        "Run full engine tests and Publish workflow"
+      ],
+      "doNotDo": [
+        "Do not roll runtime files back to old cache identifiers just to satisfy stale tests",
+        "Do not remove cache-busting assertions"
+      ],
+      "sources": [
+        "engine/v2/engine.js",
+        "engine/v2/index.html",
+        "engine/v2/poison-river-workbench.html",
+        "engine/v2/engine.test.mjs"
+      ],
+      "validation": "Source checks and full Publish workflow must pass on the same main commit."
     }
   ]
 }
