@@ -1,3 +1,5 @@
+import { buildSweepGeometry } from "./worldforge-reference-modeler.mjs";
+
 /**
  * SOLO:WG — Poison River, WorldForge authored rebuild.
  * World coordinates are authored directly from the recovered top-down blueprint:
@@ -90,15 +92,17 @@ function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,i
  const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-collector",innerRadius,outerRadius,length}};return mesh;
 }
 function createTreeTemplates(B,scene,mats){
- const trunk=B.MeshBuilder.CreateCylinder("PR WorldForge conifer trunk template",{height:6.8,diameterTop:.22,diameterBottom:.72,tessellation:9},scene);trunk.position.y=3.4;trunk.material=mats.bark;trunk.checkCollisions=false;trunk.isVisible=false;
+ const trunkGeo=buildSweepGeometry({points:[{x:0,y:0,z:0},{x:-.06,y:2.2,z:.04},{x:.05,y:4.5,z:-.03},{x:.12,y:6.8,z:0}],radius:.34,radialSegments:9,curveSegments:5,maxTriangles:1800});
+ const trunk=meshFrom(B,scene,"PR WorldForge swept conifer trunk",trunkGeo.positions,trunkGeo.indices,mats.bark);trunk.isVisible=false;trunk.checkCollisions=false;
  const branches=[],canopies=[];
- for(let k=0;k<7;k++){const h=1.5+k*.67,rad=2.5-k*.27;for(let s=0;s<4;s++){const a=s*Math.PI/2+k*.61;
-  const branch=B.MeshBuilder.CreateCylinder("PR WorldForge bough template",{height:rad*1.55,diameterTop:.035,diameterBottom:.24,tessellation:5},scene);branch.position.set(Math.cos(a)*rad*.35,h,Math.sin(a)*rad*.35);branch.rotation.z=Math.cos(a)*-.75;branch.rotation.x=Math.sin(a)*.75;branch.material=mats.bark;branches.push(branch);
-  const crown=B.MeshBuilder.CreateSphere("PR WorldForge needle cluster template",{diameter:1,segments:5},scene);crown.scaling.set(rad*.72,1.1,rad*.72);crown.position.set(Math.cos(a)*rad*.55,h+.45,Math.sin(a)*rad*.55);crown.material=(k+s)%3===0?mats.foliageDark:mats.foliage;canopies.push(crown);
+ for(let k=0;k<7;k++){const h=1.5+k*.67,rad=2.5-k*.27;for(let s=0;s<4;s++){const a=s*Math.PI/2+k*.61,dx=Math.cos(a),dz=Math.sin(a);
+  const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.115,radialSegments:5,curveSegments:4,maxTriangles:160});
+  const branch=meshFrom(B,scene,"PR WorldForge modelled swept bough",branchGeo.positions,branchGeo.indices,mats.bark);branch.checkCollisions=false;branches.push(branch);
+  const crown=B.MeshBuilder.CreateSphere("PR WorldForge needle cluster template",{diameter:1,segments:5},scene);crown.scaling.set(rad*.72,1.1,rad*.72);crown.position.set(dx*rad*.55,h+.45,dz*rad*.55);crown.material=(k+s)%3===0?mats.foliageDark:mats.foliage;canopies.push(crown);
  }}
  const top=B.MeshBuilder.CreateSphere("PR WorldForge crown apex template",{diameter:1,segments:6},scene);top.scaling.set(1.15,3.1,1.15);top.position.y=7.5;top.material=mats.foliageDark;canopies.push(top);
  for(const m of [trunk,...branches,...canopies])m.computeWorldMatrix(true);
- const branchMesh=B.Mesh.MergeMeshes(branches,true,true,undefined,false,true);branchMesh.name="PR WorldForge merged conifer bough template";branchMesh.material=mats.bark;branchMesh.isVisible=false;branchMesh.checkCollisions=false;
+ const branchMesh=B.Mesh.MergeMeshes(branches,true,true,undefined,false,true);branchMesh.name="PR WorldForge merged modelled conifer boughs";branchMesh.material=mats.bark;branchMesh.isVisible=false;branchMesh.checkCollisions=false;
  const leaves=B.Mesh.MergeMeshes(canopies,true,true,undefined,false,true);leaves.name="PR WorldForge merged conifer crown template";leaves.material=mats.foliage;leaves.isVisible=false;leaves.checkCollisions=false;
  return {trunk,branches:branchMesh,leaves};
 }
