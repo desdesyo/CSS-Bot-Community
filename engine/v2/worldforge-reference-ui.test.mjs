@@ -151,3 +151,11 @@ test('legacy authored models are committed as valid GLB assets for the blue mode
   assert.equal(bytes.toString('ascii',0,4),'glTF',name+' must use GLB magic');
  }
 });
+
+
+test('all built-in reference models publish complete vertex, triangle and component metrics',async()=>{
+ const source=await readFile(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+ assert.match(source,/function setModelMetrics\(model\)/);
+ for(const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
+ assert.match(source,/verts · '\+triangles\.toLocaleString\('ru-RU'\)\+' tris · '/);
+});
