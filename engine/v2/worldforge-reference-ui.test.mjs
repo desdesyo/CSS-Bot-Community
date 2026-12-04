@@ -119,6 +119,8 @@ test('reworked legacy GLBs use fresh cache-busting URLs',()=>{
 const cottage=readFileSync(new URL('./worldforge-cottage.mjs',import.meta.url),'utf8');
 test('WorldForge exposes a native two-storey cottage and garage architecture workflow',()=>{
  assert.match(html,/data-model="cottage"/);
+ assert.match(html,/data-model="legacy-solo-cottage"/);
+ assert.match(html,/legacy-solo-cottage':\{file:'solo-cottage\.glb/);
  assert.match(html,/id="runAutonomousCottage"/);
  assert.match(html,/createCottageModel/);
  assert.match(html,/action:'build-cottage'/);
