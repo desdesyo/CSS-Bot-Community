@@ -1818,6 +1818,39 @@
         }
       ],
       "validation": "All defects must be retested in published live gameplay on Android. Visual map acceptance requires a fresh 30-camera user report and explicit user approval. Reports must complete submit/save/retrieve/confirmation. Do not close without exact evidence."
+    },
+    {
+      "id": "PR-DRY-COLLECTOR-HEIGHT-001",
+      "category": "gameplay/map-geometry",
+      "fingerprint": "poison-river:dry-collector-below-toxic-waterline",
+      "title": "Poison River dry collector was authored below the toxic waterline",
+      "signature": [
+        "collector floor -3.4",
+        "collector roof -0.8",
+        "dry-concrete-collector",
+        "underwater collector"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The collector floor was -3.4m and roof -0.8m while toxic water surface was +0.05m; bridge deck was +1.2m. The supposed dry collector was underwater and not at bridge deck height.",
+      "diagnosis": "Compare authored walk height, mesh floor, roof, water surface and bridge deck as one invariant. Mesh presence alone does not prove a dry crossing.",
+      "safeNextSteps": [
+        "Keep collector floor and bridge deck at the same authored height (+1.2m)",
+        "Keep collector clear height at 2.6m and roof at +3.8m",
+        "Assert walk-height samples across the full approach and collector",
+        "Verify actual mobile traversal in the published game"
+      ],
+      "doNotDo": [
+        "Do not add an underwater tunnel",
+        "Do not count a mesh-name assertion as proof of walkability",
+        "Do not close the incident before live traversal"
+      ],
+      "sources": [
+        "docs/POISON_RIVER_SPEC.md",
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.test.mjs"
+      ],
+      "validation": "Unit tests and live mobile traversal must both confirm the dry collector is continuous, dry and aligned with the bridge deck."
     }
   ]
 }
