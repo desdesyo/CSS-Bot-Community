@@ -134,8 +134,9 @@ export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
  if(routes.attackerToObjectives.some(r=>!r.found)||routes.defenderToObjectives.some(r=>!r.found))issues.push({severity:'critical',code:'objective-connectivity',message:'К одной из целей нельзя пройти.'});
  if(metrics.terrainTriangles>brief.constraints.maxTriangles)issues.push({severity:'critical',code:'terrain-budget',message:'Рельеф превышает лимит треугольников.'});
  if(nav.walkableCount<nav.width*nav.height*.35)issues.push({severity:'critical',code:'walkable-coverage',message:'Слишком малая доля проходимой поверхности.'});
- const passed=!issues.some(x=>x.severity==='critical');
- return {schemaVersion:AUTOCARTOGRAPHER_VERSION,brief,terrain:{...config,heights,features:terrainFeatures},water:waterLayout,bridge:bridgeLayout?{start:bridgeStart,end:bridgeEnd,layout:bridgeLayout}:null,collector:collectorGeometry,roads,buildingPlots,districts,spawns:{attacker:attackerSpawn,defender:defenderSpawn},objectives:objectivePoints,exclusionZones,assetSlots,navigation:nav,routes,metrics,qa:{passed,issues,repairAttempts:0},createdAt:new Date().toISOString()};
+ const plan={schemaVersion:AUTOCARTOGRAPHER_VERSION,brief,terrain:{...config,heights,features:terrainFeatures},water:waterLayout,bridge:bridgeLayout?{start:bridgeStart,end:bridgeEnd,layout:bridgeLayout}:null,collector:collectorGeometry,roads,buildingPlots,districts,spawns:{attacker:attackerSpawn,defender:defenderSpawn},objectives:objectivePoints,exclusionZones,assetSlots,navigation:nav,routes,metrics,qa:{passed:true,issues:[],repairAttempts:0},createdAt:new Date().toISOString()};
+ const audit=auditAutonomousCartographyPlan(plan),allIssues=[...issues,...audit.issues],uniqueIssues=Array.from(new Map(allIssues.map(issue=>[issue.code,issue])).values());
+ plan.qa={...audit,issues:uniqueIssues,passed:!uniqueIssues.some(issue=>issue.severity==='critical'),repairAttempts:0};return plan;
 }
 
 export function repairAutonomousCartographyPlan(plan){
