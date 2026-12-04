@@ -18,10 +18,18 @@ function opaque(B,scene,name,color,metallic,roughness){
  m.forceDepthWrite=true;
  return m;
 }
+export function buildWheelPlanarUvs(positions){
+ if((!Array.isArray(positions)&&!ArrayBuffer.isView(positions))||!positions.length||positions.length%3)throw new TypeError('Wheel UV projection needs xyz vertex positions.');
+ const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<positions.length;i++){const v=Number(positions[i]);if(!Number.isFinite(v))throw new TypeError('Wheel UV projection received non-finite positions.');const axis=i%3;lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);}
+ const axes=[0,1,2].sort((a,b)=>(hi[b]-lo[b])-(hi[a]-lo[a])).slice(0,2),uvs=[];
+ for(let i=0;i<positions.length;i+=3){uvs.push((positions[i+axes[0]]-lo[axes[0]])/Math.max(1e-8,hi[axes[0]]-lo[axes[0]]),(positions[i+axes[1]]-lo[axes[1]])/Math.max(1e-8,hi[axes[1]]-lo[axes[1]]));}
+ return uvs;
+}
 function meshFrom(B,scene,name,positions,indices,material,uvs){
  const m=new B.Mesh(name,scene),vd=new B.VertexData();
  vd.positions=positions;vd.indices=indices;
- if(uvs)vd.uvs=uvs;
+ vd.uvs=uvs||buildWheelPlanarUvs(positions);
  vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);
  vd.applyToMesh(m,true);m.material=material;m.isPickable=true;
  return m;
