@@ -12,7 +12,13 @@ export async function publishGeneratedAsset({blob,name='Generated asset',metadat
 }
 export async function getLatestGeneratedAsset(){
  const db=await openDB();const records=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});db.close();
- records.sort((a,b)=>b.savedAt-a.savedAt);return records[0]||null;
+ records.sort((a,b)=>b.savedAt-a.savedAt);return records.find(record=>!record.consumedAt)||null;
+}
+export async function markGeneratedAssetConsumed(id){
+ if(typeof id!=='string'||!id)throw new TypeError('A generated asset ID is required.');
+ const db=await openDB();let consumed=false;
+ await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),request=store.get(id);request.onsuccess=()=>{const record=request.result;if(record){record.consumedAt=Date.now();store.put(record);consumed=true}};request.onerror=()=>reject(request.error);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});
+ db.close();return consumed;
 }
 export function subscribeGeneratedAssets(callback){
  if(typeof callback!=='function')throw new TypeError('A callback is required.');
