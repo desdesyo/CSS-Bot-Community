@@ -69,7 +69,7 @@ function stopInspectionTour(){
 function animateInspectionView(index){
  inspectionIndex=(index+inspectionViews.length)%inspectionViews.length;
  const view=inspectionViews[inspectionIndex],startAlpha=camera.alpha,startBeta=camera.beta;
- const delta=((view.alpha-startAlpha+Math.PI*3)%(Math.PI*2))-Math.PI;
+ const tau=Math.PI*2;let delta=((view.alpha-startAlpha)%tau+tau)%tau;if(delta>Math.PI)delta-=tau;
  const targetAlpha=startAlpha+delta,start=performance.now(),duration=1200;
  $('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / 14 · '+view.label;
  const tick=now=>{
@@ -202,14 +202,12 @@ modelMenu.querySelectorAll('[data-model]').forEach(button=>button.addEventListen
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.model-picker')){modelMenu.classList.remove('open');modelPickerButton.setAttribute('aria-expanded','false');}});
 async function getWorldForgeGithubToken(forceNew=false){
  let token='';try{if(forceNew)localStorage.removeItem('solo_github_log_token');else token=localStorage.getItem('solo_github_log_token')||'';}catch{}
+ if(token&&!/^(github_pat_|ghp_)/.test(token)){try{localStorage.removeItem('solo_github_log_token')}catch{}token='';}
  if(!token){
-  token=window.prompt('НУЖЕН GITHUB TOKEN, А НЕ КОММЕНТАРИЙ. Вставь Personal access token, начинающийся с github_pat_ или ghp_. Для desdesyo/CSS-Bot-Community требуется Contents: Read and write.');
+  token=window.prompt('ВСТАВЬ GITHUB TOKEN (НЕ КОММЕНТАРИЙ). Это Personal access token из GitHub, начинается с github_pat_ или ghp_. Для репозитория desdesyo/CSS-Bot-Community нужно Contents: Read and write.');
   if(!token||!token.trim())throw new Error('Отправка отменена: GitHub token не введён.');
   token=token.trim();
- }
- if(!/^(github_pat_|ghp_)/.test(token)){
-  try{localStorage.removeItem('solo_github_log_token')}catch{}
-  throw new Error('В поле был введён не GitHub token. Нужен токен, начинающийся с github_pat_ или ghp_. Нажми отправку ещё раз и вставь именно токен, не текст комментария.');
+  if(!/^(github_pat_|ghp_)/.test(token))throw new Error('Это не похоже на GitHub token: он должен начинаться с github_pat_ или ghp_. Повтори отправку и вставь сам токен.');
  }
  try{localStorage.setItem('solo_github_log_token',token)}catch(e){throw new Error('Не удалось сохранить GitHub token: '+e.message)}
  return token;
