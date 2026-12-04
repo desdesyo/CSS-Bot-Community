@@ -58,13 +58,13 @@ test('complete A/B objective footprints remain level',()=>{
  assert.ok(spread(42,-35,17,13)<=.03);
 });
 test('walk heights match the concrete bridge and collector crossings in authored coordinates',()=>{
- const bridge=poisonRiverChannelToLocal(0,-44),collector=poisonRiverChannelToLocal(0,43);
+ const bridge=poisonRiverChannelToLocal(0,-44),collector=poisonRiverChannelToLocal(0,41.4);
  assert.equal(samplePoisonRiverLocalWalkHeight(bridge.x,bridge.z),1.2);
  assert.equal(samplePoisonRiverLocalWalkHeight(collector.x,collector.z),1.2);
- const bridgeWorld=poisonRiverChannelToWorld(0,-44),collectorWorld=poisonRiverChannelToWorld(0,43);
+ const bridgeWorld=poisonRiverChannelToWorld(0,-44),collectorWorld=poisonRiverChannelToWorld(0,41.4);
  assert.equal(samplePoisonRiverWalkHeight(bridgeWorld.x,bridgeWorld.z),1.2);
  assert.equal(samplePoisonRiverWalkHeight(collectorWorld.x,collectorWorld.z),1.2);
- const bridgeApproach=poisonRiverChannelToLocal(-14,-44),collectorApproach=poisonRiverChannelToLocal(-14,43);
+ const bridgeApproach=poisonRiverChannelToLocal(-14,-44),collectorApproach=poisonRiverChannelToLocal(-14,41.4);
  assert.ok(samplePoisonRiverLocalWalkHeight(bridgeApproach.x,bridgeApproach.z)>samplePoisonRiverHeight(bridgeApproach.x,bridgeApproach.z));
  assert.ok(samplePoisonRiverLocalWalkHeight(collectorApproach.x,collectorApproach.z)>samplePoisonRiverHeight(collectorApproach.x,collectorApproach.z));
 
