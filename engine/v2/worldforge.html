@@ -12,6 +12,11 @@
 <label>Что нужно создать</label><input id="objectRequest" type="text" placeholder="Например: полицейский внедорожник, грузовик, дерево"><button id="openReferenceModeler" class="wide">ПОРУЧИТЬ СОЗДАНИЕ МОДЕЛИ МОДЕЛЬЕРУ</button>
 <h3>1. КОНТРОЛЬ ФОРМЫ · 20 КАМЕР</h3><p class="hint">Съёмка выбранной модели с 16 боковых/наклонных и 4 почти вертикальных ракурсов сверху и снизу. Нажми на миниатюру, чтобы вернуть камеру в этот ракурс; PNG можно скачать отдельно.</p><button id="capture20Panel" class="wide">СФОРМИРОВАТЬ 20 РАКУРСОВ</button><div id="angleStatus" class="status">Сначала выбери модель.</div><div id="angleGallery"></div><h3>2. ЛАНДШАФТ</h3><label>Heightmap (градации серого PNG/JPG)</label><input id="heightmap" type="file" accept="image/png,image/jpeg" class="wide">
 <div class="grid"><div><label>Ширина мира</label><input id="terrainWidth" type="number" value="180"></div><div><label>Глубина мира</label><input id="terrainDepth" type="number" value="180"></div><div><label>Сегменты X</label><input id="segmentsX" type="number" value="180"></div><div><label>Сегменты Z</label><input id="segmentsZ" type="number" value="180"></div><div><label>Мин. высота</label><input id="minHeight" type="number" value="-4"></div><div><label>Макс. высота</label><input id="maxHeight" type="number" value="26"></div></div><button id="buildTerrain" class="wide">ПОСТРОИТЬ РЕЛЬЕФ ИЗ HEIGHTMAP</button>
+<h3>2. АВТОНОМНЫЙ КАРТОГРАФ · ПОЛНЫЙ ПРОЕКТ КАРТЫ</h3>
+<label>Задание картографу обычным языком</label><textarea id="autocartographerBrief" class="wide" rows="3" style="width:100%;resize:vertical;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:8px;font:inherit">Poison River: токсичная река, лес, мост, лаборатория A и серверная B, бетонный коллектор, дороги</textarea>
+<p class="hint">Картограф сам разбирает требования, планирует рельеф, русло, берега, переправы, дороги, точки интереса и навигацию. Растительность и здания размещаются только из настоящих авторских GLB — без кубов-заглушек.</p>
+<button id="runAutonomousCartographer" class="wide" style="background:#765c36;border-color:#c7a36c">СПРОЕКТИРОВАТЬ И ПОСТРОИТЬ КАРТУ АВТОНОМНО</button>
+<div id="autocartographerStatus" class="status">Автокартограф ожидает задание.</div>
 <h3>2A. НЕБО И АТМОСФЕРА</h3><label>Погодный профиль</label><select id="skyPreset" class="wide"><option value="overcast">Пасмурное небо</option><option value="clear">Ясное небо</option><option value="dusk">Закат</option><option value="storm">Гроза</option></select><button id="applySkyPreset" class="wide">ПОСТРОИТЬ АТМОСФЕРНОЕ НЕБО</button><h3>2B. ПРОФИЛЬ РЕЛЬЕФА И МАТЕРИАЛЫ</h3>
 <div class="grid"><div><label>Форма</label><select id="terrainFeature" class="wide"><option value="valley">Долина</option><option value="ridge">Хребет</option><option value="plateau">Плато</option><option value="pit">Котловина</option><option value="trench">Траншея</option><option value="berm">Вал</option><option value="channel">Русло реки</option><option value="ridge-line">Линейный хребет</option></select></div><div><label>Сила</label><input id="terrainFeatureStrength" type="number" min=".01" max="1" step=".01" value=".24"></div><div><label>Центр X / Z</label><input id="terrainFeatureX" type="number" value="0"></div><div><label>Радиус</label><input id="terrainFeatureRadius" type="number" min="1" value="22"></div><div><label>Центр Z / начало линии</label><input id="terrainFeatureZ" type="number" value="0"></div><div><label>Конец линии X</label><input id="terrainFeatureEndX" type="number" value="60"></div><div><label>Конец линии Z</label><input id="terrainFeatureEndZ" type="number" value="0"></div><div><label>Макс. уклон для ходьбы</label><input id="navSlopeLimit" type="number" min="5" max="70" value="38"></div></div>
 <button id="applyTerrainFeature" class="wide">СФОРМИРОВАТЬ РЕЛЬЕФ</button><button id="applyTerrainLayers" class="wide">НАЗНАЧИТЬ СЛОИ: ТРАВА / ГРУНТ / КАМЕНЬ</button>
@@ -65,6 +70,7 @@ import {getLatestGeneratedAsset,markGeneratedAssetConsumed,subscribeGeneratedAss
 import {blobToBase64,base64ToBlob} from './worldforge-project-assets.mjs?v=1';
 import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=1';
 import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeReference} from './worldforge-reference-store.mjs?v=1';
+import { buildAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs?v=1';
 window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 let selectedMesh=null;const editHistory=[];
@@ -129,7 +135,7 @@ $("deleteMesh").onclick=()=>{if(!selectedMesh)return say("Сначала выб�
 $("clearSelection").onclick=()=>chooseMesh(null);
 let sculptMode=false;$("toggleSculpt").onclick=()=>{sculptMode=!sculptMode;$("toggleSculpt").textContent=sculptMode?"ВЫКЛЮЧИТЬ КИСТЬ ФОРМЫ":"ВКЛЮЧИТЬ КИСТЬ ФОРМЫ";$("toggleSculpt").style.borderColor=sculptMode?"#d9bd89":"#526d73";$("sculptStatus").textContent=sculptMode?"Кисть активна: веди пальцем/мышью по поверхности выбранной модели или рельефа.":"Кисть выключена.";gizmos.positionGizmoEnabled=!sculptMode;gizmos.rotationGizmoEnabled=false;gizmos.scaleGizmoEnabled=false};
 scene.onPointerObservable.add(info=>{if(info.type!==B.PointerEventTypes.POINTERMOVE||!sculptMode||!info.event||!(info.event.buttons&1))return;const targets=$("sculptTarget").value==="terrain"?(terrain?[terrain]:[]):sculptMeshes();if(!targets.length)return;const targetSet=new Set(targets);const pick=scene.pick(scene.pointerX,scene.pointerY,m=>targetSet.has(m));if(pick?.hit&&pick.pickedPoint)applySculptAt(pick.pickedPoint)});
-function sceneProject(){return {format:"worldforge-editor-project",version:2,terrain:terrainConfig,terrainSamples:terrainSamples?Array.from(terrainSamples):null,sky:skyConfig,assets:assetRecords,placements,cartographyStructures,transforms:editableMeshes().map(m=>({name:m.name,assetId:m.metadata?.worldForgeAssetId||null,position:m.position.asArray(),rotation:m.rotation.asArray(),scaling:m.scaling.asArray(),enabled:m.isEnabled()}))}}
+function sceneProject(){return {format:"worldforge-editor-project",version:2,terrain:terrainConfig,terrainSamples:terrainSamples?Array.from(terrainSamples):null,sky:skyConfig,autonomousPlan:window.__WORLDFORGE_AUTOCARTOGRAPHY__||null,assets:assetRecords,placements,cartographyStructures,transforms:editableMeshes().map(m=>({name:m.name,assetId:m.metadata?.worldForgeAssetId||null,position:m.position.asArray(),rotation:m.rotation.asArray(),scaling:m.scaling.asArray(),enabled:m.isEnabled()}))}}
 function nodeBelongsToRoot(node,root){for(let current=node;current;current=current.parent)if(current===root)return true;return false}
 async function exportAssetRoot(root,assetId){
  const saved={position:root.position.clone(),rotation:root.rotation.clone(),scaling:root.scaling.clone()};
@@ -156,7 +162,7 @@ $("saveProject").onclick=async()=>{try{const data=await buildProjectFile(),blob=
 $("loadProject").onclick=()=>$("projectFile").click();
 $("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{
  const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||![1,2].includes(data.version)||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");
- assetRecords=Array.isArray(data.assets)?data.assets:assetRecords;placements=Array.isArray(data.placements)?data.placements:placements;for(const root of [...scene.transformNodes,...scene.meshes].filter(node=>node.metadata?.worldForgeAssetRoot===true))root.dispose(false,true);activeAsset=null;activeMeshes=[];
+ assetRecords=Array.isArray(data.assets)?data.assets:assetRecords;placements=Array.isArray(data.placements)?data.placements:placements;window.__WORLDFORGE_AUTOCARTOGRAPHY__=data.autonomousPlan||null;for(const root of [...scene.transformNodes,...scene.meshes].filter(node=>node.metadata?.worldForgeAssetRoot===true))root.dispose(false,true);activeAsset=null;activeMeshes=[];
  if(data.terrain&&Array.isArray(data.terrainSamples)){terrainConfig=data.terrain;terrainSamples=data.terrainSamples;rebuildTerrainMesh();}
  if(data.sky?.preset){if(skyAssembly?.root)skyAssembly.root.dispose(false,true);skyAssembly=createAtmosphericSky(B,scene,{preset:data.sky.preset,diameter:data.sky.diameter||1600,segments:data.sky.segments||32});skyConfig=data.sky;}
  for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
@@ -251,6 +257,53 @@ $('applySkyPreset').onclick=()=>{try{
  skyAssembly=createAtmosphericSky(B,scene,{preset});skyConfig={preset,diameter:1600,segments:32};
  $('cartographyStatus').textContent='Атмосферное небо: '+preset+' · градиент горизонта, рассеянный свет и солнечный ореол.';say('Небо построено: '+preset+'.');
 }catch(e){say('Ошибка неба: '+e.message)}};
+
+function createAutonomousRoadMesh(road){
+ const left=[],right=[],points=road.points||[];
+ for(let i=0;i<points.length;i++){
+  const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1,ox=-dz/len*road.width/2,oz=dx/len*road.width/2;
+  const y=sampleHeightfieldHeight({x:points[i].x,z:points[i].z,...terrainConfig,heights:terrainSamples})+.09;
+  left.push(new B.Vector3(points[i].x+ox,y,points[i].z+oz));right.push(new B.Vector3(points[i].x-ox,y,points[i].z-oz));
+ }
+ const mesh=B.MeshBuilder.CreateRibbon('WorldForge authored road '+road.id,{pathArray:[left,right],sideOrientation:B.Mesh.DOUBLESIDE},scene);
+ mesh.material=createPBRMaterial(B,scene,{name:'WorldForge asphalt '+road.id,albedo:[.105,.12,.13],roughness:.94});
+ mesh.checkCollisions=true;mesh.isPickable=true;mesh.receiveShadows=true;mesh.metadata={worldForgeStructure:{kind:'road',id:road.id,width:road.width,surface:road.surface}};
+ return mesh;
+}
+$('runAutonomousCartographer').onclick=()=>{
+ const button=$('runAutonomousCartographer');button.disabled=true;
+ try{
+  const plan=buildAutonomousCartographyPlan($('autocartographerBrief').value);
+  if(!plan.qa.passed)throw Error('Проект не прошёл QA: '+plan.qa.issues.map(x=>x.message).join('; '));
+  for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
+  if(terrain)terrain.dispose();
+  terrainConfig={...plan.terrain};terrainSamples=Array.from(plan.terrain.heights);
+  const terrainBuilt=createHeightfieldTerrain(B,scene,{name:'Autonomous WorldForge terrain',...terrainConfig,heights:terrainSamples});
+  terrain=terrainBuilt.mesh;terrain.material=createPBRMaterial(B,scene,{name:'Autonomous terrain PBR',albedo:[.28,.31,.24],roughness:.96});terrain.receiveShadows=true;terrain.isPickable=true;
+  applyTerrainVertexLayers();
+  if(plan.water){
+   const water=createWaterRibbonMesh(B,scene,plan.water);cartographyRoots.push(water.root);cartographyStructures.push({kind:'water',...plan.water});
+  }
+  if(plan.bridge){
+   const deck=createPBRMaterial(B,scene,{name:'Autonomous bridge concrete',albedo:[.38,.40,.39],roughness:.92}),steel=createPBRMaterial(B,scene,{name:'Autonomous bridge steel',albedo:[.24,.29,.30],metallic:.72,roughness:.48}),concrete=createPBRMaterial(B,scene,{name:'Autonomous bridge supports',albedo:[.31,.33,.32],roughness:.96});
+   const built=createBridgeMeshes(B,scene,plan.bridge.layout,{deckMaterial:deck,steelMaterial:steel,concreteMaterial:concrete});for(const mesh of built.meshes){mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix();shadow.addShadowCaster(mesh);}cartographyRoots.push(built.root);cartographyStructures.push({kind:'bridge',style:plan.bridge.layout.style,walkSurface:built.walkSurface,layout:{start:plan.bridge.start,end:plan.bridge.end,length:plan.bridge.layout.length,width:plan.bridge.layout.width,deckY:plan.bridge.layout.deckY}});
+  }
+  if(plan.collector){
+   const material=createPBRMaterial(B,scene,{name:'Autonomous collector concrete',albedo:[.30,.33,.32],roughness:.95}),built=createArchCollectorMesh(B,scene,plan.collector,material);built.root.computeWorldMatrix(true);shadow.addShadowCaster(built.root);cartographyRoots.push(built.root);cartographyStructures.push({kind:'arch-collector',clearWidth:plan.collector.clearWidth,clearHeight:plan.collector.clearHeight,length:plan.collector.length,entry:plan.collector.entry,exit:plan.collector.exit,floorY:plan.collector.floorY});
+  }
+  for(const road of plan.roads){const mesh=createAutonomousRoadMesh(road);cartographyRoots.push(mesh);cartographyStructures.push(road);}
+  if(skyAssembly?.root)skyAssembly.root.dispose(false,true);
+  const skyPreset=plan.brief.theme==='toxic-industrial'?'overcast':'dusk';skyAssembly=createAtmosphericSky(B,scene,{preset:skyPreset});skyConfig={preset:skyPreset,diameter:1600,segments:32};
+  const path=plan.routes.attackerToDefender.path;
+  if(path.length>1){const line=B.MeshBuilder.CreateLines('WorldForge QA route · T to CT',{points:path.map(p=>new B.Vector3(p.x,sampleHeightfieldHeight({x:p.x,z:p.z,...terrainConfig,heights:terrainSamples})+.45,p.z)),updatable:false},scene);line.color=new B.Color3(.25,.95,.45);line.isPickable=false;cartographyRoots.push(line);}
+  window.__WORLDFORGE_AUTOCARTOGRAPHY__={schemaVersion:plan.schemaVersion,brief:plan.brief,metrics:plan.metrics,qa:plan.qa,routes:{attackerToDefender:{found:plan.routes.attackerToDefender.found,length:plan.routes.attackerToDefender.length},attackerToObjectives:plan.routes.attackerToObjectives.map(x=>({objective:x.objective,found:x.found,length:x.length})),defenderToObjectives:plan.routes.defenderToObjectives.map(x=>({objective:x.objective,found:x.found,length:x.length}))},roads:plan.roads,spawns:plan.spawns,objectives:plan.objectives,assetSlots:plan.assetSlots,createdAt:plan.createdAt};
+  window.__WORLDFORGE_NAV_AUDIT__={walkable:plan.navigation.walkableCount,blocked:plan.navigation.blockedCount,width:plan.navigation.width,height:plan.navigation.height,cellSize:plan.navigation.cellSize,routesConnected:plan.routes.attackerToDefender.found};
+  camera.target.set(0,0,0);camera.radius=Math.max(plan.brief.dimensions.width,plan.brief.dimensions.depth)*.78;camera.alpha=-Math.PI/2.5;camera.beta=1.12;
+  const statusText='АВТОКАРТОГРАФ: QA PASS\\n'+plan.brief.name+' · '+plan.brief.theme+'\\nРельеф: '+plan.metrics.terrainVertices.toLocaleString('ru-RU')+' вершин / '+plan.metrics.terrainTriangles.toLocaleString('ru-RU')+' треугольников\\nНавигация: '+plan.metrics.walkableCells.toLocaleString('ru-RU')+' проходимых ячеек · маршрут T–CT: '+(plan.routes.attackerToDefender.found?'СВЯЗАН':'ОШИБКА')+'\\nСтруктуры: '+(plan.water?'река · ':'')+(plan.bridge?'мост · ':'')+(plan.collector?'коллектор · ':'')+plan.roads.length+' дорожных сегментов\\nТочки для авторских GLB: '+plan.assetSlots.length+' · автоматические заглушки запрещены';
+  $('autocartographerStatus').textContent=statusText;$('cartographyStatus').textContent=statusText;refreshObjectList();say('Автокартограф построил карту. QA пройден, навигационная связность подтверждена. Слоты для зданий и растительности ожидают авторские GLB.'); 
+ }catch(e){$('autocartographerStatus').textContent='АВТОПОСТРОЕНИЕ ОСТАНОВЛЕНО\\n'+e.message;say('Автокартограф: '+e.message)}
+ finally{button.disabled=false;}
+};
 $('applyTerrainFeature').onclick=()=>{try{
  if(!terrainConfig||!terrainSamples)throw Error('Сначала построй terrain из heightmap.');
  terrainSamples=applyTerrainProfile(terrainSamples,terrainConfig,[{type:$('terrainFeature').value,x:Number($('terrainFeatureX').value),z:Number($('terrainFeatureZ').value),radius:Number($('terrainFeatureRadius').value),strength:Number($('terrainFeatureStrength').value),endX:Number($('terrainFeatureEndX').value),endZ:Number($('terrainFeatureEndZ').value)}]);
