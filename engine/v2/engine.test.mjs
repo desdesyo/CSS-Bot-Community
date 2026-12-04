@@ -1582,13 +1582,13 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r5/);
+ assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r6/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-mobile-720p-shadow-fallback-r3/);
- assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r5/);
+ assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r6/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1872,4 +1872,15 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(smoke,/step\(240,\.05\)/);
  assert.match(smoke,/jumpTraversal\.landings<4/);
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
+});
+
+test('Poison River keeps CT and B on the north bank while T and A stay on the south bank',async()=>{
+ const {POISON_RIVER_SPEC}=await import('./poison-river-map.mjs');
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
+ assert.equal(POISON_RIVER_SPEC.objectives.A.side,'south-bank');
+ assert.equal(POISON_RIVER_SPEC.objectives.B.side,'north-bank');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/team==='CT'\?68:-68,z=team==='CT'\?-22:22/);
+ assert.match(engine,/\[\[-68,22\]/);
+ assert.match(engine,/\[\[68,-22\]/);
 });
