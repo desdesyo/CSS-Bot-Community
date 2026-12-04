@@ -11,7 +11,7 @@
 <script src="./vendor/babylon.js"></script><script src="./vendor/babylonjs.loaders.min.js"></script><script src="./vendor/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { collectOptimizerMetrics, classifyOptimizerMesh, normalizeOptimizationSettings, auditOptimizedMesh, buildOptimizerReport, loadOptimizerInput, clearOptimizerInput } from './worldforge-asset-optimizer.mjs?v=1';
-import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} from './worldforge-uv-baker.mjs?v=2';
+import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement,compareRgbaBuffers} from './worldforge-uv-baker.mjs?v=2';
 const B=window.BABYLON,$=id=>document.getElementById(id);
 if(!B?.Engine)throw Error('Babylon.js не загружен.');
 const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:true,stencil:false,antialias:true});
@@ -39,8 +39,16 @@ $('file').onchange=async()=>{const file=$('file').files?.[0];if(!file)return;try
 $('quality').oninput=()=>$('qualityLabel').textContent=Math.round(Number($('quality').value)*100)+'%';
 $('analyze').onclick=()=>{if(!sourceMeshes.length)return;sourceMetrics=collectOptimizerMetrics(sourceMeshes);renderStats();say('Анализ завершён. Кандидаты: '+sourceMetrics.eligibleMeshes+'; защищённые меши: '+sourceMetrics.preservedMeshes+'.');};
 $('optimize').onclick=async()=>{if(!sourceMeshes.length)return;if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}setBusy(true);optimizedMeshes=[];preservedMeshes=[];audits=[];skipped=[];const settings=normalizeOptimizationSettings({quality:Number($('quality').value),distance:80,boundsTolerance:Number($('tolerance').value),minimumTriangles:Number($('minTriangles').value)});try{for(const mesh of sourceMeshes){const classification=classifyOptimizerMesh(mesh);if(!classification.eligible){preservedMeshes.push(mesh);skipped.push({name:mesh.name,reasons:classification.reasons});continue;}try{await new Promise((resolve,reject)=>{try{mesh.simplify([{quality:settings.quality,distance:settings.distance,optimizeMesh:true}],false,B.SimplificationType.QUADRATIC,resolve)}catch(error){reject(error)}});const simplified=mesh.getLODLevelAtDistance(settings.distance);if(!simplified)throw Error('Babylon.js не вернул упрощённую геометрию.');simplified.parent=mesh.parent||root;simplified.position.copyFrom(mesh.position);simplified.rotation.copyFrom(mesh.rotation);simplified.scaling.copyFrom(mesh.scaling);simplified.name=mesh.name+'__optimized';simplified.isVisible=true;simplified.setEnabled(true);const audit=auditOptimizedMesh(mesh,simplified,settings);audits.push({name:mesh.name,...audit});if(!audit.passed){simplified.dispose(false,true);mesh.isVisible=true;mesh.setEnabled(true);preservedMeshes.push(mesh);skipped.push({name:mesh.name,reasons:audit.issues});continue;}mesh.isVisible=false;mesh.setEnabled(false);optimizedMeshes.push(simplified);}catch(error){mesh.isVisible=true;mesh.setEnabled(true);preservedMeshes.push(mesh);skipped.push({name:mesh.name,reasons:['simplification-error: '+error.message]});}}outputMetrics=collectOptimizerMetrics([...optimizedMeshes,...preservedMeshes]);const totalBefore=sourceMetrics.triangles,totalAfter=outputMetrics.triangles;lastReport=buildOptimizerReport({source:sourceMetrics,output:outputMetrics,settings,audits,skipped});$('qa').textContent='Проверено: '+audits.length+' мешей · принято: '+audits.filter(x=>x.passed).length+' · сохранено без изменения: '+skipped.length+'\nТреугольники: '+totalBefore.toLocaleString('ru-RU')+' → '+totalAfter.toLocaleString('ru-RU')+' ('+Math.round(lastReport.triangleReduction*100)+'% сокращения)\n'+audits.map(a=>a.name+': '+(a.passed?'PASS':'REJECT '+a.issues.join(', '))+' · '+Math.round(a.triangleReduction*100)+'%').join('\n');$('export').disabled=optimizedMeshes.length===0;$('report').disabled=false;fitCamera([...optimizedMeshes,...preservedMeshes]);say(optimizedMeshes.length?'Оптимизация завершена. Оригинальные меши сохранены выключенными, результат прошёл структурный QA.':'Нет безопасно оптимизированных мешей. Исходная геометрия оставлена без изменений.');}catch(error){say('Оптимизация остановлена: '+error.message)}finally{setBusy(false);}};
-function showOriginal(){for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}for(const mesh of optimizedMeshes){mesh.setEnabled(false);mesh.isVisible=false;}fitCamera(sourceMeshes);}
-function showOptimized(){for(const mesh of sourceMeshes){if(!preservedMeshes.includes(mesh)){mesh.setEnabled(false);mesh.isVisible=false;}else{mesh.setEnabled(true);mesh.isVisible=true;}}for(const mesh of optimizedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera([...optimizedMeshes,...preservedMeshes]);}
+async function captureViewportPixels(){
+ scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const source=engine.getRenderingCanvas();if(!source)throw new Error('Viewport canvas is unavailable for visual comparison.');
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)throw new Error('Could not allocate visual comparison buffer.');
+ context.fillStyle='#071225';context.fillRect(0,0,256,256);
+ const scale=Math.min(256/source.width,256/source.height),width=source.width*scale,height=source.height*scale;
+ context.drawImage(source,(256-width)/2,(256-height)/2,width,height);
+ return new Uint8ClampedArray(context.getImageData(0,0,256,256).data);
+}
 function showOriginal(){if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}for(const mesh of optimizedMeshes){mesh.setEnabled(false);mesh.isVisible=false;}fitCamera(sourceMeshes);}
 function showOptimized(){if(atlasBakeResult){for(const mesh of atlasUnbakedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}commitBakedReplacement(atlasBakeResult);fitCamera([atlasBakeResult.baked,...atlasUnbakedMeshes]);return;}for(const mesh of sourceMeshes){if(!preservedMeshes.includes(mesh)){mesh.setEnabled(false);mesh.isVisible=false;}else{mesh.setEnabled(true);mesh.isVisible=true;}}for(const mesh of optimizedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera([...optimizedMeshes,...preservedMeshes]);}
 $('bakeAtlas').onclick=async()=>{
@@ -49,20 +57,27 @@ $('bakeAtlas').onclick=async()=>{
  let result=null;
  try{
   if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}
+  if(optimizedMeshes.length)showOptimized();else showOriginal();
+  const beforePixels=await captureViewportPixels();
   const candidates=optimizedMeshes.length?[...optimizedMeshes,...preservedMeshes]:sourceMeshes;
   result=await bakeStaticMeshesToAtlas(B,scene,candidates,{resolution:2048,name:sourceName+' · Texture Atlas'});
   const bakedSources=new Set(result.sources);
   atlasBakeResult=result;atlasUnbakedMeshes=candidates.filter(mesh=>!bakedSources.has(mesh));
   commitBakedReplacement(result);
+  const afterPixels=await captureViewportPixels(),visualComparison=compareRgbaBuffers(beforePixels,afterPixels);
+  if(visualComparison.similarity<.94||visualComparison.meanAbsoluteError>.035){
+   restoreBakedReplacement(result);atlasBakeResult=null;atlasUnbakedMeshes=[];
+   throw new Error('Атлас отклонён визуальным сравнением: SSIM '+visualComparison.similarity.toFixed(4)+', MAE '+visualComparison.meanAbsoluteError.toFixed(4)+'. Исходные меши восстановлены.');
+  }
   const finalMeshes=[result.baked,...atlasUnbakedMeshes];
   outputMetrics=collectOptimizerMetrics(finalMeshes);
   lastReport=lastReport||{schema:'solo-worldforge-asset-optimizer-report',version:1,createdAt:new Date().toISOString(),settings:null,passed:true,source:sourceMetrics,output:outputMetrics,audits:[],skipped:[],limitations:[]};
-  lastReport.atlasBake={passed:true,resolution:result.resolution,sourceMeshes:result.sources.length,triangleCount:result.triangles,maps:['baseColor','ORM'],skipped:result.skipped,notes:['Opaque static UV0 meshes only.','Transparent, animated, emissive and advanced material layers remain separate.','Original meshes and source textures are retained for restoration.']};
+  lastReport.atlasBake={passed:true,resolution:result.resolution,sourceMeshes:result.sources.length,triangleCount:result.triangles,visualComparison,maps:['baseColor','ORM'],skipped:result.skipped,notes:['Opaque static UV0 meshes only.','Transparent, animated, emissive and advanced material layers remain separate.','Original meshes and source textures are retained for restoration.']};
   lastReport.output=outputMetrics;
   $('export').disabled=false;$('report').disabled=false;
   $('qa').textContent='Texture Atlas: PASS · '+result.sources.length+' мешей объединено · '+result.triangles.toLocaleString('ru-RU')+' треугольников · '+result.resolution+'×'+result.resolution+'\nКарты: Base Color + ORM (AO / Roughness / Metallic)\nОстались отдельными: '+atlasUnbakedMeshes.length+' защищённых мешей\n'+result.skipped.map(x=>x.name+': '+x.reason).join('\n');
   fitCamera(finalMeshes);
-  say('Атлас запечён. Исходные меши сохранены и могут быть восстановлены кнопкой «ОРИГИНАЛ».');
+  say('Атлас запечён и прошёл сравнение изображения: SSIM '+visualComparison.similarity.toFixed(4)+' · MAE '+visualComparison.meanAbsoluteError.toFixed(4)+'. Исходные меши сохранены.');
  }catch(error){if(result)restoreBakedReplacement(result);say('Запекание атласа остановлено: '+error.message);}
  finally{setBusy(false);}
 };
