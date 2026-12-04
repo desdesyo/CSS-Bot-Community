@@ -163,3 +163,12 @@ test('batch visual QA persists each raw PNG with SHA-256 and a contact-sheet man
  assert.match(html,/storage:'IndexedDB:'\+dbName/);
  assert.match(html,/contactSheet:contactSheetBlob/);
 });
+
+test('blue modeler sends the selected model to Asset Factory only after persisted visual QA',()=>{
+ assert.match(html,/id="optimizeCurrentModel"/);
+ assert.match(html,/saveOptimizerInput/);
+ assert.match(html,/visual\.evidencePersisted!==true/);
+ assert.match(html,/visual\.viewCount!==visual\.requiredViewCount/);
+ assert.match(html,/worldforge-asset-optimizer\.html/);
+ assert.match(html,/Исходная модель не изменена/);
+});
