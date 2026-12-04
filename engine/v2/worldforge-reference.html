@@ -532,7 +532,7 @@ async function runAutonomousCottageProduction(){
   });
   const plan=['inspect_cottage_workspace','build_cottage_geometry','instantiate_cottage','audit_cottage','export_publish_cottage','accept_artifact'].map(tool=>({tool,arguments:{}}));
   const result=await runWorldForgePlan({registry,plan,maxSteps:10,onStep:step=>{
-   const labels={inspect_cottage_workspace:'Проверка модельера',build_cottage_geometry:'Архитектурная геометрия',instantiate_cottage:'Сборка в 3D-окне',audit_cottage:'Топология и 14 ракурсов',export_publish_cottage:'GLB и передача',accept_cottage:'Техническая приёмка'};
+   const labels={inspect_cottage_workspace:'Проверка модельера',build_cottage_geometry:'Архитектурная геометрия',instantiate_cottage:'Сборка в 3D-окне',audit_cottage:'Топология и 14 ракурсов',export_publish_cottage:'GLB и передача',accept_artifact:'Техническая приёмка'};
    status.textContent='WORLDForge · КОТТЕДЖ · ШАГ '+step.step+'/'+step.total+' · '+(labels[step.tool]||step.tool)+' · '+step.status;
   }});
   if(result.status!=='completed')throw Error(result.message);
