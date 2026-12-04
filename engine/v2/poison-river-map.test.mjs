@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,19);
+ assert.equal(POISON_RIVER_SPEC.version,20);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
@@ -57,9 +57,9 @@ test('left bridge and right twin-barrel collector are dry traversable routes',()
  assert.ok(Math.abs(samplePoisonRiverWalkHeight(bridge.x,bridge.z)-5.8)<.02);
  assert.equal(isPoisonRiverWaterAt(bridge.x,bridge.z,5.8),false);
  const collector=poisonRiverChannelToWorld(0,52.48);
- assert.ok(Math.abs(samplePoisonRiverWalkHeight(collector.x,collector.z)-.13)<.02);
+ assert.ok(Math.abs(samplePoisonRiverWalkHeight(collector.x,collector.z)-.48)<.02);
  assert.equal(isPoisonRiverCollectorAt(collector.x,collector.z),true);
- assert.equal(isPoisonRiverWaterAt(collector.x,collector.z,.13),false);
+ assert.equal(isPoisonRiverWaterAt(collector.x,collector.z,.48),false);
 });
 
 test('toxic river exposure applies the specified escalating damage',()=>{
