@@ -29,7 +29,7 @@ test('built-in model branches publish complete metrics through the shared format
   for (const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel']) {
     assert.ok(html.includes('setModelMetrics(' + model + ')'), model + ' must use the shared complete-metrics formatter');
   }
-  assert.match(html, /function setModelMetrics\\(model\\)/);
+  assert.match(html, /function setModelMetrics\(model\)/);
   assert.ok(html.includes('mesh.getIndices?.()'), 'triangle count must be derived from indexed geometry');
 });
 
