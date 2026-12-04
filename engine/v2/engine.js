@@ -5,7 +5,7 @@ const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=5';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
-import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=1';
+import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=2';
 import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
