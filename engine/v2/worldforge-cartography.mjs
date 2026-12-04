@@ -209,3 +209,56 @@ export function createAtmosphericSky(B,scene,{preset='overcast',diameter=1600,se
   sun.material=sunMat;sun.metadata={worldForge:{referenceOnly:true}};sun.position=direction.scale(diameter*.43);sun.parent=root;sun.isPickable=false;sun.infiniteDistance=true;
   root.metadata={worldForgeSky:{preset,diameter,segments}};return {root,meshes:[sky,sun],preset,palette};
 }
+
+
+/**
+ * Geometry gate for every GLB entering the cartographer.
+ * It checks real imported mesh buffers and world bounds before the asset is
+ * accepted into the map scene. Warnings remain visible; unsafe geometry blocks placement.
+ */
+export function auditAuthoredAssetGeometry({meshes=[],maxTriangles=120000,maxVertices=100000}={}) {
+ const issues=[];
+ if(!Array.isArray(meshes)||!meshes.length)issues.push({severity:'critical',code:'mesh-missing',message:'GLB не содержит мешей.'});
+ let vertices=0,triangles=0,degenerateTriangles=0,missingNormals=0;
+ const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+ for(let meshIndex=0;meshIndex<(Array.isArray(meshes)?meshes.length:0);meshIndex++){
+  const mesh=meshes[meshIndex];
+  if(!mesh||mesh.isDisposed?.()){issues.push({severity:'critical',code:'mesh-disposed',message:'Меш '+meshIndex+' уже удалён.'});continue;}
+  const vertexCount=Number(mesh.getTotalVertices?.()||0),indices=mesh.getIndices?.()||null;
+  const positions=mesh.getVerticesData?.('position')||null,normals=mesh.getVerticesData?.('normal')||null;
+  const indexCount=indices?.length??Number(mesh.getTotalIndices?.()||0);
+  vertices+=vertexCount;triangles+=Math.floor(indexCount/3);
+  if(vertexCount<3||!positions||positions.length<vertexCount*3){
+   issues.push({severity:'critical',code:'vertex-buffer',message:'Меш '+(mesh.name||meshIndex)+' не имеет корректного буфера вершин.'});
+   continue;
+  }
+  if(!normals||normals.length<vertexCount*3)missingNormals++;
+  let finitePositions=true;
+  for(let i=0;i<vertexCount;i++){
+   const x=Number(positions[i*3]),y=Number(positions[i*3+1]),z=Number(positions[i*3+2]);
+   if(![x,y,z].every(finite)){finitePositions=false;break;}
+   bounds.min[0]=Math.min(bounds.min[0],x);bounds.min[1]=Math.min(bounds.min[1],y);bounds.min[2]=Math.min(bounds.min[2],z);
+   bounds.max[0]=Math.max(bounds.max[0],x);bounds.max[1]=Math.max(bounds.max[1],y);bounds.max[2]=Math.max(bounds.max[2],z);
+  }
+  if(!finitePositions)issues.push({severity:'critical',code:'non-finite-vertex',message:'Меш '+(mesh.name||meshIndex)+' содержит NaN или бесконечные координаты.'});
+  if(indices&&finitePositions){
+   for(let i=0;i+2<indices.length;i+=3){
+    const ia=indices[i]*3,ib=indices[i+1]*3,ic=indices[i+2]*3;
+    if(ia+2>=positions.length||ib+2>=positions.length||ic+2>=positions.length){degenerateTriangles++;continue;}
+    const abx=positions[ib]-positions[ia],aby=positions[ib+1]-positions[ia+1],abz=positions[ib+2]-positions[ia+2];
+    const acx=positions[ic]-positions[ia],acy=positions[ic+1]-positions[ia+1],acz=positions[ic+2]-positions[ia+2];
+    const cx=aby*acz-abz*acy,cy=abz*acx-abx*acz,cz=abx*acy-aby*acx;
+    if(cx*cx+cy*cy+cz*cz<1e-16)degenerateTriangles++;
+   }
+  }
+  if(!mesh.material)issues.push({severity:'warning',code:'material-missing',message:'У меша '+(mesh.name||meshIndex)+' не назначен материал.'});
+ }
+ if(vertices>maxVertices)issues.push({severity:'critical',code:'vertex-budget',message:'Слишком много вершин: '+vertices+' / '+maxVertices+'.'});
+ if(triangles>maxTriangles)issues.push({severity:'critical',code:'triangle-budget',message:'Слишком много треугольников: '+triangles+' / '+maxTriangles+'.'});
+ if(degenerateTriangles>Math.max(2,Math.floor(triangles*.002)))issues.push({severity:'critical',code:'degenerate-triangles',message:'В геометрии слишком много вырожденных треугольников: '+degenerateTriangles+'.'});
+ const size=bounds.min.every(finite)&&bounds.max.every(finite)?bounds.max.map((v,i)=>v-bounds.min[i]):[0,0,0];
+ if(size.some(v=>!finite(v)||v<=1e-5))issues.push({severity:'critical',code:'invalid-bounds',message:'Модель имеет нулевой или некорректный габарит.'});
+ if(missingNormals)issues.push({severity:'warning',code:'missing-normals',message:'У '+missingNormals+' мешей отсутствуют нормали; проверь освещение и экспорт.'});
+ if(triangles>30000)issues.push({severity:'warning',code:'high-triangle-count',message:'Модель тяжёлая для мобильной карты; требуется LOD или оптимизация.'});
+ return {passed:!issues.some(issue=>issue.severity==='critical'),issues,metrics:{vertices,triangles,degenerateTriangles,meshCount:Array.isArray(meshes)?meshes.length:0,size}};
+}
