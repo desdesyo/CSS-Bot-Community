@@ -162,3 +162,5 @@ test('toxic river remains traversable at wading height while all authored crossi
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(isPoisonRiverChannelAt(p.x,p.z),false);
  assert.equal(isPoisonRiverWaterAt(0,0,1.45),false);
 });
+
+test('Poison River geometry audit tracks the overcast sky mesh name',async()=>{const source=await import('node:fs/promises').then(fs=>fs.readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8'));assert.match(source,/m\.name==='PR overcast sky'/);});
