@@ -1916,3 +1916,10 @@ test('City V3 always restores its minimap and publishes road/building features f
  assert.match(city,/kind:'road'/);
  assert.match(city,/kind:'building'/);
 });
+
+
+test('Poison River runtime validates the user blueprint before importing cartographer assets',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.ok(engine.indexOf('adaptWorldForgeNavigationForRuntime(manifest')<engine.indexOf('importWorldForgePlacedAssets(BABYLON,scene,manifest'));
+ assert.match(engine,/worldforge-navigation-rejected/);
+});
