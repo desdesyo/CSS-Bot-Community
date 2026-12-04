@@ -5,9 +5,9 @@ export const CAR_WHEEL_SPEC=Object.freeze({
  components:["closed radial tyre carcass","staggered low-profile road tread with recessed circumferential channels","raised sidewall bead and lettering ribs","forged rim barrel and lips","ten solid swept alloy spokes","hub, five lug fasteners and valve"]
 });
 export const CAR_WHEEL_TREAD_ROWS=Object.freeze([
- Object.freeze({z:-.15,count:56,r:.978,w:.085,l:.064,d:.014,phase:0,skew:.12}),
- Object.freeze({z:0,count:60,r:.978,w:.085,l:.064,d:.014,phase:.5,skew:-.1}),
- Object.freeze({z:.15,count:56,r:.978,w:.085,l:.064,d:.014,phase:0,skew:.12})
+ Object.freeze({z:-.15,count:56,r:.988,w:.085,l:.064,d:.016,phase:0,skew:.12}),
+ Object.freeze({z:0,count:60,r:.988,w:.085,l:.064,d:.016,phase:.5,skew:-.1}),
+ Object.freeze({z:.15,count:56,r:.988,w:.085,l:.064,d:.016,phase:0,skew:.12})
 ]);
 const TAU=Math.PI*2;
 function opaque(B,scene,name,color,metallic,roughness){
