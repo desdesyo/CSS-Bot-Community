@@ -1,0 +1,139 @@
+// SOLO WorldForge Autonomous Cartographer.
+// Deterministic, provider-independent brief -> spatial plan -> terrain/structures/navigation -> QA.
+// This compiler creates a real, inspectable map plan. It never substitutes primitive props for authored assets.
+import { applyTerrainProfile, buildBridgeLayout, buildArchCollectorGeometry, buildNavigationSurface, buildWaterRibbonLayout } from './worldforge-cartography.mjs';
+
+export const AUTOCARTOGRAPHER_VERSION = 1;
+const finite = Number.isFinite;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const words = value => String(value||'').toLocaleLowerCase('ru-RU');
+
+export function interpretCartographyBrief(description, overrides={}) {
+  const source=String(description||'').trim();
+  if(source.length<3)throw new TypeError('Опиши карту хотя бы несколькими словами.');
+  const text=words(source);
+  const has=(...terms)=>terms.some(term=>text.includes(term));
+  const theme=overrides.theme||(has('poison','токсич','ядовит','химическ')?'toxic-industrial':has('город','city','detroit','улиц','двор')?'urban':has('лес','forest','wood','роща')?'forest':'mixed');
+  const river=overrides.river??has('река','river','вода','болот','переправ','брод');
+  const bridge=overrides.bridge??(river||has('мост','bridge','переправ'));
+  const collector=overrides.collector??has('коллектор','труба','тоннел','подзем');
+  const vegetation=overrides.vegetation??(has('лес','forest','дерев','раститель','трава')||theme==='forest'||theme==='mixed');
+  const roads=overrides.roads??has('дорог','улиц','road','street','асфальт');
+  const objectives=[];
+  if(has('лаборатор','лаборатория','laboratory','lab','a-site','точка a'))objectives.push({id:'A',role:'laboratory',label:'Лаборатория'});
+  if(has('сервер','server','b-site','точка b'))objectives.push({id:'B',role:'server-site',label:'Серверная'});
+  if(!objectives.length)objectives.push({id:'A',role:'objective',label:'Главная цель'});
+  if(objectives.length===1)objectives.push({id:'B',role:'secondary-objective',label:'Вторая цель'});
+  return {
+    schemaVersion:AUTOCARTOGRAPHER_VERSION,source,
+    name:overrides.name||source.slice(0,64),
+    theme,dimensions:{width:clamp(Number(overrides.width)||180,80,512),depth:clamp(Number(overrides.depth)||180,80,512)},
+    features:{river,bridge,collector,vegetation,roads},
+    objectives:objectives.slice(0,4),
+    factions:{attacker:'T',defender:'CT'},
+    constraints:{maxSlopeDegrees:clamp(Number(overrides.maxSlopeDegrees)||36,12,55),cellSize:clamp(Number(overrides.cellSize)||2,1,4),maxTriangles:clamp(Number(overrides.maxTriangles)||180000,20000,250000),seed:Number.isInteger(overrides.seed)?overrides.seed:7319}
+  };
+}
+
+function pointSegmentDistance(x,z,a,b){
+ const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+ return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+}
+function nearestWalkable(nav,x,z){
+ const gx=clamp(Math.floor((x-nav.minX)/nav.cellSize),0,nav.width-1),gz=clamp(Math.floor((z-nav.minZ)/nav.cellSize),0,nav.height-1);
+ let best=-1,bestD=Infinity;
+ for(let r=0;r<Math.max(nav.width,nav.height);r++){
+  for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+   const xx=gx+dx,zz=gz+dz;if(xx<0||zz<0||xx>=nav.width||zz>=nav.height)continue;
+   const i=zz*nav.width+xx;if(!nav.walkable[i])continue;
+   const d=dx*dx+dz*dz;if(d<bestD){best=i;bestD=d;}
+  }
+  if(best>=0)return best;
+ }
+ return -1;
+}
+export function findCartographyPath(nav,start,end){
+ if(!nav?.walkable||!nav.width||!nav.height)throw new TypeError('Navigation grid is missing.');
+ const source=nearestWalkable(nav,start.x,start.z),target=nearestWalkable(nav,end.x,end.z);
+ if(source<0||target<0)return {found:false,path:[],cost:Infinity,reason:'spawn-or-objective-not-walkable'};
+ const count=nav.width*nav.height,previous=new Int32Array(count);previous.fill(-1);
+ const costs=new Float64Array(count);costs.fill(Infinity);costs[source]=0;
+ const visited=new Uint8Array(count),queue=[source];let head=0;
+ const dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+ while(head<queue.length){
+  const current=queue[head++];if(visited[current])continue;visited[current]=1;if(current===target)break;
+  const x=current%nav.width,z=Math.floor(current/nav.width);
+  for(const [dx,dz] of dirs){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=nav.width||nz>=nav.height)continue;
+   const next=nz*nav.width+nx;if(!nav.walkable[next]||visited[next])continue;
+   const step=(dx&&dz?Math.SQRT2:1)*(nav.cost[next]||1),candidate=costs[current]+step;
+   if(candidate<costs[next]){costs[next]=candidate;previous[next]=current;queue.push(next);}
+  }
+ }
+ if(!visited[target])return {found:false,path:[],cost:Infinity,reason:'no-connected-walkable-route'};
+ const path=[];for(let at=target;at>=0;at=previous[at]){path.push({x:nav.minX+(at%nav.width+.5)*nav.cellSize,z:nav.minZ+(Math.floor(at/nav.width)+.5)*nav.cellSize});if(at===source)break;}
+ path.reverse();return {found:true,path,cost:costs[target],length:path.length};
+}
+
+export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
+ const brief=typeof briefOrText==='string'?interpretCartographyBrief(briefOrText,overrides):interpretCartographyBrief(briefOrText?.source||briefOrText?.name||'карта', {...briefOrText?.constraints,...briefOrText?.dimensions,...briefOrText?.features,...overrides});
+ const {width,depth}=brief.dimensions,features=brief.features,segmentsX=Math.max(40,Math.min(160,Math.round(width/2))),segmentsZ=Math.max(40,Math.min(160,Math.round(depth/2)));
+ const config={width,depth,segmentsX,segmentsZ,minHeight:-5,maxHeight:18};
+ const base=Array((segmentsX+1)*(segmentsZ+1)).fill(.36);
+ const riverZ=0,riverWidth=Math.min(13,depth*.085);
+ const terrainFeatures=[];
+ if(features.river){
+  terrainFeatures.push({type:'channel',x:-width*.46,z:riverZ,endX:width*.46,endZ:riverZ,radius:riverWidth*.72,strength:.22});
+  terrainFeatures.push({type:'ridge-line',x:-width*.46,z:riverZ-riverWidth*.82,endX:width*.46,endZ:riverZ-riverWidth*.82,radius:riverWidth*.55,strength:.11});
+  terrainFeatures.push({type:'ridge-line',x:-width*.46,z:riverZ+riverWidth*.82,endX:width*.46,endZ:riverZ+riverWidth*.82,radius:riverWidth*.55,strength:.11});
+ }
+ terrainFeatures.push({type:'plateau',x:-width*.23,z:-depth*.25,radius:Math.min(width,depth)*.16,strength:.09});
+ terrainFeatures.push({type:'berm',x:width*.25,z:depth*.22,radius:Math.min(width,depth)*.14,strength:.07});
+ const heights=applyTerrainProfile(base,config,terrainFeatures);
+ const attackerSpawn={x:0,z:depth*.39},defenderSpawn={x:0,z:-depth*.39};
+ const objectivePoints=brief.objectives.map((o,i)=>({...o,x:(i%2?1:-1)*width*.22,z:(i%2?1:-1)*depth*.20}));
+ const bridgeStart=features.bridge?{x:0,z:-riverWidth*1.55}:null,bridgeEnd=features.bridge?{x:0,z:riverWidth*1.55}:null;
+ const bridgeLayout=features.bridge?buildBridgeLayout({start:bridgeStart,end:bridgeEnd,width:Math.max(6,riverWidth*.62),deckY:1.25,style:'truss'}):null;
+ const collectorGeometry=features.collector?buildArchCollectorGeometry({start:{x:width*.19,z:-riverWidth*1.45},end:{x:width*.19,z:riverWidth*1.45},centerY:-2.6,innerRadius:2.3,wallThickness:.38,longitudinalSegments:24,archSegments:16}):null;
+ const waterLayout=features.river?buildWaterRibbonLayout({start:{x:-width*.48,z:riverZ},end:{x:width*.48,z:riverZ},width:riverWidth,y:-1.35,preset:brief.theme==='toxic-industrial'?'toxic':'river'}):null;
+ const roads=[];
+ if(features.roads){
+  roads.push({id:'main-road',kind:'road',points:[attackerSpawn,{x:0,z:depth*.15},...(features.bridge?[{x:0,z:riverWidth*1.65}]:[]),{x:0,z:-depth*.16},defenderSpawn],width:5,surface:'asphalt'});
+  objectivePoints.forEach(o=>roads.push({id:'objective-road-'+o.id,kind:'road',points:[{x:0,z:o.z},o],width:3.5,surface:'asphalt'}));
+ }
+ const exclusionZones=[{x:attackerSpawn.x,z:attackerSpawn.z,radius:13},{x:defenderSpawn.x,z:defenderSpawn.z,radius:13},...objectivePoints.map(o=>({x:o.x,z:o.z,radius:12}))];
+ if(waterLayout)exclusionZones.push({x:0,z:0,radius:riverWidth*1.8});
+ const structures=[];
+ if(bridgeLayout)structures.push({kind:'bridge',layout:bridgeLayout,walkSurface:bridgeLayout.walkSurface});
+ if(collectorGeometry)structures.push({kind:'arch-collector',clearWidth:collectorGeometry.clearWidth,clearHeight:collectorGeometry.clearHeight,geometry:collectorGeometry});
+ const ground=(x,z)=>{
+  if(bridgeLayout&&pointSegmentDistance(x,z,bridgeStart,bridgeEnd)<=bridgeLayout.width/2)return bridgeLayout.deckY;
+  if(collectorGeometry&&pointSegmentDistance(x,z,collectorGeometry.entry,collectorGeometry.exit)<=collectorGeometry.clearWidth/2)return collectorGeometry.floorY;
+  const gx=clamp((x/width+.5)*segmentsX,0,segmentsX),gz=clamp((z/depth+.5)*segmentsZ,0,segmentsZ),x0=Math.floor(gx),z0=Math.floor(gz),x1=Math.min(segmentsX,x0+1),z1=Math.min(segmentsZ,z0+1),tx=gx-x0,tz=gz-z0;
+  const a=heights[z0*(segmentsX+1)+x0],b=heights[z0*(segmentsX+1)+x1],c=heights[z1*(segmentsX+1)+x0],d=heights[z1*(segmentsX+1)+x1];
+  return config.minHeight+(a*(1-tx)+b*tx)*(1-tz)*(config.maxHeight-config.minHeight)+(c*(1-tx)+d*tx)*tz*(config.maxHeight-config.minHeight);
+ };
+ const nav=buildNavigationSurface({minX:-width/2,maxX:width/2,minZ:-depth/2,maxZ:depth/2,cellSize:brief.constraints.cellSize,groundHeightAt:ground,maxSlopeDegrees:brief.constraints.maxSlopeDegrees,blockedAt:(x,z)=>features.river&&pointSegmentDistance(x,z,waterLayout.start,waterLayout.end)<waterLayout.width/2&&!((bridgeLayout&&pointSegmentDistance(x,z,bridgeStart,bridgeEnd)<=bridgeLayout.width/2)||(collectorGeometry&&pointSegmentDistance(x,z,collectorGeometry.entry,collectorGeometry.exit)<=collectorGeometry.clearWidth/2))});
+ const routes={attackerToDefender:findCartographyPath(nav,attackerSpawn,defenderSpawn),attackerToObjectives:objectivePoints.map(o=>({objective:o.id,...findCartographyPath(nav,attackerSpawn,o)})),defenderToObjectives:objectivePoints.map(o=>({objective:o.id,...findCartographyPath(nav,defenderSpawn,o)}))};
+ const assetSlots=[];
+ if(features.vegetation){for(let i=0;i<36;i++){const x=-width*.44+(i%9)*width*.11,z=-depth*.34+Math.floor(i/9)*depth*.22;if(!exclusionZones.some(r=>Math.hypot(x-r.x,z-r.z)<r.radius))assetSlots.push({id:'vegetation-'+i,category:brief.theme==='toxic-industrial'?'dead-tree':'tree',x,z,requiresAuthoredAsset:true});}}
+ for(const o of objectivePoints)assetSlots.push({id:'objective-props-'+o.id,category:o.role,x:o.x,z:o.z,requiresAuthoredAsset:true});
+ const roadLength=roads.reduce((sum,r)=>sum+r.points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-r.points[i].x,p.z-r.points[i].z),0),0);
+ const metrics={terrainVertices:(segmentsX+1)*(segmentsZ+1),terrainTriangles:segmentsX*segmentsZ*2,navCells:nav.width*nav.height,walkableCells:nav.walkableCount,roadLength,assetSlots:assetSlots.length};
+ const issues=[];
+ if(features.river&&!features.bridge&&!features.collector)issues.push({severity:'critical',code:'river-without-crossing',message:'Водная преграда не имеет переправы.'});
+ if(features.river&&!routes.attackerToDefender.found)issues.push({severity:'critical',code:'spawn-connectivity',message:'Команды не соединены проходимым маршрутом.'});
+ if(routes.attackerToObjectives.some(r=>!r.found)||routes.defenderToObjectives.some(r=>!r.found))issues.push({severity:'critical',code:'objective-connectivity',message:'К одной из целей нельзя пройти.'});
+ if(metrics.terrainTriangles>brief.constraints.maxTriangles)issues.push({severity:'critical',code:'terrain-budget',message:'Рельеф превышает лимит треугольников.'});
+ if(nav.walkableCount<nav.width*nav.height*.35)issues.push({severity:'critical',code:'walkable-coverage',message:'Слишком малая доля проходимой поверхности.'});
+ const passed=!issues.some(x=>x.severity==='critical');
+ return {schemaVersion:AUTOCARTOGRAPHER_VERSION,brief,terrain:{...config,heights,features:terrainFeatures},water:waterLayout,bridge:bridgeLayout?{start:bridgeStart,end:bridgeEnd,layout:bridgeLayout}:null,collector:collectorGeometry,roads,spawns:{attacker:attackerSpawn,defender:defenderSpawn},objectives:objectivePoints,exclusionZones,assetSlots,navigation:nav,routes,metrics,qa:{passed,issues,repairAttempts:0},createdAt:new Date().toISOString()};
+}
+
+export function repairAutonomousCartographyPlan(plan){
+ if(!plan||!plan.brief)throw new TypeError('A compiled cartography plan is required.');
+ const repairs=[];
+ if(plan.bridge&&plan.bridge.layout.width<7){plan.bridge.layout=buildBridgeLayout({start:plan.bridge.start,end:plan.bridge.end,width:7,deckY:plan.bridge.layout.deckY,style:'truss'});repairs.push('bridge-width-increased');}
+ if(!plan.qa.passed){const rebuilt=buildAutonomousCartographyPlan(plan.brief.source,{...plan.brief.dimensions,...plan.brief.constraints,theme:plan.brief.theme,river:plan.brief.features.river,bridge:true,collector:plan.brief.features.collector,vegetation:plan.brief.features.vegetation,roads:plan.brief.features.roads});rebuilt.qa.repairAttempts=1;rebuilt.qa.repairs=repairs;return rebuilt;}
+ plan.qa.repairAttempts=repairs.length;plan.qa.repairs=repairs;return plan;
+}
