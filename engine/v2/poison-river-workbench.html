@@ -19,8 +19,6 @@ try{
  const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
  const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});
  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.12,.17,.22,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0009;scene.fogColor=new BABYLON.Color3(.12,.17,.22);
- const sky=BABYLON.MeshBuilder.CreateSphere('PR workbench sky',{diameter:520,segments:16},scene);sky.isPickable=false;sky.infiniteDistance=true;sky.renderingGroupId=0;
- const skyMaterial=new BABYLON.StandardMaterial('PR dusk sky material',scene);skyMaterial.disableLighting=true;skyMaterial.backFaceCulling=false;skyMaterial.emissiveColor=new BABYLON.Color3(.12,.17,.24);sky.material=skyMaterial;
  const camera=new BABYLON.ArcRotateCamera('poison-river-camera',-Math.PI/2,1.08,145,new BABYLON.Vector3(0,1,0),scene);
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=12;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;camera.panningSensibility=55;camera.inertia=.78;scene.activeCamera=camera;
  const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.62;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
@@ -35,8 +33,8 @@ try{
  hill.onclick=()=>{camera.target.set(0,1,0);camera.radius=78;camera.alpha=-Math.PI/2;camera.beta=1.25};
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
  stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
- const g=result.geometry,r=g.mountainRidge,pads=g.objectivePads;
- audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · уклон '+g.maxGrade.toFixed(3)+' / 0.48\\nРУСЛО: диагональ SW→NE · '+(g.orientation.passed?'OK':'ОШИБКА')+'\\nКОЛЛЕКТОР: сухой бетонный проход · '+(g.collector.sealed?'OK':'ОШИБКА')+' · высота '+g.collector.clearHeight+' м\\nAWP: две оборудованные огневые позиции · '+(g.sniperZones.passed?'OK':'ОШИБКА')+'\\nA: лаборатория · '+pads.A.min.toFixed(2)+' м · B: серверная · '+pads.B.min.toFixed(2)+' м\\nГОРНЫЙ МАССИВ: подъём берегов '+r.left.toFixed(2)+' / '+r.right.toFixed(2)+' м · '+(r.passed?'OK':'ОШИБКА')+'\nЛес: '+g.forest.trees+' деревьев · переправы: '+(g.crossings.passed?'OK':'ошибка');
+ const g=result.geometry;
+ audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · прямые координаты · поворот 0°\\nРУСЛО: извилистая диагональ SW→NE · WorldForge\\nРЕЛЬЕФ: авторский heightfield '+g.terrain.resolution+'×'+g.terrain.resolution+' · A выше B\\nЛЕС: '+g.forest.treeCount+' деревьев · swept-модели · инстансирование\\nПЕРЕПРАВЫ: мост · двойной сухой коллектор · 4 контейнера / 5 прыжков · '+(g.ramps.passed?'OK':'ОШИБКА')+'\\nНЕБО: пасмурный купол · '+(g.sky.passed?'OK':'ОШИБКА')+'\\nОБЪЕКТЫ: лаборатория A · серверная B';
  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
  window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene)};
 }catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}
