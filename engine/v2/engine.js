@@ -2234,12 +2234,13 @@ async function boot() {
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:POISON_RIVER_JUMP_LINKS}):buildNavigationGrid(collisionBoxes,.38,1.5);
     if(POISON_RIVER_MODE){
       void getLatestCartographyPlan().then(manifest=>{
-        if(!manifest||!manifest.brief?.features?.river)return;
-        void importWorldForgePlacedAssets(BABYLON,scene,manifest,getGeneratedAssetById).then(result=>{window.__SOLO_WORLDFORGE_ASSETS__=result;gameLogEvent('worldforge-assets-applied',result);}).catch(error=>{window.__SOLO_WORLDFORGE_ASSETS__={loaded:0,error:String(error?.message||error)};});
+        if(!manifest){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:'no-cartography-plan'};return;}
+        if(!manifest.brief?.features?.river){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:'plan-missing-river-feature'};return;}
         const adapted=adaptWorldForgeNavigationForRuntime(manifest,{minX:-74,maxX:74,minZ:-88,maxZ:88,cellSize:1.5,runtimeGrid:navigationGrid});
-        if(!adapted.applied){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:adapted.reason};return;}
+        if(!adapted.applied){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:adapted.reason};gameLogEvent('worldforge-navigation-rejected',window.__SOLO_CARTOGRAPHY_RUNTIME__);return;}
         navigationGrid=adapted.grid;
         window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:true,source:adapted.source,walkable:adapted.grid.walkable.reduce((sum,v)=>sum+v,0),cells:adapted.grid.width*adapted.grid.height};
+        void importWorldForgePlacedAssets(BABYLON,scene,manifest,getGeneratedAssetById).then(result=>{window.__SOLO_WORLDFORGE_ASSETS__=result;gameLogEvent('worldforge-assets-applied',result);}).catch(error=>{window.__SOLO_WORLDFORGE_ASSETS__={loaded:0,error:String(error?.message||error)};});
         gameLogEvent('worldforge-navigation-applied',window.__SOLO_CARTOGRAPHY_RUNTIME__);
       }).catch(error=>{window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:String(error?.message||error)};});
     }
