@@ -30,3 +30,20 @@ export function subscribeGeneratedAssets(callback){
  const channel=new BroadcastChannel(CHANNEL);channel.onmessage=event=>{if(event.data?.type==='asset-ready'&&typeof event.data.id==='string')callback(event.data.id)};
  return()=>channel.close();
 }
+
+
+/** Store the latest independently-QA'd cartography navigation manifest for the game runtime. */
+export async function publishCartographyPlan(plan){
+ if(!plan||plan.schemaVersion!==1||!plan.navigation||!Array.isArray(plan.navigation.walkable)||!plan.qa?.passed)throw new TypeError('Only a QA-passed autonomous cartography plan can be published.');
+ const nav=plan.navigation;
+ if(nav.walkable.length!==nav.width*nav.height||!Number.isFinite(nav.minX)||!Number.isFinite(nav.maxX)||!Number.isFinite(nav.minZ)||!Number.isFinite(nav.maxZ)||!Number.isFinite(nav.cellSize))throw new TypeError('Cartography navigation manifest is malformed.');
+ const id='nav-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+ const record={id,kind:'cartography-plan',schemaVersion:1,name:plan.brief?.name||'WorldForge map',brief:plan.brief,qa:{passed:true,issues:plan.qa.issues||[]},navigation:{minX:nav.minX,minZ:nav.minZ,maxX:nav.maxX,maxZ:nav.maxZ,width:nav.width,height:nav.height,cellSize:nav.cellSize,walkable:Array.from(nav.walkable),jumpLinks:Array.isArray(nav.jumpLinks)?nav.jumpLinks:[]},routes:plan.routes||{},assetSlots:plan.assetSlots||[],createdAt:Date.now()};
+ const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close();
+ try{const channel=new BroadcastChannel(CHANNEL);channel.postMessage({type:'cartography-ready',id});channel.close()}catch{}
+ return {id,name:record.name,navCells:nav.width*nav.height};
+}
+export async function getLatestCartographyPlan(){
+ const db=await openDB();const records=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});db.close();
+ return records.filter(record=>record.kind==='cartography-plan'&&record.schemaVersion===1).sort((a,b)=>b.createdAt-a.createdAt)[0]||null;
+}
