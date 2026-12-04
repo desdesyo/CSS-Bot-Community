@@ -265,3 +265,14 @@ test('SOLO game entry and new runtime modules parse before the browser boots the
  try{for(let i=0;i<scripts.length;i++){const file=join(dir,'script-'+i+'.mjs');writeFileSync(file,scripts[i]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,'index.html inline script '+i+': '+(result.stderr||result.stdout));}}
  finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('reference modeler provides a real 20-angle hashed delivery QA gate',()=>{
+ assert.match(html,/id="inspectionQA"/);
+ assert.match(html,/aria-label="20 ракурсов осмотра"/);
+ assert.match(html,/function runInspectionQA\(\)/);
+ assert.match(html,/CreateScreenshotUsingRenderTarget/);
+ assert.match(html,/crypto\.subtle\.digest/);
+ assert.match(html,/auditMultiViewEvidence\(evidence,\{requiredAngles:20\}\)/);
+ assert.match(html,/assertModelDeliveryReady/);
+ assert.match(html,/Сдача заблокирована/);
+});
