@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored as a 90-degree horizontal east-west river layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,4);
+ assert.equal(POISON_RIVER_SPEC.version,5);
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
@@ -59,6 +59,12 @@ test('walk heights match the concrete bridge and tunnel crossings in authored co
  assert.equal(samplePoisonRiverLocalWalkHeight(0,43),-3.4);
  assert.equal(samplePoisonRiverWalkHeight(-44,0),1.2);
  assert.equal(samplePoisonRiverWalkHeight(43,0),-3.4);
+ assert.equal(samplePoisonRiverLocalWalkHeight(-6,43),-3.4);
+ assert.equal(samplePoisonRiverLocalWalkHeight(6,43),-3.4);
+ assert.ok(samplePoisonRiverLocalWalkHeight(-14,43)<samplePoisonRiverHeight(-14,43));
+ assert.ok(samplePoisonRiverLocalWalkHeight(14,43)<samplePoisonRiverHeight(14,43));
+ assert.ok(samplePoisonRiverWalkHeight(43,-14)<samplePoisonRiverHeight(14,43));
+
  assert.equal(samplePoisonRiverLocalWalkHeight(-9,0),.24);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-28,-12)-8.4)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
