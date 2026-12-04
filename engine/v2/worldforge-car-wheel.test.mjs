@@ -18,6 +18,6 @@ test("custom wheel components receive finite UV0 coordinates for texture atlas b
 });
 
 test("tyre sidewall is visibly authored as rubber, not only tread blocks",()=>{
- assert.ok(CAR_WHEEL_SPEC.components.some(component=>component.includes("SOLO/RADIAL")));
+ assert.ok(CAR_WHEEL_SPEC.components.some(component=>component.includes("wide satin rubber sidewall")));
  assert.ok(CAR_WHEEL_SPEC.components.some(component=>component.includes("recessed inside the rubber sidewall")));
 });
