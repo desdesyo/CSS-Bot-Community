@@ -135,7 +135,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   // Four shorter, gently swept tines. The slight down-curve and inward taper
   // follow the user's feedback that the first version looked too long and ruler-straight.
   for (const tineSpec of buildDiamondForkTineProfiles()) {
-    const i = Number(tineSpec.name.match(/\\d+/)?.[0] || 1) - 1;
+    const i = tineSpec.index;
     const tine = loft(B, scene, tineSpec.name, tineSpec.profile, 8,
       i % 2 ? crystal : bright, {facetTint:.25});
     add(tine, "tine " + (i + 1));
