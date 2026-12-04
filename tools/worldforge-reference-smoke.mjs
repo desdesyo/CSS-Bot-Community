@@ -110,7 +110,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="car-wheel"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('автомобильное колесо SOLO GA'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/verts · \d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'built-in model',15000);
  await page.waitForFunction(()=>!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,undefined,{timeout:10000});
  if(await page.locator('aside').evaluate(el=>el.classList.contains('open'))){await page.locator('#drawerHeader').click();await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));}
  const modelerControls=await page.evaluate(()=>({
