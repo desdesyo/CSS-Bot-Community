@@ -88,7 +88,7 @@ test('offline cat sculpture is available in the blue modeler and exports through
  assert.match(html,/createCatFigurine/);
  assert.match(html,/catFigurineModel\.metadata\.triangleCount/);
  assert.match(html,/SOLO-offline-cat-figurine/);
- assert.match(cat,/providerIndependent:true/);
+ assert.match(cat,/providerIndependent:\s*true/);
  assert.match(cat,/buildCatFigurineGeometry/);
 });
 test('offline geometry QA is persisted locally and does not require an AI provider or API key',()=>{
