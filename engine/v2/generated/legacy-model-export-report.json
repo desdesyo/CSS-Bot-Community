@@ -1,0 +1,26 @@
+{
+  "createdAt": "2026-12-04T07:43:42.776Z",
+  "models": [
+    {
+      "id": "antique-casket-key",
+      "file": "engine/v2/generated/antique-casket-key.glb",
+      "bytes": 680084,
+      "meshCount": 15,
+      "browserErrors": []
+    },
+    {
+      "id": "faceted-glass-tray",
+      "file": "engine/v2/generated/faceted-glass-tray.glb",
+      "bytes": 5945388,
+      "meshCount": 73,
+      "browserErrors": []
+    },
+    {
+      "id": "forest-stump-diorama",
+      "file": "engine/v2/generated/forest-stump-diorama.glb",
+      "bytes": 6099264,
+      "meshCount": 126,
+      "browserErrors": []
+    }
+  ]
+}
