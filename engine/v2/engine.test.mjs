@@ -1585,7 +1585,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-map\.mjs\?v=poison-river-diagonal-blueprint-r1/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r10/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1596,7 +1596,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-city-v3-authored-blocks-r21/);
- assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-diagonal-blueprint-r1/);
+ assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r10/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1856,14 +1856,14 @@ test('squad suppression uses only recent allied damage reports and emits a bound
 test('Poison River is selectable in the current main Babylon runtime with four jump platforms',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- const map=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
+ const map=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
  assert.match(engine,/buildPoisonRiverMap/);
  assert.match(engine,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
  assert.match(engine,/samplePoisonRiverWalkHeight/);
  assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
  assert.match(html,/data-map-choice="poison-river"/);
- assert.match(map,/cube-4/);
- assert.match(map,/PR jump landing east/);
+ assert.match(map,/container-4/);
+ assert.match(map,/PR molded plastic crossing container/);
 });
 
 
@@ -1883,10 +1883,11 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
 });
 
 test('Poison River keeps CT and B on the north bank while T and A stay on the south bank',async()=>{
- const {POISON_RIVER_SPEC}=await import('./poison-river-map.mjs');
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
- assert.equal(POISON_RIVER_SPEC.objectives.A.side,'south-bank');
- assert.equal(POISON_RIVER_SPEC.objectives.B.side,'north-bank');
+ const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-60,z:55},CT:{x:60,z:-55}});
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-43,-43]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[43,43]);
+ assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\]/);
  assert.match(engine,/getSelectedMapSpawn\(state\.playerTeam\)/);
@@ -1895,16 +1896,16 @@ test('Poison River keeps CT and B on the north bank while T and A stay on the so
 
 test('Poison River runtime imports the authored jump-link graph used by navigation initialization',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const {POISON_RIVER_JUMP_LINKS,POISON_RIVER_JUMP_PLATFORMS}=await import('./poison-river-map.mjs');
- const mapImport=engine.split('\n').find(line=>line.includes("from './poison-river-map.mjs?"));
- assert.ok(mapImport?.includes('POISON_RIVER_JUMP_LINKS'),'runtime must import the jump-link graph from poison-river-map.mjs');
+ const {POISON_RIVER_JUMP_LINKS,POISON_RIVER_JUMP_PLATFORMS}=await import('./poison-river-worldforge.mjs');
+ const mapImport=engine.split('\n').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
+ assert.ok(mapImport?.includes('POISON_RIVER_JUMP_LINKS'),'runtime must import the jump-link graph from the WorldForge Poison River map module');
  assert.match(engine,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
  assert.ok(mapImport?.includes('isPoisonRiverWalkableAt'),'runtime must import the Poison River walkability predicate');
  assert.match(engine,/return !POISON_RIVER_MODE\|\|isPoisonRiverWalkableAt\(x,z\)/);
   assert.match(engine,/isPoisonRiverCollectorAt\(startX,startZ\)/);
- assert.equal(typeof (await import('./poison-river-map.mjs')).isPoisonRiverWalkableAt,'function');
+ assert.equal(typeof (await import('./poison-river-worldforge.mjs')).isPoisonRiverWalkableAt,'function');
 });
 
 
