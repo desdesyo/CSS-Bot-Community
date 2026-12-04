@@ -2,8 +2,13 @@
 // Every visible part is solid geometry: no paper-thin tread patches or open spoke shells.
 export const CAR_WHEEL_SPEC=Object.freeze({
  name:"SOLO · Solid forged alloy car wheel",
- components:["closed radial tyre carcass","moulded three-row tread blocks","raised sidewall bead and lettering ribs","forged rim barrel and lips","ten solid swept alloy spokes","hub, five lug fasteners and valve"]
+ components:["closed radial tyre carcass","staggered low-profile road tread with recessed circumferential channels","raised sidewall bead and lettering ribs","forged rim barrel and lips","ten solid swept alloy spokes","hub, five lug fasteners and valve"]
 });
+export const CAR_WHEEL_TREAD_ROWS=Object.freeze([
+ Object.freeze({z:-.15,count:56,r:.978,w:.085,l:.064,d:.014,phase:0,skew:.12}),
+ Object.freeze({z:0,count:60,r:.978,w:.085,l:.064,d:.014,phase:.5,skew:-.1}),
+ Object.freeze({z:.15,count:56,r:.978,w:.085,l:.064,d:.014,phase:0,skew:.12})
+]);
 const TAU=Math.PI*2;
 function opaque(B,scene,name,color,metallic,roughness){
  const m=new B.PBRMaterial(name,scene);
@@ -72,7 +77,7 @@ function buildUnifiedTread(B,scene,rows,material){
   const basePositions=Array.from(template.getVerticesData(B.VertexBuffer.PositionKind)||[]),baseIndices=Array.from(template.getIndices()||[]),baseUvs=Array.from(template.getVerticesData(B.VertexBuffer.UVKind)||[]);template.dispose(false,true);
   const step=TAU/q.count;
   for(let i=0;i<q.count;i++){
-   const angle=i*step+(row===2?step*.5:0),rotation=angle+Math.PI/2,c=Math.cos(rotation),sn=Math.sin(rotation),ox=q.r*Math.cos(angle),oy=q.r*Math.sin(angle),oz=q.z,base=positions.length/3;
+   const angle=i*step+(q.phase||0)*step,rotation=angle+Math.PI/2+(i%2?(q.skew||0):-(q.skew||0)),c=Math.cos(rotation),sn=Math.sin(rotation),ox=q.r*Math.cos(angle),oy=q.r*Math.sin(angle),oz=q.z,base=positions.length/3;
    for(let v=0;v<basePositions.length;v+=3){const x=basePositions[v],y=basePositions[v+1],z=basePositions[v+2];positions.push(x*c-y*sn+ox,x*sn+y*c+oy,z+oz);}
    for(const index of baseIndices)indices.push(base+index);
    if(baseUvs.length)uvs.push(...baseUvs);sourceBlockCount++;
@@ -106,11 +111,11 @@ export function createCarWheel(B,scene,{scale=1}={}){
   add(lathe(B,scene,"Raised tyre sidewall bead",[[.642,z-.012],[.66,z-.017],[.69,z-.014],[.706,z],[.69,z+.014],[.66,z+.017],[.642,z+.012]],side,192));
   for(const r of [.735,.755,.775])add(lathe(B,scene,"Fine moulded sidewall rib",[[r-.004,z-.004],[r,z-.006],[r+.004,z],[r,z+.006],[r-.004,z+.004]],side,192));
  }
- // Deep channels are inset between solid tread rows.
- for(const z of [-.145,0,.145])add(lathe(B,scene,"Circumferential tread channel",[[.966,z-.012],[.982,z-.008],[.988,z],[.982,z+.008],[.966,z+.012]],groove,256));
- // Three staggered rows of actual 3D rubber blocks; each block has six closed faces.
- const rows=[{z:-.145,count:48,r:.975,w:.105,l:.092,d:.028},{z:0,count:52,r:.991,w:.105,l:.088,d:.03},{z:.145,count:48,r:.975,w:.105,l:.092,d:.028}];
- add(buildUnifiedTread(B,scene,rows,tread));
+ // Four recessed circumferential grooves sit between the three staggered tread rows.
+  for(const z of [-.207,-.075,.075,.207])add(lathe(B,scene,"Recessed circumferential road-tread groove",[[.962,z-.009],[.971,z-.006],[.974,z],[.971,z+.006],[.962,z+.009]],groove,256));
+  // Smaller, low-profile lugs are staggered and canted so the tyre reads as a road tread,
+  // not as square camera-grip blocks. Every lug remains a closed solid volume.
+  add(buildUnifiedTread(B,scene,CAR_WHEEL_TREAD_ROWS,tread));
  // Sculpted inner barrel, front/rear stepped rim lips and machined bead seats.
  add(lathe(B,scene,"One-piece forged rim barrel",[[.565,-.225],[.605,-.232],[.635,-.215],[.642,.215],[.605,.232],[.565,.225],[.565,-.225]],alloy,192));
  add(lathe(B,scene,"Front machined rim flange",[[.59,.205],[.625,.212],[.65,.229],[.667,.247],[.66,.263],[.638,.26],[.62,.24],[.59,.225]],face,192));
