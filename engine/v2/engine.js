@@ -19,7 +19,7 @@ import { reportDateFolder, datedReportPath } from './report-storage.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, advancePoisonRiverExposure } from './poison-river-map.mjs?v=poison-river-coordinate-contract-r13';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverCollectorAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-map.mjs?v=poison-river-coordinate-contract-r13';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
@@ -235,9 +235,9 @@ function buildBots() {
   // T attackers advance through the central avenue and side alleys to the bombsite.
   // CT defenders deploy beside the site and patrol its approaches.
   const tRoutes=POISON_RIVER_MODE?[
-    [[-68,22],[-40,-16],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[20,24],[35,42]],
-    [[-68,22],[-50,-18],[-44,-17],[-44,0],[-44,17],[-20,30],[35,42]],
-    [[-68,22],[-40,-20],[43,-9],[43,0],[43,9],[20,28],[35,42]],
+    [[-68,22],[-52,38],[-31.1,31.1],[-20,18],[-8,2],[35,42]],
+    [[-68,22],[-55,8],[-31.1,31.1],[-18,18],[-35,-42]],
+    [[-68,22],[-48,42],[-31.1,31.1],[-8,24],[35,42]],
     [[-68,22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
     [[-68,22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
     [[-68,22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
@@ -250,9 +250,9 @@ function buildBots() {
     [[-2,-36],[-2,-26],[2,-17],[7,-8],[7,3],[4,14],[1,22]]
   ];
   const ctRoutes=POISON_RIVER_MODE?[
-    [[68,-22],[40,16],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-20,-24],[-35,-42]],
-    [[68,-22],[50,18],[43,9],[43,0],[43,-9],[20,-28],[-35,-42]],
-    [[68,-22],[40,20],[-44,17],[-44,0],[-44,-17],[-20,-30],[-35,-42]],
+    [[68,-22],[52,-38],[30.4,-30.4],[20,-18],[8,-2],[-35,-42]],
+    [[68,-22],[55,-8],[30.4,-30.4],[18,-18],[35,42]],
+    [[68,-22],[48,-42],[30.4,-30.4],[8,-24],[-35,-42]],
     [[68,-22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
     [[68,-22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
     [[68,-22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
@@ -394,7 +394,7 @@ function getSelectedMapSpawn(team) {
   if(POISON_RIVER_MODE){const anchor=POISON_RIVER_SPEC.spawnAnchors[team];const x=anchor.x,z=anchor.z;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;const dryCollectorApproach=Math.abs(z)>=8.8&&Math.abs(x-43)<=2.4;return isPoisonRiverWalkableAt(x,z)||dryCollectorApproach}
+function activeMapWalkable(x,z){return !POISON_RIVER_MODE||isPoisonRiverWalkableAt(x,z)}
 function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
@@ -648,7 +648,7 @@ function updateBotMotion(dt) {
         if(directDistance>steeredDistance+1e-4)resolved=direct;
       }
       // The authored dry concrete collector is a clear, straight corridor. Keep bots on its center lane from being snagged by the decorative portal frame/roof AABBs; the walkability gate still confines them to the tunnel opening.
-      if(POISON_RIVER_MODE&&Math.abs(startX-43)<1.8&&Math.abs(next.x-43)<1.8&&Math.abs(startZ)<=9.35&&Math.abs(next.z)<=9.35){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false};}
+      if(POISON_RIVER_MODE&&isPoisonRiverCollectorAt(startX,startZ)&&isPoisonRiverCollectorAt(next.x,next.z)){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false};}
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
@@ -2261,10 +2261,10 @@ async function boot() {
     window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const fmt=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):null;const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR overcast sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:fmt(camera.position.x,3),y:fmt(camera.position.y,3),z:fmt(camera.position.z,3),rotation:{x:fmt(camera.rotation.x,3),y:fmt(camera.rotation.y,3),z:fmt(camera.rotation.z,3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:fmt(state.simTime,2),fps:state.fps,lastUpdateMs:fmt(state.lastUpdateMs||0,2),lastRenderMs:fmt(state.lastRenderMs||0,2),aiAccumulator:fmt(state.aiAccumulator,3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:fmt(bot.root?.position?.x,2),z:fmt(bot.root?.position?.z,2)},goal:bot.navGoal?{x:fmt(bot.navGoal.x,2),z:fmt(bot.navGoal.z,2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?fmt(light.intensity,3):null,diffuse:light.diffuse?{r:fmt(light.diffuse.r,3),g:fmt(light.diffuse.g,3),b:fmt(light.diffuse.b,3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
     if(QA_MODE){
       window.__SOLO_BOT_TEST_HOOK__={
-        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.root.position.set(0,samplePoisonRiverWalkHeight(0,9)+(bot.floorOffset||0),9);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),{x:0,z:-9}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
-        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&bot.root.position.z< -8.2&&Math.abs(bot.root.position.x)<1}:null;},
-        testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the tunnel test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.root.position.set(43,samplePoisonRiverWalkHeight(43,9)+(bot.floorOffset||0),9);bot.navPath=[{x:43,z:-9}];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from:{x:43,z:9},to:{x:43,z:-9}});return{botId:bot.id,from:{x:43,z:9},to:{x:43,z:-9}};},
-        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished:bot.navPath.length===0&&bot.root.position.z< -8.2&&Math.abs(bot.root.position.x-43)<.8&&!(bot.pathFailures||0)&&!bot.blockedLogged}:null;},
+        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');const start=POISON_RIVER_JUMP_LINKS[0][0],end=POISON_RIVER_JUMP_LINKS.at(-1)[1];bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.root.position.set(start.x,samplePoisonRiverWalkHeight(start.x,start.z)+(bot.floorOffset||0),start.z);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),end];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
+        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished:bot.navPath.length===0&&bot.jumpOffset===0&&Math.hypot(bot.root.position.x-POISON_RIVER_JUMP_LINKS.at(-1)[1].x,bot.root.position.z-POISON_RIVER_JUMP_LINKS.at(-1)[1].z)<1}:null;},
+        testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the collector test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');const from=poisonRiverChannelToWorld(-9,43),to=poisonRiverChannelToWorld(9,43);bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.root.position.set(from.x,samplePoisonRiverWalkHeight(from.x,from.z)+(bot.floorOffset||0),from.z);bot.navPath=[to];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-collector-test-start',{botId:bot.id,from,to});return{botId:bot.id,from,to};},
+        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);return bot?{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished:bot.navPath.length===0&&isPoisonRiverCollectorAt(bot.root.position.x,bot.root.position.z)&&!(bot.pathFailures||0)&&!bot.blockedLogged}:null;},
         step:(steps=1,stepSeconds=.05)=>{
           const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1)));
           const dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));
