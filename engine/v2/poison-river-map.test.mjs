@@ -119,7 +119,7 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  assert.match(map,/orientation:'east-west'/);
  assert.match(engine,/Math\.abs\(z\)>=8\.8/);
  assert.match(engine,/Math\.abs\(x-43\)<=2\.4/);
- assert.match(engine,/jumpLinks:\[\[/);
+ assert.match(engine,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
  assert.match(html,/data-map-choice="poison-river"/);
  assert.match(html,/id="jumpButton"/);
  assert.match(workbench,/__POISON_RIVER_PREVIEW__/);
