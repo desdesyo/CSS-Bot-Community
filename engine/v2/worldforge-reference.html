@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable} from './worldforge-quality-gate.mjs?v=2';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=3';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=5';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
@@ -44,6 +44,8 @@ fullscreenButton.addEventListener('click',async()=>{try{if(document.fullscreenEl
 document.addEventListener('fullscreenchange',syncFullscreenButton);
 
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
+let worldForgeEnvironment=null,worldForgeEnvironmentError='';
+try{worldForgeEnvironment=B.CubeTexture.CreateFromPrefilteredData('https://assets.babylonjs.com/environments/environmentSpecular.env',scene);scene.environmentTexture=worldForgeEnvironment;scene.environmentIntensity=1.15;worldForgeEnvironment.onLoadObservable?.addOnce(()=>{scene.environmentTexture=worldForgeEnvironment;scene.environmentIntensity=1.15;});}catch(error){worldForgeEnvironmentError=error.message;}
 const camera=new B.ArcRotateCamera('camera',Math.PI/2,1.15,5,new B.Vector3(0,0,0),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.8;camera.upperRadiusLimit=30;
 const inspectionViews=[
  ...Array.from({length:8},(_,i)=>({alpha:Math.PI/2+i*Math.PI/4,beta:Math.PI/2,label:['СПЕРЕДИ','ПЕРЕДНИЙ 45°','СПРАВА','ЗАДНИЙ 45°','СЗАДИ','ЗАДНИЙ 315°','СЛЕВА','ПЕРЕДНИЙ 315°'][i]})),
@@ -188,6 +190,7 @@ function openModel(modelId,{catGeometry=null}={}){
   status.textContent='Статуэтка создана локально без внешнего 3D-провайдера. Проверь морду, лапы, хвост и основание со всех сторон; это первая параметрическая версия, художественная приёмка ещё нужна.';
  }else throw new Error('Неизвестная модель: '+modelId);
  activeModelId=modelId;
+ repairWorldForgeMaterials(activeModelRoot?.getChildMeshes?.(false)||[]);
  const quality=evaluateModelMeshes(activeModelRoot?.getChildMeshes?.(false)||[]);
  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForgeQuality:quality};
  $('assetLibraryStatus').textContent+=' · QA '+quality.score+'/100 · '+(quality.blockers.length?'БЛОКИРОВКА':'геометрия проверена');
@@ -311,6 +314,7 @@ function createCatFigurineAgentRegistry(){
   openModel('cat-figurine',{catGeometry:state.geometry});
   const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];
   if(!root||!meshes.length)throw Error('Cat model was not instantiated in the live viewport.');
+  repairWorldForgeMaterials(meshes);
   state.meshCount=meshes.length;
   return {ok:true,modelId:activeModelId,meshCount:meshes.length,parts:root.metadata?.worldForge?.partCount||meshes.length};
  });
@@ -330,19 +334,20 @@ function createCatFigurineAgentRegistry(){
    if(!completed||completed.id!==taskId||completed.status!=='completed')throw Error(completed?.lastError||'Offline topology audit failed or returned a different task.');
    const audit=completed.result;
    if(audit.invalidMeshes||audit.openMeshes)throw Error('Offline topology QA failed: invalid '+audit.invalidMeshes+', open '+audit.openMeshes+'.');
-   state.qa=qa;state.audit=audit;
-   return {ok:true,score:qa.score,vertices:qa.vertices,triangles:qa.triangles,components:qa.components,invalidMeshes:audit.invalidMeshes,openMeshes:audit.openMeshes,warnings:qa.warnings,visualSimilarity:qa.visualSimilarity};
+   const visual=await runWorldForgeVisualQA(root);if(!visual.passed)throw Error('Cat visual QA blocked acceptance: '+visual.blockers.join('; '));
+   state.qa=qa;state.audit=audit;state.visualQA=visual;
+   return {ok:true,score:qa.score,vertices:qa.vertices,triangles:qa.triangles,components:qa.components,invalidMeshes:audit.invalidMeshes,openMeshes:audit.openMeshes,visualViews:visual.viewCount,materialCount:visual.materialReport.materialCount,warnings:[...qa.warnings,...visual.warnings],visualSimilarity:'pixel-diagnostics-only'}
   }finally{store?.close?.();}
  });
  registry.register('export_publish_cat',WORLD_FORGE_EMPTY_ARGS,async()=>{
-  if(!state.audit)throw Error('Geometry QA must pass before export.');
+  if(!state.audit||!state.visualQA?.passed)throw Error('Geometry and 14-view material QA must pass before export.');
   const result=await publishCurrentModelToCartographer();
   if(!result?.id||!result.byteLength||result.roundTrip?.passed!==true)throw Error('GLB export, re-import, or cartographer handoff did not complete.');
   state.published=result;
   return {ok:true,id:result.id,name:result.name,byteLength:result.byteLength,roundTrip:result.roundTrip};
  });
  registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
-  if(!state.geometry||!state.audit||!state.published?.roundTrip?.passed)throw Error('Required production evidence is missing.');
+  if(!state.geometry||!state.audit||!state.visualQA?.passed||!state.published?.roundTrip?.passed)throw Error('Required production evidence is missing: geometry, 14-view visual QA or GLB round-trip.');
   return {accepted:true,acceptance:'technical',providerIndependent:true,geometryParts:state.geometry.partCount,triangles:state.audit.triangleCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,artisticSimilarity:'not-evaluated'};
  });
  return registry;
@@ -367,7 +372,32 @@ async function runAutonomousCatProduction(){
 }
 $('runAutonomousCat').onclick=runAutonomousCatProduction;
 
-$('exportPen').onclick=async()=>{try{if(!activeModelRoot)throw Error('Сначала выбери модель в меню.');const root=activeModelRoot;assertModelExportable(evaluateModelMeshes(root?.getChildMeshes?.(false)||[]));const filename=activeModelId==='cat-figurine'?'SOLO-offline-cat-figurine':activeModelId==='ballpoint-pen'?'SOLO-GA-ballpoint-pen':activeModelId==='diamond-fork'?'SOLO-diamond-fork':activeModelId==='tarrhun-bottle'?'SOLO-tarrhun-glass-bottle-500ml':'SOLO-GA-MP5A3-R4';const result=await B.GLTF2Export.GLBAsync(scene,filename,{shouldExportNode:node=>node===root||node.parent===root});result.downloadFiles();status.textContent='Экспорт текущей модели GLB запущен.'}catch(e){status.textContent='Экспорт не выполнен: '+e.message}};
+async function captureWorldForgeScreenshot(){
+ return await new Promise((resolve,reject)=>{let settled=false;const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Таймаут снимка ракурса (15 секунд).'));}},15000);try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:360,height:360},value=>{if(settled)return;settled=true;clearTimeout(timeout);if(typeof value!=='string'||!value.startsWith('data:image/png'))reject(new Error('Babylon не вернул PNG для ракурса.'));else resolve(value);},'image/png',1);}catch(error){clearTimeout(timeout);settled=true;reject(error);}});
+}
+async function inspectWorldForgeImage(dataUrl){
+ const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Не удалось прочитать PNG контрольного ракурса.'));image.src=dataUrl;});
+ const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
+ return analyzeRenderedView(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+}
+async function runWorldForgeVisualQA(root,{repair=true}={}){
+ if(!root||root.isDisposed?.())throw new Error('Нет активной модели для визуального QA.');
+ const meshes=root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0);if(!meshes.length)throw new Error('В модели нет отображаемых мешей.');
+ const materialFix=repair?repairWorldForgeMaterials(meshes):{changes:[]},materialReport=inspectMaterialQuality(meshes,{environmentReady:!!scene.environmentTexture});
+ const saved={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:camera.target.clone()},previousSpin=modelSpinEnabled;modelSpinEnabled=false;
+ const bounds=meshes.map(mesh=>{mesh.computeWorldMatrix(true);return mesh.getBoundingInfo().boundingBox;});
+ const min=new B.Vector3(Math.min(...bounds.map(b=>b.minimumWorld.x)),Math.min(...bounds.map(b=>b.minimumWorld.y)),Math.min(...bounds.map(b=>b.minimumWorld.z)));
+ const max=new B.Vector3(Math.max(...bounds.map(b=>b.maximumWorld.x)),Math.max(...bounds.map(b=>b.maximumWorld.y)),Math.max(...bounds.map(b=>b.maximumWorld.z)));
+ const center=min.add(max).scale(.5),radius=Math.max(.9,max.subtract(min).length()*1.75),captures=[];
+ try{camera.setTarget(center);camera.radius=radius;camera.lowerRadiusLimit=.01;
+  for(let i=0;i<inspectionViews.length;i++){const view=inspectionViews[i];camera.alpha=view.alpha;camera.beta=view.beta;scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const png=await captureWorldForgeScreenshot(),metrics=await inspectWorldForgeImage(png);captures.push({index:i+1,label:view.label,...metrics});$('inspectionReadout').textContent='QA '+(i+1)+' / '+inspectionViews.length;status.textContent='ВИЗУАЛЬНЫЙ QA · РАКУРС '+(i+1)+'/'+inspectionViews.length+' · '+view.label;}
+ }finally{camera.alpha=saved.alpha;camera.beta=saved.beta;camera.radius=saved.radius;camera.setTarget(saved.target);camera.lowerRadiusLimit=.8;modelSpinEnabled=previousSpin;$('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / '+inspectionViews.length+' · '+inspectionViews[inspectionIndex].label;}
+ const emptyViews=captures.filter(view=>view.foregroundRatio<.003),blockers=[...materialReport.blockers];if(emptyViews.length)blockers.push('Модель пропадает/почти не видна в ракурсах: '+emptyViews.map(v=>v.index+' '+v.label).join(', '));
+ const warnings=[...materialReport.warnings];if(materialReport.transparentCount)warnings.push('Прозрачных материалов: '+materialReport.transparentCount+'; проверь стеклянные слои и внутренние детали.');
+ const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,materialFix,blockers,warnings,environmentReady:!!scene.environmentTexture,environmentError:worldForgeEnvironmentError};
+ root.metadata={...(root.metadata||{}),worldForgeVisualQA:report};window.__WORLDFORGE_LAST_VISUAL_QA__=report;return report;
+}
+$('exportPen').onclick=async()=>{try{if(!activeModelRoot)throw Error('Сначала выбери модель в меню.');const root=activeModelRoot;assertModelExportable(evaluateModelMeshes(root?.getChildMeshes?.(false)||[]));const visual=await runWorldForgeVisualQA(root);if(!visual.passed)throw Error('Визуальный QA заблокировал экспорт: '+visual.blockers.join('; '));const filename=activeModelId==='cat-figurine'?'SOLO-offline-cat-figurine':activeModelId==='ballpoint-pen'?'SOLO-GA-ballpoint-pen':activeModelId==='diamond-fork'?'SOLO-diamond-fork':activeModelId==='tarrhun-bottle'?'SOLO-tarrhun-glass-bottle-500ml':'SOLO-GA-MP5A3-R4';const result=await B.GLTF2Export.GLBAsync(scene,filename,{shouldExportNode:node=>node===root||node.parent===root});result.downloadFiles();status.textContent='Экспорт текущей модели GLB запущен.'}catch(e){status.textContent='Экспорт не выполнен: '+e.message}};
 $('offlineAudit').onclick=async()=>{
  const button=$('offlineAudit');button.disabled=true;button.textContent='ПРОВЕРЯЮ ЛОКАЛЬНО…';let store=null;
  try{
@@ -385,7 +415,7 @@ $('offlineAudit').onclick=async()=>{
 };
 
 let importedRoot=null;
-$('importModelFile').onclick=async()=>{try{const file=$('modelFile').files[0];if(!file)throw Error('Выбери файл GLB или glTF.');if(importedRoot)importedRoot.dispose(false,true);const url=URL.createObjectURL(file);const imported=await B.SceneLoader.ImportMeshAsync(null,'',url,scene);URL.revokeObjectURL(url);importedRoot=new B.TransformNode('Imported library model · '+file.name,scene);for(const mesh of imported.meshes){if(!mesh.parent||mesh.parent===scene)mesh.parent=importedRoot;mesh.isPickable=true;}camera.setTarget(importedRoot.getAbsolutePosition());applyAdaptiveBackground(importedRoot);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=5;$('assetLibraryStatus').textContent='Открыта модель из общей библиотеки: '+file.name+' · '+imported.meshes.length+' мешей';status.textContent='Модель загружена в универсальную синюю среду. Вращай и приближай для осмотра.'}catch(e){status.textContent='Не удалось открыть модель: '+e.message}};
+$('importModelFile').onclick=async()=>{try{const file=$('modelFile').files[0];if(!file)throw Error('Выбери файл GLB или glTF.');if(importedRoot)importedRoot.dispose(false,true);const url=URL.createObjectURL(file);const imported=await B.SceneLoader.ImportMeshAsync(null,'',url,scene);URL.revokeObjectURL(url);importedRoot=new B.TransformNode('Imported library model · '+file.name,scene);for(const mesh of imported.meshes){if(!mesh.parent||mesh.parent===scene)mesh.parent=importedRoot;mesh.isPickable=true;}repairWorldForgeMaterials(importedRoot.getChildMeshes(false));camera.setTarget(importedRoot.getAbsolutePosition());applyAdaptiveBackground(importedRoot);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=5;$('assetLibraryStatus').textContent='Открыта модель из общей библиотеки: '+file.name+' · '+imported.meshes.length+' мешей';status.textContent='Модель загружена в универсальную синюю среду. Вращай и приближай для осмотра.'}catch(e){status.textContent='Не удалось открыть модель: '+e.message}};
 
 
 const modelParams=new URLSearchParams(location.search);const requestedAsset=modelParams.get('asset')||modelParams.get('model');if(['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle'].includes(requestedAsset))queueMicrotask(()=>{try{openModel(requestedAsset)}catch(error){$('metrics').textContent='Ошибка модели';$('status').textContent='Не удалось открыть модель: '+error.message;$('assetLibraryStatus').textContent='Ошибка загрузки модели.'}});
@@ -469,6 +499,6 @@ const startupModel=new URLSearchParams(location.search).get('model');
 if(startupModel&&['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'].includes(startupModel)){queueMicrotask(()=>{try{openModel(startupModel)}catch(e){status.textContent='Не удалось открыть модель из ссылки: '+e.message}})}
 const startupQuery=new URLSearchParams(location.search).get('q');
 if(startupQuery){$('webQuery').value=startupQuery;queueMicrotask(()=>$('webSearch').click())}
-window.__WORLDFORGE_REFERENCE__={get objects(){return objects},get activeModelRoot(){return activeModelRoot},get carWheel(){return carWheelModel},get scene(){return scene},get camera(){return camera},get spinEnabled(){return modelSpinEnabled},get fillLightIntensity(){return fillLight.intensity},get backgroundPreset(){return detectedBackground},get reference(){return activeReference},get metrics(){return $('metrics').textContent},get status(){return status.textContent},async exportGLBBase64(){const data=await B.GLTF2Export.GLBAsync(scene,'worldforge-mp5-photo-derived',{shouldExportNode:node=>objects.includes(node)||(node instanceof B.TransformNode&&!!node.metadata?.worldForge)});const entries=Object.entries(data.glTFFiles||{});const entry=entries.find(([name])=>name.toLowerCase().endsWith('.glb'));if(!entry)throw new Error('GLBAsync returned no .glb file: '+entries.map(([name])=>name).join(', '));const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {filename:entry[0],base64:btoa(binary),byteLength:bytes.length}}};
+window.__WORLDFORGE_REFERENCE__={get objects(){return objects},get activeModelRoot(){return activeModelRoot},get carWheel(){return carWheelModel},get scene(){return scene},get camera(){return camera},get spinEnabled(){return modelSpinEnabled},get fillLightIntensity(){return fillLight.intensity},get visualQA(){return window.__WORLDFORGE_LAST_VISUAL_QA__||null},get environmentReady(){return !!scene.environmentTexture},get backgroundPreset(){return detectedBackground},get reference(){return activeReference},get metrics(){return $('metrics').textContent},get status(){return status.textContent},async exportGLBBase64(){const data=await B.GLTF2Export.GLBAsync(scene,'worldforge-mp5-photo-derived',{shouldExportNode:node=>objects.includes(node)||(node instanceof B.TransformNode&&!!node.metadata?.worldForge)});const entries=Object.entries(data.glTFFiles||{});const entry=entries.find(([name])=>name.toLowerCase().endsWith('.glb'));if(!entry)throw new Error('GLBAsync returned no .glb file: '+entries.map(([name])=>name).join(', '));const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {filename:entry[0],base64:btoa(binary),byteLength:bytes.length}}};
 drawTrace();engine.runRenderLoop(()=>{updateModelSpin();scene.render()});addEventListener('resize',()=>engine.resize());
 </script></body></html>
