@@ -1851,6 +1851,66 @@
         "engine/v2/poison-river-map.test.mjs"
       ],
       "validation": "Unit tests and live mobile traversal must both confirm the dry collector is continuous, dry and aligned with the bridge deck."
+    },
+    {
+      "id": "CITY-V3-MINIMAP-RESTORE-001",
+      "category": "ui/minimap",
+      "fingerprint": "city-v3:minimap-hidden-or-empty-after-map-rebuild",
+      "title": "City V3 minimap hidden by persisted setting and missing authored road features",
+      "signature": [
+        "City V3 minimap disappeared",
+        "minimap false persisted",
+        "minimapMarkers false"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "A persisted minimap:false setting could hide the canvas, and the radar drew collision boxes only while the new V3 builder did not provide road/sidewalk/building map features.",
+      "safeNextSteps": [
+        "Restore minimap visibility for City V3 on load",
+        "Draw authored road, sidewalk and building footprint features",
+        "Retain collision footprints and player/team markers",
+        "Verify on mobile after deployment"
+      ],
+      "doNotDo": [
+        "Do not assume a canvas element means the map is visible or informative",
+        "Do not mark fixed based only on source checks"
+      ],
+      "sources": [
+        "engine/v2/engine.js",
+        "engine/v2/wg2-city-v3.mjs",
+        "engine/v2/engine.test.mjs"
+      ],
+      "validation": "Unit tests and live mobile screenshot must show City V3 roads, buildings, team markers and player marker."
+    },
+    {
+      "id": "POISON-RIVER-COORDINATE-FRAME-001",
+      "category": "gameplay/map-orientation",
+      "fingerprint": "poison-river:local-root-transform-world-coordinate-mismatch",
+      "title": "Poison River local/world coordinate conversion was scattered across map systems",
+      "signature": [
+        "Poison River mirrored",
+        "map root rotation 90",
+        "world anchors versus local geometry"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The geometry root used a 90-degree transform while water, height, spawn, objective, jump and minimap coordinates were handled by separate ad-hoc formulas, without a single tested transform contract.",
+      "safeNextSteps": [
+        "Use poisonRiverLocalToWorld and poisonRiverWorldToLocal consistently",
+        "Keep A/B and T/CT anchor coordinates in world space",
+        "Check all transformed marker positions against authored map plan",
+        "Perform a top-down live comparison with the user's drawings"
+      ],
+      "doNotDo": [
+        "Do not flip only the map mesh while leaving gameplay coordinates unchanged",
+        "Do not treat transform unit tests as visual user acceptance"
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.test.mjs",
+        "engine/v2/engine.js"
+      ],
+      "validation": "CI plus live top-down and first-person mobile checks against the user's own drawing."
     }
   ]
 }
