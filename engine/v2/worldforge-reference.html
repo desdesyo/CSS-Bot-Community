@@ -362,7 +362,7 @@ async function runAutonomousCatProduction(){
   }});
   if(result.status!=='completed')throw Error(result.message);
   const accepted=result.tool_results.find(item=>item.tool==='accept_artifact')?.result;
-  status.textContent='✓ АВТОНОМНЫЙ ЦИКЛ КОШКИ ЗАВЕРШЁН\\n'+accepted.geometryParts+' компонентов · '+accepted.triangles.toLocaleString('ru-RU')+' треугольников · GLB '+Math.round(accepted.glbBytes/1024)+' КБ\\nПовторный импорт: '+accepted.roundTrip.meshCount+' мешей · '+accepted.roundTrip.triangles.toLocaleString('ru-RU')+' треугольников\\nПередача картографу подтверждена. Художественное сходство не оценивалось автоматически.';
+  status.textContent='✓ АВТОНОМНЫЙ ЦИКЛ КОШКИ ЗАВЕРШЁН\\n'+accepted.geometryParts+' компонентов · '+accepted.triangles.toLocaleString('ru-RU')+' треугольников · GLB '+Math.round(accepted.glbBytes/1024)+' КБ\\nПовторный импорт: '+accepted.roundTrip.meshCount+' мешей · '+accepted.roundTrip.triangles.toLocaleString('ru-RU')+' треугольников\\nВизуальный QA: '+accepted.visualViews+'/14 ракурсов · '+accepted.materialCount+' материалов. Передача картографу подтверждена; пиксельные метрики не заменяют экспертную оценку сходства.';
   $('assetLibraryStatus').textContent='Автономный цикл пройден · технический QA PASS · GLB передан картографу.';
   button.textContent='✓ КОШКА СОЗДАНА И ПЕРЕДАНА';
  }catch(error){
@@ -404,6 +404,7 @@ $('offlineAudit').onclick=async()=>{
   const root=activeModelRoot||importedRoot;if(!root)throw Error('Сначала открой модель или импортируй GLB.');
   const meshes=root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()).map(mesh=>({name:mesh.name,positions:Array.from(mesh.getVerticesData(B.VertexBuffer.PositionKind)||[]),indices:Array.from(mesh.getIndices()||[])})).filter(mesh=>mesh.positions.length>=9&&mesh.indices.length>=3);
   if(!meshes.length)throw Error('В модели не найдены индексированные треугольные меши.');
+  const visual=await runWorldForgeVisualQA(root);if(!visual.passed)throw Error('Визуальный QA НЕ ПРОЙДЕН: '+visual.blockers.join('; '));
   store=await createIndexedDbOfflineTaskStore();const queue=createOfflineTaskQueue(store);await queue.recoverInterrupted();
   await queue.enqueue(createOfflineTask({id:'wf-audit-'+crypto.randomUUID(),action:'audit-batch',params:{meshes}}));
   const completed=await queue.runNext();if(!completed||completed.status!=='completed')throw Error(completed?.lastError||'Локальная задача не завершилась.');
