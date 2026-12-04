@@ -83,7 +83,7 @@ test('blue reference modeler remains decoupled from cartographer internals throu
  assert.match(html,/sendToCartographer/);
  assert.match(html,/publishGeneratedAsset/);
  assert.match(html,/worldforge-bridge\.mjs/);
- assert.match(html,/worldforge-bridge\.mjs\?v=5/);
+ assert.match(html,/worldforge-bridge\.mjs\?v=7/);
  assert.doesNotMatch(html,/worldforge\.html\?worldforgeReceive=1/);
  assert.doesNotMatch(html,/worldforge_cartographer/);
  assert.match(html,/exportGLBBase64/);
