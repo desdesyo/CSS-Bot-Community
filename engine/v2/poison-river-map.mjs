@@ -244,10 +244,12 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   concrete:mat('aged concrete','#5b625e',.9),concreteDark:mat('broken concrete','#353c39',.96),brick:mat('old brick','#66564b',.94),
   plaster:mat('residential plaster','#a09a89',.94),roof:mat('dark roof','#303638',.95),steel:mat('painted steel','#3d4848',.48,.55),
   rust:mat('rusted steel','#80513b',.72,.28),yellow:mat('hazard paint','#c5a345',.58,.12),glass:mat('dark glass','#203b40',.22,.2),
-  water:mat('toxic water','#123d35',.88),waterGlow:mat('toxic glow','#397c58',.3),gravel:mat('gravel','#252e27',.98),shore:mat('wet shoreline gravel','#5a4c36',.96),
+  water:mat('toxic water','#a7a02b',.28,.08),waterGlow:mat('toxic glow','#d5c94b',.24,.04),plastic:mat('moulded plastic crossing cubes','#647b73',.46,.025),gravel:mat('gravel','#252e27',.98),shore:mat('wet shoreline gravel','#5a4c36',.96),
   lab:mat('laboratory panels','#a8b0a5',.55,.1),server:mat('server panels','#202d35',.42,.3),lamp:mat('warm industrial lamp','#d59b4e',.28,.08),truck:mat('service truck','#89928b',.56,.15),black:mat('rubber','#171b1b',.92),collider:mat('invisible collider','#171b1b',1)
  };
  materials.lamp.emissiveColor=B.Color3.FromHexString('#e8a85d');
+ materials.water.emissiveColor=B.Color3.FromHexString('#29250a');
+ materials.waterGlow.emissiveColor=B.Color3.FromHexString('#4a4310');
  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:420,segments:16},scene);
  const skyTex=new B.DynamicTexture('PR overcast cloud deck',{width:512,height:256},scene,false),ctx=skyTex.getContext(),grad=ctx.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#4b5963');grad.addColorStop(.34,'#64727a');grad.addColorStop(.7,'#7f8b8e');grad.addColorStop(1,'#9a9d98');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);
@@ -307,17 +309,17 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const z of [-46.55,-41.45])box('PR left bridge rail',0,1.2,z,19.2,.65,.16,materials.yellow,true);
  for(const x of [-7,7])for(const z of [-47.2,-40.8])box('PR bridge pier',x,-2.35,z,.85,3.15,1,materials.concrete,true);
  // Fully enclosed dry concrete passage, not an open trench.
- const tz=43,floor=-3.4,roofY=-.3,width=5.6;
+ const tz=43,floor=-3.4,roofY=-.8,width=5.6,collectorClearHeight=2.6;
  ramp('PR tunnel west approach ramp',-20.8,samplePoisonRiverHeight(-20.8,tz),-9,floor,tz,8.8,.3,materials.concrete);
  box('PR right tunnel floor',0,floor-.28,tz,18,.28,width,materials.concrete,true);
  ramp('PR tunnel east approach ramp',9,floor,20.8,samplePoisonRiverHeight(20.8,tz),tz,8.8,.3,materials.concrete);
- for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,3.1,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall'};}
- const roof=box('PR right tunnel shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:3.1,crossing:'dry-concrete-passage'};
- for(const x of [-9.05,9.05]){for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,3.1,.55,materials.concrete,true);box('PR tunnel portal lintel',x,roofY,tz,.55,.55,5.7,materials.concrete,true);}
+ for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,collectorClearHeight,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall'};}
+ const roof=box('PR right tunnel shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-concrete-collector',dry:true,approximateHumanHeightRatio:1.5};
+ for(const x of [-9.05,9.05]){for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,collectorClearHeight,.55,materials.concrete,true);box('PR tunnel portal lintel',x,roofY,tz,.55,.55,5.7,materials.concrete,true);}
  for(const x of [-6,-3,0,3,6]){box('PR tunnel ceiling light housing',x,-.48,tz,.72,.12,.72,materials.steel);box('PR tunnel ceiling light',x,-.55,tz,.48,.035,.48,materials.yellow);}
  // Fixed four-container zig-zag crossing.
  const jumps=[{x:-5.4,z:-2.5},{x:-1.8,z:2.5},{x:1.8,z:-2.5},{x:5.4,z:2.5}];
- for(let i=0;i<jumps.length;i++){const p=jumps[i],cube=box(i===0?'PR container jump stack':'PR jump cube '+(i+1),p.x,.05,p.z,3.6,1.4,3.6,i%2?materials.steel:materials.rust,true);cube.metadata={crossing:'mid-container-jump',platformId:i+1,walkTop:1.45,stationary:true};for(const s of [-1,1])box('PR jump cube '+(i+1)+' corner brace '+s,p.x+s*1.55,.12,p.z+s*1.55,.12,1.48,.12,materials.yellow);}
+ for(let i=0;i<jumps.length;i++){const p=jumps[i],cube=box(i===0?'PR container jump stack':'PR jump cube '+(i+1),p.x,.05,p.z,3.6,1.4,3.6,materials.plastic,true);cube.metadata={crossing:'mid-container-jump',platformId:i+1,walkTop:1.45,stationary:true,materialClass:'moulded-plastic',fixedPosition:true};for(const s of [-1,1])box('PR jump cube '+(i+1)+' corner brace '+s,p.x+s*1.55,.12,p.z+s*1.55,.12,1.48,.12,materials.yellow);}
  box('PR jump launch west',-9,.08,0,1.2,.16,4.8,materials.yellow);
  box('PR jump landing east',9,.05,0,2.4,1.4,4.8,materials.gravel,true);
  ramp('PR jump west bank approach ramp',-15,samplePoisonRiverHeight(-15,0),-9.8,.12,0,4.8,.22,materials.gravel);
