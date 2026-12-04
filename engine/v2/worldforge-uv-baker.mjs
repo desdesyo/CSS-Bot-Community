@@ -13,14 +13,16 @@ export function buildTriangleAtlasLayout(count,resolution=2048){
 export function compareRgbaBuffers(before,after){
  if(!before||!after||before.length!==after.length||before.length%4)throw new TypeError('Image buffers must have equal RGBA lengths.');
  const n=before.length/4;if(!n)throw new RangeError('Image buffers are empty.');
- let abs=0,ma=0,mb=0,va=0,vb=0,cov=0;
- const lum=(a,i)=>.2126*a[i]+.7152*a[i+1]+.0722*a[i+2];
- for(let p=0;p<before.length;p+=4){for(let c=0;c<3;c++){const d=before[p+c]-after[p+c];abs+=Math.abs(d);ma+=before[p+c]/255;mb+=after[p+c]/255;} }
- ma/=n*3;mb/=n*3;
- for(let p=0;p<before.length;p+=4){const a=lum(before,p)/255-ma,b=lum(after,p)/255-mb;va+=a*a;vb+=b*b;cov+=a*b;}
- va/=n;vb/=n;cov/=n;
- const c1=.01*.01,c2=.03*.03,ssim=((2*ma*mb+c1)*(2*cov+c2))/((ma*ma+mb*mb+c1)*(va+vb+c2));
- return {meanAbsoluteError:abs/(n*3*255),similarity:clamp(ssim,-1,1),psnr:abs===0?Infinity:20*Math.log10(255/Math.sqrt(abs/(n*3)))};
+ let abs=0,squared=0,meanA=0,meanB=0;
+ const luminance=(data,i)=>(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2])/255;
+ for(let p=0;p<before.length;p+=4){for(let c=0;c<3;c++){const d=(before[p+c]-after[p+c])/255;abs+=Math.abs(d);squared+=d*d;}meanA+=luminance(before,p);meanB+=luminance(after,p);}
+ meanA/=n;meanB/=n;
+ let varianceA=0,varianceB=0,covariance=0;
+ for(let p=0;p<before.length;p+=4){const a=luminance(before,p)-meanA,b=luminance(after,p)-meanB;varianceA+=a*a;varianceB+=b*b;covariance+=a*b;}
+ varianceA/=n;varianceB/=n;covariance/=n;
+ const c1=.01*.01,c2=.03*.03,similarity=((2*meanA*meanB+c1)*(2*covariance+c2))/((meanA*meanA+meanB*meanB+c1)*(varianceA+varianceB+c2));
+ const mae=abs/(n*3),mse=squared/(n*3);
+ return {meanAbsoluteError:mae,similarity:clamp(similarity,-1,1),psnr:mse===0?Infinity:20*Math.log10(1/Math.sqrt(mse))};
 }
 function sourceElement(texture){
  const internal=texture?.getInternalTexture?.();
@@ -50,7 +52,7 @@ function sample(pixels,u,v,texture,defaults){
 function colorOf(material){const c=material?.albedoColor||material?.diffuseColor;return c?[c.r??1,c.g??1,c.b??1]:[1,1,1];}
 function materialFor(mesh,subMesh){const mat=mesh.material;if(mat?.subMaterials)return mat.subMaterials[subMesh?.materialIndex??0]||mat.subMaterials[0]||null;return mat;}
 function subFor(mesh,indexOffset){return mesh.subMeshes?.find(s=>indexOffset>=s.indexStart&&indexOffset<s.indexStart+s.indexCount)||mesh.subMeshes?.[0]||null;}
-function isProtected(mesh,mat){return !!(mesh.skeleton||mesh.morphTargetManager||mesh.isAnInstance||mesh.hasThinInstances||mesh.physicsBody||mesh.physicsImpostor||mesh.animations?.length||mesh.parent?.metadata?.worldForgeOptimization?.kind==='uv-atlas-bake'||mat?.alpha<.999||mat?.transparencyMode||mat?.needDepthPrePass||mat?.emissiveTexture||mat?.bumpTexture||mat?.normalTexture||mat?.emissiveColor&&(mat.emissiveColor.r+mat.emissiveColor.g+mat.emissiveColor.b>.01));}
+function isProtected(mesh,mat){const maps=[mat?.albedoTexture,mat?.diffuseTexture,mat?.metallicTexture,mat?.roughnessTexture,mat?.ambientTexture];const unsupportedUv=maps.some(t=>t&&((t.coordinatesIndex??0)!==0||Math.abs(t.uAng||0)>.0001||Math.abs(t.vAng||0)>.0001||Math.abs(t.wAng||0)>.0001));const advanced=mat?.clearCoat?.isEnabled||mat?.sheen?.isEnabled||mat?.anisotropy?.isEnabled||mat?.iridescence?.isEnabled||mat?.subSurface?.isRefractionEnabled||mat?.reflectionTexture||mat?.refractionTexture;return !!(mesh.skeleton||mesh.morphTargetManager||mesh.isAnInstance||mesh.hasThinInstances||mesh.physicsBody||mesh.physicsImpostor||mesh.animations?.length||mesh.parent?.metadata?.worldForgeOptimization?.kind==='uv-atlas-bake'||mat?.alpha<.999||mat?.transparencyMode||mat?.needDepthPrePass||mat?.emissiveTexture||mat?.bumpTexture||mat?.normalTexture||mat?.opacityTexture||maps.some(t=>t?.hasAlpha)||unsupportedUv||advanced||mat?.emissiveColor&&(mat.emissiveColor.r+mat.emissiveColor.g+mat.emissiveColor.b>.01));}
 function uvAt(layout,index){const col=index%layout.columns,row=Math.floor(index/layout.columns),x=col*layout.cell,y=row*layout.cell,m=layout.margin,c=layout.cell;return [[(x+m)/layout.resolution,(y+m)/layout.resolution],[(x+c-m)/layout.resolution,(y+m)/layout.resolution],[(x+m)/layout.resolution,(y+c-m)/layout.resolution]];}
 function barycentric(u,v){let a=1-u-v,b=u,c=v;if(a<0||b<0||c<0){a=Math.max(0,a);b=Math.max(0,b);c=Math.max(0,c);const sum=a+b+c||1;a/=sum;b/=sum;c/=sum;}return [a,b,c];}
 function rasterTriangle(ctx,ormCtx,layout,tri,atlasIndex){
