@@ -15,7 +15,7 @@
 <button id="build" class="primary">СОЗДАТЬ 3D-ГЕОМЕТРИЮ</button><button id="export">ЭКСПОРТ GLB</button>
 <div id="status">Ожидание референса.</div>
 <p id="hint">Автоматический режим строит объёмный силуэт по одному ракурсу. Скрытые стороны и внутреннюю конструкцию нельзя восстановить по одному фото; сложный фон может потребовать ручной коррекции.</p>
-</div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="14 ракурсов осмотра"><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 14</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
+</div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="20 ракурсов осмотра"><button id="inspectionQA" type="button" title="Снять и проверить все 20 ракурсов перед сдачей">20 QA</button><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 14</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script type="module">
 import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261203";
@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable} from './worldforge-quality-gate.mjs?v=2';
+import {evaluateModelMeshes,assertModelExportable,auditMultiViewEvidence} from './worldforge-quality-gate.mjs?v=3';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=5';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
@@ -52,20 +52,70 @@ const inspectionViews=[
  {alpha:Math.PI*1.5,beta:.62,label:'СВЕРХУ СЛЕВА'},
  {alpha:Math.PI/4,beta:2.52,label:'СНИЗУ СПРАВА'},
  {alpha:Math.PI*1.25,beta:2.52,label:'СНИЗУ СЛЕВА'},
- {alpha:Math.PI*1.75,beta:2.52,label:'СНИЗУ СЗАДИ'}
+ {alpha:Math.PI*1.75,beta:2.52,label:'СНИЗУ СЗАДИ'},
+ {alpha:Math.PI/8,beta:.92,label:'ВЕРХНИЙ ПЕРЕДНИЙ 22°'},
+ {alpha:Math.PI*5/8,beta:.92,label:'ВЕРХНИЙ ПРАВЫЙ 22°'},
+ {alpha:Math.PI*9/8,beta:.92,label:'ВЕРХНИЙ ЗАДНИЙ 22°'},
+ {alpha:Math.PI*13/8,beta:2.22,label:'НИЖНИЙ ЛЕВЫЙ 22°'},
+ {alpha:Math.PI*17/8,beta:2.22,label:'НИЖНИЙ ПЕРЕДНИЙ 22°'},
+ {alpha:Math.PI*21/8,beta:2.22,label:'НИЖНИЙ ЗАДНИЙ 22°'}
 ];
 let inspectionIndex=0,inspectionTimer=null;
 function setInspectionView(index,animate=true){
  inspectionIndex=(index+inspectionViews.length)%inspectionViews.length;
  const view=inspectionViews[inspectionIndex];
  camera.alpha=view.alpha;camera.beta=view.beta;
- $('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / 14 · '+view.label;
+ $('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / 20 · '+view.label;
 }
 function stopInspectionTour(){if(inspectionTimer){clearInterval(inspectionTimer);inspectionTimer=null;}$('inspectionTour').classList.remove('active');$('inspectionTour').textContent='ОБЗОР';}
 $('inspectionPrev').addEventListener('click',()=>{stopInspectionTour();setInspectionView(inspectionIndex-1)});
 $('inspectionNext').addEventListener('click',()=>{stopInspectionTour();setInspectionView(inspectionIndex+1)});
 $('inspectionTour').addEventListener('click',()=>{if(inspectionTimer){stopInspectionTour();return}$('inspectionTour').classList.add('active');$('inspectionTour').textContent='СТОП';setInspectionView(0);inspectionTimer=setInterval(()=>setInspectionView(inspectionIndex+1),850)});
 setInspectionView(0);
+
+let inspectionQARunning=false;
+async function captureInspectionFrame(){
+ return await new Promise((resolve,reject)=>{
+  try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:640,height:480},value=>typeof value==='string'&&value.startsWith('data:image/png;base64,')?resolve(value):reject(new Error('Некорректный кадр QA')),'image/png',1)}
+  catch(error){reject(error)}
+ });
+}
+async function runInspectionQA(){
+ if(inspectionQARunning) return;
+ if(!activeModelRoot)throw new Error('Сначала открой модель для проверки.');
+ inspectionQARunning=true;const button=$('inspectionQA'),oldAlpha=camera.alpha,oldBeta=camera.beta,oldRadius=camera.radius,oldTarget=camera.target.clone();
+ button.disabled=true;button.textContent='QA 0/20';
+ const evidence=[];
+ try{
+  for(let i=0;i<inspectionViews.length;i++){
+   setInspectionView(i,false);scene.render();
+   const png=await captureInspectionFrame();
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(png));
+   const imageHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
+   evidence.push({angle:(inspectionViews[i].alpha*180/Math.PI+360)%360,imageHash,label:inspectionViews[i].label,capturedAt:new Date().toISOString(),bytes:png.length});
+   button.textContent='QA '+(i+1)+'/20';
+  }
+  const audit=auditMultiViewEvidence(evidence,{requiredAngles:20});
+  if(!audit.passed)throw new Error(audit.blockers.join('; '));
+  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForgeMultiViewQA:{...audit,evidence,completedAt:new Date().toISOString(),modelId:activeModelId}};
+  status.textContent='✓ 20/20 ракурсов реально захвачены и хешированы. QA-отчёт прикреплён к текущей модели.\nТеперь можно экспортировать GLB или передавать модель картографу.';
+  button.textContent='✓ 20/20 ПРОВЕРЕНО';
+  return audit;
+ }finally{
+  camera.alpha=oldAlpha;camera.beta=oldBeta;camera.radius=oldRadius;camera.target.copyFrom(oldTarget);
+  inspectionQARunning=false;button.disabled=false;
+ }
+}
+function assertModelDeliveryReady(root=activeModelRoot){
+ const meshes=root?.getChildMeshes?.(false)||[];
+ const qa=evaluateModelMeshes(meshes);assertModelExportable(qa);
+ const audit=root?.metadata?.worldForgeMultiViewQA;
+ if(!audit?.passed||audit.capturedAngles!==20)throw new Error('Сдача заблокирована: сначала выполни «20 QA» и сохрани доказательства всех ракурсов.');
+ return {qa,audit};
+}
+$('inspectionQA').addEventListener('click',async()=>{
+ try{await runInspectionQA()}catch(error){$('inspectionQA').textContent='ПОВТОРИТЬ QA';status.textContent='Многовидовая проверка не пройдена: '+error.message;}
+});
 
 new B.HemisphericLight('hemi',new B.Vector3(0,1,0),scene).intensity=.85;const light=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.6),scene);light.position=new B.Vector3(3,5,-4);light.intensity=1.1;
 const fillLight=new B.HemisphericLight('worldforge-fill-light',new B.Vector3(-.65,.35,.7),scene);fillLight.diffuse=new B.Color3(1,.88,.72);fillLight.groundColor=new B.Color3(.28,.34,.46);fillLight.intensity=0;
@@ -334,7 +384,7 @@ async function runAutonomousCatProduction(){
 }
 $('runAutonomousCat').onclick=runAutonomousCatProduction;
 
-$('exportPen').onclick=async()=>{try{if(!activeModelRoot)throw Error('Сначала выбери модель в меню.');const root=activeModelRoot;assertModelExportable(evaluateModelMeshes(root?.getChildMeshes?.(false)||[]));const filename=activeModelId==='cat-figurine'?'SOLO-offline-cat-figurine':activeModelId==='ballpoint-pen'?'SOLO-GA-ballpoint-pen':activeModelId==='diamond-fork'?'SOLO-diamond-fork':activeModelId==='tarrhun-bottle'?'SOLO-tarrhun-glass-bottle-500ml':'SOLO-GA-MP5A3-R4';const result=await B.GLTF2Export.GLBAsync(scene,filename,{shouldExportNode:node=>node===root||node.parent===root});result.downloadFiles();status.textContent='Экспорт текущей модели GLB запущен.'}catch(e){status.textContent='Экспорт не выполнен: '+e.message}};
+$('exportPen').onclick=async()=>{try{if(!activeModelRoot)throw Error('Сначала выбери модель в меню.');const root=activeModelRoot;assertModelDeliveryReady(root);const filename=activeModelId==='cat-figurine'?'SOLO-offline-cat-figurine':activeModelId==='ballpoint-pen'?'SOLO-GA-ballpoint-pen':activeModelId==='diamond-fork'?'SOLO-diamond-fork':activeModelId==='tarrhun-bottle'?'SOLO-tarrhun-glass-bottle-500ml':'SOLO-GA-MP5A3-R4';const result=await B.GLTF2Export.GLBAsync(scene,filename,{shouldExportNode:node=>node===root||node.parent===root});result.downloadFiles();status.textContent='Экспорт текущей модели GLB запущен.'}catch(e){status.textContent='Экспорт не выполнен: '+e.message}};
 $('offlineAudit').onclick=async()=>{
  const button=$('offlineAudit');button.disabled=true;button.textContent='ПРОВЕРЯЮ ЛОКАЛЬНО…';let store=null;
  try{
