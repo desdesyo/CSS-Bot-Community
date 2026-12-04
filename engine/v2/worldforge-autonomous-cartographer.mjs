@@ -137,3 +137,20 @@ export function repairAutonomousCartographyPlan(plan){
  if(!plan.qa.passed){const rebuilt=buildAutonomousCartographyPlan(plan.brief.source,{...plan.brief.dimensions,...plan.brief.constraints,theme:plan.brief.theme,river:plan.brief.features.river,bridge:true,collector:plan.brief.features.collector,vegetation:plan.brief.features.vegetation,roads:plan.brief.features.roads});rebuilt.qa.repairAttempts=1;rebuilt.qa.repairs=repairs;return rebuilt;}
  plan.qa.repairAttempts=repairs.length;plan.qa.repairs=repairs;return plan;
 }
+
+
+/** Match only clearly compatible authored GLBs to reserved map slots. Unknown assets stay in manual review. */
+export function selectAuthoredAssetSlot({assetName='',metadata={},slots=[],occupied=[]}={}) {
+ if(!Array.isArray(slots)||!Array.isArray(occupied))throw new TypeError('Asset slots and occupied IDs must be arrays.');
+ const text=words([assetName,metadata.request,metadata.reference,metadata.category,metadata.tags].flat().join(' '));
+ const rules=[
+  {category:'dead-tree',terms:['dead tree','dead-tree','дерев','ствол','лес','forest','tree','oak','pine','birch']},
+  {category:'tree',terms:['дерев','лес','forest','tree','oak','pine','birch']},
+  {category:'laboratory',terms:['лаборатор','lab','laboratory','medical','research facility']},
+  {category:'server-site',terms:['сервер','server','rack','компьютер','computer','data center']}
+ ];
+ const categories=rules.filter(rule=>rule.terms.some(term=>text.includes(term))).map(rule=>rule.category);
+ const slot=slots.find(item=>!occupied.includes(item.id)&&categories.includes(item.category));
+ if(!slot)return {matched:false,reason:'no-confident-semantic-slot'};
+ return {matched:true,slotId:slot.id,category:slot.category,position:{x:slot.x,z:slot.z},confidence:slot.category==='tree'||slot.category==='dead-tree'?.82:.94};
+}
