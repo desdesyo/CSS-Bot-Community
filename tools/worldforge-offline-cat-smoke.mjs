@@ -94,8 +94,28 @@ try {
   if (!restored.id || restored.rootId !== restored.id || restored.meshes < 1) throw new Error("Restored WorldForge project lost its GLB model or transform root: " + JSON.stringify(restored));
   await cartographer.screenshot({ path: output + "/worldforge-cartographer-glb-restored.png", fullPage: true });
 
+  const [optimizerPage]=await Promise.all([context.waitForEvent("page"),cartographer.locator("#optimizeAsset").click()]);
+  optimizerPage.on("pageerror",error=>pageErrors.push("asset optimizer: "+error.message));
+  optimizerPage.on("response",response=>{if(response.status()>=400&&!response.url().endsWith("/favicon.ico"))pageErrors.push("asset optimizer HTTP "+response.status()+": "+response.url());});
+  await optimizerPage.waitForURL(/worldforge-asset-optimizer\.html/,{timeout:45000});
+  await optimizerPage.waitForFunction(()=>{const button=document.querySelector("#bakeAtlas");return button&&!button.disabled;},null,{timeout:60000});
+  await optimizerPage.locator("#bakeAtlas").click();
+  await optimizerPage.waitForFunction(()=>{const qa=document.querySelector("#qa")?.textContent||"",status=document.querySelector("#status")?.textContent||"";return qa.includes("Texture Atlas: PASS")||status.includes("Запекание атласа остановлено")||status.includes("PBR QA остановлен");},null,{timeout:180000});
+  const atlasBake=await optimizerPage.evaluate(()=>({qa:document.querySelector("#qa")?.textContent||"",status:document.querySelector("#status")?.textContent||"",exportDisabled:document.querySelector("#export")?.disabled??true,metrics:document.querySelector("#metrics")?.textContent||""}));
+  if(!atlasBake.qa.includes("Texture Atlas: PASS")||atlasBake.exportDisabled)throw new Error("Asset Factory atlas bake did not pass its viewport-difference gate: "+JSON.stringify(atlasBake));
+  await optimizerPage.screenshot({path:output+"/worldforge-asset-factory-atlas.png",fullPage:true});
+  const [optimizedDownload]=await Promise.all([optimizerPage.waitForEvent("download"),optimizerPage.locator("#export").click()]);
+  const optimizedPath=output+"/worldforge-asset-factory-optimized.glb";
+  await optimizedDownload.saveAs(optimizedPath);
+  const optimizedBytes=await readFile(optimizedPath);
+  if(optimizedBytes.length<1000||optimizedBytes.toString("ascii",0,4)!=="glTF")throw new Error("Asset Factory export is not a valid GLB file.");
+  await optimizerPage.locator("#originalView").click();
+  const restoredOriginal=await optimizerPage.locator("#export").isDisabled();
+  if(!restoredOriginal)throw new Error("Asset Factory original-view restore did not discard the temporary atlas result.");
+  await optimizerPage.close();
+
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
-  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-orchestrator-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
+  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-plus-11-model-batch-qa-plus-asset-factory-atlas", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, atlasBake, optimizedGLBBytes:optimizedBytes.length, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png",output+"/worldforge-asset-factory-atlas.png"] }, null, 2));
 } catch (error) {
   await page.screenshot({ path: output + "/worldforge-offline-cat-failure.png", fullPage: true }).catch(() => {});
   console.error(error);
