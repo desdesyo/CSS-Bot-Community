@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
  applyTerrainProfile, buildTerrainLayerColors, buildBridgeLayout,
- buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, resolveSkyPalette, buildWaterRibbonLayout
+ buildArchCollectorGeometry, buildNavigationSurface, scatterAuthoredBiome, auditCartography, auditAuthoredAssetGeometry, resolveSkyPalette, buildWaterRibbonLayout
 } from './worldforge-cartography.mjs';
 
 test('terrain profiles sculpt a valley without corrupting the heightfield',()=>{
@@ -65,4 +65,16 @@ test('water ribbon layouts preserve the selected width, height, preset and direc
  const water=buildWaterRibbonLayout({start:{x:-20,z:4},end:{x:20,z:4},width:9,y:-1.5,preset:'toxic'});
  assert.equal(water.length,40);assert.equal(water.width,9);assert.equal(water.y,-1.5);assert.equal(water.preset,'toxic');
  assert.throws(()=>buildWaterRibbonLayout({start:{x:0,z:0},end:{x:0,z:0}}),/at least 2 metres/);
+});
+
+
+test('GLB geometry QA rejects empty, non-finite and over-budget assets while accepting clean meshes',()=>{
+ const makeMesh=(name='authored-mesh')=>({name,material:{},getTotalVertices:()=>4,getTotalIndices:()=>6,getIndices:()=>[0,1,2,0,2,3],getVerticesData:kind=>kind==='position'?[0,0,0,1,0,0,1,1,0,0,1,0]:kind==='normal'?[0,0,1,0,0,1,0,0,1,0,0,1]:null});
+ const clean=auditAuthoredAssetGeometry({meshes:[makeMesh()]});
+ assert.equal(clean.passed,true);assert.equal(clean.metrics.triangles,2);assert.deepEqual(clean.metrics.size,[1,1,0]);
+ const empty=auditAuthoredAssetGeometry({meshes:[]});assert.equal(empty.passed,false);assert.ok(empty.issues.some(x=>x.code==='mesh-missing'));
+ const invalid=makeMesh('bad-mesh');invalid.getVerticesData=kind=>kind==='position'?[0,0,0,1,0,0,NaN,1,0,0,1,0]:[0,0,1,0,0,1,0,0,1,0,0,1];
+ assert.equal(auditAuthoredAssetGeometry({meshes:[invalid]}).passed,false);
+ const heavy=makeMesh();heavy.getTotalVertices=()=>4;heavy.getIndices=()=>Array(303).fill(0).map((_,i)=>i%4);heavy.getTotalIndices=()=>303;
+ assert.equal(auditAuthoredAssetGeometry({meshes:[heavy],maxTriangles:20}).passed,false);
 });
