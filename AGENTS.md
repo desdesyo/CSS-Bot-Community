@@ -92,6 +92,10 @@ These rules govern every automated or assistant-driven change in this repository
 
 
 ## 8. WorldForge professional modeling — mandatory
+- **Provider-independent execution is the default.** Never make Meshy, another paid 3D API, a vendor key, or a hosted inference endpoint a prerequisite for a WorldForge task unless the user explicitly requests that provider. A missing optional provider is not a blocker.
+- Before declaring a modeling task blocked, inspect the existing local geometry, reference reconstruction, topology audit, GLB export and modeler↔cartographer bridge modules. Prefer local authored geometry and the allowlisted offline task runner; use external providers only as optional accelerators.
+- Local geometry tasks must be reproducible and provider-free: no hidden network calls, API keys, shell execution, eval, or arbitrary code in task payloads. Persist queued/running/completed/failed state locally and recover interrupted work without losing the task.
+- If browser-local inference is unavailable, continue deterministic geometry construction, validation, scene placement, export preparation and report generation wherever possible. Clearly separate tasks that genuinely require new semantic reasoning from tasks that deterministic tools can complete.
 - Before changing the reference modeler, read `engine/v2/worldforge-modeling-standard.md`. It defines method selection, image segmentation, geometry construction, surface smoothing vs bevel vs normals, material preservation, topology/export gates, multi-view reconstruction and performance policy.
 - The modeler must select its reconstruction method from the evidence available. One photo means a textured shallow shell/relief unless additional geometric constraints exist; multiple overlapping views can use SfM/MVS. Never describe inferred hidden surfaces as photographically recovered.
 - Preserve silhouette, holes, disconnected details, source colours and material regions. A lower mesh count is not an improvement if it loses visible colour/detail or changes the object's recognizable shape.
