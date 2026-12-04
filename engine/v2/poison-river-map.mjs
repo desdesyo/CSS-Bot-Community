@@ -19,7 +19,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
   coordinateFrame:'diagonal-map-local',
   long:Object.freeze([
    Object.freeze({id:'T-to-B',from:'T',to:'B',crossing:'left-bridge',points:Object.freeze([[-22,-68],[-28,-55],[-31.1,-44],[-31.1,-31.1],[-15,-26],[12,-31],[42,-35]])}),
-   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'dry-concrete-collector',points:Object.freeze([[22,68],[28,55],[30.4,44],[30.4,30.4],[15,26],[-12,31],[-42,35]])})
+   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'dry-concrete-collector',points:Object.freeze([[22,68],[28,55],[29.35,44],[29.35,29.35],[15,26],[-12,31],[-42,35]])})
   ]),
   short:Object.freeze([
    Object.freeze({id:'T-to-A',from:'T',to:'A',crossing:null,points:Object.freeze([[-22,-68],[-36,-48],[-49,-25],[-52,0],[-49,23],[-42,35]])}),
