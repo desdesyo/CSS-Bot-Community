@@ -1585,7 +1585,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r17/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r18/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1596,7 +1596,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-city-v3-authored-blocks-r21/);
- assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r17/);
+ assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r18/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1924,4 +1924,21 @@ test('Poison River runtime validates the user blueprint before importing cartogr
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.ok(engine.indexOf('adaptWorldForgeNavigationForRuntime(manifest')<engine.indexOf('importWorldForgePlacedAssets(BABYLON,scene,manifest'));
  assert.match(engine,/worldforge-navigation-rejected/);
+});
+
+
+test('WorldForge Poison River crossings share collision height and toxic-water safety',async()=>{
+ const map=await import('./poison-river-worldforge.mjs');
+ for(const pad of map.POISON_RIVER_JUMP_PLATFORMS){
+  assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(pad.x,pad.z)-.55)<.001);
+  assert.equal(map.isPoisonRiverWalkableAt(pad.x,pad.z),true);
+  assert.equal(map.isPoisonRiverWaterAt(pad.x,pad.z,.55),false);
+ }
+ const bridge=map.poisonRiverChannelToWorld(0,-50.84);
+ assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(bridge.x,bridge.z)-5.8)<.02);
+ assert.equal(map.isPoisonRiverWaterAt(bridge.x,bridge.z,5.8),false);
+ const collector=map.poisonRiverChannelToWorld(0,52.48);
+ assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(collector.x,collector.z)-.13)<.02);
+ assert.equal(map.isPoisonRiverCollectorAt(collector.x,collector.z),true);
+ assert.equal(map.isPoisonRiverWaterAt(collector.x,collector.z,.13),false);
 });
