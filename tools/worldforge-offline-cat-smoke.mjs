@@ -38,7 +38,7 @@ try {
   const batchDeadline=Date.now()+900000;let lastProgress="";
   while(Date.now()<batchDeadline){
    const progress=await page.evaluate(()=>({batch:window.__WORLDFORGE_BATCH_MODEL_QA__||null,view:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null,status:document.querySelector("#status")?.textContent||""}));
-   const signature=(progress.batch?.completed||0)+"/"+(progress.batch?.total||11)+" "+(progress.batch?.currentModelId||"ожидание")+" · "+(progress.view?.view||0)+"/"+(progress.view?.totalViews||14)+" · "+(progress.view?.stage||progress.batch?.stage||"запуск");
+   const signature=(progress.batch?.completed||0)+"/"+(progress.batch?.total||0)+" "+(progress.batch?.currentModelId||"ожидание")+" · "+(progress.view?.view||0)+"/"+(progress.view?.totalViews||14)+" · "+(progress.view?.stage||progress.batch?.stage||"запуск");
    if(signature!==lastProgress){console.log("[WorldForge batch QA] "+signature);lastProgress=signature;}
    if(progress.batch?.complete||progress.status.includes("ПАКЕТНЫЙ QA ПРЕРВАН")){batch=progress.batch;break;}
    await page.waitForTimeout(10000);
@@ -47,7 +47,8 @@ try {
   batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
   const contactSheetIds=new Set();
   if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));}
-  if(!batch||!batch.complete||batch.models.length!==11)throw new Error("Batch QA did not finish all eleven models ("+(batch?.completed||0)+"/11): "+(batch?.error||await page.locator("#status").innerText()));
+  const expectedModelCount=Number(batch?.total||0);
+  if(!batch||!batch.complete||!Number.isInteger(expectedModelCount)||expectedModelCount<1||batch.completed!==expectedModelCount||batch.models.length!==expectedModelCount)throw new Error("Batch QA did not finish all catalog models ("+(batch?.completed||0)+"/"+expectedModelCount+"): "+(batch?.error||await page.locator("#status").innerText()));
   const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14||!contactSheetIds.has(x.id));
   const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
   const missingEnvironment=batch.models.filter(x=>x.visual.environmentReady!==true);

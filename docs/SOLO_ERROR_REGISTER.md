@@ -721,3 +721,58 @@
 **Исправление:** введена общая `setModelMetrics`, которая считает вершины, треугольники по индексам мешей и число конструктивных компонентов для всех встроенных моделей.
 
 **Статус:** FIX APPLIED / AWAITING WORLD FORGE SMOKE AND PAGES PUBLICATION.
+
+
+### WF-013 — WorldForge reference smoke label mismatch (2026-12-04)
+
+**Контекст:** WorldForge Pipeline run [47381050733](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47381050733), job 145208950365, commit `dce36c3f5ad4883c0df2de6da4ee6ee797cbbdfb`, step Regression tests.
+
+**Точная ошибка:** `missing full-metrics wait for diamond fork`.
+
+**Подтверждённая причина:** браузерный smoke использует точную подпись `Diamond fork`, а статический UI-тест искал `diamond fork` с другим регистром. Smoke действительно содержит вызов `waitForModelMetrics(page,'Diamond fork')`; проблема находится в устаревшем ожидании теста.
+
+**Исправление:** синхронизировать точное строковое ожидание теста с действительной подписью smoke. Не удалять и не ослаблять сам metrics wait.
+
+
+
+**Проверка:** WorldForge Pipeline [47381415832](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47381415832) — Syntax checks SUCCESS, Regression tests SUCCESS (183 passed, 0 failed) на SHA `aa75a5bff2fbba4bb0bd2681fa4d199bfdbe495f`. SOLO Error Intelligence validation [47381415641](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47381415641) SUCCESS на том же SHA.
+
+**Статус:** VERIFIED FIXED.
+
+
+### WF-014 — WorldForge batch QA expected count is stale (2026-12-04)
+
+**Контекст:** WorldForge Offline Cat Smoke [47381003236](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47381003236), job 145208778916, SHA `0934914c5469bbd5ece5c9b573324c26e5f1c489`.
+
+**Точная ошибка:** `Batch QA did not finish all eleven models (12/11)`.
+
+**Подтверждённая причина:** smoke script жёстко ожидает 11 моделей, тогда как актуальный список модельера содержит 12. JSON-артефакт подтверждает `completed=12`, `total=12`, все 12 объектов отрендерены в 14 ракурсах.
+
+**Исправление:** сравнивать фактические `completed`, `models.length` и `total` из отчёта; отдельную проверку полноты каталога оставить.
+
+**Статус:** FIX APPLIED / AWAITING VERIFICATION.
+
+### WF-015 — Learning gate ошибочно блокирует намеренно полупрозрачный пластик (2026-12-04)
+
+**Контекст:** тот же WorldForge Offline Cat Smoke [47381003236](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47381003236), JSON-артефакт `worldforge-batch-model-qa.json`.
+
+**Наблюдение:** learning gate отклонил `Barrel · translucent deep cobalt polymer` (alpha 0.58) и `Refill tube · clear polymer` (alpha 0.42).
+
+**Подтверждённая причина:** новый allowlist не включал слова `translucent` и `clear`, хотя существующий WorldForge quality gate распознаёт их как намеренно прозрачные материалы.
+
+**Исправление:** синхронизировать allowlist нового learning gate с существующим quality gate; добавить регрессионные тесты для обоих случаев и сохранить блокировку действительно случайной прозрачности.
+
+**Статус:** FIX APPLIED / AWAITING VERIFICATION.
+
+
+### WF-016 — WorldForge batch-count test reads the wrong smoke source (2026-12-04)
+
+**Контекст:** WorldForge Pipeline [47382996354](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47382996354), job 145215786915, SHA `44e258438d9d60dd817b46dfe15ad981f3090fe0`.
+
+**Точная ошибка:** статическая проверка `/batch\.completed!==expectedModelCount/` не найдена в содержимом `smoke`.
+
+**Подтверждённая причина:** переменная `smoke` в этом тесте читает `tools/worldforge-reference-smoke.mjs`, а новая проверка пакетного количества находится в `tools/worldforge-offline-cat-smoke.mjs`.
+
+**Исправление:** читать отдельную переменную `batchSmoke` из правильного файла и проверять динамический контракт именно там.
+
+**Статус:** FIX APPLIED / AWAITING VERIFICATION.

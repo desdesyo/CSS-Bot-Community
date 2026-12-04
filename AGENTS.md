@@ -141,3 +141,12 @@ These rules govern every automated or assistant-driven change in this repository
 - Do not claim a visual/model fix based on source code or unit tests alone. Verify the actual rendered asset and its required views. Never call an asset accepted until it passes the user-defined visual criteria.
 - Work on `main` only unless the user explicitly authorizes otherwise; preserve working UI and unrelated game controls. No stale links or unverified deployment claims.
 - The operating bible is repository-persisted so every available model/intelligence mode can read the same active instructions from GitHub rather than relying on model-local conversational memory.
+
+
+## 8.1. WorldForge persistent learning and cross-model acceptance — mandatory
+- Read `engine/v2/worldforge-learning-system.mjs`, `engine/v2/worldforge-modeling-standard.md`, `docs/WORLDFORGE_KNOWLEDGE_BASE.md` and `docs/WORLDFORGE_MODEL_REWORK_TRACKER.md` before modeler changes.
+- The eight user-reviewed cases are protected training references: key, stump, handle (positive), SOLO sign, monitor, wheel, bottle and cat. Do not overwrite these source assets when applying training-only feedback.
+- Apply all relevant cross-object rules to every new candidate; repeating a known defect is a pipeline regression, not an isolated cosmetic miss.
+- Run learning acceptance together with geometry/material/14-view QA. Include the learning report in batch evidence and export metadata.
+- Preserve accepted colours/materials/shape traits while fixing defects. Keep scale contracts explicit; do not infer target dimensions where none are specified.
+- Record feedback in IndexedDB for the active browser and promote durable lessons to the versioned GitHub knowledge base. Do not claim neural weight training; this is a persistent rule/evidence layer.
