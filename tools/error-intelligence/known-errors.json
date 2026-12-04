@@ -1770,6 +1770,54 @@
         }
       ],
       "updatedAt": "2026-12-04T18:20:00+07:00"
+    },
+    {
+      "id": "SOLO-USER-ACCEPTANCE-20261204-01",
+      "category": "acceptance/gameplay/poison-river-viewmodel-reports",
+      "fingerprint": "user:poison-river-map-viewmodel-reports-jump-regression",
+      "title": "User rejects Poison River runtime: map, traversal, viewmodel and reports fail acceptance",
+      "signature": [
+        "Poison River terrain/map unchanged and visually unfinished",
+        "Player cannot traverse the river",
+        "Viewmodel hands float left of movement stick and do not hold weapon",
+        "Weapon appears transparent",
+        "Error/bug reports do not work",
+        "Jump arc is excessively long/unrealistic",
+        "Buildings are incomplete; textures/materials need audit; sky appears circular"
+      ],
+      "severity": "critical",
+      "status": "user-reported-open",
+      "rootCause": "Not yet diagnosed. These are direct in-game observations from the user; passing source/CI checks did not cover these acceptance failures.",
+      "safeNextSteps": [
+        "Wait for the user's V3 inspection and identify its exact target revision before selecting the next release base.",
+        "Treat current Poison River as rejected; rebuild from the user's written layout and terrain specification instead of cosmetic patching.",
+        "Audit terrain continuity, riverbank collision/navigation and actual player traversal across the river.",
+        "Audit buildings, UVs, texture assignments, material opacity, sky and horizon in rendered gameplay.",
+        "Rebuild viewmodel positioning and grip so hands hold the weapon and animate with it; verify opaque weapon materials.",
+        "Tune jump height, velocity and duration against realistic gameplay.",
+        "Repair report submission end-to-end: UI, payload, persistence, retrieval and confirmation on mobile.",
+        "Require live browser/mobile gameplay acceptance and fresh user visual evidence; source assertions alone are insufficient."
+      ],
+      "doNotDo": [
+        "Do not mark Poison River accepted based on CI or source metadata.",
+        "Do not claim reports work because buttons are present.",
+        "Do not accept detached hands, transparent weapon, or impassable river.",
+        "Do not overwrite forthcoming V3 findings with assumptions."
+      ],
+      "sources": [],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "date": "2026-12-04",
+          "reportedBy": "user in live game",
+          "branch": "main",
+          "headSha": "5f2437586e721552518b8542abecd8b47ffe00e8",
+          "evidence": "User reports circular-looking sky, unchanged/unacceptable Poison River terrain, unfinished buildings, impassable river, detached floating FPS hands left of left stick that do not hold weapon, transparent weapon, failed error/bug reports and excessively long jump."
+        }
+      ],
+      "validation": "All defects must be retested in published live gameplay on Android. Visual map acceptance requires a fresh 30-camera user report and explicit user approval. Reports must complete submit/save/retrieve/confirmation. Do not close without exact evidence."
     }
   ]
 }
