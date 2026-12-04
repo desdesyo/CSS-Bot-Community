@@ -480,3 +480,23 @@
 **Статус:** VERIFIED — регрессионная ошибка исправлена и WorldForge Pipeline прошёл на main. Публикация SOLO Engine V2 и browser/offline проверки на SHA `6f677e6d289fb9017d61e54e10a53d562c3cad75` на момент записи ещё выполнялись; этот инцидент сам по себе не подтверждает завершение Pages deployment.
 
 **Повторяемое решение:** для геометрических валидаторов сначала валидировать структуру индексов (целые числа, диапазон, уникальность трёх индексов), затем координаты/длины/площадь и только после этого топологию. Повторные индексы, коллинеарные грани и схлопнутые pole/cap-грани должны иметь раздельные счётчики и отдельные тесты. Не ослаблять порог качества и не удалять assertion ради зелёного CI.
+
+
+### ERR-024 — SOLO browser audit: динамический импорт игрового ядра завершается SyntaxError (2026-12-04)
+
+**Симптом:** SOLO browser interface audit run [47298293395](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47298293395), commit `6f677e6d289fb9017d61e54e10a53d562c3cad75`, завершился ошибкой на desktop: bootstrap установил `engineState=error`, сообщение `Не удалось загрузить графическое ядро: Invalid or unexpected token`. Artifact `solo-ui-audit-865` содержит `failure.txt` и `report.json`; HTTP failedRequests пуст, pageErrors пуст, а ошибка зарегистрирована как `SOLO Engine bootstrap failed SyntaxError: Invalid or unexpected token`.
+
+**Первопричина:** пока не установлена. Ошибка возникает после загрузки локального Babylon.js и glTF loader, на шаге `await import('./engine.js?...')` или при разборе одного из транзитивных ES-модулей. Проверка `node --check engine.js` проходит, но прежний workflow не проверял синтаксис всех прямых runtime-импортов и не сохранял stack trace ошибки импорта. Нельзя объявлять конкретный модуль виновником до получения stack trace или воспроизводимого failing syntax check.
+
+**Диагностика в main:** commit `91b9a01dd3250751f38434370029312957b3c827` добавил вывод полного `error.stack` в bootstrap log и отдельный шаг `Syntax-check every runtime module imported by the game engine` перед браузерным аудитом. Запуск SOLO browser interface audit для этого commit — [47299215939](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47299215939); на момент записи установка Chromium ещё выполнялась, поэтому результат диагностики не подтверждён.
+
+**Статус:** OPEN / INVESTIGATING. Не закрывать и не считать исправленным до получения точного файла/строки либо другого доказанного источника SyntaxError, целевого исправления и успешного desktop + mobile browser audit на одном SHA.
+
+**Следующие шаги:**
+1. Получить результат шага syntax-check для всех прямых импортов.
+2. Если проверки синтаксиса зелёные, взять новый artifact browser audit и извлечь полный stack trace из `report.json`.
+3. Сверить URL импортируемого модуля и его фактический ответ сервера; исключить подмену содержимого, некорректный MIME/кодировку и несовпадение cache-busting URL.
+4. Исправить только установленный источник ошибки; не обходить bootstrap и не переводить overlay в `ready` искусственно.
+5. Повторить desktop, mobile portrait и mobile landscape; закрыть запись только после `result=passed`, нулевых fatalErrors и корректного состояния движка.
+
+**Запреты:** не удалять динамический импорт, не отключать браузерный аудит, не подменять ошибку сообщением об успехе и не считать успешный Core CI доказательством запуска Babylon-сцены.

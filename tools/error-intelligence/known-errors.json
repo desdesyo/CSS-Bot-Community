@@ -1353,6 +1353,50 @@
       "successfulResolutions": 1,
       "updatedAt": "2026-12-04T15:45:00+07:00",
       "verification": "Fixed on main in commit 6f677e6d289fb9017d61e54e10a53d562c3cad75. WorldForge Pipeline run 47298293511 and CSSBC Core CI run 47298293559 both completed successfully on that SHA. Pages publication was still in progress when this record was written."
+    },
+    {
+      "id": "SOLO-ENGINE-BOOTSTRAP-SYNTAX-001",
+      "category": "runtime/browser/module-loading",
+      "fingerprint": "solo-browser-audit:engine-bootstrap-import-syntaxerror-invalid-or-unexpected-token",
+      "title": "SOLO engine bootstrap fails while dynamically importing the runtime module graph",
+      "signature": [
+        "SOLO Engine bootstrap failed SyntaxError: Invalid or unexpected token",
+        "Не удалось загрузить графическое ядро: Invalid or unexpected token",
+        "await import('./engine.js"
+      ],
+      "severity": "critical",
+      "status": "observed-unresolved",
+      "rootCause": null,
+      "diagnosis": "The browser loads the local Babylon.js runtime and glTF loader, then the dynamic import of engine.js or one of its transitive ES modules rejects with SyntaxError. The previous Node syntax check covered engine.js but not every direct runtime import, and the audit did not preserve the exception stack. The exact offending module is not yet proven.",
+      "safeNextSteps": [
+        "Run node --check against every direct runtime module imported by engine.js.",
+        "Capture and retain the full browser SyntaxError stack from the dynamic import rejection.",
+        "Inspect the exact failing module response, URL, HTTP status, MIME type and byte encoding.",
+        "Apply a targeted fix only after the offending module or response is identified.",
+        "Repeat desktop, mobile portrait and mobile landscape browser acceptance on the same commit."
+      ],
+      "doNotDo": [
+        "Do not bypass or remove the engine dynamic import.",
+        "Do not force engineState=ready after a bootstrap exception.",
+        "Do not disable browser acceptance or weaken its ready-state assertion.",
+        "Do not infer that Core CI success proves browser module loading works."
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import",
+        "https://nodejs.org/api/cli.html#--check"
+      ],
+      "validation": "Browser audit must reach engineState=ready in desktop, mobile portrait and mobile landscape with zero fatalErrors. The full dynamic-import error stack must be retained for any recurrence.",
+      "observedCases": [
+        {
+          "runId": 47298293395,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47298293395",
+          "commit": "6f677e6d289fb9017d61e54e10a53d562c3cad75",
+          "error": "Desktop engine bootstrap failed with SyntaxError: Invalid or unexpected token; report showed no failed HTTP requests or pageErrors."
+        }
+      ],
+      "successfulResolutions": 0,
+      "updatedAt": "2026-12-04T15:55:00+07:00",
+      "verification": "Diagnostic instrumentation and direct-import syntax checks were committed in 91b9a01dd3250751f38434370029312957b3c827. Browser audit run 47299215939 was still in progress at record creation; no fix is claimed."
     }
   ]
 }
