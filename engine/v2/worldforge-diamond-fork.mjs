@@ -2,7 +2,7 @@
 // Geometry is built from indexed, tapered facet profiles; no primitive cylinders or cubes.
 export const DIAMOND_FORK_SPEC = Object.freeze({
   name: "SOLO · colourless faceted diamond dining fork",
-  overallLength: 3.2,
+  overallLength: 3.0,
   tineCount: 4,
   material: "transparent colourless diamond-like crystal",
   construction: "authored faceted loft geometry"
@@ -74,6 +74,23 @@ function crystalMaterial(B, scene, name, tint, alpha = .34) {
   return m;
 }
 
+export function buildDiamondForkTineProfiles() {
+  const centers = [-.126, -.042, .042, .126];
+  return centers.map((baseX, i) => ({
+    name: "Diamond tine " + (i + 1),
+    profile: [
+      {x:baseX,y:.48,z:0,rx:.033,rz:.036},
+      {x:baseX,y:.56,z:-.002,rx:.032,rz:.034},
+      {x:baseX*.995,y:.75,z:-.009,rx:.029,rz:.031},
+      {x:baseX*.99,y:.98,z:-.021,rx:.027,rz:.029},
+      {x:baseX*.98,y:1.16,z:-.033,rx:.024,rz:.026},
+      {x:baseX*.97,y:1.245,z:-.041,rx:.018,rz:.021},
+      {x:baseX*.97,y:1.285,z:-.045,rx:.009,rz:.013},
+      {x:baseX*.97,y:1.29,z:-.046,rx:.002,rz:.004}
+    ]
+  }));
+}
+
 export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   if (!B?.Mesh || !B?.VertexData || !scene) throw new TypeError("Babylon.js and a scene are required.");
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
@@ -114,21 +131,14 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
     {x:0,y:.61,rx:.158,rz:.040}
   ], 8, bright, {facetTint:.25}), "head and neck");
 
-  // Four separate, parallel, slightly tapered tines with small faceted rounded tips.
-  const tineCenters = [-.126, -.042, .042, .126];
-  tineCenters.forEach((x, i) => {
-    const tine = loft(B, scene, "Diamond tine " + (i + 1), [
-      {x,y:.48,rx:.033,rz:.036},
-      {x,y:.56,rx:.032,rz:.034},
-      {x,y:.78,rx:.029,rz:.031},
-      {x,y:1.10,rx:.027,rz:.029},
-      {x,y:1.32,rx:.025,rz:.027},
-      {x,y:1.42,rx:.020,rz:.023},
-      {x,y:1.465,rx:.010,rz:.014},
-      {x,y:1.48,rx:.002,rz:.004}
-    ], 8, i % 2 ? crystal : bright, {facetTint:.25});
+  // Four shorter, gently swept tines. The slight down-curve and inward taper
+  // follow the user's feedback that the first version looked too long and ruler-straight.
+  for (const tineSpec of buildDiamondForkTineProfiles()) {
+    const i = Number(tineSpec.name.match(/\\d+/)?.[0] || 1) - 1;
+    const tine = loft(B, scene, tineSpec.name, tineSpec.profile, 8,
+      i % 2 ? crystal : bright, {facetTint:.25});
     add(tine, "tine " + (i + 1));
-  });
+  }
 
   // Fine bevelled facet bands at the neck and pommel are geometry, not painted rings.
   add(loft(B, scene, "Neck transition facet", [
@@ -138,7 +148,7 @@ export function createDiamondForkMeshes(B, scene, {scale = 1} = {}) {
   ], 8, deep, {facetTint:.25}), "neck facet");
   root.metadata = {
     asset: "solo-diamond-fork",
-    dimensions: {length: DIAMOND_FORK_SPEC.overallLength, tineCount: 4, tineSpacing: .084},
+    dimensions: {length: DIAMOND_FORK_SPEC.overallLength, tineCount: 4, tineSpacing: .084, tineLength: .81, tipSweep: .046},
     components: ["faceted handle", "neck transition", "fork head", "four independent tapered tines"],
     authoredGeometry: true,
     reconstruction: "Parametrically authored faceted crystal; not photogrammetry."
