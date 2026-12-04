@@ -131,8 +131,8 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
       part("fallback-leg",B.MeshBuilder.CreateCapsule("fallback-leg",{height:.78,radius:.13,tessellation:6},scene),dark,side*.15,.43,0);
       part("fallback-boot",B.MeshBuilder.CreateBox("fallback-boot",{width:.22,height:.12,depth:.34},scene),dark,side*.15,.08,.07);
     }
-    const body=B.MeshBuilder.CreateCapsule("body-"+id,{height:1.45,radius:.31,tessellation:8},scene);
-    body.parent=root;body.position.y=.91;body.visibility=0;body.isVisible=true;body.isPickable=true;
+    const body=B.MeshBuilder.CreateCapsule("body-"+id,{height:1.32,radius:.28,tessellation:8},scene);
+    body.parent=root;body.position.y=.83;body.visibility=0;body.isVisible=true;body.isPickable=true;
     const head=B.MeshBuilder.CreateSphere("head-"+id,{diameter:.36,segments:8},scene);
     head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
     return {body,head,rig:{root,skeleton:null,animationGroups:{},current:"",rightHand:null,leftHand:null},floorOffset:.035};
@@ -235,8 +235,8 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
     if (!mappedTargets) { group.dispose(); continue; }
     animationGroups[name] = group;
   }
-  const body = B.MeshBuilder.CreateCapsule("body-" + id,{height:1.45,radius:.31,tessellation:10},scene);
-  body.parent=root;body.position.y=.91;body.visibility=0;body.isVisible=true;body.isPickable=true;
+  const body = B.MeshBuilder.CreateCapsule("body-" + id,{height:1.32,radius:.28,tessellation:10},scene);
+  body.parent=root;body.position.y=.83;body.visibility=0;body.isVisible=true;body.isPickable=true;
   const head = B.MeshBuilder.CreateSphere("head-" + id,{diameter:.36,segments:10},scene);
   head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
 
