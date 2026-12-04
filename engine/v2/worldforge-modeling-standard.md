@@ -255,3 +255,11 @@ The user accepted the grass treatment in the forest-stump statuette as a reusabl
 - Never infer hidden geometry or semantic correctness from pixels. Require actual GLB inspection and human reference review for anatomy, text orientation, holes, negative spaces and internal construction.
 - A green structural gate is not artistic acceptance. The learning report must retain `requiresHumanReview=true` until semantic/reference review is recorded.
 - The learning database is a persistent rule-and-feedback layer, not neural-network weight training. Do not claim model-weight updates unless a real training pipeline and evidence exist.
+
+
+## 15. Visual opacity versus alpha-channel opacity
+
+- `alpha=1` is not sufficient proof that a model looks opaque or uses the correct material class.
+- Review metallic, roughness, environment intensity, shell thickness and geometry continuity under neutral lighting. Highly metallic/low-roughness PBR on an organic animal can read as glassy or translucent even when the alpha channel is fully opaque.
+- For organic subjects, use material classes consistent with the requested subject and reference. Do not silently turn an ordinary animal into a polished metal statue.
+- If a user reports a translucent appearance while alpha checks pass, preserve the report and investigate PBR/geometry appearance instead of dismissing it as a false report.
