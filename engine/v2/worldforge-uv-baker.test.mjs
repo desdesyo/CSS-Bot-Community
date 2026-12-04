@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {buildTriangleAtlasLayout,compareRgbaBuffers} from './worldforge-uv-baker.mjs';
+test('triangle atlas allocates bounded non-overlapping cells',()=>{const x=buildTriangleAtlasLayout(400,2048);assert.equal(x.resolution,2048);assert.ok(x.columns*x.rows>=400);assert.ok(x.cell>=8);assert.ok(x.margin>0)});
+test('atlas rejects invalid counts and unsupported resolution',()=>{assert.throws(()=>buildTriangleAtlasLayout(0));assert.throws(()=>buildTriangleAtlasLayout(3,4096))});
+test('multi-view image metric reports exact match as perfect',()=>{const a=new Uint8ClampedArray([10,20,30,255,200,180,160,255]);const r=compareRgbaBuffers(a,a);assert.equal(r.meanAbsoluteError,0);assert.equal(r.similarity,1);assert.equal(r.psnr,Infinity)});
+test('multi-view image metric detects visible changes',()=>{const a=new Uint8ClampedArray([10,20,30,255,10,20,30,255]);const b=new Uint8ClampedArray([240,220,200,255,240,220,200,255]);const r=compareRgbaBuffers(a,b);assert.ok(r.meanAbsoluteError>.5);assert.ok(r.similarity<.2)});
