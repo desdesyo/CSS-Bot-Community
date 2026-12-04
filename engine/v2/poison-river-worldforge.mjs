@@ -50,7 +50,7 @@ export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.65&&Math.abs(z-p.z)<=1.65)return .55;
  const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),cross=(x-p.x)*f.nx+(z-p.z)*f.nz;
- if(Math.abs(ch.along-.5)<.045&&Math.abs(cross)<=16)return Math.abs(cross)<=5?.55:.55+(Math.abs(cross)-5)*.3;
+ if(Math.abs(ch.along-.5)<.045&&Math.abs(cross)>5&&Math.abs(cross)<=16)return .55+(Math.abs(cross)-5)*.3;
  if(Math.abs(ch.along-.19)<.035&&Math.abs(cross)<=11)return 5.8;
  if(Math.abs(ch.along-.19)<.055&&Math.abs(cross)<=22)return 5.8+(Math.abs(cross)-11)*.1;
  if(Math.abs(ch.along-.82)<.055){
