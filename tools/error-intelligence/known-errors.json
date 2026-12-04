@@ -1672,7 +1672,7 @@
         "POISON_RIVER_JUMP_LINKS"
       ],
       "severity": "critical",
-      "status": "fix-applied-awaiting-verification",
+      "status": "fix-applied-awaiting-live-verification",
       "rootCause": "engine/v2/engine.js passes POISON_RIVER_JUMP_LINKS to buildNavigationGrid during Poison River initialization, but its import from poison-river-map.mjs includes POISON_RIVER_JUMP_PLATFORMS and omits POISON_RIVER_JUMP_LINKS. The latter is exported by poison-river-map.mjs, so the runtime reference is unresolved.",
       "diagnosis": "The Poison River map module exports the jump-link array, but engine.js does not import that named export before using it in the map startup path. This throws a ReferenceError during startup and prevents the round from initializing.",
       "safeNextSteps": [
@@ -1701,7 +1701,31 @@
           "evidence": "engine.js import line omits POISON_RIVER_JUMP_LINKS while navigationGrid initialization references it; poison-river-map.mjs exports POISON_RIVER_JUMP_LINKS."
         }
       ],
-      "updatedAt": "2026-12-04T18:04:00+07:00"
+      "updatedAt": "2026-12-04T18:04:00+07:00",
+      "verification": "Exact regression tests passed on main SHA 0fe4c256f41de467a588dad5d8e188debcd6dcc9: SOLO Engine V2 source checks #? (run 47322502132), including Run all engine unit tests; WG 2.0 Map Validation (run 47322502723), including Poison River geometry prototype tests; CSSBC Core CI (run 47322502190). Live Pages deployment/browser verification remains pending.",
+      "regressionRuns": [
+        {
+          "runId": 47322502132,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502132",
+          "result": "success",
+          "step": "Run all engine unit tests",
+          "commit": "0fe4c256f41de467a588dad5d8e188debcd6dcc9"
+        },
+        {
+          "runId": 47322502723,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502723",
+          "result": "success",
+          "step": "Run SOLO Engine V2 and WG 2.0 regression tests / Poison River geometry prototype tests",
+          "commit": "0fe4c256f41de467a588dad5d8e188debcd6dcc9"
+        },
+        {
+          "runId": 47322502190,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502190",
+          "result": "success",
+          "step": "Build and Test",
+          "commit": "0fe4c256f41de467a588dad5d8e188debcd6dcc9"
+        }
+      ]
     }
   ]
 }

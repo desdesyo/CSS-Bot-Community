@@ -570,4 +570,6 @@
 
 **Проверка:** ожидает engine/Poison River tests и live Pages browser acceptance с `map=poison-river`.
 
-**Статус:** FIX APPLIED / AWAITING EXACT RUNTIME VERIFICATION.
+**Регрессионная проверка:** SOLO Engine V2 source checks [47322502132](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502132) — Run all engine unit tests SUCCESS; WG 2.0 Map Validation [47322502723](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502723) — Poison River geometry prototype tests SUCCESS; CSSBC Core CI [47322502190](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47322502190) SUCCESS на SHA `0fe4c256`.
+
+**Статус:** FIX APPLIED / AWAITING LIVE PAGES VERIFICATION.
