@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PEN_MODEL_SPEC, buildPenBarrelProfile, buildPenNoseProfile, buildPenDetailRings } from "./worldforge-pen-model.mjs";
+import { PEN_MODEL_SPEC, PEN_DETAIL_RING_TESSELLATION, buildPenBarrelProfile, buildPenNoseProfile, buildPenDetailRings } from "./worldforge-pen-model.mjs";
 
 test("ballpoint pen is a distinct, dimensioned asset with required subassemblies", () => {
   assert.equal(PEN_MODEL_SPEC.name, "SOLO GA · transparent blue retractable ballpoint pen");
@@ -35,4 +35,10 @@ test("all raised trim rings follow the local host profile instead of floating ov
       ring.name + " must sit against its local host radius");
     assert.ok(ring.radius < .11, ring.name + " exceeds the pen body envelope");
   }
+});
+
+
+test("pen trim rings use a mobile-safe tessellation budget", () => {
+  assert.equal(PEN_DETAIL_RING_TESSELLATION, 40);
+  assert.ok(PEN_DETAIL_RING_TESSELLATION >= 32 && PEN_DETAIL_RING_TESSELLATION <= 48);
 });
