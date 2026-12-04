@@ -24,10 +24,10 @@ test('Poison River follows the user blueprint with a southwest-to-northeast diag
  assert.equal(POISON_RIVER_SPEC.tacticalLanes.mid.cubeCount,4);
  assert.equal(POISON_RIVER_SPEC.tacticalLanes.mid.jumpCount,5);
  assert.equal(POISON_RIVER_SPEC.tacticalLanes.mid.bypassAllowed,false);
- assert.equal(POISON_RIVER_SPEC.hillStream.localCenter.z,-20);
- assert.ok(POISON_RIVER_SPEC.hillStream.minimumRelief>=1.2);
+ assert.equal(POISON_RIVER_SPEC.mountainRidge.axis,'southwest-northeast');
+ assert.ok(POISON_RIVER_SPEC.mountainRidge.minimumBankRise>=.8);
 });
-test('terrain retains level A/B pads, dry spawns and natural hill stream relief',async()=>{
+test('terrain retains level objectives, dry spawns and both shoulders of the diagonal ridge',async()=>{
  assert.equal(samplePoisonRiverHeight(-42,35),5.2);
  assert.equal(samplePoisonRiverHeight(42,-35),-1.35);
  assert.equal(samplePoisonRiverHeight(0,0),-2.35);
@@ -35,15 +35,13 @@ test('terrain retains level A/B pads, dry spawns and natural hill stream relief'
  assert.ok(samplePoisonRiverHeight(22,68)>=.25);
  assert.ok(samplePoisonRiverHeight(-70,20)>5.5);
  assert.ok(samplePoisonRiverHeight(70,-20)>1);
- const hillFloor=samplePoisonRiverHeight(-58,-20),hillShoulder=samplePoisonRiverHeight(-43,-20);
- assert.ok(hillFloor>6.4);
- assert.ok(hillShoulder-hillFloor>=2.0);
+ const left=poisonRiverChannelToLocal(-42,0),right=poisonRiverChannelToLocal(42,0);
+ assert.ok(samplePoisonRiverHeight(left.x,left.z)>samplePoisonRiverHeight(0,0)+4.5);
+ assert.ok(samplePoisonRiverHeight(right.x,right.z)>samplePoisonRiverHeight(0,0)+.8);
  assert.ok(Number.isNaN(samplePoisonRiverHeight(NaN,0)));
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- assert.ok(source.includes('PR hilltop toxic stream'));
- assert.ok(source.includes('channelCarvedIntoTerrain'));
- assert.ok(source.includes('PR hill stream west gravel bank'));
- assert.ok(source.includes('PR hill stream east gravel bank'));
+ assert.ok(source.includes("axis:'southwest-northeast'"));
+ assert.ok(source.includes('poisonRiverChannelToLocal'));
 });
 test('sampled terrain grade stays within the 0.48 traversal limit',()=>{
  let max=0;
@@ -117,7 +115,7 @@ test('navigation grid links both horizontal river banks through all four jump pl
  assert.ok(path.length>=5,JSON.stringify(path));
  for(const p of pads)assert.ok(path.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<=2.2));
 });
-test('Poison River uses a textured heightfield, a meandering river ribbon and a narrow natural hill stream',async()=>{
+test('Poison River uses a textured heightfield and a diagonal meandering river ribbon',async()=>{
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
  assert.ok(source.includes("makeStrip('PR toxic river'"));
  assert.ok(source.includes("role:'natural-meandering-river'"));
@@ -129,7 +127,7 @@ test('Poison River uses a textured heightfield, a meandering river ribbon and a 
  assert.ok(!source.includes("ground('PR toxic river'"));
  assert.ok(!source.includes("PR river bank retaining edge"));
 });
-test('layout audit requires the new concrete collector, sniper nests, forests and horizontal root',async()=>{
+test('layout audit requires the new concrete collector, sniper nests, forests and diagonal root',async()=>{
  const result=validatePoisonRiverLayout({meshes:[]});
  assert.equal(result.valid,false);
  assert.ok(result.missing.includes('PR right collector shell'));
