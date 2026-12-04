@@ -203,6 +203,6 @@ test('Poison River navigation has a connected route across safe bridge, collecto
 
 test("engine imports the exact jump-link table used by the Poison River navigation grid",()=>{
  const engineSource=readFileSync(new URL("./engine.js",import.meta.url),"utf8");
- assert.match(engineSource,/POISON_RIVER_JUMP_LINKS[^}]*from '\.\/poison-river-map\.mjs/);
+ assert.match(engineSource,/import\\s*\\{[^}]*POISON_RIVER_JUMP_LINKS[^}]*\\}\\s*from '\\.\\/poison-river-map\\.mjs/);
  assert.match(engineSource,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
 });
