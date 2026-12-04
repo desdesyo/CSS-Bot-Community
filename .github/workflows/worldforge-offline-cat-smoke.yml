@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "engine/v2/worldforge-*"
+      - "engine/v2/forest-stump-statue-viewer.html"
+      - "engine/v2/solo-ga-neon-sign-viewer.html"
       - "engine/v2/WORLDFORGE_*"
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
@@ -13,6 +15,8 @@ on:
     branches: [main]
     paths:
       - "engine/v2/worldforge-*"
+      - "engine/v2/forest-stump-statue-viewer.html"
+      - "engine/v2/solo-ga-neon-sign-viewer.html"
       - "engine/v2/WORLDFORGE_*"
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
