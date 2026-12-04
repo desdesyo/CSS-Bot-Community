@@ -14,14 +14,20 @@ export function createAK74Model(B,scene){
   const m=new B.PBRMaterial("AK74 "+name,scene);m.albedoColor=B.Color3.FromHexString(hex);
   m.metallic=metallic;m.roughness=roughness;m.environmentIntensity=1.15;m.clearCoat.isEnabled=coat>0;m.clearCoat.intensity=coat;m.clearCoat.roughness=.32;materials[name]=m;return m;
  };
- mat("steel","#30383b",.82,.34,.12);mat("darkSteel","#171e21",.88,.42);
- mat("wood","#76502d",.02,.58,.08);mat("woodDark","#4d321e",.03,.66);
+ mat("steel","#30383b",.82,.29,.18);mat("darkSteel","#171e21",.88,.36);
+ mat("wood","#76502d",.02,.48,.12);mat("woodDark","#4d321e",.03,.56);
  mat("polymer","#242a29",.04,.72);mat("rubber","#111516",0,.9);
  mat("markings","#c3bba3",.12,.62);mat("recess","#080c0e",.02,.92);
+ // Fine procedural grain and restrained surface breakup, generated locally on-device.
+ const woodTex=new B.DynamicTexture("AK74 natural wood grain",{width:512,height:128},scene,false),wctx=woodTex.getContext();
+ wctx.fillStyle="#76502d";wctx.fillRect(0,0,512,128);let seed=74123;
+ for(let i=0;i<1800;i++){seed=(seed*1664525+1013904223)>>>0;const y=(seed>>>8)%128,x=(seed>>>16)%512;wctx.strokeStyle=(seed&1)?"rgba(31,17,8,.16)":"rgba(220,166,91,.13)";wctx.lineWidth=.5+(seed%3)*.35;wctx.beginPath();wctx.moveTo(x,y);wctx.bezierCurveTo(x+25,y-3,x+55,y+4,x+110,y+(seed%7)-3);wctx.stroke();}
+ woodTex.update();woodTex.wrapU=woodTex.wrapV=B.Texture.WRAP_ADDRESSMODE;woodTex.uScale=2.4;woodTex.vScale=1;
+ materials.wood.albedoTexture=woodTex;materials.wood.albedoColor=B.Color3.White();
  const attach=(mesh,name,material)=>{mesh.name=name;mesh.material=material;mesh.parent=root;mesh.isPickable=false;mesh.metadata={worldForge:{modelId:AK74_MODEL_ID,visualOnly:true,component:name}};meshes.push(mesh);return mesh;};
  const box=(name,pos,size,material,bevel=0)=>{
   const m=B.MeshBuilder.CreateBox(name,{width:size[0],height:size[1],depth:size[2]},scene);
-  m.position.set(...pos);if(bevel){const e=B.MeshBuilder.CreateBox(name+" bevel core",{width:size[0]*.985,height:size[1]*.985,depth:size[2]*.985},scene);e.dispose();}
+  m.position.set(...pos);
   return attach(m,name,materials[material]);
  };
  const cyl=(name,pos,r,len,material,axis="x",segments=32)=>{
@@ -34,9 +40,23 @@ export function createAK74Model(B,scene){
   return attach(m,name,materials[material]);
  };
  const profile=(name,points,depth,material)=>{
-  const shape=points.map(p=>new B.Vector3(p[0],p[1],0));
-  const m=B.MeshBuilder.ExtrudePolygon(name,{shape,depth,sideOrientation:B.Mesh.DOUBLESIDE},scene);
-  m.position.z=-depth/2;return attach(m,name,materials[material]);
+  // Self-contained ear-clipped polygon extrusion: no network geometry library or Earcut dependency.
+  const n=points.length,area=points.reduce((sum,p,i)=>{const q=points[(i+1)%n];return sum+p[0]*q[1]-q[0]*p[1]},0),sign=area>=0?1:-1;
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const inside=(p,a,b,c)=>cross(a,b,p)*sign>=-1e-9&&cross(b,c,p)*sign>=-1e-9&&cross(c,a,p)*sign>=-1e-9;
+  const remain=Array.from({length:n},(_,i)=>i),caps=[];let guard=0;
+  while(remain.length>3&&guard++<n*n){let clipped=false;for(let k=0;k<remain.length;k++){
+   const ia=remain[(k+remain.length-1)%remain.length],ib=remain[k],ic=remain[(k+1)%remain.length],A=points[ia],C=points[ib],D=points[ic];
+   if(cross(A,C,D)*sign<=1e-10)continue;let occupied=false;
+   for(const ix of remain){if(ix!==ia&&ix!==ib&&ix!==ic&&inside(points[ix],A,C,D)){occupied=true;break;}}
+   if(!occupied){caps.push([ia,ib,ic]);remain.splice(k,1);clipped=true;break;}
+  }if(!clipped)throw new Error("AK-74 profile triangulation failed: "+name);}
+  if(remain.length!==3)throw new Error("AK-74 profile incomplete: "+name);caps.push(remain);
+  const positions=[],indices=[],uvs=[];
+  for(const z of [-depth/2,depth/2])for(const [x,y] of points){positions.push(x,y,z);uvs.push((x+.5)*2,(y+.1)*3);}
+  for(const [i,j,k] of caps){if(sign>0)indices.push(i,k,j,i+n,j+n,k+n);else indices.push(i,j,k,i+n,k+n,j+n);}
+  for(let i=0;i<n;i++){const j=(i+1)%n;if(sign>0)indices.push(i,j,i+n,j,j+n,i+n);else indices.push(i,i+n,j,j,i+n,j+n);}
+  const mesh=new B.Mesh(name,scene),data=new B.VertexData();data.positions=positions;data.indices=indices;data.uvs=uvs;data.normals=[];B.VertexData.ComputeNormals(positions,indices,data.normals);data.applyToMesh(mesh,true);return attach(mesh,name,materials[material]);
  };
  // Main silhouette is oriented along X: muzzle left, stock right; Y is vertical.
  // Receiver and cover are closed, overlapping exterior shells rather than see-through sheets.
@@ -97,6 +117,6 @@ export function createAK74Model(B,scene){
  box("receiver maker plate",[-.025,.232,.034],[.055,.006,.0015],"darkSteel");
  for(let i=0;i<4;i++)box("maker plate engraving "+i,[-.044+i*.012,.233,.035],[.004,.001,.0008],"markings");
  const bounds=meshes.reduce((b,m)=>{m.computeWorldMatrix(true);const q=m.getBoundingInfo().boundingBox;return {minX:Math.min(b.minX,q.minimumWorld.x),maxX:Math.max(b.maxX,q.maximumWorld.x),minY:Math.min(b.minY,q.minimumWorld.y),maxY:Math.max(b.maxY,q.maximumWorld.y),minZ:Math.min(b.minZ,q.minimumWorld.z),maxZ:Math.max(b.maxZ,q.maximumWorld.z)};},{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity});
- root.metadata={worldForge:{modelId:AK74_MODEL_ID,visualOnly:true,components:AK74_COMPONENTS,dimensionsMm:AK74_ENVELOPE_MM,bounds,construction:"offline authored exterior hard-surface meshes",qaRequired:true}};
+ root.metadata={worldForge:{modelId:AK74_MODEL_ID,visualOnly:true,components:AK74_COMPONENTS,dimensionsMm:AK74_ENVELOPE_MM,bounds,construction:"offline authored hard-surface meshes with local wood grain and PBR environment response",qaRequired:true}};
  return {root,meshes,components:[...AK74_COMPONENTS],metadata:{triangleCount:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()/3||0),0),visualOnly:true,bounds}};
 }
