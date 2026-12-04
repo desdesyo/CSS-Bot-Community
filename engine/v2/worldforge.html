@@ -138,7 +138,7 @@ async function exportAssetRoot(root,assetId){
   const result=await B.GLTF2Export.GLBAsync(scene,'worldforge-project-'+String(assetId).replace(/[^a-z0-9_-]/gi,'-'),{shouldExportNode:node=>nodeBelongsToRoot(node,root)});
   const entry=Object.entries(result.glTFFiles||{}).find(([name])=>name.toLowerCase().endsWith('.glb'));
   if(!entry)throw Error('GLB-экспорт не вернул файл для '+assetId+'.');
-  return entry[1] instanceof Blob?entry[1]:new Blob([await entry[1].arrayBuffer()],{type:'model/gltf-binary'});
+  const value=entry[1];if(value instanceof Blob)return value;if(value instanceof ArrayBuffer||ArrayBuffer.isView(value))return new Blob([value],{type:'model/gltf-binary'});if(value?.arrayBuffer)return new Blob([await value.arrayBuffer()],{type:'model/gltf-binary'});return new Blob([value],{type:'model/gltf-binary'});
  }finally{root.position.copyFrom(saved.position);root.rotation.copyFrom(saved.rotation);root.scaling.copyFrom(saved.scaling);root.computeWorldMatrix(true)}
 }
 async function buildProjectFile(){
@@ -188,7 +188,7 @@ $("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!f
    for(const node of importedNodes){if(!node.parent||!importedSet.has(node.parent))node.parent=root;node.metadata={...(node.metadata||{}),worldForgeAssetId:asset.id,worldForgeGeneratedAsset:asset.id,worldForge:{...(node.metadata?.worldForge||{}),assemblyPart:true}};}
    const renderable=(imported.meshes||[]).filter(mesh=>mesh.getTotalVertices?.()>0);
    if(!renderable.length){root.dispose(false,true);throw Error('GLB-модель «'+asset.name+'» не содержит геометрии.');}
-   for(const mesh of renderable){mesh.isPickable=true;mesh.checkCollisions=true;mesh.receiveShadows=true;mesh.computeWorldMatrix(true);}
+   for(const mesh of renderable){mesh.isPickable=true;mesh.checkCollisions=true;mesh.receiveShadows=true;shadow.addShadowCaster(mesh);mesh.computeWorldMatrix(true);}
    if(transform){root.position.fromArray(transform.position);root.rotation.fromArray(transform.rotation);root.scaling.fromArray(transform.scaling);root.setEnabled(transform.enabled!==false);}
    else if(placement){root.position.set(placement.x,placement.y,placement.z);root.rotation.y=placement.rotationY||0;root.scaling.setAll(placement.scale||1);}
    root.computeWorldMatrix(true);activeAsset={asset,meshes:renderable,root};activeMeshes=renderable;chooseMesh(root);camera.target.copyFrom(root.position);embeddedCount++;
