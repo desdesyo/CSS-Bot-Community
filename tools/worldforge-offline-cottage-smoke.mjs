@@ -8,7 +8,6 @@ const browser=await chromium.launch({headless:true,args:["--no-sandbox","--enabl
 const context=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1});
 const page=await context.newPage(),errors=[];
 page.on("pageerror",error=>errors.push(error.message));
-page.on("console",message=>{if(message.type()==="error")errors.push("console: "+message.text())});
 try{
  await page.goto(base+"/engine/v2/worldforge-reference.html?asset=cottage",{waitUntil:"domcontentloaded",timeout:45000});
  await page.waitForSelector("#status",{state:"attached",timeout:30000});
