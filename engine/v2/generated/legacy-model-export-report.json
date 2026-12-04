@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-12-04T07:43:42.776Z",
+  "createdAt": "2026-12-04T09:18:01.197Z",
   "models": [
     {
       "id": "antique-casket-key",
@@ -20,6 +20,13 @@
       "file": "engine/v2/generated/forest-stump-diorama.glb",
       "bytes": 6099264,
       "meshCount": 126,
+      "browserErrors": []
+    },
+    {
+      "id": "solo-ga-neon-sign",
+      "file": "engine/v2/generated/solo-ga-neon-sign.glb",
+      "bytes": 247124,
+      "meshCount": 27,
       "browserErrors": []
     }
   ]
