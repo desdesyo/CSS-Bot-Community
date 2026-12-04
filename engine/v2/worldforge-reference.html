@@ -405,8 +405,9 @@ $('runAutonomousCat').onclick=runAutonomousCatProduction;
 async function captureWorldForgeScreenshot(){
  return await new Promise((resolve,reject)=>{let settled=false;const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Таймаут снимка ракурса (15 секунд).'));}},15000);try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:360,height:360},value=>{if(settled)return;settled=true;clearTimeout(timeout);if(typeof value!=='string'||!value.startsWith('data:image/png'))reject(new Error('Babylon не вернул PNG для ракурса.'));else resolve(value);},'image/png',1);}catch(error){clearTimeout(timeout);settled=true;reject(error);}});
 }
-async function inspectWorldForgeImage(dataUrl){
+async function inspectWorldForgeImage(dataUrl,contactSheet=null,index=0){
  const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Не удалось прочитать PNG контрольного ракурса.'));image.src=dataUrl;});
+ if(contactSheet){const sheetContext=contactSheet.getContext('2d');sheetContext.drawImage(image,(index%4)*360,Math.floor(index/4)*360,360,360);}
  const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
  return analyzeRenderedView(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
 }
@@ -420,13 +421,13 @@ async function runWorldForgeVisualQA(root,{repair=true}={}){
  const bounds=meshes.map(mesh=>{mesh.computeWorldMatrix(true);return mesh.getBoundingInfo().boundingBox;});
  const min=new B.Vector3(Math.min(...bounds.map(b=>b.minimumWorld.x)),Math.min(...bounds.map(b=>b.minimumWorld.y)),Math.min(...bounds.map(b=>b.minimumWorld.z)));
  const max=new B.Vector3(Math.max(...bounds.map(b=>b.maximumWorld.x)),Math.max(...bounds.map(b=>b.maximumWorld.y)),Math.max(...bounds.map(b=>b.maximumWorld.z)));
- const center=min.add(max).scale(.5),radius=Math.max(.9,max.subtract(min).length()*1.75),captures=[];
+ const center=min.add(max).scale(.5),radius=Math.max(.9,max.subtract(min).length()*1.75),captures=[],contactSheet=document.createElement('canvas');contactSheet.width=1440;contactSheet.height=1440;
  try{camera.setTarget(center);camera.radius=radius;camera.lowerRadiusLimit=.01;
-  for(let i=0;i<inspectionViews.length;i++){const view=inspectionViews[i];camera.alpha=view.alpha;camera.beta=view.beta;scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const png=await captureWorldForgeScreenshot(),metrics=await inspectWorldForgeImage(png);captures.push({index:i+1,label:view.label,...metrics});$('inspectionReadout').textContent='QA '+(i+1)+' / '+inspectionViews.length;status.textContent='ВИЗУАЛЬНЫЙ QA · РАКУРС '+(i+1)+'/'+inspectionViews.length+' · '+view.label;}
+  for(let i=0;i<inspectionViews.length;i++){const view=inspectionViews[i];camera.alpha=view.alpha;camera.beta=view.beta;scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const png=await captureWorldForgeScreenshot(),metrics=await inspectWorldForgeImage(png,contactSheet,i);captures.push({index:i+1,label:view.label,...metrics});$('inspectionReadout').textContent='QA '+(i+1)+' / '+inspectionViews.length;status.textContent='ВИЗУАЛЬНЫЙ QA · РАКУРС '+(i+1)+'/'+inspectionViews.length+' · '+view.label;}
  }finally{camera.alpha=saved.alpha;camera.beta=saved.beta;camera.radius=saved.radius;camera.setTarget(saved.target);camera.lowerRadiusLimit=.8;modelSpinEnabled=previousSpin;$('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / '+inspectionViews.length+' · '+inspectionViews[inspectionIndex].label;}
  const emptyViews=captures.filter(view=>view.foregroundRatio<.003),blockers=[...materialReport.blockers];if(emptyViews.length)blockers.push('Модель пропадает/почти не видна в ракурсах: '+emptyViews.map(v=>v.index+' '+v.label).join(', '));
  const warnings=[...materialReport.warnings,...transparentOverlap.warnings];if(materialReport.transparentCount)warnings.push('Прозрачных материалов: '+materialReport.transparentCount+'; проверь стеклянные слои и внутренние детали.');
- const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,transparentOverlap,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
+ const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,contactSheet:contactSheet.toDataURL('image/png'),materialReport,transparentOverlap,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
  root.metadata={...(root.metadata||{}),worldForgeVisualQA:report};window.__WORLDFORGE_LAST_VISUAL_QA__=report;return report;
 }
 async function runBatchModelQA(){
@@ -437,7 +438,7 @@ async function runBatchModelQA(){
    const id=ids[i];if(id.startsWith('legacy-'))await openLegacyModel(id);else openModel(id);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];
    const geometry=evaluateModelMeshes(meshes),visual=await runWorldForgeVisualQA(root,{repair:false});
-   results.push({id,geometry:{score:geometry.score,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,blockers:geometry.blockers,warnings:geometry.warnings},visual:{passed:visual.passed,viewCount:visual.viewCount,requiredViewCount:visual.requiredViewCount,blockers:visual.blockers,warnings:visual.warnings,materialCount:visual.materialReport.materialCount,transparentCount:visual.materialReport.transparentCount,transparentOverlapCount:visual.transparentOverlap.count}});
+   results.push({id,geometry:{score:geometry.score,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,blockers:geometry.blockers,warnings:geometry.warnings},visual:{passed:visual.passed,viewCount:visual.viewCount,requiredViewCount:visual.requiredViewCount,contactSheet:visual.contactSheet,blockers:visual.blockers,warnings:visual.warnings,materialCount:visual.materialReport.materialCount,transparentCount:visual.materialReport.transparentCount,transparentOverlapCount:visual.transparentOverlap.count}});
    window.__WORLDFORGE_BATCH_MODEL_QA__={createdAt:new Date().toISOString(),models:results.slice(),completed:i+1,total:ids.length,complete:false,passed:null};
    status.textContent='ПАКЕТНЫЙ QA · '+(i+1)+'/'+ids.length+' · '+id+' · '+visual.viewCount+'/'+visual.requiredViewCount+' ракурсов';
   }
