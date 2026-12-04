@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 
 const base = process.env.SOLO_BASE_URL || "http://127.0.0.1:4173";
 const release = process.env.SOLO_RELEASE || "";
@@ -28,6 +28,17 @@ try {
   if (!buttonLabel.includes("КОШКА СОЗДАНА И ПЕРЕДАНА")) throw new Error("Autonomous pipeline did not reach its final accepted state: " + buttonLabel);
   if (!/компонентов/.test(report) || !/Повторный импорт/.test(report) || !/Передача картографу подтверждена/.test(report)) throw new Error("Autonomous pipeline omitted production evidence: " + report);
   if (!/GLB/.test(report)) throw new Error("Autonomous pipeline did not report a GLB artifact: " + report);
+  const batchButton=page.locator("#batchModelQA");
+  if(!(await batchButton.isVisible()))throw new Error("Batch model QA control is not visible.");
+  await batchButton.click();
+  await page.waitForFunction(()=>window.__WORLDFORGE_BATCH_MODEL_QA__?.models?.length===10||document.querySelector("#status")?.textContent.includes("ПАКЕТНЫЙ QA ПРЕРВАН"),null,{timeout:240000});
+  const batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
+  if(!batch||batch.models.length!==10)throw new Error("Batch QA did not finish all ten models: "+(await page.locator("#status").innerText()));
+  const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14);
+  const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
+  await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));
+  if(incomplete.length)throw new Error("Some models did not complete 14-view QA: "+incomplete.map(x=>x.id).join(", "));
+  if(blocked.length)throw new Error("Model library QA found blocking defects: "+blocked.map(x=>x.id+": "+[...x.geometry.blockers,...x.visual.blockers].join("; ")).join(" | "));
   await page.locator("#drawerHeader").click();
   await page.waitForTimeout(250);
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
@@ -53,7 +64,7 @@ try {
   await cartographer.screenshot({ path: output + "/worldforge-cartographer-glb-restored.png", fullPage: true });
 
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
-  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-orchestrator", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
+  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-orchestrator-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, batchModels: batch.models.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount})), projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
 } catch (error) {
   await page.screenshot({ path: output + "/worldforge-offline-cat-failure.png", fullPage: true }).catch(() => {});
   console.error(error);
