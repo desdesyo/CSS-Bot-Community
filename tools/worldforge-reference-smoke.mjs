@@ -83,7 +83,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="tarrhun-bottle"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('бутылка тархуна 0,5 л'),undefined,{timeout:15000});
- await waitForModelMetrics(page,'diamond fork',15000);
+ await waitForModelMetrics(page,'Tarrhun bottle',15000);
  await page.locator('#drawerHeader').click();
  await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  await page.waitForTimeout(800);
