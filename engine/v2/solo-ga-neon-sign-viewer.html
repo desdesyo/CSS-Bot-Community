@@ -33,7 +33,7 @@ const cyan=new B.StandardMaterial('Neon tube bright cyan core',scene);cyan.diffu
 const halo=new B.StandardMaterial('Neon tube soft cyan aura',scene);halo.diffuseColor=new B.Color3(.08,.55,1);halo.emissiveColor=new B.Color3(.08,.45,1);halo.alpha=.20;halo.disableLighting=true;
 const violet=new B.StandardMaterial('Secondary violet accent',scene);violet.diffuseColor=new B.Color3(.9,.2,1);violet.emissiveColor=new B.Color3(.65,.08,1);violet.specularColor=B.Color3.White();
 const tubes=[];
-function tubePath(points,xOffset,material,radius,label){const path=points.map(([x,y])=>new B.Vector3(xOffset+x,y,-.29));const haloMesh=B.MeshBuilder.CreateTube(label+' glow',{path,radius:radius*2.25,tessellation:12,cap:B.Mesh.CAP_ALL},scene);haloMesh.material=halo;parent(haloMesh);const core=B.MeshBuilder.CreateTube(label+' glass tube',{path,radius,tessellation:12,cap:B.Mesh.CAP_ALL},scene);core.material=material;parent(core);tubes.push(haloMesh,core);}
+function tubePath(points,xOffset,material,radius,label){const path=points.map(([x,y])=>new B.Vector3(xOffset+x,y,-.29));const closed=path.length>3&&B.Vector3.Distance(path[0],path[path.length-1])<1e-5;if(closed)path.pop();const cap=closed?(B.Mesh.NO_CAP??0):B.Mesh.CAP_ALL;const make=(name,r)=>B.MeshBuilder.CreateTube(name,{path:path.map(p=>p.clone()),radius:r,tessellation:12,cap,closePath:closed},scene);const haloMesh=make(label+' glow',radius*2.25);haloMesh.material=halo;parent(haloMesh);const core=make(label+' glass tube',radius);core.material=material;parent(core);tubes.push(haloMesh,core);}
 const glyphs={
  S:[[[.82,1],[.16,1],[.04,.87],[.04,.61],[.18,.52],[.70,.48],[.84,.37],[.84,.14],[.70,0],[.04,0]]],
  O:[[[.18,0],[.04,.14],[.04,.86],[.18,1],[.70,1],[.84,.86],[.84,.14],[.70,0],[.18,0]]],
