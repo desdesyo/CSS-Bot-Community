@@ -75,9 +75,7 @@ const PADS=[
  {x:-42,z:35,hw:8.5,hd:6.5,blend:8,height:5.2},
  {x:42,z:-35,hw:8.5,hd:6.5,blend:8,height:-1.35},
  {x:-22,z:-68,hw:5.5,hd:4.5,blend:25,blendZ:19,height:.734016139},
- {x:22,z:68,hw:5.5,hd:4.5,blend:25,blendZ:19,height:2.834483861},
- {x:49,z:27,hw:7.5,hd:6.5,blend:8,height:profileHeight((49-27)*DIAGONAL_INV)},
- {x:48,z:-3,hw:6,hd:5,blend:8,height:profileHeight((48+3)*DIAGONAL_INV)}
+ {x:22,z:68,hw:5.5,hd:4.5,blend:25,blendZ:19,height:2.834483861}
 
 ];
 function rawHeight(x,z){
