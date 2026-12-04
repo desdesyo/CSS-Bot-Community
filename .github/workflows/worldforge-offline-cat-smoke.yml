@@ -1,4 +1,5 @@
-name: WorldForge Offline Cat Smoke
+name: WorldForge Offline Assets Smoke
+# The native cottage is validated first; the existing offline cat path remains a regression test.
 # Post-migration QA must include bot-generated GLB files.
 
 on:
@@ -88,7 +89,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: worldforge-offline-cat-${{ github.run_number }}
+          name: worldforge-offline-assets-${{ github.run_number }}
           path: artifacts/ui-audit/
           if-no-files-found: warn
           retention-days: 14
