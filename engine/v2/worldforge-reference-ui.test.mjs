@@ -123,6 +123,8 @@ test('WorldForge exposes a native two-storey cottage and garage architecture wor
  assert.match(html,/createCottageModel/);
  assert.match(html,/action:'build-cottage'/);
  assert.match(html,/14-view cottage visual QA/);
+ assert.match(html,/registry\.register\('accept_artifact'/);
+ assert.doesNotMatch(html,/accept_cottage/);
  assert.match(offline,/build-cottage/);
  assert.match(cottage,/parametric-architectural-mesh-authoring/);
  assert.match(cottage,/Garage door recessed panel/);
