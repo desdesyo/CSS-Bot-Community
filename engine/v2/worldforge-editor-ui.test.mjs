@@ -249,3 +249,19 @@ test('current cartographer exposes provider-free Asset Factory handoff',()=>{
  assert.match(html,/GLBAsync/);
  assert.match(html,/Исходная сцена не изменена/);
 });
+
+test('Asset Factory provides reversible atlas baking and viewport-difference acceptance',()=>{
+ const optimizer=readFileSync(new URL('./worldforge-asset-optimizer.html',import.meta.url),'utf8');
+ assert.match(optimizer,/id="bakeAtlas"/);
+ assert.match(optimizer,/bakeStaticMeshesToAtlas/);
+ assert.match(optimizer,/commitBakedReplacement/);
+ assert.match(optimizer,/restoreBakedReplacement/);
+ assert.match(optimizer,/compareRgbaBuffers/);
+ assert.match(optimizer,/visualComparison\.similarity<\.94/);
+ assert.match(optimizer,/Base Color \+ ORM|BaseColor \+ ORM/);
+ const match=optimizer.match(/<script type="module">([\s\S]*?)<\/script>/);
+ assert.ok(match,'Asset Factory inline module must exist');
+ const dir=mkdtempSync(join(tmpdir(),'worldforge-atlas-')),file=join(dir,'inline.mjs');
+ try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
+ finally{rmSync(dir,{recursive:true,force:true})}
+});
