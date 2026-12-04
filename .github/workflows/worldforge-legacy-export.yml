@@ -9,6 +9,7 @@ on:
       - 'engine/v2/antique-casket-key.html'
       - 'engine/v2/faceted-glass-tray-viewer.html'
       - 'engine/v2/forest-stump-statue-viewer.html'
+      - 'engine/v2/solo-ga-neon-sign-viewer.html'
       - 'tools/worldforge-export-legacy-models.mjs'
       - '.github/workflows/worldforge-legacy-export.yml'
 jobs:
