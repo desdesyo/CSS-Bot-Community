@@ -238,9 +238,9 @@ function buildBots() {
     [[-68,22],[-52,38],[-31.1,31.1],[-20,18],[-8,2],[35,42]],
     [[-68,22],[-55,8],[-31.1,31.1],[-18,18],[-35,-42]],
     [[-68,22],[-48,42],[-31.1,31.1],[-8,24],[35,42]],
-    [[-68,22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
-    [[-68,22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
-    [[-68,22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
+    [[-68,22],[-52,8],[-40,-20],[-35,-42]],
+    [[-68,22],[6.36,6.36],[2.05,5.59],[3.04,-.495],[-3.04,.495],[-2.05,-5.59],[-6.36,-6.36],[35,42]],
+    [[-68,22],[30.4,-30.4],[20,-18],[35,42]]
   ]:[
     [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
@@ -253,9 +253,9 @@ function buildBots() {
     [[68,-22],[52,-38],[30.4,-30.4],[20,-18],[8,-2],[-35,-42]],
     [[68,-22],[55,-8],[30.4,-30.4],[18,-18],[35,42]],
     [[68,-22],[48,-42],[30.4,-30.4],[8,-24],[-35,-42]],
-    [[68,-22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
-    [[68,-22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
-    [[68,-22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
+    [[68,-22],[52,-8],[40,20],[35,42]],
+    [[68,-22],[-6.36,-6.36],[-2.05,-5.59],[-3.04,.495],[3.04,-.495],[2.05,5.59],[6.36,6.36],[-35,-42]],
+    [[68,-22],[-31.1,31.1],[-20,18],[-35,-42]]
   ]:[
     [[-8,38],[-5,36],[-2.8,34],[-1.2,32],[-1.2,27],[-1.2,23]],
     [[-4,38],[-2.8,36],[-1.9,34],[-.6,32],[-.6,27],[-.6,23]],
@@ -647,7 +647,7 @@ function updateBotMotion(dt) {
         const directDistance=Math.hypot(direct.x-startX,direct.z-startZ);
         if(directDistance>steeredDistance+1e-4)resolved=direct;
       }
-      // The authored dry concrete collector is a clear, straight corridor. Keep bots on its center lane from being snagged by the decorative portal frame/roof AABBs; the walkability gate still confines them to the tunnel opening.
+      // The authored dry concrete collector is a clear, straight corridor. Keep bots on its center lane from being snagged by the decorative portal frame/roof AABBs; the walkability gate still confines them to the dry collector opening.
       if(POISON_RIVER_MODE&&isPoisonRiverCollectorAt(startX,startZ)&&isPoisonRiverCollectorAt(next.x,next.z)){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false};}
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);
