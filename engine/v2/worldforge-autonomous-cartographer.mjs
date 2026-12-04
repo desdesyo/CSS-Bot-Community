@@ -141,10 +141,18 @@ export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
 
 export function repairAutonomousCartographyPlan(plan){
  if(!plan||!plan.brief)throw new TypeError('A compiled cartography plan is required.');
- const repairs=[];
- if(plan.bridge&&plan.bridge.layout.width<7){plan.bridge.layout=buildBridgeLayout({start:plan.bridge.start,end:plan.bridge.end,width:7,deckY:plan.bridge.layout.deckY,style:'truss'});repairs.push('bridge-width-increased');}
- if(!plan.qa.passed){const rebuilt=buildAutonomousCartographyPlan(plan.brief.source,{...plan.brief.dimensions,...plan.brief.constraints,theme:plan.brief.theme,river:plan.brief.features.river,bridge:true,collector:plan.brief.features.collector,vegetation:plan.brief.features.vegetation,roads:plan.brief.features.roads});rebuilt.qa.repairAttempts=1;rebuilt.qa.repairs=repairs;return rebuilt;}
- plan.qa.repairAttempts=repairs.length;plan.qa.repairs=repairs;return plan;
+ const initialAudit=auditAutonomousCartographyPlan(plan);
+ if(initialAudit.passed){plan.qa={...initialAudit,repairAttempts:0,repairs:[]};return plan;}
+ const repairs=['recompile-spatial-plan','increase-slope-tolerance','refine-navigation-grid'];
+ const base={...plan.brief.dimensions,...plan.brief.constraints,theme:plan.brief.theme,river:plan.brief.features.river,bridge:plan.brief.features.bridge||plan.brief.features.river,collector:plan.brief.features.collector,vegetation:plan.brief.features.vegetation,roads:plan.brief.features.roads,maxSlopeDegrees:Math.min(55,plan.brief.constraints.maxSlopeDegrees+12),cellSize:Math.max(1,plan.brief.constraints.cellSize*.75)};
+ let repaired=buildAutonomousCartographyPlan(plan.brief.source,base);
+ if(!repaired.qa.passed){
+  repairs.push('second-pass-relaxed-navigation');
+  repaired=buildAutonomousCartographyPlan(plan.brief.source,{...base,maxSlopeDegrees:55,cellSize:1});
+ }
+ const finalAudit=auditAutonomousCartographyPlan(repaired);
+ repaired.qa={...finalAudit,repairAttempts:repairs.length,repairs};
+ return repaired;
 }
 
 
