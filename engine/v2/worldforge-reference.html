@@ -178,17 +178,25 @@ const modelMenu=$('modelMenu'),modelPickerButton=$('openPen');
 modelPickerButton.onclick=()=>{const show=!modelMenu.classList.contains('open');modelMenu.classList.toggle('open',show);modelPickerButton.setAttribute('aria-expanded',String(show));};
 modelMenu.querySelectorAll('[data-model]').forEach(button=>button.addEventListener('click',()=>{try{openModel(button.dataset.model);modelMenu.classList.remove('open');modelPickerButton.setAttribute('aria-expanded','false');}catch(e){status.textContent='Не удалось открыть модель: '+e.message}}));
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.model-picker')){modelMenu.classList.remove('open');modelPickerButton.setAttribute('aria-expanded','false');}});
-async function getWorldForgeGithubToken(){
- let token='';try{token=localStorage.getItem('solo_github_log_token')||'';}catch{}
- if(!token){token=window.prompt('Для отправки PNG в GitHub нужен Fine-grained token с Contents: Read and write. Токен сохраняется только в локальном хранилище этого браузера.');if(!token||!token.trim())throw new Error('Отправка отменена: GitHub token не введён.');token=token.trim();try{localStorage.setItem('solo_github_log_token',token);}catch(e){throw new Error('Не удалось сохранить GitHub token: '+e.message);}}
+async function getWorldForgeGithubToken(forceNew=false){
+ let token='';try{if(forceNew)localStorage.removeItem('solo_github_log_token');else token=localStorage.getItem('solo_github_log_token')||'';}catch{}
+ if(!token){token=window.prompt('Для отправки PNG нужен GitHub Fine-grained token: выбери репозиторий desdesyo/CSS-Bot-Community и включи Contents: Read and write. Токен сохранится локально в этом браузере.');if(!token||!token.trim())throw new Error('Отправка отменена: новый GitHub token не введён.');token=token.trim();try{localStorage.setItem('solo_github_log_token',token);}catch(e){throw new Error('Не удалось сохранить GitHub token: '+e.message);}}
  return token;
 }
 async function sendWorldForgePngToGithub(dataUrl,prefix){
- const base64=String(dataUrl).split(',')[1];if(!base64||!base64.startsWith('iVBOR'))throw new Error('Не удалось сформировать корректный PNG');
- const token=await getWorldForgeGithubToken();
+ const base64=String(dataUrl).split(',')[1];if(!base64||!base64.startsWith('iVBOR'))throw new Error('Babylon не сформировал корректный PNG текущего ракурса');
  const stamp=new Date().toISOString().replace(/[-:.]/g,'');
  const filename=prefix+'-'+stamp+'.png',path='logs/model-screenshots/'+filename;
- const result=await uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content:base64,message:'Add WorldForge PNG '+filename,branch:'main',retries:3,timeoutMs:20000});
+ const upload=token=>uploadReportFile({apiUrl:'https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},path,content:base64,message:'Add WorldForge PNG '+filename,branch:'main',retries:3,timeoutMs:20000});
+ let token=await getWorldForgeGithubToken();
+ let result;
+ try{result=await upload(token);}
+ catch(error){
+  if(!/GitHub отклонил токен или права/.test(String(error?.message)))throw error;
+  token=await getWorldForgeGithubToken(true);
+  try{result=await upload(token);}
+  catch(retryError){throw new Error('Новый токен тоже отклонён. Проверь, что он выдан именно для desdesyo/CSS-Bot-Community и имеет Contents: Read and write. Ответ GitHub: '+String(retryError?.message||retryError));}
+ }
  if(!result?.content?.path)throw new Error('GitHub не подтвердил создание файла');
  return path;
 }
@@ -196,7 +204,7 @@ $('takeScreenshot').onclick=async()=>{
  const button=$('takeScreenshot');if(button.disabled)return;button.disabled=true;button.textContent='СНИМАЮ 3D-ОКНО…';
  try{
   status.textContent='Снимаю именно 3D-окно и отправляю PNG в GitHub. Файл на телефон не скачивается.';
-  const data=await new Promise((resolve,reject)=>{try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:1280,height:720},resolve,'image/png',1)}catch(error){reject(error)}});
+  const data=await new Promise((resolve,reject)=>{let settled=false;const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('3D-снимок не завершился за 20 секунд. Перезагрузи модельер и повтори.'))}},20000);try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:1280,height:720},value=>{if(settled)return;settled=true;clearTimeout(timer);resolve(value)},'image/png',1)}catch(error){clearTimeout(timer);settled=true;reject(error)}});
   button.textContent='ОТПРАВЛЯЮ В GITHUB…';
   const path=await sendWorldForgePngToGithub(data,'worldforge-model');
   status.textContent='✓ GitHub подтвердил создание скриншота: '+path;button.textContent='✓ СКРИНШОТ В GITHUB';
