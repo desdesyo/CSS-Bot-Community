@@ -59,18 +59,23 @@ function loft(B, scene, name, profile, sides, material, {facetTint = 0.1} = {}) 
 }
 
 function crystalMaterial(B, scene, name, tint, alpha = .34) {
-  const m = new B.StandardMaterial(name, scene);
-  m.diffuseColor = B.Color3.FromHexString(tint);
-  m.specularColor = new B.Color3(1, .99, .96);
-  m.emissiveColor = new B.Color3(.12, .18, .24);
-  m.specularPower = 128;
-  m.useVertexColor = true;
+  const m = new B.PBRMaterial(name, scene);
+  m.albedoColor = B.Color3.FromHexString(tint);
+  m.metallic = .025;
+  m.roughness = .045;
+  m.environmentIntensity = 1.25;
+  m.emissiveColor = new B.Color3(.004, .009, .014);
+  m.useVertexColors = true;
   m.useVertexAlpha = true;
   m.alpha = alpha;
+  m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND;
   m.backFaceCulling = false;
   m.separateCullingPass = true;
-  m.useAlphaFromDiffuseTexture = false;
-  m.disableLighting = false;
+  m.needDepthPrePass = true;
+  m.subSurface.isRefractionEnabled = true;
+  m.subSurface.indexOfRefraction = 2.4;
+  m.subSurface.refractionIntensity = .12;
+  m.subSurface.tintColor = new B.Color3(.92, .97, 1);
   return m;
 }
 
