@@ -3,7 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
-import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=6';
+import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
 import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
