@@ -526,17 +526,17 @@ async function runAutonomousCottageProduction(){
    if(!result?.id||!result.byteLength||result.roundTrip?.passed!==true)throw Error('GLB export, re-import or handoff did not complete.');
    state.published=result;return {ok:true,id:result.id,name:result.name,byteLength:result.byteLength,roundTrip:result.roundTrip};
   });
-  registry.register('accept_cottage',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
    if(!state.geometry||!state.audit||!state.visual?.passed||!state.published?.roundTrip?.passed)throw Error('Required cottage evidence is missing.');
    return {accepted:true,acceptance:'technical',providerIndependent:true,geometryParts:state.geometry.partCount,triangles:state.audit.triangleCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,visualViews:state.visual.viewCount,materialCount:state.visual.materialReport.materialCount,artisticSimilarity:'requires expert visual review'};
   });
-  const plan=['inspect_cottage_workspace','build_cottage_geometry','instantiate_cottage','audit_cottage','export_publish_cottage','accept_cottage'].map(tool=>({tool,arguments:{}}));
+  const plan=['inspect_cottage_workspace','build_cottage_geometry','instantiate_cottage','audit_cottage','export_publish_cottage','accept_artifact'].map(tool=>({tool,arguments:{}}));
   const result=await runWorldForgePlan({registry,plan,maxSteps:10,onStep:step=>{
    const labels={inspect_cottage_workspace:'Проверка модельера',build_cottage_geometry:'Архитектурная геометрия',instantiate_cottage:'Сборка в 3D-окне',audit_cottage:'Топология и 14 ракурсов',export_publish_cottage:'GLB и передача',accept_cottage:'Техническая приёмка'};
    status.textContent='WORLDForge · КОТТЕДЖ · ШАГ '+step.step+'/'+step.total+' · '+(labels[step.tool]||step.tool)+' · '+step.status;
   }});
   if(result.status!=='completed')throw Error(result.message);
-  const accepted=result.tool_results.find(item=>item.tool==='accept_cottage')?.result;
+  const accepted=result.tool_results.find(item=>item.tool==='accept_artifact')?.result;
   status.textContent='✓ КОТТЕДЖ СОЗДАН ШТАТНЫМ WORLDFORGE\n'+accepted.geometryParts+' компонентов · '+accepted.triangles.toLocaleString('ru-RU')+' треугольников · GLB '+Math.round(accepted.glbBytes/1024)+' КБ\nПовторный импорт: '+accepted.roundTrip.meshCount+' мешей · '+accepted.roundTrip.triangles.toLocaleString('ru-RU')+' треугольников\nВизуальный QA: '+accepted.visualViews+'/14 ракурсов · '+accepted.materialCount+' материалов. Художественное сходство требует экспертного просмотра.';
   $('assetLibraryStatus').textContent='Коттедж WorldForge создан · топология PASS · GLB передан картографу.';
   button.textContent='✓ КОТТЕДЖ СОЗДАН И ПЕРЕДАН';
