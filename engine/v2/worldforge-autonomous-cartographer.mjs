@@ -152,5 +152,5 @@ export function selectAuthoredAssetSlot({assetName='',metadata={},slots=[],occup
  const categories=rules.filter(rule=>rule.terms.some(term=>text.includes(term))).map(rule=>rule.category);
  const slot=slots.find(item=>!occupied.includes(item.id)&&categories.includes(item.category));
  if(!slot)return {matched:false,reason:'no-confident-semantic-slot'};
- return {matched:true,slotId:slot.id,category:slot.category,position:{x:slot.x,z:slot.z},confidence:slot.category==='tree'||slot.category==='dead-tree'?.82:.94};
+ return {matched:true,slotId:slot.id,category:slot.category,position:{x:slot.x,z:slot.z},confidence:(slot.category==='tree'||slot.category==='dead-tree') ? 0.82 : 0.94};
 }
