@@ -164,6 +164,10 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  assert.match(workbench,/id="hill"/);
  assert.match(workbench,/channelRelief/);
  assert.match(workbench,/g\.collector\.sealed/);
+ assert.match(workbench,/publishUserBlueprintReference/);
+ assert.match(workbench,/getLatestUserBlueprintReferences/);
+ assert.match(workbench,/id="blueprintImport"/);
+ assert.match(workbench,/window\.__POISON_RIVER_BLUEPRINTS__/);
  assert.doesNotMatch(workbench,/g\.tunnel/);
 });
 
