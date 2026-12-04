@@ -3,6 +3,8 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
+import { getLatestCartographyPlan } from './worldforge-bridge.mjs?v=4';
+import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=1';
 import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
@@ -2219,6 +2221,16 @@ async function boot() {
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;return {name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:POISON_RIVER_JUMP_LINKS}):buildNavigationGrid(collisionBoxes,.38,1.5);
+    if(POISON_RIVER_MODE){
+      void getLatestCartographyPlan().then(manifest=>{
+        if(!manifest||!manifest.brief?.features?.river)return;
+        const adapted=adaptWorldForgeNavigationForRuntime(manifest,{minX:-74,maxX:74,minZ:-88,maxZ:88,cellSize:1.5});
+        if(!adapted.applied){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:adapted.reason};return;}
+        navigationGrid=adapted.grid;
+        window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:true,source:adapted.source,walkable:adapted.grid.walkable.reduce((sum,v)=>sum+v,0),cells:adapted.grid.width*adapted.grid.height};
+        gameLogEvent('worldforge-navigation-applied',window.__SOLO_CARTOGRAPHY_RUNTIME__);
+      }).catch(error=>{window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:String(error?.message||error)};});
+    }
 
     const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
     const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
