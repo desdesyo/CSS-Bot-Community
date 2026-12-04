@@ -695,3 +695,16 @@
 **Подключение реестра к публикации:** Publish workflow теперь до браузерного smoke запускает `cli.mjs validate`, `capture.mjs validate`, regression tests Error Intelligence и тесты контракта WorldForge. Изменения реестра и тестов также включены в триггеры публикации. Неисправный или неконсистентный реестр блокирует выпуск.
 
 **Статус:** FIX COMMITTED / AWAITING REGRESSION, BROWSER ACCEPTANCE AND LIVE PAGES VERIFICATION.
+
+
+### ERR-041 — WorldForge: ASCII word boundary отклонял русское окончание метрик (2026-12-04)
+
+**Источник:** [Publish SOLO Engine V2 run 47337935374](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47337935374), job 145058109386, regression test `tools/worldforge-reference-assertions.test.mjs`.
+
+**Наблюдаемый сбой:** после исправления двойного экранирования тест с корректной строкой `1,024 verts · 2,048 tris · 16 деталей` вернул `false`.
+
+**Причина:** стандартная граница слова JavaScript `\\b` ориентирована на ASCII word characters и не распознаёт границу после кириллического окончания `деталей`.
+
+**Исправление:** вместо `\\b` используется явное условие конца строки или пробела после русского суффикса. Проверки обеих систем разделителей тысяч сохранены.
+
+**Статус:** FIX COMMITTED / AWAITING REGRESSION AND BROWSER VERIFICATION.
