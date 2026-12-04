@@ -1309,6 +1309,50 @@
         "https://github.com/desdesyo/CSS-Bot-Community/blob/feature/worldforge-modeler-main-20261202/engine/v2/worldforge.html"
       ],
       "validation": "Regression test requires screenshot button in existing toolbar order, render-target screenshot API, PNG filename, and preserveDrawingBuffer:false. Live acceptance must click the button and confirm the PNG download."
+    },
+    {
+      "id": "WF-QUALITY-DEGENERATE-INDEX-001",
+      "category": "worldforge/geometry/quality-gate",
+      "fingerprint": "worldforge-quality-gate:triangle-repeated-vertex-indices-counted-as-collapsed",
+      "title": "Repeated-index degenerate faces bypassed the WorldForge 0.1% geometry tolerance",
+      "signature": [
+        "repeated degenerate faces beyond the 0.1 percent tolerance are blocked",
+        "Expected values to be strictly equal: 0 !== 2",
+        "inspectTriangleGeometry",
+        "degenerateTriangles"
+      ],
+      "severity": "high",
+      "status": "verified-fixed",
+      "rootCause": "inspectTriangleGeometry did not check whether a triangle reused one of its vertex indices before calculating edge lengths and area. A repeated-index face therefore followed the zero-length-edge collapsed pole/cap path and was omitted from degenerateTriangles, allowing the 0.1% invalid-face tolerance to miss the corruption.",
+      "diagnosis": "Inspect the exact failed subtest and compare index triples. If any triangle has a===b, b===c or c===a, it is structurally degenerate regardless of coordinate tolerance. Keep this separate from distinct-index pole/cap triangles whose positions legitimately coincide.",
+      "safeNextSteps": [
+        "Validate that each triangle has three distinct integer indices within the vertex buffer before reading positions.",
+        "Count repeated-index faces as degenerateTriangles and exclude them from collapsed pole/cap classification.",
+        "Keep distinct-index coincident pole/cap faces in the separate collapsedTriangles counter with its own documented tolerance.",
+        "Retain regression tests for repeated-index faces, collinear distinct-index faces, legitimate coincident pole/cap vertices, and the 0.1% rejection threshold.",
+        "Run the WorldForge Pipeline and confirm the exact failing test passes on the current main SHA."
+      ],
+      "doNotDo": [
+        "Do not raise the 0.1% tolerance to hide malformed faces.",
+        "Do not merge repeated-index faces into the legitimate collapsed pole/cap allowance.",
+        "Do not remove the failing assertion or skip the geometry quality test."
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/worldforge-quality-gate.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/engine/v2/worldforge-quality-gate.test.mjs"
+      ],
+      "validation": "The repeated-index regression test must report four degenerate faces and valid=false when the count exceeds the per-mesh 0.1% tolerance. Legitimate coincident pole/cap vertices must remain separately classified. The full WorldForge Pipeline must pass.",
+      "observedCases": [
+        {
+          "runId": 47298109089,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47298109089",
+          "commit": "d988484bbfba919288adeb7037bc9bf0b3a06907",
+          "error": "The test expected degenerateTriangles=2 and valid=false but received degenerateTriangles=0 and valid=true because repeated indices were counted as collapsed faces."
+        }
+      ],
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-04T15:45:00+07:00",
+      "verification": "Fixed on main in commit 6f677e6d289fb9017d61e54e10a53d562c3cad75. WorldForge Pipeline run 47298293511 and CSSBC Core CI run 47298293559 both completed successfully on that SHA. Pages publication was still in progress when this record was written."
     }
   ]
 }
