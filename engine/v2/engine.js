@@ -7,7 +7,7 @@ import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, mi
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot } from './human-bots.mjs?v=20261201-codelove-assets-r1';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r2';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
@@ -223,12 +223,13 @@ function buildMap() {
   for(const mesh of mapMeshes){mesh.computeWorldMatrix(true);mesh.freezeWorldMatrix();if(mesh.material&&!frozenMaterials.has(mesh.material)){frozenMaterials.add(mesh.material);mesh.material.freeze();}}
 }
 function makeBot(id, team, x,z, waypoints) {
-  const root=new BABYLON.TransformNode('bot-'+id,scene);
+  const root=new BABYLON.TransformNode('bot-'+id,scene);root.metadata={...(root.metadata||{}),botId:id};
   const human=createHumanBot(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile||!BOT_VISUALS_ENABLED);
+  human.body.metadata={...(human.body.metadata||{}),botId:id,botHitZone:'body'};human.head.metadata={...(human.head.metadata||{}),botId:id,botHitZone:'head'};
   root.position.set(x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):0)+human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
-  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
+  state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z>0?'T':'CT',role:getBotTacticalRole(z>0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
@@ -770,6 +771,14 @@ function damageBot(bot,damage,credit=false,sourceId=null) {
   gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+Math.max(0,damage).toFixed(1),previousHp,remainingHp:bot.health,credited:credit});
   if(bot.health===0)killBot(bot,credit);
 }
+function isBotMeshDescendant(mesh,root){
+ if(!mesh||!root)return false;
+ if(mesh.metadata?.botId!=null&&root.metadata?.botId!=null&&mesh.metadata.botId===root.metadata.botId)return true;
+ for(let node=mesh;node;node=node.parent)if(node===root)return true;
+ return false;
+}
+function findBotForHitMesh(mesh){return state.bots.find(bot=>isBotMeshDescendant(mesh,bot.root))||null;}
+function isBotHeadHit(mesh,bot){return !!bot&&(mesh===bot.head||mesh.metadata?.botHitZone==='head'||classifyBotHitZone(mesh)==='head'||String(mesh.name||'').toLowerCase().startsWith('head-'));}
 function resolvePlayerHitscan(slot) {
   // Resolve the shot against the same center-screen direction the player is aiming.
   // The visible projectile remains a tracer; hit registration no longer depends on
@@ -778,17 +787,17 @@ function resolvePlayerHitscan(slot) {
   const hit=scene.pickWithRay(ray,m=>{
     if(!m||!m.isEnabled()||!m.isPickable)return false;
     const n=m.name.toLowerCase();
-    return n.startsWith('body-')||n.startsWith('head-')||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground';
+    return !!findBotForHitMesh(m)||n.startsWith('body-')||n.startsWith('head-')||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground';
   });
   if(!hit?.hit||!hit.pickedMesh){
     gameLogEvent('shot-miss',{slot,range:120});
     return;
   }
   const mesh=hit.pickedMesh;
-  const bot=state.bots.find(b=>mesh===b.body||mesh===b.head||mesh.parent===b.root);
+  const bot=findBotForHitMesh(mesh);
   if(bot?.alive&&bot.team==='enemy'){
-    const headshot=mesh.name.startsWith('head-');
-    const damage=headshot?85:34;
+    const headshot=isBotHeadHit(mesh,bot);
+    const damage=headshot?100:34;
     damageBot(bot,damage,true);
     gameLogEvent('shot-hit',{slot,target:bot.id,damage,headshot,distance:+hit.distance.toFixed(2),remainingHp:bot.health});
     return;
@@ -805,13 +814,13 @@ function updateBulletPhysics(dt) {
       hit=scene.pickWithRay(ray,m=>{
         if(!m||!m.isEnabled()||!m.isPickable)return false;
         const n=m.name.toLowerCase();
-        return (p.ownerId==null||(!n.startsWith('body-'+p.ownerId)&&!n.startsWith('head-'+p.ownerId)))&&(n.startsWith('body-')||n.startsWith('head-')||n==='player-hitbox'||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground');
+        const targetBot=findBotForHitMesh(m);if(targetBot&&String(targetBot.id)===String(p.ownerId))return false;return !!targetBot||n==='player-hitbox'||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground';
       });
     }
     if(hit?.hit&&hit.pickedMesh){
       if(isMetalImpactSurface(hit.pickedMesh))spawnMetalImpactSparks(hit.pickedPoint,hit.getNormal?.(true),p.velocity);
-      const bot=state.bots.find(b=>hit.pickedMesh.parent===b.root);
-      if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0)damageBot(bot,hit.pickedMesh.name.startsWith('head-')?Math.max(85,p.damage*2):p.damage,p.ownerId==='player',p.ownerId);
+      const bot=findBotForHitMesh(hit.pickedMesh);
+      if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0)damageBot(bot,isBotHeadHit(hit.pickedMesh,bot)?Math.max(100,p.damage*2):p.damage,p.ownerId==='player',p.ownerId);
       if(hit.pickedMesh.name==='player-hitbox'&&p.ownerTeam==='enemy'&&performance.now()>=state.spawnProtectedUntil){
         const damage=p.damage?Math.max(2,Math.round(p.damage*.22)):6,previousHp=state.hp;state.hp=Math.max(0,state.hp-damage);gameLogEvent('player-damaged',{sourceBot:p.ownerId,weapon:'projectile',damage,previousHp,remainingHp:state.hp});$('health').textContent='HP '+state.hp;
         if(state.hp===0)handlePlayerDeath('projectile');
@@ -1033,7 +1042,7 @@ function updateAimAssist(dt) {
     if(angle>maxAngle)continue;
     const ray=new BABYLON.Ray(camera.position,direction,distance);
     const hit=scene.pickWithRay(ray,m=>m&&m.isPickable&&m.name!=='player-hitbox');
-    if(hit?.hit&&hit.pickedMesh.parent!==bot.root)continue;
+    if(hit?.hit&&!isBotMeshDescendant(hit.pickedMesh,bot.root))continue;
     const score=aimCandidateScore(angle,distance);
     if(score<bestScore){best=bot;bestScore=score;bestTarget=target;}
   }
