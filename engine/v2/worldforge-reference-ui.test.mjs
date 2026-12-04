@@ -111,6 +111,10 @@ test('neon sign is published as a real GLB asset in the blue model library',()=>
  assert.ok(glb.length>200000);
  assert.match(html,/legacy-solo-ga-neon-sign/);
 });
+test('reworked legacy GLBs use fresh cache-busting URLs',()=>{
+ assert.match(html,/forest-stump-diorama\.glb\?v=20261204-conformal-moss/);
+ assert.match(html,/solo-ga-neon-sign\.glb\?v=20261204-closed-neon-loops/);
+});
 
 const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
