@@ -12,7 +12,7 @@ export async function publishGeneratedAsset({blob,name='Generated asset',metadat
 }
 export async function getLatestGeneratedAsset(){
  const db=await openDB();const records=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});db.close();
- records.sort((a,b)=>b.savedAt-a.savedAt);return records.find(record=>!record.consumedAt)||null;
+ records.sort((a,b)=>(b.savedAt||b.createdAt||0)-(a.savedAt||a.createdAt||0));return records.find(record=>record.kind!=='cartography-plan'&&record.blob instanceof Blob&&!record.consumedAt)||null;
 }
 export async function getGeneratedAssetById(id){
  if(typeof id!=='string'||!id)throw new TypeError('A generated asset ID is required.');
