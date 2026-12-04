@@ -238,7 +238,8 @@ test('spawn compounds keep both factions separated by a long approach', () => {
 test('renderer explicitly binds the FPS camera and initializes the minimap before the match', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF'));
-  assert.ok(engine.includes('await buildPlayerWeapon();initInput();drawMinimap();'));
+  assert.ok(engine.includes('const weaponLoad=buildPlayerWeapon();'));
+  assert.ok(engine.includes('initInput();drawMinimap();installMapPointsEditor();'));
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)/);
 });
 
@@ -595,7 +596,7 @@ test('mobile scene batches late-authored static map details without dropping dyn
 });
 test('bot movement passes eye height to the collision solver', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /moveWithAabbCollisions\(\{x:bot\.root\.position\.x,y:1\.72,z:bot\.root\.position\.z\}/);
+  assert.match(source, /moveWithAabbCollisions\(\{x:bot\.root\.position\.x,y:botFloor\+1\.72,z:bot\.root\.position\.z\}/);
 });
 test('spectator and timed round result UI exists in the shipped page', async () => {
   const source = await readFile(new URL('./index.html', import.meta.url), 'utf8');
@@ -626,7 +627,7 @@ test('mobile bot hand-to-weapon synchronization is throttled, not disabled', asy
 });
 test('bug reports include final map batching counters', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /window\.__SOLO_MAP_STATS__=mapBuildStats/);
+  assert.match(source, /window\.__SOLO_MAP_STATS__=\{\.\.\.mapBuildStats,mapId:ACTIVE_MAP_ID\}/);
   assert.match(source, /mapStats:window\.__SOLO_MAP_STATS__\|\|null/);
 });
 
@@ -783,7 +784,7 @@ test('soldier GLB roots are grounded from measured mesh bounds', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(bots, /mesh\.isDescendantOf\(root\)/);
   assert.match(bots, /const floorOffset = computeGroundingOffset\(modelMinY\)/);
-  assert.match(engine, /root\.position\.set\(x,human\.floorOffset,z\)/);
+  assert.match(engine, /root\.position\.set\(x,activeMapHeight\(x,z\)\+human\.floorOffset,z\)/);
 });
 
 test('FIRE touch pointer starts camera tracking at the finger, not button center', async () => {
@@ -1027,7 +1028,7 @@ test('map-authoring mode suspends all live bots but preserves soldier assets and
   assert.match(engine, /if\(MAP_EDIT_MODE\)\{state\.bots\.length=0/);
   assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\)/);
   assert.match(engine, /modelsRetained:true,assetsLoaded:false,aiDisabled:true/);
-  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)[\s\S]*?await buildPlayerWeapon\(\);initInput\(\);drawMinimap\(\)/);
+  assert.match(engine, /if\(!MAP_EDIT_MODE\)\{[\s\S]*?buildBots\(\)[\s\S]*?const weaponLoad=buildPlayerWeapon\(\)[\s\S]*?initInput\(\);drawMinimap\(\)/);
   assert.match(engine, /botAIEnabled:!MAP_EDIT_MODE/);
   assert.match(engine, /Set MAP_EDIT_MODE=false to restore the original 6v6 roster/);
   assert.match(engine, /createHumanBot\(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile\)/);
@@ -1115,4 +1116,44 @@ test('infinite-distance sky dome is never frozen in world space', async () => {
   assert.doesNotMatch(map, /skybox\.computeWorldMatrix\(true\);skybox\.freezeWorldMatrix\(\)/);
   assert.match(map, /if\(!authoringMode&&!mesh\.infiniteDistance\)mesh\.freezeWorldMatrix\(\)/);
   assert.match(map, /if\(!mobile&&!mesh\.infiniteDistance\)shadowGen\.addShadowCaster\(mesh\)/);
+});
+
+
+test('Poison River navigation grid covers the full map and evaluates blockers at local terrain height', async () => {
+  const { buildNavigationGrid, findPathAStar } = await import('./engine-core.mjs');
+  const grid = buildNavigationGrid([
+    { name:'raised-wall', minX:5, maxX:8, minY:5.5, maxY:8, minZ:5, maxZ:8 }
+  ], .38, 1.5, {
+    minX:-88, maxX:88, minZ:-66, maxZ:66,
+    groundHeightAt:(x,z)=>x>0?5:0
+  });
+  assert.equal(grid.minX,-88);
+  assert.equal(grid.minZ,-66);
+  assert.ok(grid.width>110 && grid.height>80);
+  assert.equal(grid.walkable[ Math.round((6-grid.minZ)/grid.cellSize)*grid.width + Math.round((6-grid.minX)/grid.cellSize) ],0);
+  const route=findPathAStar({x:-20,z:-50},{x:20,z:50},grid,.38,1.5);
+  assert.ok(route.length>1,'A* should return a route across the expanded map');
+});
+
+
+test('Poison River runtime uses expanded terrain-aware navigation, authored spawns and crossing audits', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /ACTIVE_MAP_ID=.*poison-river/);
+  assert.match(engine, /activeMapSpawnSlots\(faction\)/);
+  assert.match(engine, /navigationGrid=buildNavigationGrid\(collisionBoxes,.38,1.5,\{\.\.\.bounds,groundHeightAt:activeMapHeight,isWalkableAt:activeMapWalkable,jumpLinks:ACTIVE_MAP_ID/);
+  assert.match(engine, /navigationAudit:/);
+  assert.match(engine, /crossingAudit:/);
+  assert.match(engine, /samplePoisonRiverWalkHeight/);
+  assert.match(engine, /PR \(\?:bridge\|tunnel\).*approach ramp/);
+});
+
+
+test('navigation grid can mark hazardous terrain cells as non-walkable independently of colliders', async () => {
+  const { buildNavigationGrid, findPathAStar } = await import('./engine-core.mjs');
+  const grid=buildNavigationGrid([], .38, 1, {
+    minX:-4,maxX:4,minZ:-4,maxZ:4,
+    isWalkableAt:(x,z)=>!(Math.abs(x)<1.1&&Math.abs(z)<2.1)
+  });
+  assert.equal(findPathAStar({x:-3,z:0},{x:3,z:0},grid,.38,1).length>1,true);
+  assert.equal(grid.walkable[4*grid.width+4],0);
 });

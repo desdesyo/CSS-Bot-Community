@@ -153,21 +153,26 @@ export function findSafePlayerSpawn(candidates, colliders = [], radius = 0.36, p
 
 
 /** Precompute static walkability once; AI path searches then avoid rescanning hundreds of colliders. */
-export function buildNavigationGrid(colliders = [], radius = 0.42, cellSize = 1.5) {
-  const minX=-53,minZ=-42,maxX=53,maxZ=42;
+export function buildNavigationGrid(colliders = [], radius = 0.42, cellSize = 1.5, options = {}) {
+  const minX=Number.isFinite(options.minX)?options.minX:-53;
+  const minZ=Number.isFinite(options.minZ)?options.minZ:-42;
+  const maxX=Number.isFinite(options.maxX)?options.maxX:53;
+  const maxZ=Number.isFinite(options.maxZ)?options.maxZ:42;
+  const groundHeightAt=typeof options.groundHeightAt==='function'?options.groundHeightAt:()=>0;
+  const isWalkableAt=typeof options.isWalkableAt==='function'?options.isWalkableAt:()=>true;
   const width=Math.ceil((maxX-minX)/cellSize),height=Math.ceil((maxZ-minZ)/cellSize);
   const walkable=new Uint8Array(width*height);
   for(let z=0;z<height;z++)for(let x=0;x<width;x++){
-    const px=minX+x*cellSize,pz=minZ+z*cellSize;let clear=true;
+    const px=minX+x*cellSize,pz=minZ+z*cellSize,footY=groundHeightAt(px,pz);let clear=isWalkableAt(px,pz,footY);
     for(const b of colliders){
-      if(b.maxY<=0.04||b.minY>=1.68)continue;
+      if(b.maxY<=footY+0.04||b.minY>=footY+1.68)continue;
       const nx=Math.max(b.minX,Math.min(px,b.maxX)),nz=Math.max(b.minZ,Math.min(pz,b.maxZ));
       const dx=px-nx,dz=pz-nz;
       if(dx*dx+dz*dz<(radius+0.10)*(radius+0.10)){clear=false;break;}
     }
     walkable[z*width+x]=clear?1:0;
   }
-  return {kind:'solo-nav-grid-v1',minX,minZ,width,height,cellSize,walkable};
+  return {kind:'solo-nav-grid-v1',minX,minZ,maxX,maxZ,width,height,cellSize,walkable,jumpLinks:Array.isArray(options.jumpLinks)?options.jumpLinks:[]};
 }
 
 /** A* navigation over a cached static walkability grid. */
@@ -201,6 +206,7 @@ export function findPathAStar(start, target, colliders = [], radius = 0.42, cell
   push({...startCell,g:0,f:Math.hypot(goal.x-startCell.x,goal.z-startCell.z)});
   const came=new Map(),cost=new Map([[startKey,0]]),closed=new Set();
   const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const jumpLinks=(grid?.jumpLinks||[]).map(([a,b])=>[toCell(a),toCell(b)]);
   let found=false,iterations=0;
   while(open.length&&iterations++<width*height){
     const cur=pop(),ck=key(cur.x,cur.z);
@@ -215,6 +221,13 @@ export function findPathAStar(start, target, colliders = [], radius = 0.42, cell
       if(ng>=(cost.get(k)??Infinity))continue;
       cost.set(k,ng);came.set(k,ck);
       push({x,z,g:ng,f:ng+Math.hypot(goal.x-x,goal.z-z)});
+    }
+    for(const [a,b] of jumpLinks){
+      const next=a.x===cur.x&&a.z===cur.z?b:b.x===cur.x&&b.z===cur.z?a:null;
+      if(!next)continue;
+      const k=key(next.x,next.z);if(closed.has(k)||blocked(next.x,next.z))continue;
+      const ng=cur.g+4.25;if(ng>=(cost.get(k)??Infinity))continue;
+      cost.set(k,ng);came.set(k,ck);push({x:next.x,z:next.z,g:ng,f:ng+Math.hypot(goal.x-next.x,goal.z-next.z)});
     }
   }
   if(!found)return [];
