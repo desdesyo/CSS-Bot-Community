@@ -54,18 +54,23 @@ function roundedBase(B,scene,name,levels,material){
 function makeMat(B,scene,name,color,metallic,roughness){
   const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.metallic=metallic;m.roughness=roughness;return m;
 }
-function curvedScreen(B,scene,material){
-  const w=4.32,h=2.43,nx=48,ny=28,positions=[],indices=[],uvs=[];
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-    const u=i/nx,v=j/ny,x=(u-.5)*w,y=(v-.5)*h;
-    const z=.145+.03*(1-Math.pow((x/(w/2)),2))+.008*(1-Math.pow((y/(h/2)),2));
+export function buildGamingMonitorScreenGeometry({width=4.32,height=2.43,segmentsX=48,segmentsY=28,curvature=.03,verticalCurvature=.008}={}){
+  if(![width,height,curvature,verticalCurvature].every(Number.isFinite)||width<=0||height<=0||curvature<0||verticalCurvature<0||!Number.isInteger(segmentsX)||!Number.isInteger(segmentsY)||segmentsX<2||segmentsY<2)throw new RangeError("Invalid curved monitor screen dimensions.");
+  const positions=[],indices=[],uvs=[];
+  for(let j=0;j<=segmentsY;j++)for(let i=0;i<=segmentsX;i++){
+    const u=i/segmentsX,v=j/segmentsY,x=(u-.5)*width,y=(v-.5)*height;
+    const z=.145+curvature*(1-Math.pow(x/(width/2),2))+verticalCurvature*(1-Math.pow(y/(height/2),2));
     positions.push(x,y,z);uvs.push(u,v);
   }
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const a=j*(nx+1)+i,b=a+1,c=a+nx+2,d=a+nx+1;indices.push(a,b,d,b,c,d);
+  for(let j=0;j<segmentsY;j++)for(let i=0;i<segmentsX;i++){
+    const a=j*(segmentsX+1)+i,b=a+1,c=a+segmentsX+2,d=a+segmentsX+1;indices.push(a,b,d,b,c,d);
   }
+  return {positions,indices,uvs,width,height,segmentsX,segmentsY,curvature,verticalCurvature};
+}
+function curvedScreen(B,scene,material){
+  const geometry=buildGamingMonitorScreenGeometry();
   const mesh=new B.Mesh("Slightly curved glossy display glass",scene),vd=new B.VertexData();
-  vd.positions=positions;vd.indices=indices;vd.uvs=uvs;B.VertexData.ComputeNormals(positions,indices,vd.normals=[]);vd.applyToMesh(mesh,true);
+  vd.positions=geometry.positions;vd.indices=geometry.indices;vd.uvs=geometry.uvs;B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals=[]);vd.applyToMesh(mesh,true);
   mesh.material=material;mesh.isPickable=true;return mesh;
 }
 export function createGamingMonitor(B,scene,{scale=1}={}){
