@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>SOLO Asset Factory — оптимизатор 3D</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091319;color:#e6eeee;font:13px system-ui,sans-serif}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#bar{position:fixed;z-index:5;top:5px;left:6px;right:6px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;pointer-events:none}#bar>*{pointer-events:auto}button,input,select{background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:7px;font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:wait}#brand,#stats,#panel{background:#0c1920e8;border:1px solid #526d73;border-radius:7px;padding:6px 8px;backdrop-filter:blur(6px)}#brand{font-size:10px;font-weight:800;color:#d9bd89;letter-spacing:.5px}#stats{margin-left:auto;font:9px ui-monospace,monospace}#panel{position:fixed;z-index:6;right:8px;top:48px;bottom:8px;width:min(350px,calc(100vw - 16px));overflow:auto;padding:10px}h2{font-size:14px;color:#d9bd89;margin:8px 0}label{display:block;color:#b9c9ca;font-size:11px;margin:8px 0 4px}input[type=range]{width:100%;accent-color:#d9bd89}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wide{width:100%}.hint{font-size:10px;color:#aabbbc;line-height:1.45}.status{white-space:pre-wrap;color:#c8d7d8;font:10px/1.5 ui-monospace,monospace;margin-top:8px}.metric{display:flex;justify-content:space-between;border-bottom:1px solid #30434a;padding:5px 0;font-size:11px}.metric b{font-variant-numeric:tabular-nums}.good{color:#8bd5a5}.warn{color:#e5bd78}.bad{color:#e58b8b}#loading{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);background:#0c1920ed;padding:14px;border-radius:8px}@media(max-width:620px){#panel{top:auto;max-height:48vh;width:min(300px,calc(100vw - 16px));bottom:6px;padding:8px}#bar{top:4px;left:4px;right:4px;gap:3px}#bar button{font-size:9px;padding:4px 5px}#brand{font-size:9px;padding:4px 5px}#stats{font-size:8px;padding:4px 5px}}
+</style></head><body>
+<canvas id="view"></canvas><div id="bar"><span id="brand">SOLO / ASSET FACTORY</span><span id="stats">Ожидание модели</span><button id="load">ЗАГРУЗИТЬ GLB</button><input id="file" type="file" accept=".glb,model/gltf-binary" hidden><button id="originalView">ОРИГИНАЛ</button><button id="optimizedView">ОПТИМИЗАЦИЯ</button><button id="export" disabled>ЭКСПОРТ GLB</button><button id="back" onclick="location.href='./worldforge.html'">НАЗАД В МОДЕЛЕР</button></div>
+<aside id="panel"><h2>АВТОНОМНЫЙ ОПТИМИЗАТОР</h2><p class="hint">Локальная обработка в браузере. Исходник не перезаписывается. Статическая геометрия упрощается квадратичной декомпозицией Babylon.js; риг, morph targets, инстансы и прозрачные материалы сохраняются без изменений.</p>
+<label>Сохранение геометрии: <b id="qualityLabel">72%</b></label><input id="quality" type="range" min=".25" max=".95" step=".01" value=".72"><div class="grid"><div><label>Порог отклонения границ</label><input id="tolerance" type="number" min=".002" max=".1" step=".001" value=".025"></div><div><label>Минимум треугольников</label><input id="minTriangles" type="number" min="12" max="1000" step="1" value="12"></div></div>
+<button id="analyze" class="wide">АНАЛИЗИРОВАТЬ МОДЕЛЬ</button><button id="optimize" class="wide" disabled>ОПТИМИЗИРОВАТЬ АВТОМАТИЧЕСКИ</button><button id="bakeAtlas" class="wide" disabled>ЗАПЕЧЬ ТЕКСТУРНЫЙ АТЛАС 2048</button><div id="metrics" class="status">Загрузи GLB или передай модель из WorldForge.</div>
+<h2>КОНТРОЛЬ КАЧЕСТВА</h2><div id="qa" class="status">Ожидает результат оптимизации.</div><h2>ПРОИЗВОДСТВЕННЫЙ ОТЧЁТ</h2><button id="report" class="wide" disabled>СОХРАНИТЬ JSON-ОТЧЁТ</button><p class="hint">Texture Atlas 2048 запекает Base Color + packed ORM (AO/Roughness/Metallic) для безопасных непрозрачных статических мешей с UV0. Стекло, прозрачность, emissive, normal maps, риг, morph targets и физические материалы защищаются и остаются отдельными. Исходные меши можно восстановить.</p><div id="status" class="status">Готов к работе.</div></aside><div id="loading" hidden>Обработка…</div>
+<script src="./vendor/babylon.js"></script><script src="./vendor/babylonjs.loaders.min.js"></script><script src="./vendor/babylonjs.serializers.min.js"></script>
+<script type="module">
+import { collectOptimizerMetrics, classifyOptimizerMesh, normalizeOptimizationSettings, auditOptimizedMesh, buildOptimizerReport, loadOptimizerInput, clearOptimizerInput } from './worldforge-asset-optimizer.mjs?v=1';
+import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement,compareRgbaBuffers} from './worldforge-uv-baker.mjs?v=2';
+const B=window.BABYLON,$=id=>document.getElementById(id);
+if(!B?.Engine)throw Error('Babylon.js не загружен.');
+const engine=new B.Engine($('view'),true,{preserveDrawingBuffer:true,stencil:false,antialias:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.025,.045,.06,1);
+let optimizerEnvironmentError=null,optimizerEnvironmentHelper=null;
+try{
+ if(typeof scene.createDefaultEnvironment==='function'){
+  optimizerEnvironmentHelper=scene.createDefaultEnvironment({createSkybox:false,createGround:false});
+  optimizerEnvironmentHelper?.onErrorObservable?.add(event=>{optimizerEnvironmentError=String(event?.message||'HDR environment load failed');});
+ }else optimizerEnvironmentError='Babylon.js scene helpers are unavailable';
+}catch(error){optimizerEnvironmentError=String(error?.message||error);}
+
+async function ensurePbrEnvironment(){
+ if(optimizerEnvironmentError)throw new Error(optimizerEnvironmentError);
+ const environment=scene.environmentTexture;
+ if(!environment)throw new Error('PBR environment/reflection texture is missing. Metallic material optimization is blocked.');
+ if(typeof environment.isReady==='function'&&!environment.isReady()){
+  await new Promise((resolve,reject)=>{
+   let done=false;const finish=error=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve();};
+   const timer=setTimeout(()=>finish(new Error('PBR environment load timed out.')),10000);
+   environment.onLoadObservable?.addOnce(()=>finish());
+   environment.onErrorObservable?.addOnce(()=>finish(new Error(optimizerEnvironmentError||'PBR environment failed to load.')));
+   if(environment.isReady())finish();
+  });
+ }
+ if(typeof environment.isReady==='function'&&!environment.isReady())throw new Error(optimizerEnvironmentError||'PBR environment is not ready.');
+ return true;
+}
+const camera=new B.ArcRotateCamera('optimizer-camera',-Math.PI/2,1.1,8,B.Vector3.Zero(),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.15;camera.wheelDeltaPercentage=.012;scene.activeCamera=camera;
+const light=new B.HemisphericLight('optimizer-hemi',new B.Vector3(0,1,0),scene);light.intensity=1.05;
+const sun=new B.DirectionalLight('optimizer-key',new B.Vector3(-.4,-1,.3),scene);sun.position=new B.Vector3(5,10,-5);sun.intensity=1.1;
+let root=null,sourceMeshes=[],optimizedMeshes=[],preservedMeshes=[],atlasBakeResult=null,atlasUnbakedMeshes=[],sourceMetrics=null,outputMetrics=null,audits=[],skipped=[],lastReport=null,sourceName='asset';
+const say=value=>$('status').textContent=String(value);
+function renderStats(){const m=sourceMetrics;$('stats').textContent=m?m.meshCount+' мешей · '+m.triangles.toLocaleString('ru-RU')+' трис':'Ожидание модели';}
+function setBusy(value){$('loading').hidden=!value;$('optimize').disabled=value||!sourceMetrics?.eligibleMeshes;$('bakeAtlas').disabled=value||!sourceMeshes.length;$('analyze').disabled=value;}
+function fitCamera(meshes){const boxes=meshes.map(m=>m.getBoundingInfo?.()?.boundingBox).filter(Boolean);if(!boxes.length)return;const min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);for(const b of boxes){min.minimizeInPlace(b.minimumWorld||b.minimum);max.maximizeInPlace(b.maximumWorld||b.maximum)}const center=min.add(max).scale(.5);const size=max.subtract(min).length();camera.setTarget(center);camera.radius=Math.max(.5,size*1.7);}
+function clearScene(){for(const mesh of [...scene.meshes])mesh.dispose(false,true);for(const node of [...scene.transformNodes])node.dispose(false,true);root=null;sourceMeshes=[];optimizedMeshes=[];preservedMeshes=[];atlasBakeResult=null;atlasUnbakedMeshes=[];sourceMetrics=null;outputMetrics=null;audits=[];skipped=[];lastReport=null;$('export').disabled=true;$('report').disabled=true;$('optimize').disabled=true;$('bakeAtlas').disabled=true;$('qa').textContent='Ожидает результат оптимизации.';}
+async function loadBlob(blob,name='asset.glb'){clearScene();sourceName=name.replace(/\.(glb|gltf)$/i,'')||'asset';const url=URL.createObjectURL(blob);let imported;try{imported=await B.SceneLoader.ImportMeshAsync(null,'',url,scene,undefined,'.glb')}finally{URL.revokeObjectURL(url)}root=new B.TransformNode('Asset root',scene);root.metadata={...(root.metadata||{}),optimizerRoot:true};for(const node of [...(imported.transformNodes||[]),...(imported.meshes||[])])if(node&&!node.parent)node.parent=root;sourceMeshes=(imported.meshes||[]).filter(m=>m.getTotalVertices?.()>0);if(!sourceMeshes.length)throw Error('В GLB не найдена отображаемая геометрия.');sourceMetrics=collectOptimizerMetrics(sourceMeshes);renderStats();fitCamera(sourceMeshes);$('metrics').textContent=sourceMetrics.rows.map(row=>row.name+': '+row.vertices.toLocaleString('ru-RU')+' вершин / '+row.triangles.toLocaleString('ru-RU')+' трис · '+(row.eligible?'оптимизируется':'сохранить: '+row.reasons.join(', '))).join('\n')+'\nИтого: '+sourceMetrics.vertices.toLocaleString('ru-RU')+' вершин · '+sourceMetrics.triangles.toLocaleString('ru-RU')+' треугольников · '+sourceMetrics.materialCount+' материалов\nКандидатов: '+sourceMetrics.eligibleMeshes+' · сохраняются без изменений: '+sourceMetrics.preservedMeshes;$('optimize').disabled=sourceMetrics.eligibleMeshes===0;$('bakeAtlas').disabled=false;$('analyze').disabled=false;say('Загружено: '+name+'. Оригинал сохранён в исходном виде.');}
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const file=$('file').files?.[0];if(!file)return;try{setBusy(true);await loadBlob(file,file.name)}catch(error){say('Ошибка загрузки: '+error.message)}finally{setBusy(false)}};
+$('quality').oninput=()=>$('qualityLabel').textContent=Math.round(Number($('quality').value)*100)+'%';
+$('analyze').onclick=()=>{if(!sourceMeshes.length)return;sourceMetrics=collectOptimizerMetrics(sourceMeshes);renderStats();say('Анализ завершён. Кандидаты: '+sourceMetrics.eligibleMeshes+'; защищённые меши: '+sourceMetrics.preservedMeshes+'.');};
+$('optimize').onclick=async()=>{if(!sourceMeshes.length)return;if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}setBusy(true);optimizedMeshes=[];preservedMeshes=[];audits=[];skipped=[];try{await ensurePbrEnvironment();}catch(error){say('PBR QA остановлен: '+error.message);setBusy(false);return;}const settings=normalizeOptimizationSettings({quality:Number($('quality').value),distance:80,boundsTolerance:Number($('tolerance').value),minimumTriangles:Number($('minTriangles').value)});try{for(const mesh of sourceMeshes){const classification=classifyOptimizerMesh(mesh);if(!classification.eligible){preservedMeshes.push(mesh);skipped.push({name:mesh.name,reasons:classification.reasons});continue;}try{await new Promise((resolve,reject)=>{try{mesh.simplify([{quality:settings.quality,distance:settings.distance,optimizeMesh:true}],false,B.SimplificationType.QUADRATIC,resolve)}catch(error){reject(error)}});const simplified=mesh.getLODLevelAtDistance(settings.distance);if(!simplified)throw Error('Babylon.js не вернул упрощённую геометрию.');simplified.parent=mesh.parent||root;simplified.position.copyFrom(mesh.position);simplified.rotation.copyFrom(mesh.rotation);simplified.scaling.copyFrom(mesh.scaling);simplified.name=mesh.name+'__optimized';simplified.isVisible=true;simplified.setEnabled(true);const audit=auditOptimizedMesh(mesh,simplified,settings);audits.push({name:mesh.name,...audit});if(!audit.passed){simplified.dispose(false,true);mesh.isVisible=true;mesh.setEnabled(true);preservedMeshes.push(mesh);skipped.push({name:mesh.name,reasons:audit.issues});continue;}mesh.isVisible=false;mesh.setEnabled(false);optimizedMeshes.push(simplified);}catch(error){mesh.isVisible=true;mesh.setEnabled(true);preservedMeshes.push(mesh);skipped.push({name:mesh.name,reasons:['simplification-error: '+error.message]});}}outputMetrics=collectOptimizerMetrics([...optimizedMeshes,...preservedMeshes]);const totalBefore=sourceMetrics.triangles,totalAfter=outputMetrics.triangles;lastReport=buildOptimizerReport({source:sourceMetrics,output:outputMetrics,settings,audits,skipped});$('qa').textContent='Проверено: '+audits.length+' мешей · принято: '+audits.filter(x=>x.passed).length+' · сохранено без изменения: '+skipped.length+'\nТреугольники: '+totalBefore.toLocaleString('ru-RU')+' → '+totalAfter.toLocaleString('ru-RU')+' ('+Math.round(lastReport.triangleReduction*100)+'% сокращения)\n'+audits.map(a=>a.name+': '+(a.passed?'PASS':'REJECT '+a.issues.join(', '))+' · '+Math.round(a.triangleReduction*100)+'%').join('\n');$('export').disabled=optimizedMeshes.length===0;$('report').disabled=false;fitCamera([...optimizedMeshes,...preservedMeshes]);say(optimizedMeshes.length?'Оптимизация завершена. Оригинальные меши сохранены выключенными, результат прошёл структурный QA.':'Нет безопасно оптимизированных мешей. Исходная геометрия оставлена без изменений.');}catch(error){say('Оптимизация остановлена: '+error.message)}finally{setBusy(false);}};
+async function captureViewportPixels(){
+ scene.render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const source=engine.getRenderingCanvas();if(!source)throw new Error('Viewport canvas is unavailable for visual comparison.');
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)throw new Error('Could not allocate visual comparison buffer.');
+ context.fillStyle='#071225';context.fillRect(0,0,256,256);
+ const scale=Math.min(256/source.width,256/source.height),width=source.width*scale,height=source.height*scale;
+ context.drawImage(source,(256-width)/2,(256-height)/2,width,height);
+ return new Uint8ClampedArray(context.getImageData(0,0,256,256).data);
+}
+function showOriginal(){if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}for(const mesh of optimizedMeshes){mesh.setEnabled(false);mesh.isVisible=false;}fitCamera(sourceMeshes);$('export').disabled=optimizedMeshes.length===0;}
+function showOptimized(){if(atlasBakeResult){for(const mesh of atlasUnbakedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}commitBakedReplacement(atlasBakeResult);fitCamera([atlasBakeResult.baked,...atlasUnbakedMeshes]);return;}if(!optimizedMeshes.length){for(const mesh of sourceMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera(sourceMeshes);return;}for(const mesh of sourceMeshes){if(!preservedMeshes.includes(mesh)){mesh.setEnabled(false);mesh.isVisible=false;}else{mesh.setEnabled(true);mesh.isVisible=true;}}for(const mesh of optimizedMeshes){mesh.setEnabled(true);mesh.isVisible=true;}fitCamera([...optimizedMeshes,...preservedMeshes]);}
+$('bakeAtlas').onclick=async()=>{
+ if(!sourceMeshes.length)return;
+ setBusy(true);
+ let result=null;
+ try{await ensurePbrEnvironment();}catch(error){say('Запекание PBR-атласа остановлено: '+error.message);setBusy(false);return;}
+ try{
+  if(atlasBakeResult){restoreBakedReplacement(atlasBakeResult);atlasBakeResult=null;atlasUnbakedMeshes=[];}
+  if(optimizedMeshes.length)showOptimized();else showOriginal();
+  const beforePixels=await captureViewportPixels();
+  const candidates=optimizedMeshes.length?[...optimizedMeshes,...preservedMeshes]:sourceMeshes;
+  result=await bakeStaticMeshesToAtlas(B,scene,candidates,{resolution:2048,name:sourceName+' · Texture Atlas'});
+  const bakedSources=new Set(result.sources);
+  atlasBakeResult=result;atlasUnbakedMeshes=candidates.filter(mesh=>!bakedSources.has(mesh));
+  commitBakedReplacement(result);
+  const afterPixels=await captureViewportPixels(),visualComparison=compareRgbaBuffers(beforePixels,afterPixels);
+  if(visualComparison.similarity<.94||visualComparison.meanAbsoluteError>.035){
+   restoreBakedReplacement(result);atlasBakeResult=null;atlasUnbakedMeshes=[];
+   throw new Error('Атлас отклонён визуальным сравнением: SSIM '+visualComparison.similarity.toFixed(4)+', MAE '+visualComparison.meanAbsoluteError.toFixed(4)+'. Исходные меши восстановлены.');
+  }
+  const finalMeshes=[result.baked,...atlasUnbakedMeshes];
+  outputMetrics=collectOptimizerMetrics(finalMeshes);
+  lastReport=lastReport||{schema:'solo-worldforge-asset-optimizer-report',version:1,createdAt:new Date().toISOString(),settings:null,passed:true,source:sourceMetrics,output:outputMetrics,audits:[],skipped:[],limitations:[]};
+  lastReport.atlasBake={passed:true,resolution:result.resolution,sourceMeshes:result.sources.length,triangleCount:result.triangles,visualComparison,maps:['baseColor','ORM'],skipped:result.skipped,notes:['Opaque static UV0 meshes only.','Transparent, animated, emissive and advanced material layers remain separate.','Original meshes and source textures are retained for restoration.']};
+  lastReport.output=outputMetrics;
+  $('export').disabled=false;$('report').disabled=false;
+  $('qa').textContent='Texture Atlas: PASS · '+result.sources.length+' мешей объединено · '+result.triangles.toLocaleString('ru-RU')+' треугольников · '+result.resolution+'×'+result.resolution+'\nКарты: Base Color + ORM (AO / Roughness / Metallic)\nОстались отдельными: '+atlasUnbakedMeshes.length+' защищённых мешей\n'+result.skipped.map(x=>x.name+': '+x.reason).join('\n');
+  fitCamera(finalMeshes);
+  say('Атлас запечён и прошёл сравнение изображения: SSIM '+visualComparison.similarity.toFixed(4)+' · MAE '+visualComparison.meanAbsoluteError.toFixed(4)+'. Исходные меши сохранены.');
+ }catch(error){if(result)restoreBakedReplacement(result);say('Запекание атласа остановлено: '+error.message);}
+ finally{setBusy(false);}
+};
+$('originalView').onclick=showOriginal;$('optimizedView').onclick=showOptimized;
+$('export').onclick=async()=>{try{if(!optimizedMeshes.length&&!atlasBakeResult)throw Error('Нет прошедших QA оптимизированных мешей или запечённого атласа.');showOptimized();const outputSet=new Set(atlasBakeResult?[atlasBakeResult.baked,...atlasUnbakedMeshes]:[...optimizedMeshes,...preservedMeshes]);const include=node=>{if(outputSet.has(node))return true;for(const mesh of outputSet){for(let p=mesh.parent;p;p=p.parent)if(p===node)return true;}return node===root;};const result=await B.GLTF2Export.GLBAsync(scene,sourceName+'-optimized',{shouldExportNode:include});result.downloadFiles();say('Экспортирован GLB. Включены оптимизированные статические меши и защищённые динамические части.');}catch(error){say('Ошибка экспорта: '+error.message)}};
+$('report').onclick=()=>{if(!lastReport)return;const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=sourceName+'-optimization-report.json';a.click();URL.revokeObjectURL(url);};
+(async()=>{try{const queued=await loadOptimizerInput();if(queued?.blob){await loadBlob(queued.blob,(queued.metadata?.name||'WorldForge asset')+'.glb');await clearOptimizerInput();say('Получена модель напрямую из WorldForge. Проверь анализ и запусти оптимизацию.');}}catch(error){say('Автопередача недоступна: '+error.message+'. Можно загрузить GLB вручную.');}})();
+engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
+</script></body></html>

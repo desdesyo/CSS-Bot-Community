@@ -99,3 +99,19 @@ Before generating or editing a model, follow [worldforge-modeling-standard.md](w
 
 This is a deterministic geometry/QA execution layer, not a promise of arbitrary production-quality text-to-3D generation or unlimited device performance.
 
+
+
+## SOLO Asset Factory — local mesh optimization and texture atlas
+
+The cartographer now has an **ОПТИМИЗАТОР 3D** handoff. It exports only the selected asset to a same-origin IndexedDB queue and opens `worldforge-asset-optimizer.html`. No model is uploaded to an external service.
+
+- Eligible static opaque meshes are simplified with Babylon.js quadratic-error reduction. Animated, skinned, instanced, morph-target and transparent meshes are preserved.
+- Every simplified mesh must pass index, finite-position, material-retention and world-bounds checks. Failed candidates revert to the original mesh.
+- The optimizer can bake eligible opaque static UV0 meshes into a 2048² Base Color + packed ORM atlas (AO/Roughness/Metallic). Transparent glass/crystal, emissive, normal-map, animated and other advanced materials remain separate rather than being flattened incorrectly.
+- The atlas result is compared against the same viewport before/after using image similarity and MAE thresholds. If the difference exceeds the acceptance threshold, the bake is discarded and original geometry is restored.
+- Original meshes remain recoverable with the **ОРИГИНАЛ** control; atlas baking does not overwrite the source model.
+- This is a browser-local optimization path, not a universal Blender replacement. It does not promise lossless simplification for every asset, nor does it bake every material type. Protected assets remain unchanged and are reported.
+
+## Persistent visual QA evidence
+
+The blue modeler runs the 14-view visual QA across the complete built-in asset library, checks geometry/materials/transparent overlaps and captures per-view image metrics. Every PNG view and the contact sheet are now stored as Blobs in IndexedDB `solo-worldforge-visual-qa` with model ID, angle, timestamp and SHA-256 of the raw PNG bytes. The batch workflow exports all per-view PNGs and contact sheets as GitHub Actions artifacts and verifies each hash before acceptance. A successful source test alone is not visual acceptance; the actual 11-model browser batch must pass.
