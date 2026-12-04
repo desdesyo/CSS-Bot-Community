@@ -285,3 +285,13 @@ test('reference modeler provides a real 20-angle hashed delivery QA gate',()=>{
  try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
  finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('authored glass and crystal materials declare intentional transparency instead of masking opaque-part leaks',()=>{
+ const pen=readFileSync(new URL('./worldforge-pen-model.mjs',import.meta.url),'utf8');
+ const fork=readFileSync(new URL('./worldforge-diamond-fork.mjs',import.meta.url),'utf8');
+ const bottle=readFileSync(new URL('./worldforge-tarrhun-bottle.mjs',import.meta.url),'utf8');
+ for(const source of [pen,bottle])assert.match(source,/worldforgeTransparencyIntent: alpha < \.995/);
+ assert.match(fork,/worldforgeTransparencyIntent: alpha < \.995/);
+ assert.match(bottle,/Bottle · transparent emerald glass/);
+ assert.match(fork,/Diamond · clear optical crystal/);
+});
