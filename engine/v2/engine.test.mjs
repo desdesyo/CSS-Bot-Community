@@ -1588,6 +1588,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/bot-toxic-water-damage/);
  assert.match(engine,/classifyBotHitZone/);
  assert.match(engine,/isBotMeshDescendant/);
+ assert.match(engine,/updateAimAssist\(dt\)/);
  assert.match(engine,/faction:z>0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
