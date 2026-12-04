@@ -78,6 +78,15 @@ test('unintended transparency is a hard blocker while named glass/liquid materia
   assert.ok(report.matchedRules.includes('WF-LEARN-002'));
 });
 
+test('organic models flag metallic PBR that can read as glassy or translucent',()=>{
+  const mesh=mockMesh('Cat bronze',{name:'Cat bronze',alpha:1,metallic:.72,roughness:.31});
+  const report=evaluateWorldForgeLearning({meshes:[mesh],geometryReport:validGeometry,modelId:'cat-figurine',objectClass:'organic'});
+  assert.equal(report.passed,true);
+  assert.equal(report.score,100);
+  assert.ok(report.matchedRules.includes('WF-LEARN-014'));
+  assert.ok(report.warnings.some(item=>item.includes('металлический/глянцевый PBR-вид')));
+});
+
 test('non-manifold geometry and explicitly closed shells are blocked',()=>{
   const mesh=mockMesh();mesh.metadata.worldForge.expectedClosed=true;
   const report=evaluateWorldForgeLearning({meshes:[mesh],geometryReport:{audits:[{valid:false,nonManifoldEdges:2,boundaryEdges:3}]}});
