@@ -391,7 +391,7 @@ function getSelectedMapSpawn(team) {
   if(POISON_RIVER_MODE){const x=team==='CT'?68:-68,z=team==='CT'?-22:22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){return !POISON_RIVER_MODE||isPoisonRiverWalkableAt(x,z)}
+function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;const dryCollectorApproach=Math.abs(z)>=8.8&&Math.abs(x-43)<=2.4;return isPoisonRiverWalkableAt(x,z)||dryCollectorApproach}
 function jumpPadAt(x,z){if(!POISON_RIVER_MODE)return -1;return PR_JUMP_PADS.findIndex(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
 function setPlayerTeam(team) {
   if(state.started || (team!=='CT' && team!=='T')) return;
