@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=6-topology-optics';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=7-capture-topology';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=5';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
@@ -403,7 +403,16 @@ async function runAutonomousCatProduction(){
 $('runAutonomousCat').onclick=runAutonomousCatProduction;
 
 async function captureWorldForgeScreenshot(){
- return await new Promise((resolve,reject)=>{let settled=false;const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Таймаут снимка ракурса (15 секунд).'));}},15000);try{B.Tools.CreateScreenshotUsingRenderTarget(engine,camera,{width:360,height:360},value=>{if(settled)return;settled=true;clearTimeout(timeout);if(typeof value!=='string'||!value.startsWith('data:image/png'))reject(new Error('Babylon не вернул PNG для ракурса.'));else resolve(value);},'image/png',1);}catch(error){clearTimeout(timeout);settled=true;reject(error);}});
+ const source=engine.getRenderingCanvas?.();
+ if(!source||!source.width||!source.height)throw new Error('Рендер-окно недоступно для снимка.');
+ scene.render();
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ const output=document.createElement('canvas');output.width=360;output.height=360;
+ const context=output.getContext('2d',{alpha:false});if(!context)throw new Error('Не удалось создать буфер контрольного кадра.');
+ context.fillStyle='#071225';context.fillRect(0,0,360,360);
+ const scale=Math.min(360/source.width,360/source.height),width=source.width*scale,height=source.height*scale;
+ context.drawImage(source,(360-width)/2,(360-height)/2,width,height);
+ try{return output.toDataURL('image/png');}catch(error){throw new Error('Не удалось прочитать кадр WebGL: '+error.message);}
 }
 async function inspectWorldForgeImage(dataUrl,contactSheet=null,index=0){
  const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Не удалось прочитать PNG контрольного ракурса.'));image.src=dataUrl;});
