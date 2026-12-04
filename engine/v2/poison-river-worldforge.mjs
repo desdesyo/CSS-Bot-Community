@@ -147,7 +147,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  rust:mat(B,scene,"PR rusted metal","#754b35"),yellow:mat(B,scene,"PR safety yellow","#d7b63d"),lab:mat(B,scene,"PR lab marker","#64a8a0")
  };
  mats.terrain.albedoTexture=soilTexture;mats.terrain.roughness=.96;mats.water.albedoTexture=waterTexture;mats.water.roughness=.22;
- const sky=B.MeshBuilder.CreateSphere("PR overcast sky dome",{diameter:420,segments:24},scene);const skyMat=new B.StandardMaterial("PR overcast blue grey sky",scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=B.Color3.FromHexString("#71808a");skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;
+ const sky=B.MeshBuilder.CreateSphere("PR overcast sky",{diameter:420,segments:24},scene);const skyMat=new B.StandardMaterial("PR overcast blue grey sky",scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=B.Color3.FromHexString("#71808a");skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;
  scene.clearColor=B.Color4.FromHexString("#71808aff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0014:.001;scene.fogColor=B.Color3.FromHexString("#748087");scene.fogEnabled=true;
  const ground=terrainMesh(B,scene,mats.terrain);
  // river gorge banks: raised rough escarpment ribs following both sides of the water
@@ -171,5 +171,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const s of [{team:"T",x:20,z:54},{team:"CT",x:18,z:-62}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const m of meshes){if(m.name.includes("tree")||m.name.includes("needle")||m.name.includes("escarpment")||m.name.includes("laboratory")||m.name.includes("server"))shadowGen.addShadowCaster(m);m.receiveShadows=true;}}
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverBlueprint={quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},river:"winding southwest-to-northeast",rootRotationDegrees:0,source:"WorldForge native authored rebuild"};
- const result=validatePoisonRiverLayout(scene);return{...result,mapId:"poison-river",mapVersion:13,forests:{authoredTrees:treeCount,instanced:true},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ const result=validatePoisonRiverLayout(scene);
+ const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,52.48);
+ const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-.13)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001);
+ const skyPassed=!!scene.getMeshByName("PR overcast sky");
+ return{...result,mapId:"poison-river",mapVersion:13,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},sky:{passed:skyPassed},terrain:{resolution:104,sculpted:true},forest:{treeCount,modeler:"WorldForge",instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
