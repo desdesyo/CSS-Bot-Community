@@ -29,6 +29,7 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
     m.metallic = metallic;
     m.roughness = roughness;
     m.alpha = alpha;
+    m.metadata = {...(m.metadata || {}), worldforgeTransparencyIntent: alpha < .995};
     if (alpha < 1) m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND;
     materials[name] = m;
     return m;
