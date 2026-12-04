@@ -80,23 +80,30 @@ jobs:
       - name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff
         run: node tools/worldforge-offline-cottage-smoke.mjs
 
+      - name: Check out a clean main worktree for the accepted model
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: cottage-publish
+          token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Commit the accepted cottage GLB to the model library
         shell: bash
         run: |
           set -euo pipefail
           test -s engine/v2/generated/solo-cottage.glb
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine/v2/generated/solo-cottage.glb
-          if git diff --cached --quiet; then
+          mkdir -p cottage-publish/engine/v2/generated
+          cp engine/v2/generated/solo-cottage.glb cottage-publish/engine/v2/generated/solo-cottage.glb
+          git -C cottage-publish config user.name "github-actions[bot]"
+          git -C cottage-publish config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C cottage-publish add engine/v2/generated/solo-cottage.glb
+          if git -C cottage-publish diff --cached --quiet; then
             echo "Accepted cottage GLB is already current."
           else
-            git commit -m "feat(worldforge): publish accepted cottage GLB"
-            git stash push -u -m "WorldForge temporary browser QA output"
-            git fetch origin main
-            git rebase origin/main
-            git stash pop
-            git push origin HEAD:main
+            git -C cottage-publish commit -m "feat(worldforge): publish accepted cottage GLB"
+            git -C cottage-publish fetch origin main
+            git -C cottage-publish rebase origin/main
+            git -C cottage-publish push origin HEAD:main
           fi
 
       - name: Build cat locally and run offline QA
