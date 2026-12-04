@@ -123,7 +123,7 @@ test('layout audit requires the new concrete tunnel, sniper nests, forests and h
  assert.ok(result.missing.includes('PR right tunnel shell'));
  assert.equal(auditPoisonRiverGeometry({meshes:[]}).passed,false);
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- for(const marker of ['PR horizontal map root','rotationDegrees:90','dry-concrete-passage','PR tunnel portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR tunnel west approach ramp'])assert.ok(source.includes(marker),marker);
+ for(const marker of ['PR horizontal map root','rotationDegrees:90','dry-concrete-collector','PR tunnel portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR tunnel west approach ramp'])assert.ok(source.includes(marker),marker);
  assert.ok(source.includes('clearHeight:collectorClearHeight'));
  assert.ok(source.includes('collectorClearHeight=2.6'));
  assert.ok(source.includes("crossing:'dry-concrete-collector'"));
