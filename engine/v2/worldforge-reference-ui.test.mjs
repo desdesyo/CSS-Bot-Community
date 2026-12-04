@@ -31,6 +31,9 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/function openModel\(modelId(?:,\{catGeometry=null\}=\{\})?\)/);
  assert.match(html,/activeModelRoot/);
  assert.match(html,/diamondForkModel\.meshes/);
+ assert.match(html,/id="batchModelQA"/);
+ assert.match(html,/__WORLDFORGE_RUN_BATCH_MODEL_QA__/);
+ assert.match(html,/requiredViewCount:visual\\.requiredViewCount/);
  assert.match(html,/Четыре зубца/);
  assert.match(html,/diamondForkModel\.components/);
  assert.match(html,/get\('model'\)/);
