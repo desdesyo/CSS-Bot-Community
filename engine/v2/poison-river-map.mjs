@@ -76,7 +76,7 @@ export function isPoisonRiverWaterAt(worldX,worldZ,footY=TOXIC_RIVER_SURFACE_Y){
  const localX=-worldZ,localZ=worldX;
  if(Math.abs(localZ)>62)return false;
  // The dry concrete collector crosses below the waterline; its walkable passage is never hazardous.
- if(worldX>=33.9&&worldX<=52.1&&Math.abs(worldZ)<=2.8)return false;
+ if(Math.abs(worldX-43)<=2.8&&Math.abs(worldZ)<=9.35)return false;
  const center=1.9*Math.sin(localZ*.052)+.8*Math.sin(localZ*.137);
  const halfWidth=8.6+.95*Math.sin(localZ*.083)+.55*Math.cos(localZ*.19);
  return Math.abs(localX-center)<=halfWidth;
