@@ -4,7 +4,7 @@
  * placing the toxic river horizontally across the playable map.
  */
 export const POISON_RIVER_SPEC=Object.freeze({
- id:'poison-river',version:7,orientation:'east-west',mapRotationDegrees:90,
+ id:'poison-river',version:8,orientation:'east-west',mapRotationDegrees:90,coordinateFrame:'local-before-root-rotation',
  bounds:Object.freeze({width:148,depth:176}),
  objectives:Object.freeze({
   A:Object.freeze({name:'LABORATORY',x:35,z:42,elevation:5.2,side:'south-bank'}),
@@ -29,20 +29,23 @@ export const POISON_RIVER_SPEC=Object.freeze({
  }),
  forestTreeCount:192
 });
+export function poisonRiverLocalToWorld(x,z){return{x:z,z:-x};}
+export function poisonRiverWorldToLocal(x,z){return{x:-z,z:x};}
 const LOCAL_JUMPS=Object.freeze([
  Object.freeze({id:'cube-1',x:-5.4,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
  Object.freeze({id:'cube-2',x:-1.8,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
  Object.freeze({id:'cube-3',x:1.8,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
  Object.freeze({id:'cube-4',x:5.4,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45})
 ]);
-export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze(LOCAL_JUMPS.map(p=>Object.freeze({...p,x:p.z,z:-p.x})));
-export const POISON_RIVER_JUMP_LINKS=Object.freeze([
- Object.freeze([Object.freeze({x:0,z:9}),Object.freeze({x:-2.5,z:5.4})]),
- Object.freeze([Object.freeze({x:-2.5,z:5.4}),Object.freeze({x:2.5,z:1.8})]),
- Object.freeze([Object.freeze({x:2.5,z:1.8}),Object.freeze({x:-2.5,z:-1.8})]),
- Object.freeze([Object.freeze({x:-2.5,z:-1.8}),Object.freeze({x:2.5,z:-5.4})]),
- Object.freeze([Object.freeze({x:2.5,z:-5.4}),Object.freeze({x:0,z:-9})])
+export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze(LOCAL_JUMPS.map(p=>Object.freeze({...p,...poisonRiverLocalToWorld(p.x,p.z)})));
+const LOCAL_JUMP_LINKS=Object.freeze([
+ Object.freeze([Object.freeze({x:-9,z:0}),Object.freeze({x:-5.4,z:-2.5})]),
+ Object.freeze([Object.freeze({x:-5.4,z:-2.5}),Object.freeze({x:-1.8,z:2.5})]),
+ Object.freeze([Object.freeze({x:-1.8,z:2.5}),Object.freeze({x:1.8,z:-2.5})]),
+ Object.freeze([Object.freeze({x:1.8,z:-2.5}),Object.freeze({x:5.4,z:2.5})]),
+ Object.freeze([Object.freeze({x:5.4,z:2.5}),Object.freeze({x:9,z:0})])
 ]);
+export const POISON_RIVER_JUMP_LINKS=Object.freeze(LOCAL_JUMP_LINKS.map(link=>Object.freeze(link.map(point=>Object.freeze(poisonRiverLocalToWorld(point.x,point.z))))));
 export function isPoisonRiverWalkableAt(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  if(Math.abs(z)>=8.8)return true;
@@ -98,7 +101,7 @@ const TOXIC_RIVER_SURFACE_Y=.05;
 /** World-space toxic water test; bridge, dry collector and raised jump pads remain safe. */
 export function isPoisonRiverChannelAt(worldX,worldZ){
  if(!Number.isFinite(worldX)||!Number.isFinite(worldZ))return false;
- const localX=-worldZ,localZ=worldX;
+ const {x:localX,z:localZ}=poisonRiverWorldToLocal(worldX,worldZ);
  if(Math.abs(localZ)>62)return false;
  // Dry bridge, collector and the four fixed jump cubes are protected crossings.
  if(Math.abs(worldX+44)<=2.8&&Math.abs(worldZ)<=9.6)return false;
@@ -148,8 +151,8 @@ export function samplePoisonRiverLocalWalkHeight(x,z){
  if(x>=21.8&&x<=32.6&&Math.abs(z-13)<=4.6)return 4.1;
  return h;
 }
-/** World-space terrain height after the map-root 90° rotation: (x,z) = (localZ,-localX). */
-export function samplePoisonRiverWalkHeight(x,z){return isPoisonRiverChannelAt(x,z)?-.32:samplePoisonRiverLocalWalkHeight(-z,x);}
+/** World-space terrain height uses the exact inverse of the authored 90° root transform. */
+export function samplePoisonRiverWalkHeight(x,z){const local=poisonRiverWorldToLocal(x,z);return isPoisonRiverChannelAt(x,z)?-.32:samplePoisonRiverLocalWalkHeight(local.x,local.z);}
 function sampledRange(cx,cz,w,d){let min=Infinity,max=-Infinity;for(let x=cx-w/2;x<=cx+w/2+.001;x+=1)for(let z=cz-d/2;z<=cz+d/2+.001;z+=1){const h=samplePoisonRiverHeight(x,z);min=Math.min(min,h);max=Math.max(max,h);}return{min,max,spread:max-min};}
 export function auditPoisonRiverGeometry(scene){
  const meshes=scene?.meshes||[],names=meshes.map(m=>m.name),terrain=meshes.find(m=>m.name==='PR terrain'),sky=meshes.find(m=>m.name==='PR overcast sky');
@@ -389,8 +392,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  scene.metadata.poisonRiverTacticalLanes=POISON_RIVER_SPEC.tacticalLanes;
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right collector|collector |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
  for(const mesh of meshes)mesh.parent=root;
- root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
+ root.rotation.y=POISON_RIVER_SPEC.mapRotationDegrees*Math.PI/180;root.metadata={coordinateFrame:POISON_RIVER_SPEC.coordinateFrame,localToWorld:'worldX=localZ;worldZ=-localX'};root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0012:.001;scene.fogColor=B.Color3.FromHexString('#78858a');scene.fogEnabled=true;
- scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:90,root:'PR horizontal map root'};
+ scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverOrientation={axis:'east-west',rotationDegrees:POISON_RIVER_SPEC.mapRotationDegrees,root:'PR horizontal map root',localToWorld:'worldX=localZ;worldZ=-localX',worldAnchors:POISON_RIVER_SPEC.objectives,worldSpawns:POISON_RIVER_SPEC.spawnAnchors};
  return{...validatePoisonRiverLayout(scene),mapId:POISON_RIVER_SPEC.id,terrainBands:{northHigh:5.2,southLow:-1.35,riverBed:-2.35},forests:{north:96,south:96,total:192,instanced:true},crossings:POISON_RIVER_SPEC.crossings.map(x=>x.id),objectives:['A laboratory','B server room'],prototype:false,runtimeIntegrated:true};
 }
