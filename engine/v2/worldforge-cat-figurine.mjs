@@ -30,9 +30,9 @@ function loftY(rings, segments = 32) {
   positions.push(rings.at(-1).cx || 0, rings.at(-1).y, rings.at(-1).cz || 0);
   for (let j = 0; j < sides; j++) {
     const next = (j + 1) % sides;
-    indices.push(bottom, next, j);
+    indices.push(bottom, j, next);
     const a = (rings.length - 1) * sides + j, b = (rings.length - 1) * sides + next;
-    indices.push(top, a, b);
+    indices.push(top, b, a);
   }
   return { positions, indices, vertexCount: positions.length / 3, triangleCount: indices.length / 3 };
 }
@@ -49,7 +49,7 @@ function ellipsoid(center, radii, segments = 24, rings = 16) {
       cx: center[0], cz: center[2]
     });
   }
-  return loftY(profile, segments);
+  return loftY(profile.reverse(), segments);
 }
 
 function smoothPath(points, steps = 6) {
@@ -81,7 +81,7 @@ function taperedTube(points, startRadius, endRadius, radial = 12, steps = 6) {
     for(let j=0;j<sides;j++){
       const a=j/sides*TAU,c=Math.cos(a),s=Math.sin(a);
       positions.push(p[0]+radius*(nx*c+bx*s),p[1]+radius*(ny*c+by*s),p[2]+radius*(nz*c+bz*s));
-      if(i<path.length-1){const q=i*sides+j,r=i*sides+(j+1)%sides;indices.push(q,q+sides,r,r,q+sides,r+sides)}
+      if(i<path.length-1){const q=i*sides+j,r=i*sides+(j+1)%sides;indices.push(q,r,q+sides,r,r+sides,q+sides)}
     }
   }
   const first=positions.length/3;positions.push(...path[0]);
@@ -120,28 +120,28 @@ export function buildCatFigurineGeometry() {
     {y:2.67,rx:.10,rz:.12,cz:.24}
   ], 40);
   add("Sculpted head and jaw", head, "bronze", "organic-head");
-  add("Left cheek", ellipsoid([-.22,2.04,.48],[.19,.14,.14],24,16), "bronze", "cheek");
-  add("Right cheek", ellipsoid([.22,2.04,.48],[.19,.14,.14],24,16), "bronze", "cheek");
-  add("Muzzle bridge", ellipsoid([0,2.15,.55],[.12,.16,.12],24,16), "bronze", "muzzle");
-  add("Chin", ellipsoid([0,1.94,.53],[.13,.075,.09],20,12), "dark", "chin");
+  add("Left cheek", ellipsoid([-.19,2.04,.48],[.16,.115,.125],28,18), "bronze", "cheek");
+  add("Right cheek", ellipsoid([.19,2.04,.48],[.16,.115,.125],28,18), "bronze", "cheek");
+  add("Muzzle bridge", ellipsoid([0,2.15,.55],[.105,.14,.105],28,18), "bronze", "muzzle");
+  add("Chin", ellipsoid([0,1.94,.53],[.11,.065,.08],24,14), "dark", "chin");
 
   for (const side of [-1,1]) {
     const x=side*.245;
     add((side<0?"Left":"Right")+" outer ear", loftY([
       {y:2.43,rx:.17,rz:.12,cx:x,cz:.22},{y:2.53,rx:.15,rz:.105,cx:x+side*.025,cz:.22},
       {y:2.68,rx:.105,rz:.075,cx:x+side*.055,cz:.20},{y:2.82,rx:.055,rz:.045,cx:x+side*.075,cz:.18},
-      {y:2.88,rx:.018,rz:.018,cx:x+side*.085,cz:.17}
+      {y:2.90,rx:.0015,rz:.0015,cx:x+side*.085,cz:.17}
     ],24), "bronze", "ear-outer");
     add((side<0?"Left":"Right")+" inner ear", ellipsoid([x+side*.045,2.63,.275],[.085,.16,.018],20,12), "rose", "ear-inner");
-    add((side<0?"Left":"Right")+" eye socket", ellipsoid([side*.19,2.27,.555],[.12,.085,.035],24,16), "dark", "eye-socket");
-    add((side<0?"Left":"Right")+" eye", ellipsoid([side*.19,2.27,.582],[.085,.06,.028],24,16), "gold", "eye");
-    add((side<0?"Left":"Right")+" pupil", ellipsoid([side*.19,2.27,.607],[.018,.052,.012],16,12), "black", "pupil");
+    add((side<0?"Left":"Right")+" eye socket", ellipsoid([side*.18,2.27,.555],[.105,.073,.032],28,18), "dark", "eye-socket");
+    add((side<0?"Left":"Right")+" eye", ellipsoid([side*.18,2.27,.582],[.073,.052,.026],28,18), "gold", "eye");
+    add((side<0?"Left":"Right")+" pupil", ellipsoid([side*.18,2.27,.607],[.015,.045,.011],20,14), "black", "pupil");
     for(let whisker=0;whisker<3;whisker++){
       const y=2.02-whisker*.045;
       add((side<0?"Left":"Right")+" whisker "+(whisker+1), taperedTube([[side*.12,y,.56],[side*.30,y+.015,.62],[side*.48,y+(whisker-1)*.06,.61]],.006,.002,6,4), "dark", "whisker");
     }
   }
-  add("Nose", ellipsoid([0,2.035,.65],[.065,.045,.035],20,12), "rose", "nose");
+  add("Nose", ellipsoid([0,2.035,.65],[.052,.036,.03],24,14), "rose", "nose");
   add("Mouth", taperedTube([[0,2.00,.63],[0,1.965,.65],[-.055,1.95,.63]],.008,.004,6,4), "dark", "mouth-left");
   add("Mouth right", taperedTube([[0,1.965,.65],[.055,1.95,.63]],.008,.004,6,4), "dark", "mouth-right");
 
