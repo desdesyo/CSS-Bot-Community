@@ -21,16 +21,21 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
  if(boundaryEdges)warnings.push(boundaryEdges+' boundary edges');if(nonManifoldEdges)warnings.push(nonManifoldEdges+' non-manifold edges');if(expectedClosed&&!closed)warnings.push('closed shell required but topology is open');
  return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,warnings};
 }
-export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvided=false}={}) {
+export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvided=false,minTriangles=80,maxTriangles=250000,maxVertices=200000,maxComponents=128}={}) {
  if(!Array.isArray(meshes))throw new TypeError('meshes must be an array');
- const renderable=meshes.filter(m=>m&&typeof m.getVerticesData==='function'&&typeof m.getIndices==='function'&&(m.getTotalVertices?.()||0)>0);
- const audits=renderable.map(m=>inspectTriangleGeometry(m.getVerticesData('position')||[],m.getIndices()||[])),blockers=[];
+ if(![minTriangles,maxTriangles,maxVertices,maxComponents].every(finite)||minTriangles<1||maxTriangles<minTriangles||maxVertices<3||maxComponents<1)throw new RangeError('Invalid WorldForge quality limits');
+ const renderable=meshes.filter(m=>m&&typeof m.getVerticesData==='function'&&typeof m.getIndices==='function'&&(m.getTotalVertices?.()||0)>0),blockers=[];
  if(!renderable.length)blockers.push('нет геометрических мешей');
+ const audits=renderable.map(m=>inspectTriangleGeometry(m.getVerticesData('position')||[],m.getIndices()||[]));
  audits.forEach((a,i)=>{if(!a.valid)blockers.push('меш '+(i+1)+': повреждённая геометрия');if(a.nonManifoldEdges)blockers.push('меш '+(i+1)+': non-manifold топология')});
  const vertices=audits.reduce((n,a)=>n+a.vertexCount,0),triangles=audits.reduce((n,a)=>n+a.triangleCount,0),boundaryEdges=audits.reduce((n,a)=>n+a.boundaryEdges,0),nonManifoldEdges=audits.reduce((n,a)=>n+a.nonManifoldEdges,0),materials=new Set(renderable.map(m=>m.material).filter(Boolean));
+ if(triangles<minTriangles)blockers.push('недостаточная геометрия: '+triangles+' треугольников, минимум '+minTriangles);
+ if(triangles>maxTriangles)blockers.push('слишком тяжёлая геометрия: '+triangles+' треугольников, лимит '+maxTriangles);
+ if(vertices>maxVertices)blockers.push('слишком много вершин: '+vertices+', лимит '+maxVertices);
+ if(renderable.length>maxComponents)blockers.push('слишком много компонентов: '+renderable.length+', лимит '+maxComponents);
  const density=clamp(Math.log10(Math.max(1,triangles))/Math.log10(2500),0,1),partScore=clamp(renderable.length/8,0,1),materialScore=clamp(materials.size/4,0,1),topologyScore=nonManifoldEdges?0:boundaryEdges?Math.max(.25,1-boundaryEdges/Math.max(1,triangles*3)):1;
  const score=Math.round(100*(.5*topologyScore+.2*density+.15*partScore+.15*materialScore)),warnings=[];
- if(triangles<80)warnings.push('низкая геометрическая детализация: '+triangles+' треугольников');if(renderable.length<3)warnings.push('мало отдельных конструктивных компонентов: '+renderable.length);if(materials.size<2)warnings.push('мало материалов: '+materials.size);if(boundaryEdges)warnings.push(boundaryEdges+' открытых граничных рёбер; проверь торцы и толщину');
+ if(triangles<160)warnings.push('низкая геометрическая детализация: '+triangles+' треугольников');if(renderable.length<3)warnings.push('мало отдельных конструктивных компонентов: '+renderable.length);if(materials.size<2)warnings.push('мало материалов: '+materials.size);if(boundaryEdges)warnings.push(boundaryEdges+' открытых граничных рёбер; проверь торцы и толщину');
  if(!referenceProvided)warnings.push('эталон не привязан: визуальное сходство не оценивалось');else if(referenceViewCount<3)warnings.push('нужно не менее 3 ракурсов для межракурсной проверки');
  return {score,vertices,triangles,components:renderable.length,materials:materials.size,boundaryEdges,nonManifoldEdges,blockers,warnings,summary:vertices+' вершин · '+triangles+' треугольников · '+renderable.length+' мешей · '+materials.size+' материалов · '+boundaryEdges+' граничных рёбер',audits,visualSimilarity:'not-evaluated'};
 }
