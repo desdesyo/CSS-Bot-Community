@@ -122,3 +122,22 @@ test('runtime, workbench and mobile game keep Poison River selectable',async()=>
  assert.match(workbench,/id="hill"/);
  assert.match(workbench,/channelRelief/);
 });
+
+test('toxic water exposure applies the exact five-second damage ramp',async()=>{
+ const {advancePoisonRiverExposure}=await import('./poison-river-map.mjs');
+ let elapsed=0;const damage=[];
+ for(let i=0;i<5;i++){const next=advancePoisonRiverExposure(elapsed,1);elapsed=next.elapsedSeconds;damage.push(...next.ticks.map(t=>t.damage));}
+ assert.deepEqual(damage,[12,16,20,24,28]);
+ assert.equal(damage.reduce((a,b)=>a+b,0),100);
+ assert.equal(advancePoisonRiverExposure(0,4.99).damage,80);
+ assert.equal(advancePoisonRiverExposure(0,5).dead,true);
+});
+test('toxic river hazard follows the rotated world-space channel and exempts raised crossings',async()=>{
+ const {isPoisonRiverWaterAt}=await import('./poison-river-map.mjs');
+ assert.equal(isPoisonRiverWaterAt(0,0,0),true);
+ assert.equal(isPoisonRiverWaterAt(20,0,0),true);
+ assert.equal(isPoisonRiverWaterAt(0,12,0),false);
+ assert.equal(isPoisonRiverWaterAt(0,0,1.2),false);
+ assert.equal(isPoisonRiverWaterAt(-44,0,1.2),false);
+ assert.equal(isPoisonRiverWaterAt(43,0,-3.4),true); // dry collector is excluded by its route, not water-height alone
+});
