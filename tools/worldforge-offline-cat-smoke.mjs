@@ -48,15 +48,19 @@ try {
   batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
   const contactSheetIds=new Set();
   if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}
-   const storedCaptures=await page.evaluate(async()=>{
+   const evidenceStore=await page.evaluate(async()=>{
     const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('solo-worldforge-visual-qa',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
     try{const records=await new Promise((resolve,reject)=>{const tx=db.transaction('captures','readonly'),request=tx.objectStore('captures').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
      const images=records.filter(record=>record?.image instanceof Blob&&record.modelId&&Number.isInteger(record.index));
-     return await Promise.all(images.map(async record=>{const bytes=new Uint8Array(await record.image.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {modelId:record.modelId,index:record.index,imageHash:record.imageHash,base64:btoa(binary)};}));
+     const imageItems=await Promise.all(images.map(async record=>{const bytes=new Uint8Array(await record.image.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {id:record.id,modelId:record.modelId,index:record.index,imageHash:record.imageHash,base64:btoa(binary)};}));
+     const manifests=records.filter(record=>typeof record?.id==='string'&&record.id.startsWith('manifest:')).map(record=>({id:record.id,modelId:record.modelId,captureCount:record.captureCount}));
+     return {images:imageItems,manifests};
     }finally{db.close();}
    });
+   const storedCaptures=evidenceStore.images;
    for(const item of storedCaptures){const bytes=Buffer.from(item.base64,"base64");const actualHash=createHash("sha256").update(bytes).digest("hex");if(actualHash!==item.imageHash)throw new Error("PNG SHA-256 mismatch for "+item.modelId+" view "+item.index);await writeFile(output+"/worldforge-"+item.modelId+"-view-"+String(item.index).padStart(2,"0")+".png",bytes);}
-   await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify({...batch,storedCaptureCount:storedCaptures.length},null,2));
+   for(const model of batch.models){const manifest=evidenceStore.manifests.find(item=>item.id===model.visual.evidenceManifestKey&&item.modelId===model.id&&item.captureCount===14);if(!manifest)throw new Error('Visual QA manifest missing or incomplete for '+model.id);const keys=new Set(storedCaptures.filter(item=>item.modelId===model.id).map(item=>item.id));if((model.visual.evidenceCaptureKeys||[]).some(key=>!keys.has(key)))throw new Error('One or more PNG evidence keys are missing for '+model.id);}
+   await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify({...batch,storedCaptureCount:storedCaptures.length,storedManifestCount:evidenceStore.manifests.length},null,2));
   }
   if(!batch||!batch.complete||batch.models.length!==11)throw new Error("Batch QA did not finish all eleven models ("+(batch?.completed||0)+"/11): "+(batch?.error||await page.locator("#status").innerText()));
   const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14||!contactSheetIds.has(x.id)||x.visual.evidencePersisted!==true||!x.visual.evidenceManifestKey||x.visual.captures?.length!==14||x.visual.captures.some(c=>!c.imageHash||!c.evidenceKey));
