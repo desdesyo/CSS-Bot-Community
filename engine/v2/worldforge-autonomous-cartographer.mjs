@@ -143,15 +143,15 @@ export function repairAutonomousCartographyPlan(plan){
  if(!plan||!plan.brief)throw new TypeError('A compiled cartography plan is required.');
  const initialAudit=auditAutonomousCartographyPlan(plan);
  if(initialAudit.passed){plan.qa={...initialAudit,repairAttempts:0,repairs:[]};return plan;}
- const repairs=['recompile-spatial-plan','increase-slope-tolerance','refine-navigation-grid'];
+ const repairs=['recompile-spatial-plan','increase-slope-tolerance','refine-navigation-grid'];let attempts=1;
  const base={...plan.brief.dimensions,...plan.brief.constraints,theme:plan.brief.theme,river:plan.brief.features.river,bridge:plan.brief.features.bridge||plan.brief.features.river,collector:plan.brief.features.collector,vegetation:plan.brief.features.vegetation,roads:plan.brief.features.roads,maxSlopeDegrees:Math.min(55,plan.brief.constraints.maxSlopeDegrees+12),cellSize:Math.max(1,plan.brief.constraints.cellSize*.75)};
  let repaired=buildAutonomousCartographyPlan(plan.brief.source,base);
  if(!repaired.qa.passed){
-  repairs.push('second-pass-relaxed-navigation');
+  attempts=2;repairs.push('second-pass-relaxed-navigation');
   repaired=buildAutonomousCartographyPlan(plan.brief.source,{...base,maxSlopeDegrees:55,cellSize:1});
  }
  const finalAudit=auditAutonomousCartographyPlan(repaired);
- repaired.qa={...finalAudit,repairAttempts:repairs.length,repairs};
+ repaired.qa={...finalAudit,repairAttempts:attempts,repairs};
  return repaired;
 }
 
