@@ -54,17 +54,39 @@ const inspectionViews=[
  {alpha:Math.PI*1.25,beta:2.52,label:'СНИЗУ СЛЕВА'},
  {alpha:Math.PI*1.75,beta:2.52,label:'СНИЗУ СЗАДИ'}
 ];
-let inspectionIndex=0,inspectionTimer=null;
-function setInspectionView(index,animate=true){
+let inspectionIndex=0,inspectionTimer=null,inspectionFrame=null;
+function setInspectionView(index,animate=false){
  inspectionIndex=(index+inspectionViews.length)%inspectionViews.length;
  const view=inspectionViews[inspectionIndex];
  camera.alpha=view.alpha;camera.beta=view.beta;
  $('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / 14 · '+view.label;
 }
-function stopInspectionTour(){if(inspectionTimer){clearInterval(inspectionTimer);inspectionTimer=null;}$('inspectionTour').classList.remove('active');$('inspectionTour').textContent='ОБЗОР';}
+function stopInspectionTour(){
+ if(inspectionTimer){clearTimeout(inspectionTimer);inspectionTimer=null;}
+ if(inspectionFrame!==null){cancelAnimationFrame(inspectionFrame);inspectionFrame=null;}
+ $('inspectionTour').classList.remove('active');$('inspectionTour').textContent='ОБЗОР';
+}
+function animateInspectionView(index){
+ inspectionIndex=(index+inspectionViews.length)%inspectionViews.length;
+ const view=inspectionViews[inspectionIndex],startAlpha=camera.alpha,startBeta=camera.beta;
+ const delta=((view.alpha-startAlpha+Math.PI*3)%(Math.PI*2))-Math.PI;
+ const targetAlpha=startAlpha+delta,start=performance.now(),duration=1200;
+ $('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / 14 · '+view.label;
+ const tick=now=>{
+  const t=Math.min(1,(now-start)/duration),ease=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  camera.alpha=startAlpha+delta*ease;camera.beta=startBeta+(view.beta-startBeta)*ease;
+  if(t<1)inspectionFrame=requestAnimationFrame(tick);
+  else{inspectionFrame=null;inspectionTimer=setTimeout(()=>animateInspectionView(inspectionIndex+1),2600);}
+ };
+ inspectionFrame=requestAnimationFrame(tick);
+}
 $('inspectionPrev').addEventListener('click',()=>{stopInspectionTour();setInspectionView(inspectionIndex-1)});
 $('inspectionNext').addEventListener('click',()=>{stopInspectionTour();setInspectionView(inspectionIndex+1)});
-$('inspectionTour').addEventListener('click',()=>{if(inspectionTimer){stopInspectionTour();return}$('inspectionTour').classList.add('active');$('inspectionTour').textContent='СТОП';setInspectionView(0);inspectionTimer=setInterval(()=>setInspectionView(inspectionIndex+1),850)});
+$('inspectionTour').addEventListener('click',()=>{
+ if(inspectionTimer||inspectionFrame!==null){stopInspectionTour();return;}
+ $('inspectionTour').classList.add('active');$('inspectionTour').textContent='СТОП';
+ animateInspectionView(0);
+});
 setInspectionView(0);
 
 new B.HemisphericLight('hemi',new B.Vector3(0,1,0),scene).intensity=.85;const light=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.6),scene);light.position=new B.Vector3(3,5,-4);light.intensity=1.1;
@@ -180,7 +202,16 @@ modelMenu.querySelectorAll('[data-model]').forEach(button=>button.addEventListen
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.model-picker')){modelMenu.classList.remove('open');modelPickerButton.setAttribute('aria-expanded','false');}});
 async function getWorldForgeGithubToken(forceNew=false){
  let token='';try{if(forceNew)localStorage.removeItem('solo_github_log_token');else token=localStorage.getItem('solo_github_log_token')||'';}catch{}
- if(!token){token=window.prompt('Для отправки PNG нужен GitHub Fine-grained token: выбери репозиторий desdesyo/CSS-Bot-Community и включи Contents: Read and write. Токен сохранится локально в этом браузере.');if(!token||!token.trim())throw new Error('Отправка отменена: новый GitHub token не введён.');token=token.trim();try{localStorage.setItem('solo_github_log_token',token);}catch(e){throw new Error('Не удалось сохранить GitHub token: '+e.message);}}
+ if(!token){
+  token=window.prompt('НУЖЕН GITHUB TOKEN, А НЕ КОММЕНТАРИЙ. Вставь Personal access token, начинающийся с github_pat_ или ghp_. Для desdesyo/CSS-Bot-Community требуется Contents: Read and write.');
+  if(!token||!token.trim())throw new Error('Отправка отменена: GitHub token не введён.');
+  token=token.trim();
+ }
+ if(!/^(github_pat_|ghp_)/.test(token)){
+  try{localStorage.removeItem('solo_github_log_token')}catch{}
+  throw new Error('В поле был введён не GitHub token. Нужен токен, начинающийся с github_pat_ или ghp_. Нажми отправку ещё раз и вставь именно токен, не текст комментария.');
+ }
+ try{localStorage.setItem('solo_github_log_token',token)}catch(e){throw new Error('Не удалось сохранить GitHub token: '+e.message)}
  return token;
 }
 async function sendWorldForgePngToGithub(dataUrl,prefix){
@@ -192,10 +223,14 @@ async function sendWorldForgePngToGithub(dataUrl,prefix){
  let result;
  try{result=await upload(token);}
  catch(error){
-  if(!/GitHub отклонил токен или права/.test(String(error?.message)))throw error;
-  token=await getWorldForgeGithubToken(true);
-  try{result=await upload(token);}
-  catch(retryError){throw new Error('Новый токен тоже отклонён. Проверь, что он выдан именно для desdesyo/CSS-Bot-Community и имеет Contents: Read and write. Ответ GitHub: '+String(retryError?.message||retryError));}
+  const message=String(error?.message||error);
+  if(/GitHub отклонил токен или права/.test(message)){
+   token=await getWorldForgeGithubToken(true);
+   try{result=await upload(token);}
+   catch(retryError){throw new Error('GitHub отклонил новый токен. Проверь доступ именно к desdesyo/CSS-Bot-Community и разрешение Contents: Read and write. Подробности: '+String(retryError?.message||retryError));}
+  }else if(/HTTP 404/.test(message)){
+   throw new Error('GitHub вернул 404: токен не видит репозиторий desdesyo/CSS-Bot-Community или выбран не тот репозиторий при создании токена. Создай Fine-grained token именно для этого репозитория.');
+  }else throw error;
  }
  if(!result?.content?.path)throw new Error('GitHub не подтвердил создание файла');
  return path;
