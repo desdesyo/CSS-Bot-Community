@@ -2291,6 +2291,35 @@
         "engine/v2/poison-river-workbench.html"
       ],
       "validation": "Current PR CI must pass map/engine tests and the browser preview capture before the fix can be marked verified."
+    },
+    {
+      "id": "POISON-RIVER-FLOAT-HEIGHT-ASSERT-001",
+      "category": "testing/poison-river",
+      "fingerprint": "poison-river:strict-equality-on-interpolated-height",
+      "title": "Poison River jump-ramp test used strict equality for a floating-point interpolated height",
+      "signature": [
+        "0.24000000000000044",
+        "expected 0.24",
+        "walk heights match the concrete bridge and collector crossings"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The diagonal launch-ramp height is calculated through interpolation and floating-point coordinate transforms. The computed value differed from 0.24 by less than 5e-16, while the test used strict equality.",
+      "diagnosis": "The snapped navigation nodes were already walkable and the jump path was valid; the only remaining assertion failure was a harmless floating-point representation difference.",
+      "safeNextSteps": [
+        "Use an explicit numeric tolerance for interpolated terrain and ramp heights",
+        "Keep exact equality only for constants returned directly without arithmetic",
+        "Re-run map and engine tests on the latest PR head"
+      ],
+      "doNotDo": [
+        "Do not round or alter runtime walk-height values solely to satisfy strict equality",
+        "Do not weaken the test to a broad range that could hide an actual height mismatch"
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.test.mjs"
+      ],
+      "validation": "The map test must pass with an epsilon smaller than 1e-9 while retaining exact checks for authored constant heights."
     }
   ]
 }
