@@ -51,19 +51,54 @@ function addProfilePrism(parts,name,material,profile,zCenter,depth,detail="archi
   parts.push({name,material,position:[0,0,0],rotation:[0,0,0],detail,geometry});
 }
 
-function addWindow(parts,cx,y,z,width,height,{front=true,frame="metal",sill=true}={}) {
-  const depth=.13,face=front?z-.10:z+.10,sign=front?-1:1;
-  addPart(parts,"Window recessed reveal", "stone",[cx,y,face],[width+.22,height+.22,.16],"0","window-reveal");
-  addPart(parts,"Insulated glass unit","glass",[cx,y,face+sign*.035],[width-.10,height-.10,.045],"0","glazing");
-  const t=.075;
-  for(const x of [cx-width/2,cx+width/2])addPart(parts,"Window jamb",frame,[x,y,face+sign*.07],[t,height+.12,.12],"0","window-frame");
-  for(const yy of [y-height/2,y+height/2])addPart(parts,"Window head and sill",frame,[cx,yy,face+sign*.07],[width+.12,t,.12],"0","window-frame");
-  addPart(parts,"Window central mullion",frame,[cx,y,face+sign*.11],[.045,height-.08,.08],"0","mullion");
-  addPart(parts,"Window transom",frame,[cx,y+.08,face+sign*.11],[width-.08,.045,.08],"0","mullion");
-  if(sill)addPart(parts,"Projecting stone sill","concrete",[cx,y-height/2-.10,face+sign*.12],[width+.28,.12,.30],"0","sill");
-  if(front){
-    addPart(parts,"External timber shutter accent","wood",[cx-width/2-.16,y,face-.02],[.12,height*.72,.09],"0","facade-detail");
+function addFacadeWallWithOpenings(parts,name,material,xMin,xMax,yMin,yMax,z,openings,depth=.34) {
+  const sorted=[...openings].sort((a,b)=>a.center-b.center);
+  let cursor=xMin;
+  for(const opening of sorted){
+    const left=opening.center-opening.width/2,right=opening.center+opening.width/2;
+    if(left<cursor||right>xMax||opening.bottom<yMin||opening.top>yMax||opening.bottom>=opening.top)throw new RangeError("Invalid or overlapping facade opening: "+name);
+    if(left-cursor>.02)addPart(parts,name+" · left/right pier",material,[(cursor+left)/2,(yMin+yMax)/2,z],[left-cursor,yMax-yMin,depth],"0","wall-panel");
+    if(opening.bottom-yMin>.02)addPart(parts,name+" · sill spandrel",material,[opening.center,(yMin+opening.bottom)/2,z],[opening.width,opening.bottom-yMin,depth],"0","wall-panel");
+    if(yMax-opening.top>.02)addPart(parts,name+" · head spandrel",material,[opening.center,(opening.top+yMax)/2,z],[opening.width,yMax-opening.top,depth],"0","wall-panel");
+    cursor=right;
   }
+  if(xMax-cursor>.02)addPart(parts,name+" · end pier",material,[(cursor+xMax)/2,(yMin+yMax)/2,z],[xMax-cursor,yMax-yMin,depth],"0","wall-panel");
+}
+
+function addSideWallWithOpenings(parts,name,material,x,zMin,zMax,yMin,yMax,openings,depth=.34) {
+  const sign=x<0?-1:1,sorted=[...openings].sort((a,b)=>a.center-b.center);
+  let cursor=zMin;
+  for(const opening of sorted){
+    const near=opening.center-opening.width/2,far=opening.center+opening.width/2;
+    if(near<cursor||far>zMax||opening.bottom<yMin||opening.top>yMax||opening.bottom>=opening.top)throw new RangeError("Invalid or overlapping side opening: "+name);
+    if(near-cursor>.02)addPart(parts,name+" · pier",material,[x,(yMin+yMax)/2,(cursor+near)/2],[depth,yMax-yMin,near-cursor],"0","wall-panel");
+    if(opening.bottom-yMin>.02)addPart(parts,name+" · sill spandrel",material,[x,(yMin+opening.bottom)/2,opening.center],[depth,opening.bottom-yMin,opening.width],"0","wall-panel");
+    if(yMax-opening.top>.02)addPart(parts,name+" · head spandrel",material,[x,(opening.top+yMax)/2,opening.center],[depth,yMax-opening.top,opening.width],"0","wall-panel");
+    cursor=far;
+  }
+  if(zMax-cursor>.02)addPart(parts,name+" · end pier",material,[x,(yMin+yMax)/2,(cursor+zMax)/2],[depth,yMax-yMin,zMax-cursor],"0","wall-panel");
+}
+
+function addSideWindow(parts,x,y,z,width,height) {
+  const sign=x<0?-1:1,frameX=x+sign*.15,glassX=x+sign*.035,t=.075;
+  addPart(parts,"Side window recessed reveal","stone",[x+sign*.11,y,z],[.12,height+.22,width+.22],"0","window-reveal");
+  addPart(parts,"Side insulated glass unit","glass",[glassX,y,z],[.045,height-.10,width-.10],"0","glazing");
+  for(const zz of [z-width/2,z+width/2])addPart(parts,"Side window jamb","metal",[frameX,y,zz],[.12,height+.12,t],"0","window-frame");
+  for(const yy of [y-height/2,y+height/2])addPart(parts,"Side window head and sill","metal",[frameX,yy,z],[.12,t,width+.12],"0","window-frame");
+  addPart(parts,"Side window projecting sill","concrete",[x+sign*.20,y-height/2-.10,z],[.22,.12,width+.28],"0","sill");
+}
+
+function addWindow(parts,cx,y,z,width,height,{front=true,frame="metal",sill=true}={}) {
+  const sign=front?-1:1,frameZ=z+sign*.15,glassZ=z+sign*.035,revealZ=z+sign*.11;
+  addPart(parts,"Window recessed reveal","stone",[cx,y,revealZ],[width+.22,height+.22,.12],"0","window-reveal");
+  addPart(parts,"Insulated glass unit","glass",[cx,y,glassZ],[width-.10,height-.10,.045],"0","glazing");
+  const t=.075;
+  for(const x of [cx-width/2,cx+width/2])addPart(parts,"Window jamb",frame,[x,y,frameZ],[t,height+.12,.12],"0","window-frame");
+  for(const yy of [y-height/2,y+height/2])addPart(parts,"Window head and sill",frame,[cx,yy,frameZ],[width+.12,t,.12],"0","window-frame");
+  addPart(parts,"Window central mullion",frame,[cx,y,z+sign*.17],[.045,height-.08,.08],"0","mullion");
+  addPart(parts,"Window transom",frame,[cx,y+.08,z+sign*.17],[width-.08,.045,.08],"0","mullion");
+  if(sill)addPart(parts,"Projecting stone sill","concrete",[cx,y-height/2-.10,z+sign*.20],[width+.28,.12,.30],"0","sill");
+  if(front)addPart(parts,"External timber shutter accent","wood",[cx-width/2-.16,y,z+sign*.20],[.12,height*.72,.09],"0","facade-detail");
 }
 
 function addGutter(parts,x,z,length,axis="z") {
@@ -82,24 +117,25 @@ export function buildCottageGeometry({quality="high"}={}) {
   addPart(parts,"Graphite plinth · right","stone",[3.02,.42,0],[.22,.48,9.5],"0","plinth");
   // First-storey walls are split around actual window and door apertures.
   const zFront=-4.72,zBack=4.72;
-  for(const z of [zFront,zBack]){
-    const front=z===zFront;
-    const windows=front?[-4.0,-.9,1.75]:[-3.9,-.7,2.0];
-    const spans=[[-5.7,-4.75],[-3.25,-1.75],[-.05,.85],[2.85,3.0]];
-    for(const [a,b] of spans)addPart(parts,front?"Ground facade pier":"Rear facade pier","plaster",[(a+b)/2,1.88,z],[b-a,2.92,.34],"0","wall-panel");
-    addPart(parts,"Ground floor wall band · left","plaster",[-4.9,1.88,z],[1.35,2.92,.34],"0","wall-panel");
-    addPart(parts,"Ground floor wall band · center","plaster",[-.95,1.88,z],[1.65,2.92,.34],"0","wall-panel");
-    addPart(parts,"Ground floor wall band · right","plaster",[2.1,1.88,z],[1.55,2.92,.34],"0","wall-panel");
-  }
+  addFacadeWallWithOpenings(parts,"Front ground-storey wall","plaster",-5.72,2.92,.66,3.10,zFront,[
+    {center:-4.0,width:1.25,bottom:1.0,top:2.55},
+    {center:-.9,width:1.25,bottom:1.0,top:2.55},
+    {center:1.72,width:1.18,bottom:.66,top:2.86}
+  ]);
+  addWindow(parts,-4.0,1.78,zFront,1.25,1.55,{front:true});
+  addWindow(parts,-.9,1.78,zFront,1.25,1.55,{front:true});
+  addFacadeWallWithOpenings(parts,"Rear ground-storey wall","plaster",-5.72,2.92,.66,3.10,zBack,[
+    {center:-3.9,width:1.25,bottom:1.05,top:2.35},
+    {center:-.7,width:1.25,bottom:1.05,top:2.35},
+    {center:2.0,width:1.25,bottom:1.05,top:2.35}
+  ]);
+  for(const cx of [-3.9,-.7,2.0])addWindow(parts,cx,1.70,zBack,1.25,1.30,{front:false});
   // Side elevations: uninterrupted structural wall fields with carefully spaced punched windows.
   for(const x of [-5.72,2.92]){
-    addPart(parts,"Side wall · lower forward bay","plaster",[x,1.88,-2.55],[.34,2.92,4.0],"0","wall-panel");
-    addPart(parts,"Side wall · lower rear bay","plaster",[x,1.88,2.25],[.34,2.92,4.1],"0","wall-panel");
-    addPart(parts,"Side wall · lower window pier","plaster",[x,1.88,.05],[.34,2.92,.85],"0","wall-panel");
-    addPart(parts,"Side window","glass",[x+(x<0?-.03:.03),1.95,-.75],[.05,1.15,1.45],"0","glazing");
-    for(const z of [-1.48,-.02])addPart(parts,"Side window jamb","metal",[x+(x<0?-.08:.08),1.95,z],[.10,1.28,.07],"0","window-frame");
-    addPart(parts,"Side window lintel","metal",[x+(x<0?-.08:.08),2.60,-.75],[.10,.07,1.52],"0","window-frame");
-    addPart(parts,"Side window sill","concrete",[x+(x<0?-.12:.12),1.29,-.75],[.22,.12,1.65],"0","sill");
+    addSideWallWithOpenings(parts,"Side lower elevation","plaster",x,-4.72,4.72,.66,3.10,[
+      {center:-.75,width:1.45,bottom:1.30,top:2.55}
+    ]);
+    addSideWindow(parts,x,1.93,-.75,1.45,1.25);
   }
   // Floor slab, belt course and upper storey.
   addPart(parts,"Inter-storey structural slab","concrete",[-1.4,3.32,0],[8.75,.24,9.55],"0","floor-slab");
@@ -107,15 +143,26 @@ export function buildCottageGeometry({quality="high"}={}) {
   addPart(parts,"First-floor cornice · rear","stone",[-1.4,3.20,4.82],[8.95,.13,.30],"0","cornice");
   for(const z of [zFront,zBack]){
     const front=z===zFront;
-    addPart(parts,"Upper facade · left wing","sage",[-4.25,4.72,z],[2.95,2.72,.34],"0","wall-panel");
-    addPart(parts,"Upper facade · center bay","sage",[-.65,4.72,z],[1.55,2.72,.34],"0","wall-panel");
-    addPart(parts,"Upper facade · right wing","sage",[1.65,4.72,z],[2.35,2.72,.34],"0","wall-panel");
-    const centers=front?[-3.65,-.55,2.15]:[-3.8,-.7,2.1];
-    for(const cx of centers)addWindow(parts,cx,4.78,z+(front?-.23:.23),1.25,1.55,{front});
+    if(front){
+      addFacadeWallWithOpenings(parts,"Upper front facade","sage",-5.72,2.92,3.44,6.05,z,[
+        {center:-3.65,width:1.25,bottom:4.0,top:5.55},
+        {center:-.55,width:1.02,bottom:3.78,top:5.88},
+        {center:2.15,width:1.25,bottom:4.0,top:5.55}
+      ]);
+      addWindow(parts,-3.65,4.78,z,1.25,1.55,{front:true});
+      addWindow(parts,2.15,4.78,z,1.25,1.55,{front:true});
+    }else{
+      addFacadeWallWithOpenings(parts,"Upper rear facade","sage",-5.72,2.92,3.44,6.05,z,[
+        {center:-3.8,width:1.25,bottom:4.0,top:5.55},
+        {center:-.7,width:1.25,bottom:4.0,top:5.55},
+        {center:2.1,width:1.25,bottom:4.0,top:5.55}
+      ]);
+      for(const cx of [-3.8,-.7,2.1])addWindow(parts,cx,4.78,z,1.25,1.55,{front:false});
+    }
     if(front){
       // Recessed balcony door and timber balcony assembly.
-      addPart(parts,"Balcony door glazing","glass",[-.55,4.82,z-.23],[1.02,2.05,.06],"0","glazing");
-      addPart(parts,"Balcony door frame","metal",[-.55,4.82,z-.31],[1.16,2.18,.09],"0","door-frame");
+      addPart(parts,"Balcony door glazing","glass",[-.55,4.82,z-.035],[1.02,2.05,.06],"0","glazing");
+      addPart(parts,"Balcony door frame","metal",[-.55,4.82,z-.15],[1.16,2.18,.09],"0","door-frame");
       addPart(parts,"Balcony stone deck","concrete",[-.55,3.55,z-.72],[2.35,.18,1.25],"0","balcony");
       addPart(parts,"Balcony fascia","stone",[-.55,3.43,z-.72],[2.38,.14,1.27],"0","balcony");
       for(const x of [-1.58,-.55,.48])addPart(parts,"Balcony baluster","metal",[x,4.04,z-1.22],[.045,.92,.045],"0","balcony-rail");
@@ -124,9 +171,11 @@ export function buildCottageGeometry({quality="high"}={}) {
     }
   }
   for(const x of [-5.72,2.92]){
-    addPart(parts,"Upper side wall · forward","sage",[x,4.72,-2.55],[.34,2.72,4.0],"0","wall-panel");
-    addPart(parts,"Upper side wall · rear","sage",[x,4.72,2.25],[.34,2.72,4.1],"0","wall-panel");
-    for(const z of [-3.0,2.25])addWindow(parts,x+(x<0?-.23:.23),4.75,z,.0+1.18,1.48,{front:false,sill:true});
+    addSideWallWithOpenings(parts,"Upper side elevation","sage",x,-4.72,4.72,3.44,6.05,[
+      {center:-3.0,width:1.18,bottom:4.0,top:5.5},
+      {center:2.25,width:1.18,bottom:4.0,top:5.5}
+    ]);
+    for(const z of [-3.0,2.25])addSideWindow(parts,x,4.75,z,1.18,1.48);
   }
   // Gable end masonry and a substantial standing-seam roof, with visible eaves and ridge cap.
   addProfilePrism(parts,"Front gable infill","sage",[[-5.75,6.05],[2.95,6.05],[-1.4,7.92]],zFront,.34,"gable");
