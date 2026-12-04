@@ -305,14 +305,27 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const along of [-46.55,-41.45])channelBox('PR left bridge rail',0,1.2,along,19.2,.65,.16,materials.yellow,true);
  for(const cross of [-7,7])for(const along of [-47.2,-40.8])channelBox('PR bridge pier',cross,-2.35,along,.85,3.15,1,materials.concrete,true);
  // Dry concrete collector: a covered, traversable passage, never an underwater collector.
- const tz=43,floor=1.2,roofY=3.8,width=5.6,collectorClearHeight=2.6;
+ const tz=43,floor=1.2,width=5.6,collectorClearHeight=2.6,barrelCenters=[41.4,44.6];
  channelRamp('PR collector west approach ramp',-20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(-20.8,tz))),-9,floor,tz,8.8,.3,materials.concrete);
  channelBox('PR right collector floor',0,floor-.28,tz,18,.28,width,materials.concrete,true);
  channelRamp('PR collector east approach ramp',9,floor,20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(20.8,tz))),tz,8.8,.3,materials.concrete);
- for(const along of [tz-width/2,tz+width/2]){const w=channelBox('PR collector side wall',0,floor,along,18.2,collectorClearHeight,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-collector-wall'};}
- const roof=channelBox('PR right collector shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-concrete-collector',dry:true,approximateHumanHeightRatio:1.5,axis:'diagonal'};
- for(const cross of [-9.05,9.05]){for(const side of [-1,1])channelBox('PR collector portal jamb',cross,floor,tz+side*2.58,.55,collectorClearHeight,.55,materials.concrete,true);channelBox('PR collector portal lintel',cross,roofY,tz,.55,.55,5.7,materials.concrete,true);}
- for(const cross of [-6,-3,0,3,6]){channelBox('PR collector ceiling light housing',cross,-.48,tz,.72,.12,.72,materials.steel);channelBox('PR collector ceiling light',cross,-.55,tz,.48,.035,.48,materials.yellow);}
+ const collectorPortals=[];
+ for(let i=0;i<barrelCenters.length;i++){
+  const along=barrelCenters[i],path=[];
+  for(let cross=-9;cross<=9.001;cross+=1.5){const p=poisonRiverChannelToLocal(cross,along);path.push(new B.Vector3(p.x,2.5,p.z));}
+  const outer=B.MeshBuilder.CreateTube(i===0?'PR right collector shell':'PR right collector shell barrel 2',{path,radius:1.45,tessellation:20,cap:B.Mesh.NO_CAP},scene);
+  outer.material=materials.concrete;outer.material.backFaceCulling=false;outer.checkCollisions=false;outer.parent=root;
+  outer.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-double-barrel-concrete-collector',dry:true,barrel:i+1,barrelCount:2,shape:'circular-culvert',outerRadius:1.45,innerRadius:1.3};
+  const inner=B.MeshBuilder.CreateTube('PR collector inner barrel '+(i+1),{path,radius:1.3,tessellation:20,cap:B.Mesh.NO_CAP},scene);
+  inner.material=materials.concrete;inner.material.backFaceCulling=false;inner.checkCollisions=false;inner.parent=root;
+  inner.metadata={role:'collector-inner-surface',barrel:i+1,dry:true,clearHeight:collectorClearHeight};
+  for(const cross of [-9,9]){
+   const p=poisonRiverChannelToLocal(cross,along),ring=B.MeshBuilder.CreateTorus('PR collector circular portal ring '+(i+1)+' '+cross,{diameter:2.9,thickness:.16,tessellation:24},scene);
+   ring.position.set(p.x,2.5,p.z);ring.rotation.x=Math.PI/2;ring.rotation.y=-Math.PI/4;ring.material=materials.concrete;ring.checkCollisions=false;ring.parent=root;collectorPortals.push(ring);
+  }
+ }
+ for(const cross of [-9,9]){channelBox('PR collector headwall top beam',cross,4.05,tz,.5,.5,6.4,materials.concrete,true);for(const along of [39.8,46.2])channelBox('PR collector headwall side pier',cross,2.5,along,.5,2.8,.5,materials.concrete,true);channelBox('PR collector central headwall pier',cross,2.5,tz,.5,2.8,.42,materials.concrete,true);}
+ for(const along of [39.8,46.2])channelBox('PR collector concrete wing wall',0,1.8,along,18,.9,.42,materials.concrete,true);
  // Fixed four-container zig-zag crossing in the diagonal channel frame.
  const jumps=LOCAL_JUMPS;
  for(let i=0;i<jumps.length;i++){const p=jumps[i],cube=channelBox(i===0?'PR container jump stack':'PR jump cube '+(i+1),p.x,.05,p.z,3.6,1.4,3.6,materials.plastic,true);cube.metadata={crossing:'mid-container-jump',platformId:i+1,walkTop:1.45,stationary:true,materialClass:'moulded-plastic',fixedPosition:true};for(const side of [-1,1])channelBox('PR jump cube '+(i+1)+' corner brace '+side,p.x+side*1.55,.12,p.z+side*1.55,.12,1.48,.12,materials.yellow);}
