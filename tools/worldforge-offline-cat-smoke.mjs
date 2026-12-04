@@ -48,6 +48,8 @@ try {
   if(!batch||!batch.complete||batch.models.length!==11)throw new Error("Batch QA did not finish all eleven models ("+(batch?.completed||0)+"/11): "+(batch?.error||await page.locator("#status").innerText()));
   const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14||!contactSheetIds.has(x.id));
   const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
+  const missingEnvironment=batch.models.filter(x=>x.visual.environmentReady!==true);
+  if(missingEnvironment.length)throw new Error("PBR environment map was not ready for: "+missingEnvironment.map(x=>x.id).join(", "));
   if(incomplete.length)throw new Error("Some models did not complete 14-view QA: "+incomplete.map(x=>x.id).join(", "));
   if(blocked.length)throw new Error("Model library QA found blocking defects: "+blocked.map(x=>x.id+": "+[...x.geometry.blockers,...x.visual.blockers].join("; ")).join(" | "));
   }
