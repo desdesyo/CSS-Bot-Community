@@ -45,7 +45,8 @@ jobs:
           node --check engine/v2/worldforge-cat-figurine.test.mjs
           node --check engine/v2/worldforge-offline-agent.test.mjs
           node --check engine/v2/worldforge-reference-search.mjs
-          node --check engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs
+          node --check engine/v2/worldforge-reference-modeler.test.mjs
+          node --check engine/v2/worldforge-offline-agent.test.mjs
           node --check engine/v2/worldforge-reference-ui.test.mjs
           node --check engine/v2/worldforge-visual-hull.mjs
           node --check engine/v2/worldforge-visual-hull.test.mjs
@@ -54,4 +55,4 @@ jobs:
           node --check engine/v2/worldforge-mp5a3-r4.mjs
           node --check engine/v2/worldforge-pen-model.test.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-offline-agent.test.mjs engine/v2/worldforge-cat-figurine.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs
