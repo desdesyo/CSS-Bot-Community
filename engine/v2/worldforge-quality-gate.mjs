@@ -17,6 +17,7 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
  for(let i=0;i<indices.length;i+=3){
   const a=Number(indices[i]),b=Number(indices[i+1]),c=Number(indices[i+2]);
   if(![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalidIndices++;continue}
+  if(a===b||b===c||c===a){degenerateTriangles++;continue}
   const pa=point(a),pb=point(b),pc=point(c);
   if(![...pa,...pb,...pc].every(finite)){continue}
   const ab=distance(pa,pb),bc=distance(pb,pc),ca=distance(pc,pa);
