@@ -51,6 +51,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Serve repository for browser audit
+        id: serve
         shell: bash
         run: |
           set -euo pipefail
@@ -66,6 +67,7 @@ jobs:
         run: node tools/ui-smoke.mjs
 
       - name: Capture diagonal Poison River geometry views
+        if: always() && steps.serve.outcome == 'success'
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Upload browser screenshots and report
