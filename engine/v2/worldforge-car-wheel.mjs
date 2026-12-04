@@ -2,7 +2,7 @@
 // Every visible part is solid geometry: no paper-thin tread patches or open spoke shells.
 export const CAR_WHEEL_SPEC=Object.freeze({
  name:"SOLO · Solid forged alloy car wheel",
- components:["closed radial tyre carcass","wide satin sidewall with moulded SOLO/RADIAL lettering","staggered low-profile road tread with recessed circumferential channels","forged rim barrel recessed inside the rubber sidewall","ten solid swept alloy spokes","hub, five lug fasteners and valve"]
+ components:["closed radial tyre carcass","wide satin rubber sidewall with raised moulded bead and ribs","staggered low-profile road tread with recessed circumferential channels","forged rim barrel recessed inside the rubber sidewall","ten solid swept alloy spokes","hub, five lug fasteners and valve"]
 });
 export const CAR_WHEEL_TREAD_ROWS=Object.freeze([
  Object.freeze({z:-.15,count:56,r:.988,w:.085,l:.064,d:.016,phase:0,skew:.12}),
@@ -109,7 +109,6 @@ export function createCarWheel(B,scene,{scale=1}={}){
  const dark=opaque(B,scene,"Wheel · recessed graphite pockets","#20262b",.82,.36);
  const steel=opaque(B,scene,"Wheel · lug steel","#aeb5ba",.95,.22);
  const cap=opaque(B,scene,"Wheel · centre cap enamel","#151b20",.72,.28);
- const lettering=opaque(B,scene,"Tyre · raised moulded sidewall lettering","#2b3032",0,.9);
  const rubberValve=opaque(B,scene,"Valve · black rubber","#090b0c",0,.92);
  // Closed, continuous tyre cross-section. The profile returns to its start and seals the carcass.
  add(lathe(B,scene,"Continuous sealed radial tyre carcass",[
@@ -153,37 +152,8 @@ export function createCarWheel(B,scene,{scale=1}={}){
  const valve=B.MeshBuilder.CreateCylinder("Rubber inflation valve stem",{diameter:.022,height:.105,tessellation:24},scene);valve.position.set(vx,vy,.195);valve.rotation.x=.22;valve.material=rubberValve;add(valve);
  const valveBase=B.MeshBuilder.CreateCylinder("Valve metal base",{diameter:.046,height:.026,tessellation:32},scene);valveBase.position.set(vx,vy,.18);valveBase.material=steel;add(valveBase);
  const valveCap=B.MeshBuilder.CreateCylinder("Valve dust cap",{diameter:.028,height:.028,tessellation:24},scene);valveCap.position.set(vx,vy,.225);valveCap.material=dark;add(valveCap);
- // Embossed tyre branding follows the curved sidewall instead of sitting on a flat decal.
- const glyphs={
-  S:[[[1,1],[.18,1],[0,.82],[0,.62],[.88,.52],[1,.34],[1,.14],[.82,0],[0,0]]],
-  O:[[[.18,0],[.82,0],[1,.18],[1,.82],[.82,1],[.18,1],[0,.82],[0,.18],[.18,0]]],
-  L:[[[0,1],[0,0],[1,0]]],
-  R:[[[0,0],[0,1],[.68,1],[1,.82],[.92,.62],[.68,.52],[0,.52],[1,0]]],
-  A:[[[0,0],[.18,1],[.82,1],[1,0]],[[.12,.42],[.88,.42]]],
-  D:[[[0,0],[0,1],[.62,1],[1,.78],[1,.22],[.62,0],[0,0]]],
-  I:[[[.5,0],[.5,1]]]
- };
- const addSidewallWord=(word,centerAngle,sideZ,reverse=false)=>{
-  const radius=.77,charWidth=.031,charHeight=.02,advance=.041;
-  for(let i=0;i<word.length;i++){
-   const paths=glyphs[word[i]]||[];
-   for(const path of paths){
-    const points=path.map(([u,v])=>{
-     const along=(i-(word.length-1)/2)*advance+(u-.5)*charWidth;
-     const angle=centerAngle+(reverse?-along:along)/radius;
-     const r=radius+(v-.5)*charHeight;
-     return new B.Vector3(r*Math.cos(angle),r*Math.sin(angle),sideZ);
-    });
-    if(points.length>1){const mark=B.MeshBuilder.CreateTube('Embossed tyre sidewall '+word[i],{path:points,radius:.0028,tessellation:6,cap:B.Mesh.CAP_ALL},scene);mark.material=lettering;add(mark);}
-   }
-  }
- };
- for(const sideSign of [-1,1]){
-  addSidewallWord('SOLO',Math.PI/2,sideSign*.248,sideSign<0);
-  addSidewallWord('RADIAL',-Math.PI/2,sideSign*.248,sideSign>0);
- }
  // Enforce opaque rendering on every mesh and material, including future additions.
  for(const m of meshes){m.material.alpha=1;m.material.transparencyMode=0;m.material.backFaceCulling=false;m.material.twoSidedLighting=true;m.material.forceDepthWrite=true;}
  root.rotation.set(0,0,0);
- return {root,meshes,materials:{tyre,side,tread,groove,alloy,face,dark,steel,cap,lettering},components:CAR_WHEEL_SPEC.components};
+ return {root,meshes,materials:{tyre,side,tread,groove,alloy,face,dark,steel,cap},components:CAR_WHEEL_SPEC.components};
 }
