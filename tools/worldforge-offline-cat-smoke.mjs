@@ -36,7 +36,7 @@ try {
   const batchDeadline=Date.now()+900000;let lastProgress="";
   while(Date.now()<batchDeadline){
    const progress=await page.evaluate(()=>({batch:window.__WORLDFORGE_BATCH_MODEL_QA__||null,view:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null,status:document.querySelector("#status")?.textContent||""}));
-   const signature=(progress.batch?.completed||0)+"/"+(progress.batch?.total||10)+" "+(progress.batch?.currentModelId||"ожидание")+" · "+(progress.view?.view||0)+"/"+(progress.view?.totalViews||14)+" · "+(progress.view?.stage||progress.batch?.stage||"запуск");
+   const signature=(progress.batch?.completed||0)+"/"+(progress.batch?.total||11)+" "+(progress.batch?.currentModelId||"ожидание")+" · "+(progress.view?.view||0)+"/"+(progress.view?.totalViews||14)+" · "+(progress.view?.stage||progress.batch?.stage||"запуск");
    if(signature!==lastProgress){console.log("[WorldForge batch QA] "+signature);lastProgress=signature;}
    if(progress.batch?.complete||progress.status.includes("ПАКЕТНЫЙ QA ПРЕРВАН")){batch=progress.batch;break;}
    await page.waitForTimeout(10000);
