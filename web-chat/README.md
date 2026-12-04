@@ -6,6 +6,8 @@ SOLO.Chat is a private browser chat backed by a Cloudflare Worker and a durable 
 
 ## Architecture
 
+For the offline-first geometry core and the staged autonomy roadmap, see [OFFLINE_AUTONOMY.md](OFFLINE_AUTONOMY.md). The deterministic mesh/GLB kernel does not require a model provider or external asset API.
+
 - Browser UI: `public/index.html`
 - API, password authentication, and chat protocol: `agent-runtime/src/index.ts`
 - Agent runtime: Cloudflare Durable Object `AgentSession` with Pi Durable.
