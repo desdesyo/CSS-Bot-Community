@@ -77,6 +77,7 @@ function crystalMaterial(B, scene, name, tint, alpha = .34) {
 export function buildDiamondForkTineProfiles() {
   const centers = [-.126, -.042, .042, .126];
   return centers.map((baseX, i) => ({
+    index: i,
     name: "Diamond tine " + (i + 1),
     profile: [
       {x:baseX,y:.48,z:0,rx:.033,rz:.036},
