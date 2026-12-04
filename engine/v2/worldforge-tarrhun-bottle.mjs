@@ -3,7 +3,10 @@
 export const TARRHUN_OPTICAL_PROFILE = Object.freeze({
   glassRefractionIntensity: .12,
   liquidAlpha: .96,
-  liquidRoughness: .18,
+  liquidRoughness: .16,
+  liquidColor: "#238b35",
+  liquidEnvironmentIntensity: .58,
+  labelPanelCount: 4,
   liquidRefraction: false
 });
 
@@ -77,9 +80,9 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   glass.subSurface.tintColor = new B.Color3(.72, .94, .78);
   const innerGlass = pbr("Bottle · inner glass reflections", "#c5edce", .02, .12, .34);innerGlass.environmentIntensity=.72;
   innerGlass.backFaceCulling = false; innerGlass.separateCullingPass = true; innerGlass.needDepthPrePass = true;
-  const soda = pbr("Tarrhun soda · deep emerald carbonated liquid", "#238b35", .02, .16, TARRHUN_OPTICAL_PROFILE.liquidAlpha);
+  const soda = pbr("Tarrhun soda · deep emerald carbonated liquid", TARRHUN_OPTICAL_PROFILE.liquidColor, .02, TARRHUN_OPTICAL_PROFILE.liquidRoughness, TARRHUN_OPTICAL_PROFILE.liquidAlpha);
   soda.subSurface.isRefractionEnabled = TARRHUN_OPTICAL_PROFILE.liquidRefraction;
-  soda.environmentIntensity=.58;
+  soda.environmentIntensity=TARRHUN_OPTICAL_PROFILE.liquidEnvironmentIntensity;
   soda.emissiveColor = new B.Color3(.002, .014, .002);
   const capMetal = pbr("Crown cap · deep green lacquered metal", "#176b35", .72, .28);
   const capEdge = pbr("Crown cap · exposed aluminium", "#b8c5b8", .82, .24);
@@ -176,7 +179,7 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   c.fillStyle="#eee6c5"; c.fillRect(0,0,1024,512);
   // Four compact front-facing label panels repeat around the wrap so the brand
   // remains readable from every azimuth instead of being clipped at the seam.
-  for(let panel=0;panel<4;panel++){
+  for(let panel=0;panel<TARRHUN_OPTICAL_PROFILE.labelPanelCount;panel++){
     const x=panel*256, cx=x+128;
     c.fillStyle="#eee6c5"; c.fillRect(x,0,256,512);
     c.strokeStyle="#275d36"; c.lineWidth=7; c.strokeRect(x+7,10,242,492);
