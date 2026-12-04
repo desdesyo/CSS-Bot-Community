@@ -96,10 +96,18 @@ export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
  const bridgeLayout=features.bridge?buildBridgeLayout({start:bridgeStart,end:bridgeEnd,width:Math.max(6,riverWidth*.62),deckY:1.25,style:'truss'}):null;
  const collectorGeometry=features.collector?buildArchCollectorGeometry({start:{x:width*.19,z:-riverWidth*1.45},end:{x:width*.19,z:riverWidth*1.45},centerY:-2.6,innerRadius:2.3,wallThickness:.38,longitudinalSegments:24,archSegments:16}):null;
  const waterLayout=features.river?buildWaterRibbonLayout({start:{x:-width*.48,z:riverZ},end:{x:width*.48,z:riverZ},width:riverWidth,y:-1.35,preset:brief.theme==='toxic-industrial'?'toxic':'river'}):null;
- const roads=[];
+ const buildingPlots=objectivePoints.map((o,i)=>({id:'plot-'+o.id+'-main',objective:o.id,role:o.role,center:{x:o.x,z:o.z},width:o.role==='laboratory'?22:20,depth:o.role==='server-site'?18:16,yaw:o.z<0?0:Math.PI,requiresAuthoredAsset:true,assetCategory:o.role==='secondary-objective'?'building':o.role})); 
+ const districts=[
+  {id:'attacker-base',kind:'spawn-compound',center:attackerSpawn,radius:15,team:'T'},
+  {id:'defender-base',kind:'spawn-compound',center:defenderSpawn,radius:15,team:'CT'},
+  ...objectivePoints.map(o=>({id:'objective-'+o.id,kind:'objective-compound',center:{x:o.x,z:o.z},radius:18,objective:o.id})),
+  ...(features.river?[{id:'river-corridor',kind:'waterway',center:{x:0,z:0},halfWidth:riverWidth*1.8}]:[]),
+  ...(features.vegetation?[{id:'vegetation-belts',kind:'vegetation',center:{x:0,z:0},bounds:{minX:-width*.46,maxX:width*.46,minZ:-depth*.34,maxZ:depth*.34}}]:[])
+ ];
+ const roads=[]; 
  if(features.roads){
   roads.push({id:'main-road',kind:'road',points:[attackerSpawn,{x:0,z:depth*.15},...(features.bridge?[bridgeEnd,bridgeStart]:[]),{x:0,z:-depth*.16},defenderSpawn],width:5,surface:'asphalt'});
-  objectivePoints.forEach(o=>roads.push({id:'objective-road-'+o.id,kind:'road',points:[{x:0,z:o.z},o],width:3.5,surface:'asphalt'}));
+  objectivePoints.forEach(o=>roads.push({id:'objective-road-'+o.id,kind:'road',points:[{x:0,z:o.z},{x:o.x,z:o.z+(o.z<0?10:-10)}],width:3.5,surface:'asphalt'}));
  }
  const exclusionZones=[{x:attackerSpawn.x,z:attackerSpawn.z,radius:13},{x:defenderSpawn.x,z:defenderSpawn.z,radius:13},...objectivePoints.map(o=>({x:o.x,z:o.z,radius:12}))];
  if(waterLayout)exclusionZones.push({x:0,z:0,radius:riverWidth*1.8});
@@ -117,7 +125,7 @@ export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
  const routes={attackerToDefender:findCartographyPath(nav,attackerSpawn,defenderSpawn),attackerToObjectives:objectivePoints.map(o=>({objective:o.id,...findCartographyPath(nav,attackerSpawn,o)})),defenderToObjectives:objectivePoints.map(o=>({objective:o.id,...findCartographyPath(nav,defenderSpawn,o)}))};
  const assetSlots=[];
  if(features.vegetation){for(let i=0;i<36;i++){const x=-width*.44+(i%9)*width*.11,z=-depth*.34+Math.floor(i/9)*depth*.22;if(!exclusionZones.some(r=>Math.hypot(x-r.x,z-r.z)<r.radius))assetSlots.push({id:'vegetation-'+i,category:brief.theme==='toxic-industrial'?'dead-tree':'tree',x,z,requiresAuthoredAsset:true});}}
- for(const o of objectivePoints)assetSlots.push({id:'objective-props-'+o.id,category:o.role,x:o.x,z:o.z,requiresAuthoredAsset:true});
+ for(const plot of buildingPlots)assetSlots.push({id:'building-'+plot.id,category:plot.assetCategory,x:plot.center.x,z:plot.center.z,requiresAuthoredAsset:true,plotId:plot.id});
  const roadLength=roads.reduce((sum,r)=>sum+r.points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-r.points[i].x,p.z-r.points[i].z),0),0);
  const metrics={terrainVertices:(segmentsX+1)*(segmentsZ+1),terrainTriangles:segmentsX*segmentsZ*2,navCells:nav.width*nav.height,walkableCells:nav.walkableCount,roadLength,assetSlots:assetSlots.length};
  const issues=[];
@@ -127,7 +135,7 @@ export function buildAutonomousCartographyPlan(briefOrText, overrides={}) {
  if(metrics.terrainTriangles>brief.constraints.maxTriangles)issues.push({severity:'critical',code:'terrain-budget',message:'Рельеф превышает лимит треугольников.'});
  if(nav.walkableCount<nav.width*nav.height*.35)issues.push({severity:'critical',code:'walkable-coverage',message:'Слишком малая доля проходимой поверхности.'});
  const passed=!issues.some(x=>x.severity==='critical');
- return {schemaVersion:AUTOCARTOGRAPHER_VERSION,brief,terrain:{...config,heights,features:terrainFeatures},water:waterLayout,bridge:bridgeLayout?{start:bridgeStart,end:bridgeEnd,layout:bridgeLayout}:null,collector:collectorGeometry,roads,spawns:{attacker:attackerSpawn,defender:defenderSpawn},objectives:objectivePoints,exclusionZones,assetSlots,navigation:nav,routes,metrics,qa:{passed,issues,repairAttempts:0},createdAt:new Date().toISOString()};
+ return {schemaVersion:AUTOCARTOGRAPHER_VERSION,brief,terrain:{...config,heights,features:terrainFeatures},water:waterLayout,bridge:bridgeLayout?{start:bridgeStart,end:bridgeEnd,layout:bridgeLayout}:null,collector:collectorGeometry,roads,buildingPlots,districts,spawns:{attacker:attackerSpawn,defender:defenderSpawn},objectives:objectivePoints,exclusionZones,assetSlots,navigation:nav,routes,metrics,qa:{passed,issues,repairAttempts:0},createdAt:new Date().toISOString()};
 }
 
 export function repairAutonomousCartographyPlan(plan){
