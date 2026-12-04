@@ -143,4 +143,6 @@ test('cartographer consumes each transferred GLB once and ignores stale bridge r
  assert.match(bridge,/markGeneratedAssetConsumed/);
  assert.match(cartographer,/markGeneratedAssetConsumed\(record\.id\)/);
  assert.match(cartographer,/worldforge-bridge\.mjs\?v=2/);
+ assert.match(cartographer,/collisionMode:'babylon-mesh-bounds'/);
+ assert.match(cartographer,/node\.checkCollisions=node\.getTotalVertices/);
 });
