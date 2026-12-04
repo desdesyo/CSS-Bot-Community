@@ -1365,15 +1365,14 @@
         "await import('./engine.js"
       ],
       "severity": "critical",
-      "status": "observed-unresolved",
-      "rootCause": null,
-      "diagnosis": "The browser loads the local Babylon.js runtime and glTF loader, then the dynamic import of engine.js or one of its transitive ES modules rejects with SyntaxError. The previous Node syntax check covered engine.js but not every direct runtime import, and the audit did not preserve the exception stack. The exact offending module is not yet proven.",
+      "status": "fix-applied-awaiting-browser-verification",
+      "rootCause": "Three literal backslash+n character sequences were embedded inside executable JavaScript lines in engine/v2/worldforge-runtime-handoff.mjs. They were not line breaks, so the browser parser rejected the ES module with SyntaxError: Invalid or unexpected token during the dynamic engine import.",
+      "diagnosis": "The exact invalid token was the literal \\\\n sequence on the runtime-grid declaration and subsequent runtime-grid compatibility/walkability lines. Replacing all three with actual source line breaks restores valid JavaScript parsing; runtime navigation behavior itself is unchanged.",
       "safeNextSteps": [
-        "Run node --check against every direct runtime module imported by engine.js.",
-        "Capture and retain the full browser SyntaxError stack from the dynamic import rejection.",
-        "Inspect the exact failing module response, URL, HTTP status, MIME type and byte encoding.",
-        "Apply a targeted fix only after the offending module or response is identified.",
-        "Repeat desktop, mobile portrait and mobile landscape browser acceptance on the same commit."
+        "Keep the runtime adapter source formatted as real JavaScript lines; never embed literal escaped line separators between statements.",
+        "Run node --check engine/v2/worldforge-runtime-handoff.mjs and the full direct-import syntax gate.",
+        "Run desktop, mobile portrait and mobile landscape browser acceptance on one current main SHA.",
+        "Retain the bootstrap error stack so any future import failure identifies the offending module and line."
       ],
       "doNotDo": [
         "Do not bypass or remove the engine dynamic import.",
@@ -1392,11 +1391,18 @@
           "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47298293395",
           "commit": "6f677e6d289fb9017d61e54e10a53d562c3cad75",
           "error": "Desktop engine bootstrap failed with SyntaxError: Invalid or unexpected token; report showed no failed HTTP requests or pageErrors."
+        },
+        {
+          "runId": 47299215939,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47299215939",
+          "commit": "91b9a01dd3250751f38434370029312957b3c827",
+          "error": "The new direct-import syntax gate pinpointed engine/v2/worldforge-runtime-handoff.mjs:8 and reported SyntaxError: Invalid or unexpected token at the literal \\\\n characters."
         }
       ],
       "successfulResolutions": 0,
       "updatedAt": "2026-12-04T15:55:00+07:00",
-      "verification": "Diagnostic instrumentation and direct-import syntax checks were committed in 91b9a01dd3250751f38434370029312957b3c827. Browser audit run 47299215939 was still in progress at record creation; no fix is claimed."
+      "verification": "The three literal \\\\n sequences were replaced by actual newlines in fix commit 5642317a0bf946f2bd75e8367867ac99775b8e5d. WorldForge Pipeline passed on descendant commit b6b5ab83b897fc84e967a018911e09ec873d1b00 (run 47299554589), and the newly added direct-import syntax gate passed on that commit (run 47299554356). The browser audit was cancelled by a subsequent main update, so the engine bootstrap fix still awaits full browser verification.",
+      "fixCommit": "5642317a0bf946f2bd75e8367867ac99775b8e5d"
     }
   ]
 }

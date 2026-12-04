@@ -482,21 +482,18 @@
 **Повторяемое решение:** для геометрических валидаторов сначала валидировать структуру индексов (целые числа, диапазон, уникальность трёх индексов), затем координаты/длины/площадь и только после этого топологию. Повторные индексы, коллинеарные грани и схлопнутые pole/cap-грани должны иметь раздельные счётчики и отдельные тесты. Не ослаблять порог качества и не удалять assertion ради зелёного CI.
 
 
-### ERR-024 — SOLO browser audit: динамический импорт игрового ядра завершается SyntaxError (2026-12-04)
+### ERR-024 — SOLO browser audit: динамический импорт игрового ядра завершался SyntaxError (2026-12-04)
 
-**Симптом:** SOLO browser interface audit run [47298293395](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47298293395), commit `6f677e6d289fb9017d61e54e10a53d562c3cad75`, завершился ошибкой на desktop: bootstrap установил `engineState=error`, сообщение `Не удалось загрузить графическое ядро: Invalid or unexpected token`. Artifact `solo-ui-audit-865` содержит `failure.txt` и `report.json`; HTTP failedRequests пуст, pageErrors пуст, а ошибка зарегистрирована как `SOLO Engine bootstrap failed SyntaxError: Invalid or unexpected token`.
+**Симптом:** SOLO browser interface audit run [47298293395](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47298293395), commit `6f677e6d289fb9017d61e54e10a53d562c3cad75`, завершился ошибкой на desktop: `Не удалось загрузить графическое ядро: Invalid or unexpected token`. Artifact `solo-ui-audit-865` подтвердил SyntaxError во время динамического импорта ядра; failed HTTP requests и pageErrors отсутствовали.
 
-**Первопричина:** пока не установлена. Ошибка возникает после загрузки локального Babylon.js и glTF loader, на шаге `await import('./engine.js?...')` или при разборе одного из транзитивных ES-модулей. Проверка `node --check engine.js` проходит, но прежний workflow не проверял синтаксис всех прямых runtime-импортов и не сохранял stack trace ошибки импорта. Нельзя объявлять конкретный модуль виновником до получения stack trace или воспроизводимого failing syntax check.
+**Подтверждённая первопричина:** в `engine/v2/worldforge-runtime-handoff.mjs` находились три буквальные последовательности символов `\\n` внутри исполняемого кода — после объявления runtime-grid и в строках проверки/заполнения сетки. Это были не переводы строки, а два символа backslash+n, из-за чего JavaScript-парсер выдавал `SyntaxError: Invalid or unexpected token` при импорте модуля.
 
-**Диагностика в main:** commit `91b9a01dd3250751f38434370029312957b3c827` добавил вывод полного `error.stack` в bootstrap log и отдельный шаг `Syntax-check every runtime module imported by the game engine` перед браузерным аудитом. Запуск SOLO browser interface audit для этого commit — [47299215939](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47299215939); на момент записи установка Chromium ещё выполнялась, поэтому результат диагностики не подтверждён.
+**Исправление в main:** commit [5642317a0bf946f2bd75e8367867ac99775b8e5d](https://github.com/desdesyo/CSS-Bot-Community/commit/5642317a0bf946f2bd75e8367867ac99775b8e5d) заменил все три буквальные последовательности на реальные переводы строк. Логика совместимости navigation grid и пересечения с runtime collision grid не менялась. В commit [91b9a01dd3250751f38434370029312957b3c827](https://github.com/desdesyo/CSS-Bot-Community/commit/91b9a01dd3250751f38434370029312957b3c827) также добавлены вывод полного stack trace bootstrap-ошибки и syntax-check всех прямых runtime-импортов.
 
-**Статус:** OPEN / INVESTIGATING. Не закрывать и не считать исправленным до получения точного файла/строки либо другого доказанного источника SyntaxError, целевого исправления и успешного desktop + mobile browser audit на одном SHA.
+**Промежуточная проверка:** WorldForge Pipeline на commit [b6b5ab83b897fc84e967a018911e09ec873d1b00](https://github.com/desdesyo/CSS-Bot-Community/commit/b6b5ab83b897fc84e967a018911e09ec873d1b00) завершился SUCCESS (run [47299554589](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47299554589)). Добавленный шаг syntax-check всех прямых runtime-импортов также завершился SUCCESS в audit run [47299554356](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47299554356). Сам браузерный шаг этого run был отменён последующим обновлением main, поэтому полный browser acceptance ещё не подтверждён.
 
-**Следующие шаги:**
-1. Получить результат шага syntax-check для всех прямых импортов.
-2. Если проверки синтаксиса зелёные, взять новый artifact browser audit и извлечь полный stack trace из `report.json`.
-3. Сверить URL импортируемого модуля и его фактический ответ сервера; исключить подмену содержимого, некорректный MIME/кодировку и несовпадение cache-busting URL.
-4. Исправить только установленный источник ошибки; не обходить bootstrap и не переводить overlay в `ready` искусственно.
-5. Повторить desktop, mobile portrait и mobile landscape; закрыть запись только после `result=passed`, нулевых fatalErrors и корректного состояния движка.
+**Статус:** FIX APPLIED / AWAITING BROWSER VERIFICATION. Причина установлена, исправление внесено и syntax-check прошёл. Закрыть инцидент можно только после успешного desktop + mobile portrait + mobile landscape browser audit на одном актуальном SHA.
 
-**Запреты:** не удалять динамический импорт, не отключать браузерный аудит, не подменять ошибку сообщением об успехе и не считать успешный Core CI доказательством запуска Babylon-сцены.
+**Дополнительная защита workflow:** capture Poison River не должен запускаться, если локальный сервер не был успешно поднят; при повторном редактировании workflow закрепить `id` за шагом Serve repository и запускать capture только при `steps.serve.outcome == 'success'`. Это предотвращает вторичную ошибку `ERR_CONNECTION_REFUSED` после пропуска server step.
+
+**Запреты:** не удалять динамический импорт, не отключать браузерный аудит, не переводить overlay в `ready` искусственно и не считать успешный Core CI доказательством браузерной загрузки модулей.
