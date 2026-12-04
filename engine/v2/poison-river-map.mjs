@@ -136,9 +136,9 @@ export function samplePoisonRiverLocalWalkHeight(x,z){
   if(x>9.6&&x<=17.2)return lerp(1.2,samplePoisonRiverHeight(17.2,-44),(x-9.6)/7.6);
  }
  if(Math.abs(z-43)<=4.4){
-  if(x>=-20.8&&x< -9)return lerp(samplePoisonRiverHeight(-20.8,43),-3.4,(x+20.8)/11.8);
-  if(x>=-9&&x<=9)return -3.4;
-  if(x>9&&x<=20.8)return lerp(-3.4,samplePoisonRiverHeight(20.8,43),(x-9)/11.8);
+  if(x>=-20.8&&x< -9)return lerp(samplePoisonRiverHeight(-20.8,43),1.2,(x+20.8)/11.8);
+  if(x>=-9&&x<=9)return 1.2;
+  if(x>9&&x<=20.8)return lerp(1.2,samplePoisonRiverHeight(20.8,43),(x-9)/11.8);
  }
  // AWP towers have traversable ramps and level fighting platforms.
  const westRampStart=samplePoisonRiverHeight(-42,-12),eastRampStart=samplePoisonRiverHeight(14,13);
@@ -161,15 +161,15 @@ export function auditPoisonRiverGeometry(scene){
  const canopy=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances')).reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
  const ramps=meshes.filter(m=>m.metadata?.walkableSurface),collidableRamps=ramps.filter(m=>m.checkCollisions);
  const padsA=sampledRange(-42,35,17,13),padsB=sampledRange(42,-35,17,13);
- const tunnel=meshes.find(m=>m.name==='PR right tunnel shell'),tunnelApproachCutTriangles=terrain?.metadata?.tunnelApproachCutTriangles||0;
+ const collector=meshes.find(m=>m.name==='PR right collector shell'),collectorApproachCutTriangles=terrain?.metadata?.collectorApproachCutTriangles||0;
  const awp=['PR west sniper perch access ramp','PR east sniper perch access ramp'].every(n=>names.includes(n));
- const crossings=['PR bridge west approach ramp','PR bridge east approach ramp','PR tunnel west approach ramp','PR tunnel east approach ramp'].every(n=>names.includes(n));
+ const crossings=['PR bridge west approach ramp','PR bridge east approach ramp','PR collector west approach ramp','PR collector east approach ramp'].every(n=>names.includes(n));
  const orientation=scene?.metadata?.poisonRiverOrientation?.axis==='east-west';
  const river=meshes.find(m=>m.name==='PR toxic river'),banks=meshes.filter(m=>m.name.startsWith('PR natural gravel river bank'));
  const riverPassed=river?.metadata?.role==='natural-meandering-river'&&(river.metadata.centerlineAmplitude||0)>=.5&&(river.metadata.widthVariation||0)>=1&&banks.length===2;
  const terrainTexture=!!terrain?.material?.albedoTexture;
  const hillStream=meshes.find(m=>m.name==='PR hilltop toxic stream'),hillRocks=meshes.find(m=>m.name==='PR hill shoulder boulder instances'),channelRelief=hillStream?.metadata?.channelRelief||0,hillPassed=!!hillStream&&channelRelief>=POISON_RIVER_SPEC.hillStream.minimumRelief&&hillStream.metadata?.meandering===true&&(hillStream.metadata?.width||99)<=2.5&&(hillRocks?.metadata?.instanceCount||0)>=30;
- const passed=!!terrain?.metadata?.heightfield&&terrainTexture&&riverPassed&&!!sky&&maxGrade<=.48&&padsA.spread<=.03&&padsB.spread<=.03&&t.length===5&&ct.length===5&&trees===192&&trunk===192&&canopy===576&&collidableRamps.length===0&&!!tunnel?.metadata?.sealedInterior&&tunnelApproachCutTriangles>0&&awp&&crossings&&orientation&&hillPassed;
+ const passed=!!terrain?.metadata?.heightfield&&terrainTexture&&riverPassed&&!!sky&&maxGrade<=.48&&padsA.spread<=.03&&padsB.spread<=.03&&t.length===5&&ct.length===5&&trees===192&&trunk===192&&canopy===576&&collidableRamps.length===0&&!!collector?.metadata?.sealedInterior&&collectorApproachCutTriangles>0&&awp&&crossings&&orientation&&hillPassed;
  return{
   heightfield:!!terrain?.metadata?.heightfield,terrainTexture,river:{exists:!!river,role:river?.metadata?.role||null,centerlineAmplitude:river?.metadata?.centerlineAmplitude||0,widthVariation:river?.metadata?.widthVariation||0,naturalBanks:banks.length,passed:riverPassed},maxGrade:+maxGrade.toFixed(4),gradeLimit:.48,
   objectivePads:{A:padsA,B:padsB,maxAllowedSpread:.03,passed:padsA.spread<=.03&&padsB.spread<=.03},
@@ -178,7 +178,7 @@ export function auditPoisonRiverGeometry(scene){
   sky:{exists:!!sky,passed:!!sky},
   ramps:{walkableSurfaces:ramps.length,collidableSurfaces:collidableRamps.length,passed:collidableRamps.length===0},
   orientation:{axis:scene?.metadata?.poisonRiverOrientation?.axis||null,rotationDegrees:scene?.metadata?.poisonRiverOrientation?.rotationDegrees||null,passed:orientation},
-  tunnel:{exists:!!tunnel,sealed:!!tunnel?.metadata?.sealedInterior,clearHeight:tunnel?.metadata?.clearHeight||null,approachCutTriangles:tunnelApproachCutTriangles,approachCutsPassed:tunnelApproachCutTriangles>0},
+  collector:{exists:!!collector,sealed:!!collector?.metadata?.sealedInterior,clearHeight:collector?.metadata?.clearHeight||null,approachCutTriangles:collectorApproachCutTriangles,approachCutsPassed:collectorApproachCutTriangles>0},
   sniperZones:{accessRamps:awp,passed:awp},
   crossings:{passed:crossings,collidableWalkableRamps:collidableRamps.length},
   hillStream:{exists:!!hillStream,channelCarved:!!hillStream?.metadata?.channelCarvedIntoTerrain,meandering:!!hillStream?.metadata?.meandering,width:hillStream?.metadata?.width||null,shoulderRocks:hillRocks?.metadata?.instanceCount||0,channelRelief:+channelRelief.toFixed(2),minimumRelief:POISON_RIVER_SPEC.hillStream.minimumRelief,passed:hillPassed},
@@ -187,7 +187,7 @@ export function auditPoisonRiverGeometry(scene){
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name);
- const required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR tunnel west approach ramp','PR tunnel east approach ramp','PR container jump stack','PR laboratory main','PR server room main','PR west sniper perch platform','PR east sniper perch platform','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker','PR hilltop toxic stream','PR lane Long T-to-B','PR lane Long CT-to-A','PR lane Short T-to-A','PR lane Short CT-to-B'];
+ const required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right collector shell','PR collector west approach ramp','PR collector east approach ramp','PR container jump stack','PR laboratory main','PR server room main','PR west sniper perch platform','PR east sniper perch platform','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker','PR hilltop toxic stream','PR lane Long T-to-B','PR lane Long CT-to-A','PR lane Short T-to-A','PR lane Short CT-to-B'];
  const missing=required.filter(n=>!names.some(x=>x===n||x.startsWith(n+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:names.filter(n=>n.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
@@ -265,8 +265,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  textureContext.putImageData(texturePixels,0,0);terrainTexture.update(false);terrainTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;terrainTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;terrainTexture.uScale=10;terrainTexture.vScale=10;terrainTexture.anisotropicFilteringLevel=4;materials.ground.albedoTexture=terrainTexture;
  const terrain=B.MeshBuilder.CreateGround('PR terrain',{width:176,height:148,subdivisions:110,updatable:true},scene);
  const pos=terrain.getVerticesData(B.VertexBuffer.PositionKind),idx=terrain.getIndices(),colors=new Float32Array(pos.length/3*4);
- const tunnelApproachRects=[{minX:-20.8,maxX:-9,minZ:38.6,maxZ:47.4},{minX:9,maxX:20.8,minZ:38.6,maxZ:47.4}],terrainIndices=[];let tunnelApproachCutTriangles=0;
- for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,cx=(pos[a]+pos[b]+pos[c])/3,cz=(pos[a+2]+pos[b+2]+pos[c+2])/3,cut=tunnelApproachRects.some(r=>cx>=r.minX&&cx<=r.maxX&&cz>=r.minZ&&cz<=r.maxZ);if(cut)tunnelApproachCutTriangles++;else terrainIndices.push(idx[i],idx[i+1],idx[i+2]);}
+ const collectorApproachRects=[{minX:-20.8,maxX:-9,minZ:38.6,maxZ:47.4},{minX:9,maxX:20.8,minZ:38.6,maxZ:47.4}],terrainIndices=[];let collectorApproachCutTriangles=0;
+ for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,cx=(pos[a]+pos[b]+pos[c])/3,cz=(pos[a+2]+pos[b+2]+pos[c+2])/3,cut=collectorApproachRects.some(r=>cx>=r.minX&&cx<=r.maxX&&cz>=r.minZ&&cz<=r.maxZ);if(cut)collectorApproachCutTriangles++;else terrainIndices.push(idx[i],idx[i+1],idx[i+2]);}
  terrain.setIndices(terrainIndices);
  for(let i=0,v=0;i<pos.length;i+=3,v++){
   const x=pos[i],z=pos[i+2],h=samplePoisonRiverHeight(x,z);pos[i+1]=h;
@@ -276,7 +276,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   colors[v*4]=lerp(base[0],stone[0],rock)*noise;colors[v*4+1]=lerp(base[1],stone[1],rock)*noise;colors[v*4+2]=lerp(base[2],stone[2],rock)*noise;colors[v*4+3]=1;
  }
  terrain.updateVerticesData(B.VertexBuffer.PositionKind,pos);const normals=new Float32Array(pos.length);B.VertexData.ComputeNormals(pos,terrain.getIndices(),normals);terrain.setVerticesData(B.VertexBuffer.NormalKind,normals,true);terrain.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
- terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=B.Color3.White();terrain.checkCollisions=false;terrain.receiveShadows=true;terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:148,segments:110,minX:-88,maxX:88,minZ:-74,maxZ:74},tunnelApproachCutTriangles,tunnelApproachRects};
+ terrain.material=materials.ground;terrain.material.useVertexColors=true;terrain.material.albedoColor=B.Color3.White();terrain.checkCollisions=false;terrain.receiveShadows=true;terrain.metadata={role:'continuous-heightfield',heightfield:{width:176,depth:148,segments:110,minX:-88,maxX:88,minZ:-74,maxZ:74},collectorApproachCutTriangles,collectorApproachRects};
  const makeStrip=(name,rows,material,metadata={})=>{const positions=[],indices=[];for(const r of rows)positions.push(r[0],r[1],r[2],r[3],r[4],r[5]);for(let i=1;i<rows.length;i++){const a=i*2-2,b=i*2-1,c=i*2,d=i*2+1;indices.push(a,c,b,b,c,d);}const mesh=new B.Mesh(name,scene),normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=false;mesh.metadata=metadata;mesh.receiveShadows=true;return mesh;};
  // A gently meandering water ribbon replaces the old rectangular water plane and concrete retaining walls.
  const riverCenter=z=>1.9*Math.sin(z*.052)+.8*Math.sin(z*.137),riverHalfWidth=z=>8.6+.95*Math.sin(z*.083)+.55*Math.cos(z*.19),riverRows=[];
@@ -308,15 +308,15 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  ramp('PR bridge east approach ramp',9.6,bridgeY,17.2,samplePoisonRiverHeight(17.2,-44),-44,5.6,.28,materials.steel);
  for(const z of [-46.55,-41.45])box('PR left bridge rail',0,1.2,z,19.2,.65,.16,materials.yellow,true);
  for(const x of [-7,7])for(const z of [-47.2,-40.8])box('PR bridge pier',x,-2.35,z,.85,3.15,1,materials.concrete,true);
- // Dry concrete collector: a covered, traversable passage, never an underwater tunnel.
- const tz=43,floor=-3.4,roofY=-.8,width=5.6,collectorClearHeight=2.6;
- ramp('PR tunnel west approach ramp',-20.8,samplePoisonRiverHeight(-20.8,tz),-9,floor,tz,8.8,.3,materials.concrete);
- box('PR right tunnel floor',0,floor-.28,tz,18,.28,width,materials.concrete,true);
- ramp('PR tunnel east approach ramp',9,floor,20.8,samplePoisonRiverHeight(20.8,tz),tz,8.8,.3,materials.concrete);
- for(const z of [tz-width/2,tz+width/2]){const w=box('PR tunnel side wall',0,floor,z,18.2,collectorClearHeight,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-tunnel-wall'};}
- const roof=box('PR right tunnel shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-concrete-collector',dry:true,approximateHumanHeightRatio:1.5};
- for(const x of [-9.05,9.05]){for(const s of [-1,1])box('PR tunnel portal jamb',x,floor,tz+s*2.58,.55,collectorClearHeight,.55,materials.concrete,true);box('PR tunnel portal lintel',x,roofY,tz,.55,.55,5.7,materials.concrete,true);}
- for(const x of [-6,-3,0,3,6]){box('PR tunnel ceiling light housing',x,-.48,tz,.72,.12,.72,materials.steel);box('PR tunnel ceiling light',x,-.55,tz,.48,.035,.48,materials.yellow);}
+ // Dry concrete collector: a covered, traversable passage, never an underwater collector.
+ const tz=43,floor=1.2,roofY=3.8,width=5.6,collectorClearHeight=2.6;
+ ramp('PR collector west approach ramp',-20.8,samplePoisonRiverHeight(-20.8,tz),-9,floor,tz,8.8,.3,materials.concrete);
+ box('PR right collector floor',0,floor-.28,tz,18,.28,width,materials.concrete,true);
+ ramp('PR collector east approach ramp',9,floor,20.8,samplePoisonRiverHeight(20.8,tz),tz,8.8,.3,materials.concrete);
+ for(const z of [tz-width/2,tz+width/2]){const w=box('PR collector side wall',0,floor,z,18.2,collectorClearHeight,.48,materials.concrete,true);w.metadata={role:'sealed-concrete-collector-wall'};}
+ const roof=box('PR right collector shell',0,roofY,tz,18.2,.3,width+.48,materials.concrete,true);roof.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-concrete-collector',dry:true,approximateHumanHeightRatio:1.5};
+ for(const x of [-9.05,9.05]){for(const s of [-1,1])box('PR collector portal jamb',x,floor,tz+s*2.58,.55,collectorClearHeight,.55,materials.concrete,true);box('PR collector portal lintel',x,roofY,tz,.55,.55,5.7,materials.concrete,true);}
+ for(const x of [-6,-3,0,3,6]){box('PR collector ceiling light housing',x,-.48,tz,.72,.12,.72,materials.steel);box('PR collector ceiling light',x,-.55,tz,.48,.035,.48,materials.yellow);}
  // Fixed four-container zig-zag crossing.
  const jumps=[{x:-5.4,z:-2.5},{x:-1.8,z:2.5},{x:1.8,z:-2.5},{x:5.4,z:2.5}];
  for(let i=0;i<jumps.length;i++){const p=jumps[i],cube=box(i===0?'PR container jump stack':'PR jump cube '+(i+1),p.x,.05,p.z,3.6,1.4,3.6,materials.plastic,true);cube.metadata={crossing:'mid-container-jump',platformId:i+1,walkTop:1.45,stationary:true,materialClass:'moulded-plastic',fixedPosition:true};for(const s of [-1,1])box('PR jump cube '+(i+1)+' corner brace '+s,p.x+s*1.55,.12,p.z+s*1.55,.12,1.48,.12,materials.yellow);}
@@ -383,11 +383,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const s of spawns){for(const side of [-1,1]){const x=s.x+side*5.7,y=samplePoisonRiverHeight(x,s.z);box('PR '+s.team+' base barricade',x,y,s.z,.45,1.7,7.6,materials.steel,true);}
   for(let i=0;i<offsets.length;i++){const [dx,dz]=offsets[i],x=s.x+dx,z=s.z+dz,y=samplePoisonRiverHeight(x,z),m=B.MeshBuilder.CreateCylinder('PR '+s.team+' spawn marker '+(i+1),{diameter:.8,height:.12,tessellation:16},scene);m.position.set(x,y+.11,z);m.material=materials.yellow;m.metadata={team:s.team,spawnIndex:i+1,groundHeight:y};}
  }
- const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to tunnel',7,.7,-50],['PR route tunnel to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
+ const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to collector',7,.7,-50],['PR route collector to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
  for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
  scene.metadata=scene.metadata||{};
  scene.metadata.poisonRiverTacticalLanes=POISON_RIVER_SPEC.tacticalLanes;
- const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right tunnel|tunnel |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
+ const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right collector|collector |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
  for(const mesh of meshes)mesh.parent=root;
  root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0012:.001;scene.fogColor=B.Color3.FromHexString('#78858a');scene.fogEnabled=true;
