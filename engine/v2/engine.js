@@ -3,7 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
+import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
@@ -58,13 +58,6 @@ function mat(name, color, roughness=0.8, metallic=0) {
   return m;
 }
 const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
-function minimumMobileRenderScale(){
- if(!mobile)return .82;
- const width=Math.max(1,canvas.clientWidth||innerWidth)*renderPixelRatio;
- const height=Math.max(1,canvas.clientHeight||innerHeight)*renderPixelRatio;
- // Keep at least 1280x720 physical render pixels whenever the device viewport supports it.
- return Math.min(1,Math.max(.72,1280/width,720/height));
-}
 function renderResolution(){
  const width=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*renderPixelRatio*state.scale));
  const height=Math.max(1,Math.round((canvas.clientHeight||innerHeight)*renderPixelRatio*state.scale));
@@ -2316,7 +2309,7 @@ async function boot() {
         if(state.frameSamples.length){
           state.frameSamples.sort((a,b)=>a-b);
           const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
-          const next=adaptiveScale(p95,state.scale,mobile,minimumMobileRenderScale());if(Math.abs(next-state.scale)>=.02){state.scale=next;applyRenderScale();gameLogEvent('adaptive-render-scale',{profile:mobile?'mobile':'desktop',p95:+p95.toFixed(2),scale:+state.scale.toFixed(3),targetFrameMs:mobile?33.3:16.7});}const fallbackAction=mobile?updateMobileFallback(state,{p95,scale:state.scale,minScale:minimumMobileRenderScale()}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
+          const fallbackAction=mobile?updateMobileFallback(state,{p95,scale:state.scale,minScale:state.scale}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);
           $('fps').textContent=state.fps+' FPS';
