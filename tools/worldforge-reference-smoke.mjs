@@ -53,7 +53,9 @@ try{
  await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
- assert.equal(await page.locator('#modelMenu [data-model]').count(),10,'all ten authored models must remain selectable');
+ const selectableModels=await page.locator('#modelMenu [data-model]').evaluateAll(nodes=>nodes.map(node=>node.dataset.model));
+ assert.equal(selectableModels.length,11,'all eleven authored and migrated models must remain selectable');
+ for(const modelId of ['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign']) assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
  await page.locator('[data-model="diamond-fork"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('алмазная вилка'),undefined,{timeout:15000});
  await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
