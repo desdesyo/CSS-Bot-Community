@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { rankKnowledgeEntries, selectKnowledgeEntry } from "./agent-runtime/src/knowledge-matcher.mjs";
+import { buildOfflineScene, makeEllipsoid, makeLathe, makeTube, validateMesh } from "./agent-runtime/src/offline-geometry.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -360,4 +361,43 @@ test("Interactive chat has bounded provider waits and a deterministic timeout fa
   assert.match(agent, /signal: directSignal\(\)/, "external text-provider fetches must have abort timeouts");
   assert.match(agent, /SOLO_CHAT_TIMEOUT: Ответ не получен за 70 секунд/, "queued jobs must fail fast into the browser-local fallback");
   assert.match(html, /while\(Date\.now\(\)-started<120000\)/, "browser polling must not keep the user waiting for nine minutes");
+});
+
+
+test("offline geometry kernel builds validated real meshes without external providers", () => {
+  const body = makeEllipsoid({ name: "Body", center: [0, 1, 0], radii: [1.2, 0.8, 0.6], segments: 24, rings: 16 });
+  const tail = makeTube({ name: "CurvedTail", points: [[0, 0, 0], [0.2, 0.4, 0.2], [0.5, 0.8, 0.4]], radius: 0.12, radialSegments: 10 });
+  const pedestal = makeLathe({ name: "Pedestal", profile: [[0.7, 0], [0.8, 0.08], [0.8, 0.16], [0.68, 0.2]], segments: 32 });
+  for (const mesh of [body, tail, pedestal]) {
+    const result = validateMesh(mesh);
+    assert.equal(result.valid, true, result.errors.join("; "));
+    assert.equal(result.normals.length, mesh.positions.length);
+  }
+});
+
+test("offline scene exports a standards-based binary glTF with a bounded triangle budget", () => {
+  const scene = buildOfflineScene({
+    maxTriangles: 40000,
+    meshes: [
+      { type: "ellipsoid", name: "BottleBody", center: [0, 0.7, 0], radii: [0.22, 0.7, 0.22], segments: 32, rings: 20,
+        material: { name: "GreenGlass", baseColorFactor: [0.12, 0.48, 0.24, 0.55], metallicFactor: 0.05, roughnessFactor: 0.18 } },
+      { type: "lathe", name: "BottleNeck", profile: [[0.12, 1.25], [0.12, 1.45], [0.09, 1.48]], segments: 32 }
+    ]
+  });
+  assert.equal(scene.format, "glb");
+  assert.ok(scene.triangleCount > 0 && scene.triangleCount <= 40000);
+  assert.equal(scene.meshCount, 2);
+  const bytes = scene.bytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(view.getUint32(0, true), 0x46546c67, "GLB magic must be glTF");
+  assert.equal(view.getUint32(4, true), 2, "GLB version must be 2");
+  assert.equal(view.getUint32(8, true), bytes.byteLength, "GLB header length must match output bytes");
+  assert.equal(view.getUint32(16, true), 0x4e4f534a, "first GLB chunk must be JSON");
+});
+
+test("offline geometry rejects unsupported operations, invalid indices, and excessive triangles", () => {
+  assert.throws(() => buildOfflineScene({ meshes: [{ type: "download-model" }] }), /Unsupported offline geometry type/);
+  assert.equal(validateMesh({ positions: [0,0,0, 1,0,0, 0,1,0], indices: [0,1,9] }).valid, false);
+  const dense = makeEllipsoid({ segments: 24, rings: 16 });
+  assert.equal(validateMesh(dense, { maxTriangles: 10 }).valid, false);
 });
