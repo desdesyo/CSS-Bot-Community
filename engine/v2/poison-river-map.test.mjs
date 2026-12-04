@@ -140,4 +140,5 @@ test('toxic river hazard follows the rotated world-space channel and exempts rai
  assert.equal(isPoisonRiverWaterAt(0,0,1.2),false);
  assert.equal(isPoisonRiverWaterAt(-44,0,1.2),false);
  assert.equal(isPoisonRiverWaterAt(43,0,-3.4),false); // dry collector is exempt even below the waterline
+ assert.equal(isPoisonRiverWaterAt(43,8,-3.4),false);
 });
