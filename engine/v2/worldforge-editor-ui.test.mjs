@@ -257,6 +257,9 @@ test('Asset Factory provides reversible atlas baking and viewport-difference acc
  assert.match(optimizer,/commitBakedReplacement/);
  assert.match(optimizer,/restoreBakedReplacement/);
  assert.match(optimizer,/compareRgbaBuffers/);
+ assert.match(optimizer,/async function ensurePbrEnvironment/);
+ assert.match(optimizer,/environment\.onLoadObservable\?\.addOnce/);
+ assert.match(optimizer,/environment\.isReady\(\)\)finish\(\)/);
  assert.match(optimizer,/visualComparison\.similarity<\.94/);
  assert.match(optimizer,/Base Color \+ ORM|BaseColor \+ ORM/);
  const match=optimizer.match(/<script type="module">([\s\S]*?)<\/script>/);
