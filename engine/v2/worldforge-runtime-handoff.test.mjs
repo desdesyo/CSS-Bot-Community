@@ -30,3 +30,17 @@ test('runtime adapter refuses stale geometry bounds and failed QA manifests',()=
  const failed=adaptWorldForgeNavigationForRuntime(manifest({qa:{passed:false}}),{minX:-2,maxX:2,minZ:-2,maxZ:2,cellSize:1});
  assert.equal(failed.applied,false);
 });
+
+test('WorldForge navigation is intersected with real game collision walkability',()=>{
+ const base={kind:'solo-nav-grid-v1',minX:-2,maxX:2,minZ:-2,maxZ:2,width:4,height:4,cellSize:1,walkable:new Uint8Array(16).fill(1),jumpLinks:[]};
+ base.walkable[0]=0;
+ const result=adaptWorldForgeNavigationForRuntime(manifest(),{minX:-2,maxX:2,minZ:-2,maxZ:2,cellSize:1,runtimeGrid:base});
+ assert.equal(result.applied,true);
+ assert.equal(result.source.runtimeIntersection,true);
+ assert.equal(result.grid.walkable[0],0);
+ assert.equal(result.grid.walkable[1],1);
+ const incompatible={...base,width:3};
+ const rejected=adaptWorldForgeNavigationForRuntime(manifest(),{minX:-2,maxX:2,minZ:-2,maxZ:2,cellSize:1,runtimeGrid:incompatible});
+ assert.equal(rejected.applied,false);
+ assert.equal(rejected.reason,'runtime-grid-incompatible');
+});
