@@ -31,12 +31,12 @@ try {
   const batchButton=page.locator("#batchModelQA");
   if(!(await batchButton.isVisible()))throw new Error("Batch model QA control is not visible.");
   await batchButton.click();
-  await page.waitForFunction(()=>window.__WORLDFORGE_BATCH_MODEL_QA__?.models?.length===10||document.querySelector("#status")?.textContent.includes("ПАКЕТНЫЙ QA ПРЕРВАН"),null,{timeout:240000});
+  await page.waitForFunction(()=>window.__WORLDFORGE_BATCH_MODEL_QA__?.complete===true||document.querySelector("#status")?.textContent.includes("ПАКЕТНЫЙ QA ПРЕРВАН"),null,{timeout:900000});
   const batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
-  if(!batch||batch.models.length!==10)throw new Error("Batch QA did not finish all ten models: "+(await page.locator("#status").innerText()));
+  if(batch)await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));
+  if(!batch||!batch.complete||batch.models.length!==10)throw new Error("Batch QA did not finish all ten models ("+(batch?.completed||0)+"/10): "+(batch?.error||await page.locator("#status").innerText()));
   const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14);
   const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
-  await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));
   if(incomplete.length)throw new Error("Some models did not complete 14-view QA: "+incomplete.map(x=>x.id).join(", "));
   if(blocked.length)throw new Error("Model library QA found blocking defects: "+blocked.map(x=>x.id+": "+[...x.geometry.blockers,...x.visual.blockers].join("; ")).join(" | "));
   await page.locator("#drawerHeader").click();
