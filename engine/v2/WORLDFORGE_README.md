@@ -85,3 +85,17 @@ Before generating or editing a model, follow [worldforge-modeling-standard.md](w
 - Source geometry is authored independently in `worldforge-mp5-rebuild.mjs`; it does not use the accepted MP5 preset or its GLB.
 - Candidate method is constrained multi-reference parametric reconstruction, **not SfM/MVS**. The available public reference files do not constitute one overlapping photo orbit of the same physical item.
 - GitHub Actions validates geometry and exports the actual GLB plus seven view screenshots as the `mp5a3-independent-rebuild-r1` artifact. It does not publish or replace the accepted game asset.
+
+
+## Provider-independent offline task execution
+
+`worldforge-offline-agent.mjs` is a deterministic local task runner for sweep geometry, polygon extrusion, parametric cat sculpture generation and mesh topology audits. It does not call Gemini, Cloudflare, Meshy or any hosted endpoint.
+
+- Tasks are persisted in IndexedDB and recover interrupted `running` work after reload.
+- Failed tasks remain visible and can be retried explicitly; duplicate IDs cannot silently replace different work.
+- The task payload is data-only: no eval, arbitrary scripts, shell commands or network requests.
+- The built-in cat sculpture is an editable, multi-part authored mesh with local PBR materials and a pedestal. It is a provider-free baseline, not yet a visually accepted final sculpture; inspect the face, paws, tail, underside and base from multiple angles.
+- The entire cat asset is limited to 40,000 triangles and each component is checked for finite coordinates, valid indices, degenerate faces and closed topology before the generator task is accepted.
+
+This is a deterministic geometry/QA execution layer, not a promise of arbitrary production-quality text-to-3D generation or unlimited device performance.
+
