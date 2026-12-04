@@ -271,6 +271,8 @@ async function publishCurrentModelToCartographer(){
  if(!renderable.length)throw Error('Сначала создай или открой 3D-модель.');
  const qa=evaluateModelMeshes(renderable,{referenceProvided:!!activeReference,referenceViewCount:activeReference?1:0});
  assertModelExportable(qa);
+ const visualRoot=root||new B.TransformNode('WorldForge QA root',scene);if(!root)renderable.forEach(mesh=>{mesh.parent=visualRoot;});
+ repairWorldForgeMaterials(renderable);const visual=await runWorldForgeVisualQA(visualRoot);if(!visual.passed)throw Error('Передача картографу заблокирована визуальным QA: '+visual.blockers.join('; '));
  if(!B.GLTF2Export?.GLBAsync)throw Error('GLB exporter не загружен.');
  const included=new Set(renderable);if(root)included.add(root);
  const data=await B.GLTF2Export.GLBAsync(scene,'worldforge-cartographer-asset',{shouldExportNode:node=>included.has(node)||objects.includes(node)||(node instanceof B.TransformNode&&!!node.metadata?.worldForge)});
@@ -280,7 +282,7 @@ async function publishCurrentModelToCartographer(){
  const roundTrip=await verifyGlbRoundTrip(blob,qa);
  const query=new URLSearchParams(location.search).get('q')||'';
  const name=(activeModelId||query||activeReference?.title||'WorldForge model').slice(0,120);
- const result=await publishGeneratedAsset({blob,name,metadata:{source:'WorldForge Reference Modeler',request:query,reference:activeReference?.title||null,license:activeReference?.license||null,author:activeReference?.author||null,quality:{score:qa.score,vertices:qa.vertices,triangles:qa.triangles,components:qa.components,warnings:qa.warnings,visualSimilarity:qa.visualSimilarity},roundTrip}});
+ const result=await publishGeneratedAsset({blob,name,metadata:{source:'WorldForge Reference Modeler',request:query,reference:activeReference?.title||null,license:activeReference?.license||null,author:activeReference?.author||null,quality:{score:qa.score,vertices:qa.vertices,triangles:qa.triangles,components:qa.components,warnings:qa.warnings,visualViews:visual.viewCount,materialCount:visual.materialReport.materialCount,visualWarnings:visual.warnings,visualSimilarity:'pixel-diagnostics-only'},roundTrip}});
  result.roundTrip=roundTrip;
  status.textContent+='\\n✓ Модель передана картографу: '+result.name+' · '+Math.round(result.byteLength/1024)+' КБ · QA '+qa.score+'/100.';
  $('sendToCartographer').textContent='✓ ПЕРЕДАНО КАРТОГРАФУ';
