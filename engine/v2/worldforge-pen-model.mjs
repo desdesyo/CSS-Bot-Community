@@ -52,10 +52,10 @@ export function createBallpointPen(B, scene, { scale = 1 } = {}) {
     if (alpha < 1) m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND;
     materials[name] = m; return m;
   };
-  const barrelMat = pbr("Barrel · translucent deep cobalt polymer", "#244d83", .12, .24, .38);
-  barrelMat.backFaceCulling = false;
-  const innerMat = pbr("Refill tube · clear polymer", "#9bb6d2", .05, .2, .28);
-  innerMat.backFaceCulling = false;
+  const barrelMat = pbr("Barrel · translucent deep cobalt polymer", "#244d83", .12, .22, .58);
+  barrelMat.backFaceCulling = false; barrelMat.separateCullingPass = true; barrelMat.needDepthPrePass = true;
+  const innerMat = pbr("Refill tube · clear polymer", "#9bb6d2", .05, .18, .42);
+  innerMat.backFaceCulling = false; innerMat.separateCullingPass = true; innerMat.needDepthPrePass = true;
   const inkMat = pbr("Blue ballpoint ink", "#063bce", .16, .2);
   const gripMat = pbr("Soft-touch navy elastomer", "#101d31", .02, .72);
   const metalMat = pbr("Brushed stainless steel", "#aeb9c5", .86, .27);
