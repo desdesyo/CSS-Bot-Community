@@ -36,7 +36,6 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.ok(html.includes('requiredViewCount:visual.requiredViewCount'));
  assert.ok(html.includes('async function runBatchModelQA()'));
  assert.ok(diamond.includes('const i = tineSpec.index;'));
- assert.match(diamond,/const i = tineSpec\\.index;/);
  assert.match(html,/Четыре зубца/);
  assert.match(html,/diamondForkModel\.components/);
  assert.match(html,/get\('model'\)/);
