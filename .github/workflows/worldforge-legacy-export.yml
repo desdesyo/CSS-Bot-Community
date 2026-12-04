@@ -10,6 +10,7 @@ on:
       - 'engine/v2/faceted-glass-tray-viewer.html'
       - 'engine/v2/forest-stump-statue-viewer.html'
       - 'engine/v2/solo-ga-neon-sign-viewer.html'
+      - 'engine/v2/worldforge-reference.html'
       - 'tools/worldforge-export-legacy-models.mjs'
       - '.github/workflows/worldforge-legacy-export.yml'
 jobs:
