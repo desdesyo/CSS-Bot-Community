@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCatFigurineGeometry } from "./worldforge-cat-figurine.mjs";
+import { buildCatFigurineGeometry, generateCatSphericalUvs } from "./worldforge-cat-figurine.mjs";
 import { inspectTriangleGeometry } from "./worldforge-quality-gate.mjs";
 
 function signedVolume(geometry) {
@@ -47,4 +47,10 @@ test("offline cat stays within the 40K mobile triangle budget and has a base piv
   assert.ok(triangles > 5000, "model must contain substantive authored geometry");
   assert.ok(triangles <= 40000, "model exceeds the 40K triangle target: " + triangles);
   assert.ok(parts.filter(part => part.role.startsWith("pedestal-")).length >= 3);
+});
+
+test("offline cat geometry can be baked into a single textured asset through valid UV0 coordinates",()=>{
+ const geometry=buildCatFigurineGeometry()[0].geometry,uvs=generateCatSphericalUvs(geometry.positions);
+ assert.equal(uvs.length,geometry.positions.length/3*2);
+ assert.ok(uvs.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
 });
