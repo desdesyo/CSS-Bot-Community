@@ -59,16 +59,16 @@ test('complete A/B objective footprints remain level',()=>{
  assert.ok(spread(-42,35,17,13)<=.03);
  assert.ok(spread(42,-35,17,13)<=.03);
 });
-test('walk heights match the concrete bridge and tunnel crossings in authored coordinates',()=>{
+test('walk heights match the concrete bridge and collector crossings in authored coordinates',()=>{
  assert.equal(samplePoisonRiverLocalWalkHeight(0,-44),1.2);
- assert.equal(samplePoisonRiverLocalWalkHeight(0,43),-3.4);
+ assert.equal(samplePoisonRiverLocalWalkHeight(0,43),1.2);
  assert.equal(samplePoisonRiverWalkHeight(-44,0),1.2);
- assert.equal(samplePoisonRiverWalkHeight(43,0),-3.4);
- assert.equal(samplePoisonRiverLocalWalkHeight(-6,43),-3.4);
- assert.equal(samplePoisonRiverLocalWalkHeight(6,43),-3.4);
- assert.ok(samplePoisonRiverLocalWalkHeight(-14,43)<samplePoisonRiverHeight(-14,43));
- assert.ok(samplePoisonRiverLocalWalkHeight(14,43)<samplePoisonRiverHeight(14,43));
- assert.ok(samplePoisonRiverWalkHeight(43,-14)<samplePoisonRiverHeight(14,43));
+ assert.equal(samplePoisonRiverWalkHeight(43,0),1.2);
+ assert.equal(samplePoisonRiverLocalWalkHeight(-6,43),1.2);
+ assert.equal(samplePoisonRiverLocalWalkHeight(6,43),1.2);
+ assert.ok(samplePoisonRiverLocalWalkHeight(-14,43)>samplePoisonRiverHeight(-14,43));
+ assert.ok(samplePoisonRiverLocalWalkHeight(14,43)>samplePoisonRiverHeight(14,43));
+ assert.ok(samplePoisonRiverWalkHeight(43,-14)>samplePoisonRiverHeight(14,43));
 
  assert.equal(samplePoisonRiverLocalWalkHeight(-9,0),.24);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-28,-12)-8.4)<1e-9);
@@ -117,13 +117,13 @@ test('Poison River uses a textured heightfield, a meandering river ribbon and a 
  assert.ok(!source.includes("ground('PR toxic river'"));
  assert.ok(!source.includes("PR river bank retaining edge"));
 });
-test('layout audit requires the new concrete tunnel, sniper nests, forests and horizontal root',async()=>{
+test('layout audit requires the new concrete collector, sniper nests, forests and horizontal root',async()=>{
  const result=validatePoisonRiverLayout({meshes:[]});
  assert.equal(result.valid,false);
- assert.ok(result.missing.includes('PR right tunnel shell'));
+ assert.ok(result.missing.includes('PR right collector shell'));
  assert.equal(auditPoisonRiverGeometry({meshes:[]}).passed,false);
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- for(const marker of ['PR horizontal map root','rotationDegrees:90','dry-concrete-collector','PR tunnel portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR tunnel west approach ramp'])assert.ok(source.includes(marker),marker);
+ for(const marker of ['PR horizontal map root','rotationDegrees:90','dry-concrete-collector','PR collector portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR collector west approach ramp'])assert.ok(source.includes(marker),marker);
  assert.ok(source.includes('clearHeight:collectorClearHeight'));
  assert.ok(source.includes('collectorClearHeight=2.6'));
  assert.ok(source.includes("crossing:'dry-concrete-collector'"));
@@ -170,7 +170,7 @@ test('toxic river hazard follows the rotated world-space channel and exempts rai
  assert.equal(isPoisonRiverWaterAt(0,12,0),false);
  assert.equal(isPoisonRiverWaterAt(0,0,1.2),false);
  assert.equal(isPoisonRiverWaterAt(-44,0,1.2),false);
- assert.equal(isPoisonRiverWaterAt(43,0,-3.4),false); // dry collector is exempt even below the waterline
+ assert.equal(isPoisonRiverWaterAt(43,0,1.2),false); // dry collector is exempt at bridge deck height
  assert.equal(isPoisonRiverWaterAt(43,8,-3.4),false);
 });
 
