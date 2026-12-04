@@ -53,6 +53,7 @@ try{
  if(glbBytes.toString("ascii",0,4)!=="glTF"||glbBytes.length!==stored.byteLength)throw new Error("Cottage GLB bytes are invalid or truncated.");
  await mkdir("engine/v2/generated",{recursive:true});
  await writeFile("engine/v2/generated/solo-cottage.glb",glbBytes);
+ await writeFile(output+"/worldforge-cottage.glb",glbBytes);
  const cartographer=await context.newPage();
  cartographer.on("pageerror",error=>errors.push("cartographer: "+error.message));
  await cartographer.goto(base+"/engine/v2/worldforge.html",{waitUntil:"domcontentloaded",timeout:45000});
