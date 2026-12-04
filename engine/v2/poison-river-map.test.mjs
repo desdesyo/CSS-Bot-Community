@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { buildNavigationGrid, findPathAStar } from './engine-core.mjs';
 import {
@@ -198,4 +199,10 @@ test('Poison River navigation has a connected route across safe bridge, collecto
  const path=findPathAStar({x:-68,z:22},{x:68,z:-22},grid,0.38,1.5);
  assert.ok(path.length>1,'T and CT spawn banks must be connected through authored crossings');
  assert.ok(path.some(point=>Math.abs(point.z)<8.8),'the route must cross the river channel at a safe crossing');
+});
+
+test("engine imports the exact jump-link table used by the Poison River navigation grid",()=>{
+ const engineSource=readFileSync(new URL("./engine.js",import.meta.url),"utf8");
+ assert.match(engineSource,/POISON_RIVER_JUMP_LINKS[^}]*from '\.\/poison-river-map\.mjs/);
+ assert.match(engineSource,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
 });
