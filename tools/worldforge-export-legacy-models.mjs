@@ -23,7 +23,8 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const pages=[
   {id:'antique-casket-key',url:'/engine/v2/antique-casket-key.html',global:'__WORLDFORGE_KEY__',name:'SOLO antique casket key'},
   {id:'faceted-glass-tray',url:'/engine/v2/faceted-glass-tray-viewer.html',global:'__WORLDFORGE_GLASS_TRAY__',name:'SOLO faceted glass tumbler and tray'},
-  {id:'forest-stump-diorama',url:'/engine/v2/forest-stump-statue-viewer.html',global:'__WORLDFORGE_STUMP__',name:'SOLO forest stump diorama'}
+  {id:'forest-stump-diorama',url:'/engine/v2/forest-stump-statue-viewer.html',global:'__WORLDFORGE_STUMP__',name:'SOLO forest stump diorama'},
+  {id:'solo-ga-neon-sign',url:'/engine/v2/solo-ga-neon-sign-viewer.html',global:'__WORLDFORGE_SOLO_GA_SIGN__',name:'SOLO GA neon club sign'}
 ];
 const report=[];
 try{
