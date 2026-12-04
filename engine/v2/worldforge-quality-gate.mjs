@@ -13,64 +13,75 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
  const point=i=>[Number(positions[i*3]),Number(positions[i*3+1]),Number(positions[i*3+2])];
  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
  const key=p=>p.map(v=>Math.round(v/weldTolerance)).join(':');
- let invalidIndices=0,degenerateTriangles=0,collapsedTriangles=0;const edges=new Map();
+ const orientationParity=keys=>{let inversions=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(keys[i]>keys[j])inversions++;return inversions&1;};
+ let invalidIndices=0,degenerateTriangles=0,collapsedTriangles=0,duplicateTriangles=0,duplicateBackfaceTriangles=0;
+ const edges=new Map(),seenFaces=new Map();
  for(let i=0;i<indices.length;i+=3){
   const a=Number(indices[i]),b=Number(indices[i+1]),c=Number(indices[i+2]);
   if(![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalidIndices++;continue}
   if(a===b||b===c||c===a){degenerateTriangles++;continue}
   const pa=point(a),pb=point(b),pc=point(c);
-  if(![...pa,...pb,...pc].every(finite)){continue}
+  if(![...pa,...pb,...pc].every(finite))continue;
   const ab=distance(pa,pb),bc=distance(pb,pc),ca=distance(pc,pa);
   const ux=pb[0]-pa[0],uy=pb[1]-pa[1],uz=pb[2]-pa[2],vx=pc[0]-pa[0],vy=pc[1]-pa[1],vz=pc[2]-pa[2];
   const area2=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
-  // Lathe poles and cap fans can contain zero-area triangles with coincident
-  // positions but distinct indices. They are harmless collapsed faces, not
-  // the same defect as collinear triangles spanning a real surface.
   if(Math.min(ab,bc,ca)<=coincidentTolerance){collapsedTriangles++;continue}
   if(!finite(area2)||area2<=Math.max(1e-12,diagonal*diagonal*1e-10)){degenerateTriangles++;continue}
+  const vertexKeys=[key(pa),key(pb),key(pc)],canonical=vertexKeys.slice().sort(),faceKey=canonical.join('|'),parity=orientationParity(vertexKeys),previous=seenFaces.get(faceKey);
+  // Babylon's DOUBLE-sided builders duplicate each face with reversed winding.
+  // Count that as one geometric surface; same-winding duplicates remain defects.
+  if(previous){if(previous.parity!==parity)duplicateBackfaceTriangles++;else duplicateTriangles++;continue;}
+  seenFaces.set(faceKey,{parity});
   for(const [p,q] of [[pa,pb],[pb,pc],[pc,pa]]){const pk=key(p),qk=key(q),edge=pk<qk?pk+'|'+qk:qk+'|'+pk;edges.set(edge,(edges.get(edge)||0)+1)}
  }
  let boundaryEdges=0,nonManifoldEdges=0;for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n!==2)nonManifoldEdges++}
  const degenerateLimit=Math.max(1,Math.ceil(triangleCount*.001)),collapsedLimit=Math.max(3,Math.ceil(triangleCount*.02));
  const closed=boundaryEdges===0&&nonManifoldEdges===0;
- const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&(!expectedClosed||closed),warnings=[];
+ const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed),warnings=[];
  if(boundaryEdges)warnings.push(boundaryEdges+' boundary edges');if(nonManifoldEdges)warnings.push(nonManifoldEdges+' non-manifold edges');
  if(degenerateTriangles)warnings.push(degenerateTriangles+' collinear/zero-area triangles (tolerance '+degenerateLimit+')');
  if(collapsedTriangles)warnings.push(collapsedTriangles+' collapsed pole/cap triangles (tolerance '+collapsedLimit+')');
+ if(duplicateBackfaceTriangles)warnings.push(duplicateBackfaceTriangles+' reverse-wound duplicate faces ignored for two-sided surface topology');
+ if(duplicateTriangles)warnings.push(duplicateTriangles+' same-winding duplicate faces');
  if(expectedClosed&&!closed)warnings.push('closed shell required but topology is open');
- return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,coincidentTolerance,warnings};
+ return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,duplicateTriangles,duplicateBackfaceTriangles,coincidentTolerance,warnings};
 }
-
-export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.5}={}){
+export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.75}={}){
  if(!BABYLON?.SubMesh?.AddToMesh)throw new Error('Babylon SubMesh support is required for safe geometry repair.');
- if(!Number.isFinite(maxRemovalRatio)||maxRemovalRatio<=0||maxRemovalRatio>.75)throw new RangeError('Invalid geometry repair ratio.');
+ if(!Number.isFinite(maxRemovalRatio)||maxRemovalRatio<=0||maxRemovalRatio>.9)throw new RangeError('Invalid geometry repair ratio.');
  const details=[],skipped=[];let removedTriangles=0,meshesRepaired=0;
  for(const mesh of meshes||[]){
   if(!mesh||mesh.isDisposed?.()||typeof mesh.getIndices!=='function'||typeof mesh.getVerticesData!=='function')continue;
   if(mesh.skeleton||mesh.morphTargetManager||mesh.isAnInstance||mesh.hasThinInstances||mesh.physicsBody||mesh.physicsImpostor||mesh.animations?.length){skipped.push({name:mesh.name,reason:'protected animated/instanced/physical mesh'});continue;}
   const positions=mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind)||mesh.getVerticesData('position'),indices=mesh.getIndices();
   if(!positions?.length||!indices?.length||indices.length%3)continue;
-  if((mesh.subMeshes?.length||0)>1){skipped.push({name:mesh.name,reason:'multiple material submeshes are preserved'});continue;}
   const vertexCount=positions.length/3,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   let finitePositions=true;for(let i=0;i<positions.length;i++){const v=Number(positions[i]);if(!finite(v)){finitePositions=false;break;}const axis=i%3;lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);}
   if(!finitePositions){skipped.push({name:mesh.name,reason:'non-finite positions; repair refused'});continue;}
   const diagonal=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])||1,tolerance=Math.max(1e-8,diagonal*1e-7);
   const point=i=>[positions[i*3],positions[i*3+1],positions[i*3+2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-  const filtered=[];let collapsed=0,invalid=0;
-  for(let i=0;i<indices.length;i+=3){
-   const a=Number(indices[i]),b=Number(indices[i+1]),d=Number(indices[i+2]);
-   if(![a,b,d].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalid++;filtered.push(a,b,d);continue;}
-   const pa=point(a),pb=point(b),pc=point(d);
-   if(a===b||b===d||d===a||Math.min(distance(pa,pb),distance(pb,pc),distance(pc,pa))<=tolerance){collapsed++;continue;}
-   filtered.push(a,b,d);
+  const originalSubMeshes=(mesh.subMeshes?.length?mesh.subMeshes:[{materialIndex:0,verticesStart:0,verticesCount:vertexCount,indexStart:0,indexCount:indices.length}]);
+  const filtered=[],rebuiltSubMeshes=[];let collapsed=0,invalid=0,covered=0;
+  for(const sub of originalSubMeshes){
+   const start=Math.max(0,sub.indexStart||0),end=Math.min(indices.length,start+(sub.indexCount??indices.length-start));
+   if((end-start)%3){invalid++;continue;}
+   const nextStart=filtered.length;
+   for(let i=start;i<end;i+=3){
+    covered+=3;const a=Number(indices[i]),b=Number(indices[i+1]),d=Number(indices[i+2]);
+    if(![a,b,d].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalid++;filtered.push(a,b,d);continue;}
+    const pa=point(a),pb=point(b),pc=point(d);
+    if(a===b||b===d||d===a||Math.min(distance(pa,pb),distance(pb,pc),distance(pc,pa))<=tolerance){collapsed++;continue;}
+    filtered.push(a,b,d);
+   }
+   rebuiltSubMeshes.push({materialIndex:sub.materialIndex??0,verticesStart:sub.verticesStart??0,verticesCount:sub.verticesCount??vertexCount,indexStart:nextStart,indexCount:filtered.length-nextStart});
   }
+  if(covered!==indices.length){skipped.push({name:mesh.name,reason:'submesh index ranges do not cover the complete index buffer'});continue;}
   const total=indices.length/3,ratio=collapsed/Math.max(1,total);
   if(!collapsed)continue;
   if(invalid||ratio>maxRemovalRatio||filtered.length<3){skipped.push({name:mesh.name,reason:invalid?'invalid indices prevent safe cleanup':ratio>maxRemovalRatio?'more than '+Math.round(maxRemovalRatio*100)+'% of faces collapse':'all faces collapse',collapsed,total});continue;}
   const oldSubMeshes=mesh.subMeshes?.length||0;
-  mesh.setIndices(filtered,vertexCount,false);
-  mesh.releaseSubMeshes?.();
-  BABYLON.SubMesh.AddToMesh(0,0,vertexCount,0,filtered.length,mesh);
+  mesh.setIndices(filtered,vertexCount,false);mesh.releaseSubMeshes?.();
+  for(const sub of rebuiltSubMeshes)if(sub.indexCount)BABYLON.SubMesh.AddToMesh(sub.materialIndex,sub.verticesStart,sub.verticesCount,sub.indexStart,sub.indexCount,mesh);
   if(BABYLON.VertexData?.ComputeNormals){
    const normals=[];BABYLON.VertexData.ComputeNormals(positions,filtered,normals);
    if(mesh.isVerticesDataPresent?.(BABYLON.VertexBuffer.NormalKind))mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind,normals,false,false);
@@ -82,14 +93,13 @@ export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.5}={})
  }
  return {meshesVisited:(meshes||[]).length,meshesRepaired,removedTriangles,details,skipped};
 }
-
 export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvided=false,minTriangles=80,maxTriangles=300000,maxVertices=200000,maxComponents=128}={}) {
  if(!Array.isArray(meshes))throw new TypeError('meshes must be an array');
  if(![minTriangles,maxTriangles,maxVertices,maxComponents].every(finite)||minTriangles<1||maxTriangles<minTriangles||maxVertices<3||maxComponents<1)throw new RangeError('Invalid WorldForge quality limits');
  const renderable=meshes.filter(m=>m&&typeof m.getVerticesData==='function'&&typeof m.getIndices==='function'&&(m.getTotalVertices?.()||0)>0),blockers=[];
  if(!renderable.length)blockers.push('нет геометрических мешей');
  const audits=renderable.map(m=>inspectTriangleGeometry(m.getVerticesData('position')||[],m.getIndices()||[]));
- audits.forEach((a,i)=>{if(!a.valid)blockers.push('меш '+(i+1)+': геометрическая ошибка (NaN '+a.nonFiniteVertices+', индексы '+a.invalidIndices+', вырожденные '+a.degenerateTriangles+', схлопнутые '+a.collapsedTriangles+')');if(a.nonManifoldEdges)blockers.push('меш '+(i+1)+': non-manifold топология')});
+ audits.forEach((a,i)=>{if(!a.valid)blockers.push('меш '+(i+1)+': геометрическая ошибка (NaN '+a.nonFiniteVertices+', индексы '+a.invalidIndices+', вырожденные '+a.degenerateTriangles+', схлопнутые '+a.collapsedTriangles+', дубли '+a.duplicateTriangles+')');if(a.nonManifoldEdges)blockers.push('меш '+(i+1)+': non-manifold топология')});
  const vertices=audits.reduce((n,a)=>n+a.vertexCount,0),triangles=audits.reduce((n,a)=>n+a.triangleCount,0),boundaryEdges=audits.reduce((n,a)=>n+a.boundaryEdges,0),nonManifoldEdges=audits.reduce((n,a)=>n+a.nonManifoldEdges,0),degenerateTriangles=audits.reduce((n,a)=>n+a.degenerateTriangles,0),materials=new Set(renderable.map(m=>m.material).filter(Boolean));
  if(triangles<minTriangles)blockers.push('недостаточная геометрия: '+triangles+' треугольников, минимум '+minTriangles);
  if(triangles>maxTriangles)blockers.push('слишком тяжёлая геометрия: '+triangles+' треугольников, лимит '+maxTriangles);
@@ -99,7 +109,7 @@ export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvid
  let score=Math.floor(100*(.5*topologyScore+.2*density+.15*partScore+.15*materialScore));if(blockers.length)score=Math.min(49,score);const warnings=[];
  if(triangles<160)warnings.push('низкая геометрическая детализация: '+triangles+' треугольников');if(renderable.length<3)warnings.push('мало отдельных конструктивных компонентов: '+renderable.length);if(materials.size<2)warnings.push('мало материалов: '+materials.size);if(boundaryEdges)warnings.push(boundaryEdges+' открытых граничных рёбер; проверь торцы и толщину');if(degenerateTriangles)warnings.push(degenerateTriangles+' вырожденных треугольников; малое количество допускается только в пределах 0,1% на меш');
  if(!referenceProvided)warnings.push('эталон не привязан: визуальное сходство не оценивалось');else if(referenceViewCount<3)warnings.push('нужно не менее 3 ракурсов для межракурсной проверки');
- return {score,vertices,triangles,components:renderable.length,materials:materials.size,boundaryEdges,nonManifoldEdges,degenerateTriangles,collapsedTriangles:audits.reduce((n,a)=>n+a.collapsedTriangles,0),blockers,warnings,summary:vertices+' вершин · '+triangles+' треугольников · '+renderable.length+' мешей · '+materials.size+' материалов · '+boundaryEdges+' граничных рёбер',audits,visualSimilarity:'not-evaluated'};
+ return {score,vertices,triangles,components:renderable.length,materials:materials.size,boundaryEdges,nonManifoldEdges,degenerateTriangles,collapsedTriangles:audits.reduce((n,a)=>n+a.collapsedTriangles,0),duplicateTriangles:audits.reduce((n,a)=>n+a.duplicateTriangles,0),duplicateBackfaceTriangles:audits.reduce((n,a)=>n+a.duplicateBackfaceTriangles,0),blockers,warnings,summary:vertices+' вершин · '+triangles+' треугольников · '+renderable.length+' мешей · '+materials.size+' материалов · '+boundaryEdges+' граничных рёбер',audits,visualSimilarity:'not-evaluated'};
 }
 export function assertModelExportable(report){if(!report||!Array.isArray(report.blockers))throw new TypeError('WorldForge QA report required');if(report.blockers.length)throw new Error('WorldForge quality gate: '+report.blockers.join('; '));return report}
 
