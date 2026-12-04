@@ -223,7 +223,7 @@ test('cartographer publishes GLB transforms and the Poison River runtime imports
 });
 
 test('WorldForge exposes reversible UV atlas baking and paired 20-angle quality comparison',()=>{
- assert.match(html,/worldforge-uv-baker\.mjs\?v=1/);
+ assert.match(html,/worldforge-uv-baker\.mjs\?v=2/);
  for(const id of ['uvBakeResolution','bakeSelectedModel','restoreUvBake','uvBakeStatus','bakeCompareGallery'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/bakeStaticMeshesToAtlas\(B,scene,targets/);
  assert.match(html,/commitBakedReplacement\(result\)/);
