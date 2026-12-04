@@ -21,7 +21,7 @@ export const WORLD_FORGE_REFERENCE_CASES = freeze([
   freeze({ id:'gaming-monitor', name:'Игровой монитор', role:'immutable-training-reference', preserve:['удачный фронтальный вид'], lessons:['all-side-construction','real-ventilation-openings','opaque-enclosure','no-floating-detail'], defects:['сзади и по бокам корпус прозрачный','отверстия динамиков имитировались отдельными кольцами'] }),
   freeze({ id:'car-wheel', name:'Автомобильное колесо', role:'immutable-training-reference', preserve:['удачный общий силуэт и вид издали'], lessons:['solid-tyre-carcass','tread-to-tyre-union','closeup-integrity','opaque-rubber'], defects:['полупрозрачная камера','протекторы отделены от шины и висят в воздухе'] }),
   freeze({ id:'tarrhun-bottle', name:'Бутылка тархуна', role:'positive-training-reference', preserve:['реалистичное стекло','переливы и отражения','натуральная жидкость'], lessons:['flat-liquid-surface','readable-text-orientation','preserve-material-strength'], defects:['поверхность жидкости искусственно округлена','надпись зеркальная'] }),
-  freeze({ id:'cat-figurine', name:'Кошка', role:'immutable-training-reference', preserve:['анатомическая читаемость силуэта'], lessons:['opaque-organic-geometry','anatomical-whisker-origin','no-procedural-primitive-substitution'], defects:['полупрозрачная геометрия','усы выходят из морды в неправильном направлении'] })
+  freeze({ id:'cat-figurine', name:'Кошка', role:'immutable-training-reference', preserve:['анатомическая читаемость силуэта'], lessons:['opaque-organic-geometry','opaque-organic-appearance','anatomical-whisker-origin','no-procedural-primitive-substitution'], defects:['пользователь отметил полупрозрачный/стеклянно-металлический вид; alpha-аудит сам по себе не подтверждает и не исключает такой визуальный дефект','усы выходят из морды в неправильном направлении'] })
 ]);
 
 export const WORLD_FORGE_LEARNING_RULES = freeze([
@@ -37,15 +37,16 @@ export const WORLD_FORGE_LEARNING_RULES = freeze([
   freeze({id:'WF-LEARN-010',category:'workflow',title:'Процедурная генерация не является универсальным решением',severity:'high',appliesTo:['all'],instruction:'Выбирать метод по форме и доказательствам: параметрическое/полигональное моделирование, скульптинг, фотограмметрия или процедурные операции. Не использовать процедурные примитивы как замену сложной конструкции.',checks:['method justification','reference coverage','hidden-surface uncertainty']}),
   freeze({id:'WF-LEARN-011',category:'workflow',title:'Повтор дефекта считается регрессией обучения',severity:'critical',appliesTo:['all'],instruction:'Если уже известный дефект повторился в новом объекте, регистрировать регрессию правила и исправлять генератор/пайплайн, а не только текущий объект.',checks:['historical rule matching','repeat-defect registry']}),
   freeze({id:'WF-LEARN-012',category:'qa',title:'Красивый один ракурс не является приёмкой',severity:'critical',appliesTo:['all'],instruction:'Проверять реальные экспортируемые меши со всех сторон и крупным планом. Синтаксис, полигональный бюджет и красивый фронт не доказывают качество.',checks:['14 rendered views','close-ups','GLB round-trip','human visual acceptance']}),
-  freeze({id:'WF-LEARN-013',category:'workflow',title:'Эталоны и принятые достоинства неизменяемы',severity:'critical',appliesTo:['all'],instruction:'Объекты, обозначенные как обучающие референсы или принятые без переделки, сохранять неизменными. Уроки переносить на новые кандидаты; исходник не перезаписывать.',checks:['source hash/version','candidate-only edits','rollback pointer']})
+  freeze({id:'WF-LEARN-013',category:'workflow',title:'Эталоны и принятые достоинства неизменяемы',severity:'critical',appliesTo:['all'],instruction:'Объекты, обозначенные как обучающие референсы или принятые без переделки, сохранять неизменными. Уроки переносить на новые кандидаты; исходник не перезаписывать.',checks:['source hash/version','candidate-only edits','rollback pointer']}),
+  freeze({id:'WF-LEARN-014',category:'materials',title:'Визуальная непрозрачность и класс материала должны соответствовать назначению',severity:'high',appliesTo:['all'],instruction:'Alpha=1 не гарантирует правильный визуальный вид. Высокий metallic и низкая roughness могут придавать органическим объектам стеклянно-металлический вид; проверять PBR, толщину и целостность оболочки в нейтральном свете. Не подменять шерсть/кожу металлической поверхностью без явного задания статуэтки.',checks:['alpha/transparency flags','metallic/roughness vs intended material','neutral-light close-ups','shell continuity']})
 ]);
 
 const CATEGORY_RULES = freeze({
   geometry:['WF-LEARN-001','WF-LEARN-003','WF-LEARN-004','WF-LEARN-006','WF-LEARN-009'],
-  materials:['WF-LEARN-002','WF-LEARN-007'],
+  materials:['WF-LEARN-002','WF-LEARN-007','WF-LEARN-014'],
   scale:['WF-LEARN-005'],
   reference:['WF-LEARN-007','WF-LEARN-008','WF-LEARN-013'],
-  organic:['WF-LEARN-001','WF-LEARN-002','WF-LEARN-003','WF-LEARN-009','WF-LEARN-010'],
+  organic:['WF-LEARN-001','WF-LEARN-002','WF-LEARN-003','WF-LEARN-009','WF-LEARN-010','WF-LEARN-014'],
   workflow:['WF-LEARN-010','WF-LEARN-011','WF-LEARN-013'],
   qa:['WF-LEARN-001','WF-LEARN-002','WF-LEARN-003','WF-LEARN-005','WF-LEARN-012','WF-LEARN-013']
 });
@@ -55,7 +56,7 @@ export function getWorldForgeReferenceCase(modelId) {
 }
 
 export function buildWorldForgeLearningBrief({modelId='', objectClass='all', task='', preserveReference=true, feedback=[]}={}) {
-  const relevantIds = new Set(['WF-LEARN-001','WF-LEARN-002','WF-LEARN-003','WF-LEARN-005','WF-LEARN-007','WF-LEARN-010','WF-LEARN-011','WF-LEARN-012','WF-LEARN-013']);
+  const relevantIds = new Set(['WF-LEARN-001','WF-LEARN-002','WF-LEARN-003','WF-LEARN-005','WF-LEARN-007','WF-LEARN-010','WF-LEARN-011','WF-LEARN-012','WF-LEARN-013','WF-LEARN-014']);
   for (const id of CATEGORY_RULES[objectClass] || []) relevantIds.add(id);
   const reference = getWorldForgeReferenceCase(modelId);
   const rules = WORLD_FORGE_LEARNING_RULES.filter(rule => relevantIds.has(rule.id));
@@ -100,7 +101,7 @@ export function normalizeWorldForgeFeedback(input={}) {
   };
 }
 
-export function evaluateWorldForgeLearning({meshes=[], geometryReport=null, materialReport=null, visualReport=null, modelId='', expectedBounds=null, preservedFeatures=[], actualFeatures=[]}={}) {
+export function evaluateWorldForgeLearning({meshes=[], geometryReport=null, materialReport=null, visualReport=null, modelId='', objectClass='all', expectedBounds=null, preservedFeatures=[], actualFeatures=[]}={}) {
   const blockers=[], warnings=[], matchedRules=new Set(), violations=[];
   const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))];
   const transparentName=/glass|clear|translucent|crystal|liquid|water|juice|fluid|lens|bubble|transparent|refraction|soda/i;
@@ -121,6 +122,13 @@ export function evaluateWorldForgeLearning({meshes=[], geometryReport=null, mate
   if(materialReport?.blockers?.length){
     for(const item of materialReport.blockers){if(!blockers.includes(item))blockers.push(item);}
     matchedRules.add('WF-LEARN-002');
+  }
+  if(objectClass==='organic'){
+    const overlyMetallic=materials.filter(material=>finite(material.metallic)&&material.metallic>.6&&finite(material.roughness)&&material.roughness<.4);
+    if(overlyMetallic.length){
+      warnings.push('Органический объект имеет выраженный металлический/глянцевый PBR-вид ('+overlyMetallic.map(material=>String(material.name||'material')).join(', ')+'); проверь, что это соответствует заданию, и исключи стеклянное впечатление от отражений/тонкой геометрии.');
+      matchedRules.add('WF-LEARN-014');
+    }
   }
   const audits=geometryReport?.audits||[];
   for(let i=0;i<audits.length;i++){
