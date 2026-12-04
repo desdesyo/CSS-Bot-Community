@@ -1585,6 +1585,8 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r4/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
+ assert.match(engine,/bot-toxic-water-damage/);
+ assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-mobile-720p-shadow-fallback-r3/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r4/);
 });
