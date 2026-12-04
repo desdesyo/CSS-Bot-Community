@@ -47,6 +47,8 @@ jobs:
           cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
           npx playwright install --with-deps chromium
 
+      - name: Export every legacy model for the 11-object QA run
+        run: node tools/worldforge-export-legacy-models.mjs
       - name: Serve repository
         shell: bash
         run: |
