@@ -1,4 +1,5 @@
 name: WorldForge Legacy Model Migration
+# Keep all catalog-referenced legacy GLBs committed; retry pushes after concurrent main updates.
 permissions:
   contents: write
 concurrency:
