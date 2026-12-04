@@ -56,6 +56,21 @@ These rules govern every automated or assistant-driven change in this repository
 6. After merge, verify the GitHub Pages deployment run and the deployed cache-busting version.
 7. Distinguish automated checks from real-device visual/FPS validation. Never claim the user-facing screenshot, mobile GPU performance, or runtime asset download was verified unless it was actually observed.
 
+
+## 4.3. Assistant error-intelligence protocol — mandatory on every repository task
+- Before diagnosis, code edits, test reruns or release actions, read docs/AI_OPERATING_BIBLE.md, docs/SOLO_ERROR_REGISTER.md, tools/error-intelligence/known-errors.json and matching entries in tools/error-intelligence/incidents.jsonl. Search exact error text, fingerprint, workflow/job/step and related source/test names. No small-task exception.
+- For every failed workflow, retrieve the complete failed-job log and artifact first. Identify the earliest actionable failure, not the final exit code. Match it against the register and knowledge base before editing.
+- Before the corrective code edit, append the incident to incidents.jsonl, update/create the matching known-errors.json record and append a human-readable card to docs/SOLO_ERROR_REGISTER.md. Record exact run/job URL, commit, step, error, proven cause vs hypotheses, attempted fix and verification state. Reuse existing records for repeats; increment occurrences/attempts and mark regressions rather than duplicating.
+- After fixing, rerun the exact failed scenario and relevant regressions. Update the same record with the successful run and test step. Core CI does not verify browser smoke, Pages deployment, visual model audit or live runtime unless that exact gate passed.
+- Never mark an incident verified-fixed before the exact regression check passes. Preserve unsuccessful attempts; never weaken/delete assertions to get green CI.
+
+## 4.4. GitHub Actions run orchestration — mandatory
+- Batch related source, test, instruction and registry edits into one coherent commit whenever possible. Avoid chains of tiny commits that repeatedly start and supersede expensive workflows.
+- cancel-in-progress: false preserves an active run, but GitHub concurrency retains only one pending run per group; a newer pending run can replace an older one. Check active/pending run IDs and SHAs before every push, then confirm the surviving run targets current main.
+- A workflow commit made with GITHUB_TOKEN does not automatically trigger ordinary push workflows. Generated assets require a trusted workflow_run follow-up (or explicit dispatch) that checks out latest main. Never assume a bot commit triggered downstream QA or publishing.
+- A release must carry one exact source SHA through build, artifact, deploy and live verification. Record the actual checked-out SHA as a job output and use it for module versioning and post-deploy checks. A stale queued run is not current publication.
+- Do not repeatedly rerun unchanged jobs. Resolve the root cause or gate first; replace obsolete pending runs with a run on latest main and verify its exact SHA.
+
 ## 5. GitHub screenshot and binary-image retrieval — mandatory
 - The user uploads screenshots and photos directly into this repository, normally under `logs/`. Treat GitHub repository files as the source of truth. Do not ask the user to attach the same image to chat again.
 - Do not rely on `fetch_file` or the generic GitHub `fetch` for large binary files. They may return empty content or reject non-UTF-8 bytes even when the GitHub blob exists. A SHA or file listing is metadata, not image access.

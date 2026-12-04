@@ -15,6 +15,10 @@ on:
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "README.md"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["WorldForge Legacy Model Migration"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -29,12 +33,24 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    outputs:
+      release_sha: ${{ steps.release.outputs.sha }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out published main source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.event.pull_request.head.sha || github.sha }}
+
+      - name: Record exact source SHA for this release
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Release source SHA: $SHA"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -147,7 +163,7 @@ jobs:
       - name: Run autonomous cat production end-to-end in Chromium
         env:
           SOLO_BASE_URL: http://127.0.0.1:4173
-          SOLO_RELEASE: ${{ github.sha }}
+          SOLO_RELEASE: ${{ steps.release.outputs.sha }}
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       # Keep the Pages release available while this independent HUD/pointer-lock audit is diagnosed.
@@ -177,6 +193,8 @@ jobs:
           retention-days: 14
 
       - name: Prepare clean static game site
+        env:
+          SOLO_RELEASE_SHA: ${{ steps.release.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -213,8 +231,8 @@ jobs:
           test -s dist/engine/v2/poison-river-map.mjs
           test -s dist/engine/v2/poison-river-workbench.html
           ! grep -qE 'mapEditLaunch|mapEditorPanel|mapEditorPlace|mapEditorTool' dist/engine/v2/index.html
-          echo "Prepared WG 2.0 from source commit $GITHUB_SHA."
-          node tools/version-engine-modules.mjs dist/engine/v2 "$GITHUB_SHA"
+          echo "Prepared WG 2.0 from source commit $SOLO_RELEASE_SHA."
+          node tools/version-engine-modules.mjs dist/engine/v2 "$SOLO_RELEASE_SHA"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -222,7 +240,7 @@ jobs:
           path: dist
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -239,15 +257,15 @@ jobs:
         uses: actions/deploy-pages@v4
 
   verify-live:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: deploy
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    needs: [deploy, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out the exact published source commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.build.outputs.release_sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -263,18 +281,18 @@ jobs:
       - name: Verify the deployed Pages viewer, not only the build copy
         continue-on-error: true
         env:
-          SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-modeler.html?release=${{ github.sha }}
+          SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-modeler.html?release=${{ needs.build.outputs.release_sha }}
         run: node tools/solo-ga-sign-smoke.mjs
 
       - name: Verify the published universal WorldForge reference modeler on mobile
         env:
-          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=tarrhun-bottle&release=${{ github.sha }}
+          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=tarrhun-bottle&release=${{ needs.build.outputs.release_sha }}
         run: node tools/worldforge-reference-smoke.mjs
 
       - name: Verify autonomous cat production on the published Pages release
         env:
           SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
-          SOLO_RELEASE: ${{ github.sha }}
+          SOLO_RELEASE: ${{ needs.build.outputs.release_sha }}
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Upload live Pages screenshots

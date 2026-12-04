@@ -47,3 +47,13 @@ GitHub является постоянным источником истины �
 - The fullscreen control must remain visible in the top-right overlay, immediately below the Verts counter. It must not be hidden inside the bottom drawer.
 - Do not modify the in-game HUD when changing the WorldForge modeler UI.
 \n\n## 8. Transfer accepted visual feedback into future modeling\n- A user acceptance score and explicit visual notes are training criteria for subsequent assets. Preserve accepted assets when the user says not to revise them.\n- Fit every local detail to the actual cross-section of its host surface; rings/ribs must not float or exceed the host diameter. Apply the dimensional-fit rules in `engine/v2/worldforge-modeling-standard.md`.\n
+
+## 9. Mandatory assistant interaction with Error Intelligence and CI
+- Every repository request starts by loading this Bible, AGENTS.md, the relevant error-register cards, known-errors.json and matching incidents.jsonl entries. Conversation memory is not a substitute for current GitHub state.
+- Search exact failure signatures and related tests before code changes. If new, record first; if repeated, attach the new run to the existing record and mark regression. Never skip the register.
+- Trace every failed Actions run to its failed job and first actionable step using full logs/artifacts. Separate proven cause, hypothesis and noise; never diagnose from generic exit code.
+- Maintain three linked records: append-only JSONL incident, structured known-error entry and human-readable register card. Preserve attempts and link exact fix commit and exact successful verification run.
+- The same failing test/scenario must pass on the corrected commit. Browser, visual, deployment and live checks require their own evidence.
+- Batch related edits; inspect concurrency groups and active/pending runs before pushing. After pushing, verify the latest surviving run uses latest main SHA.
+- Generated-file workflows using GITHUB_TOKEN must have a trusted workflow_run release/QA follow-up that checks out current main.
+- Every status states exact changes, registry IDs, passed checks, remaining failures/pending checks and latest tested/deployed SHA. Never claim more than the evidence.

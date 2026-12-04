@@ -498,3 +498,45 @@
 
 
 **Запреты:** не удалять динамический импорт, не отключать браузерный аудит, не переводить overlay в `ready` искусственно и не считать успешный Core CI доказательством браузерной загрузки модулей.
+
+
+### ERR-025 — WorldForge Pipeline: regex в тесте не компилировался из-за лишнего экранирования (2026-12-04)
+**Контекст:** run [47306691232](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306691232), job pipeline-tests 144951405786, commit 3925f134, step Syntax checks.
+**Ошибка:** SyntaxError: Invalid regular expression: Range out of order in character class.
+**Причина:** лишнее экранирование обратных слешей в regex статического теста; сбой происходил до regression suite, production-геометрия не была причиной.
+**Исправление и проверка:** regex исправлен; WorldForge Pipeline #1274 [47306721847](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306721847), Regression tests SUCCESS на 5ab28c34.
+**Статус:** VERIFIED FIXED.
+
+
+### ERR-026 — WorldForge Pipeline: тест бутылки ожидал старый цвет жидкости (2026-12-04)
+**Контекст:** run [47306868833](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306868833), job pipeline-tests 144952009516, commit 7f8e2710, step Regression tests.
+**Ошибка:** expected #238b35, actual #16812d.
+**Причина:** авторский optical profile уже был обновлён до #16812d, а тест сохранил прежнее значение.
+**Исправление и проверка:** тест синхронизирован с TARRHUN_OPTICAL_PROFILE; Pipeline #1277 [47306906604](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306906604), Regression tests SUCCESS на fc94cd66.
+**Статус:** VERIFIED FIXED; материал не откатывать к устаревшему цвету ради теста.
+
+
+### ERR-027 — Pages smoke: каталог ожидал 10 моделей вместо 11 (2026-12-04)
+**Контекст:** Publish #1752 [47304587083](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47304587083), job build 144944268222, commit ea277936.
+**Ошибка:** all ten authored models must remain selectable; actual 11, expected 10.
+**Причина:** каталог вырос до 11 моделей, а acceptance test сохранил точный счётчик 10.
+**Исправление:** commit 68af9a01 обновил smoke: проверяется 11 моделей и явные model IDs.
+**Проверка:** Core CI #4234 прошёл, но это не browser acceptance; Publish #1755 остановился на отдельной ошибке колеса.
+**Статус:** FIX APPLIED / AWAITING EXACT BROWSER VERIFICATION.
+
+
+### ERR-028 — Pages smoke: тест колеса отвергал расширенный протектор (2026-12-04)
+**Контекст:** Publish #1755 [47305286212](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47305286212), job build 144946751002, commit 68af9a01.
+**Ошибка:** проверка ожидала 148 блоков, runtime metadata показала 172; один объединённый tread mesh, 32 467 vertices, без потери обязательных материалов.
+**Причина:** тест зафиксировал историческое точное количество вместо инварианта минимальной детализации.
+**Исправление:** актуальный smoke требует treadSourceBlocks >= 148 и сохраняет проверки объединения mesh и материалов.
+**Проверка:** Core CI #4251 прошёл, полный браузерный smoke на актуальном SHA ещё не завершён.
+**Статус:** FIX APPLIED / AWAITING EXACT PAGES SMOKE.
+
+
+### ERR-029 — GLB migration: bot commit не запускал downstream push workflows (2026-12-04)
+**Контекст:** Legacy Model Migration #21 [47306906573](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306906573) успешно создал main commit 3c7f4cab от github-actions[bot].
+**Доказательство:** запрос workflow runs для commit 3c7f4cab с event=push вернул пустой список; Pages #1766, browser audit #916 и Offline Cat #226 остались pending на старом SHA fc94cd66.
+**Причина:** push, созданный GITHUB_TOKEN, не запускает обычные downstream push workflows.
+**Исправление:** добавлены workflow_run follow-ups для Pages publishing и Offline Cat QA; они должны checkout latest main и передавать точный checkout SHA через build/artifact/verify-live.
+**Статус:** FIX APPLIED / AWAITING WORKFLOW-RUN VERIFICATION.

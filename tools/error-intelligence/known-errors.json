@@ -1404,6 +1404,180 @@
       "updatedAt": "2026-12-04T15:55:00+07:00",
       "verification": "The three literal \\\\n sequences were replaced by actual newlines in fix commit 5642317a0bf946f2bd75e8367867ac99775b8e5d. WorldForge Pipeline passed on descendant commit b6b5ab83b897fc84e967a018911e09ec873d1b00 (run 47299554589), and the newly added direct-import syntax gate passed on that commit (run 47299554356). The browser audit was cancelled by a subsequent main update, so the engine bootstrap fix still awaits full browser verification. The Poison River capture step was also guarded so it no longer runs after a skipped/failed local-server startup.",
       "fixCommit": "5642317a0bf946f2bd75e8367867ac99775b8e5d"
+    },
+    {
+      "id": "WF-TEST-REGEX-ESCAPE-001",
+      "category": "ci/worldforge/tests",
+      "fingerprint": "test:worldforge-neon-regex-double-escape",
+      "title": "WorldForge source assertion builds an invalid regular expression",
+      "signature": [
+        "Invalid regular expression: Range out of order in character class",
+        "SyntaxError: Invalid regular expression"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "A source-inspection test used excess backslash escaping, so JavaScript RegExp parsed a different pattern than intended.",
+      "safeNextSteps": [
+        "Inspect the regex and exact source string",
+        "Reproduce with a minimal RegExp construction",
+        "Correct the test pattern without changing production geometry",
+        "Run the complete WorldForge regression suite"
+      ],
+      "doNotDo": [
+        "Do not edit production geometry to fix a test parser error",
+        "Do not delete the assertion"
+      ],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 1,
+      "verifiedSolutions": [
+        {
+          "runId": 47306721847,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306721847",
+          "commit": "5ab28c34",
+          "testStep": "Regression tests"
+        }
+      ]
+    },
+    {
+      "id": "WF-TARRHUN-TEST-COLOR-001",
+      "category": "ci/worldforge/tests",
+      "fingerprint": "test:tarrhun-liquid-color-stale-expected-value",
+      "title": "Tarrhun liquid optical test expects an outdated albedo",
+      "signature": [
+        "actual #16812d, expected #238b35",
+        "tarrhun liquid keeps a stable green albedo without extra liquid refraction"
+      ],
+      "severity": "low",
+      "status": "verified-fixed",
+      "rootCause": "The authored optical profile changed to #16812d while the test still expected #238b35.",
+      "safeNextSteps": [
+        "Read the current exported optical profile",
+        "Confirm whether material or expectation is authoritative",
+        "Update the stale test contract without reverting the material",
+        "Run WorldForge Pipeline regression tests"
+      ],
+      "doNotDo": [
+        "Do not revert the authored material merely to satisfy an obsolete test"
+      ],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 1,
+      "verifiedSolutions": [
+        {
+          "runId": 47306906604,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47306906604",
+          "commit": "fc94cd66",
+          "testStep": "Regression tests"
+        }
+      ]
+    },
+    {
+      "id": "WF-REFERENCE-CATALOG-COUNT-001",
+      "category": "ci/worldforge/browser-acceptance",
+      "fingerprint": "playwright:worldforge-model-picker-10-vs-11",
+      "title": "WorldForge model picker smoke test has a stale exact catalog count",
+      "signature": [
+        "all ten authored models must remain selectable",
+        "11 !== 10"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The model catalog grew to eleven selectable assets while the Playwright test still required exactly ten.",
+      "safeNextSteps": [
+        "Assert the expected model IDs explicitly",
+        "Run the exact browser smoke on current main",
+        "Verify the browser report artifact on the same SHA"
+      ],
+      "doNotDo": [
+        "Do not remove the new model to satisfy an outdated count",
+        "Do not mark Core CI as browser acceptance"
+      ],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47304587083,
+          "jobId": 144944268222,
+          "commit": "ea277936",
+          "error": "Expected 10 selectable models; actual 11",
+          "fixCommit": "68af9a01"
+        }
+      ]
+    },
+    {
+      "id": "WF-REFERENCE-WHEEL-COUNT-001",
+      "category": "ci/worldforge/browser-acceptance",
+      "fingerprint": "playwright:worldforge-tread-source-blocks-exact-count",
+      "title": "WorldForge wheel smoke test rejects valid expanded tread geometry",
+      "signature": [
+        "Unified tread must retain all 148 authored solid blocks",
+        "treadSourceBlocks"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The browser smoke test treated historical count 148 as exact although runtime metadata showed 172 source blocks.",
+      "safeNextSteps": [
+        "Use a justified minimum or invariant rather than a brittle exact count",
+        "Keep checks for one unified mesh and material preservation",
+        "Run the exact browser smoke on current main"
+      ],
+      "doNotDo": [
+        "Do not delete mesh consolidation/material assertions",
+        "Do not reduce geometry to 148 blocks just to satisfy CI"
+      ],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47305286212,
+          "jobId": 144946751002,
+          "commit": "68af9a01",
+          "error": "Expected 148, actual 172",
+          "fix": "Changed assertion to >=148"
+        }
+      ]
+    },
+    {
+      "id": "GHA-WORLDFORGE-BOT-COMMIT-TRIGGER-001",
+      "category": "ci/github-actions/workflow-orchestration",
+      "fingerprint": "gha:bot-github-token-push-does-not-trigger-followup-push-workflows",
+      "title": "Generated asset commit made with GITHUB_TOKEN does not start downstream push workflows",
+      "signature": [
+        "No push workflow runs found for github-actions[bot] generated main commit",
+        "stale pending run targets previous main SHA"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "GitHub suppresses most workflow-triggering events caused by GITHUB_TOKEN-authored commits.",
+      "safeNextSteps": [
+        "Use workflow_run after generator success",
+        "Checkout refs/heads/main after generated assets commit",
+        "Capture actual checkout SHA as a job output",
+        "Use the same SHA for module versioning and live verification"
+      ],
+      "doNotDo": [
+        "Do not assume bot push starts downstream push workflows",
+        "Do not treat pending run on pre-export SHA as current release"
+      ],
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "sourceRunId": 47306906573,
+          "sourceCommit": "fc94cd66",
+          "generatedCommit": "3c7f4cab",
+          "downstreamPushRuns": 0,
+          "pendingStaleRuns": [
+            47306906602,
+            47306906649,
+            47306906308
+          ]
+        }
+      ]
     }
   ]
 }
