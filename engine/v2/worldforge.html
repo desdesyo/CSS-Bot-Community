@@ -102,6 +102,7 @@ async function receiveBridgeAsset(){try{const record=await getLatestGeneratedAss
 $('setPlacementPoint').onclick=()=>{placementMode=true;$('setPlacementPoint').textContent='КОСНИСЬ МЕСТА НА КАРТЕ…';bridgeMessage('Режим установки точки активен. Коснись поверхности карты в месте размещения.');};
 $('openReferenceModeler').onclick=()=>{const request=$('objectRequest').value.trim();if(!request){bridgeMessage('Сначала напиши, какой объект нужно создать.');$('objectRequest').focus();return}window.open('./worldforge-reference.html?q='+encodeURIComponent(request),'_blank');bridgeMessage('Задание модельеру отправлено: '+request+'\\nПосле автоматического построения GLB вернётся сюда. Укажи точку на карте заранее или после получения модели.');};
 const stopBridgeSubscription=subscribeGeneratedAssets(()=>receiveBridgeAsset());
+void receiveBridgeAsset();
 
 document.getElementById("openPhotoCreator").onclick=()=>window.open("./worldforge-reference.html?q=MP5%20submachine%20gun%20side%20view","_blank","noopener");
 document.getElementById("openMultiView").onclick=()=>window.open("./worldforge-multiview.html","_blank","noopener");
