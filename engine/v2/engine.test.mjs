@@ -1906,3 +1906,14 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
  assert.match(engine,/return isPoisonRiverWalkableAt\(x,z\)\|\|dryCollectorApproach/);
  assert.equal(typeof (await import('./poison-river-map.mjs')).isPoisonRiverWalkableAt,'function');
 });
+
+
+test('City V3 always restores its minimap and publishes road/building features for the radar',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const city=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
+ assert.match(engine,/CITY_V3_MODE\?true:s\.minimap!==false/);
+ assert.match(engine,/scene\.metadata\?\.wg2\?\.minimapFeatures/);
+ assert.match(city,/minimapMarkers:true/);
+ assert.match(city,/kind:'road'/);
+ assert.match(city,/kind:'building'/);
+});
