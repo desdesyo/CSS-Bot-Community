@@ -274,7 +274,7 @@ function createAutonomousRoadMesh(road){
  const left=[],right=[],points=road.points||[];
  for(let i=0;i<points.length;i++){
   const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1,ox=-dz/len*road.width/2,oz=dx/len*road.width/2;
-  const y=sampleHeightfieldHeight({x:points[i].x,z:points[i].z,...terrainConfig,heights:terrainSamples})+.09;
+  const bridge=cartographyStructures.find(item=>item.kind==='bridge'&&item.layout),collector=cartographyStructures.find(item=>item.kind==='arch-collector'),distance=(x,z,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)};const onBridge=bridge&&distance(points[i].x,points[i].z,bridge.layout.start,bridge.layout.end)<=bridge.layout.width/2,onCollector=collector&&distance(points[i].x,points[i].z,collector.entry,collector.exit)<=collector.clearWidth/2;const y=(onBridge?bridge.layout.deckY:onCollector?collector.floorY:sampleHeightfieldHeight({x:points[i].x,z:points[i].z,...terrainConfig,heights:terrainSamples}))+.09;
   left.push(new B.Vector3(points[i].x+ox,y,points[i].z+oz));right.push(new B.Vector3(points[i].x-ox,y,points[i].z-oz));
  }
  const mesh=B.MeshBuilder.CreateRibbon('WorldForge authored road '+road.id,{pathArray:[left,right],sideOrientation:B.Mesh.DOUBLESIDE},scene);
