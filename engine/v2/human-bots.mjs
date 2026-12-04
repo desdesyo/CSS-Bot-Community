@@ -100,6 +100,16 @@ export async function loadHumanBotAssets(B, scene) {
 
 export function computeGroundingOffset(modelMinY, groundY = 0.035) { return Number.isFinite(modelMinY) ? groundY - modelMinY : groundY; }
 
+export function classifyBotHitZone(mesh) {
+  if(!mesh)return null;
+  if(mesh.metadata?.botHitZone==='head'||mesh.metadata?.botHitZone==='body')return mesh.metadata.botHitZone;
+  const materials=[mesh.material,...(mesh.material?.subMaterials||[])].filter(Boolean);
+  const label=[mesh.name,...materials.map(material=>material.name)].filter(Boolean).join(' ').toLowerCase();
+  if(label.includes('head')||label.includes('helmet'))return 'head';
+  if(label.includes('torso')||label.includes('body')||label.includes('chest'))return 'body';
+  return null;
+}
+
 export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMobile = false) {
   const source = assets.models?.length ? assets.models[(id - 1) % assets.models.length] : null;
   if (!source) {
@@ -169,7 +179,7 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
   const tintedMaterials = new Set();
   for (const node of instance.rootNodes) {
     for (const mesh of node.getChildMeshes?.(false) || []) {
-      mesh.isPickable = false;
+      const hitZone=classifyBotHitZone(mesh);mesh.isPickable=hitZone==='head';if(hitZone)mesh.metadata={...(mesh.metadata||{}),botId:id,botHitZone:hitZone};
       mesh.receiveShadows = !isMobile;
       // Skinned shadow casters are disproportionately expensive on mobile GPUs.
       if (!isMobile && shadowGen && mesh.getTotalVertices() > 100) shadowGen.addShadowCaster(mesh);
