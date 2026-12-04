@@ -34,7 +34,7 @@ export function subscribeGeneratedAssets(callback){
 
 /** Store the latest independently-QA'd cartography navigation manifest for the game runtime. */
 export async function publishCartographyPlan(plan){
- if(!plan||plan.schemaVersion!==1||!plan.navigation||!Array.isArray(plan.navigation.walkable)||!plan.qa?.passed)throw new TypeError('Only a QA-passed autonomous cartography plan can be published.');
+ if(!plan||plan.schemaVersion!==1||!plan.navigation||!(Array.isArray(plan.navigation.walkable)||ArrayBuffer.isView(plan.navigation.walkable))||!plan.qa?.passed)throw new TypeError('Only a QA-passed autonomous cartography plan can be published.');
  const nav=plan.navigation;
  if(nav.walkable.length!==nav.width*nav.height||!Number.isFinite(nav.minX)||!Number.isFinite(nav.maxX)||!Number.isFinite(nav.minZ)||!Number.isFinite(nav.maxZ)||!Number.isFinite(nav.cellSize))throw new TypeError('Cartography navigation manifest is malformed.');
  const id='nav-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
