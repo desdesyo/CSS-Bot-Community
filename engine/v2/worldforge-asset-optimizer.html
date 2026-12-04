@@ -25,10 +25,17 @@ try{
 }catch(error){optimizerEnvironmentError=String(error?.message||error);}
 
 async function ensurePbrEnvironment(){
+ if(optimizerEnvironmentError)throw new Error(optimizerEnvironmentError);
  const environment=scene.environmentTexture;
  if(!environment)throw new Error('PBR environment/reflection texture is missing. Metallic material optimization is blocked.');
  if(typeof environment.isReady==='function'&&!environment.isReady()){
-  await new Promise((resolve,reject)=>{let done=false;const timer=setTimeout(()=>finish(new Error('PBR environment load timed out.')),10000);const finish=error=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve();};environment.onLoadObservable?.addOnce(()=>finish());environment.onErrorObservable?.addOnce(()=>finish(new Error(optimizerEnvironmentError||'PBR environment failed to load.')));});
+  await new Promise((resolve,reject)=>{
+   let done=false;const finish=error=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve();};
+   const timer=setTimeout(()=>finish(new Error('PBR environment load timed out.')),10000);
+   environment.onLoadObservable?.addOnce(()=>finish());
+   environment.onErrorObservable?.addOnce(()=>finish(new Error(optimizerEnvironmentError||'PBR environment failed to load.')));
+   if(environment.isReady())finish();
+  });
  }
  if(typeof environment.isReady==='function'&&!environment.isReady())throw new Error(optimizerEnvironmentError||'PBR environment is not ready.');
  return true;
