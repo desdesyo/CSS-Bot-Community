@@ -92,6 +92,13 @@ const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
 test('offline cat sculpture is available in the blue modeler and exports through the existing GLB path',()=>{
  assert.match(html,/data-model="cat-figurine"/);
+
+ assert.match(html,/data-model="legacy-antique-casket-key"/);
+ assert.match(html,/data-model="legacy-faceted-glass-tray"/);
+ assert.match(html,/data-model="legacy-forest-stump-diorama"/);
+ assert.match(html,/async function openLegacyModel/);
+ assert.match(html,/SceneLoader\.ImportMeshAsync\(null,'\.\/generated\//);
+ assert.match(html,/legacy-forest-stump-diorama/);
  assert.match(html,/createCatFigurine/);
  assert.match(html,/catFigurineModel\.metadata\.triangleCount/);
  assert.match(html,/SOLO-offline-cat-figurine/);
@@ -106,4 +113,12 @@ test('offline geometry QA is persisted locally and does not require an AI provid
  assert.match(offline,/IndexedDB/);
  assert.match(offline,/OFFLINE_TASK_ACTIONS/);
  assert.doesNotMatch(offline,/fetch\s*\(|XMLHttpRequest|eval\s*\(|child_process|spawnSync/);
+});
+
+test('legacy authored models are committed as valid GLB assets for the blue modeler',()=>{
+ for(const name of ['antique-casket-key','faceted-glass-tray','forest-stump-diorama']){
+  const bytes=readFileSync(new URL('./generated/'+name+'.glb',import.meta.url));
+  assert.ok(bytes.length>5000,name+' GLB must not be empty');
+  assert.equal(bytes.toString('ascii',0,4),'glTF',name+' must use GLB magic');
+ }
 });
