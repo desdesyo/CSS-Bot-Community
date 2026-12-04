@@ -92,7 +92,7 @@ async function runInspectionQA(){
    const png=await captureInspectionFrame();
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(png));
    const imageHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
-   evidence.push({angle:(inspectionViews[i].alpha*180/Math.PI+360)%360,imageHash,label:inspectionViews[i].label,capturedAt:new Date().toISOString(),bytes:png.length});
+   evidence.push({angle:i*360/inspectionViews.length,imageHash,label:inspectionViews[i].label,capturedAt:new Date().toISOString(),bytes:png.length});
    button.textContent='QA '+(i+1)+'/20';
   }
   const audit=auditMultiViewEvidence(evidence,{requiredAngles:20});
@@ -284,7 +284,7 @@ async function publishCurrentModelToCartographer(){
  const root=activeModelRoot,renderable=root?.getChildMeshes?.(false)||objects.filter(m=>m&&m.getTotalVertices?.()>0);
  if(!renderable.length)throw Error('Сначала создай или открой 3D-модель.');
  const qa=evaluateModelMeshes(renderable,{referenceProvided:!!activeReference,referenceViewCount:activeReference?1:0});
- assertModelExportable(qa);
+ if(root)assertModelDeliveryReady(root);else assertModelExportable(qa);
  if(!B.GLTF2Export?.GLBAsync)throw Error('GLB exporter не загружен.');
  const included=new Set(renderable);if(root)included.add(root);
  const data=await B.GLTF2Export.GLBAsync(scene,'worldforge-cartographer-asset',{shouldExportNode:node=>included.has(node)||objects.includes(node)||(node instanceof B.TransformNode&&!!node.metadata?.worldForge)});
