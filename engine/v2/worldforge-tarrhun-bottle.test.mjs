@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildCrownCapCrimpGeometry } from "./worldforge-tarrhun-bottle.mjs";
+
+test("crown cap uses a continuous 32-flute formed skirt with bounded relief", () => {
+  const g = buildCrownCapCrimpGeometry();
+  assert.equal(g.fluteCount, 32);
+  assert.equal(g.radialSegments, 128);
+  assert.equal(g.levelCount, 5);
+  assert.equal(g.positions.length, g.radialSegments * g.levelCount * 3);
+  assert.equal(g.indices.length, g.radialSegments * (g.levelCount - 1) * 6);
+  assert.ok(g.positions.every(Number.isFinite));
+  const radii = [];
+  for (let i = 0; i < g.radialSegments; i++) {
+    radii.push(Math.hypot(g.positions[i * 3], g.positions[i * 3 + 2]));
+  }
+  assert.ok(Math.max(...radii) - Math.min(...radii) > .006, "pressed folds must have real radial relief");
+  assert.ok(Math.max(...radii) < .171, "cap skirt must stay within the bottle mouth envelope");
+});
