@@ -91,6 +91,14 @@ test('blue reference modeler remains decoupled from cartographer internals throu
  assert.match(html,/createGamingMonitor/);
 });
 
+const stump=readFileSync(new URL('./forest-stump-statue-viewer.html',import.meta.url),'utf8');
+test('forest stump moss hugs the bark and grass coverage is deterministic',()=>{
+ assert.match(stump,/Conformal moss patch/);
+ assert.doesNotMatch(stump,/CreateSphere\('Moss patch/);
+ assert.match(stump,/grassCount=2200/);
+ assert.match(stump,/goldenAngle=2\.399963229728653/);
+});
+
 const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
 test('offline cat sculpture is available in the blue modeler and exports through the existing GLB path',()=>{
