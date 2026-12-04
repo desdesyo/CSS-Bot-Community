@@ -15,6 +15,18 @@ export const POISON_RIVER_SPEC=Object.freeze({
  spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:22}),CT:Object.freeze({x:68,z:-22})}),
  sniperPositions:Object.freeze([{id:'north-awp-bunker',elevation:8.4},{id:'south-awp-bunker',elevation:4.1}]),
  hillStream:Object.freeze({localCenter:Object.freeze({x:-58,z:-20}),channelWidth:5.2,length:34,minimumRelief:2.0}),
+ tacticalLanes:Object.freeze({
+  coordinateFrame:'pre-rotation-local',
+  long:Object.freeze([
+   Object.freeze({id:'T-to-B',from:'T',to:'B',crossing:'left-bridge',points:Object.freeze([[-22,-68],[-12,-58],[-4,-50],[0,-44],[12,-40],[26,-38],[42,-35]])}),
+   Object.freeze({id:'CT-to-A',from:'CT',to:'A',crossing:'right-concrete-tunnel',points:Object.freeze([[22,68],[12,60],[5,51],[0,43],[-12,41],[-27,38],[-42,35]])})
+  ]),
+  short:Object.freeze([
+   Object.freeze({id:'T-to-A',from:'T',to:'A',crossing:null,points:Object.freeze([[-22,-68],[-38,-56],[-54,-42],[-58,-20],[-54,4],[-48,24],[-42,35]])}),
+   Object.freeze({id:'CT-to-B',from:'CT',to:'B',crossing:null,points:Object.freeze([[22,68],[38,56],[54,42],[58,20],[54,-4],[48,-24],[42,-35]])})
+  ]),
+  mid:Object.freeze({id:'four-fixed-cubes-five-jumps',center:Object.freeze({x:0,z:0}),cubeCount:4,jumpCount:5,sequence:Object.freeze(['diagonal-left','diagonal-right','diagonal-right','diagonal-right','diagonal-left']),bypassAllowed:false})
+ }),
  forestTreeCount:192
 });
 const LOCAL_JUMPS=Object.freeze([
@@ -175,7 +187,7 @@ export function auditPoisonRiverGeometry(scene){
 }
 export function validatePoisonRiverLayout(scene){
  const names=(scene?.meshes||[]).map(m=>m.name);
- const required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR tunnel west approach ramp','PR tunnel east approach ramp','PR container jump stack','PR laboratory main','PR server room main','PR west sniper perch platform','PR east sniper perch platform','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker','PR hilltop toxic stream'];
+ const required=['PR terrain','PR toxic river','PR left bridge deck','PR bridge pier','PR right tunnel shell','PR tunnel west approach ramp','PR tunnel east approach ramp','PR container jump stack','PR laboratory main','PR server room main','PR west sniper perch platform','PR east sniper perch platform','PR forest west trunk instances','PR forest east trunk instances','PR forest west canopy instances','PR forest east canopy instances','PR ruined building west','PR intact building east','PR T spawn marker','PR CT spawn marker','PR hilltop toxic stream','PR lane Long T-to-B','PR lane Long CT-to-A','PR lane Short T-to-A','PR lane Short CT-to-B'];
  const missing=required.filter(n=>!names.some(x=>x===n||x.startsWith(n+' '))),geometry=auditPoisonRiverGeometry(scene);
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:names.filter(n=>n.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
@@ -284,6 +296,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  path('PR hill stream east gravel bank',hillBankPoints(1),1.8,materials.gravel);
  path('PR west bank access road',[[-22,68],[-30,55],[-36,44],[-42,35]],4.2,materials.gravel);
  path('PR east bank access road',[[22,-68],[30,-55],[36,-44],[42,-35]],4.2,materials.gravel);
+ // Four authored tactical lanes: Long crosses to the opposite objective; Short stays on its bank.
+ const lane=POISON_RIVER_SPEC.tacticalLanes;
+ for(const item of lane.long)path('PR lane Long '+item.id,item.points,3.8,materials.gravel);
+ for(const item of lane.short)path('PR lane Short '+item.id,item.points,3.2,materials.gravel);
  // Bridge route.
  const bridgeY=1.2;box('PR left bridge deck',0,.8,-44,19.2,.4,5.6,materials.steel,true);
  ramp('PR bridge west approach ramp',-17.2,samplePoisonRiverHeight(-17.2,-44),-9.6,bridgeY,-44,5.6,.28,materials.steel);
@@ -367,6 +383,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  }
  const route=[['PR route T to bridge',-7,.7,-51],['PR route bridge to A',-15,samplePoisonRiverHeight(-15,20)+.5,20],['PR route T to tunnel',7,.7,-50],['PR route tunnel to B',17,samplePoisonRiverHeight(17,20)+.5,20],['PR route MID jump',0,6.2,0]];
  for(const [name,x,y,z] of route){const m=B.MeshBuilder.CreateSphere(name,{diameter:.35,segments:6},scene);m.position.set(x,y,z);m.material=materials.yellow;}
+ scene.metadata=scene.metadata||{};
+ scene.metadata.poisonRiverTacticalLanes=POISON_RIVER_SPEC.tacticalLanes;
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right tunnel|tunnel |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR horizontal map root',scene);
  for(const mesh of meshes)mesh.parent=root;
  root.rotation.y=Math.PI/2;root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
