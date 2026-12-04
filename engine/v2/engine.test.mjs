@@ -1583,6 +1583,8 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
  assert.match(engine,/poison-river-map\.mjs\?v=poison-river-horizontal-r4/);
+ assert.match(engine,/state\.poisonExposureSeconds=0/);
+ assert.match(engine,/player-toxic-water-damage/);
  assert.match(index,/engine\.js\?v=20261204-mobile-720p-shadow-fallback-r3/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r4/);
 });
