@@ -61,7 +61,7 @@ jobs:
           node --check engine/v2/weapon-pack-runtime.mjs
           node --check engine/v2/map-report-pipeline.mjs
           node --check engine/v2/wg2-photo-cameras.mjs
-          node --check engine/v2/poison-river-map.mjs
+          node --check engine/v2/poison-river-worldforge.mjs
           node --check engine/v2/wg2-city-v3.mjs
           node --check engine/v2/audio/audio-engine.mjs
           node --check engine/v2/audio/audio-assets.mjs
@@ -90,7 +90,7 @@ jobs:
       - name: Run city rebuild source tests
         run: node --test engine/v2/wg2-city-v3.test.mjs
 
-      - name: Run Poison River geometry prototype tests
+      - name: Run WorldForge Poison River map tests
         run: node --test engine/v2/poison-river-map.test.mjs
 
       - name: Validate rigged soldier headshot hit zones
