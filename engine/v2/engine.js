@@ -16,7 +16,7 @@ import { reportDateFolder, datedReportPath } from './report-storage.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-detroit-city-rebuild-v3-20261130';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC, isPoisonRiverWaterAt, advancePoisonRiverExposure } from './poison-river-map.mjs?v=poison-river-horizontal-r5';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_SPEC, isPoisonRiverWaterAt, advancePoisonRiverExposure } from './poison-river-map.mjs?v=poison-river-horizontal-r6';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
@@ -238,12 +238,12 @@ function buildBots() {
   // T attackers advance through the central avenue and side alleys to the bombsite.
   // CT defenders deploy beside the site and patrol its approaches.
   const tRoutes=POISON_RIVER_MODE?[
-    [[-68,-22],[-40,-16],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[20,24],[35,42]],
-    [[-68,-22],[-50,-18],[-44,-17],[-44,0],[-44,17],[-20,30],[35,42]],
-    [[-68,-22],[-40,-20],[43,-9],[43,0],[43,9],[20,28],[35,42]],
-    [[-68,-22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
-    [[-68,-22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
-    [[-68,-22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
+    [[-68,22],[-40,-16],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[20,24],[35,42]],
+    [[-68,22],[-50,-18],[-44,-17],[-44,0],[-44,17],[-20,30],[35,42]],
+    [[-68,22],[-40,-20],[43,-9],[43,0],[43,9],[20,28],[35,42]],
+    [[-68,22],[-48,-10],[-44,-9],[-44,9],[-32,28],[35,42]],
+    [[-68,22],[-30,-28],[0,-9],[2.5,-5.4],[-2.5,-1.8],[2.5,1.8],[-2.5,5.4],[0,9],[35,42]],
+    [[-68,22],[-45,-30],[43,-9],[43,9],[20,28],[35,42]]
   ]:[
     [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
@@ -253,12 +253,12 @@ function buildBots() {
     [[-2,-36],[-2,-26],[2,-17],[7,-8],[7,3],[4,14],[1,22]]
   ];
   const ctRoutes=POISON_RIVER_MODE?[
-    [[68,22],[40,16],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-20,-24],[-35,-42]],
-    [[68,22],[50,18],[43,9],[43,0],[43,-9],[20,-28],[-35,-42]],
-    [[68,22],[40,20],[-44,17],[-44,0],[-44,-17],[-20,-30],[-35,-42]],
-    [[68,22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
-    [[68,22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
-    [[68,22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
+    [[68,-22],[40,16],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-20,-24],[-35,-42]],
+    [[68,-22],[50,18],[43,9],[43,0],[43,-9],[20,-28],[-35,-42]],
+    [[68,-22],[40,20],[-44,17],[-44,0],[-44,-17],[-20,-30],[-35,-42]],
+    [[68,-22],[48,10],[43,9],[43,-9],[32,-28],[-35,-42]],
+    [[68,-22],[30,28],[0,9],[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4],[0,-9],[-35,-42]],
+    [[68,-22],[45,30],[-44,17],[-44,-17],[-20,-28],[-35,-42]]
   ]:[
     [[-8,38],[-5,36],[-2.8,34],[-1.2,32],[-1.2,27],[-1.2,23]],
     [[-4,38],[-2.8,36],[-1.9,34],[-.6,32],[-.6,27],[-.6,23]],
@@ -394,7 +394,7 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE){const x=team==='CT'?68:-68,z=team==='CT'?22:-22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
+  if(POISON_RIVER_MODE){const x=team==='CT'?68:-68,z=team==='CT'?-22:22;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
 function activeMapWalkable(x,z){if(!POISON_RIVER_MODE)return true;if(Math.abs(z)>=8.8)return true;if(Math.abs(x+44)<=2.8&&Math.abs(z)<=17.2)return true;if(Math.abs(x-43)<=2.4&&Math.abs(z)<=9.35)return true;return PR_JUMP_PADS.some(([px,pz])=>Math.abs(x-px)<=1.42&&Math.abs(z-pz)<=1.42);}
