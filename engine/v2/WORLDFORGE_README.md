@@ -37,6 +37,16 @@ Do not restore the rejected prototype or add a primitive placeholder as a substi
 - The browser scene export is a WorldForge JSON recipe, not a compiled Source BSP.
 - Browser rendering and source tests do not prove visual acceptance or real-device FPS. Capture the actual scene and profile on the target device.
 
+## Provider-independent offline task execution
+
+WorldForge now includes `worldforge-offline-agent.mjs`, a deterministic local task runner for geometry operations. It is deliberately independent of Gemini, Cloudflare Workers AI, Meshy, API keys and hosted compute.
+
+- Allowlisted operations: Catmull–Rom sweep geometry, closed polygon extrusion, single-mesh topology audit and bounded batch mesh audit.
+- Tasks are persisted in IndexedDB, survive page reloads, and recover interrupted `running` tasks back to `queued`.
+- Failed tasks remain visible and can be retried explicitly; duplicate task IDs cannot silently replace different work.
+- The runner never evaluates task-provided code, calls a remote endpoint, launches a process or accepts arbitrary shell commands.
+- This is a deterministic geometry/QA execution layer, not a substitute for artistic judgement or a semantic text-to-3D model. Visual resemblance still requires multi-view inspection.
+
 ## Tests
 
 Run `node --test engine/v2/worldforge-pipeline.test.mjs`.
