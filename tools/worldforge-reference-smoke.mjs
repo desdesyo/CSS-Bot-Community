@@ -83,7 +83,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="tarrhun-bottle"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('бутылка тархуна 0,5 л'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'diamond fork',15000);
  await page.locator('#drawerHeader').click();
  await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  await page.waitForTimeout(800);
@@ -104,7 +104,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="gaming-monitor"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('игровой монитор SOLO'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/verts · \d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'built-in model',15000);
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-gaming-monitor.png'});
  await page.locator('#openPen').click();
