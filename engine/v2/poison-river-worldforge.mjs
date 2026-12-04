@@ -10,10 +10,10 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
  id:"poison-river",version:10,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
- objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:43,z:43,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-43,z:-43,elevation:-3,side:"north-west"})}),
+ objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:58,z:60,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-38,z:-42,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world"}),
  crossings:Object.freeze([{id:"left-bridge",type:"bridge"},{id:"dry-concrete-collector",type:"dry-concrete-collector"},{id:"mid-container-jump",type:"four-container-jump"}]),
- spawnAnchors:Object.freeze({T:Object.freeze({x:-42,z:74}),CT:Object.freeze({x:42,z:-74})}),
+ spawnAnchors:Object.freeze({T:Object.freeze({x:20,z:54}),CT:Object.freeze({x:18,z:-62})}),
  tacticalLanes:Object.freeze({long:Object.freeze([{id:"T-to-B",from:"T",to:"B",crossing:"left-bridge"},{id:"CT-to-A",from:"CT",to:"A",crossing:"dry-concrete-collector"}]),short:Object.freeze([{id:"T-to-A",from:"T",to:"A"},{id:"CT-to-B",from:"CT",to:"B"}]),mid:Object.freeze({id:"four-containers-five-jumps",cubeCount:4,jumpCount:5,bypassAllowed:false})}),
  forestTreeCount:360
 });
@@ -36,8 +36,8 @@ function terrainHeight(x,z){
  const northWest=-1.4*smooth((-x+5)/80)*smooth((-z+5)/80);
  let h=broad+rough+ridge+valley+southEast+northWest;
  // broad playable terraces for the two objective compounds
- h=lerp(h,8.0,Math.exp(-(((x-43)**2)/260+((z-43)**2)/220)));
- h=lerp(h,-3.0,Math.exp(-(((x+43)**2)/260+((z+43)**2)/220)));
+ h=lerp(h,8.0,Math.exp(-(((x-58)**2)/260+((z-60)**2)/220)));
+ h=lerp(h,-3.0,Math.exp(-(((x+38)**2)/260+((z+42)**2)/220)));
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
@@ -138,17 +138,17 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  {const t=.82,p=riverCenter(t),f=riverFrame(t),tx=f.nx,tz=-f.nz,y=1.85,angle=Math.atan2(f.nx,f.nz);for(let s of [-1,1])addHollowCollectorTube(B,scene,"PR right dry twin concrete collector "+s,p.x+tx*s*2.25,y,p.z+tz*s*2.25,f.nx,f.nz,22,2.15,1.72,mats.concrete);for(const side of [-1,1]){const ramp=addBox(B,scene,"PR collector descending access ramp "+side,p.x+f.nx*side*16,y+1.65,p.z+f.nz*side*16,5.4,.32,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=side*.28;}const apron=addBox(B,scene,"PR collector dry access apron",p.x,y-.05,p.z,9,.28,22,mats.concrete);apron.rotation.y=angle;}
  for(let i=0;i<4;i++){const p=POISON_RIVER_JUMP_PLATFORMS[i];const c=addBox(B,scene,"PR molded plastic crossing container "+(i+1),p.x,.15,p.z,3.2,.8,3.2,i%2?mats.lab:mats.yellow);c.rotation.y=(i%2?-.18:.18);for(let side of [-1,1])addBox(B,scene,"PR container molded rib "+i+" "+side,p.x+side*1.3,.2,p.z,.08,.65,3.0,mats.steel,false);}
  // A elevated laboratory SE, B recessed server compound NW
- addBuilding(B,scene,"PR A laboratory",43,43,terrainHeight(43,43), "lab",mats);
- addBuilding(B,scene,"PR B server room",-43,-43,terrainHeight(-43,-43),"server",mats);
+ addBuilding(B,scene,"PR A laboratory",58,60,terrainHeight(58,60), "lab",mats);
+ addBuilding(B,scene,"PR B server room",-38,-42,terrainHeight(-38,-42),"server",mats);
  // tactical bases with contextual props and perimeter defenses
  for(const s of [{team:"T",x:-42,z:74},{team:"CT",x:42,z:-74}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
  // 360 hand-authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],crownMatrices=[],keepouts=[[-42,74,18],[42,-74,18],[-43,-43,22],[43,43,24]];
+ const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],crownMatrices=[],keepouts=[[20,54,18],[18,-62,18],[-38,-42,22],[58,60,24]];
  for(let i=0;i<560&&treeCount<360;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<17)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(Math.abs(x+z)<9)continue;const scale=.72+rand()*.7,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
  templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.leaves.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-merged-authored-conifer-crowns",count:treeCount}};
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
- for(const s of [{team:"T",x:-60,z:55},{team:"CT",x:60,z:-55}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
+ for(const s of [{team:"T",x:20,z:54},{team:"CT",x:18,z:-62}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const m of meshes){if(m.name.includes("tree")||m.name.includes("needle")||m.name.includes("escarpment")||m.name.includes("laboratory")||m.name.includes("server"))shadowGen.addShadowCaster(m);m.receiveShadows=true;}}
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverBlueprint={quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},river:"winding southwest-to-northeast",rootRotationDegrees:0,source:"WorldForge native authored rebuild"};
  const result=validatePoisonRiverLayout(scene);return{...result,mapId:"poison-river",mapVersion:10,forests:{authoredTrees:treeCount,instanced:true},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
