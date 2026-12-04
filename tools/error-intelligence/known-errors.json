@@ -1977,6 +1977,37 @@
         "docs/POISON_RIVER_SPEC.md"
       ],
       "validation": "Runtime and publication both reject Poison River plans without a user-approved overall layout drawing."
+    },
+    {
+      "id": "CITY-V3-STALE-MINIMAP-ASSERTION-001",
+      "category": "testing/ui-minimap",
+      "fingerprint": "city-v3:test-expects-minimap-markers-disabled-after-map-features-added",
+      "title": "City V3 test expected minimap markers disabled after authored minimap features were added",
+      "signature": [
+        "minimapMarkers:false",
+        "minimapMarkers:true",
+        "minimapFeatures"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The City V3 builder now publishes minimapMarkers:true and minimapFeatures for authored roads, sidewalks and building footprints, but the first City V3 test still expected minimapMarkers:false.",
+      "diagnosis": "Compare the current builder metadata with the assertion. The test name and expected value were stale after the minimap feature layer was implemented.",
+      "safeNextSteps": [
+        "Assert minimapMarkers:true and minimapFeatures array exists",
+        "Retain assertions for actual road and sidewalk feature entries in map metadata",
+        "Run City V3 map tests and full Publish workflow",
+        "Verify the deployed radar visually on mobile"
+      ],
+      "doNotDo": [
+        "Do not revert the minimap feature layer to satisfy the old test",
+        "Do not weaken the test to merely check that a minimap canvas exists"
+      ],
+      "sources": [
+        "engine/v2/wg2-city-v3.mjs",
+        "engine/v2/wg2-city-v3.test.mjs",
+        "engine/v2/engine.js"
+      ],
+      "validation": "City V3 tests and Publish workflow must pass; live mobile screenshot must show authored road, sidewalk, building and player/team markers."
     }
   ]
 }
