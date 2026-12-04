@@ -180,7 +180,7 @@ jobs:
         run: node tools/poison-river-main-runtime-smoke.mjs
 
       - name: Capture Poison River map overview and objective views
-        if: always() && steps.serve.outcome == 'success'
+        if: always()
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Run autonomous cat production end-to-end in Chromium
