@@ -15,7 +15,7 @@
 <button id="build" class="primary">СОЗДАТЬ 3D-ГЕОМЕТРИЮ</button><button id="export">ЭКСПОРТ GLB</button>
 <div id="status">Ожидание референса.</div>
 <p id="hint">Автоматический режим строит объёмный силуэт по одному ракурсу. Скрытые стороны и внутреннюю конструкцию нельзя восстановить по одному фото; сложный фон может потребовать ручной коррекции.</p>
-</div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="20 ракурсов осмотра"><button id="inspectionQA" type="button" title="Снять и проверить все 20 ракурсов перед сдачей">20 QA</button><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 14</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
+</div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="20 ракурсов осмотра"><button id="inspectionQA" type="button" title="Снять и проверить все 20 ракурсов перед сдачей">20 QA</button><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 20</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script type="module">
 import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261203";
@@ -53,21 +53,11 @@ try{
 }catch(error){pbrEnvironmentError=String(error?.message||error);}
 
 const camera=new B.ArcRotateCamera('camera',Math.PI/2,1.15,5,new B.Vector3(0,0,0),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.8;camera.upperRadiusLimit=30;
-const inspectionViews=[
- ...Array.from({length:8},(_,i)=>({alpha:Math.PI/2+i*Math.PI/4,beta:Math.PI/2,label:['СПЕРЕДИ','ПЕРЕДНИЙ 45°','СПРАВА','ЗАДНИЙ 45°','СЗАДИ','ЗАДНИЙ 315°','СЛЕВА','ПЕРЕДНИЙ 315°'][i]})),
- {alpha:Math.PI/2,beta:.62,label:'СВЕРХУ СПЕРЕДИ'},
- {alpha:Math.PI,beta:.62,label:'СВЕРХУ СЗАДИ'},
- {alpha:Math.PI*1.5,beta:.62,label:'СВЕРХУ СЛЕВА'},
- {alpha:Math.PI/4,beta:2.52,label:'СНИЗУ СПРАВА'},
- {alpha:Math.PI*1.25,beta:2.52,label:'СНИЗУ СЛЕВА'},
- {alpha:Math.PI*1.75,beta:2.52,label:'СНИЗУ СЗАДИ'},
- {alpha:Math.PI/8,beta:.92,label:'ВЕРХНИЙ ПЕРЕДНИЙ 22°'},
- {alpha:Math.PI*5/8,beta:.92,label:'ВЕРХНИЙ ПРАВЫЙ 22°'},
- {alpha:Math.PI*9/8,beta:.92,label:'ВЕРХНИЙ ЗАДНИЙ 22°'},
- {alpha:Math.PI*13/8,beta:2.22,label:'НИЖНИЙ ЛЕВЫЙ 22°'},
- {alpha:Math.PI*17/8,beta:2.22,label:'НИЖНИЙ ПЕРЕДНИЙ 22°'},
- {alpha:Math.PI*21/8,beta:2.22,label:'НИЖНИЙ ЗАДНИЙ 22°'}
-];
+const inspectionViews=Array.from({length:20},(_,i)=>({
+ alpha:(Math.PI*2*i)/20,
+ beta:[1.35,.92,1.72,1.12,1.95,.78,1.48,2.05,1.02,1.62,1.28,.84,1.82,1.18,2.18,.96,1.55,2.28,1.08,1.88][i],
+ label:['ФРОНТ','ФРОНТ-ВЕРХ','ПРАВО-СПЕРЕДИ','ПРАВО-ВЕРХ','ПРАВО','ПРАВО-НИЗ','ПРАВО-СЗАДИ','ЗАДНИЙ-ВЕРХ','СЗАДИ','ЗАДНИЙ-НИЗ','СЛЕВА-СЗАДИ','ЛЕВО-ВЕРХ','СЛЕВА','ЛЕВО-НИЗ','ФРОНТ-СЛЕВА','НИЖНИЙ ФРОНТ','ВЕРХНИЙ ФРОНТ','НИЖНИЙ ТЫЛ','ВЕРХНИЙ ТЫЛ','БОКОВОЙ 360°'][i]
+}));
 let inspectionIndex=0,inspectionTimer=null;
 function setInspectionView(index,animate=true){
  inspectionIndex=(index+inspectionViews.length)%inspectionViews.length;
@@ -88,6 +78,26 @@ async function captureInspectionFrame(){
   catch(error){reject(error)}
  });
 }
+async function persistInspectionEvidence(modelId,evidence){
+ const dbName='solo-worldforge-visual-qa',storeName='captures';
+ const db=await new Promise((resolve,reject)=>{
+  const request=indexedDB.open(dbName,1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(storeName))request.result.createObjectStore(storeName,{keyPath:'id'});};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Не удалось открыть хранилище визуального QA'));
+ });
+ try{
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(storeName,'readwrite'),store=tx.objectStore(storeName);
+   for(const item of evidence){
+    const raw=atob(item.dataUrl.split(',')[1]),bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    store.put({id:item.captureKey,modelId,angle:item.angle,beta:item.beta,label:item.label,imageHash:item.imageHash,capturedAt:item.capturedAt,image:new Blob([bytes],{type:'image/png'})});
+   }
+   store.put({id:'manifest:'+modelId+':'+evidence[0].capturedAt,modelId,capturedAt:new Date().toISOString(),captureCount:evidence.length,captures:evidence.map(({dataUrl,...item})=>item)});
+   tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Не удалось сохранить доказательства QA'));tx.onabort=()=>reject(tx.error||new Error('Сохранение QA отменено'));
+  });
+ }finally{db.close();}
+}
 async function runInspectionQA(){
  if(inspectionQARunning) return;
  if(!activeModelRoot)throw new Error('Сначала открой модель для проверки.');
@@ -100,13 +110,15 @@ async function runInspectionQA(){
    const png=await captureInspectionFrame();
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(png));
    const imageHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
-   evidence.push({angle:i*360/inspectionViews.length,imageHash,label:inspectionViews[i].label,capturedAt:new Date().toISOString(),bytes:png.length});
+   const capturedAt=new Date().toISOString(),angle:(inspectionViews[i].alpha*180/Math.PI+360)%360,captureKey=activeModelId+':'+capturedAt+':'+i;
+   evidence.push({angle,beta:inspectionViews[i].beta,viewIndex:i,label:inspectionViews[i].label,imageHash,capturedAt,bytes:png.length,captureKey,dataUrl:png});
    button.textContent='QA '+(i+1)+'/20';
   }
   const audit=auditMultiViewEvidence(evidence,{requiredAngles:20});
   if(!audit.passed)throw new Error(audit.blockers.join('; '));
-  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForgeMultiViewQA:{...audit,evidence,completedAt:new Date().toISOString(),modelId:activeModelId}};
-  status.textContent='✓ 20/20 ракурсов реально захвачены и хешированы. QA-отчёт прикреплён к текущей модели.\nТеперь можно экспортировать GLB или передавать модель картографу.';
+  await persistInspectionEvidence(activeModelId,evidence);
+  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForgeMultiViewQA:{...audit,evidence:evidence.map(({dataUrl,...item})=>item),storage:'IndexedDB:solo-worldforge-visual-qa',completedAt:new Date().toISOString(),modelId:activeModelId}};
+  status.textContent='✓ 20/20 ракурсов захвачены, хешированы и сохранены в IndexedDB. QA-отчёт прикреплён к модели.\nТеперь можно экспортировать GLB или передавать модель картографу.';
   button.textContent='✓ 20/20 ПРОВЕРЕНО';
   return audit;
  }finally{
