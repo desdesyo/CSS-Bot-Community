@@ -50,7 +50,12 @@ export function executeOfflineTask(task) {
       const parts = buildCatFigurineGeometry();
       const meshes = parts.map(part => {
         const audit = inspectTriangleGeometry(part.geometry.positions, part.geometry.indices, { expectedClosed: true });
-        return { name: part.name, role: part.role, material: part.material, vertexCount: part.geometry.vertexCount, triangleCount: part.geometry.triangleCount, audit };
+        return {
+          name: part.name, role: part.role, material: part.material,
+          vertexCount: part.geometry.vertexCount, triangleCount: part.geometry.triangleCount,
+          geometry: { positions: part.geometry.positions, indices: part.geometry.indices },
+          audit
+        };
       });
       const triangleCount = meshes.reduce((sum, mesh) => sum + mesh.triangleCount, 0);
       const invalidParts = meshes.filter(mesh => !mesh.audit.valid || !mesh.audit.closed);
