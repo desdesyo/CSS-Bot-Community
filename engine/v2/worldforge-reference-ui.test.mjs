@@ -151,3 +151,15 @@ test('legacy authored models are committed as valid GLB assets for the blue mode
   assert.equal(bytes.toString('ascii',0,4),'glTF',name+' must use GLB magic');
  }
 });
+
+test('batch visual QA persists each raw PNG with SHA-256 and a contact-sheet manifest',()=>{
+ assert.match(html,/async function persistWorldForgeVisualEvidence/);
+ assert.match(html,/indexedDB\.open\(dbName,1\)/);
+ assert.match(html,/crypto\.subtle\.digest\(SHA-256|crypto\.subtle\.digest\('SHA-256'/);
+ assert.match(html,/imageHash/);
+ assert.match(html,/evidenceKey:captureKey/);
+ assert.match(html,/evidencePersisted:false/);
+ assert.match(html,/report\.evidencePersisted=true/);
+ assert.match(html,/IndexedDB:\+dbName/);
+ assert.match(html,/contactSheet:contactSheetDataUrl/);
+});
