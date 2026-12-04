@@ -267,12 +267,21 @@ test('SOLO game entry and new runtime modules parse before the browser boots the
 });
 
 test('reference modeler provides a real 20-angle hashed delivery QA gate',()=>{
- assert.match(html,/id="inspectionQA"/);
- assert.match(html,/aria-label="20 ракурсов осмотра"/);
- assert.match(html,/function runInspectionQA\(\)/);
- assert.match(html,/CreateScreenshotUsingRenderTarget/);
- assert.match(html,/crypto\.subtle\.digest/);
- assert.match(html,/auditMultiViewEvidence\(evidence,\{requiredAngles:20\}\)/);
- assert.match(html,/assertModelDeliveryReady/);
- assert.match(html,/Сдача заблокирована/);
+ const referencePage=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+ assert.match(referencePage,/id="inspectionQA"/);
+ assert.match(referencePage,/aria-label="20 ракурсов осмотра"/);
+ assert.match(referencePage,/function runInspectionQA\(\)/);
+ assert.match(referencePage,/CreateScreenshotUsingRenderTarget/);
+ assert.match(referencePage,/crypto\.subtle\.digest/);
+ assert.match(referencePage,/auditMultiViewEvidence\(evidence,\{requiredAngles:20\}\)/);
+ assert.match(referencePage,/persistInspectionEvidence/);
+ assert.match(referencePage,/new Blob\(\[bytes\],\{type:'image\/png'\}\)/);
+ assert.match(referencePage,/assertModelDeliveryReady/);
+ assert.match(referencePage,/Сдача заблокирована/);
+ assert.match(referencePage,/Array\.from\(\{length:20\}/);
+ const match=referencePage.match(/<script type="module">([\s\S]*?)<\/script>/);
+ assert.ok(match,'reference modeler inline module must exist');
+ const dir=mkdtempSync(join(tmpdir(),'worldforge-reference-')),file=join(dir,'inline.mjs');
+ try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
+ finally{rmSync(dir,{recursive:true,force:true})}
 });
