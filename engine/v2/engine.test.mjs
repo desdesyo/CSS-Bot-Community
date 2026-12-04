@@ -1589,7 +1589,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/classifyBotHitZone/);
  assert.match(engine,/isBotMeshDescendant/);
  assert.match(engine,/updateAimAssist\(dt\)/);
- assert.match(engine,/faction:z>0\?'T':'CT'/);
+ assert.match(engine,/faction:POISON_RIVER_MODE\?\(z>0\?'T':'CT'\):\(z<0\?'T':'CT'\)/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-poison-river-runtime-r9/);
