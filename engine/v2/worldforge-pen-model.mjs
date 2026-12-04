@@ -39,6 +39,36 @@ export function buildPenNoseProfile() {
   ];
 }
 
+export function buildPenDetailRings() {
+  const grip = [
+    { radius: .074, y: -.99 }, { radius: .078, y: -.94 },
+    { radius: .085, y: -.82 }, { radius: .089, y: -.68 },
+    { radius: .086, y: -.61 }, { radius: .081, y: -.58 }
+  ];
+  const radiusAt = (profile, y) => {
+    for (let i = 1; i < profile.length; i++) {
+      const a = profile[i - 1], b = profile[i];
+      if (y <= b.y) {
+        const t = (y - a.y) / (b.y - a.y);
+        return a.radius + (b.radius - a.radius) * t;
+      }
+    }
+    return profile.at(-1).radius;
+  };
+  const specs = [];
+  const add = (name, y, hostRadius, thickness, material) =>
+    specs.push(Object.freeze({ name, y, hostRadius, radius: hostRadius + thickness / 2, thickness, material }));
+  add("Nose collar seam", -.99, .084, .008, "chrome");
+  for (let i = 0; i < 9; i++) {
+    const y = -.91 + i * .034;
+    add("Grip micro-rib " + (i + 1), y, radiusAt(grip, y), .003, "dark");
+  }
+  add("Lower barrel ferrule", -.585, radiusAt(buildPenBarrelProfile(), -.585), .008, "chrome");
+  add("Upper barrel trim", 1.075, radiusAt(buildPenBarrelProfile(), 1.075), .008, "chrome");
+  add("Actuator collar", 1.125, .057, .008, "metal");
+  return specs;
+}
+
 export function createBallpointPen(B, scene, { scale = 1 } = {}) {
   if (!B?.MeshBuilder || !scene) throw new TypeError("Babylon.js and a scene are required.");
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
@@ -92,7 +122,9 @@ export function createBallpointPen(B, scene, { scale = 1 } = {}) {
 
   // Nose, collet and actual fine writing point.
   lathe("Turned stainless nose cone", buildPenNoseProfile(), metalMat);
-  ring("Nose collar seam", -.99, .168, .012, chromeMat);
+  const ringMaterials = { chrome: chromeMat, dark: darkMat, metal: metalMat };
+  const detailRings = buildPenDetailRings();
+  for (const detail of detailRings) ring(detail.name, detail.y, detail.radius, detail.thickness, ringMaterials[detail.material]);
   const ball = B.MeshBuilder.CreateSphere("Tungsten carbide writing ball", { diameter: .035, segments: 24 }, scene);
   ball.position.y = -1.49; ball.material = chromeMat; parent(ball);
   const nib = B.MeshBuilder.CreateCylinder("Ballpoint socket", { height: .07, diameterTop: .034, diameterBottom: .025, tessellation: 32 }, scene);
@@ -104,13 +136,7 @@ export function createBallpointPen(B, scene, { scale = 1 } = {}) {
     { radius: .085, y: -.82 }, { radius: .089, y: -.68 },
     { radius: .086, y: -.61 }, { radius: .081, y: -.58 }
   ], gripMat);
-  for (let i = 0; i < 9; i++) {
-    const y = -.91 + i * .034;
-    ring("Grip micro-rib " + (i + 1), y, .166 - i * .0005, .0045, darkMat);
-  }
-  ring("Lower barrel ferrule", -.585, .174, .012, chromeMat);
-  ring("Upper barrel trim", 1.075, .17, .012, chromeMat);
-  ring("Actuator collar", 1.125, .132, .014, metalMat);
+
 
   // Top actuator and a recessed button seam.
   lathe("Retractable click actuator", [
