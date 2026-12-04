@@ -824,3 +824,17 @@
 **Исправление:** заменено на сравнение абсолютной погрешности меньше 1e-9. Runtime-значения и hazard mask не менялись.
 
 **Статус:** FIX APPLIED / AWAITING CURRENT PR CI.
+
+### ERR-047 — Poison River: runtime root использовался до инициализации (2026-12-04)
+
+**Источник:** SOLO UI Acceptance run 47379878094, browser-audit, Poison River bootstrap.
+
+**Точная ошибка:** `ReferenceError: Cannot access 'root' before initialization` в `buildPoisonRiverMap`; визуализатор Workbench также зависал, поскольку использовал тот же модуль карты.
+
+**Причина:** круглые стволы коллектора привязывались к `root` до объявления `const root` в конце функции построения карты.
+
+**Исправление:** общий `PR diagonal map root` создаётся в начале `buildPoisonRiverMap`; все меши карты присоединяются к нему после построения. Координатные преобразования и геометрия не менялись.
+
+**Регрессионная защита:** обязательный runtime bootstrap в SOLO UI Acceptance должен дойти до `engineState=ready`; отдельно должен запускаться диагональный Workbench и захватывать виды.
+
+**Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.
