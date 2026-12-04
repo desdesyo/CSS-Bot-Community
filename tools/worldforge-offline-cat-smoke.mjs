@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const base = process.env.SOLO_BASE_URL || "http://127.0.0.1:4173";
@@ -54,7 +55,7 @@ try {
      return await Promise.all(images.map(async record=>{const bytes=new Uint8Array(await record.image.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {modelId:record.modelId,index:record.index,imageHash:record.imageHash,base64:btoa(binary)};}));
     }finally{db.close();}
    });
-   for(const item of storedCaptures)await writeFile(output+"/worldforge-"+item.modelId+"-view-"+String(item.index).padStart(2,"0")+".png",Buffer.from(item.base64,"base64"));
+   for(const item of storedCaptures){const bytes=Buffer.from(item.base64,"base64");const actualHash=createHash("sha256").update(bytes).digest("hex");if(actualHash!==item.imageHash)throw new Error("PNG SHA-256 mismatch for "+item.modelId+" view "+item.index);await writeFile(output+"/worldforge-"+item.modelId+"-view-"+String(item.index).padStart(2,"0")+".png",bytes);}
    await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify({...batch,storedCaptureCount:storedCaptures.length},null,2));
   }
   if(!batch||!batch.complete||batch.models.length!==11)throw new Error("Batch QA did not finish all eleven models ("+(batch?.completed||0)+"/11): "+(batch?.error||await page.locator("#status").innerText()));
