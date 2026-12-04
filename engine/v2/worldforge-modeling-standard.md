@@ -263,3 +263,8 @@ The user accepted the grass treatment in the forest-stump statuette as a reusabl
 - Review metallic, roughness, environment intensity, shell thickness and geometry continuity under neutral lighting. Highly metallic/low-roughness PBR on an organic animal can read as glassy or translucent even when the alpha channel is fully opaque.
 - For organic subjects, use material classes consistent with the requested subject and reference. Do not silently turn an ordinary animal into a polished metal statue.
 - If a user reports a translucent appearance while alpha checks pass, preserve the report and investigate PBR/geometry appearance instead of dismissing it as a false report.
+
+
+## 16. Protected legacy reference export policy
+
+The key, glass tray, forest stump and SOLO sign GLBs are training/reference assets. Ordinary pushes to the modeler page must not regenerate or replace them. The legacy export workflow may produce diagnostic artifacts on source changes, but committing replacement GLBs requires a manual `workflow_dispatch` with `allow_reference_overwrite=true` after explicit review. The modeler UI itself is not an export trigger.
