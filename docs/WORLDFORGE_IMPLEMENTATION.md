@@ -25,3 +25,13 @@
 
 ## Ограничения текущей поставки
 Это первый работающий слой инструментов и первый собственный генератор органического объекта (роза), а не готовый автономный AI-генератор любых объектов по тексту. Никакой Blender worker или text-to-3D backend пока не подключён. В браузере доступны локально загружаемые модели; внешний ассет не скачивается автоматически. Экспорт JSON не является GLB, BSP или готовой картой CS:S. Реальное визуальное качество и FPS должны проверяться на собранной сцене.
+
+## Native architectural modeler — cottage v1
+
+- Added `engine/v2/worldforge-cottage.mjs`: provider-independent parametric architectural mesh authoring inside the Babylon.js WorldForge modeler.
+- The dedicated cottage task is registered in the offline task runner as `build-cottage`; it is not a Blender worker, imported GLB, or a cube blockout.
+- The current authored asset includes two storeys, a separate attached single-car garage, pitched standing-seam roof profiles, garage sectional-door detailing, glazing and frame assemblies, balcony, entrance canopy, rainwater goods, exterior lighting, paving and restrained planting.
+- Geometry is returned as editable component meshes with material-role metadata. The offline task checks every component as a closed triangle shell and enforces a 50,000-triangle ceiling.
+- The reference modeler exposes a dedicated autonomous cottage cycle: build, instantiate, structural/topology audit, 14-view visual QA, GLB export, round-trip import and cartographer handoff.
+- Automated unit coverage verifies the architecture generator and all component topology. Browser acceptance is separately required to capture the actual model and 14-view contact sheet; a passing geometry test alone is not visual acceptance.
+- This is a specialized parametric architecture authoring tool, not a general neural text-to-3D model. Architectural proportions and details are editable parameters and require visual review before artistic sign-off.
