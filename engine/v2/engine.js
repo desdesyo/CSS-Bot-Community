@@ -2226,7 +2226,7 @@ async function boot() {
       void getLatestCartographyPlan().then(manifest=>{
         if(!manifest||!manifest.brief?.features?.river)return;
         void importWorldForgePlacedAssets(BABYLON,scene,manifest,getGeneratedAssetById).then(result=>{window.__SOLO_WORLDFORGE_ASSETS__=result;gameLogEvent('worldforge-assets-applied',result);}).catch(error=>{window.__SOLO_WORLDFORGE_ASSETS__={loaded:0,error:String(error?.message||error)};});
-        const adapted=adaptWorldForgeNavigationForRuntime(manifest,{minX:-74,maxX:74,minZ:-88,maxZ:88,cellSize:1.5});
+        const adapted=adaptWorldForgeNavigationForRuntime(manifest,{minX:-74,maxX:74,minZ:-88,maxZ:88,cellSize:1.5,runtimeGrid:navigationGrid});
         if(!adapted.applied){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:adapted.reason};return;}
         navigationGrid=adapted.grid;
         window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:true,source:adapted.source,walkable:adapted.grid.walkable.reduce((sum,v)=>sum+v,0),cells:adapted.grid.width*adapted.grid.height};
