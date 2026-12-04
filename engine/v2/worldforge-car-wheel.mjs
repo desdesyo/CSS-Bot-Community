@@ -110,7 +110,6 @@ export function createCarWheel(B,scene,{scale=1}={}){
  const steel=opaque(B,scene,"Wheel · lug steel","#aeb5ba",.95,.22);
  const cap=opaque(B,scene,"Wheel · centre cap enamel","#151b20",.72,.28);
  const lettering=opaque(B,scene,"Tyre · raised moulded sidewall lettering","#2b3032",0,.9);
- const lettering=opaque(B,scene,"Tyre · raised moulded sidewall lettering","#2b3032",0,.9);
  const rubberValve=opaque(B,scene,"Valve · black rubber","#090b0c",0,.92);
  // Closed, continuous tyre cross-section. The profile returns to its start and seals the carcass.
  add(lathe(B,scene,"Continuous sealed radial tyre carcass",[
@@ -175,7 +174,7 @@ export function createCarWheel(B,scene,{scale=1}={}){
      const r=radius+(v-.5)*charHeight;
      return new B.Vector3(r*Math.cos(angle),r*Math.sin(angle),sideZ);
     });
-    if(points.length>1)add(B.MeshBuilder.CreateTube('Embossed tyre sidewall '+word[i],{path:points,radius:.0028,tessellation:6,cap:B.Mesh.CAP_ALL},scene));
+    if(points.length>1){const mark=B.MeshBuilder.CreateTube('Embossed tyre sidewall '+word[i],{path:points,radius:.0028,tessellation:6,cap:B.Mesh.CAP_ALL},scene);mark.material=lettering;add(mark);}
    }
   }
  };
