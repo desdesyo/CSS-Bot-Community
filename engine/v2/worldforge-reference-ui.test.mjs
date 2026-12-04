@@ -116,6 +116,20 @@ test('reworked legacy GLBs use fresh cache-busting URLs',()=>{
  assert.match(html,/solo-ga-neon-sign\.glb\?v=20261204-closed-neon-loops/);
 });
 
+const cottage=readFileSync(new URL('./worldforge-cottage.mjs',import.meta.url),'utf8');
+test('WorldForge exposes a native two-storey cottage and garage architecture workflow',()=>{
+ assert.match(html,/data-model="cottage"/);
+ assert.match(html,/id="runAutonomousCottage"/);
+ assert.match(html,/createCottageModel/);
+ assert.match(html,/action:'build-cottage'/);
+ assert.match(html,/14-view cottage visual QA/);
+ assert.match(offline,/build-cottage/);
+ assert.match(cottage,/parametric-architectural-mesh-authoring/);
+ assert.match(cottage,/Garage door recessed panel/);
+ assert.match(cottage,/Window recessed reveal/);
+ assert.match(cottage,/expectedBounds:\[15\.5,8\.1,15\.5\]/);
+});
+
 const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
 test('offline cat sculpture is available in the blue modeler and exports through the existing GLB path',()=>{
@@ -157,7 +171,7 @@ test('legacy authored models are committed as valid GLB assets for the blue mode
 test('all built-in reference models publish complete vertex, triangle and component metrics',async()=>{
  const source=readFileSync(new URL('./worldforge-reference.html',import.meta.url) ,'utf8');
  assert.match(source,/function setModelMetrics\(model\)/);
- for(const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
+ for(const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel','cottageModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
  assert.match(source,/verts · '\+triangles\.toLocaleString\('ru-RU'\)\+' tris · '/);
 });
 
