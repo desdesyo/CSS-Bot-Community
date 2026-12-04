@@ -2162,6 +2162,36 @@
         "engine/v2/wg2-city-v3.test.mjs"
       ],
       "validation": "City V3 Node tests pass, published mobile build loads, 30-camera review confirms complete geometry and 30+ FPS."
+    },
+    {
+      "id": "WORLDforge-METRICS-COMPLETE-001",
+      "category": "testing/worldforge-browser-smoke",
+      "fingerprint": "worldforge:model-metrics-vertices-only-for-some-builtins",
+      "title": "Some built-in models exposed vertices only, blocking the unified browser smoke contract",
+      "signature": [
+        "metrics did not become ready",
+        "verts only",
+        "diamond-fork metrics",
+        "missing tris details"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "Different openModel branches manually wrote inconsistent metrics; diamond fork, bottle and other built-ins showed vertices only instead of vertices, triangles and component count.",
+      "safeNextSteps": [
+        "Use setModelMetrics for every built-in model branch",
+        "Derive triangles from mesh indices when model metadata lacks a count",
+        "Verify all built-in model selectors through the mobile reference smoke"
+      ],
+      "doNotDo": [
+        "Do not weaken the smoke contract to accept vertices-only metrics",
+        "Do not report model QA as complete without consistent geometry metrics"
+      ],
+      "sources": [
+        "engine/v2/worldforge-reference.html",
+        "engine/v2/worldforge-reference-ui.test.mjs",
+        "tools/worldforge-reference-assertions.mjs"
+      ],
+      "validation": "The mobile reference smoke sees full vertices, triangles and detail counts for every tested built-in model."
     }
   ]
 }
