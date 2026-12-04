@@ -142,7 +142,7 @@ test('cartographer consumes each transferred GLB once and ignores stale bridge r
  assert.match(bridge,/record\.kind!==\x27cartography-plan\x27&&record\.blob instanceof Blob/);
  assert.match(bridge,/markGeneratedAssetConsumed/);
  assert.match(cartographer,/markGeneratedAssetConsumed\(record\.id\)/);
- assert.match(cartographer,/worldforge-bridge\.mjs\?v=4/);
+ assert.match(cartographer,/worldforge-bridge\.mjs\?v=5/);
  assert.match(cartographer,/collisionMode:'babylon-mesh-bounds'/);
  assert.match(cartographer,/node\.checkCollisions=true/);
   assert.match(cartographer,/shadow\.addShadowCaster\(node\)/);
@@ -162,7 +162,7 @@ test('WorldForge project save embeds GLB geometry and restores asset transforms'
  assert.match(html,/saveProject:buildProjectFile/);
  assert.match(html,/placeAssetAtPoint/);
  assert.match(html,/doc\.editor=await buildProjectFile\(\)/);
- assert.match(html,/worldforge-bridge\.mjs\?v=4/);
+ assert.match(html,/worldforge-bridge\.mjs\?v=5/);
  assert.match(bridge,/getGeneratedAssetById/);
 });
 
@@ -210,4 +210,14 @@ test('authored tree GLB populates the reserved vegetation biome through instanci
  assert.match(html,/scatterInstancedAsset\(source,sourceTargets/);
  assert.match(html,/worldForgeBiomeInstance:true/);
  assert.match(html,/filledAssetSlots=Array\.from\(new Set\(\[\.\.\.filled,\.\.\.slots\.map\(slot=>slot\.id\)\]\)\)/);
+});
+
+test('cartographer publishes GLB transforms and the Poison River runtime imports the authored assets',()=>{
+ assert.match(html,/publishCartographyAssetPlacement/);
+ assert.match(html,/runtimeAssetHandoff=await publishCartographyAssetPlacement/);
+ const engine=readFileSync(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/importWorldForgePlacedAssets\(BABYLON,scene,manifest,getGeneratedAssetById\)/);
+ const importer=readFileSync(new URL('./worldforge-runtime-assets.mjs',import.meta.url),'utf8');
+ assert.match(importer,/SceneLoader\.ImportMeshAsync/);
+ assert.match(importer,/root\.clone\(/);
 });
