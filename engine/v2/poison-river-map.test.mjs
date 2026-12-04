@@ -133,7 +133,7 @@ test('layout audit requires the new concrete collector, sniper nests, forests an
  assert.ok(result.missing.includes('PR right collector shell'));
  assert.equal(auditPoisonRiverGeometry({meshes:[]}).passed,false);
  const source=await readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8');
- for(const marker of ['PR diagonal map root','mapRotationDegrees:90','dry-concrete-collector','PR collector portal jamb','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR collector west approach ramp'])assert.ok(source.includes(marker),marker);
+ for(const marker of ['PR diagonal map root','mapRotationDegrees:90','dry-concrete-collector','PR collector portal ring','firing wall left','firing wall right','PR forest trunk collider','thinInstanceSetBuffer','PR bridge west approach ramp','PR collector west approach ramp'])assert.ok(source.includes(marker),marker);
  assert.ok(source.includes('clearHeight:collectorClearHeight'));
  assert.ok(source.includes('collectorClearHeight=2.6'));
  assert.ok(source.includes("crossing:'dry-concrete-collector'"));
@@ -195,9 +195,10 @@ test('toxic river remains traversable at wading height while all authored crossi
  assert.equal(isPoisonRiverChannelAt(0,0),true);
  assert.equal(isPoisonRiverWaterAt(0,0,-.32),true);
  assert.equal(samplePoisonRiverWalkHeight(0,0),-.32);
- const bridge=poisonRiverChannelToWorld(0,-44),collector=poisonRiverChannelToWorld(0,43);
+ const bridge=poisonRiverChannelToWorld(0,-44),collectorA=poisonRiverChannelToWorld(0,41.4),collectorB=poisonRiverChannelToWorld(0,44.6);
  assert.equal(isPoisonRiverChannelAt(bridge.x,bridge.z),false);
- assert.equal(isPoisonRiverChannelAt(collector.x,collector.z),false);
+ assert.equal(isPoisonRiverChannelAt(collectorA.x,collectorA.z),false);
+ assert.equal(isPoisonRiverChannelAt(collectorB.x,collectorB.z),false);
  assert.equal(isPoisonRiverChannelAt(0,30),false);
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(isPoisonRiverChannelAt(p.x,p.z),false);
  assert.equal(isPoisonRiverWaterAt(0,0,1.45),false);
