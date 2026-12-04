@@ -13,7 +13,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:43,z:43,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-43,z:-43,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world"}),
  crossings:Object.freeze([{id:"left-bridge",type:"bridge"},{id:"dry-concrete-collector",type:"dry-concrete-collector"},{id:"mid-container-jump",type:"four-container-jump"}]),
- spawnAnchors:Object.freeze({T:Object.freeze({x:-60,z:55}),CT:Object.freeze({x:60,z:-55})}),
+ spawnAnchors:Object.freeze({T:Object.freeze({x:-42,z:74}),CT:Object.freeze({x:42,z:-74})}),
  tacticalLanes:Object.freeze({long:Object.freeze([{id:"T-to-B",from:"T",to:"B",crossing:"left-bridge"},{id:"CT-to-A",from:"CT",to:"A",crossing:"dry-concrete-collector"}]),short:Object.freeze([{id:"T-to-A",from:"T",to:"A"},{id:"CT-to-B",from:"CT",to:"B"}]),mid:Object.freeze({id:"four-containers-five-jumps",cubeCount:4,jumpCount:5,bypassAllowed:false})}),
  forestTreeCount:360
 });
@@ -141,10 +141,10 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  addBuilding(B,scene,"PR A laboratory",43,43,terrainHeight(43,43), "lab",mats);
  addBuilding(B,scene,"PR B server room",-43,-43,terrainHeight(-43,-43),"server",mats);
  // tactical bases with contextual props and perimeter defenses
- for(const s of [{team:"T",x:-60,z:55},{team:"CT",x:60,z:-55}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
+ for(const s of [{team:"T",x:-42,z:74},{team:"CT",x:42,z:-74}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
  // 360 hand-authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],crownMatrices=[],keepouts=[[-60,55,18],[60,-55,18],[-43,-43,22],[43,43,24]];
+ const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],crownMatrices=[],keepouts=[[-42,74,18],[42,-74,18],[-43,-43,22],[43,43,24]];
  for(let i=0;i<560&&treeCount<360;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<17)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(Math.abs(x+z)<9)continue;const scale=.72+rand()*.7,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
  templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.leaves.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-merged-authored-conifer-crowns",count:treeCount}};
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
