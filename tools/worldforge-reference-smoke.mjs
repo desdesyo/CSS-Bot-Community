@@ -19,7 +19,7 @@ try{
  await page.route('https://api.github.com/repos/desdesyo/CSS-Bot-Community/contents/**',async route=>{const req=route.request();uploadPayload=JSON.parse(req.postData()||'{}');await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({content:{path:req.url().split('/contents/')[1]}})});});
  page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text())});
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
- await page.waitForFunction(()=>/verts/i.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:20000});
+ await waitForModelMetrics(page,'initial model',20000);
  const requestedModel=new URL(url).searchParams.get('asset')||new URL(url).searchParams.get('model');
  if(requestedModel==='tarrhun-bottle') await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('бутылка тархуна 0,5 л'),undefined,{timeout:10000});
  await page.waitForTimeout(1200);
@@ -93,7 +93,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="mp5a3-r4"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('MP5A3 R4'),undefined,{timeout:15000});
- await page.waitForFunction(()=>document.querySelector('#metrics')?.textContent.includes('6'),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'MP5A3 R4',15000);
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-mp5a3-r4.png'});
  await page.locator('#openPen').click();
