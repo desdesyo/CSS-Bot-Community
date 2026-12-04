@@ -80,3 +80,23 @@ test('blue reference modeler stays independent from the internal cartographer',(
  assert.match(html,/data-model="gaming-monitor"/);
  assert.match(html,/createGamingMonitor/);
 });
+
+const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
+const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
+test('offline cat sculpture is available in the blue modeler and exports through the existing GLB path',()=>{
+ assert.match(html,/data-model="cat-figurine"/);
+ assert.match(html,/createCatFigurine/);
+ assert.match(html,/catFigurineModel\.metadata\.triangleCount/);
+ assert.match(html,/SOLO-offline-cat-figurine/);
+ assert.match(cat,/providerIndependent:true/);
+ assert.match(cat,/buildCatFigurineGeometry/);
+});
+test('offline geometry QA is persisted locally and does not require an AI provider or API key',()=>{
+ assert.match(html,/id="offlineAudit"/);
+ assert.match(html,/createIndexedDbOfflineTaskStore/);
+ assert.match(html,/createOfflineTaskQueue/);
+ assert.match(html,/action:'audit-batch'/);
+ assert.match(offline,/IndexedDB/);
+ assert.match(offline,/OFFLINE_TASK_ACTIONS/);
+ assert.doesNotMatch(offline,/fetch\s*\(|XMLHttpRequest|eval\s*\(|child_process|spawnSync/);
+});
