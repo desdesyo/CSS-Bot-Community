@@ -1587,7 +1587,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
  assert.match(engine,/dry concrete collector/);
- assert.match(index,/engine\.js\?v=20261204-mobile-720p-shadow-fallback-r3/);
+ assert.match(index,/engine\.js\?v=20261204-poison-river-runtime-r4/);
  assert.match(workbench,/poison-river-map\.mjs\?v=poison-river-horizontal-r6/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
