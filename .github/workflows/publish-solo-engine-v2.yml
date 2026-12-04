@@ -13,6 +13,10 @@ on:
       - "tools/ui-smoke.mjs"
       - "tools/solo-ga-sign-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
+      - "tools/worldforge-reference-assertions.mjs"
+      - "tools/worldforge-reference-assertions.test.mjs"
+      - "tools/error-intelligence/**"
+      - "docs/SOLO_ERROR_REGISTER.md"
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "README.md"
   workflow_dispatch:
@@ -58,6 +62,15 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate persistent error registry before publication
+        run: |
+          node tools/error-intelligence/cli.mjs validate
+          node tools/error-intelligence/capture.mjs validate
+          node --test tools/error-intelligence/test/*.test.mjs
+
+      - name: Test WorldForge browser assertion contracts
+        run: node --test tools/worldforge-reference-assertions.test.mjs
+
       - name: Verify engine entry points and syntax
         run: |
           set -euo pipefail
@@ -98,6 +111,7 @@ jobs:
           node --check engine/v2/worldforge-offline-agent.mjs
           node --check engine/v2/worldforge-cat-figurine.mjs
           node --check tools/worldforge-offline-cat-smoke.mjs
+          node --check tools/worldforge-reference-assertions.mjs
 
       - name: Run all engine unit tests
         run: |
