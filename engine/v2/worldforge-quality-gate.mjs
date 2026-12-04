@@ -7,14 +7,14 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
  if(!indices.length||indices.length%3)throw new Error('Geometry has no triangle faces');
  const vertexCount=positions.length/3,triangleCount=indices.length/3;let nonFiniteVertices=0;
  for(let i=0;i<positions.length;i++)if(!finite(Number(positions[i])))nonFiniteVertices++;
- let invalidIndices=0,degenerateTriangles=0;const edges=new Map();
+ let invalidIndices=0,degenerateTriangles=0;const edges=new Map(),coordinateKey=index=>[0,1,2].map(axis=>Math.round(Number(positions[index*3+axis])*1e5)).join(':');
  for(let i=0;i<indices.length;i+=3){const a=Number(indices[i]),b=Number(indices[i+1]),c=Number(indices[i+2]);
   if(![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalidIndices++;continue}
   if(a===b||b===c||c===a){degenerateTriangles++;continue}
   const ax=positions[a*3],ay=positions[a*3+1],az=positions[a*3+2],bx=positions[b*3],by=positions[b*3+1],bz=positions[b*3+2],cx=positions[c*3],cy=positions[c*3+1],cz=positions[c*3+2];
   const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,area2=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
   if(!finite(area2)||area2<1e-10)degenerateTriangles++;
-  for(const [p,q] of [[a,b],[b,c],[c,a]]){const key=p<q?p+':'+q:q+':'+p;edges.set(key,(edges.get(key)||0)+1)}
+  for(const [p,q] of [[a,b],[b,c],[c,a]]){const pk=coordinateKey(p),qk=coordinateKey(q),key=pk<qk?pk+'|'+qk:qk+'|'+pk;edges.set(key,(edges.get(key)||0)+1)}
  }
  let boundaryEdges=0,nonManifoldEdges=0;for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n!==2)nonManifoldEdges++}
  const degenerateLimit=Math.max(1,Math.ceil(triangleCount*.001));
