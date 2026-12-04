@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,16);
+ assert.equal(POISON_RIVER_SPEC.version,17);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
@@ -23,6 +23,9 @@ test('Poison River is authored directly in the user drawing coordinate frame',()
 test('sculpted terrain places A high, B low and the diagonal channel between banks',()=>{
  assert.ok(samplePoisonRiverHeight(58,60)>5);
  assert.ok(samplePoisonRiverHeight(-38,-42)<0);
+ const spread=(cx,cz)=>{let lo=Infinity,hi=-Infinity;for(let x=cx-12;x<=cx+12;x+=2)for(let z=cz-9;z<=cz+9;z+=2){const h=samplePoisonRiverHeight(x,z);lo=Math.min(lo,h);hi=Math.max(hi,h);}return hi-lo;};
+ assert.ok(spread(58,60)<.001);
+ assert.ok(spread(-38,-42)<.001);
  const river=poisonRiverChannelToWorld(0,0);
  assert.equal(isPoisonRiverChannelAt(river.x,river.z),true);
  assert.equal(isPoisonRiverWaterAt(river.x,river.z,-1),true);
