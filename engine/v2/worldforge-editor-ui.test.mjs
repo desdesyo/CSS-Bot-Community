@@ -142,7 +142,7 @@ test('cartographer consumes each transferred GLB once and ignores stale bridge r
  assert.match(bridge,/record\.kind!==\x27cartography-plan\x27&&record\.blob instanceof Blob/);
  assert.match(bridge,/markGeneratedAssetConsumed/);
  assert.match(cartographer,/markGeneratedAssetConsumed\(record\.id\)/);
- assert.match(cartographer,/worldforge-bridge\.mjs\?v=3/);
+ assert.match(cartographer,/worldforge-bridge\.mjs\?v=4/);
  assert.match(cartographer,/collisionMode:'babylon-mesh-bounds'/);
  assert.match(cartographer,/node\.checkCollisions=true/);
   assert.match(cartographer,/shadow\.addShadowCaster\(node\)/);
@@ -162,7 +162,7 @@ test('WorldForge project save embeds GLB geometry and restores asset transforms'
  assert.match(html,/saveProject:buildProjectFile/);
  assert.match(html,/placeAssetAtPoint/);
  assert.match(html,/doc\.editor=await buildProjectFile\(\)/);
- assert.match(html,/worldforge-bridge\.mjs\?v=3/);
+ assert.match(html,/worldforge-bridge\.mjs\?v=4/);
  assert.match(bridge,/getGeneratedAssetById/);
 });
 
