@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable} from './worldforge-quality-gate.mjs?v=1';
+import {evaluateModelMeshes,assertModelExportable} from './worldforge-quality-gate.mjs?v=2';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 const drawer=$('toolDrawer'),drawerToggle=$('drawerHeader');
