@@ -4,7 +4,7 @@
  * placing the toxic river horizontally across the playable map.
  */
 export const POISON_RIVER_SPEC=Object.freeze({
- id:'poison-river',version:6,orientation:'east-west',mapRotationDegrees:90,
+ id:'poison-river',version:7,orientation:'east-west',mapRotationDegrees:90,
  bounds:Object.freeze({width:148,depth:176}),
  objectives:Object.freeze({
   A:Object.freeze({name:'LABORATORY',x:35,z:42,elevation:5.2,side:'south-bank'}),
@@ -24,6 +24,20 @@ const LOCAL_JUMPS=Object.freeze([
  Object.freeze({id:'cube-4',x:5.4,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45})
 ]);
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze(LOCAL_JUMPS.map(p=>Object.freeze({...p,x:p.z,z:-p.x})));
+export const POISON_RIVER_JUMP_LINKS=Object.freeze([
+ Object.freeze([Object.freeze({x:0,z:9}),Object.freeze({x:-2.5,z:5.4})]),
+ Object.freeze([Object.freeze({x:-2.5,z:5.4}),Object.freeze({x:2.5,z:1.8})]),
+ Object.freeze([Object.freeze({x:2.5,z:1.8}),Object.freeze({x:-2.5,z:-1.8})]),
+ Object.freeze([Object.freeze({x:-2.5,z:-1.8}),Object.freeze({x:2.5,z:-5.4})]),
+ Object.freeze([Object.freeze({x:2.5,z:-5.4}),Object.freeze({x:0,z:-9})])
+]);
+export function isPoisonRiverWalkableAt(x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(Math.abs(z)>=8.8)return true;
+ if(Math.abs(x+44)<=2.8&&Math.abs(z)<=17.2)return true;
+ if(Math.abs(x-43)<=2.4&&Math.abs(z)<=9.35)return true;
+ return POISON_RIVER_JUMP_PLATFORMS.some(p=>Math.abs(x-p.x)<=1.42&&Math.abs(z-p.z)<=1.42);
+}
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;
