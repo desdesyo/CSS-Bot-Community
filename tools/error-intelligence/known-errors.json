@@ -1911,6 +1911,39 @@
         "engine/v2/engine.js"
       ],
       "validation": "CI plus live top-down and first-person mobile checks against the user's own drawing."
+    },
+    {
+      "id": "POISON-RIVER-STALE-SPAWN-ASSERTIONS-001",
+      "category": "testing/poison-river-coordinate-contract",
+      "fingerprint": "poison-river:test-expects-removed-inline-spawn-coordinate-formula",
+      "title": "Poison River release tests assert obsolete inline spawn coordinates",
+      "signature": [
+        "const x=team==='CT'?68:-68",
+        "spawnAnchors",
+        "getSelectedMapSpawn",
+        "tests 162 and 178"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The runtime reads POISON_RIVER_SPEC.spawnAnchors through getSelectedMapSpawn, but two source assertions still expected the previous duplicated inline formula in engine.js.",
+      "diagnosis": "Inspect the failed test and current runtime function before changing production code. The map spec tests retain explicit T=(-68,22) and CT=(68,-22) anchors, so this failure is stale test expectation rather than a runtime coordinate defect.",
+      "safeNextSteps": [
+        "Assert that getSelectedMapSpawn reads POISON_RIVER_SPEC.spawnAnchors[team]",
+        "Keep exact T and CT coordinate values asserted against POISON_RIVER_SPEC in poison-river-map tests",
+        "Run all engine unit tests and full Publish SOLO Engine V2 workflow",
+        "Require WorldForge browser acceptance and Pages live verification before closing"
+      ],
+      "doNotDo": [
+        "Do not duplicate hard-coded spawn coordinates in engine.js merely to satisfy a regex",
+        "Do not delete or weaken coordinate assertions",
+        "Do not mark AK-74 published before Pages verification"
+      ],
+      "sources": [
+        "engine/v2/engine.js",
+        "engine/v2/engine.test.mjs",
+        "engine/v2/poison-river-map.test.mjs"
+      ],
+      "validation": "Engine tests must pass; Publish workflow must pass WorldForge AK-74 turntable smoke, deploy Pages and verify the live page."
     }
   ]
 }
