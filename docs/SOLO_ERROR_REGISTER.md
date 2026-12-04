@@ -680,3 +680,18 @@
 **Исправление:** assertions обновлены на фактические идентификаторы r13/r17; проверка cache-busting сохранена, включая согласование карты и workbench.
 
 **Статус:** FIX COMMITTED / AWAITING CI AND PUBLISH VERIFICATION.
+
+
+### ERR-040 — WorldForge: мобильный smoke-тест не распознавал метрики модели из-за двойного экранирования regex (2026-12-04)
+
+**Источник:** [Publish SOLO Engine V2 run 47335835673](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47335835673), job 145050843428, commit `e20960720e3004b786809fd0b3c0a634b1c5200f`.
+
+**Наблюдаемый сбой:** мобильная проверка прошла загрузку страницы, выбор АК-74 и ожидание статуса «авторская модель АК-74», но затем завершилась тайм-аутом `page.waitForFunction: Timeout 15000ms exceeded` на проверке строки метрик.
+
+**Подтверждённая причина:** regex в `tools/worldforge-reference-smoke.mjs` содержал двойное экранирование `[\\d\\s]`. В результате он искал буквальные последовательности обратной косой черты, а не цифры и пробелы в локализованной строке Babylon, например `12 212 verts · 24 224 tris · 50 деталей`. Это дефект приёмочного теста; лог не подтверждает сбой генерации АК-74.
+
+**Исправление:** вынесен общий контракт `MODEL_METRICS_PATTERN` в `tools/worldforge-reference-assertions.mjs`; smoke-тест использует его и при тайм-ауте выводит фактические метрики, статус, активную модель и ошибки браузера. Добавлен отдельный regression test для пробельных/запятых-разделённых тысяч и отрицательных случаев.
+
+**Подключение реестра к публикации:** Publish workflow теперь до браузерного smoke запускает `cli.mjs validate`, `capture.mjs validate`, regression tests Error Intelligence и тесты контракта WorldForge. Изменения реестра и тестов также включены в триггеры публикации. Неисправный или неконсистентный реестр блокирует выпуск.
+
+**Статус:** FIX COMMITTED / AWAITING REGRESSION, BROWSER ACCEPTANCE AND LIVE PAGES VERIFICATION.
