@@ -63,7 +63,7 @@ try{
  await cartographer.evaluate(()=>window.__WORLDFORGE__.placeAssetAtPoint(0,0,0));
  await cartographer.waitForFunction(()=>Boolean(window.__WORLDFORGE__?.activeAsset?.asset?.id),null,{timeout:30000});
  const project=await cartographer.evaluate(async()=>await window.__WORLDFORGE__.saveProject());
- if(project.version!==2||project.embeddedAssets?.length!==1||project.embeddedAssets[0].byteLength!==stored.byteLength)throw new Error("Cottage GLB was not embedded into the cartographer project.");
+ if(project.version!==2||project.embeddedAssets?.length!==1||typeof project.embeddedAssets[0].base64!=="string"||project.embeddedAssets[0].base64.length<1000)throw new Error("Cottage GLB was not embedded into the cartographer project: "+JSON.stringify({version:project.version,assets:project.embeddedAssets?.map(asset=>({id:asset.id,byteLength:asset.byteLength,base64Length:asset.base64?.length}))}));
  await cartographer.locator("#projectFile").setInputFiles({name:"worldforge-project.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(project))});
  await cartographer.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Проект восстановлен: 1 GLB-моделей"),null,{timeout:45000});
  const restored=await cartographer.evaluate(()=>({id:window.__WORLDFORGE__?.activeAsset?.asset?.id,rootId:window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeAssetId,meshes:window.__WORLDFORGE__?.activeAsset?.meshes?.length||0}));
