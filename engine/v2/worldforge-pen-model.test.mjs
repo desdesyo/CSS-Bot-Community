@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PEN_MODEL_SPEC, buildPenBarrelProfile, buildPenNoseProfile } from "./worldforge-pen-model.mjs";
+import { PEN_MODEL_SPEC, buildPenBarrelProfile, buildPenNoseProfile, buildPenDetailRings } from "./worldforge-pen-model.mjs";
 
 test("ballpoint pen is a distinct, dimensioned asset with required subassemblies", () => {
   assert.equal(PEN_MODEL_SPEC.name, "SOLO GA · transparent blue retractable ballpoint pen");
@@ -23,4 +23,16 @@ test("barrel and nose profiles are finite, ordered, and preserve the pen silhoue
   assert.ok(Math.max(...barrel.map(p => p.radius)) < .1);
   assert.ok(nose[0].radius < nose.at(-1).radius);
   assert.ok(nose[0].y < -1.4);
+});
+
+test("all raised trim rings follow the local host profile instead of floating oversized", () => {
+  const rings = buildPenDetailRings();
+  assert.equal(rings.length, 13);
+  for (const ring of rings) {
+    assert.ok(Number.isFinite(ring.hostRadius) && ring.hostRadius > 0);
+    assert.ok(ring.thickness > 0 && ring.thickness <= .008);
+    assert.ok(Math.abs((ring.radius - ring.thickness / 2) - ring.hostRadius) < 1e-9,
+      ring.name + " must sit against its local host radius");
+    assert.ok(ring.radius < .11, ring.name + " exceeds the pen body envelope");
+  }
 });
