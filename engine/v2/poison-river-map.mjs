@@ -163,7 +163,7 @@ export function auditPoisonRiverGeometry(scene){
  const canopy=meshes.filter(m=>m.name.includes('forest')&&m.name.includes('canopy instances')).reduce((n,m)=>n+(m.metadata?.instanceCount||0),0);
  const ramps=meshes.filter(m=>m.metadata?.walkableSurface),collidableRamps=ramps.filter(m=>m.checkCollisions);
  const padsA=sampledRange(-42,35,17,13),padsB=sampledRange(42,-35,17,13);
- const collector=meshes.find(m=>m.name==='PR right collector shell'),collectorApproachCutTriangles=terrain?.metadata?.collectorApproachCutTriangles||0;
+ const collector=meshes.find(m=>m.name==='PR right collector shell'),collectorPortals=meshes.filter(m=>m.name.startsWith('PR collector portal ring')).length,collectorApproachCutTriangles=terrain?.metadata?.collectorApproachCutTriangles||0;
  const awp=['PR west sniper perch access ramp','PR east sniper perch access ramp'].every(n=>names.includes(n));
  const crossings=['PR bridge west approach ramp','PR bridge east approach ramp','PR collector west approach ramp','PR collector east approach ramp'].every(n=>names.includes(n));
  const orientation=scene?.metadata?.poisonRiverOrientation?.axis==='diagonal-southwest-northeast';
@@ -183,7 +183,7 @@ export function auditPoisonRiverGeometry(scene){
   sky:{exists:!!sky,passed:!!sky},
   ramps:{walkableSurfaces:ramps.length,collidableSurfaces:collidableRamps.length,passed:collidableRamps.length===0},
   orientation:{axis:scene?.metadata?.poisonRiverOrientation?.axis||null,rotationDegrees:scene?.metadata?.poisonRiverOrientation?.rotationDegrees||null,passed:orientation},
-  collector:{exists:!!collector,sealed:!!collector?.metadata?.sealedInterior,clearHeight:collector?.metadata?.clearHeight||null,approachCutTriangles:collectorApproachCutTriangles,approachCutsPassed:collectorApproachCutTriangles>0},
+  collector:{exists:!!collector,sealed:!!collector?.metadata?.sealedInterior,clearHeight:collector?.metadata?.clearHeight||null,barrelCount:collector?.metadata?.barrelCount||0,shape:collector?.metadata?.shape||null,portalRings:collectorPortals,approachCutTriangles:collectorApproachCutTriangles,approachCutsPassed:collectorApproachCutTriangles>0,passed:!!collector?.metadata?.sealedInterior&&collector?.metadata?.barrelCount===2&&collectorPortals===4&&collectorApproachCutTriangles>0},
   sniperZones:{accessRamps:awp,passed:awp},
   crossings:{passed:crossings,collidableWalkableRamps:collidableRamps.length},
   mountainRidge:{left:+leftRidge.toFixed(2),right:+rightRidge.toFixed(2),riverBed:+riverBed.toFixed(2),passed:ridgePassed},
@@ -315,12 +315,12 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   for(let cross=-9;cross<=9.001;cross+=1.5){const p=poisonRiverChannelToLocal(cross,along);path.push(new B.Vector3(p.x,2.5,p.z));}
   const outer=B.MeshBuilder.CreateTube(i===0?'PR right collector shell':'PR right collector shell barrel 2',{path,radius:1.45,tessellation:20,cap:B.Mesh.NO_CAP},scene);
   outer.material=materials.concrete;outer.material.backFaceCulling=false;outer.checkCollisions=false;outer.parent=root;
-  outer.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-double-barrel-concrete-collector',dry:true,barrel:i+1,barrelCount:2,shape:'circular-culvert',outerRadius:1.45,innerRadius:1.3};
+  outer.metadata={sealedInterior:true,clearHeight:collectorClearHeight,crossing:'dry-concrete-collector',dry:true,barrel:i+1,barrelCount:2,shape:'circular-culvert',outerRadius:1.45,innerRadius:1.3};
   const inner=B.MeshBuilder.CreateTube('PR collector inner barrel '+(i+1),{path,radius:1.3,tessellation:20,cap:B.Mesh.NO_CAP},scene);
   inner.material=materials.concrete;inner.material.backFaceCulling=false;inner.checkCollisions=false;inner.parent=root;
   inner.metadata={role:'collector-inner-surface',barrel:i+1,dry:true,clearHeight:collectorClearHeight};
   for(const cross of [-9,9]){
-   const p=poisonRiverChannelToLocal(cross,along),ring=B.MeshBuilder.CreateTorus('PR collector circular portal ring '+(i+1)+' '+cross,{diameter:2.9,thickness:.16,tessellation:24},scene);
+   const p=poisonRiverChannelToLocal(cross,along),ring=B.MeshBuilder.CreateTorus('PR collector portal ring '+(i+1)+' '+cross,{diameter:2.9,thickness:.16,tessellation:24},scene);
    ring.position.set(p.x,2.5,p.z);ring.rotation.x=Math.PI/2;ring.rotation.y=-Math.PI/4;ring.material=materials.concrete;ring.checkCollisions=false;ring.parent=root;collectorPortals.push(ring);
   }
  }
