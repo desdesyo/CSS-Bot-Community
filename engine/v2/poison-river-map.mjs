@@ -4,7 +4,7 @@
  * placing the toxic river horizontally across the playable map.
  */
 export const POISON_RIVER_SPEC=Object.freeze({
- id:'poison-river',version:5,orientation:'east-west',mapRotationDegrees:90,
+ id:'poison-river',version:6,orientation:'east-west',mapRotationDegrees:90,
  bounds:Object.freeze({width:148,depth:176}),
  objectives:Object.freeze({
   A:Object.freeze({name:'LABORATORY',x:35,z:42,elevation:5.2,side:'south-bank'}),
@@ -70,16 +70,21 @@ export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=LOCAL_JUMPS;
 const TOXIC_RIVER_DAMAGE=Object.freeze([12,16,20,24,28]);
 const TOXIC_RIVER_SURFACE_Y=.05;
 /** World-space toxic water test; bridge, dry collector and raised jump pads remain safe. */
-export function isPoisonRiverWaterAt(worldX,worldZ,footY=TOXIC_RIVER_SURFACE_Y){
- if(![worldX,worldZ,footY].every(Number.isFinite))return false;
- if(footY>TOXIC_RIVER_SURFACE_Y+.22)return false;
+export function isPoisonRiverChannelAt(worldX,worldZ){
+ if(!Number.isFinite(worldX)||!Number.isFinite(worldZ))return false;
  const localX=-worldZ,localZ=worldX;
  if(Math.abs(localZ)>62)return false;
- // The dry concrete collector crosses below the waterline; its walkable passage is never hazardous.
+ // Dry bridge, collector and the four fixed jump cubes are protected crossings.
+ if(Math.abs(worldX+44)<=2.8&&Math.abs(worldZ)<=9.6)return false;
  if(Math.abs(worldX-43)<=2.8&&Math.abs(worldZ)<=9.35)return false;
+ if(Math.abs(worldX)<=2.6&&Math.abs(Math.abs(worldZ)-9)<=2.8)return false;
+ if(LOCAL_JUMPS.some(p=>Math.abs(worldX-p.z)<=p.halfDepth&&Math.abs(worldZ+p.x)<=p.halfWidth))return false;
  const center=1.9*Math.sin(localZ*.052)+.8*Math.sin(localZ*.137);
  const halfWidth=8.6+.95*Math.sin(localZ*.083)+.55*Math.cos(localZ*.19);
  return Math.abs(localX-center)<=halfWidth;
+}
+export function isPoisonRiverWaterAt(worldX,worldZ,footY=TOXIC_RIVER_SURFACE_Y){
+ return Number.isFinite(footY)&&footY<=TOXIC_RIVER_SURFACE_Y+.22&&isPoisonRiverChannelAt(worldX,worldZ);
 }
 /** Advances continuous exposure and emits one damage tick per completed second. */
 export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){
@@ -118,7 +123,7 @@ export function samplePoisonRiverLocalWalkHeight(x,z){
  return h;
 }
 /** World-space terrain height after the map-root 90° rotation: (x,z) = (localZ,-localX). */
-export function samplePoisonRiverWalkHeight(x,z){return samplePoisonRiverLocalWalkHeight(-z,x);}
+export function samplePoisonRiverWalkHeight(x,z){return isPoisonRiverChannelAt(x,z)?-.32:samplePoisonRiverLocalWalkHeight(-z,x);}
 function sampledRange(cx,cz,w,d){let min=Infinity,max=-Infinity;for(let x=cx-w/2;x<=cx+w/2+.001;x+=1)for(let z=cz-d/2;z<=cz+d/2+.001;z+=1){const h=samplePoisonRiverHeight(x,z);min=Math.min(min,h);max=Math.max(max,h);}return{min,max,spread:max-min};}
 export function auditPoisonRiverGeometry(scene){
  const meshes=scene?.meshes||[],names=meshes.map(m=>m.name),terrain=meshes.find(m=>m.name==='PR terrain'),sky=meshes.find(m=>m.name==='PR dusk sky');
