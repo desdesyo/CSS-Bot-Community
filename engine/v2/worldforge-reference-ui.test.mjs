@@ -46,8 +46,8 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.ok(diamond.includes('m.subSurface.isRefractionEnabled = true'));
  assert.ok(diamond.includes('m.alpha = alpha'));
  assert.match(diamond,/buildDiamondForkTineProfiles/);
- assert.match(diamond,/y:1\.29,z:-\.046/);
- assert.match(diamond,/tipSweep: \.046/);
+ assert.match(diamond,/y:1\.18,z:-\.071/);
+ assert.match(diamond,/tipSweep: \.071/);
 });
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
