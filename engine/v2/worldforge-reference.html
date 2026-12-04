@@ -146,6 +146,17 @@ async function renderMyReferenceGallery(){
  }catch(e){label.textContent='Не удалось прочитать библиотеку: '+e.message}
 }
 renderMyReferenceGallery();
+function setModelMetrics(model){
+ const root=model?.root||activeModelRoot;
+ const meshes=Array.isArray(model?.meshes)&&model.meshes.length?model.meshes:(root?.getChildMeshes?.(false)||[]);
+ const vertices=meshes.reduce((sum,mesh)=>sum+(mesh.getTotalVertices?.()||0),0);
+ const triangles=Number.isFinite(model?.metadata?.triangleCount)&&model.metadata.triangleCount>0?model.metadata.triangleCount:meshes.reduce((sum,mesh)=>{
+  const indices=mesh.getIndices?.();return sum+(indices?Math.floor(indices.length/3):Math.floor((mesh.getTotalVertices?.()||0)/3));
+ },0);
+ const details=model?.components?.length??meshes.length;
+ $('metrics').textContent=vertices.toLocaleString('ru-RU')+' verts · '+triangles.toLocaleString('ru-RU')+' tris · '+details.toLocaleString('ru-RU')+' деталей';
+ return{vertices,triangles,details};
+}
 let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null;
 function clearActiveModel(){if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;ak74Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;activeModelId=null;}
 function openModel(modelId,{catGeometry=null}={}){
@@ -155,43 +166,42 @@ function openModel(modelId,{catGeometry=null}={}){
  clearActiveModel();
  if(modelId==='ballpoint-pen'){
   openedPen=createBallpointPen(B,scene);activeModelRoot=openedPen.root;activeModelRoot.position.set(0,0,0);camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=4.8;
-  $('metrics').textContent=activeModelRoot.getChildMeshes(false).reduce((n,m)=>n+m.getTotalVertices(),0).toLocaleString('ru-RU')+' verts';
+  setModelMetrics(openedPen);
   $('assetLibraryStatus').textContent='Открыта модель: шариковая ручка SOLO GA · '+openedPen.components.length+' конструктивных компонентов';
   status.textContent='Шариковая ручка открыта. Вращай модель пальцем, приближай двумя пальцами.';
  }else if(modelId==='mp5a3-r4'){
   mp5Model=createMP5A3R4Meshes(B,scene);activeModelRoot=mp5Model.root;camera.setTarget(new B.Vector3(0,.12,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=1.25;
-  const count=mp5Model.meshes.reduce((n,m)=>n+m.getTotalVertices(),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts';
+  setModelMetrics(mp5Model);
   $('assetLibraryStatus').textContent='Открыта модель: MP5A3 R4 · '+mp5Model.meshes.length+' авторских деталей';
   status.textContent='MP5A3 R4 открыта для осмотра. Это визуальная модель по четырёхракурсному референсу; вращай и приближай для проверки.';
  }else if(modelId==='ak74'){
   ak74Model=createAK74Model(B,scene);activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=1.45;
-  const count=ak74Model.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),triangles=ak74Model.metadata.triangleCount;$('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+triangles.toLocaleString('ru-RU')+' tris · '+ak74Model.meshes.length+' деталей';
+  setModelMetrics(ak74Model);
   $('assetLibraryStatus').textContent='Открыта авторская модель АК-74 · '+ak74Model.components.length+' внешних компонентов';
   status.textContent='АК-74 создан автономно локальной геометрией. Это нефункциональный игровой prop; проверь силуэт, стыки, отражения и все 14 ракурсов. Финальная художественная приёмка ещё не пройдена.';
  }else if(modelId==='diamond-fork'){
   diamondForkModel=createDiamondForkMeshes(B,scene);activeModelRoot=diamondForkModel.root;camera.setTarget(new B.Vector3(0,-.02,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=5.0;
-  const count=diamondForkModel.meshes.reduce((n,m)=>n+m.getTotalVertices(),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts';
+  setModelMetrics(diamondForkModel);
   $('assetLibraryStatus').textContent='Открыта модель: алмазная вилка · '+diamondForkModel.components.length+' конструктивных компонентов';
   status.textContent='Алмазная вилка открыта. Осмотри четыре зубца, огранку, шейку и рукоять; вращай пальцем, приближай двумя пальцами.';
  }else if(modelId==='tarrhun-bottle'){
   tarrhunBottleModel=createTarrhunBottle(B,scene);activeModelRoot=tarrhunBottleModel.root;camera.setTarget(new B.Vector3(0,0,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=3.8;
-  const count=activeModelRoot.getChildMeshes(false).reduce((n,m)=>n+m.getTotalVertices(),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts';
+  setModelMetrics(tarrhunBottleModel);
   $('assetLibraryStatus').textContent='Открыта модель: стеклянная бутылка тархуна 0,5 л · '+tarrhunBottleModel.components.length+' конструктивных компонентов';
   status.textContent='Бутылка тархуна открыта. Проверь стеклянную стенку, уровень зелёного напитка, этикетку, горлышко и металлическую кроненпробку.';
  }else if(modelId==='gaming-monitor'){
   gamingMonitorModel=createGamingMonitor(B,scene);activeModelRoot=gamingMonitorModel.root;camera.setTarget(new B.Vector3(0,-.42,0));camera.alpha=Math.PI/2-.22;camera.beta=1.16;camera.radius=8.4;
-  const count=gamingMonitorModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+gamingMonitorModel.meshes.length+' деталей';
+  setModelMetrics(gamingMonitorModel);
   $('assetLibraryStatus').textContent='Открыта модель: игровой монитор SOLO · AOC-inspired 27-inch';
   status.textContent='Игровой монитор открыт в синем модельере. Вращай пальцем, приближай двумя пальцами; осмотри экран, кнопки, корпус, заднюю вентиляцию и подставку.';
  }else if(modelId==='car-wheel'){
   carWheelModel=createCarWheel(B,scene);activeModelRoot=carWheelModel.root;camera.setTarget(B.Vector3.Zero());camera.alpha=0;camera.beta=1.12;camera.radius=4.2;
-  const count=carWheelModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0);$('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+carWheelModel.meshes.length+' деталей';
+  setModelMetrics(carWheelModel);
   $('assetLibraryStatus').textContent='Открыта модель: автомобильное колесо SOLO GA · литой диск и радиальная шина';
   status.textContent='Автомобильное колесо открыто. Осмотри литой диск, боковину шины, объёмный протектор, крепёж и ниппель со всех сторон.';
  }else if(modelId==='cat-figurine'){
   catFigurineModel=createCatFigurine(B,scene,{parts:catGeometry?.meshes});activeModelRoot=catFigurineModel.root;camera.setTarget(new B.Vector3(0,1.42,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=4.8;
-  const count=catFigurineModel.meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),triangles=catFigurineModel.metadata.triangleCount;
-  $('metrics').textContent=count.toLocaleString('ru-RU')+' verts · '+triangles.toLocaleString('ru-RU')+' tris · '+catFigurineModel.meshes.length+' деталей';
+  setModelMetrics(catFigurineModel);
   $('assetLibraryStatus').textContent='Открыта локальная скульптура кошки · '+catFigurineModel.meshes.length+' редактируемых компонентов';
   status.textContent='Статуэтка создана локально без внешнего 3D-провайдера. Проверь морду, лапы, хвост и основание со всех сторон; это первая параметрическая версия, художественная приёмка ещё нужна.';
  }else throw new Error('Неизвестная модель: '+modelId);
