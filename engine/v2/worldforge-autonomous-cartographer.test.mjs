@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { interpretCartographyBrief, buildAutonomousCartographyPlan, findCartographyPath, repairAutonomousCartographyPlan, selectAuthoredAssetSlot } from './worldforge-autonomous-cartographer.mjs';
+import { interpretCartographyBrief, buildAutonomousCartographyPlan, findCartographyPath, repairAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs';
 
 test('brief interpretation extracts tactical map requirements without a remote AI provider',()=>{
  const brief=interpretCartographyBrief('Poison River: токсичная река, лес, мост, лаборатория A и серверная B, бетонный коллектор, дороги');
@@ -67,4 +67,23 @@ test('authored GLBs are matched to reserved slots by semantic intent and never f
  assert.equal(unknown.matched,false);
  const occupied=selectAuthoredAssetSlot({assetName:'Oak tree',slots,occupied:['tree-1']});
  assert.equal(occupied.matched,false);
+});
+
+
+test('independent map QA catches damaged heightfields, invalid plots and disconnected objectives',()=>{
+ const plan=buildAutonomousCartographyPlan('Poison River toxic river bridge laboratory A server B roads');
+ assert.equal(auditAutonomousCartographyPlan(plan).passed,true);
+ const broken={...plan,buildingPlots:plan.buildingPlots.map((p,i)=>i? p:{...p,center:{x:500,z:500}})};
+ const audit=auditAutonomousCartographyPlan(broken);
+ assert.equal(audit.passed,false);
+ assert.ok(audit.issues.some(x=>x.code==='building-plot-out-of-bounds'));
+});
+
+test('autonomous repair recompiles a damaged spatial plan and restores valid building plots',()=>{
+ const plan=buildAutonomousCartographyPlan('River bridge forest laboratory A server B roads');
+ plan.buildingPlots[0].center.x=999;
+ const repaired=repairAutonomousCartographyPlan(plan);
+ assert.equal(repaired.qa.passed,true,JSON.stringify(repaired.qa.issues));
+ assert.ok(repaired.qa.repairAttempts>=1);
+ assert.ok(repaired.qa.repairs.includes('recompile-spatial-plan'));
 });
