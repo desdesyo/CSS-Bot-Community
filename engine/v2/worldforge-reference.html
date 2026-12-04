@@ -110,7 +110,7 @@ async function runInspectionQA(){
    const png=await captureInspectionFrame();
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(png));
    const imageHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
-   const capturedAt=new Date().toISOString(),angle:(inspectionViews[i].alpha*180/Math.PI+360)%360,captureKey=activeModelId+':'+capturedAt+':'+i;
+   const capturedAt=new Date().toISOString(),angle=(inspectionViews[i].alpha*180/Math.PI+360)%360,captureKey=activeModelId+':'+capturedAt+':'+i;
    evidence.push({angle,beta:inspectionViews[i].beta,viewIndex:i,label:inspectionViews[i].label,imageHash,capturedAt,bytes:png.length,captureKey,dataUrl:png});
    button.textContent='QA '+(i+1)+'/20';
   }
