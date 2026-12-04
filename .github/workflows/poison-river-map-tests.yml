@@ -1,0 +1,27 @@
+name: Poison River and City V3 Map Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/v2/**"
+      - "docs/POISON_RIVER_SPEC.md"
+      - ".github/workflows/poison-river-map-tests.yml"
+  pull_request:
+    paths:
+      - "engine/v2/**"
+      - "docs/POISON_RIVER_SPEC.md"
+      - ".github/workflows/poison-river-map-tests.yml"
+
+jobs:
+  map-runtime-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test Poison River geometry, orientation, navigation and City V3 HUD
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs
