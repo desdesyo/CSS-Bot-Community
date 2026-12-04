@@ -3,6 +3,18 @@ import assert from "node:assert/strict";
 import { buildCatFigurineGeometry } from "./worldforge-cat-figurine.mjs";
 import { inspectTriangleGeometry } from "./worldforge-quality-gate.mjs";
 
+function signedVolume(geometry) {
+  const p = geometry.positions, ix = geometry.indices;
+  let volume = 0;
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3;
+    volume += p[a] * (p[b+1]*p[c+2]-p[b+2]*p[c+1])
+      + p[a+1] * (p[b+2]*p[c]-p[b]*p[c+2])
+      + p[a+2] * (p[b]*p[c+1]-p[b+1]*p[c]);
+  }
+  return volume / 6;
+}
+
 test("offline cat figurine is composed of authored indexed meshes, not primitive placeholders", () => {
   const parts = buildCatFigurineGeometry();
   assert.ok(parts.length >= 25, "expected independently editable anatomical and pedestal components");
@@ -25,6 +37,7 @@ test("every offline cat component passes finite/index/degenerate and closed-edge
     assert.equal(audit.closed, true, part.name + ": " + audit.warnings.join(", "));
     assert.equal(audit.boundaryEdges, 0, part.name + " has open boundaries");
     assert.equal(audit.nonManifoldEdges, 0, part.name + " has non-manifold edges");
+    assert.ok(signedVolume(part.geometry) > 1e-10, part.name + " has inverted face winding or a missing cap");
   }
 });
 
