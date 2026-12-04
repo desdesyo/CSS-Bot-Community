@@ -2,6 +2,8 @@ import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 
 const base = process.env.SOLO_BASE_URL || "http://127.0.0.1:4173";
+const release = process.env.SOLO_RELEASE || "";
+const releaseQuery = release ? "?release=" + encodeURIComponent(release) : "";
 const output = "artifacts/ui-audit";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist"] });
@@ -10,7 +12,7 @@ const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 try {
-  await page.goto(base + "/engine/v2/worldforge-reference.html", { waitUntil: "domcontentloaded", timeout: 45000 });
+  await page.goto(base + "/engine/v2/worldforge-reference.html" + releaseQuery, { waitUntil: "domcontentloaded", timeout: 45000 });
   await page.waitForSelector("#status", { state: "attached", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.BABYLON?.Engine), null, { timeout: 30000 });
   await page.locator("#drawerHeader").click();
@@ -32,7 +34,7 @@ try {
   const cartographer = await context.newPage();
   cartographer.on("pageerror", error => pageErrors.push("cartographer: " + error.message));
   cartographer.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) pageErrors.push("cartographer HTTP " + response.status() + ": " + response.url()); });
-  await cartographer.goto(base + "/engine/v2/worldforge.html", { waitUntil: "domcontentloaded", timeout: 45000 });
+  await cartographer.goto(base + "/engine/v2/worldforge.html" + releaseQuery, { waitUntil: "domcontentloaded", timeout: 45000 });
   await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.placeAssetAtPoint), null, { timeout: 30000 });
   await cartographer.waitForFunction(() => (window.__WORLDFORGE__?.pendingBridgeAsset?.blob?.size || 0) > 0, null, { timeout: 30000 });
   await cartographer.evaluate(() => window.__WORLDFORGE__.placeAssetAtPoint(0, 0, 0));
