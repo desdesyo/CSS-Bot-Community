@@ -1585,7 +1585,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r18/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r19/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1596,7 +1596,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261204-city-v3-authored-blocks-r21/);
- assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r18/);
+ assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r19/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1862,7 +1862,7 @@ test('Poison River is selectable in the current main Babylon runtime with four j
  assert.match(engine,/samplePoisonRiverWalkHeight/);
  assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
  assert.match(html,/data-map-choice="poison-river"/);
- assert.match(map,/molded plastic crossing container/);
+ assert.match(map,/molded plastic crossing container/);\n assert.match(map,/buildSweepGeometry/);
  assert.match(map,/PR molded plastic crossing container/);
 });
 
