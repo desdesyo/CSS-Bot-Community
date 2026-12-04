@@ -27,7 +27,8 @@ import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261204-
 import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-readable-label-2048";
 import {createGamingMonitor} from "./worldforge-gaming-monitor.mjs?v=20261204-curved-screen-geometry";
 import {createCarWheel} from "./worldforge-car-wheel.mjs?v=20261204-road-tread-v2";
-import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=3";\nimport {createCottageModel} from "./worldforge-cottage.mjs?v=20261205-native-architecture";
+import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=3";
+import {createCottageModel} from "./worldforge-cottage.mjs?v=20261205-native-architecture";
 import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore} from "./worldforge-offline-agent.mjs?v=3";
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
@@ -203,7 +204,7 @@ function setModelMetrics(model){
 }
 let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
 function clearActiveModel(){if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;ak74Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;cottageModel=null;activeModelId=null;}
-function openModel(modelId,{catGeometry=null,cottageGeometry=null}={}){
+function openModel(modelId,{catGeometry=null}={}){
  if(activeModelId===modelId&&activeModelRoot&&!activeModelRoot.isDisposed?.()){
   camera.setTarget(modelId==='ballpoint-pen'?B.Vector3.Zero():modelId==='gaming-monitor'?new B.Vector3(0,-.42,0):modelId==='cat-figurine'?new B.Vector3(0,1.42,0):modelId==='cottage'?new B.Vector3(1.2,3.8,0):modelId==='car-wheel'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=modelId==='gaming-monitor'?Math.PI/2-.22:-Math.PI/2+.18;camera.beta=modelId==='gaming-monitor'?1.16:1.12;camera.radius=modelId==='ballpoint-pen'?4.8:modelId==='diamond-fork'?5.0:modelId==='tarrhun-bottle'?3.8:modelId==='gaming-monitor'?8.4:modelId==='car-wheel'?4.2:modelId==='cat-figurine'?4.8:modelId==='cottage'?18:1.25;applyAdaptiveBackground(activeModelRoot);stopInspectionTour();setInspectionView(0);return;
  }
@@ -244,7 +245,7 @@ function openModel(modelId,{catGeometry=null,cottageGeometry=null}={}){
   $('assetLibraryStatus').textContent='Открыта модель: автомобильное колесо SOLO GA · литой диск и радиальная шина';
   status.textContent='Автомобильное колесо открыто. Осмотри литой диск, боковину шины, объёмный протектор, крепёж и ниппель со всех сторон.';
  }else if(modelId==='cottage'){
-  cottageModel=createCottageModel(B,scene,{parts:cottageGeometry?.meshes});activeModelRoot=cottageModel.root;camera.setTarget(new B.Vector3(1.2,3.8,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=18;
+  cottageModel=createCottageModel(B,scene,{parts:catGeometry?.meshes});activeModelRoot=cottageModel.root;camera.setTarget(new B.Vector3(1.2,3.8,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=18;
   setModelMetrics(cottageModel);
   $('assetLibraryStatus').textContent='Открыт коттедж WorldForge · '+cottageModel.meshes.length+' архитектурных компонентов';
   status.textContent='Двухэтажный коттедж с пристроенным гаражом создан штатным архитектурным генератором WorldForge. Проверь фасады, проёмы, крышу, гараж и заднюю сторону; экспорт доступен после 14-ракурсного QA.';
@@ -493,7 +494,7 @@ async function runAutonomousCottageProduction(){
    return {ok:true,taskId,parts:completed.result.partCount,triangles:completed.result.triangleCount,allPartsClosed:completed.result.allPartsClosed};
   });
   registry.register('instantiate_cottage',WORLD_FORGE_EMPTY_ARGS,async()=>{
-   openModel('cottage',{cottageGeometry:state.geometry});
+   openModel('cottage',{catGeometry:state.geometry});
    const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];
    if(!root||meshes.length<80)throw Error('The authored cottage was not instantiated as a detailed model.');
    repairWorldForgeMaterials(meshes);state.meshCount=meshes.length;
