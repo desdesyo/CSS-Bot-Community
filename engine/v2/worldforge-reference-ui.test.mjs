@@ -99,6 +99,7 @@ test('offline cat sculpture is available in the blue modeler and exports through
  assert.match(html,/data-model="legacy-antique-casket-key"/);
  assert.match(html,/data-model="legacy-faceted-glass-tray"/);
  assert.match(html,/data-model="legacy-forest-stump-diorama"/);
+ assert.match(html,/data-model="legacy-solo-ga-neon-sign"/);
  assert.match(html,/async function openLegacyModel/);
  assert.match(html,/SceneLoader\.ImportMeshAsync\(null,'\.\/generated\//);
  assert.match(html,/legacy-forest-stump-diorama/);
@@ -119,7 +120,7 @@ test('offline geometry QA is persisted locally and does not require an AI provid
 });
 
 test('legacy authored models are committed as valid GLB assets for the blue modeler',()=>{
- for(const name of ['antique-casket-key','faceted-glass-tray','forest-stump-diorama']){
+ for(const name of ['antique-casket-key','faceted-glass-tray','forest-stump-diorama','solo-ga-neon-sign']){
   const bytes=readFileSync(new URL('./generated/'+name+'.glb',import.meta.url));
   assert.ok(bytes.length>5000,name+' GLB must not be empty');
   assert.equal(bytes.toString('ascii',0,4),'glTF',name+' must use GLB magic');
