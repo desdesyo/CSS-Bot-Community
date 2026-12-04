@@ -90,9 +90,17 @@ function taperedTube(points, startRadius, endRadius, radial = 12, steps = 6) {
   return {positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3};
 }
 
+export function generateCatSphericalUvs(positions) {
+ if((!Array.isArray(positions)&&!ArrayBuffer.isView(positions))||!positions.length||positions.length%3)throw new TypeError('Cat UV projection needs xyz vertex positions.');
+ let minY=Infinity,maxY=-Infinity;
+ for(let i=1;i<positions.length;i+=3){const y=Number(positions[i]);if(!Number.isFinite(y))throw new TypeError('Cat UV projection received non-finite positions.');minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+ const height=Math.max(1e-8,maxY-minY),uvs=[];
+ for(let i=0;i<positions.length;i+=3){const x=Number(positions[i]),y=Number(positions[i+1]),z=Number(positions[i+2]);if(![x,y,z].every(Number.isFinite))throw new TypeError('Cat UV projection received non-finite positions.');let u=Math.atan2(z,x)/TAU+.5;u=((u%1)+1)%1;uvs.push(u,clamp((y-minY)/height,0,1));}
+ return uvs;
+}
 function makeMesh(B, scene, root, name, geometry, material, role) {
   const mesh = new B.Mesh(name, scene), data = new B.VertexData();
-  data.positions = geometry.positions; data.indices = geometry.indices; data.normals = [];
+  data.positions = geometry.positions; data.indices = geometry.indices; data.normals = []; data.uvs = generateCatSphericalUvs(geometry.positions);
   B.VertexData.ComputeNormals(data.positions, data.indices, data.normals);
   data.applyToMesh(mesh, true);
   mesh.material = material; mesh.parent = root; mesh.isPickable = true;
