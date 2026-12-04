@@ -68,7 +68,7 @@ test('walk heights match the concrete bridge and collector crossings in authored
  assert.ok(samplePoisonRiverLocalWalkHeight(bridgeApproach.x,bridgeApproach.z)>samplePoisonRiverHeight(bridgeApproach.x,bridgeApproach.z));
  assert.ok(samplePoisonRiverLocalWalkHeight(collectorApproach.x,collectorApproach.z)>samplePoisonRiverHeight(collectorApproach.x,collectorApproach.z));
 
- const jumpStart=poisonRiverChannelToLocal(-9,0);
+ const jumpStart=poisonRiverChannelToLocal(-10.5,0);
  assert.equal(samplePoisonRiverLocalWalkHeight(jumpStart.x,jumpStart.z),.24);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-28,-12)-8.4)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
@@ -83,8 +83,8 @@ test('world landmarks, spawn markers and jump route share one non-mirrored local
  assert.deepEqual(poisonRiverWorldToLocal(35,42),{x:-42,z:35});
  assert.deepEqual(poisonRiverWorldToLocal(-35,-42),{x:42,z:-35});
  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),POISON_RIVER_LOCAL_JUMP_PLATFORMS.map(p=>{const w=poisonRiverLocalToWorld(p.x,p.z);return[w.x,w.z]}));
- assert.deepEqual(POISON_RIVER_JUMP_LINKS[0][0],poisonRiverChannelToWorld(-9,0));
- assert.deepEqual(POISON_RIVER_JUMP_LINKS.at(-1)[1],poisonRiverChannelToWorld(9,0));
+ assert.deepEqual(POISON_RIVER_JUMP_LINKS[0][0],poisonRiverChannelToWorld(-10.5,0));
+ assert.deepEqual(POISON_RIVER_JUMP_LINKS.at(-1)[1],poisonRiverChannelToWorld(10.5,0));
 });
 test('Long, Short and Mid routes are explicit authored tactical lanes',async()=>{
  const lanes=POISON_RIVER_SPEC.tacticalLanes;
