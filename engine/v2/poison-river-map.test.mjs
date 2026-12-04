@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,22);
+ assert.equal(POISON_RIVER_SPEC.version,23);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
@@ -73,7 +73,7 @@ test('toxic river exposure applies the specified escalating damage',()=>{
 
 test('forest trunks and boughs are authored through the native WorldForge modeler',async()=>{
  const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
- assert.match(source,/buildSweepGeometry/);
+ assert.match(source,/buildSweepGeometry/);\n assert.match(source,/ground.checkCollisions=false/);
  assert.match(source,/PR overcast sky/);
  assert.match(source,/rampsPassed/);
  assert.match(source,/instanced-authored-conifer-trunks/);
