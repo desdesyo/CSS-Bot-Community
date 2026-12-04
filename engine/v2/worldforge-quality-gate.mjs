@@ -40,6 +40,49 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
  if(expectedClosed&&!closed)warnings.push('closed shell required but topology is open');
  return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,coincidentTolerance,warnings};
 }
+
+export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.5}={}){
+ if(!BABYLON?.SubMesh?.AddToMesh)throw new Error('Babylon SubMesh support is required for safe geometry repair.');
+ if(!Number.isFinite(maxRemovalRatio)||maxRemovalRatio<=0||maxRemovalRatio>.75)throw new RangeError('Invalid geometry repair ratio.');
+ const details=[],skipped=[];let removedTriangles=0,meshesRepaired=0;
+ for(const mesh of meshes||[]){
+  if(!mesh||mesh.isDisposed?.()||typeof mesh.getIndices!=='function'||typeof mesh.getVerticesData!=='function')continue;
+  if(mesh.skeleton||mesh.morphTargetManager||mesh.isAnInstance||mesh.hasThinInstances||mesh.physicsBody||mesh.physicsImpostor||mesh.animations?.length){skipped.push({name:mesh.name,reason:'protected animated/instanced/physical mesh'});continue;}
+  const positions=mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind)||mesh.getVerticesData('position'),indices=mesh.getIndices();
+  if(!positions?.length||!indices?.length||indices.length%3)continue;
+  if((mesh.subMeshes?.length||0)>1){skipped.push({name:mesh.name,reason:'multiple material submeshes are preserved'});continue;}
+  const vertexCount=positions.length/3,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  let finitePositions=true;for(let i=0;i<positions.length;i++){const v=Number(positions[i]);if(!finite(v)){finitePositions=false;break;}const axis=i%3;lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);}
+  if(!finitePositions){skipped.push({name:mesh.name,reason:'non-finite positions; repair refused'});continue;}
+  const diagonal=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])||1,tolerance=Math.max(1e-8,diagonal*1e-7);
+  const point=i=>[positions[i*3],positions[i*3+1],positions[i*3+2]],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const filtered=[];let collapsed=0,invalid=0;
+  for(let i=0;i<indices.length;i+=3){
+   const a=Number(indices[i]),b=Number(indices[i+1]),d=Number(indices[i+2]);
+   if(![a,b,d].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalid++;filtered.push(a,b,d);continue;}
+   const pa=point(a),pb=point(b),pc=point(d);
+   if(a===b||b===d||d===a||Math.min(distance(pa,pb),distance(pb,pc),distance(pc,pa))<=tolerance){collapsed++;continue;}
+   filtered.push(a,b,d);
+  }
+  const total=indices.length/3,ratio=collapsed/Math.max(1,total);
+  if(!collapsed)continue;
+  if(invalid||ratio>maxRemovalRatio||filtered.length<3){skipped.push({name:mesh.name,reason:invalid?'invalid indices prevent safe cleanup':ratio>maxRemovalRatio?'more than '+Math.round(maxRemovalRatio*100)+'% of faces collapse':'all faces collapse',collapsed,total});continue;}
+  const oldSubMeshes=mesh.subMeshes?.length||0;
+  mesh.setIndices(filtered,vertexCount,false);
+  mesh.releaseSubMeshes?.();
+  BABYLON.SubMesh.AddToMesh(0,0,vertexCount,0,filtered.length,mesh);
+  if(BABYLON.VertexData?.ComputeNormals){
+   const normals=[];BABYLON.VertexData.ComputeNormals(positions,filtered,normals);
+   if(mesh.isVerticesDataPresent?.(BABYLON.VertexBuffer.NormalKind))mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind,normals,false,false);
+   else mesh.setVerticesData(BABYLON.VertexBuffer.NormalKind,normals,false,3);
+  }
+  mesh.refreshBoundingInfo?.();
+  mesh.metadata={...(mesh.metadata||{}),worldForgeGeometryRepair:{removedCollapsedTriangles:collapsed,originalTriangles:total,remainingTriangles:filtered.length/3,subMeshesRebuilt:oldSubMeshes>0}};
+  removedTriangles+=collapsed;meshesRepaired++;details.push({name:mesh.name,removedTriangles:collapsed,originalTriangles:total,remainingTriangles:filtered.length/3});
+ }
+ return {meshesVisited:(meshes||[]).length,meshesRepaired,removedTriangles,details,skipped};
+}
+
 export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvided=false,minTriangles=80,maxTriangles=300000,maxVertices=200000,maxComponents=128}={}) {
  if(!Array.isArray(meshes))throw new TypeError('meshes must be an array');
  if(![minTriangles,maxTriangles,maxVertices,maxComponents].every(finite)||minTriangles<1||maxTriangles<minTriangles||maxVertices<3||maxComponents<1)throw new RangeError('Invalid WorldForge quality limits');
