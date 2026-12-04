@@ -1,0 +1,71 @@
+name: WorldForge Offline Cat Smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/v2/worldforge-*"
+      - "engine/v2/WORLDFORGE_*"
+      - "tools/worldforge-offline-cat-smoke.mjs"
+      - ".github/workflows/worldforge-offline-cat-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "engine/v2/worldforge-*"
+      - "engine/v2/WORLDFORGE_*"
+      - "tools/worldforge-offline-cat-smoke.mjs"
+      - ".github/workflows/worldforge-offline-cat-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worldforge-offline-cat-smoke-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  offline-cat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Babylon.js and browser automation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3
+          mkdir -p engine/v2/vendor
+          cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
+          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
+          npx playwright install --with-deps chromium
+
+      - name: Serve repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/worldforge-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/worldforge-server.log
+          exit 1
+
+      - name: Build cat locally and run offline QA
+        run: node tools/worldforge-offline-cat-smoke.mjs
+
+      - name: Upload cat screenshot and QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worldforge-offline-cat-${{ github.run_number }}
+          path: artifacts/ui-audit/
+          if-no-files-found: warn
+          retention-days: 14
