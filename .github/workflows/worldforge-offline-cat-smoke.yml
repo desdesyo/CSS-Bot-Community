@@ -40,10 +40,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3
+          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
           mkdir -p engine/v2/vendor
           cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
           cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
+          cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
           npx playwright install --with-deps chromium
 
       - name: Serve repository
