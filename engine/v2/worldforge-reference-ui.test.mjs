@@ -28,7 +28,7 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/data-model="diamond-fork"/);
  assert.match(html,/createDiamondForkMeshes/);
  assert.match(html,/createMP5A3R4Meshes/);
- assert.match(html,/function openModel\(modelId\)/);
+ assert.match(html,/function openModel\(modelId(?:,\{catGeometry=null\}=\{\})?\)/);
  assert.match(html,/activeModelRoot/);
  assert.match(html,/diamondForkModel\.meshes/);
  assert.match(html,/Четыре зубца/);
