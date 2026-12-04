@@ -15,6 +15,6 @@ test('rejects incomplete or non-metric status text', () => {
 });
 
 test('metric pattern is not double-escaped', () => {
-  assert.match(MODEL_METRICS_PATTERN.source, /\\\\d/);
-  assert.doesNotMatch(MODEL_METRICS_PATTERN.source, /\\\\\\\\d/);
+  assert.ok(MODEL_METRICS_PATTERN.source.includes('\\d'));
+  assert.equal(MODEL_METRICS_PATTERN.source.includes('\\\\d'), false);
 });
