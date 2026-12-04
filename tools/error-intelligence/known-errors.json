@@ -1660,6 +1660,48 @@
           ]
         }
       ]
+    },
+    {
+      "id": "PR-RUNTIME-JUMP-LINKS-001",
+      "category": "runtime/gameplay/navigation",
+      "fingerprint": "browser:referenceerror-poison-river-jump-links-undefined",
+      "title": "Poison River startup fails because the jump-link graph identifier is not imported",
+      "signature": [
+        "ReferenceError: POISON_RIVER_JUMP_LINKS is not defined",
+        "Jump link is not defined",
+        "POISON_RIVER_JUMP_LINKS"
+      ],
+      "severity": "critical",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "engine/v2/engine.js passes POISON_RIVER_JUMP_LINKS to buildNavigationGrid during Poison River initialization, but its import from poison-river-map.mjs includes POISON_RIVER_JUMP_PLATFORMS and omits POISON_RIVER_JUMP_LINKS. The latter is exported by poison-river-map.mjs, so the runtime reference is unresolved.",
+      "diagnosis": "The Poison River map module exports the jump-link array, but engine.js does not import that named export before using it in the map startup path. This throws a ReferenceError during startup and prevents the round from initializing.",
+      "safeNextSteps": [
+        "Import POISON_RIVER_JUMP_LINKS from ./poison-river-map.mjs alongside POISON_RIVER_JUMP_PLATFORMS.",
+        "Add a regression test that verifies every Poison River navigation dependency is imported and exported.",
+        "Run the engine and Poison River regression suites, then run live Pages browser acceptance with map=poison-river.",
+        "Keep the authored jump-link sequence and traversal assertions intact; do not remove jumpLinks from the navigation grid."
+      ],
+      "doNotDo": [
+        "Do not replace the jump-link graph with an empty array or remove the jump crossing.",
+        "Do not treat a passing syntax check as proof that runtime imports are complete.",
+        "Do not mark the incident fixed until the Poison River page reaches a playable ready state."
+      ],
+      "sources": [],
+      "validation": "The exact Poison River startup path must complete without ReferenceError; regression tests must confirm the imported links match the exported four-platform/five-segment crossing graph. Live Pages browser acceptance must reach the in-game ready state.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "date": "2026-12-04",
+          "reportedBy": "user",
+          "branch": "main",
+          "headSha": "d3f47a2b9c819601f17ed1acd1899ca74993e841",
+          "error": "Poison river Jump link is not definited",
+          "evidence": "engine.js import line omits POISON_RIVER_JUMP_LINKS while navigationGrid initialization references it; poison-river-map.mjs exports POISON_RIVER_JUMP_LINKS."
+        }
+      ],
+      "updatedAt": "2026-12-04T18:04:00+07:00"
     }
   ]
 }

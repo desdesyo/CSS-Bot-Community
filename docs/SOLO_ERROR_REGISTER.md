@@ -558,3 +558,16 @@
 **Проверка:** исправление ожидает повторного SOLO Error Intelligence validation workflow. Проверку нельзя считать пройденной до успешного выполнения обоих validate-шагов.
 
 **Статус:** VERIFIED FIXED. SOLO Error Intelligence validation #99 [47309334208](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47309334208) успешно выполнил Validate knowledge and incident databases и Run error intelligence regression tests. Валидатор не ослаблялся.
+
+
+### ERR-031 — Poison River startup: jump-link graph не импортирован (2026-12-04)
+
+**Симптом:** пользователь сообщил `Poison river Jump link is not definited`; запуск Poison River обрывается при инициализации карты.
+
+**Подтверждённая причина:** `engine/v2/engine.js` передаёт `POISON_RIVER_JUMP_LINKS` в `buildNavigationGrid`, но не импортирует это имя. `engine/v2/poison-river-map.mjs` экспортирует его. Это вызывает `ReferenceError` до входа в раунд.
+
+**Исправление:** ожидает добавления именованного импорта и регрессионной проверки, что все зависимости Poison River navigation импортированы из карты. Сам граф переходов и проверки маршрута сохраняются.
+
+**Проверка:** ожидает engine/Poison River tests и live Pages browser acceptance с `map=poison-river`.
+
+**Статус:** FIX APPLIED / AWAITING EXACT RUNTIME VERIFICATION.
