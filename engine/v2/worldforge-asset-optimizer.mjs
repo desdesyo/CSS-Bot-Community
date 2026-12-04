@@ -130,7 +130,7 @@ export function buildOptimizerReport({ source, output, settings, audits = [], sk
     skipped,
     limitations: [
       'Original source geometry is retained in the input record and is never overwritten.',
-      'Materials and UVs are preserved per mesh; this browser pass does not bake a new texture atlas.',
+      'Materials and UVs are preserved per mesh during simplification. A separate reversible atlas bake is available only for supported opaque static UV0 meshes; protected material types remain separate.',
       'Skinned meshes, morph targets, instances and transparent materials are preserved unchanged.',
       'Bounds checks are a structural guard, not a substitute for multi-view visual acceptance.'
     ]
