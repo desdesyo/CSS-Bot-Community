@@ -17,6 +17,35 @@ export const TARRHUN_BOTTLE_SPEC = Object.freeze({
   ])
 });
 
+export function buildCrownCapCrimpGeometry() {
+  const fluteCount = 32, radialSegments = fluteCount * 4;
+  const levels = [
+    {y:1.166,r:.160,a:.0008},
+    {y:1.176,r:.164,a:.0032},
+    {y:1.205,r:.166,a:.0040},
+    {y:1.228,r:.160,a:.0035},
+    {y:1.242,r:.156,a:.0012}
+  ];
+  const positions = [], indices = [];
+  for (const level of levels) {
+    for (let i = 0; i < radialSegments; i++) {
+      const angle = i / radialSegments * Math.PI * 2;
+      const radius = level.r + Math.cos(angle * fluteCount) * level.a;
+      positions.push(Math.cos(angle) * radius, level.y, Math.sin(angle) * radius);
+    }
+  }
+  for (let j = 0; j < levels.length - 1; j++) {
+    for (let i = 0; i < radialSegments; i++) {
+      const a = j * radialSegments + i;
+      const b = j * radialSegments + (i + 1) % radialSegments;
+      const c = (j + 1) * radialSegments + (i + 1) % radialSegments;
+      const d = (j + 1) * radialSegments + i;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  return {positions, indices, fluteCount, radialSegments, levelCount: levels.length};
+}
+
 export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   if (!B?.MeshBuilder || !scene) throw new TypeError("Babylon.js and a scene are required.");
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Scale must be positive.");
@@ -123,22 +152,16 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   ];
   const cap = lathe("Green metal crown cap", capProfile, capMetal, 64);
   cap.metadata = {component:"crimped crown closure", flutes:32};
-  const crimpPositions = [], crimpIndices = [];
-  const count = 32, levels = [1.17,1.205,1.235], radii = [.165,.169,.16];
-  for(let j=0;j<levels.length;j++){
-    for(let i=0;i<count;i++){
-      const a=i/count*Math.PI*2, r=radii[j]+(j<2 && i%2===0?.004:0);
-      crimpPositions.push(Math.cos(a)*r,levels[j],Math.sin(a)*r);
-    }
-  }
-  for(let j=0;j<levels.length-1;j++) for(let i=0;i<count;i++){
-    const a=j*count+i,b=j*count+(i+1)%count,c=(j+1)*count+(i+1)%count,d=(j+1)*count+i;
-    crimpIndices.push(a,b,d,b,c,d);
-  }
-  const crimp = new B.Mesh("32 pressed crown-cap crimps",scene);
-  const vd = new B.VertexData(); vd.positions=crimpPositions; vd.indices=crimpIndices;
-  vd.normals=[]; B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals); vd.applyToMesh(crimp,true);
-  crimp.material=capEdge; parent(crimp);
+  const crimpGeometry = buildCrownCapCrimpGeometry();
+  const crimp = new B.Mesh("32 continuously pressed crown-cap flutes",scene);
+  const vd = new B.VertexData();
+  vd.positions = crimpGeometry.positions;
+  vd.indices = crimpGeometry.indices;
+  vd.normals = [];
+  B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);
+  vd.applyToMesh(crimp,true);
+  crimp.material = capMetal;
+  parent(crimp);
   ring("Cap lower rolled edge",1.175,.164,.012,capEdge,64);
 
   // A full wrap label with legible Cyrillic typography and restrained botanical graphics.
