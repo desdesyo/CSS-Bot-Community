@@ -11,8 +11,10 @@ test("crown cap uses a continuous 32-flute formed skirt with bounded relief", ()
   assert.equal(g.indices.length, g.radialSegments * (g.levelCount - 1) * 6);
   assert.ok(g.positions.every(Number.isFinite));
   const radii = [];
+  const ringOffset = 2 * g.radialSegments * 3;
   for (let i = 0; i < g.radialSegments; i++) {
-    radii.push(Math.hypot(g.positions[i * 3], g.positions[i * 3 + 2]));
+    const k = ringOffset + i * 3;
+    radii.push(Math.hypot(g.positions[k], g.positions[k + 2]));
   }
   assert.ok(Math.max(...radii) - Math.min(...radii) > .006, "pressed folds must have real radial relief");
   assert.ok(Math.max(...radii) < .171, "cap skirt must stay within the bottle mouth envelope");
