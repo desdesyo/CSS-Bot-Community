@@ -2297,6 +2297,136 @@
       ],
       "sources": [],
       "validation": "Awaiting successful WorldForge Pipeline regression tests."
+    },
+    {
+      "id": "POISON-RIVER-DIAGONAL-CHANNEL-001",
+      "category": "map-generation/poison-river",
+      "fingerprint": "poison-river:horizontal-channel-frame-in-diagonal-blueprint",
+      "title": "Poison River river, terrain, crossings and spawn pads were not aligned to the diagonal author blueprint",
+      "signature": [
+        "east-west river",
+        "southwest-to-northeast diagonal",
+        "mirrored T/CT terrain pads",
+        "POISON_RIVER_DIAGONAL_NAV"
+      ],
+      "severity": "critical",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The map used a horizontal local channel frame for the water, terrain profile, walk-height, hazard mask and crossing geometry. The new user drawing requires a southwest-to-northeast diagonal channel. Spawn marker world anchors and terrain-height pads were also using opposite local positions, so the visible spawn and sampled floor could diverge.",
+      "diagnosis": "The user supplied a top-down blueprint and clarified the relative positions of T, CT, A and B. The 30-camera report available in the repository belongs to the previous city map and cannot verify Poison River. A single diagonal channel basis was required across all map systems. Дополнительно найдено и декодировано logs/47.jpeg: референс показывает двойной круглый бетонный коллектор с двумя параллельными стволами; прямоугольный одиночный короб не соответствовал источнику.",
+      "safeNextSteps": [
+        "Use poisonRiverChannelToLocal and poisonRiverLocalToChannel for river mesh, banks, terrain profile, walk-height, hazard mask, bridge, collector, jump pads and forest placement",
+        "Keep world anchors from POISON_RIVER_MASTER_SPEC and assert actual T/CT spawn marker world positions",
+        "Review the workbench top-down and all 30 user-set cameras before visual acceptance",
+        "Run mobile performance checks at the target resolution",
+        "Сверять форму коллектора с logs/47.jpeg: два круглых сухих ствола, четыре портала и общий бетонный портал/укрепление берегов"
+      ],
+      "doNotDo": [
+        "Do not rotate the map root a second time to hide a mismatch",
+        "Do not restore the horizontal east-west river",
+        "Do not use the old City V3 30-camera report as Poison River acceptance evidence",
+        "Do not call the map released based only on unit tests"
+      ],
+      "sources": [
+        "docs/POISON_RIVER_MASTER_SPEC.md",
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.test.mjs",
+        "logs/47.jpeg"
+      ],
+      "validation": "Diagonal map tests and workbench preview must pass; then verify the author drawing, all 30 user cameras, gameplay traversal and 30+ FPS on the user's device."
+    },
+    {
+      "id": "POISON-RIVER-DIAGONAL-NAV-001",
+      "category": "navigation/poison-river",
+      "fingerprint": "poison-river:jump-link-bank-endpoints-snapped-inside-hazard-by-grid",
+      "title": "Diagonal river jump links were unreachable because coarse navigation cells snapped bank endpoints into toxic water",
+      "signature": [
+        "findPathAStar returned an empty path",
+        "POISON_RIVER_DIAGONAL_NAV",
+        "jump-link endpoint walkable false",
+        "navigation cellSize 1.5"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The jump endpoints were placed at 9 m from the diagonal channel center. With a 1.5 m world-aligned navigation grid, the nearest cell centers snapped inward to about 8.5 m, inside the toxic-channel boundary, so the start and goal cells were blocked even though the authored endpoints were outside the water.",
+      "diagnosis": "The failing test printed the snapped grid cells and showed both bank endpoints were not walkable. This was a real coordinate/grid interaction, not a generic A* failure.",
+      "safeNextSteps": [
+        "Keep jump entry/exit points at least one full navigation-cell margin outside the hazard edge",
+        "Keep the jump links and the launch/landing walk-height ramps on the same channel coordinate transform",
+        "Retain a regression test that inspects snapped grid cells and finds a complete path through all four platforms",
+        "Run the live bot traversal hook when bot gameplay is enabled"
+      ],
+      "doNotDo": [
+        "Do not weaken the toxic-water hazard mask to make the path pass",
+        "Do not remove the jump links or the four fixed platforms",
+        "Do not treat a non-empty path as proof of a successful live jump"
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.test.mjs",
+        "engine/v2/engine-core.mjs"
+      ],
+      "validation": "The 1.5 m navigation-grid test must find a path through every jump link; live bot traversal remains a separate acceptance check."
+    },
+    {
+      "id": "POISON-RIVER-DIAGONAL-QA-CONTRACT-001",
+      "category": "testing/poison-river",
+      "fingerprint": "poison-river:acceptance-tests-and-workbench-cache-stale-after-diagonal-rebuild",
+      "title": "Poison River acceptance tests and workbench cache identifier still described the previous horizontal geometry",
+      "signature": [
+        "east-west orientation assertion",
+        "hilltop toxic stream assertion",
+        "tunnelTraversalStatus",
+        "poison-river-coordinate-contract-r13"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The map rebuild changed the geometry contract, jump coordinate frame, collector test hook and cache-busting identifier, but some tests and the workbench still asserted the previous hill-stream, horizontal crossing and tunnel names or imported the old module URL.",
+      "diagnosis": "GitHub Actions reported stale source assertions and an old workbench import identifier after the diagonal map implementation was committed. The failures were isolated to outdated QA contracts and cache references.",
+      "safeNextSteps": [
+        "Update assertions to the diagonal channel and dry collector contracts without weakening geometry or runtime checks",
+        "Keep engine.js and the workbench on the same new cache-busting identifier",
+        "Run map, engine and browser workbench tests on the latest PR head"
+      ],
+      "doNotDo": [
+        "Do not reintroduce the hilltop stream or underwater tunnel solely to satisfy stale tests",
+        "Do not remove cache-busting checks",
+        "Do not suppress failing QA steps with continue-on-error"
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.test.mjs",
+        "engine/v2/engine.test.mjs",
+        "engine/v2/poison-river-workbench.html"
+      ],
+      "validation": "Current PR CI must pass map/engine tests and the browser preview capture before the fix can be marked verified."
+    },
+    {
+      "id": "POISON-RIVER-FLOAT-HEIGHT-ASSERT-001",
+      "category": "testing/poison-river",
+      "fingerprint": "poison-river:strict-equality-on-interpolated-height",
+      "title": "Poison River jump-ramp test used strict equality for a floating-point interpolated height",
+      "signature": [
+        "0.24000000000000044",
+        "expected 0.24",
+        "walk heights match the concrete bridge and collector crossings"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The diagonal launch-ramp height is calculated through interpolation and floating-point coordinate transforms. The computed value differed from 0.24 by less than 5e-16, while the test used strict equality.",
+      "diagnosis": "The snapped navigation nodes were already walkable and the jump path was valid; the only remaining assertion failure was a harmless floating-point representation difference.",
+      "safeNextSteps": [
+        "Use an explicit numeric tolerance for interpolated terrain and ramp heights",
+        "Keep exact equality only for constants returned directly without arithmetic",
+        "Re-run map and engine tests on the latest PR head"
+      ],
+      "doNotDo": [
+        "Do not round or alter runtime walk-height values solely to satisfy strict equality",
+        "Do not weaken the test to a broad range that could hide an actual height mismatch"
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.test.mjs"
+      ],
+      "validation": "The map test must pass with an epsilon smaller than 1e-9 while retaining exact checks for authored constant heights."
     }
   ]
 }
