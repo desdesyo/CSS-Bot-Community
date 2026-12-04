@@ -5,7 +5,8 @@ const base = process.env.SOLO_BASE_URL || "http://127.0.0.1:4173";
 const output = "artifacts/ui-audit";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 try {
@@ -23,11 +24,28 @@ try {
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("ОФЛАЙН QA:"), null, { timeout: 30000 });
   const report = await page.locator("#status").innerText();
   if (!/некорректных: 0/.test(report)) throw new Error("Offline QA found invalid mesh geometry: " + report);
+  await page.locator("#sendToCartographer").click();
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Модель передана картографу"), null, { timeout: 30000 });
   await page.locator("#drawerHeader").click();
   await page.waitForTimeout(250);
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
+  const cartographer = await context.newPage();
+  cartographer.on("pageerror", error => pageErrors.push("cartographer: " + error.message));
+  await cartographer.goto(base + "/engine/v2/worldforge.html", { waitUntil: "domcontentloaded", timeout: 45000 });
+  await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.placeAssetAtPoint), null, { timeout: 30000 });
+  await cartographer.waitForFunction(() => (window.__WORLDFORGE__?.pendingBridgeAsset?.blob?.size || 0) > 0, null, { timeout: 30000 });
+  await cartographer.evaluate(() => window.__WORLDFORGE__.placeAssetAtPoint(0, 0, 0));
+  await cartographer.waitForFunction(() => Boolean(window.__WORLDFORGE__?.activeAsset?.asset?.id), null, { timeout: 30000 });
+  const project = await cartographer.evaluate(async () => await window.__WORLDFORGE__.saveProject());
+  if (project.version !== 2 || project.embeddedAssets?.length !== 1 || project.embeddedAssets[0].base64.length < 1000) throw new Error("Cartographer project did not embed the transferred GLB geometry.");
+  await cartographer.locator("#projectFile").setInputFiles({ name: "worldforge-project.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)) });
+  await cartographer.waitForFunction(() => document.querySelector("#status")?.textContent.includes("Проект восстановлен: 1 GLB-моделей"), null, { timeout: 45000 });
+  const restored = await cartographer.evaluate(() => ({ id: window.__WORLDFORGE__?.activeAsset?.asset?.id, rootId: window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeAssetId, meshes: window.__WORLDFORGE__?.activeAsset?.meshes?.length || 0 }));
+  if (!restored.id || restored.rootId !== restored.id || restored.meshes < 1) throw new Error("Restored WorldForge project lost its GLB model or transform root: " + JSON.stringify(restored));
+  await cartographer.screenshot({ path: output + "/worldforge-cartographer-glb-restored.png", fullPage: true });
+
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
-  console.log(JSON.stringify({ ok: true, canvas, metrics: await page.locator("#metrics").innerText(), report, screenshot: output + "/worldforge-offline-cat.png" }, null, 2));
+  console.log(JSON.stringify({ ok: true, canvas, metrics: await page.locator("#metrics").innerText(), report, projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
 } catch (error) {
   await page.screenshot({ path: output + "/worldforge-offline-cat-failure.png", fullPage: true }).catch(() => {});
   console.error(error);
