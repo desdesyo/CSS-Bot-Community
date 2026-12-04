@@ -30,7 +30,7 @@ try{
   {label:'05-laboratory',alpha:-Math.PI/2,beta:1.05,radius:34,target:[58,8,60]},
   {label:'06-server-room',alpha:Math.PI/2,beta:1.05,radius:34,target:[-38,-3,-42]},
   {label:'07-left-bridge',alpha:0,beta:1.05,radius:25,target:[-48,5.8,54]},
-  {label:'08-right-dry-collector',alpha:0,beta:1.05,radius:25,target:[56,1.85,-49]},
+  {label:'08-right-dry-collector',alpha:0,beta:1.05,radius:25,target:[56,2.2,-49]},
   {label:'09-container-jump',alpha:-Math.PI/2,beta:1.05,radius:25,target:[0,0,0]}
  ];
  const captures=[];
