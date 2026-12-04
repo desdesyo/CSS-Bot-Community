@@ -155,7 +155,7 @@ test('legacy authored models are committed as valid GLB assets for the blue mode
 
 
 test('all built-in reference models publish complete vertex, triangle and component metrics',async()=>{
- const source=await readFile(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+ const source=readFileSync(new URL('./worldforge-reference.html',import.meta.url) ,'utf8');
  assert.match(source,/function setModelMetrics\(model\)/);
  for(const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
  assert.match(source,/verts · '\+triangles\.toLocaleString\('ru-RU'\)\+' tris · '/);
@@ -164,6 +164,6 @@ test('all built-in reference models publish complete vertex, triangle and compon
 
 test('reference browser smoke uses the full metrics contract for every model family',async()=>{
  const smoke=readFileSync(new URL('../../tools/worldforge-reference-smoke.mjs',import.meta.url),'utf8');
- for(const label of ['initial model','diamond fork','MP5A3 R4','gaming monitor','built-in model'])assert.ok(smoke.includes("waitForModelMetrics(page,'"+label+"'"),'missing full-metrics wait for '+label);
+ for(const label of ['initial model','diamond fork','MP5A3 R4','gaming monitor','car wheel'])assert.ok(smoke.includes("waitForModelMetrics(page,'"+label+"'"),'missing full-metrics wait for '+label);
  assert.doesNotMatch(smoke,/verts · \\d\+ деталей/);
 });
