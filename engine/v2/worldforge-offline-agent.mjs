@@ -82,8 +82,8 @@ export function executeOfflineTask(task) {
       return { kind: "mesh-audit", name: String(mesh.name || "mesh"), ...inspectTriangleGeometry(mesh.positions, mesh.indices, { expectedClosed: Boolean(mesh.expectedClosed) }) };
     }
     case "audit-batch": {
-      if (!Array.isArray(task.params.meshes) || !task.params.meshes.length || task.params.meshes.length > 256) {
-        throw new RangeError("Audit batch must contain between 1 and 256 meshes.");
+      if (!Array.isArray(task.params.meshes) || !task.params.meshes.length || task.params.meshes.length > 512) {
+        throw new RangeError("Audit batch must contain between 1 and 512 meshes.");
       }
       const meshes = task.params.meshes.map(mesh => {
         const value = validateMeshPayload(mesh);
