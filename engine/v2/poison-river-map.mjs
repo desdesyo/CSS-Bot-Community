@@ -198,6 +198,8 @@ export function validatePoisonRiverLayout(scene){
  return{valid:missing.length===0&&geometry.passed,missing,meshCount:names.filter(n=>n.startsWith('PR ')).length,geometry,spec:POISON_RIVER_SPEC};
 }
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
+ // Create the shared map root before collector meshes are attached to it.
+ const root=new B.TransformNode('PR diagonal map root',scene);
  const start=scene.meshes.length;
  const mat=(name,color,roughness=.84,metallic=0)=>{const m=new B.PBRMaterial('PR material '+name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=roughness;m.metallic=metallic;if(!mobile&&m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.45;}return m;};
  const box=(name,x,y,z,w,h,d,material,collide=false)=>{const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y+h/2,z);m.material=material;m.isPickable=true;m.checkCollisions=collide;return m;};
@@ -400,7 +402,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Tactical lanes are data-driven and rendered separately; no visible debug waypoint spheres.
  scene.metadata=scene.metadata||{};
  scene.metadata.poisonRiverTacticalLanes=POISON_RIVER_SPEC.tacticalLanes;
- const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right collector|collector |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}const root=new B.TransformNode('PR diagonal map root',scene);
+ const meshes=scene.meshes.slice(start);if(shadowGen){for(const mesh of meshes){const shadowRelevant=/^(PR (left bridge|bridge |right collector|collector |laboratory|server|west sniper|east sniper|ruined|intact|forest .* instances|hill shoulder boulder instances|container))/.test(mesh.name);if(shadowRelevant&&mesh.visibility!==0&&mesh.isVisible!==false)shadowGen.addShadowCaster(mesh);if(mesh.receiveShadows!==false)mesh.receiveShadows=true;}}
  for(const mesh of meshes)mesh.parent=root;
  root.rotation.y=POISON_RIVER_SPEC.mapRotationDegrees*Math.PI/180;root.metadata={coordinateFrame:POISON_RIVER_SPEC.coordinateFrame,localToWorld:'worldX=localZ;worldZ=-localX'};root.computeWorldMatrix(true);for(const mesh of meshes)mesh.computeWorldMatrix(true);
  scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0012:.001;scene.fogColor=B.Color3.FromHexString('#78858a');scene.fogEnabled=true;
