@@ -155,7 +155,8 @@ export function selectAuthoredAssetSlot({assetName='',metadata={},slots=[],occup
   {category:'dead-tree',terms:['dead tree','dead-tree','дерев','ствол','лес','forest','tree','oak','pine','birch']},
   {category:'tree',terms:['дерев','лес','forest','tree','oak','pine','birch']},
   {category:'laboratory',terms:['лаборатор','lab','laboratory','medical','research facility']},
-  {category:'server-site',terms:['сервер','server','rack','компьютер','computer','data center']},\n  {category:'building',terms:['здани','дом','склад','ангар','warehouse','building','house','hangar','industrial building']}
+  {category:'server-site',terms:['сервер','server','rack','компьютер','computer','data center']},
+  {category:'building',terms:['здани','дом','склад','ангар','warehouse','building','house','hangar','industrial building']}
  ];
  const categories=rules.filter(rule=>rule.terms.some(term=>text.includes(term))).map(rule=>rule.category);
  const slot=slots.find(item=>!occupied.includes(item.id)&&categories.includes(item.category));
