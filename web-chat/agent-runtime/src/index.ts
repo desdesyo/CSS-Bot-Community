@@ -80,6 +80,10 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 function isBrowserLocalFallbackEligible(value: unknown) {
   const message = String(value ?? "");
   if (!message) return false;
+  // A provider-reported abort/unanswered result is a transient provider failure,
+  // not a user cancellation. Let the already-downloaded browser model take over.
+  const providerAborted = /SOLO_PI_PROVIDER_UNANSWERED|(?:provider|Pi harness|Workers AI).{0,160}(?:aborted|unanswered)|(?:aborted|unanswered).{0,160}(?:provider|Pi harness|Workers AI)/i.test(message);
+  if (providerAborted) return true;
   if (/unauthorized|forbidden|permission denied|access denied|invalid (?:request|operation|input|payload)|malformed|cancel(?:led|ed)|aborted|not found|policy violation/i.test(message)) return false;
   return /SOLO_NO_PROVIDER_CAPACITY|no provider|provider|model_error|model error|Pi harness|tool-capable Pi providers|Workers AI|RESOURCE_EXHAUSTED|quota|rate.?limit|timed out|timeout|overloaded|temporarily unavailable|service unavailable|circuit breaker|fetch failed|network error|HTTP 50[234]|HTTP 429|Не удалось получить ответ от ИИ-модели/i.test(message);
 }
