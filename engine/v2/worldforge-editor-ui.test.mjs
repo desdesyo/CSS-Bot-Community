@@ -165,3 +165,15 @@ test('WorldForge project save embeds GLB geometry and restores asset transforms'
  assert.match(html,/worldforge-bridge\.mjs\?v=3/);
  assert.match(bridge,/getGeneratedAssetById/);
 });
+
+test('WorldForge exposes the autonomous cartographer and persists its generated map plan',()=>{
+ assert.match(html,/id="autocartographerBrief"/);
+ assert.match(html,/id="runAutonomousCartographer"/);
+ assert.match(html,/worldforge-autonomous-cartographer\.mjs/);
+ assert.match(html,/buildAutonomousCartographyPlan/);
+ assert.match(html,/createAutonomousRoadMesh/);
+ assert.match(html,/buildingPlots/);
+ assert.match(html,/filledAssetSlots/);
+ assert.match(html,/selectAuthoredAssetSlot/);
+ assert.match(html,/autonomousPlan:window\.__WORLDFORGE_AUTOCARTOGRAPHY__/);
+});
