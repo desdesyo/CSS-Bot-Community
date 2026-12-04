@@ -179,6 +179,10 @@ jobs:
       - name: Run Poison River live gameplay and crossing traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
 
+      - name: Capture Poison River map overview and objective views
+        if: always() && steps.serve.outcome == 'success'
+        run: node tools/poison-river-preview-capture.mjs
+
       - name: Run autonomous cat production end-to-end in Chromium
         env:
           SOLO_BASE_URL: http://127.0.0.1:4173
@@ -209,6 +213,7 @@ jobs:
             artifacts/worldforge-reference-audit/
             artifacts/ui-audit/
             artifacts/poison-river-runtime/
+            artifacts/poison-river-preview/
           if-no-files-found: error
           retention-days: 14
 
