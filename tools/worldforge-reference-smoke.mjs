@@ -104,13 +104,13 @@ try{
  await page.locator('#openPen').click();
  await page.locator('[data-model="gaming-monitor"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('игровой монитор SOLO'),undefined,{timeout:15000});
- await waitForModelMetrics(page,'built-in model',15000);
+ await waitForModelMetrics(page,'gaming monitor',15000);
  await page.waitForTimeout(800);
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-gaming-monitor.png'});
  await page.locator('#openPen').click();
  await page.locator('[data-model="car-wheel"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('автомобильное колесо SOLO GA'),undefined,{timeout:15000});
- await waitForModelMetrics(page,'built-in model',15000);
+ await waitForModelMetrics(page,'car wheel',15000);
  await page.waitForFunction(()=>!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,undefined,{timeout:10000});
  if(await page.locator('aside').evaluate(el=>el.classList.contains('open'))){await page.locator('#drawerHeader').click();await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));}
  const modelerControls=await page.evaluate(()=>({
