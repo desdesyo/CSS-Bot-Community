@@ -40,3 +40,68 @@ export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvid
  return {score,vertices,triangles,components:renderable.length,materials:materials.size,boundaryEdges,nonManifoldEdges,blockers,warnings,summary:vertices+' вершин · '+triangles+' треугольников · '+renderable.length+' мешей · '+materials.size+' материалов · '+boundaryEdges+' граничных рёбер',audits,visualSimilarity:'not-evaluated'};
 }
 export function assertModelExportable(report){if(!report||!Array.isArray(report.blockers))throw new TypeError('WorldForge QA report required');if(report.blockers.length)throw new Error('WorldForge quality gate: '+report.blockers.join('; '));return report}
+
+
+const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction/i;
+const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|polished|lacquer|gloss/i;
+export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
+ const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))],blockers=[],warnings=[],details=[];
+ let transparentCount=0,reflectiveCount=0,matteMetalCount=0;
+ for(const material of materials){
+  const name=String(material.name||'unnamed material'),alpha=Number.isFinite(material.alpha)?material.alpha:1;
+  const roughness=Number.isFinite(material.roughness)?material.roughness:null,metallic=Number.isFinite(material.metallic)?material.metallic:null;
+  const transparent=alpha<.985||material.transparencyMode===2||material.useAlphaFromAlbedoTexture===true;
+  const intentional=TRANSPARENT_MATERIAL_HINT.test(name);
+  const reflective=(metallic!==null&&metallic>=.25)||REFLECTIVE_MATERIAL_HINT.test(name);
+  if(transparent)transparentCount++;
+  if(reflective)reflectiveCount++;
+  if(transparent&&!intentional&&alpha<.96)blockers.push('Непредусмотренная прозрачность материала «'+name+'» (alpha '+alpha.toFixed(2)+'): непрозрачная деталь может просвечивать.');
+  if(reflective&&roughness!==null&&roughness>.68&&metallic!==null&&metallic>.45){matteMetalCount++;warnings.push('Слишком матовая отражающая поверхность «'+name+'»: metallic '+metallic.toFixed(2)+', roughness '+roughness.toFixed(2)+'.');}
+  if(intentional&&alpha<.32)warnings.push('Слишком прозрачный слой «'+name+'» (alpha '+alpha.toFixed(2)+'): внутренние стыки могут чрезмерно просвечивать.');
+  details.push({name,alpha,roughness,metallic,transparent,intentional,reflective,environmentIntensity:Number.isFinite(material.environmentIntensity)?material.environmentIntensity:null});
+ }
+ if(reflectiveCount&&!environmentReady)blockers.push('Есть отражающие материалы, но окружение для PBR-отражений не загружено.');
+ return {materialCount:materials.length,transparentCount,reflectiveCount,matteMetalCount,blockers,warnings,details};
+}
+export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={}){
+ const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))],changes=[];
+ for(const material of materials){
+  const name=String(material.name||'unnamed material');
+  if(material.alpha<.985&&!TRANSPARENT_MATERIAL_HINT.test(name)&&material.alpha<.96){
+   changes.push(name+': восстановлена непрозрачность');material.alpha=1;
+   if('transparencyMode' in material)material.transparencyMode=0;
+   if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
+  }
+  if('environmentIntensity' in material)material.environmentIntensity=Math.max(Number(material.environmentIntensity)||0,environmentIntensity);
+  if(Number.isFinite(material.metallic)&&Number.isFinite(material.roughness)&&material.metallic>.45&&material.roughness>.68){
+   const previous=material.roughness;material.roughness=.56;
+   changes.push(name+': roughness '+previous.toFixed(2)+' → 0.56 для читаемых отражений');
+  }
+  if(TRANSPARENT_MATERIAL_HINT.test(name)&&material.alpha<.3&&material.alpha>0){
+   const previous=material.alpha;material.alpha=Math.min(.42,previous+.12);
+   changes.push(name+': прозрачность усилена '+previous.toFixed(2)+' → '+material.alpha.toFixed(2));
+   if('transparencyMode' in material)material.transparencyMode=2;
+   if('separateCullingPass' in material)material.separateCullingPass=true;
+   if('needDepthPrePass' in material)material.needDepthPrePass=true;
+  }
+ }
+ return {materials:materials.length,changes};
+}
+export function analyzeRenderedView(imageData,width,height){
+ if(!imageData||!imageData.length||!Number.isInteger(width)||!Number.isInteger(height)||imageData.length<width*height*4)throw new TypeError('Rendered view pixels are missing');
+ const sample=(x,y)=>{const i=(y*width+x)*4;return [imageData[i],imageData[i+1],imageData[i+2]]};
+ const corners=[sample(2,2),sample(width-3,2),sample(2,height-3),sample(width-3,height-3)];
+ const bg=corners[0].map((_,k)=>corners.reduce((sum,p)=>sum+p[k],0)/corners.length);
+ let foreground=0,bright=0,veryDark=0,sum=0,sumSq=0,opaque=0;
+ const stride=Math.max(1,Math.floor(Math.sqrt(width*height/12000)));
+ for(let y=0;y<height;y+=stride)for(let x=0;x<width;x+=stride){
+  const i=(y*width+x)*4,r=imageData[i],g=imageData[i+1],b=imageData[i+2],a=imageData[i+3],lum=.2126*r+.7152*g+.0722*b;
+  const distance=Math.hypot(r-bg[0],g-bg[1],b-bg[2]);
+  if(distance>24)foreground++;
+  if(Math.min(r,g,b)>205)bright++;
+  if(lum<18)veryDark++;
+  sum+=lum;sumSq+=lum*lum;if(a>250)opaque++;
+ }
+ const total=Math.ceil(width/stride)*Math.ceil(height/stride),mean=sum/total,variance=Math.max(0,sumSq/total-mean*mean);
+ return {foregroundRatio:foreground/total,highlightRatio:bright/total,darkRatio:veryDark/total,meanLuminance:mean,luminanceDeviation:Math.sqrt(variance),opaqueRatio:opaque/total};
+}
