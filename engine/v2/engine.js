@@ -650,13 +650,20 @@ function updateBotMotion(dt) {
         const directDistance=Math.hypot(direct.x-startX,direct.z-startZ);
         if(directDistance>steeredDistance+1e-4)resolved=direct;
       }
-      // The authored underwater tunnel is a clear, straight corridor. Keep bots on its center lane from being snagged by the decorative portal frame/roof AABBs; the walkability gate still confines them to the tunnel opening.
+      // The authored dry concrete collector is a clear, straight corridor. Keep bots on its center lane from being snagged by the decorative portal frame/roof AABBs; the walkability gate still confines them to the tunnel opening.
       if(POISON_RIVER_MODE&&Math.abs(startX-43)<1.8&&Math.abs(next.x-43)<1.8&&Math.abs(startZ)<=9.35&&Math.abs(next.z)<=9.35){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false};}
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
       if(POISON_RIVER_MODE&&bot.jumpOffset>0&&bot.jumpVelocity<0&&bot.jumpTargetPad>=0&&jumpPadAt(resolved.x,resolved.z)===bot.jumpTargetPad){bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:bot.jumpTargetPad,x:+resolved.x.toFixed(2),z:+resolved.z.toFixed(2),platformSnap:true});bot.jumpTargetPad=null;}
       if(POISON_RIVER_MODE)bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:samplePoisonRiverWalkHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
+      if(POISON_RIVER_MODE){
+        const footY=bot.root.position.y-(bot.floorOffset||0)-bot.jumpOffset;
+        if(isPoisonRiverWaterAt(bot.root.position.x,bot.root.position.z,footY)){
+          const exposure=advancePoisonRiverExposure(bot.poisonExposureSeconds||0,dt);bot.poisonExposureSeconds=exposure.elapsedSeconds;
+          if(exposure.damage>0){const previousHp=bot.health;damageBot(bot,exposure.damage,false);gameLogEvent('bot-toxic-water-damage',{id:bot.id,damage:exposure.damage,ticks:exposure.ticks,exposureSeconds:+bot.poisonExposureSeconds.toFixed(2),previousHp,remainingHp:bot.health});}
+        }else bot.poisonExposureSeconds=0;
+      }
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8&&bot.jumpOffset<=0){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
         bot.blockedLogged=true;bot.navPath=[];bot.navGoal=null;bot.repathAt=0;bot.pathFailures=(bot.pathFailures||0)+1;
@@ -1431,7 +1438,7 @@ function start() {
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
     state.hp=100;state.poisonExposureSeconds=0;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
-    for(const bot of state.bots){bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
+    for(const bot of state.bots){bot.poisonExposureSeconds=0;bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
