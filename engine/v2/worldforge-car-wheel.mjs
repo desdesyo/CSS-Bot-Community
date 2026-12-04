@@ -65,11 +65,22 @@ function solidSpoke(B,scene,name,angle,material){
  for(let i=0;i<n;i++){const k=(i+1)%n;idx.push(i,k,n+i,k,n+k,n+i);}
  return meshFrom(B,scene,name,p,idx,material);
 }
-function treadBlock(B,scene,name,angle,r,z,width,length,depth,material){
- const m=B.MeshBuilder.CreateBox(name,{width:length,height:depth,depth:width},scene);
- m.position.set(r*Math.cos(angle),r*Math.sin(angle),z);
- m.rotation.z=angle+Math.PI/2;m.material=material;m.isPickable=true;
- return m;
+function buildUnifiedTread(B,scene,rows,material){
+ const positions=[],indices=[],uvs=[];let sourceBlockCount=0;
+ for(let row=0;row<rows.length;row++){
+  const q=rows[row],template=B.MeshBuilder.CreateBox('Tread block template',{width:q.l,height:q.d,depth:q.w},scene);
+  const basePositions=Array.from(template.getVerticesData(B.VertexBuffer.PositionKind)||[]),baseIndices=Array.from(template.getIndices()||[]),baseUvs=Array.from(template.getVerticesData(B.VertexBuffer.UVKind)||[]);template.dispose(false,true);
+  const step=TAU/q.count;
+  for(let i=0;i<q.count;i++){
+   const angle=i*step+(row===2?step*.5:0),rotation=angle+Math.PI/2,c=Math.cos(rotation),sn=Math.sin(rotation),ox=q.r*Math.cos(angle),oy=q.r*Math.sin(angle),oz=q.z,base=positions.length/3;
+   for(let v=0;v<basePositions.length;v+=3){const x=basePositions[v],y=basePositions[v+1],z=basePositions[v+2];positions.push(x*c-y*sn+ox,x*sn+y*c+oy,z+oz);}
+   for(const index of baseIndices)indices.push(base+index);
+   if(baseUvs.length)uvs.push(...baseUvs);sourceBlockCount++;
+  }
+ }
+ const mesh=meshFrom(B,scene,'Unified solid three-row tyre tread',positions,indices,material,uvs);
+ mesh.metadata={...(mesh.metadata||{}),worldForgeOptimization:{kind:'unified-tread-lugs',sourceBlockCount,closedBoxes:true}};
+ return mesh;
 }
 export function createCarWheel(B,scene,{scale=1}={}){
  if(!B?.Mesh||!B?.VertexData||!scene)throw new TypeError("Babylon.js and a scene are required.");
@@ -99,10 +110,7 @@ export function createCarWheel(B,scene,{scale=1}={}){
  for(const z of [-.145,0,.145])add(lathe(B,scene,"Circumferential tread channel",[[.966,z-.012],[.982,z-.008],[.988,z],[.982,z+.008],[.966,z+.012]],groove,256));
  // Three staggered rows of actual 3D rubber blocks; each block has six closed faces.
  const rows=[{z:-.145,count:48,r:.975,w:.105,l:.092,d:.028},{z:0,count:52,r:.991,w:.105,l:.088,d:.03},{z:.145,count:48,r:.975,w:.105,l:.092,d:.028}];
- for(let row=0;row<rows.length;row++){
-  const q=rows[row],step=TAU/q.count;
-  for(let i=0;i<q.count;i++)add(treadBlock(B,scene,"Solid moulded tread lug",i*step+(row===2?step*.5:0),q.r,q.z,q.w,q.l,q.d,tread));
- }
+ add(buildUnifiedTread(B,scene,rows,tread));
  // Sculpted inner barrel, front/rear stepped rim lips and machined bead seats.
  add(lathe(B,scene,"One-piece forged rim barrel",[[.565,-.225],[.605,-.232],[.635,-.215],[.642,.215],[.605,.232],[.565,.225],[.565,-.225]],alloy,192));
  add(lathe(B,scene,"Front machined rim flange",[[.59,.205],[.625,.212],[.65,.229],[.667,.247],[.66,.263],[.638,.26],[.62,.24],[.59,.225]],face,192));
