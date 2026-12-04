@@ -23,5 +23,5 @@ test('ORM texture is kept in linear color space and AO is wired as an ambient ma
  const source=readFileSync(new URL('./worldforge-uv-baker.mjs',import.meta.url),'utf8');
  assert.match(source,/ormTexture\.gammaSpace=false/);
  assert.match(source,/pbr\.ambientTexture=ormTexture/);
- assert.match(source,/pbr\\.useAmbientInGrayScale=false/);
+ assert.match(source,/pbr\.useAmbientInGrayScale=false/);
 });
