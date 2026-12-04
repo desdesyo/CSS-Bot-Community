@@ -247,12 +247,12 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   concrete:mat('aged concrete','#5b625e',.9),concreteDark:mat('broken concrete','#353c39',.96),brick:mat('old brick','#66564b',.94),
   plaster:mat('residential plaster','#a09a89',.94),roof:mat('dark roof','#303638',.95),steel:mat('painted steel','#3d4848',.48,.55),
   rust:mat('rusted steel','#80513b',.72,.28),yellow:mat('hazard paint','#c5a345',.58,.12),glass:mat('dark glass','#203b40',.22,.2),
-  water:mat('toxic water','#a7a02b',.28,.08),waterGlow:mat('toxic glow','#d5c94b',.24,.04),plastic:mat('moulded plastic crossing cubes','#647b73',.46,.025),gravel:mat('gravel','#252e27',.98),shore:mat('wet shoreline gravel','#5a4c36',.96),
+  water:mat('toxic water','#398a46',.28,.08),waterGlow:mat('toxic glow','#9fce52',.24,.04),plastic:mat('moulded plastic crossing cubes','#647b73',.46,.025),gravel:mat('gravel','#252e27',.98),shore:mat('wet shoreline gravel','#5a4c36',.96),
   lab:mat('laboratory panels','#a8b0a5',.55,.1),server:mat('server panels','#202d35',.42,.3),lamp:mat('warm industrial lamp','#d59b4e',.28,.08),truck:mat('service truck','#89928b',.56,.15),black:mat('rubber','#171b1b',.92),collider:mat('invisible collider','#171b1b',1)
  };
  materials.lamp.emissiveColor=B.Color3.FromHexString('#e8a85d');
- materials.water.emissiveColor=B.Color3.FromHexString('#29250a');
- materials.waterGlow.emissiveColor=B.Color3.FromHexString('#4a4310');
+ materials.water.emissiveColor=B.Color3.FromHexString('#163d1b');
+ materials.waterGlow.emissiveColor=B.Color3.FromHexString('#4a6b20');
  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:420,segments:16},scene);
  const skyTex=new B.DynamicTexture('PR overcast cloud deck',{width:512,height:256},scene,false),ctx=skyTex.getContext(),grad=ctx.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#4b5963');grad.addColorStop(.34,'#64727a');grad.addColorStop(.7,'#7f8b8e');grad.addColorStop(1,'#9a9d98');ctx.fillStyle=grad;ctx.fillRect(0,0,512,256);
