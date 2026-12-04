@@ -84,10 +84,11 @@ export function executeOfflineTask(task) {
   }
 }
 
-export function createOfflineTaskQueue(store, { clock = () => Date.now() } = {}) {
+export function createOfflineTaskQueue(store, { clock = () => Date.now(), leaseMs = 120000 } = {}) {
   for (const method of ["getAll", "get", "put", "delete"]) {
     if (typeof store?.[method] !== "function") throw new TypeError("Offline task store is missing " + method + "().");
   }
+  if (!Number.isFinite(leaseMs) || leaseMs < 1000) throw new RangeError("Offline task lease must be at least one second.");
   let running = false;
 
   return {
@@ -105,11 +106,12 @@ export function createOfflineTaskQueue(store, { clock = () => Date.now() } = {})
     },
 
     async recoverInterrupted() {
-      const tasks = await store.getAll();
-      const recovered = [];
+      const now = clock(), tasks = await store.getAll(), recovered = [];
       for (const task of tasks) {
         if (task.status !== "running") continue;
-        const next = { ...task, status: "queued", recoveredAt: clock(), lastError: "Recovered after an interrupted local run." };
+        const leaseUntil = Number(task.leaseUntil ?? ((task.startedAt || 0) + leaseMs));
+        if (now < leaseUntil) continue;
+        const next = { ...task, status: "queued", leaseUntil: undefined, recoveredAt: now, lastError: "Recovered after an expired local task lease." };
         await store.put(next);
         recovered.push(next.id);
       }
@@ -120,18 +122,27 @@ export function createOfflineTaskQueue(store, { clock = () => Date.now() } = {})
       if (running) throw new Error("Offline task queue is already executing a task.");
       running = true;
       try {
-        const tasks = (await store.getAll()).filter(task => task.status === "queued").sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-        const task = tasks[0];
-        if (!task) return null;
-        const started = { ...task, status: "running", attempts: task.attempts + 1, startedAt: clock() };
-        await store.put(started);
+        const now = clock();
+        let started;
+        if (typeof store.claimNext === "function") {
+          // IndexedDB read/write transaction claims a task atomically across tabs.
+          started = await store.claimNext(now, leaseMs);
+        } else {
+          const tasks = (await store.getAll()).filter(task => task.status === "queued").sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+          const task = tasks[0];
+          if (task) {
+            started = { ...task, status: "running", attempts: task.attempts + 1, startedAt: now, leaseUntil: now + leaseMs };
+            await store.put(started);
+          }
+        }
+        if (!started) return null;
         try {
           const result = executeOfflineTask(started);
-          const completed = { ...started, status: "completed", completedAt: clock(), result };
+          const completed = { ...started, status: "completed", completedAt: clock(), leaseUntil: undefined, result };
           await store.put(completed);
           return completed;
         } catch (error) {
-          const failed = { ...started, status: "failed", completedAt: clock(), lastError: String(error?.message || error).slice(0, 1200) };
+          const failed = { ...started, status: "failed", completedAt: clock(), leaseUntil: undefined, lastError: String(error?.message || error).slice(0, 1200) };
           await store.put(failed);
           return failed;
         }
@@ -144,7 +155,7 @@ export function createOfflineTaskQueue(store, { clock = () => Date.now() } = {})
       const task = await store.get(id);
       if (!task) throw new Error("Offline task not found.");
       if (task.status !== "failed") throw new Error("Only failed offline tasks can be retried.");
-      const queued = { ...task, status: "queued", lastError: undefined, result: undefined };
+      const queued = { ...task, status: "queued", leaseUntil: undefined, lastError: undefined, result: undefined };
       await store.put(queued);
       return queued;
     },
@@ -184,6 +195,22 @@ export async function createIndexedDbOfflineTaskStore({
     get: id => transaction("readonly", objectStore => objectStore.get(id)),
     put: task => transaction("readwrite", objectStore => objectStore.put(task)),
     delete: id => transaction("readwrite", objectStore => objectStore.delete(id)),
+    claimNext: (now, leaseMs) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite"), objectStore = tx.objectStore(storeName);
+      let claimed = null;
+      const request = objectStore.getAll();
+      request.onsuccess = () => {
+        const task = (request.result || []).filter(item => item.status === "queued")
+          .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))[0];
+        if (!task) return;
+        claimed = { ...task, status: "running", attempts: task.attempts + 1, startedAt: now, leaseUntil: now + leaseMs };
+        objectStore.put(claimed);
+      };
+      request.onerror = () => reject(request.error || new Error("Could not claim an offline task."));
+      tx.oncomplete = () => resolve(claimed);
+      tx.onerror = () => reject(tx.error || new Error("Offline task claim transaction failed."));
+      tx.onabort = () => reject(tx.error || new Error("Offline task claim transaction aborted."));
+    }),
     close: () => db.close()
   };
 }
