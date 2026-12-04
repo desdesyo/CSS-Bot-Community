@@ -23,6 +23,8 @@ try {
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("ОФЛАЙН QA:"), null, { timeout: 30000 });
   const report = await page.locator("#status").innerText();
   if (!/некорректных: 0/.test(report)) throw new Error("Offline QA found invalid mesh geometry: " + report);
+  await page.locator("#drawerHeader").click();
+  await page.waitForTimeout(250);
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
   console.log(JSON.stringify({ ok: true, canvas, metrics: await page.locator("#metrics").innerText(), report, screenshot: output + "/worldforge-offline-cat.png" }, null, 2));
