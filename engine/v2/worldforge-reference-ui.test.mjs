@@ -160,3 +160,10 @@ test('all built-in reference models publish complete vertex, triangle and compon
  for(const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
  assert.match(source,/verts · '\+triangles\.toLocaleString\('ru-RU'\)\+' tris · '/);
 });
+
+
+test('reference browser smoke uses the full metrics contract for every model family',async()=>{
+ const smoke=await readFile(new URL('../../tools/worldforge-reference-smoke.mjs',import.meta.url),'utf8');
+ for(const label of ['initial model','diamond fork','MP5A3 R4','gaming monitor','built-in model'])assert.match(smoke,new RegExp('waitForModelMetrics\\(page,\\''+label+'\\''));
+ assert.doesNotMatch(smoke,/verts · \\d\+ деталей/);
+});
