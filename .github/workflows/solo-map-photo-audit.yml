@@ -47,6 +47,32 @@ jobs:
           test -s engine/v2/vendor/babylonjs.loaders.min.js
           test -s engine/v2/vendor/babylonjs.serializers.min.js
           npx playwright install --with-deps chromium
+      - name: Syntax-check every runtime module imported by the game engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            engine/v2/gameplay-performance-governor.mjs \
+            engine/v2/worldforge-bridge.mjs \
+            engine/v2/worldforge-runtime-assets.mjs \
+            engine/v2/worldforge-runtime-handoff.mjs \
+            engine/v2/engine-core.mjs \
+            engine/v2/bot-tactics.mjs \
+            engine/v2/bot-cover.mjs \
+            engine/v2/bot-suppression.mjs \
+            engine/v2/human-bots.mjs \
+            engine/v2/weapon-viewmodel.mjs \
+            engine/v2/audio/audio-engine.mjs \
+            engine/v2/audio/audio-assets.mjs \
+            engine/v2/gameplay-log-session.mjs \
+            engine/v2/report-storage.mjs \
+            engine/v2/map-report-pipeline.mjs \
+            engine/v2/wg2-map.mjs \
+            engine/v2/wg2-city-v3.mjs \
+            engine/v2/poison-river-map.mjs; do
+            test -s "$file"
+            node --check "$file"
+          done
       - name: Serve repository
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/solo-ui-server.log 2>&1 &
