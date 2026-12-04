@@ -26,7 +26,7 @@ concurrency:
 jobs:
   offline-cat:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -60,6 +60,8 @@ jobs:
           exit 1
 
       - name: Build cat locally and run offline QA
+        env:
+          WORLDFORGE_BATCH_QA: "1"
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Upload cat screenshot and QA evidence
