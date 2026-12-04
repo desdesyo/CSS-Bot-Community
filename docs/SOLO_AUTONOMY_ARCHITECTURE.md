@@ -21,7 +21,7 @@ This does **not** mean unlimited compute or bypassing browser/device limits, acc
 - parametric cat sculpture generation;
 - single and batch mesh topology audits.
 
-Tasks are stored in IndexedDB with queued/running/completed/failed states. On restart, interrupted running tasks are returned to the queue. Failed tasks require explicit retry. Task payloads are data only: no eval, arbitrary scripts, shell commands, or network requests are accepted.
+Tasks are stored in IndexedDB with queued/running/completed/failed states. Atomic read/write claims and expiring leases prevent two tabs from executing the same task; expired running tasks are recovered after a crash or reload. Failed tasks require explicit retry. Task payloads are data only: no eval, arbitrary scripts, shell commands, or network requests are accepted.
 
 `engine/v2/worldforge-cat-figurine.mjs` is a reference implementation of a provider-free authored asset. It builds editable mesh components locally and enforces a 40,000-triangle budget plus finite-coordinate, index, degenerate-face and closed-edge checks before a task is accepted.
 
