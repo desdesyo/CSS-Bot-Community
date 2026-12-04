@@ -2069,6 +2069,39 @@
         "engine/v2/poison-river-map.test.mjs"
       ],
       "validation": "Poison River map tests pass and the live workbench renders the collector audit panel."
+    },
+    {
+      "id": "WORLDforge-METRICS-REGEX-001",
+      "category": "testing/worldforge-browser-smoke",
+      "fingerprint": "worldforge:smoke-regex-double-escaped-metric-digits",
+      "title": "WorldForge mobile acceptance timed out because the model metrics regex was double-escaped",
+      "signature": [
+        "page.waitForFunction: Timeout 15000ms exceeded",
+        "verts · [\\\\d\\\\s]+ tris · [\\\\d\\\\s]+ деталей",
+        "AK-74 metrics did not become ready"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The mobile browser smoke test used a regular-expression character class containing double-escaped \\\\d and \\\\s tokens. The regex therefore searched for literal backslash sequences instead of localized digit/whitespace groups. The AK-74 model status had loaded, but the test could never accept its valid metrics string.",
+      "diagnosis": "The failing workflow log shows the timeout at the metric assertion after the AK-74 model-selection status check. The same metric shape is emitted by Babylon as e.g. '12 212 verts · 24 224 tris · 50 деталей'.",
+      "safeNextSteps": [
+        "Use the shared MODEL_METRICS_PATTERN from tools/worldforge-reference-assertions.mjs in browser smoke checks",
+        "Run tools/worldforge-reference-assertions.test.mjs against space-separated and comma-separated thousands",
+        "Keep model status, geometry metrics and actual turntable rotation as separate acceptance checks",
+        "Run full Publish workflow and verify the exact Pages deployment SHA"
+      ],
+      "doNotDo": [
+        "Do not remove the AK-74 metric assertion",
+        "Do not increase the timeout to mask a regex that can never match",
+        "Do not mark AK-74 accepted solely because the status label appeared"
+      ],
+      "sources": [
+        "tools/worldforge-reference-smoke.mjs",
+        "tools/worldforge-reference-assertions.mjs",
+        "tools/worldforge-reference-assertions.test.mjs",
+        "https://playwright.dev/docs/api/class-page#page-wait-for-function"
+      ],
+      "validation": "The regression test must pass; the mobile browser acceptance must select AK-74, recognize its metrics, prove turntable rotation changes, and the Pages workflow must deploy and pass live verification."
     }
   ]
 }
