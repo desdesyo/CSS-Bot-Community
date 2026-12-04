@@ -272,7 +272,7 @@ test('reference modeler provides a real 20-angle hashed delivery QA gate',()=>{
  assert.match(referencePage,/aria-label="20 ракурсов осмотра"/);
  assert.match(referencePage,/function runInspectionQA\(\)/);
  assert.match(referencePage,/CreateScreenshotUsingRenderTarget/);
- assert.match(referencePage,/crypto\.subtle\.digest/);
+ assert.match(referencePage,/crypto\.subtle\.digest\('SHA-256',pngBytes\)/);
  assert.match(referencePage,/auditMultiViewEvidence\(evidence,\{requiredAngles:20\}\)/);
  assert.match(referencePage,/persistInspectionEvidence/);
  assert.match(referencePage,/new Blob\(\[bytes\],\{type:'image\/png'\}\)/);
