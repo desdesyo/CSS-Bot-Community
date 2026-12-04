@@ -156,6 +156,7 @@ test('WorldForge project save embeds GLB geometry and restores asset transforms'
  assert.match(html,/worldForgeAssetId/);
  assert.match(html,/scene\.transformNodes/);
  assert.match(html,/saveProject:buildProjectFile/);
+ assert.match(html,/placeAssetAtPoint/);
  assert.match(html,/doc\.editor=await buildProjectFile\(\)/);
  assert.match(html,/worldforge-bridge\.mjs\?v=3/);
  assert.match(bridge,/getGeneratedAssetById/);
