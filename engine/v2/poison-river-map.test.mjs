@@ -5,7 +5,7 @@ import {
  POISON_RIVER_SPEC,POISON_RIVER_JUMP_PLATFORMS,POISON_RIVER_JUMP_LINKS,
  isPoisonRiverWalkableAt,isPoisonRiverWaterAt,isPoisonRiverChannelAt,
  isPoisonRiverCollectorAt,poisonRiverChannelToWorld,
- samplePoisonRiverHeight,samplePoisonRiverWalkHeight,advancePoisonRiverExposure
+ samplePoisonRiverHeight,samplePoisonRiverWalkHeight,advancePoisonRiverExposure,poisonRiverLocalToChannel
 } from './poison-river-worldforge.mjs';
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
@@ -31,8 +31,12 @@ test('sculpted terrain places A high, B low and the diagonal channel between ban
 
 test('four fixed container platforms form five safe jumps',()=>{
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
- assert.equal(POISON_RIVER_JUMP_LINKS.length,5);\n assert.notDeepEqual(POISON_RIVER_JUMP_LINKS[0][0],POISON_RIVER_JUMP_LINKS[0][1]);\n assert.notDeepEqual(POISON_RIVER_JUMP_LINKS[4][0],POISON_RIVER_JUMP_LINKS[4][1]);
- for(const [index,pad] of POISON_RIVER_JUMP_PLATFORMS.entries()){\n  const channel= (await import('./poison-river-worldforge.mjs')).poisonRiverLocalToChannel(pad.x,pad.z);\n  assert.ok(Math.abs(channel.cross-([-6,-2,2,6][index]))<.15);
+ assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
+ assert.notDeepEqual(POISON_RIVER_JUMP_LINKS[0][0],POISON_RIVER_JUMP_LINKS[0][1]);
+ assert.notDeepEqual(POISON_RIVER_JUMP_LINKS[4][0],POISON_RIVER_JUMP_LINKS[4][1]);
+ for(const [index,pad] of POISON_RIVER_JUMP_PLATFORMS.entries()){
+  const channel=poisonRiverLocalToChannel(pad.x,pad.z);
+  assert.ok(Math.abs(channel.cross-([-6,-2,2,6][index]))<.15);
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(pad.x,pad.z)-.55)<.001);
   assert.equal(isPoisonRiverWalkableAt(pad.x,pad.z),true);
   assert.equal(isPoisonRiverWaterAt(pad.x,pad.z,.55),false);
