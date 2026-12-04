@@ -10,7 +10,7 @@ import {
 
 test('Poison River follows the user blueprint with a southwest-to-northeast diagonal channel',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,8);
+ assert.equal(POISON_RIVER_SPEC.version,9);
  assert.equal(POISON_RIVER_SPEC.orientation,'diagonal-southwest-northeast');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
@@ -105,7 +105,7 @@ test('four stationary central containers form the required diagonal zig-zag rout
  assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),POISON_RIVER_LOCAL_JUMP_PLATFORMS.map(p=>{const w=poisonRiverLocalToWorld(p.x,p.z);return[w.x,w.z]}));
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.equal(samplePoisonRiverWalkHeight(p.x,p.z),1.45);
 });
-test('navigation grid links both horizontal river banks through all four jump platforms',()=>{
+test('navigation grid links both diagonal river banks through all four jump platforms',()=>{
  const pads=POISON_RIVER_JUMP_PLATFORMS;
  const colliders=pads.map((p,i)=>({name:'jump-cube-'+(i+1),minX:p.x-1.8,maxX:p.x+1.8,minZ:p.z-1.8,maxZ:p.z+1.8,minY:.05,maxY:1.45}));
  const walkable=(x,z)=>isPoisonRiverWalkableAt(x,z);
@@ -120,9 +120,6 @@ test('Poison River uses a textured heightfield and a diagonal meandering river r
  assert.ok(source.includes("makeStrip('PR toxic river'"));
  assert.ok(source.includes("role:'natural-meandering-river'"));
  assert.ok(source.includes("PR natural gravel river bank"));
- assert.ok(source.includes("makeStrip('PR hilltop toxic stream'"));
- assert.ok(source.includes("width:2.1,meandering:true"));
- assert.ok(source.includes("PR hill shoulder boulder instances"));
  assert.ok(source.includes("PR terrain microtexture"));
  assert.ok(!source.includes("ground('PR toxic river'"));
  assert.ok(!source.includes("PR river bank retaining edge"));
