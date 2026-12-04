@@ -27,9 +27,9 @@ try{
   if(state.status.includes("СОЗДАНИЕ КОТТЕДЖА ОСТАНОВЛЕНО"))throw new Error(state.status);
   await page.waitForTimeout(1500);
  }
- const report=await page.locator("#status").innerText();
+ const report=await page.locator("#status").evaluate(el=>el.textContent||"");
  if(!report.includes("✓ КОТТЕДЖ СОЗДАН ШТАТНЫМ WORLDFORGE"))throw new Error("Cottage workflow timed out: "+report);
- const buttonLabel=await button.innerText();
+ const buttonLabel=await button.evaluate(el=>el.textContent||"");
  if(!buttonLabel.includes("КОТТЕДЖ СОЗДАН И ПЕРЕДАН"))throw new Error("Cottage pipeline did not reach accepted state: "+buttonLabel);
  const visual=await page.evaluate(()=>window.__WORLDFORGE_LAST_VISUAL_QA__||null);
  if(!visual||visual.passed!==true||visual.viewCount!==14||visual.requiredViewCount!==14)throw new Error("Cottage 14-view visual QA failed: "+JSON.stringify({passed:visual?.passed,views:visual?.viewCount,blockers:visual?.blockers}));
