@@ -16,7 +16,7 @@ test('autonomous compiler builds terrain, water, bridge, collector, roads and as
  assert.equal(plan.water.preset,'toxic');
  assert.ok(plan.bridge.layout.walkSurface);
  assert.ok(plan.collector.clearWidth>=4.6);
- assert.ok(plan.roads.length>=3);
+ assert.ok(plan.roads.length>=3);\n assert.equal(plan.buildingPlots.length,2);\n assert.ok(plan.districts.some(x=>x.kind==='objective-compound'));\n assert.ok(plan.buildingPlots.every(x=>x.width>=18&&x.depth>=14&&x.requiresAuthoredAsset));
  assert.ok(plan.assetSlots.some(x=>x.category==='dead-tree'&&x.requiresAuthoredAsset));
  assert.equal(plan.navigation.walkable.length,plan.navigation.width*plan.navigation.height);
 });
@@ -58,12 +58,12 @@ test('invalid and underspecified briefs are rejected instead of silently generat
 
 
 test('authored GLBs are matched to reserved slots by semantic intent and never forced into an unrelated slot',()=>{
- const slots=[{id:'tree-1',category:'dead-tree',x:-20,z:12},{id:'lab-1',category:'laboratory',x:-30,z:-25},{id:'server-1',category:'server-site',x:30,z:25}];
+ const slots=[{id:'tree-1',category:'dead-tree',x:-20,z:12},{id:'lab-1',category:'laboratory',x:-30,z:-25},{id:'server-1',category:'server-site',x:30,z:25},{id:'building-1',category:'building',x:15,z:-20}];
  const tree=selectAuthoredAssetSlot({assetName:'Dead oak tree',slots});
  assert.equal(tree.matched,true);assert.equal(tree.slotId,'tree-1');
  const lab=selectAuthoredAssetSlot({assetName:'Research laboratory',metadata:{request:'create a laboratory'},slots});
  assert.equal(lab.slotId,'lab-1');
- const unknown=selectAuthoredAssetSlot({assetName:'Glass soda bottle',slots});
+ const building=selectAuthoredAssetSlot({assetName:'Warehouse building',slots});\n assert.equal(building.slotId,'building-1');\n const unknown=selectAuthoredAssetSlot({assetName:'Glass soda bottle',slots});
  assert.equal(unknown.matched,false);
  const occupied=selectAuthoredAssetSlot({assetName:'Oak tree',slots,occupied:['tree-1']});
  assert.equal(occupied.matched,false);
