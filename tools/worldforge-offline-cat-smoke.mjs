@@ -7,7 +7,7 @@ const releaseQuery = release ? "?release=" + encodeURIComponent(release) : "";
 const output = "artifacts/ui-audit";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist"] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+const context = await browser.newContext({ viewport: { width: 960, height: 720 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
@@ -33,7 +33,15 @@ try {
   const batchButton=page.locator("#batchModelQA");
   if(!(await batchButton.isVisible()))throw new Error("Batch model QA control is not visible.");
   await batchButton.click();
-  await page.waitForFunction(()=>window.__WORLDFORGE_BATCH_MODEL_QA__?.complete===true||document.querySelector("#status")?.textContent.includes("ПАКЕТНЫЙ QA ПРЕРВАН"),null,{timeout:900000});
+  const batchDeadline=Date.now()+900000;let lastProgress="";
+  while(Date.now()<batchDeadline){
+   const progress=await page.evaluate(()=>({batch:window.__WORLDFORGE_BATCH_MODEL_QA__||null,view:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null,status:document.querySelector("#status")?.textContent||""}));
+   const signature=(progress.batch?.completed||0)+"/"+(progress.batch?.total||10)+" "+(progress.batch?.currentModelId||"ожидание")+" · "+(progress.view?.view||0)+"/"+(progress.view?.totalViews||14)+" · "+(progress.view?.stage||progress.batch?.stage||"запуск");
+   if(signature!==lastProgress){console.log("[WorldForge batch QA] "+signature);lastProgress=signature;}
+   if(progress.batch?.complete||progress.status.includes("ПАКЕТНЫЙ QA ПРЕРВАН")){batch=progress.batch;break;}
+   await page.waitForTimeout(10000);
+  }
+  if(!batch)throw new Error("Batch QA timed out after 15 minutes; last progress: "+lastProgress);
   batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
   const contactSheetIds=new Set();
   if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));}
