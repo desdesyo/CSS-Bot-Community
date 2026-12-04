@@ -53,7 +53,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
- assert.equal(await page.locator('#modelMenu [data-model]').count(),7);
+ assert.equal(await page.locator('#modelMenu [data-model]').count(),10,'all ten authored models must remain selectable');
  await page.locator('[data-model="diamond-fork"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('алмазная вилка'),undefined,{timeout:15000});
  await page.waitForFunction(()=>/\d[\d\s]* verts/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
