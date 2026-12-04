@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "engine/v2/**"
+      - '!engine/v2/worldforge-*'
+      - '!engine/v2/WORLDFORGE_*'
+      - '!engine/v2/solo-ga-modeler.html'
       - ".github/workflows/validate-mobile-patch.yml"
 
 concurrency:
