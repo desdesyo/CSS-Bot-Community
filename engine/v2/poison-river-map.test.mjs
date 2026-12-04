@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored as a 90-degree horizontal east-west river layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,6);
+ assert.equal(POISON_RIVER_SPEC.version,7);
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
@@ -164,3 +164,17 @@ test('toxic river remains traversable at wading height while all authored crossi
 });
 
 test('Poison River geometry audit tracks the overcast sky mesh name',async()=>{const source=await import('node:fs/promises').then(fs=>fs.readFile(new URL('./poison-river-map.mjs',import.meta.url),'utf8'));assert.match(source,/m\.name==='PR overcast sky'/);});
+
+import {buildNavigationGrid,findPathAStar} from './engine-core.mjs';
+test('Poison River navigation has a connected route across safe bridge, collector or jump-pad crossings',()=>{
+ assert.equal(isPoisonRiverWalkableAt(-68,22),true);
+ assert.equal(isPoisonRiverWalkableAt(68,-22),true);
+ assert.equal(isPoisonRiverWalkableAt(0,0),false);
+ assert.equal(isPoisonRiverWalkableAt(-44,0),true);
+ assert.equal(isPoisonRiverWalkableAt(43,0),true);
+ for(const pad of POISON_RIVER_JUMP_PLATFORMS)assert.equal(isPoisonRiverWalkableAt(pad.x,pad.z),true);
+ const grid=buildNavigationGrid([],0.38,1.5,{minX:-74,maxX:74,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:isPoisonRiverWalkableAt,jumpLinks:POISON_RIVER_JUMP_LINKS});
+ const path=findPathAStar({x:-68,z:22},{x:68,z:-22},grid,0.38,1.5);
+ assert.ok(path.length>1,'T and CT spawn banks must be connected through authored crossings');
+ assert.ok(path.some(point=>Math.abs(point.z)<8.8),'the route must cross the river channel at a safe crossing');
+});
