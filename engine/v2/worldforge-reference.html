@@ -385,7 +385,9 @@ async function inspectWorldForgeImage(dataUrl){
 async function runWorldForgeVisualQA(root,{repair=true}={}){
  if(!root||root.isDisposed?.())throw new Error('Нет активной модели для визуального QA.');
  const meshes=root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0);if(!meshes.length)throw new Error('В модели нет отображаемых мешей.');
- const materialFix=repair?repairWorldForgeMaterials(meshes):{changes:[]},materialReport=inspectMaterialQuality(meshes,{environmentReady:!!scene.environmentTexture});
+ const materialFix=repair?repairWorldForgeMaterials(meshes):{changes:[]};
+ if(scene.environmentTexture?.isReady&&!scene.environmentTexture.isReady())await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve();};const timer=setTimeout(finish,10000);scene.environmentTexture.onLoadObservable?.addOnce(finish);scene.environmentTexture.onErrorObservable?.addOnce(finish);});
+ const environmentReady=!!scene.environmentTexture&&scene.environmentTexture.isReady?.()!==false,materialReport=inspectMaterialQuality(meshes,{environmentReady});
  const saved={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:camera.target.clone()},previousSpin=modelSpinEnabled;modelSpinEnabled=false;
  const bounds=meshes.map(mesh=>{mesh.computeWorldMatrix(true);return mesh.getBoundingInfo().boundingBox;});
  const min=new B.Vector3(Math.min(...bounds.map(b=>b.minimumWorld.x)),Math.min(...bounds.map(b=>b.minimumWorld.y)),Math.min(...bounds.map(b=>b.minimumWorld.z)));
@@ -396,7 +398,7 @@ async function runWorldForgeVisualQA(root,{repair=true}={}){
  }finally{camera.alpha=saved.alpha;camera.beta=saved.beta;camera.radius=saved.radius;camera.setTarget(saved.target);camera.lowerRadiusLimit=.8;modelSpinEnabled=previousSpin;$('inspectionReadout').textContent='РАКУРС '+(inspectionIndex+1)+' / '+inspectionViews.length+' · '+inspectionViews[inspectionIndex].label;}
  const emptyViews=captures.filter(view=>view.foregroundRatio<.003),blockers=[...materialReport.blockers];if(emptyViews.length)blockers.push('Модель пропадает/почти не видна в ракурсах: '+emptyViews.map(v=>v.index+' '+v.label).join(', '));
  const warnings=[...materialReport.warnings];if(materialReport.transparentCount)warnings.push('Прозрачных материалов: '+materialReport.transparentCount+'; проверь стеклянные слои и внутренние детали.');
- const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,materialFix,blockers,warnings,environmentReady:!!scene.environmentTexture,environmentError:worldForgeEnvironmentError};
+ const report={passed:blockers.length===0,viewCount:captures.length,requiredViewCount:inspectionViews.length,captures,materialReport,materialFix,blockers,warnings,environmentReady,environmentError:worldForgeEnvironmentError};
  root.metadata={...(root.metadata||{}),worldForgeVisualQA:report};window.__WORLDFORGE_LAST_VISUAL_QA__=report;return report;
 }
 $('exportPen').onclick=async()=>{try{if(!activeModelRoot)throw Error('Сначала выбери модель в меню.');const root=activeModelRoot;assertModelExportable(evaluateModelMeshes(root?.getChildMeshes?.(false)||[]));const visual=await runWorldForgeVisualQA(root);if(!visual.passed)throw Error('Визуальный QA заблокировал экспорт: '+visual.blockers.join('; '));const filename=activeModelId==='cat-figurine'?'SOLO-offline-cat-figurine':activeModelId==='ballpoint-pen'?'SOLO-GA-ballpoint-pen':activeModelId==='diamond-fork'?'SOLO-diamond-fork':activeModelId==='tarrhun-bottle'?'SOLO-tarrhun-glass-bottle-500ml':'SOLO-GA-MP5A3-R4';const result=await B.GLTF2Export.GLBAsync(scene,filename,{shouldExportNode:node=>node===root||node.parent===root});result.downloadFiles();status.textContent='Экспорт текущей модели GLB запущен.'}catch(e){status.textContent='Экспорт не выполнен: '+e.message}};
