@@ -43,7 +43,7 @@ export function assertModelExportable(report){if(!report||!Array.isArray(report.
 
 
 const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction/i;
-const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|polished|lacquer|gloss/i;
+const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|crystal|polished|lacquer|gloss/i;
 export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
  const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))],blockers=[],warnings=[],details=[];
  let transparentCount=0,reflectiveCount=0,matteMetalCount=0;
