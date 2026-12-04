@@ -58,7 +58,7 @@ try{
  for(const modelId of ['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign']) assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
  await page.locator('[data-model="ak74"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('авторская модель АК-74'),undefined,{timeout:15000});
- await page.waitForFunction(()=>/verts · \\d+ tris · \\d+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
+ await page.waitForFunction(()=>/verts · [\\d\\s]+ tris · [\\d\\s]+ деталей/.test(document.querySelector('#metrics')?.textContent||''),undefined,{timeout:15000});
  const ak74Spin=await page.evaluate(()=>({enabled:window.__WORLDFORGE_REFERENCE__?.spinEnabled,rotation:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.rotation.y}));
  assert.equal(ak74Spin.enabled,true,'AK-74 must launch with its turntable enabled');
  await page.waitForTimeout(500);
