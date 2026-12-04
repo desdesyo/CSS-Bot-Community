@@ -34,3 +34,10 @@ test('multi-view delivery certificate requires twenty real hashed angle captures
  assert.equal(auditMultiViewEvidence(evidence.slice(0,19)).missingAngles,1);
  assert.equal(auditMultiViewEvidence([{angle:0}]).invalidEvidence,1);
 });
+
+test('seam audit uses world transforms and does not flag separated identical parts',()=>{
+ const matrix=(x)=>({m:[1,0,0,0,0,1,0,0,0,0,1,0,x,0,0,1]});
+ const part=(x)=>({getVerticesData:()=>[0,0,0,1,0,0,0,1,0],getIndices:()=>[0,1,2],computeWorldMatrix(){},getWorldMatrix:()=>matrix(x)});
+ assert.equal(inspectAssemblySeams([part(0),part(0)]).duplicateTriangleCount,1);
+ assert.equal(inspectAssemblySeams([part(0),part(4)]).duplicateTriangleCount,0);
+});
