@@ -161,5 +161,5 @@ test('batch visual QA persists each raw PNG with SHA-256 and a contact-sheet man
  assert.match(html,/evidencePersisted:false/);
  assert.match(html,/report\.evidencePersisted=true/);
  assert.match(html,/IndexedDB:\+dbName/);
- assert.match(html,/contactSheet:contactSheetDataUrl/);
+ assert.match(html,/contactSheet:contactSheetBlob/);
 });
