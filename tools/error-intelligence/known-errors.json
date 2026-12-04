@@ -2192,6 +2192,111 @@
         "tools/worldforge-reference-assertions.mjs"
       ],
       "validation": "The mobile reference smoke sees full vertices, triangles and detail counts for every tested built-in model."
+    },
+    {
+      "id": "WF-REFERENCE-SMOKE-LABEL-001",
+      "category": "worldforge/tests",
+      "fingerprint": "worldforge:reference-smoke-label-case-mismatch",
+      "title": "WorldForge reference UI test expects a stale case-sensitive smoke label",
+      "signature": [
+        "missing full-metrics wait for diamond fork",
+        "waitForModelMetrics(page,'Diamond fork')",
+        "reference browser smoke uses the full metrics contract"
+      ],
+      "severity": "low",
+      "status": "verified-fixed",
+      "rootCause": "The browser smoke calls waitForModelMetrics with the exact display label 'Diamond fork', while the static UI test expected the lowercase string 'diamond fork'. The test used a case-sensitive substring check and failed despite the smoke containing the required wait.",
+      "diagnosis": "This is a stale static-test expectation, not a missing runtime model or metrics check.",
+      "safeNextSteps": [
+        "Keep the browser smoke label as the user-facing model label 'Diamond fork'.",
+        "Update the static assertion to match the exact case-sensitive label used by the smoke.",
+        "Run the complete WorldForge regression suite and confirm the exact test passes."
+      ],
+      "doNotDo": [
+        "Do not remove the diamond-fork metrics wait from the browser smoke.",
+        "Do not weaken the test to a broad case-insensitive match that could hide a missing label."
+      ],
+      "sources": [],
+      "validation": "Verified by WorldForge Pipeline run 47381415832 on commit aa75a5bff2fbba4bb0bd2681fa4d199bfdbe495f: Syntax checks SUCCESS and Regression tests SUCCESS (183 tests, 0 failures). SOLO Error Intelligence validation run 47381415641 also succeeded on the same SHA."
+    },
+    {
+      "id": "WF-BATCH-QA-COUNT-002",
+      "category": "worldforge/tests",
+      "fingerprint": "worldforge:batch-qa-hardcoded-model-count",
+      "title": "WorldForge offline batch smoke hard-codes eleven models while the catalog contains twelve",
+      "signature": [
+        "Batch QA did not finish all eleven models (12/11)",
+        "ПАКЕТНЫЙ QA завершён: 12 моделей",
+        "batchModelQA ids contains twelve entries"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The offline smoke test compares the batch report against a stale hard-coded count of eleven even though the current modeler catalog and batch QA list contain twelve models.",
+      "diagnosis": "All twelve models completed their fourteen-view passes; the smoke failed on a stale count assertion. The batch report separately identified a false-positive transparency blocker for two intentionally translucent pen materials.",
+      "safeNextSteps": [
+        "Derive the expected batch count from the batch report total and assert completed === total and models.length === total.",
+        "Keep an explicit catalog-ID assertion so missing authored models remain detectable.",
+        "Rerun the full offline smoke and inspect the 12-object contact sheets and JSON report."
+      ],
+      "doNotDo": [
+        "Do not remove an authored model from the picker to satisfy the stale count.",
+        "Do not weaken the check to accept incomplete batches."
+      ],
+      "sources": [],
+      "validation": "Verified only after the full offline smoke passes on the corrective SHA."
+    },
+    {
+      "id": "WF-LEARN-TRANSPARENCY-001",
+      "category": "worldforge/learning-gate",
+      "fingerprint": "worldforge:learning-gate-transparent-material-allowlist-incomplete",
+      "title": "WorldForge learning gate rejects intentionally translucent and clear polymer materials",
+      "signature": [
+        "Непредусмотренная прозрачность: Barrel · translucent deep cobalt polymer",
+        "Непредусмотренная прозрачность: Refill tube · clear polymer",
+        "alpha 0.58",
+        "alpha 0.42"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The new learning gate's intentional-transparency name allowlist omitted 'translucent' and 'clear', although the established WorldForge quality gate already treats both as intentional transparent-material hints.",
+      "diagnosis": "The ballpoint pen's cobalt translucent barrel and clear refill tube are intentionally translucent materials. The learning gate incorrectly classified them as opaque-material defects.",
+      "safeNextSteps": [
+        "Align the learning gate's intentional transparency hints with the established WorldForge quality-gate allowlist.",
+        "Keep explicit material metadata as the preferred source of intent.",
+        "Add regression tests for both 'translucent' and 'clear' material names and retain a blocker for genuinely opaque materials with alpha below one."
+      ],
+      "doNotDo": [
+        "Do not disable transparency checks globally.",
+        "Do not silently repair intentionally translucent material alpha to 1."
+      ],
+      "sources": [],
+      "validation": "Verified only after the full 12-model offline smoke and learning-system tests pass."
+    },
+    {
+      "id": "WF-UI-TEST-SMOKE-SOURCE-001",
+      "category": "worldforge/tests",
+      "fingerprint": "worldforge:batch-count-assertion-reads-wrong-smoke-script",
+      "title": "WorldForge UI test searches the regular browser smoke instead of the batch offline smoke",
+      "signature": [
+        "The input did not match the regular expression /batch\\.completed!==expectedModelCount/",
+        "reference browser smoke uses the full metrics contract",
+        "tools/worldforge-offline-cat-smoke.mjs"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The new static assertion was appended to a test whose `smoke` variable reads tools/worldforge-reference-smoke.mjs. The batch-count contract is implemented in tools/worldforge-offline-cat-smoke.mjs, so the assertion searched the wrong file.",
+      "diagnosis": "The offline smoke script itself contains the dynamic completed/total check; only the static test's source selection is wrong.",
+      "safeNextSteps": [
+        "Read tools/worldforge-offline-cat-smoke.mjs into a dedicated batchSmoke variable in the test.",
+        "Assert the dynamic total/completed check against batchSmoke.",
+        "Rerun the complete WorldForge regression suite."
+      ],
+      "doNotDo": [
+        "Do not remove the dynamic batch-count assertion.",
+        "Do not modify the separate browser-reference smoke test to include unrelated batch-runner code."
+      ],
+      "sources": [],
+      "validation": "Awaiting successful WorldForge Pipeline regression tests."
     }
   ]
 }

@@ -58,3 +58,14 @@ GitHub является постоянным источником истины �
 - Generated-file workflows using GITHUB_TOKEN must have a trusted workflow_run release/QA follow-up that checks out current main.
 - Every status states exact changes, registry IDs, passed checks, remaining failures/pending checks and latest tested/deployed SHA. Never claim more than the evidence.
 - Validate structured registry records against the real CLI schema before commit; every known-error record requires a sources array (use an empty array when no external source was consulted).
+
+
+## 10. Обязательная база обучения WorldForge (2026-12-04)
+
+- Перед каждым созданием, переработкой и приёмкой модели загружать `engine/v2/worldforge-learning-system.mjs` и `engine/v2/worldforge-modeling-standard.md`.
+- Использовать восемь контрольных кейсов: ключ, пенёк, ручка (положительный пример), табличка SOLO:WG, монитор, колесо, бутылка и кошка. Исходные модели защищены; обучение не означает их перезапись.
+- Переносить универсальные правила между классами объектов. Повтор известного дефекта — регрессия генератора/пайплайна.
+- До переработки фиксировать принятые свойства; после — проверять их сохранение. Нельзя устранять блики ценой потери цвета, улучшать кольцо ценой потери масштаба или улучшать фронт ценой разрушения задней геометрии.
+- Пользовательские замечания записывать структурированно: объект, категория, наблюдение, ожидаемый результат, серьёзность и применимые rule IDs. Не терять замечания после перезагрузки модельера.
+- Learning gate является частью визуального QA и экспорта. Его отчёт сохраняет blockers, warnings, matched rules и обязательность ручной семантической приёмки.
+- IndexedDB feedback store — локальное долговременное хранение в этом браузере; проектные постоянные правила должны также фиксироваться в GitHub. Это не переобучение весов нейросети.
