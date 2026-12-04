@@ -126,7 +126,7 @@ export function samplePoisonRiverLocalWalkHeight(x,z){
 export function samplePoisonRiverWalkHeight(x,z){return isPoisonRiverChannelAt(x,z)?-.32:samplePoisonRiverLocalWalkHeight(-z,x);}
 function sampledRange(cx,cz,w,d){let min=Infinity,max=-Infinity;for(let x=cx-w/2;x<=cx+w/2+.001;x+=1)for(let z=cz-d/2;z<=cz+d/2+.001;z+=1){const h=samplePoisonRiverHeight(x,z);min=Math.min(min,h);max=Math.max(max,h);}return{min,max,spread:max-min};}
 export function auditPoisonRiverGeometry(scene){
- const meshes=scene?.meshes||[],names=meshes.map(m=>m.name),terrain=meshes.find(m=>m.name==='PR terrain'),sky=meshes.find(m=>m.name==='PR dusk sky');
+ const meshes=scene?.meshes||[],names=meshes.map(m=>m.name),terrain=meshes.find(m=>m.name==='PR terrain'),sky=meshes.find(m=>m.name==='PR overcast sky');
  let maxGrade=0;
  for(let x=-87;x<=87;x+=2)for(let z=-73;z<=73;z+=2){const dx=(samplePoisonRiverHeight(x+1,z)-samplePoisonRiverHeight(x-1,z))/2,dz=(samplePoisonRiverHeight(x,z+1)-samplePoisonRiverHeight(x,z-1))/2;maxGrade=Math.max(maxGrade,Math.hypot(dx,dz));}
  const spawn=team=>meshes.filter(m=>m.name.startsWith('PR '+team+' spawn marker'));
