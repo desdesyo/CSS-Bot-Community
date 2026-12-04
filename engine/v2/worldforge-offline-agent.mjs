@@ -2,9 +2,10 @@
 // It executes a strict geometry-only allowlist; no network, API keys, eval or shell.
 import { buildSweepGeometry, buildExtrudedPolygonGeometry } from "./worldforge-reference-modeler.mjs";
 import { inspectTriangleGeometry } from "./worldforge-quality-gate.mjs";
+import { buildCatFigurineGeometry } from "./worldforge-cat-figurine.mjs";
 
 export const OFFLINE_TASK_SCHEMA_VERSION = 1;
-export const OFFLINE_TASK_ACTIONS = Object.freeze(["build-sweep", "build-extrusion", "audit-mesh", "audit-batch"]);
+export const OFFLINE_TASK_ACTIONS = Object.freeze(["build-sweep", "build-extrusion", "build-cat-figurine", "audit-mesh", "audit-batch"]);
 
 const finite = Number.isFinite;
 const plainObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -44,6 +45,18 @@ export function executeOfflineTask(task) {
     case "build-extrusion": {
       const geometry = buildExtrudedPolygonGeometry(task.params);
       return { kind: "geometry", ...geometry };
+    }
+    case "build-cat-figurine": {
+      const parts = buildCatFigurineGeometry();
+      const meshes = parts.map(part => {
+        const audit = inspectTriangleGeometry(part.geometry.positions, part.geometry.indices, { expectedClosed: true });
+        return { name: part.name, role: part.role, material: part.material, vertexCount: part.geometry.vertexCount, triangleCount: part.geometry.triangleCount, audit };
+      });
+      const triangleCount = meshes.reduce((sum, mesh) => sum + mesh.triangleCount, 0);
+      const invalidParts = meshes.filter(mesh => !mesh.audit.valid || !mesh.audit.closed);
+      if (triangleCount > 40000) throw new RangeError("Offline cat figurine exceeds the 40K triangle budget: " + triangleCount);
+      if (invalidParts.length) throw new Error("Offline cat figurine failed topology validation: " + invalidParts.map(part => part.name).join(", "));
+      return { kind: "generated-model", name: "SOLO Offline Cat Figurine", provider: "local-geometry", providerIndependent: true, partCount: parts.length, triangleCount, meshes };
     }
     case "audit-mesh": {
       const mesh = validateMeshPayload(task.params);
