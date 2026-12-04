@@ -67,6 +67,27 @@ export function samplePoisonRiverHeight(x,z){
  return h;
 }
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=LOCAL_JUMPS;
+const TOXIC_RIVER_DAMAGE=Object.freeze([12,16,20,24,28]);
+const TOXIC_RIVER_SURFACE_Y=.05;
+/** World-space toxic water test; bridge, dry collector and raised jump pads remain safe. */
+export function isPoisonRiverWaterAt(worldX,worldZ,footY=TOXIC_RIVER_SURFACE_Y){
+ if(![worldX,worldZ,footY].every(Number.isFinite))return false;
+ if(footY>TOXIC_RIVER_SURFACE_Y+.22)return false;
+ const localX=-worldZ,localZ=worldX;
+ if(Math.abs(localZ)>62)return false;
+ const center=1.9*Math.sin(localZ*.052)+.8*Math.sin(localZ*.137);
+ const halfWidth=8.6+.95*Math.sin(localZ*.083)+.55*Math.cos(localZ*.19);
+ return Math.abs(localX-center)<=halfWidth;
+}
+/** Advances continuous exposure and emits one damage tick per completed second. */
+export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){
+ if(!Number.isFinite(elapsedSeconds)||elapsedSeconds<0||!Number.isFinite(deltaSeconds)||deltaSeconds<0)throw new RangeError('Invalid toxic-water exposure time.');
+ let elapsed=elapsedSeconds+deltaSeconds,tick=Math.floor(elapsed+1e-9)-Math.floor(elapsedSeconds+1e-9),damage=0;
+ const ticks=[];
+ for(let i=0;i<tick;i++){const index=Math.floor(elapsedSeconds+1e-9)+i;if(index>=TOXIC_RIVER_DAMAGE.length)break;const amount=TOXIC_RIVER_DAMAGE[index];damage+=amount;ticks.push({second:index+1,damage:amount});}
+ return {elapsedSeconds:elapsed,damage,ticks,totalDamage:TOXIC_RIVER_DAMAGE.slice(0,Math.min(TOXIC_RIVER_DAMAGE.length,Math.floor(elapsed+1e-9))).reduce((a,b)=>a+b,0),dead:elapsed+1e-9>=TOXIC_RIVER_DAMAGE.length};
+}
+
 export function samplePoisonRiverLocalWalkHeight(x,z){
  let h=samplePoisonRiverHeight(x,z);
  if(Math.abs(z)<=2.32){
