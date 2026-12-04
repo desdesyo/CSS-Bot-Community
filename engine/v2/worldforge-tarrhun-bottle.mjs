@@ -77,10 +77,10 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   glass.subSurface.tintColor = new B.Color3(.72, .94, .78);
   const innerGlass = pbr("Bottle · inner glass reflections", "#c5edce", .02, .12, .34);innerGlass.environmentIntensity=.72;
   innerGlass.backFaceCulling = false; innerGlass.separateCullingPass = true; innerGlass.needDepthPrePass = true;
-  const soda = pbr("Tarrhun soda · stable emerald liquid", "#43c94c", .02, TARRHUN_OPTICAL_PROFILE.liquidRoughness, TARRHUN_OPTICAL_PROFILE.liquidAlpha);
+  const soda = pbr("Tarrhun soda · deep emerald carbonated liquid", "#238b35", .02, .16, TARRHUN_OPTICAL_PROFILE.liquidAlpha);
   soda.subSurface.isRefractionEnabled = TARRHUN_OPTICAL_PROFILE.liquidRefraction;
-  soda.environmentIntensity=.78;
-  soda.emissiveColor = new B.Color3(.006, .035, .004);
+  soda.environmentIntensity=.58;
+  soda.emissiveColor = new B.Color3(.002, .014, .002);
   const capMetal = pbr("Crown cap · deep green lacquered metal", "#176b35", .72, .28);
   const capEdge = pbr("Crown cap · exposed aluminium", "#b8c5b8", .82, .24);
   const labelMat = pbr("Label · warm ivory paper", "#f1e8c9", 0, .78);
@@ -173,17 +173,24 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
   // A full wrap label with legible Cyrillic typography and restrained botanical graphics.
   const labelTexture = new B.DynamicTexture("Tarrhun bottle label print",{width:1024,height:512},scene,false);
   const c=labelTexture.getContext();
-  c.fillStyle="#f0e8c8"; c.fillRect(0,0,1024,512);
-  c.strokeStyle="#275d36"; c.lineWidth=14; c.strokeRect(18,18,988,476);
-  c.strokeStyle="#8da56b"; c.lineWidth=4; c.strokeRect(36,36,952,440);
-  c.fillStyle="#245b35"; c.textAlign="center";
-  c.font="bold 48px Georgia"; c.fillText("НАТУРАЛЬНЫЙ ЛИМОНАД",512,112);
-  c.font="bold 126px Georgia"; c.fillText("ТАРХУН",512,265);
-  c.font="bold 42px Georgia"; c.fillText("НАСТОЯЩИЙ ВКУС ТРАВ",512,332);
-  c.font="bold 36px Arial"; c.fillText("0,5 л",512,414);
-  c.strokeStyle="#78945d"; c.lineWidth=5;
-  c.beginPath(); c.moveTo(130,365); c.bezierCurveTo(205,290,250,310,280,365); c.stroke();
-  c.beginPath(); c.moveTo(744,365); c.bezierCurveTo(780,300,830,290,894,365); c.stroke();
+  c.fillStyle="#eee6c5"; c.fillRect(0,0,1024,512);
+  // Four compact front-facing label panels repeat around the wrap so the brand
+  // remains readable from every azimuth instead of being clipped at the seam.
+  for(let panel=0;panel<4;panel++){
+    const x=panel*256, cx=x+128;
+    c.fillStyle="#eee6c5"; c.fillRect(x,0,256,512);
+    c.strokeStyle="#275d36"; c.lineWidth=7; c.strokeRect(x+7,10,242,492);
+    c.strokeStyle="#91a66f"; c.lineWidth=2; c.strokeRect(x+14,18,228,476);
+    c.fillStyle="#245b35"; c.textAlign="center"; c.textBaseline="alphabetic";
+    c.font="bold 17px Georgia"; c.fillText("ЛИМОНАД ГАЗИРОВАННЫЙ",cx,104);
+    c.font="bold 52px Georgia"; c.fillText("ТАРХУН",cx,226);
+    c.strokeStyle="#78945d"; c.lineWidth=3;
+    c.beginPath(); c.moveTo(x+38,270); c.bezierCurveTo(x+78,230,x+102,238,x+116,270); c.stroke();
+    c.beginPath(); c.moveTo(x+140,270); c.bezierCurveTo(x+154,238,x+178,230,x+218,270); c.stroke();
+    c.fillStyle="#315d36"; c.font="bold 17px Georgia"; c.fillText("НАСТОЯЩИЙ ВКУС ТРАВ",cx,324);
+    c.font="bold 23px Arial"; c.fillText("0,5 л",cx,414);
+    c.fillStyle="#8b9a68"; c.font="13px Arial"; c.fillText("НАТУРАЛЬНЫЙ НАПИТОК",cx,452);
+  }
   labelTexture.update();
   const label = B.MeshBuilder.CreateCylinder("Wrapped ivory tarrhun paper label",{
     height:.57,diameter:.837,tessellation:128,arc:1,sideOrientation:B.Mesh.DOUBLESIDE
