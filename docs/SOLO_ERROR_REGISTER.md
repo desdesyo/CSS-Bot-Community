@@ -522,7 +522,8 @@
 **Причина:** каталог вырос до 11 моделей, а acceptance test сохранил точный счётчик 10.
 **Исправление:** commit 68af9a01 обновил smoke: проверяется 11 моделей и явные model IDs.
 **Проверка:** Core CI #4234 прошёл, но это не browser acceptance; Publish #1755 остановился на отдельной ошибке колеса.
-**Статус:** FIX APPLIED / AWAITING EXACT BROWSER VERIFICATION.
+**Проверка:** Publish SOLO Engine V2 #1774 [47309333970](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47309333970) — mobile modeler acceptance и live Pages mobile modeler verification SUCCESS на SHA 8c419f8b.
+**Статус:** VERIFIED FIXED.
 
 
 ### ERR-028 — Pages smoke: тест колеса отвергал расширенный протектор (2026-12-04)
@@ -531,7 +532,8 @@
 **Причина:** тест зафиксировал историческое точное количество вместо инварианта минимальной детализации.
 **Исправление:** актуальный smoke требует treadSourceBlocks >= 148 и сохраняет проверки объединения mesh и материалов.
 **Проверка:** Core CI #4251 прошёл, полный браузерный smoke на актуальном SHA ещё не завершён.
-**Статус:** FIX APPLIED / AWAITING EXACT PAGES SMOKE.
+**Проверка:** Publish SOLO Engine V2 #1774 [47309333970](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47309333970) — mobile modeler acceptance и live Pages verification SUCCESS на SHA 8c419f8b; проверка объединённого mesh и материалов прошла.
+**Статус:** VERIFIED FIXED.
 
 
 ### ERR-029 — GLB migration: bot commit не запускал downstream push workflows (2026-12-04)
@@ -539,7 +541,8 @@
 **Доказательство:** запрос workflow runs для commit 3c7f4cab с event=push вернул пустой список; Pages #1766, browser audit #916 и Offline Cat #226 остались pending на старом SHA fc94cd66.
 **Причина:** push, созданный GITHUB_TOKEN, не запускает обычные downstream push workflows.
 **Исправление:** добавлены workflow_run follow-ups для Pages publishing и Offline Cat QA; они должны checkout latest main и передавать точный checkout SHA через build/artifact/verify-live.
-**Статус:** FIX APPLIED / AWAITING WORKFLOW-RUN VERIFICATION.
+**Проверка:** workflow_run автоматически запустил Pages #1774 [47309333970](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47309333970) и Offline Cat #237 [47309334203](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47309334203) на новом main SHA 8c419f8b. Pages build, deploy, verify-live и Offline Cat QA — SUCCESS.
+**Статус:** VERIFIED FIXED.
 
 
 ### ERR-030 — Error Intelligence validation: новые записи не содержали обязательный sources array (2026-12-04)

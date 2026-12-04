@@ -1484,7 +1484,7 @@
         "11 !== 10"
       ],
       "severity": "medium",
-      "status": "fix-applied-awaiting-verification",
+      "status": "verified-fixed",
       "rootCause": "The model catalog grew to eleven selectable assets while the Playwright test still required exactly ten.",
       "safeNextSteps": [
         "Assert the expected model IDs explicitly",
@@ -1497,7 +1497,7 @@
       ],
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47304587083,
@@ -1507,7 +1507,16 @@
           "fixCommit": "68af9a01"
         }
       ],
-      "sources": []
+      "sources": [],
+      "lastVerified": {
+        "runId": 47309333970,
+        "commit": "8c419f8b031a71a0b1f6b490a0da6d7a1b626ba8",
+        "result": "success",
+        "steps": [
+          "Accept the universal WorldForge reference modeler on mobile",
+          "Verify the published universal WorldForge reference modeler on mobile"
+        ]
+      }
     },
     {
       "id": "WF-REFERENCE-WHEEL-COUNT-001",
@@ -1519,7 +1528,7 @@
         "treadSourceBlocks"
       ],
       "severity": "medium",
-      "status": "fix-applied-awaiting-verification",
+      "status": "verified-fixed",
       "rootCause": "The browser smoke test treated historical count 148 as exact although runtime metadata showed 172 source blocks.",
       "safeNextSteps": [
         "Use a justified minimum or invariant rather than a brittle exact count",
@@ -1532,7 +1541,7 @@
       ],
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47305286212,
@@ -1542,7 +1551,16 @@
           "fix": "Changed assertion to >=148"
         }
       ],
-      "sources": []
+      "sources": [],
+      "lastVerified": {
+        "runId": 47309333970,
+        "commit": "8c419f8b031a71a0b1f6b490a0da6d7a1b626ba8",
+        "result": "success",
+        "steps": [
+          "Accept the universal WorldForge reference modeler on mobile",
+          "Verify the published universal WorldForge reference modeler on mobile"
+        ]
+      }
     },
     {
       "id": "GHA-WORLDFORGE-BOT-COMMIT-TRIGGER-001",
@@ -1554,7 +1572,7 @@
         "stale pending run targets previous main SHA"
       ],
       "severity": "high",
-      "status": "fix-applied-awaiting-verification",
+      "status": "verified-fixed",
       "rootCause": "GitHub suppresses most workflow-triggering events caused by GITHUB_TOKEN-authored commits.",
       "safeNextSteps": [
         "Use workflow_run after generator success",
@@ -1568,7 +1586,7 @@
       ],
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "sourceRunId": 47306906573,
@@ -1582,7 +1600,18 @@
           ]
         }
       ],
-      "sources": []
+      "sources": [],
+      "lastVerified": {
+        "runId": 47309333970,
+        "commit": "8c419f8b031a71a0b1f6b490a0da6d7a1b626ba8",
+        "result": "success",
+        "steps": [
+          "Build",
+          "Deploy",
+          "verify-live"
+        ],
+        "offlineCatRunId": 47309334203
+      }
     },
     {
       "id": "WF-ERROR-REGISTRY-SCHEMA-001",
