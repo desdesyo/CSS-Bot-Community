@@ -32,11 +32,12 @@ export const POISON_RIVER_SPEC=Object.freeze({
 export function poisonRiverLocalToWorld(x,z){return{x:z,z:-x};}
 export function poisonRiverWorldToLocal(x,z){return{x:-z,z:x};}
 const DIAGONAL_INV=Math.SQRT1_2;
+const COLLECTOR_LANES=Object.freeze([41.4,44.6]);
 /** Channel cross/along coordinates: the river follows the user's SW→NE diagonal blueprint. */
 export function poisonRiverChannelToLocal(cross,along){return{x:(along+cross)*DIAGONAL_INV,z:(along-cross)*DIAGONAL_INV};}
 export function poisonRiverLocalToChannel(x,z){return{cross:(x-z)*DIAGONAL_INV,along:(x+z)*DIAGONAL_INV};}
 export function poisonRiverChannelToWorld(cross,along){const p=poisonRiverChannelToLocal(cross,along);return poisonRiverLocalToWorld(p.x,p.z);}
-export function isPoisonRiverCollectorAt(worldX,worldZ){if(!Number.isFinite(worldX)||!Number.isFinite(worldZ))return false;const local=poisonRiverWorldToLocal(worldX,worldZ),p=poisonRiverLocalToChannel(local.x,local.z);return Math.abs(p.along-43)<=9.35&&Math.abs(p.cross)<=9.35;}
+export function isPoisonRiverCollectorAt(worldX,worldZ){if(!Number.isFinite(worldX)||!Number.isFinite(worldZ))return false;const local=poisonRiverWorldToLocal(worldX,worldZ),p=poisonRiverLocalToChannel(local.x,local.z);return Math.abs(p.cross)<=9.35&&COLLECTOR_LANES.some(along=>Math.abs(p.along-along)<=1.35);}
 const LOCAL_JUMPS=Object.freeze([
  Object.freeze({id:'cube-1',x:-5.4,z:-2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
  Object.freeze({id:'cube-2',x:-1.8,z:2.5,halfWidth:1.8,halfDepth:1.8,top:1.45}),
@@ -103,7 +104,7 @@ export function isPoisonRiverChannelAt(worldX,worldZ){
  if(Math.abs(along)>62)return false;
  // The bridge, dry collector and four fixed central cubes are safe crossings.
  if(Math.abs(along+44)<=2.8&&Math.abs(cross)<=9.6)return false;
- if(Math.abs(along-43)<=2.8&&Math.abs(cross)<=9.35)return false;
+ if(COLLECTOR_LANES.some(lane=>Math.abs(along-lane)<=1.35)&&Math.abs(cross)<=9.35)return false;
  if(Math.abs(along)<=2.6&&Math.abs(Math.abs(cross)-10.5)<=2.8)return false;
  if(LOCAL_JUMPS.some(p=>Math.abs(cross-p.x)<=p.halfWidth&&Math.abs(along-p.z)<=p.halfDepth))return false;
  const center=1.9*Math.sin(along*.052)+.8*Math.sin(along*.137);
@@ -137,10 +138,10 @@ export function samplePoisonRiverLocalWalkHeight(x,z){
   if(cross>=-9.6&&cross<=9.6)return 1.2;
   if(cross>9.6&&cross<=17.2){const p=poisonRiverChannelToLocal(17.2,-44);return lerp(1.2,samplePoisonRiverHeight(p.x,p.z),(cross-9.6)/7.6);}
  }
- if(Math.abs(along-43)<=4.4){
-  if(cross>=-20.8&&cross< -9){const p=poisonRiverChannelToLocal(-20.8,43);return lerp(samplePoisonRiverHeight(p.x,p.z),1.2,(cross+20.8)/11.8);}
+ for(const lane of COLLECTOR_LANES)if(Math.abs(along-lane)<=1.35){
+  if(cross>=-20.8&&cross< -9){const p=poisonRiverChannelToLocal(-20.8,lane);return lerp(samplePoisonRiverHeight(p.x,p.z),1.2,(cross+20.8)/11.8);}
   if(cross>=-9&&cross<=9)return 1.2;
-  if(cross>9&&cross<=20.8){const p=poisonRiverChannelToLocal(20.8,43);return lerp(1.2,samplePoisonRiverHeight(p.x,p.z),(cross-9)/11.8);}
+  if(cross>9&&cross<=20.8){const p=poisonRiverChannelToLocal(20.8,lane);return lerp(1.2,samplePoisonRiverHeight(p.x,p.z),(cross-9)/11.8);}
  }
  // AWP towers have traversable ramps and level fighting platforms.
  const westRampStart=samplePoisonRiverHeight(-42,-12),eastRampStart=samplePoisonRiverHeight(14,13);
@@ -306,9 +307,11 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(const cross of [-7,7])for(const along of [-47.2,-40.8])channelBox('PR bridge pier',cross,-2.35,along,.85,3.15,1,materials.concrete,true);
  // Dry concrete collector: a covered, traversable passage, never an underwater collector.
  const tz=43,floor=1.2,width=5.6,collectorClearHeight=2.6,barrelCenters=[41.4,44.6];
- channelRamp('PR collector west approach ramp',-20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(-20.8,tz))),-9,floor,tz,8.8,.3,materials.concrete);
- channelBox('PR right collector floor',0,floor-.28,tz,18,.28,width,materials.concrete,true);
- channelRamp('PR collector east approach ramp',9,floor,20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(20.8,tz))),tz,8.8,.3,materials.concrete);
+ for(const lane of barrelCenters){
+  channelRamp('PR collector west approach ramp '+lane,-20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(-20.8,lane))),-9,floor,lane,2.6,.3,materials.concrete);
+  channelBox('PR right collector floor '+lane,0,floor-.28,lane,18,.28,2.6,materials.concrete,true);
+  channelRamp('PR collector east approach ramp '+lane,9,floor,20.8,samplePoisonRiverHeight(...Object.values(poisonRiverChannelToLocal(20.8,lane))),lane,2.6,.3,materials.concrete);
+ }
  const collectorPortals=[];
  for(let i=0;i<barrelCenters.length;i++){
   const along=barrelCenters[i],path=[];
