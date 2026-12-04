@@ -323,14 +323,18 @@ async function auditPoisonRiverRuntime(){
  try{
   const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river');runtimeUrl.searchParams.set('assets','skip');
   await page.goto(runtimeUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
+  await page.waitForFunction(()=>document.getElementById('overlay')?.dataset.engineState==='ready'||document.getElementById('overlay')?.dataset.engineState==='error',null,{timeout:180000});
   const runtime=await page.evaluate(()=>({
+   bootState:document.getElementById('overlay')?.dataset.engineState||null,
+   loadState:document.getElementById('loadState')?.textContent||null,
+   startDisabled:document.getElementById('start')?.disabled??true,
+   startDisabledAttribute:document.getElementById('start')?.getAttribute('disabled'),
    mode:window.__SOLO_MAP_MODE__||null,
    choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
    stats:window.__SOLO_MAP_STATS__?{meshCount:window.__SOLO_MAP_STATS__.meshCount??null}:null,
    mapStats:window.__SOLO_MAP_STATS__?.geometry||null
   }));
-  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not initialize as a playable map: '+JSON.stringify(runtime));
+  if(runtime.bootState!=='ready'||runtime.startDisabled||runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not finish boot or enable the start button: '+JSON.stringify(runtime));
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
   await page.locator('#start').click();
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
