@@ -14,6 +14,7 @@ on:
       - 'fix/worldforge-mesh-smoothing-watertight-20261202'
       - 'feature/worldforge-modeler-main-20261202'
       - 'main'
+      - 'feature/worldforge-asset-factory-r1'
     paths:
       - 'engine/v2/worldforge*'
       - '.github/workflows/worldforge-pipeline.yml'
@@ -29,7 +30,13 @@ jobs:
         run: |
           # HTML is validated by the browser-module regression tests below; Node --check does not accept .html files.
           node --check engine/v2/worldforge-weapon-presets.mjs
+          node --check engine/v2/engine.js
+          node --check engine/v2/worldforge-runtime-assets.mjs
+          node --check engine/v2/worldforge-runtime-handoff.mjs
+          node --check engine/v2/gameplay-performance-governor.mjs
           node --check engine/v2/worldforge-pipeline.mjs
+          node --check engine/v2/worldforge-asset-optimizer.mjs
+          node --check engine/v2/worldforge-asset-optimizer.test.mjs
           node --check engine/v2/worldforge-cartography.mjs
           node --check engine/v2/worldforge-performance-director.mjs
           node --check engine/v2/worldforge-bridge.mjs
@@ -59,4 +66,4 @@ jobs:
           node --check engine/v2/worldforge-pen-model.test.mjs
           node --check engine/v2/worldforge-project-assets.test.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs engine/v2/worldforge-cat-figurine.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs engine/v2/worldforge-project-assets.test.mjs
+        run: node --test engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-asset-optimizer.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs engine/v2/worldforge-cat-figurine.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs engine/v2/worldforge-project-assets.test.mjs

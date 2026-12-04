@@ -221,3 +221,47 @@ test('cartographer publishes GLB transforms and the Poison River runtime imports
  assert.match(importer,/SceneLoader\.ImportMeshAsync/);
  assert.match(importer,/root\.clone\(/);
 });
+
+
+test('WorldForge can send the active authored model to the provider-free Asset Factory',()=>{
+ assert.match(html,/id="optimizeAsset"/);
+ assert.match(html,/worldforge-asset-optimizer\.html/);
+ assert.match(html,/saveOptimizerInput/);
+ assert.match(html,/worldforge-asset-optimizer\.mjs\?v=1/);
+});
+test('Asset Factory workbench exposes import, analysis, optimization, quality gates and GLB export',()=>{
+ const optimizer=readFileSync(new URL('./worldforge-asset-optimizer.html',import.meta.url),'utf8');
+ for(const id of ['load','file','analyze','optimize','originalView','optimizedView','export','report','qa','metrics'])assert.match(optimizer,new RegExp('id="'+id+'"'));
+ assert.match(optimizer,/mesh\.simplify/);
+ assert.match(optimizer,/auditOptimizedMesh/);
+ assert.match(optimizer,/GLTF2Export\.GLBAsync/);
+ assert.match(optimizer,/loadOptimizerInput/);
+ assert.match(optimizer,/preservedMeshes\.push\(mesh\)/);
+ assert.match(optimizer,/accept="\.glb,model\/gltf-binary"/);
+});
+test('Asset Factory preserves protected mesh classes and explicitly reports atlas limitation',()=>{
+ const optimizer=readFileSync(new URL('./worldforge-asset-optimizer.mjs',import.meta.url),'utf8');
+ assert.match(optimizer,/skinned-mesh/);
+ assert.match(optimizer,/morph-targets/);
+ assert.match(optimizer,/transparent-material/);
+ assert.match(optimizer,/does not bake a new texture atlas/);
+});
+test('Asset Factory inline browser module parses as JavaScript',()=>{
+ const optimizer=readFileSync(new URL('./worldforge-asset-optimizer.html',import.meta.url),'utf8');
+ const match=optimizer.match(/<script type="module">([\s\S]*?)<\/script>/);
+ assert.ok(match,'Asset Factory module script must exist');
+ const dir=mkdtempSync(join(tmpdir(),'worldforge-optimizer-')),file=join(dir,'inline.mjs');
+ try{writeFileSync(file,match[1]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,result.stderr||result.stdout)}
+ finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+
+test('SOLO game entry and new runtime modules parse before the browser boots the engine',()=>{
+ for(const path of ['engine.js','worldforge-runtime-assets.mjs','worldforge-runtime-handoff.mjs','gameplay-performance-governor.mjs']){const file=new URL('./'+path,import.meta.url).pathname;const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,path+': '+(result.stderr||result.stdout));}
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const scripts=[...html.matchAll(/<script(?:\\s+type="module")?[^>]*>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(source=>source.trim());
+ assert.ok(scripts.length>=1,'game HTML must contain inline scripts');
+ const dir=mkdtempSync(join(tmpdir(),'solo-inline-'));
+ try{for(let i=0;i<scripts.length;i++){const file=join(dir,'script-'+i+'.mjs');writeFileSync(file,scripts[i]);const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});assert.equal(result.status,0,'index.html inline script '+i+': '+(result.stderr||result.stdout));}}
+ finally{rmSync(dir,{recursive:true,force:true})}
+});

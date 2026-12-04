@@ -99,3 +99,18 @@ Before generating or editing a model, follow [worldforge-modeling-standard.md](w
 
 This is a deterministic geometry/QA execution layer, not a promise of arbitrary production-quality text-to-3D generation or unlimited device performance.
 
+
+
+## SOLO Asset Factory — provider-free model optimization
+
+Open `worldforge-asset-optimizer.html` directly, or select an imported/generated asset in WorldForge and press **ОПТИМИЗАТОР 3D**. The editor exports the selected asset to a same-origin IndexedDB handoff; the optimizer opens in a new tab and receives the GLB without uploading it to a service.
+
+The browser workbench uses Babylon.js quadratic-error simplification for eligible static meshes. It audits triangle reduction, finite positions, index integrity, material retention and world-bounds drift before accepting each simplified mesh. Skinned meshes, morph-target meshes, instances and transparent materials are preserved unchanged. The original geometry remains available for comparison and is never overwritten.
+
+The current browser pass preserves existing UVs/materials and exports a single GLB assembly, but **does not bake a new texture atlas**. It also does not claim pixel-identical appearance or measured in-game FPS. Atlas baking, material packing, advanced retopology and high-cost reconstruction belong in a separate local Blender worker; this is deliberately not faked by simply merging meshes or renaming materials.
+
+Run regression tests with:
+
+```sh
+node --test engine/v2/worldforge-asset-optimizer.test.mjs engine/v2/worldforge-editor-ui.test.mjs
+```

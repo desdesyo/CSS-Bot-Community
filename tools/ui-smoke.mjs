@@ -356,12 +356,50 @@ async function auditPoisonRiverRuntime(){
  }finally{await context.close();}
 }
 
+
+async function auditAssetFactory(){
+ const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1,acceptDownloads:true});
+ const page=await context.newPage();
+ captureHttpFailures(page,'asset-factory');
+ page.on('pageerror',error=>report.fatalErrors.push({context:'asset-factory',source:'pageerror',message:String(error?.stack||error)}));
+ page.on('console',message=>{if(message.type()==='error'){const item={context:'asset-factory',message:message.text()};report.consoleErrors.push(item);if(/Uncaught|TypeError|ReferenceError|SyntaxError/.test(message.text()))report.fatalErrors.push(item);}});
+ try{
+  const workbenchUrl=new URL('worldforge-asset-optimizer.html',url).href;
+  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>!!window.BABYLON?.GLTF2Export?.GLBAsync&&!!document.getElementById('optimize'),null,{timeout:30000});
+  const fixtureBase64=await page.evaluate(async()=>{
+   const B=window.BABYLON,engine=new B.NullEngine(),scene=new B.Scene(engine);
+   const sphere=B.MeshBuilder.CreateSphere('asset-factory-smoke-sphere',{segments:48,diameter:2},scene);
+   const material=new B.StandardMaterial('asset-factory-smoke-material',scene);material.diffuseColor=new B.Color3(.18,.6,.32);sphere.material=material;
+   const result=await B.GLTF2Export.GLBAsync(scene,'asset-factory-fixture');
+   const entry=Object.entries(result.glTFFiles||{}).find(([name])=>name.toLowerCase().endsWith('.glb'));
+   if(!entry)throw new Error('Babylon GLB exporter did not return a fixture.');
+   const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary='';
+   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   return btoa(binary);
+  });
+  await page.locator('#file').setInputFiles({name:'asset-factory-fixture.glb',mimeType:'model/gltf-binary',buffer:Buffer.from(fixtureBase64,'base64')});
+  await page.waitForFunction(()=>document.getElementById('optimize')&&!document.getElementById('optimize').disabled,null,{timeout:30000});
+  const before=await page.locator('#metrics').textContent();
+  await page.locator('#optimize').click();
+  await page.waitForFunction(()=>document.getElementById('export')&&!document.getElementById('export').disabled,null,{timeout:120000});
+  const qa=await page.evaluate(()=>({text:document.getElementById('qa')?.textContent||'',status:document.getElementById('status')?.textContent||'',exportEnabled:!document.getElementById('export')?.disabled}));
+  if(!qa.exportEnabled||!qa.text.includes('Треугольники:'))throw new Error('Asset Factory did not accept a simplified fixture: '+JSON.stringify(qa));
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  const filename=download.suggestedFilename();
+  if(!filename.toLowerCase().endsWith('.glb'))throw new Error('Asset Factory exported an unexpected file: '+filename);
+  await captureScreenshot(page,path.join(out,'asset-factory-optimized.jpg'),'asset-factory');
+  report.contexts.push({name:'asset-factory',before,qa,filename,localProcessing:true});
+ }finally{await context.close();}
+}
+
 try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
  await auditSettingsLogsAndToolSeparation();
  await auditPoisonRiverRuntime();
+ await auditAssetFactory();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
