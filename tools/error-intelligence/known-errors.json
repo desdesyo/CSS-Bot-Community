@@ -2131,6 +2131,37 @@
         "tools/worldforge-reference-assertions.test.mjs"
       ],
       "validation": "The shared assertion tests and the complete mobile WorldForge browser acceptance must pass."
+    },
+    {
+      "id": "CITY-V3-AUTHORED-SUBZONES-001",
+      "category": "map-generation/city-v3",
+      "fingerprint": "city-v3:procedural-prop-clutter-without-authored-subzones",
+      "title": "City V3 environment clutter lacked coherent authored subzones",
+      "signature": [
+        "City V3 generation 4/10",
+        "keep wet road skyline facades sky",
+        "replace generated props",
+        "market loading court service yard residential entrance"
+      ],
+      "severity": "high",
+      "status": "rebuild-applied-awaiting-visual-verification",
+      "rootCause": "The previous city builder used scattered low-detail trees, arches, benches and cars instead of coherent connected urban subzones; the 30-camera positions were also used as strict building exclusions.",
+      "safeNextSteps": [
+        "Preserve wet road, facade buildings, distant skyline and sky",
+        "Review the new market, grocery, service and residential subzones from all 30 user-set cameras",
+        "Verify walkability and mobile FPS",
+        "Do not use camera probes as hard no-build zones"
+      ],
+      "doNotDo": [
+        "Do not restore old arch/tree-sphere clutter",
+        "Do not remove preserved atmosphere layers",
+        "Do not claim visual acceptance without fresh user 30-camera review"
+      ],
+      "sources": [
+        "engine/v2/wg2-city-v3.mjs",
+        "engine/v2/wg2-city-v3.test.mjs"
+      ],
+      "validation": "City V3 Node tests pass, published mobile build loads, 30-camera review confirms complete geometry and 30+ FPS."
     }
   ]
 }
