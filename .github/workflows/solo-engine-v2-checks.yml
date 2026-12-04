@@ -87,6 +87,9 @@ jobs:
       - name: Run Poison River geometry prototype tests
         run: node --test engine/v2/poison-river-map.test.mjs
 
+      - name: Validate rigged soldier headshot hit zones
+        run: node --test engine/v2/human-bots-hit-zones.test.mjs
+
       - name: Validate rigged FPS arms asset
         run: node --test engine/v2/weapon-viewmodel.test.mjs
 
