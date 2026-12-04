@@ -58,13 +58,10 @@ try{
  await cartographer.waitForFunction(()=>Boolean(window.__WORLDFORGE__?.activeAsset?.asset?.id),null,{timeout:30000});
  const project=await cartographer.evaluate(async()=>await window.__WORLDFORGE__.saveProject());
  if(project.version!==2||project.embeddedAssets?.length!==1||project.embeddedAssets[0].byteLength!==stored.byteLength)throw new Error("Cottage GLB was not embedded into the cartographer project.");
- const restored=await cartographer.evaluate(async()=>{
-  const input=document.querySelector("#projectFile");
-  const file=new File([JSON.stringify(await window.__WORLDFORGE__.saveProject())],"cottage-project.json",{type:"application/json"});
-  const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;input.dispatchEvent(new Event("change",{bubbles:true}));
-  return true;
- });
- await cartographer.waitForTimeout(1200);
+ await cartographer.locator("#projectFile").setInputFiles({name:"worldforge-project.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(project))});
+ await cartographer.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Проект восстановлен: 1 GLB-моделей"),null,{timeout:45000});
+ const restored=await cartographer.evaluate(()=>({id:window.__WORLDFORGE__?.activeAsset?.asset?.id,rootId:window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeAssetId,meshes:window.__WORLDFORGE__?.activeAsset?.meshes?.length||0}));
+ if(!restored.id||restored.rootId!==restored.id||restored.meshes<1)throw new Error("Restored cottage project lost its GLB asset: "+JSON.stringify(restored));
  await cartographer.screenshot({path:output+"/worldforge-cottage-cartographer.png",fullPage:true});
  if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
  const evidence={ok:true,model:"WorldForge native parametric cottage",components:report.match(/(\d+) компонентов/)?.[1]||null,geometry:report,metrics:geometry.metrics,visualViews:visual.viewCount,triangles:visual.learning?.geometryReport?.triangles||null,materials:visual.materialReport.materialCount,environmentReady:visual.environmentReady,glb:stored,cartographerReceived:received,projectVersion:project.version,embeddedAssets:project.embeddedAssets.length,restored,screenshots:[output+"/worldforge-cottage-modeler.png",output+"/worldforge-cottage-14-view-qa.png",output+"/worldforge-cottage-cartographer.png"]};
