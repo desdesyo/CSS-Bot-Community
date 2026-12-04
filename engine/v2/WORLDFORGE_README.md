@@ -91,7 +91,7 @@ Before generating or editing a model, follow [worldforge-modeling-standard.md](w
 
 `worldforge-offline-agent.mjs` is a deterministic local task runner for sweep geometry, polygon extrusion, parametric cat sculpture generation and mesh topology audits. It does not call Gemini, Cloudflare, Meshy or any hosted endpoint.
 
-- Tasks are persisted in IndexedDB and recover interrupted `running` work after reload.
+- Tasks are persisted in IndexedDB; atomic claims and expiring leases prevent duplicate execution across tabs and recover interrupted `running` work after a crash or reload.
 - Failed tasks remain visible and can be retried explicitly; duplicate IDs cannot silently replace different work.
 - The task payload is data-only: no eval, arbitrary scripts, shell commands or network requests.
 - The built-in cat sculpture is an editable, multi-part authored mesh with local PBR materials and a pedestal. It is a provider-free baseline, not yet a visually accepted final sculpture; inspect the face, paws, tail, underside and base from multiple angles.
