@@ -44,6 +44,14 @@ fullscreenButton.addEventListener('click',async()=>{try{if(document.fullscreenEl
 document.addEventListener('fullscreenchange',syncFullscreenButton);
 
 const engine=new B.Engine($('view'),true,{antialias:true,stencil:false}),scene=new B.Scene(engine);scene.clearColor=new B.Color4(.035,.055,.07,1);
+let pbrEnvironmentHelper=null,pbrEnvironmentError=null;
+try{
+ if(typeof scene.createDefaultEnvironment==='function'){
+  pbrEnvironmentHelper=scene.createDefaultEnvironment({createSkybox:false,createGround:false});
+  pbrEnvironmentHelper?.onErrorObservable?.add(event=>{pbrEnvironmentError=String(event?.message||'HDR environment load failed');});
+ }else pbrEnvironmentError='Babylon.js scene helpers are unavailable';
+}catch(error){pbrEnvironmentError=String(error?.message||error);}
+
 const camera=new B.ArcRotateCamera('camera',Math.PI/2,1.15,5,new B.Vector3(0,0,0),scene);camera.attachControl($('view'),true);camera.lowerRadiusLimit=.8;camera.upperRadiusLimit=30;
 const inspectionViews=[
  ...Array.from({length:8},(_,i)=>({alpha:Math.PI/2+i*Math.PI/4,beta:Math.PI/2,label:['СПЕРЕДИ','ПЕРЕДНИЙ 45°','СПРАВА','ЗАДНИЙ 45°','СЗАДИ','ЗАДНИЙ 315°','СЛЕВА','ПЕРЕДНИЙ 315°'][i]})),
