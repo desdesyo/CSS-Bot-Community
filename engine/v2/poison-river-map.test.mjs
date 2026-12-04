@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,15);
+ assert.equal(POISON_RIVER_SPEC.version,16);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
