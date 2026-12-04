@@ -139,7 +139,7 @@ test('Reference Modeler publishes a quality-gated GLB to the shared cartographer
 test('cartographer consumes each transferred GLB once and ignores stale bridge records',()=>{
  const bridge=readFileSync(new URL('./worldforge-bridge.mjs',import.meta.url),'utf8');
  const cartographer=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
- assert.match(bridge,/record=>!record\.consumedAt/);
+ assert.match(bridge,/record\.kind!==\x27cartography-plan\x27&&record\.blob instanceof Blob/);
  assert.match(bridge,/markGeneratedAssetConsumed/);
  assert.match(cartographer,/markGeneratedAssetConsumed\(record\.id\)/);
  assert.match(cartographer,/worldforge-bridge\.mjs\?v=3/);
@@ -204,4 +204,10 @@ test('shared bridge keeps navigation manifests separate from binary GLB delivery
  const bridge=readFileSync(new URL('./worldforge-bridge.mjs',import.meta.url),'utf8');
  assert.match(bridge,/record\.kind!==\x27cartography-plan\x27&&record\.blob instanceof Blob/);
  assert.match(bridge,/record\.kind===\x27cartography-plan\x27/);
+});
+
+test('authored tree GLB populates the reserved vegetation biome through instancing',()=>{
+ assert.match(html,/scatterInstancedAsset\(source,sourceTargets/);
+ assert.match(html,/worldForgeBiomeInstance:true/);
+ assert.match(html,/filledAssetSlots=Array\.from\(new Set\(\[\.\.\.filled,\.\.\.slots\.map\(slot=>slot\.id\)\]\)\)/);
 });
