@@ -85,6 +85,7 @@ jobs:
         with:
           ref: main
           path: cottage-publish
+          fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit the accepted cottage GLB to the model library
