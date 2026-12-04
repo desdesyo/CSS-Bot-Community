@@ -135,3 +135,12 @@ test('Reference Modeler publishes a quality-gated GLB to the shared cartographer
  assert.match(referencePage,/autoTransferPending/);
  assert.match(cartographer,/void receiveBridgeAsset\(\)/);
 });
+
+test('cartographer consumes each transferred GLB once and ignores stale bridge records',()=>{
+ const bridge=readFileSync(new URL('./worldforge-bridge.mjs',import.meta.url),'utf8');
+ const cartographer=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
+ assert.match(bridge,/record=>!record\.consumedAt/);
+ assert.match(bridge,/markGeneratedAssetConsumed/);
+ assert.match(cartographer,/markGeneratedAssetConsumed\(record\.id\)/);
+ assert.match(cartographer,/worldforge-bridge\.mjs\?v=2/);
+});
