@@ -32,3 +32,9 @@ test('built-in model branches publish complete metrics through the shared format
   assert.match(html, /function setModelMetrics\\(model\\)/);
   assert.ok(html.includes('mesh.getIndices?.()'), 'triangle count must be derived from indexed geometry');
 });
+
+test('vertices-only model output is a hard failure, not an accepted metric state', () => {
+  assert.equal(hasModelMetrics('2 448 verts'), false);
+  assert.equal(hasModelMetrics('2 448 verts · 816 tris'), false);
+  assert.equal(hasModelMetrics('2 448 verts · 816 tris · 4 деталей'), true);
+});
