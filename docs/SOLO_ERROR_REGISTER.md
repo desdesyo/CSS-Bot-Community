@@ -494,6 +494,7 @@
 
 **Статус:** FIX APPLIED / AWAITING BROWSER VERIFICATION. Причина установлена, исправление внесено и syntax-check прошёл. Закрыть инцидент можно только после успешного desktop + mobile portrait + mobile landscape browser audit на одном актуальном SHA.
 
-**Дополнительная защита workflow:** capture Poison River не должен запускаться, если локальный сервер не был успешно поднят; при повторном редактировании workflow закрепить `id` за шагом Serve repository и запускать capture только при `steps.serve.outcome == 'success'`. Это предотвращает вторичную ошибку `ERR_CONNECTION_REFUSED` после пропуска server step.
+**Дополнительная защита workflow:** реализована: шаг Serve repository имеет `id: serve`, а Poison River capture запускается только при `steps.serve.outcome == 'success'`. Это убирает вторичную ошибку `ERR_CONNECTION_REFUSED`, если серверный шаг не был выполнен.
+
 
 **Запреты:** не удалять динамический импорт, не отключать браузерный аудит, не переводить overlay в `ready` искусственно и не считать успешный Core CI доказательством браузерной загрузки модулей.

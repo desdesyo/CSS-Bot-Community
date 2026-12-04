@@ -1372,6 +1372,7 @@
         "Keep the runtime adapter source formatted as real JavaScript lines; never embed literal escaped line separators between statements.",
         "Run node --check engine/v2/worldforge-runtime-handoff.mjs and the full direct-import syntax gate.",
         "Run desktop, mobile portrait and mobile landscape browser acceptance on one current main SHA.",
+        "Run Poison River screenshot capture only after the local server step succeeds.",
         "Retain the bootstrap error stack so any future import failure identifies the offending module and line."
       ],
       "doNotDo": [
@@ -1401,7 +1402,7 @@
       ],
       "successfulResolutions": 0,
       "updatedAt": "2026-12-04T15:55:00+07:00",
-      "verification": "The three literal \\\\n sequences were replaced by actual newlines in fix commit 5642317a0bf946f2bd75e8367867ac99775b8e5d. WorldForge Pipeline passed on descendant commit b6b5ab83b897fc84e967a018911e09ec873d1b00 (run 47299554589), and the newly added direct-import syntax gate passed on that commit (run 47299554356). The browser audit was cancelled by a subsequent main update, so the engine bootstrap fix still awaits full browser verification.",
+      "verification": "The three literal \\\\n sequences were replaced by actual newlines in fix commit 5642317a0bf946f2bd75e8367867ac99775b8e5d. WorldForge Pipeline passed on descendant commit b6b5ab83b897fc84e967a018911e09ec873d1b00 (run 47299554589), and the newly added direct-import syntax gate passed on that commit (run 47299554356). The browser audit was cancelled by a subsequent main update, so the engine bootstrap fix still awaits full browser verification. The Poison River capture step was also guarded so it no longer runs after a skipped/failed local-server startup.",
       "fixCommit": "5642317a0bf946f2bd75e8367867ac99775b8e5d"
     }
   ]

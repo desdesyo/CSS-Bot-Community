@@ -74,6 +74,7 @@ jobs:
             node --check "$file"
           done
       - name: Serve repository
+        id: serve
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/solo-ui-server.log 2>&1 &
           echo $! >/tmp/solo-ui-server.pid
@@ -89,7 +90,7 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: node tools/ui-smoke.mjs
       - name: Capture Poison River geometry review views
-        if: always()
+        if: always() && steps.serve.outcome == 'success'
         env:
           GITHUB_REF_NAME: ${{ github.ref_name }}
           GITHUB_SHA: ${{ github.sha }}

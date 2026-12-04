@@ -1,3 +1,4 @@
+// Keep statements on real source lines; literal \\n separators between statements break ES-module parsing.
 // Adapts a published WorldForge navigation manifest to the SOLO runtime A* grid contract.
 export function adaptWorldForgeNavigationForRuntime(manifest,{minX,maxX,minZ,maxZ,cellSize=1.5,runtimeGrid=null}={}){
  if(!manifest||manifest.kind!=='cartography-plan'||manifest.schemaVersion!==1||manifest.qa?.passed!==true) return {applied:false,reason:'no-qa-passed-cartography-plan'};
