@@ -33,14 +33,14 @@ export function createTarrhunBottle(B, scene, { scale = 1 } = {}) {
     materials[name] = m;
     return m;
   };
-  const glass = pbr("Bottle · transparent emerald glass", "#a5d5ad", .04, .075, .22);
-  glass.backFaceCulling = false;
+  const glass = pbr("Bottle · transparent emerald glass", "#a5d5ad", .04, .075, .36);
+  glass.backFaceCulling = false; glass.separateCullingPass = true; glass.needDepthPrePass = true;
   glass.subSurface.isRefractionEnabled = true;
   glass.subSurface.indexOfRefraction = 1.48;
   glass.subSurface.refractionIntensity = .22;
   glass.subSurface.tintColor = new B.Color3(.72, .94, .78);
-  const innerGlass = pbr("Bottle · inner glass reflections", "#c5edce", .02, .12, .12);
-  innerGlass.backFaceCulling = false;
+  const innerGlass = pbr("Bottle · inner glass reflections", "#c5edce", .02, .12, .26);
+  innerGlass.backFaceCulling = false; innerGlass.separateCullingPass = true; innerGlass.needDepthPrePass = true;
   const soda = pbr("Tarrhun soda · luminous green liquid", "#43c94c", .02, .12, .9);
   soda.subSurface.isRefractionEnabled = true;
   soda.subSurface.indexOfRefraction = 1.34;
