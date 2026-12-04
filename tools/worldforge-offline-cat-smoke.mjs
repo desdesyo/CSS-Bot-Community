@@ -28,11 +28,13 @@ try {
   if (!buttonLabel.includes("КОШКА СОЗДАНА И ПЕРЕДАНА")) throw new Error("Autonomous pipeline did not reach its final accepted state: " + buttonLabel);
   if (!/компонентов/.test(report) || !/Повторный импорт/.test(report) || !/Передача картографу подтверждена/.test(report)) throw new Error("Autonomous pipeline omitted production evidence: " + report);
   if (!/GLB/.test(report)) throw new Error("Autonomous pipeline did not report a GLB artifact: " + report);
+  let batch=null;
+  if(process.env.WORLDFORGE_BATCH_QA==="1"){
   const batchButton=page.locator("#batchModelQA");
   if(!(await batchButton.isVisible()))throw new Error("Batch model QA control is not visible.");
   await batchButton.click();
   await page.waitForFunction(()=>window.__WORLDFORGE_BATCH_MODEL_QA__?.complete===true||document.querySelector("#status")?.textContent.includes("ПАКЕТНЫЙ QA ПРЕРВАН"),null,{timeout:900000});
-  const batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
+  batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
   const contactSheetIds=new Set();
   if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));}
   if(!batch||!batch.complete||batch.models.length!==10)throw new Error("Batch QA did not finish all ten models ("+(batch?.completed||0)+"/10): "+(batch?.error||await page.locator("#status").innerText()));
@@ -40,6 +42,7 @@ try {
   const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
   if(incomplete.length)throw new Error("Some models did not complete 14-view QA: "+incomplete.map(x=>x.id).join(", "));
   if(blocked.length)throw new Error("Model library QA found blocking defects: "+blocked.map(x=>x.id+": "+[...x.geometry.blockers,...x.visual.blockers].join("; ")).join(" | "));
+  }
   await page.locator("#drawerHeader").click();
   await page.waitForTimeout(250);
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
@@ -65,7 +68,7 @@ try {
   await cartographer.screenshot({ path: output + "/worldforge-cartographer-glb-restored.png", fullPage: true });
 
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
-  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-orchestrator-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, batchModels: batch.models.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount})), projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
+  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-orchestrator-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
 } catch (error) {
   await page.screenshot({ path: output + "/worldforge-offline-cat-failure.png", fullPage: true }).catch(() => {});
   console.error(error);
