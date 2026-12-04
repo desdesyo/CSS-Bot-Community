@@ -125,9 +125,9 @@ export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){
 export function samplePoisonRiverLocalWalkHeight(x,z){
  let h=samplePoisonRiverHeight(x,z);const channel=poisonRiverLocalToChannel(x,z),cross=channel.cross,along=channel.along;
  if(Math.abs(along)<=2.32){
-  if(cross>=-15&&cross< -9.6){const p=poisonRiverChannelToLocal(-15,0);return lerp(samplePoisonRiverHeight(p.x,p.z),.12,(cross+15)/5.4);}
+  if(cross>=-15&&cross< -10.5){const p=poisonRiverChannelToLocal(-15,0);return lerp(samplePoisonRiverHeight(p.x,p.z),.24,(cross+15)/4.5);}
   if(cross>=-9.6&&cross<=-8.4)return .24;
-  if(cross>9.6&&cross<=15){const p=poisonRiverChannelToLocal(15,0);return lerp(.12,samplePoisonRiverHeight(p.x,p.z),(cross-9.6)/5.4);}
+  if(cross>10.5&&cross<=15){const p=poisonRiverChannelToLocal(15,0);return lerp(1.45,samplePoisonRiverHeight(p.x,p.z),(cross-10.5)/4.5);}
  }
  if(Math.abs(cross+10.5)<=1.5&&Math.abs(along)<=2.4)return .24;
  if(Math.abs(cross-10.5)<=1.5&&Math.abs(along)<=2.4)return 1.45;
