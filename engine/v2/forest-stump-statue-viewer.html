@@ -42,12 +42,28 @@ const cut=B.MeshBuilder.CreateCylinder('Uneven cut top',{height:.045,diameter:1.
 for(let i=0;i<7;i++){const rr=.12+i*.061;const tor=B.MeshBuilder.CreateTorus('Growth ring '+i,{diameter:rr*2,thickness:.006+(i%2)*.002,tessellation:112},scene);tor.position.y=1.796+(i%2)*.001;tor.scaling.x=1+.025*Math.sin(i*3);tor.material=woodRing;parent(tor);}
 const heart=B.MeshBuilder.CreateCylinder('Dark heartwood center',{height:.012,diameter:.14,tessellation:48},scene);heart.position.set(.025,1.799,-.018);heart.material=woodRing;parent(heart);
 for(let k=0;k<6;k++){const a=k/6*Math.PI*2+.3;const pts=[[Math.cos(a)*.12,1.802,Math.sin(a)*.12],[Math.cos(a)*.24,1.802,Math.sin(a)*.24],[Math.cos(a+.035)*.39,1.802,Math.sin(a+.035)*.39],[Math.cos(a+.07)*(.47+(k%2)*.035),1.801,Math.sin(a+.07)*(.47+(k%2)*.035)]];tube('Radial split in cut wood '+k,pts,.004,barkDark,6);}
-// Small moss patches cling to bark near the damp foot and on a few upper ledges.
-for(let i=0;i<11;i++){const a=i/11*Math.PI*2+.2,y=.25+(i%4)*.19,r=.568;const patch=B.MeshBuilder.CreateSphere('Moss patch '+i,{diameter:.15+(i%3)*.035,segments:12},scene);patch.position.set(Math.cos(a)*r,y,Math.sin(a)*r);patch.scaling.set(1.25,.36,.72);patch.material=moss;parent(patch);}
-// Dense individual tapered grass blades, grouped into one mesh for mobile-friendly draw calls.
+// Irregular moss lies flush against the bark; no floating sphere blobs or pale cutout-like spots.
+const mossPatchMaterial=new B.PBRMaterial('Natural bark-hugging moss',scene);mossPatchMaterial.albedoColor=B.Color3.White();mossPatchMaterial.roughness=.99;mossPatchMaterial.metallic=0;mossPatchMaterial.useVertexColors=true;mossPatchMaterial.backFaceCulling=false;
+function stumpRadiusAt(y,a){const t=Math.max(0,Math.min(1,(y-.18)/1.58)),baseR=.56*(1-.12*t)+.035*Math.sin(t*7),wav=.045*Math.sin(3*a+1.4)+.025*Math.sin(7*a-1.1)+.018*Math.cos(11*a+t*3),taper=.035*Math.sin(t*4+a*2);return baseR+wav+taper+.009;}
+function makeMossPatch(index,a,y,span,halfHeight){
+ const positions=[Math.cos(a)*stumpRadiusAt(y,a),y,Math.sin(a)*stumpRadiusAt(y,a)],indices=[],colors=[];
+ const shade=.58+.08*Math.sin(index*2.1);colors.push(.13*shade,.21*shade,.075*shade,1);
+ const segments=14;
+ for(let i=0;i<segments;i++){
+  const angle=i/segments*Math.PI*2,angularOffset=Math.cos(angle)*span*(.82+.18*Math.sin(angle*3+index)),verticalOffset=Math.sin(angle)*halfHeight*(.78+.22*Math.cos(angle*5+index)),aa=a+angularOffset,yy=y+verticalOffset,rr=stumpRadiusAt(yy,aa);
+  positions.push(Math.cos(aa)*rr,yy,Math.sin(aa)*rr);
+  const variation=.82+.12*Math.sin(i*2.7+index)+.06*Math.cos(i*4.1-index);
+  colors.push(.12*variation,.19*variation,.065*variation,1);
+  indices.push(0,i+1,((i+1)%segments)+1);
+ }
+ const mesh=new B.Mesh('Conformal moss patch '+index,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.colors=colors;B.VertexData.ComputeNormals(positions,indices,vd.normals=[]);vd.applyToMesh(mesh);mesh.material=mossPatchMaterial;parent(mesh);
+}
+for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.2,y=.31+(i%3)*.25;makeMossPatch(i,a,y,.085+(i%3)*.018,.035+(i%2)*.012);}
+// Dense individual tapered grass blades use a golden-angle distribution to avoid accidental bare patches.
 const gp=[],gi=[],gc=[];let seed=9321;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 function blade(x,z,h,w,a,materialIndex){const dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx;const bend=(rand()-.5)*.11;const n=gp.length/3;gp.push(x-sx*w/2,.13,z-sz*w/2,x+sx*w/2,.13,z+sz*w/2,x+dx*bend+sx*w*.08,.13+h*.58,z+dz*bend+sz*w*.08,x+dx*bend*2,.13+h,z+dz*bend*2);gi.push(n,n+1,n+2,n+2,n+1,n+3);const c=materialIndex===0?[.28,.48,.16,1]:materialIndex===1?[.48,.67,.24,1]:[.19,.34,.12,1];gc.push(...c,...c,...c,...c);}
-for(let i=0;i<1750;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*1.58,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)<.62)continue;const h=.10+rand()*.23,w=.012+rand()*.012;blade(x,z,h,w,rand()*Math.PI*2,Math.floor(rand()*3));}
+const grassCount=2200,innerRadius=.62,outerRadius=1.58,goldenAngle=2.399963229728653;
+for(let i=0;i<grassCount;i++){const u=(i+.5)/grassCount,r=Math.sqrt(innerRadius*innerRadius+u*(outerRadius*outerRadius-innerRadius*innerRadius)),a=i*goldenAngle+(rand()-.5)*.12,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.10+rand()*.23,w=.012+rand()*.012;blade(x,z,h,w,rand()*Math.PI*2,Math.floor(rand()*3));}
 const grassMesh=new B.Mesh('Thousands of individual grass blades',scene),gvd=new B.VertexData();gvd.positions=gp;gvd.indices=gi;gvd.colors=gc;B.VertexData.ComputeNormals(gp,gi,gvd.normals=[]);gvd.applyToMesh(grassMesh);const grassVertex=new B.StandardMaterial('Grass blade vertex colours',scene);grassVertex.diffuseColor=B.Color3.White();grassVertex.specularColor=new B.Color3(.03,.03,.03);grassVertex.useVertexColors=true;grassVertex.backFaceCulling=false;grassMesh.material=grassVertex;parent(grassMesh);
 // Scatter tiny leaf litter and pebbles to break up the manicured appearance.
 for(let i=0;i<42;i++){const a=rand()*Math.PI*2,r=.72+rand()*.83,x=Math.cos(a)*r,z=Math.sin(a)*r;const peb=B.MeshBuilder.CreateIcoSphere('Soil pebble '+i,{radius:.018+rand()*.028,subdivisions:1},scene);peb.position.set(x,.12+rand()*.025,z);peb.scaling.y=.55;peb.material=i%3===0?barkDark:soil;parent(peb);}
