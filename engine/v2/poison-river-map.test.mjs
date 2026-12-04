@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { buildNavigationGrid, findPathAStar } from './engine-core.mjs';
 import {
  POISON_RIVER_SPEC, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_LINKS, POISON_RIVER_LOCAL_JUMP_PLATFORMS, isPoisonRiverWalkableAt,
- samplePoisonRiverHeight, samplePoisonRiverWalkHeight, samplePoisonRiverLocalWalkHeight,
+ samplePoisonRiverHeight, samplePoisonRiverWalkHeight, samplePoisonRiverLocalWalkHeight, poisonRiverLocalToWorld, poisonRiverWorldToLocal,
  auditPoisonRiverGeometry, validatePoisonRiverLayout
 } from './poison-river-map.mjs';
 
 test('Poison River is authored as a 90-degree horizontal east-west river layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,7);
+ assert.equal(POISON_RIVER_SPEC.version,8);
  assert.equal(POISON_RIVER_SPEC.orientation,'east-west');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,90);
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:148,depth:176});
@@ -75,6 +75,17 @@ test('walk heights match the concrete bridge and collector crossings in authored
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(28,13)-4.1)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(-33.2,-12)-8.4)<1e-9);
  assert.ok(Math.abs(samplePoisonRiverLocalWalkHeight(22.8,13)-4.1)<1e-9);
+});
+test('world landmarks, spawn markers and jump route share one non-mirrored local-to-world transform',()=>{
+ assert.deepEqual(poisonRiverLocalToWorld(-42,35),{x:35,z:42});
+ assert.deepEqual(poisonRiverLocalToWorld(42,-35),{x:-35,z:-42});
+ assert.deepEqual(poisonRiverLocalToWorld(-22,-68),{x:-68,z:22});
+ assert.deepEqual(poisonRiverLocalToWorld(22,68),{x:68,z:-22});
+ assert.deepEqual(poisonRiverWorldToLocal(35,42),{x:-42,z:35});
+ assert.deepEqual(poisonRiverWorldToLocal(-35,-42),{x:42,z:-35});
+ assert.deepEqual(POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]),[[-2.5,5.4],[2.5,1.8],[-2.5,-1.8],[2.5,-5.4]]);
+ assert.deepEqual(POISON_RIVER_JUMP_LINKS[0],[{x:0,z:9},{x:-2.5,z:5.4}]);
+ assert.deepEqual(POISON_RIVER_JUMP_LINKS.at(-1),[{x:2.5,z:-5.4},{x:0,z:-9}]);
 });
 test('Long, Short and Mid routes are explicit authored tactical lanes',async()=>{
  const lanes=POISON_RIVER_SPEC.tacticalLanes;
