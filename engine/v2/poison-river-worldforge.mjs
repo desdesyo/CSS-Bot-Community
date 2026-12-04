@@ -61,9 +61,9 @@ export function isPoisonRiverChannelAt(x,z){return channelDistance(x,z).distance
 export function isPoisonRiverWaterAt(x,z,footY=-1.2){return isPoisonRiverChannelAt(x,z)&&crossingSurface(x,z)===null&&footY<-.2;}
 export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;return crossingSurface(x,z)!==null||!isPoisonRiverChannelAt(x,z);}
 export function isPoisonRiverCollectorAt(x,z){const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),tangentOffset=(x-p.x)*f.nx-(z-p.z)*f.nz;return ch.along>.78&&ch.along<.86&&Math.abs(tangentOffset)<=4.6&&Math.abs(ch.distance)<11;}
-export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-.62,-.22,.22,.62].map((u,i)=>{const t=.5+u*.075,p=riverCenter(t),f=riverFrame(t);return Object.freeze({id:"container-"+(i+1),x:p.x+f.nx*(i%2?2.2:-2.2),z:p.z+f.nz*(i%2?2.2:-2.2),top:0.55,halfWidth:1.8,halfDepth:1.8});}));
+export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-6,-2,2,6].map((cross,i)=>{const p=poisonRiverChannelToLocal(cross,i%2?1.4:-1.4);return Object.freeze({id:"container-"+(i+1),x:p.x,z:p.z,top:0.55,halfWidth:1.8,halfDepth:1.8,crossingOrder:i+1});}));
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
-export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const a=POISON_RIVER_JUMP_PLATFORMS[Math.max(0,i-1)]||{x:riverCenter(.43).x,z:riverCenter(.43).z};const b=POISON_RIVER_JUMP_PLATFORMS[Math.min(3,i)]||{x:riverCenter(.57).x,z:riverCenter(.57).z};return Object.freeze([a,b]);}));
+export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const start=poisonRiverChannelToLocal(-10,-1),end=poisonRiverChannelToLocal(10,1);const a=i===0?start:POISON_RIVER_JUMP_PLATFORMS[i-1],b=i===4?end:POISON_RIVER_JUMP_PLATFORMS[i];return Object.freeze([a,b]);}));
 export function poisonRiverLocalToWorld(x,z){return{x,z};}
 export function poisonRiverWorldToLocal(x,z){return{x,z};}
 export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t);return{x:p.x+f.nx*cross,z:p.z+f.nz*cross};}
