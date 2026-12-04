@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCrownCapCrimpGeometry } from "./worldforge-tarrhun-bottle.mjs";
+import { buildCrownCapCrimpGeometry, TARRHUN_OPTICAL_PROFILE } from "./worldforge-tarrhun-bottle.mjs";
 
 test("crown cap uses a continuous 32-flute formed skirt with bounded relief", () => {
   const g = buildCrownCapCrimpGeometry();
@@ -18,4 +18,11 @@ test("crown cap uses a continuous 32-flute formed skirt with bounded relief", ()
   }
   assert.ok(Math.max(...radii) - Math.min(...radii) > .006, "pressed folds must have real radial relief");
   assert.ok(Math.max(...radii) < .171, "cap skirt must stay within the bottle mouth envelope");
+});
+
+test("tarrhun liquid keeps a stable green albedo without extra liquid refraction", () => {
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidAlpha, .96);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRefraction, false);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.liquidRoughness, .18);
+  assert.equal(TARRHUN_OPTICAL_PROFILE.glassRefractionIntensity, .12);
 });
