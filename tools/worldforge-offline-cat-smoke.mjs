@@ -46,9 +46,19 @@ try {
   if(!batch)throw new Error("Batch QA timed out after 15 minutes; last progress: "+lastProgress);
   batch=await page.evaluate(()=>window.__WORLDFORGE_BATCH_MODEL_QA__||null);
   const contactSheetIds=new Set();
-  if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));}
+  if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}
+   const storedCaptures=await page.evaluate(async()=>{
+    const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('solo-worldforge-visual-qa',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    try{const records=await new Promise((resolve,reject)=>{const tx=db.transaction('captures','readonly'),request=tx.objectStore('captures').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+     const images=records.filter(record=>record?.image instanceof Blob&&record.modelId&&Number.isInteger(record.index));
+     return await Promise.all(images.map(async record=>{const bytes=new Uint8Array(await record.image.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {modelId:record.modelId,index:record.index,imageHash:record.imageHash,base64:btoa(binary)};}));
+    }finally{db.close();}
+   });
+   for(const item of storedCaptures)await writeFile(output+"/worldforge-"+item.modelId+"-view-"+String(item.index).padStart(2,"0")+".png",Buffer.from(item.base64,"base64"));
+   await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify({...batch,storedCaptureCount:storedCaptures.length},null,2));
+  }
   if(!batch||!batch.complete||batch.models.length!==11)throw new Error("Batch QA did not finish all eleven models ("+(batch?.completed||0)+"/11): "+(batch?.error||await page.locator("#status").innerText()));
-  const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14||!contactSheetIds.has(x.id));
+  const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14||!contactSheetIds.has(x.id)||x.visual.evidencePersisted!==true||!x.visual.evidenceManifestKey||x.visual.captures?.length!==14||x.visual.captures.some(c=>!c.imageHash||!c.evidenceKey));
   const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
   const missingEnvironment=batch.models.filter(x=>x.visual.environmentReady!==true);
   if(missingEnvironment.length)throw new Error("PBR environment map was not ready for: "+missingEnvironment.map(x=>x.id).join(", "));
