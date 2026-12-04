@@ -1944,6 +1944,39 @@
         "engine/v2/poison-river-map.test.mjs"
       ],
       "validation": "Engine tests must pass; Publish workflow must pass WorldForge AK-74 turntable smoke, deploy Pages and verify the live page."
+    },
+    {
+      "id": "PR-USER-BLUEPRINT-REQUIRED-001",
+      "category": "cartography/source-priority",
+      "fingerprint": "worldforge:poison-river-plan-without-user-layout-drawing",
+      "title": "Poison River cartography plan must use user drawings as highest-priority source",
+      "signature": [
+        "user drawing",
+        "blueprint",
+        "professional cartographer",
+        "Poison River subzones"
+      ],
+      "severity": "critical",
+      "status": "guard-added-awaiting-ingestion",
+      "rootCause": "The cartography bridge accepted any QA-passed plan without requiring the user's original layout drawings, allowing agent-authored interpretation to replace the user plan.",
+      "safeNextSteps": [
+        "Ingest the original user top-down map drawing and subzone sketches",
+        "Attach real image reference IDs, filenames, MIME types and roles to the cartography plan",
+        "Keep blueprint priority highest and approvedByUser true",
+        "Only then allow navigation and GLB placements into runtime"
+      ],
+      "doNotDo": [
+        "Do not invent substitute blueprint references",
+        "Do not publish or apply a Poison River plan without the original user layout drawing",
+        "Do not treat prototype screenshots as user drawings"
+      ],
+      "sources": [
+        "engine/v2/poison-river-blueprint-contract.mjs",
+        "engine/v2/worldforge-bridge.mjs",
+        "engine/v2/worldforge-runtime-handoff.mjs",
+        "docs/POISON_RIVER_SPEC.md"
+      ],
+      "validation": "Runtime and publication both reject Poison River plans without a user-approved overall layout drawing."
     }
   ]
 }
