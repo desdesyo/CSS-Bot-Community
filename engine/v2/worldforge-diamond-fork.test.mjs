@@ -7,6 +7,8 @@ test("diamond fork has four shortened, gently curved tine profiles", () => {
   assert.equal(tines.length, 4);
   assert.deepEqual(tines.map(tine => tine.index), [0, 1, 2, 3]);
   assert.equal(DIAMOND_FORK_SPEC.tineCount, 4);
+  assert.equal(DIAMOND_FORK_SPEC.tineLength, .70);
+  assert.equal(DIAMOND_FORK_SPEC.tipSweep, .071);
   assert.ok(DIAMOND_FORK_SPEC.overallLength >= 2.9 && DIAMOND_FORK_SPEC.overallLength <= 3.1);
   for (const tine of tines) {
     const p = tine.profile;
