@@ -22,7 +22,7 @@ import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261204-profile-
 import {uploadReportFile} from "./map-report-pipeline.mjs?v=20261203-worldforge-shot-upload-v2";
 import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261203";
 import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261204-pbr-crystal";
-import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-optical-cap";
+import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-glass-opacity";
 import {createGamingMonitor} from "./worldforge-gaming-monitor.mjs?v=5";
 import {createCarWheel} from "./worldforge-car-wheel.mjs?v=2";
 import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=3";
@@ -30,7 +30,7 @@ import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore
 import {createSweepMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=4-crystal-reflection';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=5-glass-calibration';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=5';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
