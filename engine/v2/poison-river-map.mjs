@@ -328,7 +328,6 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   }
  }
  for(const cross of [-9,9]){channelBox('PR collector headwall top beam',cross,4.05,tz,.5,.5,6.4,materials.concrete,true);for(const along of [39.8,46.2])channelBox('PR collector headwall side pier',cross,2.5,along,.5,2.8,.5,materials.concrete,true);channelBox('PR collector central headwall pier',cross,2.5,tz,.5,2.8,.42,materials.concrete,true);}
- for(const along of [39.8,46.2])channelBox('PR collector concrete wing wall',0,1.8,along,18,.9,.42,materials.concrete,true);
  // Fixed four-container zig-zag crossing in the diagonal channel frame.
  const jumps=LOCAL_JUMPS;
  for(let i=0;i<jumps.length;i++){const p=jumps[i],cube=channelBox(i===0?'PR container jump stack':'PR jump cube '+(i+1),p.x,.05,p.z,3.6,1.4,3.6,materials.plastic,true);cube.metadata={crossing:'mid-container-jump',platformId:i+1,walkTop:1.45,stationary:true,materialClass:'moulded-plastic',fixedPosition:true};for(const side of [-1,1])channelBox('PR jump cube '+(i+1)+' corner brace '+side,p.x+side*1.55,.12,p.z+side*1.55,.12,1.48,.12,materials.yellow);}
