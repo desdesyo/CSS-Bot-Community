@@ -39,11 +39,13 @@ function addPart(parts,name,material,position,size,rotation=[0,0,0],detail="arch
 
 function addProfilePrism(parts,name,material,profile,zCenter,depth,detail="architectural-profile") {
   if(!Array.isArray(profile)||profile.length<3||!profile.every(p=>p.length===2&&p.every(finite))||!finite(depth)||depth<=0) throw new TypeError("Invalid architectural profile.");
-  const n=profile.length,positions=[];
-  for(const z of [zCenter-depth/2,zCenter+depth/2])for(const p of profile)positions.push(p[0],p[1],z);
+  const signedArea=profile.reduce((sum,p,i)=>{const q=profile[(i+1)%profile.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+  const outline=signedArea<0?[...profile].reverse():profile;
+  const n=outline.length,positions=[];
+  for(const z of [zCenter-depth/2,zCenter+depth/2])for(const p of outline)positions.push(p[0],p[1],z);
   const indices=[];
-  // Profiles used here are convex triangles/quads; fan caps and paired side quads stay watertight.
-  for(let i=1;i<n-1;i++){indices.push(0,i,i+1);indices.push(n,n+i+1,n+i);}
+  // Normalize the profile to CCW; front/back caps then face outward and side normals point away from the solid.
+  for(let i=1;i<n-1;i++){indices.push(0,i+1,i);indices.push(n,n+i,n+i+1);}
   for(let i=0;i<n;i++){const j=(i+1)%n;indices.push(i,j,n+j,i,n+j,n+i);}
   const geometry={positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3};
   const audit=inspectTriangleGeometry(positions,indices,{expectedClosed:true});
