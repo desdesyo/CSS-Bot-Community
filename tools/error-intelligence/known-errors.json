@@ -2040,6 +2040,35 @@
         "engine/v2/engine.test.mjs"
       ],
       "validation": "Source checks and full Publish workflow must pass on the same main commit."
+    },
+    {
+      "id": "PR-WORKBENCH-COLLECTOR-FIELD-001",
+      "category": "cartography/workbench",
+      "fingerprint": "poison-river:workbench-reads-removed-tunnel-audit-field",
+      "title": "Poison River workbench read removed tunnel audit field instead of collector",
+      "signature": [
+        "g.tunnel",
+        "g.collector",
+        "collector audit panel"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The map audit returned geometry.collector after tunnel terminology was removed, but the workbench still read geometry.tunnel, causing the diagnostics panel to throw.",
+      "safeNextSteps": [
+        "Read geometry.collector consistently",
+        "Use dry collector wording throughout the workbench",
+        "Keep a regression test against g.tunnel"
+      ],
+      "doNotDo": [
+        "Do not reintroduce underwater tunnel naming",
+        "Do not claim the workbench passed while the diagnostics panel throws"
+      ],
+      "sources": [
+        "engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-workbench.html",
+        "engine/v2/poison-river-map.test.mjs"
+      ],
+      "validation": "Poison River map tests pass and the live workbench renders the collector audit panel."
     }
   ]
 }
