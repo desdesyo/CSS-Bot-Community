@@ -81,13 +81,13 @@ export async function bakeStaticMeshesToAtlas(B,scene,meshes,{resolution=2048,na
   const indices=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),normals=mesh.getVerticesData(B.VertexBuffer.NormalKind),uvs=mesh.getVerticesData(B.VertexBuffer.UVKind),colors=mesh.getVerticesData(B.VertexBuffer.ColorKind);
   if(!indices||!positions||!uvs){skipped.push({name:mesh.name,reason:'Нет индексов или UV0'});continue;}
   mesh.computeWorldMatrix(true);const world=mesh.getWorldMatrix();
-  let accepted=0;
+  let accepted=0;const triangleStart=triangles.length;
   for(let offset=0;offset<indices.length;offset+=3){
    const sub=subFor(mesh,offset),mat=materialFor(mesh,sub);
-   if(!mat||isProtected(mesh,mat)){skipped.push({name:mesh.name,reason:'Прозрачность, свечение, normal map, анимация, физика или защищённый материал'});accepted=-1;break;}
+   if(!mat||isProtected(mesh,mat)){skipped.push({name:mesh.name,reason:'Прозрачность, свечение, normal map, анимация, физика или защищённый материал'});triangles.length=triangleStart;accepted=-1;break;}
    const tex=await readMaterialTextures(mat,cache),ids=[indices[offset],indices[offset+1],indices[offset+2]];
    const pos=ids.map(id=>B.Vector3.TransformCoordinates(vectorAt(B,positions,id),world));
-   const nor=ids.map(id=>normals?B.Vector3.TransformNormal(vectorAt(B,normals,id),world).normalize():null);
+   let normalMatrix=world;try{normalMatrix=world.clone();normalMatrix.invert();normalMatrix.transpose();}catch{}const nor=ids.map(id=>normals?B.Vector3.TransformNormal(vectorAt(B,normals,id),normalMatrix).normalize():null);
    if(!normals){const face=B.Vector3.Cross(pos[1].subtract(pos[0]),pos[2].subtract(pos[0])).normalize();nor.fill(face);}
    const uv=ids.map(id=>[uvs[id*2],uvs[id*2+1]]);
    const vc=ids.map(id=>colors?[colors[id*4],colors[id*4+1],colors[id*4+2]]:[1,1,1]);
