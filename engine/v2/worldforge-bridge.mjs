@@ -14,6 +14,10 @@ export async function getLatestGeneratedAsset(){
  const db=await openDB();const records=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error)});db.close();
  records.sort((a,b)=>b.savedAt-a.savedAt);return records.find(record=>!record.consumedAt)||null;
 }
+export async function getGeneratedAssetById(id){
+ if(typeof id!=='string'||!id)throw new TypeError('A generated asset ID is required.');
+ const db=await openDB();const record=await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).get(id);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error)});db.close();return record;
+}
 export async function markGeneratedAssetConsumed(id){
  if(typeof id!=='string'||!id)throw new TypeError('A generated asset ID is required.');
  const db=await openDB();let consumed=false;
