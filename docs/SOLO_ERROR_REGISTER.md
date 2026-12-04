@@ -776,3 +776,65 @@
 **Исправление:** читать отдельную переменную `batchSmoke` из правильного файла и проверять динамический контракт именно там.
 
 **Статус:** FIX APPLIED / AWAITING VERIFICATION.
+
+### ERR-043 — Poison River: горизонтальная система русла не соответствовала диагональному авторскому чертежу (2026-12-04)
+
+**Источник:** failed job [Poison River and City V3 Map Tests run 47376880620](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47376880620), job 145194214644; пользовательский чертёж 2026-12-04.
+
+**Причина:** вода, профиль рельефа, переправы, hazard mask и walk-height использовали прежнюю горизонтальную локальную ось. После уточнения чертежа требовалась единая диагональ SW→NE. Площадки высоты T/CT также не совпадали с мировыми spawn anchors.
+
+**Исправление:** добавлен общий диагональный channel basis; он применяется к воде, берегам, terrain height, мосту, сухому коллектору, центральным платформам, лесным полосам и hazard mask. По найденному logs/47.jpeg коллектор заменён на два круглых бетонных ствола с четырьмя порталами; одиночный прямоугольный короб не используется. Площадки T/CT исправлены; аудит сравнивает фактические мировые позиции маркеров спавна с мастер-ТЗ.
+
+**Регрессионная защита:** диагональные unit tests, top-down workbench preview, world-space spawn-anchor audit. Старый City V3 30-camera отчёт не считается доказательством Poison River.
+
+**Статус:** FIX APPLIED / AWAITING CURRENT PR CI AND VISUAL REVIEW.
+
+
+### ERR-044 — Poison River: навигационная сетка блокировала входы на центральные прыжковые платформы (2026-12-04)
+
+**Источник:** [Poison River and City V3 Map Tests run 47377200693](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47377200693), job 145195347837; diagnostic `POISON_RIVER_DIAGONAL_NAV`.
+
+**Причина:** вход/выход прыжкового маршрута находились на расстоянии 9 м от оси русла. При шаге nav grid 1.5 м ближайшие центры ячеек смещались внутрь токсичной зоны и становились непроходимыми.
+
+**Исправление:** вход/выход перенесены на ±10.5 м в channel coordinates; синхронно обновлены геометрия launch/landing, walk-height и jump links. Маска токсичной воды не ослаблялась.
+
+**Регрессионная защита:** A* должен находить путь через все четыре платформы на реальной сетке 1.5 м; live bot traversal остаётся отдельной проверкой.
+
+**Статус:** FIX APPLIED / AWAITING CURRENT PR CI.
+
+
+### ERR-045 — Poison River: QA и Workbench использовали устаревший горизонтальный контракт и cache key (2026-12-04)
+
+**Источник:** [SOLO Engine V2 source checks run 47377200595](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47377200595), job 145195345727.
+
+**Причина:** после перехода к диагональной геометрии тесты всё ещё ожидали старый hill-stream, старые координаты и tunnel hook; Workbench продолжал импортировать старый cache-busting URL.
+
+**Исправление:** assertions и runtime hooks синхронизированы с диагональным руслом и сухим коллектором; engine и Workbench используют один новый cache key.
+
+**Статус:** FIX APPLIED / AWAITING CURRENT PR CI.
+
+### ERR-046 — Poison River: строгая проверка равенства отклоняла корректную высоту ramp из-за float precision (2026-12-04)
+
+**Источник:** [Poison River and City V3 Map Tests run 47378138497](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47378138497), job 145198625997.
+
+**Наблюдаемый сбой:** тест ожидал 0.24, а диагональная интерполяция вернула 0.24000000000000044; навигационные узлы уже были проходимы.
+
+**Причина:** строгая проверка равенства применялась к результату вычисления с floating-point координатным преобразованием.
+
+**Исправление:** заменено на сравнение абсолютной погрешности меньше 1e-9. Runtime-значения и hazard mask не менялись.
+
+**Статус:** FIX APPLIED / AWAITING CURRENT PR CI.
+
+### ERR-047 — Poison River: runtime root использовался до инициализации (2026-12-04)
+
+**Источник:** SOLO UI Acceptance run 47379878094, browser-audit, Poison River bootstrap.
+
+**Точная ошибка:** `ReferenceError: Cannot access 'root' before initialization` в `buildPoisonRiverMap`; визуализатор Workbench также зависал, поскольку использовал тот же модуль карты.
+
+**Причина:** круглые стволы коллектора привязывались к `root` до объявления `const root` в конце функции построения карты.
+
+**Исправление:** общий `PR diagonal map root` создаётся в начале `buildPoisonRiverMap`; все меши карты присоединяются к нему после построения. Координатные преобразования и геометрия не менялись.
+
+**Регрессионная защита:** обязательный runtime bootstrap в SOLO UI Acceptance должен дойти до `engineState=ready`; отдельно должен запускаться диагональный Workbench и захватывать виды.
+
+**Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.

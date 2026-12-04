@@ -5,7 +5,12 @@ on:
     branches: [main]
     paths:
       - "engine/v2/**"
+      - "docs/POISON_RIVER_MASTER_SPEC.md"
       - "docs/POISON_RIVER_SPEC.md"
+      - "docs/POISON_RIVER_GEOMETRY_QA.md"
+      - "docs/POISON_RIVER_GAMEPLAY_ACCEPTANCE.md"
+      - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
   pull_request:
     paths:

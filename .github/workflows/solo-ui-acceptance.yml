@@ -51,6 +51,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Serve repository for browser audit
+        id: serve
         shell: bash
         run: |
           set -euo pipefail
@@ -65,6 +66,10 @@ jobs:
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
+      - name: Capture diagonal Poison River geometry views
+        if: always() && steps.serve.outcome == 'success'
+        run: node tools/poison-river-preview-capture.mjs
+
       - name: Upload browser screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,5 +77,6 @@ jobs:
           name: solo-ui-acceptance-${{ github.run_number }}
           path: |
             artifacts/ui-audit/
+            artifacts/poison-river-preview/
           if-no-files-found: warn
           retention-days: 14
