@@ -98,6 +98,13 @@ test('forest stump moss hugs the bark and grass coverage is deterministic',()=>{
  assert.match(stump,/grassCount=2200/);
  assert.match(stump,/goldenAngle=2\.399963229728653/);
 });
+const neonSign=readFileSync(new URL('./solo-ga-neon-sign-viewer.html',import.meta.url),'utf8');
+test('closed neon glyph paths do not receive overlapping end caps',()=>{
+ assert.match(neonSign,/const closed=path\\.length>3&&B\\.Vector3\\.Distance\\(path\\[0\\],path\\[path\\.length-1\\]\\)<1e-5/);
+ assert.match(neonSign,/if\\(closed\\)path\\.pop\\(\\)/);
+ assert.match(neonSign,/closePath:closed/);
+ assert.match(neonSign,/cap,/);
+});
 
 const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
