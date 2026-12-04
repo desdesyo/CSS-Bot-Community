@@ -1,10 +1,10 @@
 /**
  * SOLO: Game Alive — Poison River.
  * Authored in a north/south river frame; the complete map root rotates 90° at build time,
- * placing the toxic river horizontally across the playable map.
+ * placing the toxic river along the authored southwest-to-northeast diagonal.
  */
 export const POISON_RIVER_SPEC=Object.freeze({
- id:'poison-river',version:8,orientation:'diagonal-southwest-northeast',mapRotationDegrees:90,coordinateFrame:'diagonal-channel-local-before-root-rotation',
+ id:'poison-river',version:9,orientation:'diagonal-southwest-northeast',mapRotationDegrees:90,coordinateFrame:'diagonal-channel-local-before-root-rotation',
  bounds:Object.freeze({width:148,depth:176}),
  objectives:Object.freeze({
   A:Object.freeze({name:'LABORATORY',x:35,z:42,elevation:5.2,side:'south-bank'}),
