@@ -19,7 +19,7 @@ import { reportDateFolder, datedReportPath } from './report-storage.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverCollectorAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-blueprint-r28';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverCollectorAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-blueprint-r29';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
