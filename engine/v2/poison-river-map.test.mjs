@@ -11,14 +11,14 @@ import {
 
 test('iteration 1 uses the latest user blueprint axes and the three-pass layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,37);
+ assert.equal(POISON_RIVER_SPEC.version,38);
  assert.equal(POISON_RIVER_SPEC.orientation,'blueprint-native-x-width-y-length-z-height');
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.walkFloor),[0,0,0]);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.id),['left-bridge','mid-container-jump','right-mountain-tunnel']);
- assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>[c.x,c.z]),[[-58,0],[0,0],[58,0]]);
+ assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>[c.x,c.z]),[[-58,0],[0,0],[58,0]]);\n assert.deepEqual([POISON_RIVER_SPEC.crossings[0].deckHalfLength,POISON_RIVER_SPEC.crossings[0].approachHalfLength],[23,35]);
  assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
@@ -32,7 +32,7 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
 
 test('the three passages share exactly height zero while surrounding terrain has the authored profile',()=>{
  const bridge={x:-58,z:0},tunnel={x:58,z:0};
- for(const p of [bridge,tunnel])assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.02,'solid passage floor must be height 0');
+ for(const p of [bridge,tunnel])assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.02,'solid passage floor must be height 0');\n for(const z of [-23,-18,0,18,23])assert.ok(Math.abs(samplePoisonRiverWalkHeight(-58,z))<.001,'the entire timber bridge deck must remain at height zero');\n for(const z of [-32,32])assert.equal(isPoisonRiverWalkableAt(-58,z),true,'stone approach ramps must be walkable');
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001,'MID container top must be height 0');
  assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
  assert.ok(samplePoisonRiverHeight(0,0)<0,'mountain falls to the low MID saddle at the river');

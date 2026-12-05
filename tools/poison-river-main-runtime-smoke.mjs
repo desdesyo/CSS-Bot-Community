@@ -64,11 +64,11 @@ try{
   await clickStart(page);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
-  await page.keyboard.down('w');await page.waitForTimeout(650);await page.keyboard.up('w');
+  await page.keyboard.down('w');await page.waitForTimeout(1100);await page.keyboard.up('w');
   const movementEnd=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   const movementAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   const playerMovementAcceptance={distance:+Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z).toFixed(2),start:movementStart,end:movementEnd,lastCollision:movementAudit.collision?.lastMove,nearbyColliders:movementAudit.collision?.colliders};
-  if(playerMovementAcceptance.distance<.25)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
+  if(playerMovementAcceptance.distance<1.0)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
   await page.keyboard.press('F3'); // keyboard shortcut works even when the optional quick-camera button is hidden
   const cameraBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraBefore.camera.mode!=='noclip')throw new Error('Free camera did not activate: '+JSON.stringify(cameraBefore.camera));
