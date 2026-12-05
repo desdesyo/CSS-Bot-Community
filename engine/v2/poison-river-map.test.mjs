@@ -25,7 +25,8 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
  assert.deepEqual([POISON_RIVER_SPEC.crossings[0].deckHalfLength,POISON_RIVER_SPEC.crossings[0].approachHalfLength],[23,35]);
  assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70,elevation:-10},CT:{x:45,z:70,elevation:10}});
+ assert.deepEqual(POISON_RIVER_SPEC.verticalRange,{min:-300,max:300});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,42]);
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,-42]);
  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.spawnAnchors.T.z<0);
