@@ -10,7 +10,7 @@ const SQ=Math.SQRT1_2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:37,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
+ id:"poison-river",version:36,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:-42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:42,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-emerald"}),
@@ -37,15 +37,14 @@ function terrainHeight(x,z){
  // Two offset ridge chains, a deeply cut river valley and rolling foothills.
  const rolling=.85*Math.sin(x*.026+z*.019)+.55*Math.cos(z*.031-x*.017);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.65+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.15;
- // The author drawing shows a winding diagonal river between two substantial mountain ridges.
- const channel=-11.0*Math.exp(-Math.pow(cross/16.0,2));
- const innerBank=.4*Math.exp(-Math.pow((side-12.0)/9.0,2));
- const ridgeEnvelope=.65+.35*Math.exp(-Math.pow((along-.5)/.30,2));
- const leftRidge=34*ridgeEnvelope*Math.exp(-Math.pow((cross+58)/42,2));
- const rightRidge=35*ridgeEnvelope*Math.exp(-Math.pow((cross-58)/42,2));
- const leftSummit=5*Math.exp(-(((along-.48)/.30)**2+((cross+58)/48)**2));
- const rightSummit=6*Math.exp(-(((along-.55)/.30)**2+((cross-58)/48)**2));
- const outerFoothills=2.5*Math.exp(-Math.pow((side-84)/44,2));
+ // Two offset ridge chains, a deeply cut river valley and rolling foothills.
+ const rolling=.85*Math.sin(x*.026+z*.019)+.55*Math.cos(z*.031-x*.017);
+ const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.65+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.15;
+ const channel=-6.2*Math.exp(-Math.pow(cross/10.5,2));
+ const innerBank=.4*Math.exp(-Math.pow((side-9.5)/7.0,2));
+ const leftRidge=9.5*Math.exp(-Math.pow((cross+25)/15.0,2))*(.9+.1*Math.sin(along*.16));
+ const rightRidge=9.0*Math.exp(-Math.pow((cross-26)/15.5,2))*(.9+.1*Math.cos(along*.13));
+ const outerFoothills=2.5*Math.exp(-Math.pow((side-47)/25,2));
  const northKnoll=1.25*Math.exp(-(((x+49)*(x+49))/620+((z-8)*(z-8))/700));
  const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z+49)*(z+49))/620));
  const saddle=-.75*Math.exp(-(((x+2)*(x+2))/900+((z-2)*(z-2))/700));
