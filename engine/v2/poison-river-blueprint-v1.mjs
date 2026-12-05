@@ -23,7 +23,7 @@ function material(B,scene,name,color,roughness=.9,alpha=1){
  if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}
  return m;
 }
-function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300,width=1000){
+function terrainHeight(x,z,mountainHeight=300,gorgeDepth=-300,width=1000){
  const sx=width/1000;
  // A west-side gorge descends to -300 m; an east-side massif rises to +300 m.
  // Both profiles taper smoothly toward the central MID saddle.
@@ -31,7 +31,7 @@ function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300,width=1000){
  const east= Math.exp(-Math.pow((x-330*sx)/(145*sx),2));
  const midFade=smooth(Math.abs(x)/(115*sx));
  const longitudinal=0.94+0.06*Math.cos(z/1000*Math.PI);
- const gorge=-gorgeDepth*west*midFade*longitudinal;
+ const gorge=gorgeDepth*west*midFade*longitudinal;
  const mountain=mountainHeight*east*midFade*longitudinal;
  // Keep MID as a broad, calm platform; the river is a narrow recessed channel within it.
  const midPlatformFade=smooth(Math.abs(x)/110);
@@ -60,7 +60,7 @@ function terrain(B,scene,mat,width,length,mountainHeight,gorgeDepth){
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;indices.push(a,c,b,b,c,d);}
  const mesh=addMesh(B,scene,"PR / continuous 1000x2000 sculpted terrain",positions,indices,mat,uvs);
  mesh.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);mat.useVertexColors=true;mat.backFaceCulling=false;
- mesh.metadata.poisonRiver={kind:"terrain",width,length,nx,nz,minElevation:-gorgeDepth,maxElevation:mountainHeight};return mesh;
+ mesh.metadata.poisonRiver={kind:"terrain",width,length,nx,nz,minElevation:gorgeDepth,maxElevation:mountainHeight};return mesh;
 }
 function box(B,scene,name,x,y,z,w,h,d,mat){
  const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=mat;m.checkCollisions=true;m.isPickable=true;m.metadata={poisonRiver:{kind:"crossing"}};return m;
@@ -116,7 +116,7 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
  const terrainMat=material(B,scene,"PR summer terrain","#8b9871"),waterMat=material(B,scene,"PR toxic yellow river","#d5cf35",.24,.88);
  const bankMat=material(B,scene,"PR gravel banks","#766d4c"),concrete=material(B,scene,"PR aged concrete","#777b77"),stone=material(B,scene,"PR gorge stone","#62645f");
  const cube=material(B,scene,"PR chemical container surface","#b8a94b"),marker=material(B,scene,"PR crossing datum","#e4c17a");
- const mountainHeight=Number(options.mountainHeight)||300,gorgeDepth=Number(options.gorgeDepth)||300;
+ const mountainHeight=Number(options.mountainHeight??300),gorgeDepth=Number(options.gorgeDepth??-300);
  const meshes=[];
  meshes.push(terrain(B,scene,terrainMat,width,length,mountainHeight,gorgeDepth));
  const waterParts=river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth,width);meshes.push(waterParts.water,waterParts.banks);
@@ -135,7 +135,7 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
   meshes.push(m);
  }
  scene.metadata=scene.metadata||{};
- scene.metadata.poisonRiverBlueprint={...POISON_RIVER_LAYOUT,width,length,mountainHeight,gorgeDepth,terrainResolution:"101 x 201",terrainSampleBounds:{xMin:-width/2,xMax:width/2,yMin:-300,yMax:300,zMin:-length/2,zMax:length/2},crossingElevation:0,allCrossingsSameDatum:true};
+ scene.metadata.poisonRiverBlueprint={...POISON_RIVER_LAYOUT,width,length,mountainHeight,gorgeDepth,terrainResolution:"101 x 201",terrainSampleBounds:{xMin:-width/2,xMax:width/2,yMin:gorgeDepth,yMax:mountainHeight,zMin:-length/2,zMax:length/2},crossingElevation:0,allCrossingsSameDatum:true};
  return{valid:true,name:"Poison River",width,length,meshCount:meshes.length,meshes,terrainResolution:"101x201",crossingElevation:0,allCrossingsSameDatum:true,anchors:[{id:"T",x:-45*width/1000,y:-10,z:-70*length/2000},{id:"CT",x:45*width/1000,y:10,z:70*length/2000},{id:"A",x:35*width/1000,y:10,z:-42*length/2000},{id:"B",x:-35*width/1000,y:-10,z:42*length/2000}],source:"blueprint-scale-v1"};
 }
-export function getPoisonRiverBlueprintHeight(x,y,options={}){return terrainHeight(x,y,options.mountainHeight??300,options.gorgeDepth??300,options.width??1000);}
+export function getPoisonRiverBlueprintHeight(x,y,options={}){return terrainHeight(x,y,options.mountainHeight??300,options.gorgeDepth??-300,options.width??1000);}
