@@ -328,5 +328,6 @@ test('lathe rejects invalid, reversed or over-budget profiles',()=>{
  assert.throws(()=>buildLatheGeometry({profile:[{radius:0,height:0},{radius:1,height:1}]}),/positive/);
  assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:1},{radius:1,height:0}]}),/ascending/);
  assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0}]}),/2–64/);
- assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:48,maxTriangles:10}),/budget/);\n assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:NaN}),/finite/);
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:48,maxTriangles:10}),/budget/);
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:NaN}),/finite/);
 });
