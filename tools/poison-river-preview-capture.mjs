@@ -11,8 +11,11 @@ page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
 page.on('pageerror',e=>pageErrors.push(String(e?.stack||e)));
 page.on('requestfailed',r=>failedRequests.push({url:r.url(),error:r.failure()?.errorText||'failed'}));
 try{
- await page.goto('http://127.0.0.1:4173/engine/v2/poison-river-workbench.html',{waitUntil:'domcontentloaded',timeout:60000});
- await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||document.getElementById('error')?.style.display==='block',null,{timeout:30000});
+ console.log('Opening Poison River workbench');
+ const response=await page.goto('http://127.0.0.1:4173/engine/v2/poison-river-workbench.html',{waitUntil:'commit',timeout:30000});
+ console.log('Workbench document committed:',response?.status());
+ await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||document.getElementById('error')?.style.display==='block',null,{timeout:45000,polling:100});
+ console.log('Workbench scene bootstrap completed');
  const boot=await page.evaluate(()=>({ready:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null}));
  if(!boot.ready)throw new Error('Poison River workbench failed before scene creation: '+boot.error+'; consoleErrors='+JSON.stringify(consoleErrors)+'; pageErrors='+JSON.stringify(pageErrors));
  await page.waitForTimeout(1800);
