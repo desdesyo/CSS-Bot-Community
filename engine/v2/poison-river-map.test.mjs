@@ -80,11 +80,11 @@ test('left bridge and right twin-barrel collector are dry traversable routes',()
  assert.ok(Math.abs(samplePoisonRiverWalkHeight(bridge.x,bridge.z)-5.8)<.02);
  assert.equal(isPoisonRiverWaterAt(bridge.x,bridge.z,5.8),false);
  const bridgeRamp=poisonRiverChannelToWorld(22,-50.84);assert.equal(isPoisonRiverWalkableAt(bridgeRamp.x,bridgeRamp.z),true);assert.equal(isPoisonRiverWaterAt(bridgeRamp.x,bridgeRamp.z,samplePoisonRiverWalkHeight(bridgeRamp.x,bridgeRamp.z)),false);
- const collector=poisonRiverChannelToWorld(0,52.48,2.25);
+ const collector=poisonRiverChannelToWorld(0,54.73);
  assert.ok(Math.abs(samplePoisonRiverWalkHeight(collector.x,collector.z)-5.8)<.02);
  assert.equal(isPoisonRiverCollectorAt(collector.x,collector.z),true);
  assert.equal(isPoisonRiverWaterAt(collector.x,collector.z,5.8),false);
- const collectorRamp=poisonRiverChannelToWorld(22,52.48,2.25);assert.equal(isPoisonRiverWalkableAt(collectorRamp.x,collectorRamp.z),true);assert.equal(isPoisonRiverWaterAt(collectorRamp.x,collectorRamp.z,samplePoisonRiverWalkHeight(collectorRamp.x,collectorRamp.z)),false);
+ const collectorRamp=poisonRiverChannelToWorld(22,54.73);assert.equal(isPoisonRiverWalkableAt(collectorRamp.x,collectorRamp.z),true);assert.equal(isPoisonRiverWaterAt(collectorRamp.x,collectorRamp.z,samplePoisonRiverWalkHeight(collectorRamp.x,collectorRamp.z)),false);
 });
 
 test('toxic river exposure applies one escalating HP-only damage tick per second',()=>{
