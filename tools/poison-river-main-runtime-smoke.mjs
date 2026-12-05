@@ -27,7 +27,13 @@ async function clickStart(page){
 try{
   const url='http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&qa=1';
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
-  await page.waitForFunction(()=>!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__,null,{timeout:180000});
+  await page.waitForFunction(()=>{
+    const ready=!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__;
+    const failed=document.querySelector('#overlay')?.dataset.engineState==='error';
+    return ready||failed;
+  },null,{timeout:180000});
+  const startup=await page.evaluate(()=>({ready:!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__,engineState:document.querySelector('#overlay')?.dataset.engineState||'',loadState:document.querySelector('#loadState')?.textContent||'',quality:document.querySelector('#quality')?.textContent||''}));
+  if(!startup.ready)throw new Error('Poison River engine bootstrap failed: '+JSON.stringify(startup)+'; pageErrors='+pageErrors.join('\\n'));
   const before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
