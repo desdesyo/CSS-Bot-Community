@@ -838,3 +838,31 @@
 **Регрессионная защита:** обязательный runtime bootstrap в SOLO UI Acceptance должен дойти до `engineState=ready`; отдельно должен запускаться диагональный Workbench и захватывать виды.
 
 **Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.
+
+
+### ERR-048 — Poison River: реальный клик «ЗАПУСК» зависает в headless browser smoke (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47422742681](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47422742681), job [145357883425](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47422742681/job/145357883425), commit `db9c960564a922c46e38392497859490950afd6e`, step `Run Poison River live gameplay and crossing traversal smoke`.
+
+**Точная ошибка:** `locator.click: Timeout 30000ms exceeded` на `#start`. Playwright подтвердил, что кнопка видима, enabled и stable. Артефакт показывает: `mapMode=poison-river`, 11 ботов, 1026 мешей, 435 активных, sky и rigged viewmodel загружены, `pageErrors=[]`, но `gameplay.started=false`.
+
+**Доказанная граница отказа:** загрузка движка и сборка сцены прошли; отказ произошёл на пользовательском клике запуска. Сам лог не доказывает, почему Playwright click не завершился. Ведущая гипотеза — синхронный вызов `canvas.requestPointerLock()` внутри `start()` конфликтует с завершением headless click action.
+
+**Исправление:** в traversal-only smoke изолировать только Pointer Lock API через init script до загрузки страницы; сохранить настоящий `locator('#start').click()`. До клика проверять реальный hit-target через `elementFromPoint`; после клика обязательно проверять `gameplay.started=true` и факт запроса Pointer Lock обработчиком. Производственный `start()` и пользовательское управление не подменять.
+
+**Регрессионная защита:** сохранить проверку 11 ботов, всех четырёх прыжковых платформ и сухого бетонного коллектора. Отдельный UI acceptance остаётся ответственным за реальное поведение Pointer Lock.
+
+**Статус:** FIX APPLIED / AWAITING EXACT BROWSER SMOKE VERIFICATION. Incident: `INC-PR-START-47422742681`. Known error: `PR-RUNTIME-START-POINTERLOCK-001`.
+
+
+### ERR-049 — Poison River: Playwright compositor не сохраняет preview-кадры (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47422742681](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47422742681), job [145357883425](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47422742681/job/145357883425), commit `db9c960564a922c46e38392497859490950afd6e`, step `Capture Poison River map overview and objective views`.
+
+**Точная ошибка:** `page.screenshot: Timeout 60000ms exceeded`; лог сообщает, что fonts loaded, но compositor не завершил захват.
+
+**Доказанная граница отказа:** Workbench preview загрузился и дошёл до захвата ракурсов; причина зависания самого screenshot API не доказана. У Workbench WebGL был `preserveDrawingBuffer:false`, а сценарий использовал page compositor для каждого изображения.
+
+**Исправление:** включить `preserveDrawingBuffer:true` только в standalone Workbench, затем сохранять сам canvas `#view` через `toDataURL('image/png')`. Проверять PNG signature и ненулевой размер. Игровой renderer не менять; геометрический audit, девять ракурсов и проверки browser errors оставить обязательными.
+
+**Статус:** FIX APPLIED / AWAITING NINE-IMAGE CAPTURE VERIFICATION. Incident: `INC-PR-PREVIEW-47422742681`. Known error: `PR-WORKBENCH-CANVAS-CAPTURE-001`.
