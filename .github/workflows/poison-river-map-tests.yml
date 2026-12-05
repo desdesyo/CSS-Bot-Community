@@ -12,6 +12,7 @@ on:
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-preview-capture.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
+      - ".github/workflows/publish-solo-engine-v2.yml"
   pull_request:
     paths:
       - "engine/v2/**"
