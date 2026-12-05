@@ -61,6 +61,11 @@ try{
   if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==280)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
   await clickStart(page);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
+  const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
+  await page.keyboard.down('w');await page.waitForTimeout(650);await page.keyboard.up('w');
+  const movementEnd=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
+  const playerMovementAcceptance={distance:+Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z).toFixed(2),start:movementStart,end:movementEnd};
+  if(playerMovementAcceptance.distance<.25)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
   const cameraButton=page.locator('#cameraModeQuick');
   await cameraButton.waitFor({state:'visible',timeout:10000});
   await page.keyboard.press('F3'); // keyboard shortcut works even while desktop pointer lock owns the mouse
@@ -88,6 +93,10 @@ try{
     if(jumpTraversal?.finished)break;
   }
   if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
+  const bridgeTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testBridgeTraversal());
+  let bridgeSteps=0,bridgeTraversal=null;
+  for(let batch=0;batch<8;batch++){const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));bridgeSteps+=stepped.advanced;bridgeTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.bridgeTraversalStatus());if(bridgeTraversal?.finished)break;}
+  if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps,bridgeTraversal}));
   const collectorTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testCollectorTraversal());
   let collectorSteps=0,collectorTraversal=null;
   for(let batch=0;batch<8;batch++){
@@ -100,9 +109,14 @@ try{
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
-  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,noclipAcceptance,jumpTest,simulatedSteps,jumpTraversal,collectorTest,collectorSteps,collectorTraversal,after,errors:pageErrors};
+  const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
+  const damageSequence=[];
+  for(const expectedHp of [88,72,52,28,0]){await page.waitForTimeout(1100);const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
+  if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
+  await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
+  const report={schema:'poison-river-runtime-v3',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps,jumpTraversal,bridgeTest,bridgeSteps,bridgeTraversal,collectorTest,collectorSteps,collectorTraversal,after,hazardStart,damageSequence,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,noclipAcceptance,simulatedSteps,jumpTraversal,collectorSteps,collectorTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,playerMovementAcceptance,noclipAcceptance,simulatedSteps,jumpTraversal,bridgeSteps,bridgeTraversal,collectorSteps,collectorTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
