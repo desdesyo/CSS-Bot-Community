@@ -386,7 +386,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  riverSurface.metadata={...(riverSurface.metadata||{}),worldForge:{kind:"animated-toxic-yellow-water",reflectionReady:!!scene.environmentTexture,flowTexture:true}};
  // Three passages on one dividing line: left bridge over a gorge, four-container MID, right tunnel through the high massif.
  {const p=poisonRiverChannelToWorld(-58,0),y=0;
-  for(let i=-7;i<=7;i++){const z=p.z+i*1.45,plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,p.x,y,z,7.35,.22,1.34,mats.wood);plank.checkCollisions=false;}
+  for(let i=-7;i<=7;i++){const z=p.z+i*1.45,plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,p.x,y-.11,z,7.35,.22,1.34,mats.wood);plank.checkCollisions=false;}
   for(const side of [-1,1]){addBox(B,scene,"PR bridge longitudinal steel girder "+side,p.x+side*3.25,y-.38,p.z,.34,.58,22.2,mats.steel);
    for(let i=-4;i<=4;i++)addBox(B,scene,"PR bridge timber guardrail post "+side+" "+i,p.x+side*3.62,y+.72,p.z+i*2.65,.18,1.48,.22,mats.wood);
    addBox(B,scene,"PR bridge continuous timber handrail "+side,p.x+side*3.62,y+1.42,p.z,.24,.24,22.3,mats.wood);
