@@ -1361,7 +1361,7 @@ function toggleCameraMode(force){
  state.cameraMode=next;state.cameraFlyVertical=0;state.jumpVelocity=0;state.firing=false;state.fireInputSource='';
  if(next){
   state.playerHitbox?.setEnabled(false);weaponRoot?.setEnabled(false);
-  $('cameraRise')?.removeAttribute('hidden');$('cameraDescend')?.removeAttribute('hidden');
+  $('cameraFlightControls')?.removeAttribute('hidden');$('cameraRise')?.removeAttribute('hidden');$('cameraDescend')?.removeAttribute('hidden');
   $('cameraModeQuick').textContent='КАМЕРА · NOCLIP ВКЛ';$('cameraModeQuick').setAttribute('aria-pressed','true');
   gameLogEvent('free-camera-enabled',{position:{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}});
  }else{
@@ -1370,7 +1370,7 @@ function toggleCameraMode(force){
   const floor=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):state.jumpGroundY;
   camera.position.y=floor+1.72;state.jumpGroundY=camera.position.y;state.poisonExposureSeconds=0;
   state.playerHitbox?.setEnabled(true);weaponRoot?.setEnabled(true);
-  $('cameraRise')?.setAttribute('hidden','');$('cameraDescend')?.setAttribute('hidden','');
+  $('cameraFlightControls')?.setAttribute('hidden','');$('cameraRise')?.setAttribute('hidden','');$('cameraDescend')?.setAttribute('hidden','');
   $('cameraModeQuick').textContent='КАМЕРА · NOCLIP ВЫКЛ';$('cameraModeQuick').setAttribute('aria-pressed','false');
   gameLogEvent('free-camera-disabled',{position:{x:+x.toFixed(2),y:+camera.position.y.toFixed(2),z:+z.toFixed(2)}});
  }
