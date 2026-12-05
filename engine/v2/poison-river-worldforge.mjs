@@ -52,8 +52,8 @@ function terrainHeight(x,z){
  for(const [sx,sz,target] of [[-45,-70,-10],[45,70,10]]){
   const edge=Math.max(Math.abs(x-sx)/30,Math.abs(z-sz)/28),weight=1-smooth((edge-.42)/.58);h=lerp(h,target,weight);
  }
- const aEdge=Math.max(Math.abs(x-35)/36,Math.abs(z+42)/32),bEdge=Math.max(Math.abs(x+35)/36,Math.abs(z-42)/32);
- h=lerp(h,10.0,1-smooth((aEdge-.45)/.8));h=lerp(h,-10.0,1-smooth((bEdge-.45)/.8));
+ const aEdge=Math.max(Math.abs(x-35)/18,Math.abs(z+42)/18),bEdge=Math.max(Math.abs(x+35)/18,Math.abs(z-42)/18);
+ h=lerp(h,10.0,1-smooth((aEdge-.5)/.7));h=lerp(h,-10.0,1-smooth((bEdge-.5)/.7));
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
