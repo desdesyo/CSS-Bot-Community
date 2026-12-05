@@ -85,7 +85,7 @@ function terrainMesh(B,scene,material){
 }
 function addBox(B,scene,name,x,y,z,w,h,d,material,collide=true){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=collide;m.isPickable=true;return m;}
 function addCylinder(B,scene,name,x,y,z,diameter,height,material,segments=16){const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:segments},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=true;return m;}
-function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,innerRadius,material){
+function addHollowTunnelTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,innerRadius,material){
  const sides=24,positions=[],indices=[],tx=-az,tz=ax;
  for(const radius of [outerRadius,innerRadius])for(const end of [-1,1])for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2,along=end*length*.5;positions.push(cx+ax*along+tx*Math.cos(a)*radius,cy+Math.sin(a)*radius,cz+az*along+tz*Math.cos(a)*radius);}
  const ring=sides;
@@ -94,22 +94,17 @@ function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,i
   indices.push(os,oe,osj,osj,oe,oej);indices.push(is,isj,ie,isj,iej,ie);
   indices.push(os,osj,is,osj,isj,is);indices.push(oe,ie,oej,oej,ie,iej);
  }
- const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-collector",innerRadius,outerRadius,length}};return mesh;
+ const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-mountain-tunnel",innerRadius,outerRadius,length}};return mesh;
 }
 function addNorthSouthCrossingRamp(B,scene,name,p,side,width,material,outerDistance=23){
  const half=width*.5,inner=11,segments=24,positions=[],indices=[],uvs=[];
  for(let i=0;i<=segments;i++){
   const t=i/segments,offset=side*(inner+(outerDistance-inner)*t),z=p.z+offset;
-  const y=outerDistance>=50?terrainHeight(p.x,z):(t===0?0:lerp(0,terrainHeight(p.x,z),smooth((Math.abs(offset)-inner)/(outerDistance-inner)));
+  const y=outerDistance>=50?terrainHeight(p.x,z):(t===0?0:lerp(0,terrainHeight(p.x,z),smooth((Math.abs(offset)-inner)/(outerDistance-inner))));
   for(const x of [p.x-half,p.x+half]){positions.push(x,y,z);uvs.push(t,x===p.x-half?0:1);}
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
  const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);mesh.checkCollisions=true;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"north-south-crossing-ramp",side,width,innerHeight:0,outerDistance,walkHeightSource:"crossingSurface"}};return mesh;
-}
-function addCrossingRamp(B,scene,name,p,f,side,tangentOffset,width,material){
- const tangentX=f.nz,tangentZ=-f.nx,inner=11,outer=23,half=width*.5,positions=[],uvs=[];
- for(const [cross,edge] of [[inner,0],[outer,1]])for(const sideOffset of [-half,half]){const x=p.x+f.nx*side*cross+tangentX*(tangentOffset+sideOffset),z=p.z+f.nz*side*cross+tangentZ*(tangentOffset+sideOffset),y=edge?terrainHeight(x,z):5.8;positions.push(x,y,z);uvs.push(edge,sideOffset/width+.5);}
- const mesh=meshFrom(B,scene,name,positions,[0,2,1,1,2,3],material,uvs);mesh.checkCollisions=false;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"walkable-crossing-ramp",side,tangentOffset,width,innerCross:inner,outerCross:outer,walkHeightSource:"crossingSurface"}};return mesh;
 }
 function buildNeedleSprayGeometry(center,dx,dz,phase=0){
  const positions=[],indices=[],sx=-dz,sz=dx;
@@ -291,8 +286,8 @@ export function auditPoisonRiverGeometry(scene){
 export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:37,blueprintNative:true};}
 
 /**
- * Terrain-only iteration 02, reconstructed from logs/IMG_20261204_215920.jpg.
- * The drawing shows a SW→NE diagonal mountain belt with a winding river gorge
+ * Iteration 1/10 terrain profile transcribed from logs/IMG_20261205_193101.jpg.
+ * The drawing defines X as width, Y as length and Z as height; the mountain spine crosses west-east through the three level-zero passages.
  * between two parallel ridges. It is not a left/right half-map ramp.
  */
 export function samplePoisonRiverTerrainIterationHeight(x,z){return terrainHeight(x,z);}
@@ -400,9 +395,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,side,7.8,mats.concrete);
  }
  {const p=poisonRiverChannelToWorld(58,0),y=2.15;
-  const tube=addHollowCollectorTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
+  const tube=addHollowTunnelTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
   const tunnelFloor=addBox(B,scene,"PR right mountain tunnel continuous walk floor",p.x,-.12,p.z,3.35,.24,22,mats.concrete);tunnelFloor.checkCollisions=true;
-  for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowCollectorTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=true;collar.isPickable=false;
+  for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowTunnelTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=true;collar.isPickable=false;
    for(const side of [-1,1])addBox(B,scene,"PR dry mountain tunnel portal wing pier "+end+" "+side,ex+side*2.85,2.2,ez,.75,4.4,.85,mats.concrete);
    addBox(B,scene,"PR dry mountain tunnel portal headwall lintel "+end,ex,4.5,ez,6.4,.8,1.0,mats.concrete);
   }
