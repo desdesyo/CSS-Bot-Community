@@ -269,7 +269,7 @@ export function auditPoisonRiverGeometry(scene){
  const waterColor=waterMesh?.material?.albedoColor;
  const water={toxicGreen:!!waterColor&&waterColor.g>waterColor.r*1.12&&waterColor.g>waterColor.b*1.12,
   uvCount:waterMesh?.getVerticesData?.("uv")?.length||0,textured:!!waterMesh?.material?.albedoTexture,
-  color:waterColor?[Number(waterColor.r.toFixed(3)),Number(waterColor.g.toFixed(3)),Number(waterColor.b.toFixed(3))]:null};water.textured=water.textured&&water.uvCount>=waterMesh.getTotalVertices()*2;
+  color:waterColor?[Number(waterColor.r.toFixed(3)),Number(waterColor.g.toFixed(3)),Number(waterColor.b.toFixed(3))]:null,reflectionReady:!!waterMesh?.material?.reflectionTexture,reflectionType:waterMesh?.material?.reflectionTexture?.getClassName?.()||null};water.textured=water.textured&&water.uvCount>=waterMesh.getTotalVertices()*2;
  const skyMesh=scene.getMeshByName("PR City V3 sunset sky atmosphere");
  const skyTexture=skyMesh?.material?.emissiveTexture?.name||null;
  const clear=scene.clearColor;
@@ -280,7 +280,7 @@ export function auditPoisonRiverGeometry(scene){
  forest.shrubCount=scene.metadata?.poisonRiverShrubCount||0;forest.grassCount=scene.metadata?.poisonRiverGrassCount||0;forest.passed=forest.treeCount===POISON_RIVER_SPEC.forestTreeCount&&forest.treeStyle==="layered-conifer-boughs"&&forest.shrubCount>=60&&forest.grassCount>=1800&&!!boughMesh&&boughMesh.isVisible&&forest.boughInstanceCount===forest.treeCount;
  const errors=[];
  if(!terrain.visible)errors.push("authored terrain surface is not visible, textured or UV-mapped");
- if(!water.toxicGreen||!water.textured)errors.push("river material is not toxic emerald green with a mapped flow texture");
+ if(!water.toxicGreen||!water.textured||!water.reflectionReady)errors.push("river material is missing toxic color, mapped flow texture or live reflections");
  if(!sky.cityV3Atmosphere)errors.push("City V3 equirectangular sky is not active");
  if(!forest.passed)errors.push("WorldForge layered conifer forest is not active");
  return{valid:errors.length===0,meshCount:names.filter(n=>n.startsWith("PR ")).length,terrain,water,sky,forest,errors};
@@ -421,6 +421,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const result=validatePoisonRiverLayout(scene);
  const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,54.73);
  const jumpApproaches=[poisonRiverChannelToWorld(-8.5,-1.0),poisonRiverChannelToWorld(8.5,1.0)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-5.8)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-samplePoisonRiverHeight(p.x,p.z))<.001&&isPoisonRiverWalkableAt(p.x,p.z));
- const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
+ const waterReflectionMesh=scene.getMeshByName("PR winding toxic emerald river surface");
+  if(waterReflectionMesh){const reflection=new B.MirrorTexture("PR live river surface reflection",{ratio:mobile?.125:.25},scene,true);reflection.mirrorPlane=new B.Plane(0,-1,0,-1.2);reflection.level=mobile?.16:.28;reflection.refreshRate=2;reflection.renderList=scene.meshes.filter(mesh=>mesh!==waterReflectionMesh&&mesh.isEnabled()&&mesh.name!=="PR live river surface reflection");mats.water.reflectionTexture=reflection;mats.water.reflectivityColor=new B.Color3(.3,.42,.16);mats.water.useReflectionFresnelFromSpecular=true;waterReflectionMesh.metadata={...(waterReflectionMesh.metadata||{}),worldForge:{kind:"animated-toxic-water-with-live-planar-reflection",reflectionResolution:mobile?"1/8":"1/4",refreshRate:2}};}
+  const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
  return{...result,mapId:"poison-river",mapVersion:35,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
