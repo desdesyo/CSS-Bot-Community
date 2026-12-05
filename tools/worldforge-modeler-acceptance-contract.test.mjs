@@ -40,7 +40,7 @@ test('universal modeler exposes native parametric lathe and does not depend on B
   assert.match(referencePage,/id="latheProfile"/);
   assert.match(referencePage,/id="buildLathe"/);
   assert.match(referencePage,/ПАРАМЕТРИЧЕСКАЯ ГЕОМЕТРИЯ/);
-  const nativeWorkflow=readFileSync(new URL('../.github/workflows/worldforge-cottage-build.yml',root),'utf8');
+  const nativeWorkflow=readFileSync(new URL('.github/workflows/worldforge-cottage-build.yml',root),'utf8');
   assert.match(nativeWorkflow,/node --test/);
   assert.doesNotMatch(nativeWorkflow,/blender -b|import bpy/i);
 });
