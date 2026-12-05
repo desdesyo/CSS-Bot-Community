@@ -48,5 +48,5 @@ test('Poison River UI audit validates authored geometry subchecks and ground-rel
 });
 
 test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
-  assert.match(engineSource,/if\\(Math\\.hypot\\(goal\\.x-bot\\.root\\.position\\.x,goal\\.z-bot\\.root\\.position\\.z\\)<\\.55&&bot\\.jumpOffset<=0\\)bot\\.navIndex\\+\\+/);
+  assert.match(engineSource,/if\(Math\.hypot\(goal\.x-bot\.root\.position\.x,goal\.z-bot\.root\.position\.z\)<\.55&&bot\.jumpOffset<=0\)bot\.navIndex\+\+/);
 });
