@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
+      - ".github/workflows/poison-river-map-tests.yml"
       - "engine/v2/worldforge-reference.html"
       - "engine/v2/worldforge-ak74.mjs"
       - "engine/v2/worldforge-ak74.test.mjs"
