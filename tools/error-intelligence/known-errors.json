@@ -2489,7 +2489,7 @@
       ],
       "validation": "Exact traversal smoke must pass with a genuine click and the pointer-lock test hook must record exactly one request.",
       "occurrences": 1,
-      "attempts": 1,
+      "attempts": 2,
       "successfulResolutions": 0,
       "observedCases": [
         {
@@ -2500,6 +2500,16 @@
           "branch": "main",
           "step": "Run Poison River live gameplay and crossing traversal smoke",
           "error": "locator.click timed out while clicking #start; later main run passed without the proposed shim."
+        },
+        {
+          "runId": 47468344336,
+          "jobId": 145511493329,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329",
+          "commit": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Run Poison River live gameplay and crossing traversal smoke",
+          "error": "Successful retry with the original real Playwright click and no Pointer Lock shim.",
+          "conclusion": "success"
         }
       ],
       "updatedAt": "2026-12-05T10:00:00+07:00",

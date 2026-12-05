@@ -5,7 +5,7 @@ import path from 'node:path';
 const out='artifacts/poison-river-preview';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
-const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+const page=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1});
 const consoleErrors=[],pageErrors=[],failedRequests=[];
 page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
 page.on('pageerror',e=>pageErrors.push(String(e?.stack||e)));
@@ -38,10 +38,8 @@ try{
   await page.evaluate(v=>{
    const c=window.__POISON_RIVER_PREVIEW__.camera;
    c.alpha=v.alpha;c.beta=v.beta;c.radius=v.radius;c.target.set(...v.target);
-   c.getViewMatrix(true);c.getProjectionMatrix(true);
-   window.__POISON_RIVER_PREVIEW__.scene.render();
   },view);
-  await page.waitForTimeout(250);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const file=path.join(out,view.label+'.png');
   const pngDataUrl=await page.locator('#view').evaluate(canvas=>canvas.toDataURL('image/png'));
   const prefix='data:image/png;base64,';

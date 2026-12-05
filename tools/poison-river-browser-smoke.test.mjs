@@ -8,19 +8,20 @@ const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mj
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 
-test('Poison River traversal smoke keeps a genuine Playwright start click',()=>{
-  assert.match(runtimeSmoke,/page\.addInitScript\(\(\)\s*=>/);
-  assert.match(runtimeSmoke,/prototype\.requestPointerLock\s*=\s*function/);
-  assert.match(runtimeSmoke,/elementFromPoint\(x,y\)/);
-  assert.match(runtimeSmoke,/await startButton\.click\(\{timeout:15000\}\)/);
+test('Poison River traversal smoke preserves a real Playwright start click',()=>{
+  assert.match(runtimeSmoke,/await page\.locator\('#start'\)\.click\(\)/);
   assert.match(runtimeSmoke,/gameplay\?\.started===true/);
-  assert.match(runtimeSmoke,/pointerLockTest\?\.requests!==1/);
-  assert.doesNotMatch(runtimeSmoke,/\.evaluate\(el\s*=>\s*el\.click\(\)\)|dispatchEvent\(/);
+  assert.match(runtimeSmoke,/testJumpTraversal/);
+  assert.match(runtimeSmoke,/testCollectorTraversal/);
+  assert.doesNotMatch(runtimeSmoke,/addInitScript|requestPointerLock|dispatchEvent\(|\.evaluate\(el\s*=>\s*el\.click\(\)/);
 });
 
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
   assert.match(workbench,/preserveDrawingBuffer:true/);
-  assert.match(previewCapture,/canvas=>canvas\.toDataURL\('image\/png'\)/);
+  assert.match(previewCapture,/viewport:\{width:960,height:540\}/);
+  assert.match(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
+  assert.doesNotMatch(previewCapture,/scene\.render\(\)/);
+  assert.match(previewCapture,/canvas=>canvas.toDataURL\('image\/png'\)/);
   assert.match(previewCapture,/const prefix='data:image\/png;base64,'/);
   assert.match(previewCapture,/startsWith\(prefix\)/);
   assert.match(previewCapture,/pngDataUrl\.slice\(prefix\.length\)/);

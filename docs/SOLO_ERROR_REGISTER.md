@@ -840,15 +840,17 @@
 **Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.
 
 
-### ERR-048 — Poison River: Playwright START click intermittently times out (2026-12-05)
+### ERR-048 — Poison River: intermittent Playwright START click timeout (2026-12-05)
 
 **Источник:** [Publish SOLO Engine V2 run 47468328836](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836), job [145510540462](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462).
 
-**Причина:** в headless Chromium иногда зависает обработка Pointer Lock после настоящего клика по START. Повторный main-прогон прошёл без shim, поэтому это не доказанный дефект игрового старта, а нестабильность браузерного теста.
+**Наблюдение:** один headless Chromium прогон завершился timeout при клике START, но следующий main-прогон [47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336) прошёл с исходным настоящим Playwright click без Pointer Lock shim.
 
-**Исправление:** реальный Playwright click сохранён; изолирован только Pointer Lock API в тестовом контексте. Проверяются реальная точка попадания клика и ровно один запрос блокировки.
+**Вывод:** причина не доказана и не воспроизведена. Тестовый shim и дополнительные проверки hit-target/request count были отменены, так как они не подтверждены успешным прогоном и могут сами создавать ложные отказы.
 
-**Статус:** FIX APPLIED / AWAITING EXACT RUNTIME SMOKE. Record: `PR-RUNTIME-START-POINTERLOCK-001`.
+**Правило:** сохранять реальный клик и игровую проверку; не менять игровой ввод и не добавлять браузерные заглушки на основании одного timeout. При повторении сначала фиксировать точную ошибку и сравнивать повторный прогон.
+
+**Статус:** INTERMITTENT / NOT REPRODUCED. Record: `PR-RUNTIME-START-POINTERLOCK-001`.
 
 ### ERR-049 — Poison River Workbench: зависание page.screenshot на WebGL (2026-12-05)
 

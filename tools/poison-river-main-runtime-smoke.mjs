@@ -7,18 +7,6 @@ const out=join(root,'artifacts/poison-river-runtime');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
-// The traversal smoke validates the real menu click and match startup, not Chromium's
-// platform-specific pointer-lock implementation. Keep the click genuine; isolate only
-// the Pointer Lock API so headless capture cannot retain the click's mouse sequence.
-await page.addInitScript(() => {
-  const prototype = HTMLCanvasElement.prototype;
-  const nativeRequestPointerLock = prototype.requestPointerLock;
-  window.__SOLO_POINTER_LOCK_TEST__ = { requests: 0, nativeAvailable: typeof nativeRequestPointerLock === 'function' };
-  prototype.requestPointerLock = function () {
-    window.__SOLO_POINTER_LOCK_TEST__.requests += 1;
-    return Promise.resolve();
-  };
-});
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 try{
@@ -30,18 +18,8 @@ try{
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
   if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
   if(!before.mapStats?.geometry?.sky?.passed||!before.runtime.sky?.exists)throw new Error('Poison River dusk sky is missing from the live scene: '+JSON.stringify({geometry:before.mapStats?.geometry?.sky,runtime:before.runtime.sky}));
-  const startButton=page.locator('#start');
-  const startHit=await startButton.evaluate(el=>{
-    const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-    return {disabled:el.disabled,rect:{x:r.x,y:r.y,width:r.width,height:r.height},hitIsButton:hit===el||el.contains(hit),hitTag:hit?.tagName||null,hitId:hit?.id||null,hitClass:typeof hit?.className==='string'?hit.className:null,engineState:document.querySelector('#overlay')?.dataset.engineState||null};
-  });
-  if(startHit.disabled||!startHit.hitIsButton)throw new Error('START button is not the real pointer hit-target: '+JSON.stringify(startHit));
-  // This remains a genuine Playwright pointer click; only the browser Pointer Lock API
-  // is isolated above so the headless test can observe the click's resulting game state.
-  await startButton.click({timeout:15000});
+  await page.locator('#start').click();
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
-  const pointerLockTest=await page.evaluate(()=>window.__SOLO_POINTER_LOCK_TEST__);
-  if(pointerLockTest?.requests!==1)throw new Error('START did not request desktop pointer lock exactly once: '+JSON.stringify(pointerLockTest));
   const jumpTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testJumpTraversal());
   // Advance in bounded chunks and poll the live bot after each chunk. A fixed 12-second
   // budget could stop just after the final take-off, even though the traversal is active.
