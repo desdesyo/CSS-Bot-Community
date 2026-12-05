@@ -267,7 +267,7 @@ function buildBots() {
     [[0,38],[0,36],[0,34],[0,32],[0,27],[0,23]]
   ];
   const poisonSlots=team=>{const base=POISON_RIVER_SPEC.spawnAnchors[team],offsets=[[0,0],[-3.2,-2.2],[3.2,-2.2],[-3.2,2.2],[3.2,2.2],[0,4.4]];return offsets.map(([dx,dz])=>[base.x+dx,base.z+dz]);};
-  const poisonRoster=playerTeam=>{const enemyFaction=playerTeam==='CT'?'T':'CT',enemy=poisonSlots(enemyFaction).map(([x,z],i)=>[i+1,'enemy',x,z]),ally=poisonSlots(playerTeam).slice(0,5).map(([x,z],i)=>[i+7,'ally',x,z]);return [...enemy,...ally];};
+  const poisonRoster=playerTeam=>{const enemyFaction=playerTeam==='CT'?'T':'CT',enemy=poisonSlots(enemyFaction).map(([x,z],i)=>[i+1,'enemy',x,z]),ally=poisonSlots(playerTeam).slice(1,6).map(([x,z],i)=>[i+7,'ally',x,z]);return [...enemy,...ally];};
   const roster=POISON_RIVER_MODE?poisonRoster(state.playerTeam):createTeamRoster(state.playerTeam);
   for(const [id,team,x,z] of roster){
     const faction=team==='ally'?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
