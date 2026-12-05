@@ -157,6 +157,11 @@ export function paintTextureAtUV(texture,uv,{color='#ffffff',radius=12,opacity=.
  return {x,y,radius:r,opacity,erase};
 }
 
+export function paintMaterialMaskAtUV(layerStack,uv,{hide=true,radius=12,opacity=.85,softness=.7}={}){
+ const layer=layerStack?.getActiveLayer?.(),mask=layerStack?.getActiveMaskTexture?.();if(!layer||!mask)throw new TypeError('Select a paint layer before editing its mask.');
+ const result=paintTextureAtUV(mask,uv,{color:'#ffffff',radius,opacity,softness,erase:!!hide});layerStack.compose();return result;
+}
+
 export function captureTexturePixels(texture){const size=texture.getSize(),ctx=texture.getContext();if(!ctx?.getImageData)throw new Error('Texture pixel snapshots are unavailable.');return {width:size.width,height:size.height,imageData:ctx.getImageData(0,0,size.width,size.height)};}
 export function restoreTexturePixels(texture,snapshot){if(!texture||!snapshot?.imageData)throw new TypeError('Invalid texture snapshot.');const ctx=texture.getContext();ctx.putImageData(snapshot.imageData,0,0);texture.update(false);}
 export function exportTextureDataUrl(texture){const canvas=texture?.getContext?.()?.canvas;if(!canvas?.toDataURL)throw new Error('Texture canvas cannot be exported.');return canvas.toDataURL('image/png');}
@@ -183,7 +188,7 @@ function runMaterialLibraryRequest(db,mode,operation){
 export async function saveWorldForgeMaterial({id=null,name,metadata={},textureDataUrl,layers=[]},{indexedDBImpl=globalThis.indexedDB}={}){
  if(!String(name||'').trim()||typeof textureDataUrl!=='string'||!textureDataUrl.startsWith('data:image/'))throw new TypeError('A material name and image data URL are required.');
  if(!Array.isArray(layers))throw new TypeError('Material layers must be an array.');
- const normalizedLayers=layers.map(layer=>{if(typeof layer.textureDataUrl!=='string'||!layer.textureDataUrl.startsWith('data:image/'))throw new TypeError('Every material layer must contain an image data URL.');return {id:String(layer.id||''),name:String(layer.name||'Layer'),opacity:clamp(Number(layer.opacity??1),0,1),visible:layer.visible!==false,locked:!!layer.locked,textureDataUrl:layer.textureDataUrl};});
+ const normalizedLayers=layers.map(layer=>{if(typeof layer.textureDataUrl!=='string'||!layer.textureDataUrl.startsWith('data:image/'))throw new TypeError('Every material layer must contain an image data URL.');if(layer.maskTextureDataUrl!=null&&(typeof layer.maskTextureDataUrl!=='string'||!layer.maskTextureDataUrl.startsWith('data:image/')))throw new TypeError('Material layer masks must contain an image data URL.');return {id:String(layer.id||''),name:String(layer.name||'Layer'),opacity:clamp(Number(layer.opacity??1),0,1),visible:layer.visible!==false,locked:!!layer.locked,maskEnabled:layer.maskEnabled!==false,textureDataUrl:layer.textureDataUrl,maskTextureDataUrl:layer.maskTextureDataUrl||null};});
  const now=new Date().toISOString(),record={id:id||globalThis.crypto?.randomUUID?.()||'wf-material-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:String(name).trim(),metadata:{...metadata},textureDataUrl,layers:normalizedLayers,createdAt:now,updatedAt:now};
  const db=await openMaterialLibrary(indexedDBImpl);try{await runMaterialLibraryRequest(db,'readwrite',store=>store.put(record));return record;}finally{db.close?.();}
 }
@@ -208,7 +213,7 @@ export function createMaterialLayerStack(B,scene,baseTexture,{createDefaultLayer
  function addLayer(name='Новый слой',options={}){
   const texture=options.texture||new B.DynamicTexture('WorldForge · '+name,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   if(!options.texture){const ctx=texture.getContext();ctx.clearRect(0,0,width,height);texture.update(false);}
-  let id=options.id||'paint-'+sequence++;while(layers.some(existing=>existing.id===id))id='paint-'+sequence++;const layer={id,name,texture,opacity:clamp(Number(options.opacity??1),0,1),visible:options.visible!==false,locked:false};
+  let id=options.id||'paint-'+sequence++;while(layers.some(existing=>existing.id===id))id='paint-'+sequence++;const maskTexture=options.maskTexture||new B.DynamicTexture('WorldForge · '+name+' · Mask',{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);if(!options.maskTexture){const maskCtx=maskTexture.getContext();maskCtx.fillStyle='#ffffff';maskCtx.fillRect(0,0,width,height);maskTexture.update(false);}const maskedTexture=new B.DynamicTexture('WorldForge · '+name+' · Masked',{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);const layer={id,name,texture,maskTexture,maskedTexture,maskEnabled:options.maskEnabled!==false,opacity:clamp(Number(options.opacity??1),0,1),visible:options.visible!==false,locked:false};
   layers.push(layer);activeLayerId=layer.id;compose();return layer;
  }
  function getLayer(id){return layers.find(layer=>layer.id===id)||null;}
@@ -217,15 +222,18 @@ export function createMaterialLayerStack(B,scene,baseTexture,{createDefaultLayer
  function setOpacity(id,opacity){const layer=getLayer(id);if(!layer||layer.locked||!finite(opacity))return false;layer.opacity=clamp(opacity,0,1);compose();return true;}
  function setVisibility(id,visible){const layer=getLayer(id);if(!layer||layer.locked)return false;layer.visible=!!visible;compose();return true;}
  function toggleVisibility(id){const layer=getLayer(id);return layer?setVisibility(id,!layer.visible):false;}
+ function setMaskEnabled(id,enabled){const layer=getLayer(id);if(!layer||layer.locked)return false;layer.maskEnabled=!!enabled;compose();return true;}
+ function toggleMask(id){const layer=getLayer(id);return layer?setMaskEnabled(id,!layer.maskEnabled):false;}
+ function getActiveMaskTexture(){return getActiveLayer()?.maskTexture||null;}
  function compose(){
   const ctx=compositeTexture.getContext();ctx.clearRect(0,0,width,height);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(baseTexture.getContext().canvas,0,0,width,height);
-  for(const layer of layers.slice(1)){if(!layer.visible||layer.opacity<=0)continue;ctx.globalAlpha=layer.opacity;ctx.globalCompositeOperation='source-over';ctx.drawImage(layer.texture.getContext().canvas,0,0,width,height);}
+  for(const layer of layers.slice(1)){if(!layer.visible||layer.opacity<=0)continue;let source=layer.texture;if(layer.maskEnabled&&layer.maskTexture){const maskCtx=layer.maskedTexture.getContext();maskCtx.clearRect(0,0,width,height);maskCtx.globalAlpha=1;maskCtx.globalCompositeOperation='source-over';maskCtx.drawImage(layer.texture.getContext().canvas,0,0,width,height);maskCtx.globalCompositeOperation='destination-in';maskCtx.drawImage(layer.maskTexture.getContext().canvas,0,0,width,height);maskCtx.globalCompositeOperation='source-over';layer.maskedTexture.update(false);source=layer.maskedTexture;}ctx.globalAlpha=layer.opacity;ctx.globalCompositeOperation='source-over';ctx.drawImage(source.getContext().canvas,0,0,width,height);}
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';compositeTexture.update(false);return compositeTexture;
  }
- function serialize(){return layers.map(layer=>({id:layer.id,name:layer.name,opacity:layer.opacity,visible:layer.visible,locked:layer.locked,textureDataUrl:exportTextureDataUrl(layer.texture)}));}
+ function serialize(){return layers.map(layer=>({id:layer.id,name:layer.name,opacity:layer.opacity,visible:layer.visible,locked:layer.locked,maskEnabled:layer.maskEnabled,textureDataUrl:exportTextureDataUrl(layer.texture),maskTextureDataUrl:layer.maskTexture?exportTextureDataUrl(layer.maskTexture):null}));}
  if(createDefaultLayer)addLayer(defaultLayerName);
  else compose();
- return {layers,addLayer,getLayer,getLayers:()=>layers,getActiveLayer,setActiveLayer,setOpacity,setVisibility,toggleVisibility,compose,getCompositeTexture:()=>compositeTexture,serialize};
+ return {layers,addLayer,getLayer,getLayers:()=>layers,getActiveLayer,getActiveMaskTexture,setActiveLayer,setOpacity,setVisibility,toggleVisibility,setMaskEnabled,toggleMask,compose,getCompositeTexture:()=>compositeTexture,serialize};
 }
 async function createDynamicTextureFromDataUrl(B,scene,dataUrl,width,height,name){
  const image=new Image();image.src=dataUrl;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
@@ -239,7 +247,7 @@ export async function createMaterialFromDataUrl(B,scene,record){
  const baseTexture=await createDynamicTextureFromDataUrl(B,scene,baseUrl,width,height,(record.name||'WorldForge material')+' · Base');
  const layerStack=createMaterialLayerStack(B,scene,baseTexture,{createDefaultLayer:false});
  const overlays=(record.layers||[]).filter(layer=>layer.id!=='base');
- if(overlays.length){for(const layer of overlays){const layerTexture=await createDynamicTextureFromDataUrl(B,scene,layer.textureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name);layerStack.addLayer(layer.name,{id:layer.id,texture:layerTexture,opacity:layer.opacity,visible:layer.visible});}}
+ if(overlays.length){for(const layer of overlays){const layerTexture=await createDynamicTextureFromDataUrl(B,scene,layer.textureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name),maskTexture=layer.maskTextureDataUrl?await createDynamicTextureFromDataUrl(B,scene,layer.maskTextureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name+' Mask'):null;layerStack.addLayer(layer.name,{id:layer.id,texture:layerTexture,maskTexture,maskEnabled:layer.maskEnabled,opacity:layer.opacity,visible:layer.visible});}}
  else layerStack.addLayer('Рисование 1');
  const texture=layerStack.compose(),normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:Number(metadata.normalStrength??.7),name:(record.name||'WorldForge material')+' · Normal'});
  const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
