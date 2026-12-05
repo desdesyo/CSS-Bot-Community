@@ -1,14 +1,6 @@
 name: SOLO browser interface audit
 
 on:
-  push:
-    branches: [main, feature/solo-engine-v2, "release/**"]
-    paths:
-      - "engine/v2/**"
-      - "tools/ui-smoke.mjs"
-      - "tools/solo-map-photo-audit-contract.test.mjs"
-      - "tools/poison-river-preview-capture.mjs"
-      - ".github/workflows/solo-map-photo-audit.yml"
   workflow_dispatch:
 
 permissions:

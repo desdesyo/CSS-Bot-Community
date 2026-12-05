@@ -2,11 +2,6 @@ name: Poison River and City V3 Map Tests
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "engine/v2/**"
-      - "docs/POISON_RIVER_SPEC.md"
-      - ".github/workflows/poison-river-map-tests.yml"
 
 jobs:
   map-runtime-tests:

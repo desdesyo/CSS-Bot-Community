@@ -2,8 +2,20 @@ name: CSSBC Core CI
 on:
   push:
     branches: [main, sdk-foundation]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "cmake/**"
+      - ".github/workflows/core-ci.yml"
   pull_request:
     branches: [main, sdk-foundation]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "cmake/**"
+      - ".github/workflows/core-ci.yml"
 concurrency:
   group: cssbc-core-ci-${{ github.ref }}
   cancel-in-progress: true

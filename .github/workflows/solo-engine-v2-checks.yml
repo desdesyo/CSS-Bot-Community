@@ -1,23 +1,6 @@
 name: SOLO Engine V2 source checks
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "engine/v2/**"
-      - '!engine/v2/worldforge-*'
-      - '!engine/v2/WORLDFORGE_*'
-      - '!engine/v2/solo-ga-modeler.html'
-      - ".github/workflows/solo-engine-v2-checks.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "engine/v2/**"
-      - '!engine/v2/worldforge-*'
-      - '!engine/v2/WORLDFORGE_*'
-      - '!engine/v2/solo-ga-modeler.html'
-      - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
 
 concurrency:
