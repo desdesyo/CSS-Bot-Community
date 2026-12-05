@@ -309,9 +309,24 @@ test('parametric lathe creates a capped watertight rotational solid',()=>{
  assert.equal(audit.boundaryEdges,0);
  assert.equal(audit.nonManifoldEdges,0);
 });
+test('lathe end caps face outward rather than becoming invisible from outside',()=>{
+ const g=buildLatheGeometry({profile:[{radius:.3,height:0},{radius:.2,height:1}],segments:16});
+ const ys=g.positions.filter((_,i)=>i%3===1),minY=Math.min(...ys),maxY=Math.max(...ys);
+ let bottomNormal=0,topNormal=0;
+ for(let i=0;i<g.indices.length;i+=3){
+  const ids=g.indices.slice(i,i+3),p=ids.map(id=>[g.positions[id*3],g.positions[id*3+1],g.positions[id*3+2]]);
+  if(!p.every(v=>Math.abs(v[1]-minY)<1e-8)&&!p.every(v=>Math.abs(v[1]-maxY)<1e-8))continue;
+  const a=p[0],b=p[1],c=p[2],u=b.map((v,k)=>v-a[k]),v=c.map((q,k)=>q-a[k]);
+  const ny=u[2]*v[0]-u[0]*v[2];
+  if(p.every(q=>Math.abs(q[1]-minY)<1e-8))bottomNormal+=ny;
+  if(p.every(q=>Math.abs(q[1]-maxY)<1e-8))topNormal+=ny;
+ }
+ assert.ok(bottomNormal<0,'bottom cap must face down');
+ assert.ok(topNormal>0,'top cap must face up');
+});
 test('lathe rejects invalid, reversed or over-budget profiles',()=>{
  assert.throws(()=>buildLatheGeometry({profile:[{radius:0,height:0},{radius:1,height:1}]}),/positive/);
  assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:1},{radius:1,height:0}]}),/ascending/);
  assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0}]}),/2–64/);
- assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:48,maxTriangles:10}),/budget/);
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:48,maxTriangles:10}),/budget/);\n assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:NaN}),/finite/);
 });
