@@ -10,25 +10,27 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,25);
- assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
- assert.equal(POISON_RIVER_SPEC.skyStyle,'overcast-clouds');
+ assert.equal(POISON_RIVER_SPEC.version,26);
+ assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-emerald');
+ assert.equal(POISON_RIVER_SPEC.skyStyle,'city-v3-equirectangular-atmosphere');
  assert.equal(POISON_RIVER_SPEC.forestStyle,'layered-conifer-boughs');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
- assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
- assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[58,60]);
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,-42]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,42]);
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.spawnAnchors.T.z>0,'T must be lower-left');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.spawnAnchors.CT.z<0,'CT must be upper-right');
  assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.long.map(x=>[x.from,x.to]),[['T','B'],['CT','A']]);
  assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.short.map(x=>[x.from,x.to]),[['T','A'],['CT','B']]);
  assert.equal(POISON_RIVER_SPEC.crossings.length,3);
 });
 
 test('sculpted terrain places A high, B low and the diagonal channel between banks',()=>{
- assert.ok(samplePoisonRiverHeight(58,60)>5);
- assert.ok(samplePoisonRiverHeight(-38,-42)<0);
+ assert.ok(samplePoisonRiverHeight(35,42)>5);
+ assert.ok(samplePoisonRiverHeight(-35,-42)<0);
  const spread=(cx,cz)=>{let lo=Infinity,hi=-Infinity;for(let x=cx-12;x<=cx+12;x+=2)for(let z=cz-9;z<=cz+9;z+=2){const h=samplePoisonRiverHeight(x,z);lo=Math.min(lo,h);hi=Math.max(hi,h);}return hi-lo;};
- assert.ok(spread(58,60)<.001);
- assert.ok(spread(-38,-42)<.001);
+ assert.ok(spread(35,42)<.001);
+ assert.ok(spread(-35,-42)<.001);
  const river=poisonRiverChannelToWorld(0,0);
  assert.equal(isPoisonRiverChannelAt(river.x,river.z),true);
  assert.equal(isPoisonRiverWaterAt(river.x,river.z,-1),true);
@@ -43,8 +45,8 @@ test('terrain is continuous and traversable instead of millimetre-hash pits',()=
  }
  assert.ok(maximumSlope<1.15,'terrain grade should remain below a near-vertical climb: '+maximumSlope);
  assert.ok(maximumStep<.35,'25cm movement must not hit a vertical height discontinuity: '+maximumStep);
- assert.ok(samplePoisonRiverTerrainSlope(20,54)<.05,'T spawn must be a broad flat pad');
- assert.ok(samplePoisonRiverTerrainSlope(18,-62)<.05,'CT spawn must be a broad flat pad');
+ assert.ok(samplePoisonRiverTerrainSlope(-68,22)<.05,'T spawn must be a broad flat pad');
+ assert.ok(samplePoisonRiverTerrainSlope(68,-22)<.05,'CT spawn must be a broad flat pad');
 });
 
 test('four fixed container platforms form five safe jumps',()=>{
@@ -95,13 +97,15 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/buildSweepGeometry/);
  assert.match(source,/ground.checkCollisions=false/);
  assert.match(source,/Math.abs\(t-\.5\)<\.09/);
- assert.match(source,/PR overcast sky/);
- assert.match(source,/PR overcast cloud texture/);
- assert.match(source,/PR toxic yellow water texture/);
- assert.match(source,/PR winding toxic yellow river surface/);
- assert.match(source,/PR WorldForge tapered conifer crown tier/);
+ assert.match(source,/PR City V3 sunset sky atmosphere/);
+ assert.match(source,/PR City V3 sunset equirectangular atmosphere/);
+ assert.match(source,/PR toxic emerald water texture/);
+ assert.match(source,/PR winding toxic emerald river surface/);
+ assert.match(source,/PR WorldForge irregular foliage bough cluster/);
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
  assert.match(source,/instanced-layered-conifer-needle-tiers/);
+ assert.match(source,/CreateIcoSphere\("PR WorldForge irregular foliage bough cluster"/);
+ assert.doesNotMatch(source,/CreateCylinder\("PR WorldForge tapered conifer crown tier"/);
  assert.match(source,/rampsPassed/);
  assert.match(source,/i<10000&&treeCount<POISON_RIVER_SPEC\.forestTreeCount/);
  assert.match(source,/treeCount!==POISON_RIVER_SPEC\.forestTreeCount/);
