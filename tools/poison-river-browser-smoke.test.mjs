@@ -72,6 +72,8 @@ test('Poison River visual acceptance requires toxic-emerald water, the City V3 s
   assert.match(mapSource,/function createGrassTemplate/);
   assert.match(mapSource,/instanced-summer-grass-clumps/);
   assert.match(mapSource,/PR dry collector concrete portal collar/);
+  assert.match(mapSource,/new B\.MirrorTexture/);
+  assert.match(mapSource,/reflectionReady/);
   assert.doesNotMatch(mapSource,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
   assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
 });
