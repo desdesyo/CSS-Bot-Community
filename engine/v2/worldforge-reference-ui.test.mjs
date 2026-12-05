@@ -72,6 +72,8 @@ test('blue modeler exposes procedural PBR material creation, UV painting, undo a
  assert.match(html,/captureTexturePixels\(currentModelTexture\)/);
  assert.match(html,/restoreTexturePixels\(currentModelTexture,snapshot\)/);
  assert.match(html,/exportTextureDataUrl\(currentModelTexture\)/);
+ assert.match(html,/get materialTextureReady\(\){return !!currentModelTexture}/);
+ assert.match(html,/paintAtUV\(uv\){if\(!currentModelTexture\)/);
 });
 
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{

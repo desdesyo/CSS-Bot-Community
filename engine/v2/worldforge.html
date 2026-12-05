@@ -424,14 +424,14 @@ function setMaterialPaintEnabled(enabled){
  if(enabled&&!getMaterialPaintMeshes().length){$('materialStudioStatus').textContent=$('materialTarget').value==='terrain'?'Сначала создай рельеф.':'Сначала выбери или импортируй модель.';return;}
  if(enabled&&sculptMode){sculptMode=false;$('toggleSculpt').textContent='ВКЛЮЧИТЬ КИСТЬ ФОРМЫ';$('toggleSculpt').style.borderColor='#526d73';}
  materialPaintEnabled=!!enabled;
- if(materialPaintEnabled){camera.detachControl(canvas);canvas.style.cursor='crosshair';}
- else{finishMaterialPaintStroke();camera.attachControl(canvas,true);canvas.style.cursor='';}
+ if(materialPaintEnabled){camera.detachControl($('view'));$('view').style.cursor='crosshair';}
+ else{finishMaterialPaintStroke();camera.attachControl($('view'),true);$('view').style.cursor='';}
  $('toggleMaterialPaint').textContent=materialPaintEnabled?'ВЫКЛЮЧИТЬ РИСОВАНИЕ':'ВКЛЮЧИТЬ РИСОВАНИЕ ПО ПОВЕРХНОСТИ';
  $('materialStudioStatus').textContent=materialPaintEnabled?'Рисование активно. Проводи кистью по выбранной модели или ландшафту.':'Рисование выключено. Управление камерой восстановлено.';
 }
 function paintMaterialAtEvent(event){
  if(!authoredTexture)return;
- const meshes=getMaterialPaintMeshes(),rect=canvas.getBoundingClientRect(),sx=engine.getRenderWidth()/Math.max(1,rect.width),sy=engine.getRenderHeight()/Math.max(1,rect.height),set=new Set(meshes);
+ const meshes=getMaterialPaintMeshes(),rect=$('view').getBoundingClientRect(),sx=engine.getRenderWidth()/Math.max(1,rect.width),sy=engine.getRenderHeight()/Math.max(1,rect.height),set=new Set(meshes);
  const pick=scene.pick((event.clientX-rect.left)*sx,(event.clientY-rect.top)*sy,mesh=>set.has(mesh));
  const uv=getPickUV(pick);if(!uv){$('materialStudioStatus').textContent='Участок не имеет доступных UV-координат.';return;}
  paintTextureAtUV(authoredTexture,uv,{color:$('materialBrushColor').value,radius:Number($('materialBrushRadius').value),opacity:Number($('materialBrushOpacity').value),softness:.72});
@@ -449,10 +449,10 @@ $('createProceduralMaterial').onclick=()=>{
 $('toggleMaterialPaint').onclick=()=>setMaterialPaintEnabled(!materialPaintEnabled);
 $('undoMaterialPaint').onclick=()=>{const snapshot=materialPaintHistory.pop();if(!snapshot){$('materialStudioStatus').textContent='Нет штрихов для отмены.';return;}restoreTexturePixels(authoredTexture,snapshot);$('materialStudioStatus').textContent='Последний штрих отменён.';};
 $('exportMaterialTexture').onclick=()=>{try{if(!authoredTexture)throw Error('Сначала создай материал.');const a=document.createElement('a');a.href=exportTextureDataUrl(authoredTexture);a.download='worldforge-'+$('materialPreset').value+'.png';a.click();$('materialStudioStatus').textContent='Текущая текстура подготовлена к сохранению PNG.';}catch(error){$('materialStudioStatus').textContent='Экспорт текстуры: '+error.message;}};
-canvas.addEventListener('pointerdown',event=>{if(!materialPaintEnabled||event.button!==0)return;event.preventDefault();materialPaintPointerId=event.pointerId;materialPaintStroke=captureTexturePixels(authoredTexture);try{canvas.setPointerCapture(event.pointerId)}catch{}paintMaterialAtEvent(event);},{passive:false});
-canvas.addEventListener('pointermove',event=>{if(!materialPaintEnabled||materialPaintPointerId!==event.pointerId||!(event.buttons&1))return;event.preventDefault();paintMaterialAtEvent(event);},{passive:false});
+$('view').addEventListener('pointerdown',event=>{if(!materialPaintEnabled||event.button!==0)return;event.preventDefault();materialPaintPointerId=event.pointerId;materialPaintStroke=captureTexturePixels(authoredTexture);try{$('view').setPointerCapture(event.pointerId)}catch{}paintMaterialAtEvent(event);},{passive:false});
+$('view').addEventListener('pointermove',event=>{if(!materialPaintEnabled||materialPaintPointerId!==event.pointerId||!(event.buttons&1))return;event.preventDefault();paintMaterialAtEvent(event);},{passive:false});
 const endMaterialPaintPointer=event=>{if(materialPaintPointerId!==event.pointerId)return;finishMaterialPaintStroke();};
-canvas.addEventListener('pointerup',endMaterialPaintPointer);canvas.addEventListener('pointercancel',endMaterialPaintPointer);
+$('view').addEventListener('pointerup',endMaterialPaintPointer);$('view').addEventListener('pointercancel',endMaterialPaintPointer);
 
 $('lodModel').onchange=async()=>{try{const f=$('lodModel').files[0];if(!f)return;const url=localFile(f),r=await B.SceneLoader.ImportMeshAsync(null,'',url,scene);lodAsset=(r.meshes||[]).find(m=>m.getTotalVertices?.()>0)||null;if(!lodAsset)throw Error('LOD asset has no renderable mesh.');lodAsset.isVisible=false;lodAsset.isPickable=false;say('LOD-модель загружена: '+lodAsset.name)}catch(e){say('Ошибка LOD: '+e.message)}};
 $('applyLod').onclick=()=>{try{if(!lodAsset||!activeMeshes.length)throw Error('Нужны основная и LOD-модель.');let applied=0;for(const mesh of activeMeshes)if(mesh.addLODLevel){mesh.addLODLevel(Math.max(1,Number($('lodDistance').value)),lodAsset);applied++}say('LOD назначен: '+applied+' исходных мешей.')}catch(e){say('Ошибка LOD: '+e.message)}};

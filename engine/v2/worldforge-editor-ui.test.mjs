@@ -249,5 +249,7 @@ test('cartographer shares procedural PBR authoring and UV paint tools with the b
  assert.match(html,/createProceduralMaterial\(B,scene/);
  assert.match(html,/paintTextureAtUV\(authoredTexture,uv/);
  assert.match(html,/materialTarget.*terrain/);
- assert.match(html,/camera\.detachControl\(canvas\)/);
+ assert.match(html,/camera\.detachControl\(\$\('view'\)\)/);
+ assert.doesNotMatch(html,/camera\.detachControl\(canvas\)/);
+ assert.doesNotMatch(html,/canvas\.addEventListener\('pointerdown'/);
 });

@@ -162,6 +162,19 @@ try{
  const spokeGeometry=await page.evaluate(()=>{const w=window.__WORLDFORGE_REFERENCE__.carWheel;return (w?.meshes||[]).filter(m=>m.name.startsWith('Closed sculpted forged spoke')).map(m=>({name:m.name,vertices:m.getTotalVertices(),indices:m.getIndices()?.length||0,materialAlpha:m.material?.alpha,transparencyMode:m.material?.transparencyMode}));});
  assert.equal(spokeGeometry.length,10,'All ten forged spokes must exist');
  for(const spoke of spokeGeometry){assert.equal(spoke.vertices,20,'Each spoke must have front/rear polygon vertices: '+JSON.stringify(spoke));assert.equal(spoke.indices,108,'Each concave spoke must have fully triangulated caps and closed side walls: '+JSON.stringify(spoke));assert.equal(spoke.materialAlpha,1,'Spokes must be opaque');assert.equal(spoke.transparencyMode,0,'Spokes must use opaque rendering');}
+ await page.locator('#drawerHeader').click();
+ await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
+ await page.locator('#modelMaterialPreset').selectOption('gravel');
+ await page.locator('#createModelMaterial').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPreset==='gravel'&&window.__WORLDFORGE_REFERENCE__?.materialTextureReady,undefined,{timeout:10000});
+ const materialPaint=await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.paintAtUV({x:.5,y:.5}));
+ assert.ok(materialPaint.radius>0,'procedural material must accept a real UV paint operation');
+ await page.locator('#toggleModelPaint').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPaintEnabled===true,undefined,{timeout:5000});
+ await page.locator('#toggleModelPaint').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPaintEnabled===false,undefined,{timeout:5000});
+ await page.locator('#drawerHeader').click();
+ await page.waitForFunction(()=>!document.querySelector('aside').classList.contains('open'));
  const spinButton=page.locator('#spinModelBtn');
  await spinButton.click();
  await page.waitForFunction(()=>document.querySelector('#spinModelBtn')?.getAttribute('aria-pressed')==='true'&&document.querySelector('#spinModelBtn')?.textContent.includes('СТОП'),undefined,{timeout:5000});
@@ -203,5 +216,5 @@ try{
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],materialPaint:{preset:'gravel',uvPainted:true},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}
