@@ -82,7 +82,7 @@ test('terrain is continuous and the spawn pads are flat',()=>{
  for(let x=-82;x<=82;x+=2)for(let z=-82;z<=82;z+=2){
   const slope=samplePoisonRiverTerrainSlope(x,z,.5);
   if(isPoisonRiverWalkableAt(x,z)&&slope>maximumSlope){maximumSlope=slope;maxSlopeAt={x,z};}
-  if(isPoisonRiverWalkableAt(x,z)&&isPoisonRiverWalkableAt(x+.25,z))maximumStep=Math.max(maximumStep,Math.abs(samplePoisonRiverHeight(x+.25,z)-samplePoisonRiverHeight(x,z)));
+  if(isPoisonRiverWalkableAt(x,z)&&isPoisonRiverWalkableAt(x+.25,z))maximumStep=Math.max(maximumStep,Math.abs(samplePoisonRiverWalkHeight(x+.25,z)-samplePoisonRiverWalkHeight(x,z)));
  }
  assert.ok(maximumSlope<=1.15,'walkable terrain grade exceeds traversal limit: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
  assert.ok(maximumStep<.35,'25cm movement crosses a walkable height discontinuity: '+maximumStep);
