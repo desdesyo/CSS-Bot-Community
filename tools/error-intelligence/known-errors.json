@@ -3132,20 +3132,19 @@
         "name: Publish Poison River map visualizer"
       ],
       "severity": "critical",
-      "status": "observed-unresolved",
-      "rootCause": "The contract test reads .github/workflows/publish-solo-engine-v2.yml as the canonical SOLO Engine Pages publisher, but the current file is named 'Publish Poison River map visualizer' and contains only the Poison River visualizer build/deploy jobs. The expected pre-deploy modeler acceptance steps are absent, and the workflow directory has no separate current production SOLO Engine publisher.",
-      "diagnosis": "WorldForge native modeler geometry tests run 47548980125 failed at tools/worldforge-modeler-acceptance-contract.test.mjs:58. The same failure repeated in run 47550100945. Direct inspection confirms that the file referenced by the contract is a map-visualizer workflow rather than the required engine publisher.",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The repository deliberately repurposed publish-solo-engine-v2.yml as the Poison River map-visualizer publisher (commit db8535e26f2a851a225268e0a70d47439be0a438, message 'Limit release checks to Poison River map visualizer'). The modeler acceptance contract test remained pointed at that map-only workflow and was stale. The modeler acceptance belongs in the dedicated WorldForge Offline Assets Smoke workflow, not the Poison River visualizer publisher.",
+      "diagnosis": "Runs 47548980125, 47550100945 and 47550685160 failed because tools/worldforge-modeler-acceptance-contract.test.mjs expected pre/post-deploy modeler acceptance steps in a workflow intentionally scoped to the Poison River visualizer. The offline smoke workflow now runs the real mobile modeler acceptance.",
       "safeNextSteps": [
-        "Inspect Git history for the last valid Publish SOLO Engine V2 workflow",
-        "Restore the canonical game/modeler Pages publisher at publish-solo-engine-v2.yml",
-        "Move the Poison River-only visualizer workflow to its own clearly named workflow file",
-        "Keep pre-deploy and post-deploy modeler acceptance as blocking release gates",
-        "Rerun the exact contract test and verify the Pages deployment against one exact source SHA"
+        "Keep the Poison River visualizer publisher scoped to Poison River",
+        "Require the mobile WorldForge modeler acceptance in worldforge-offline-cat-smoke.yml",
+        "Update the contract test to verify the dedicated browser smoke step, its URL and blocking behavior",
+        "Rerun native WorldForge tests and the offline browser smoke"
       ],
       "doNotDo": [
-        "Do not delete or weaken the modeler acceptance contract test",
-        "Do not add placeholder acceptance steps to the Poison River visualizer workflow",
-        "Do not treat a Poison River visualizer deployment as a SOLO Engine release"
+        "Do not restore unrelated modeler steps into the Poison River-only publisher",
+        "Do not delete or weaken modeler acceptance",
+        "Do not treat a map visualizer release as a SOLO Engine release"
       ],
       "sources": [
         ".github/workflows/publish-solo-engine-v2.yml",
@@ -3153,8 +3152,8 @@
         ".github/workflows"
       ],
       "validation": "The contract test must find the real engine publisher and both pre-deploy and live modeler acceptance blocks; the canonical publisher must then build, deploy and verify the same source SHA.",
-      "occurrences": 2,
-      "attempts": 2,
+      "occurrences": 3,
+      "attempts": 3,
       "successfulResolutions": 0,
       "observedCases": [
         {
@@ -3170,6 +3169,15 @@
           "runId": 47550100945,
           "jobId": 145767587515,
           "commit": "bf7d96057b481b9e7bba211304ec38e939b6558d",
+          "branch": "main",
+          "step": "Verify native WorldForge geometry and six houses",
+          "error": "pre-deploy modeler acceptance block must remain present",
+          "conclusion": "failure"
+        },
+        {
+          "runId": 47550685160,
+          "jobId": 145769434021,
+          "commit": "baccae9d617dbab49954be9ccd5e5a7d60eca17b",
           "branch": "main",
           "step": "Verify native WorldForge geometry and six houses",
           "error": "pre-deploy modeler acceptance block must remain present",

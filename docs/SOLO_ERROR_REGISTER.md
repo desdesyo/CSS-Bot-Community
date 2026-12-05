@@ -1081,3 +1081,8 @@
 - В worldforge.html viewport доступен через $('view'), глобальной переменной canvas нет. Новый material studio использовал canvas в обработчике pointer events.
 - Исправление: использовать $('view') во всех новых обработчиках и координатных вычислениях; не скрывать ошибку и не увеличивать timeout.
 - Закрытие: повторный WorldForge Offline Assets Smoke с пустым browserErrors, затем полный WorldForge Pipeline.
+
+
+**Дополнение ERR-063 — уточнение причины по истории workflow**
+- История Git подтверждает, что commit `db8535e26f2a851a225268e0a70d47439be0a438` намеренно ограничил `publish-solo-engine-v2.yml` визуализатором Poison River. Это не повод возвращать в него чужие шаги. Устаревшим оказался сам контрактный тест: он продолжал требовать modeler acceptance в map-only publisher.
+- Исправление: перенести требование mobile modeler acceptance в `worldforge-offline-cat-smoke.yml`, где запускается отдельный browser smoke модельера; Poison River publisher оставить отдельным.
