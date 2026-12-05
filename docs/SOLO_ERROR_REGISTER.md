@@ -1106,3 +1106,13 @@
 - 215 тестов прошли; два UI-теста ожидали `worldforge-material-authoring.mjs?v=1-procedural-materials`, тогда как обе мастерские уже используют `?v=2-material-library`.
 - Исправление: обновить версии в обоих UI-тестах и проверять наличие общих кнопок сохранения/загрузки материалов.
 - Закрытие: повторный полный WorldForge Pipeline и браузерный тест IndexedDB save/load.
+
+
+### ERR-067 — 2026-12-06 — UI-контракты не обновлены после перехода на слои материалов
+
+**Статус:** исправлено в тестах; WorldForge Pipeline прошёл на commit `b8309e68ef7431f799c9e9aa4d27ea537cfdcd37`.
+
+- Повторные неуспешные прогоны: [47553228297](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47553228297), [47553422529](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47553422529), [47553491074](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47553491074), [47553522162](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47553522162), [47553563644](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47553563644).
+- После перехода на неразрушающие слои UI-тесты всё ещё ожидали прямую покраску `currentModelTexture`/`authoredTexture`; фактический код рисует в активный слой и композитит слои.
+- Исправлены тесты обоих инструментов: проверяют layer stack, paintTarget, snapshots и сохранение слоёв. Pipeline на commit `b8309e68ef7431f799c9e9aa4d27ea537cfdcd37` прошёл.
+- Ожидается браузерный smoke, который проверит добавление слоя, покраску, сохранение в IndexedDB и восстановление слоёв.

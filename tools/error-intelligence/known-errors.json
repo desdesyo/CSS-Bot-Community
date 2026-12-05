@@ -3286,6 +3286,95 @@
       "occurrences": 1,
       "attempts": 1,
       "successfulResolutions": 0
+    },
+    {
+      "id": "WORLDFORGE-MATERIAL-LAYER-UI-ASSERTIONS-001",
+      "category": "testing/worldforge/material-authoring",
+      "fingerprint": "worldforge:material-layer-stack-ui-tests-still-assume-direct-albedo-painting",
+      "title": "Material UI tests still expect direct painting into the composite texture after layer-stack integration",
+      "signature": [
+        "paintTextureAtUV(currentModelTexture,uv)",
+        "paintTextureAtUV(authoredTexture,uv)",
+        "captureTexturePixels(currentModelTexture)",
+        "The input did not match the regular expression"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The material authoring system was upgraded from destructive painting directly into one albedo texture to a non-destructive layer stack. The modeler and cartographer now paint into the active overlay layer (paintTarget) and then compose the base and visible layers. The UI tests still asserted the old direct-texture call sites.",
+      "diagnosis": "WorldForge Pipeline runs 47553228297, 47553422529, 47553491074, 47553522162 and 47553563644 failed only the two static UI tests for the modeler and cartographer because their regexes still expected direct albedo painting. The implementation was not failing at runtime; the tests were stale after the layer-stack refactor.",
+      "safeNextSteps": [
+        "Assert that both tools create a shared material layer stack",
+        "Assert that paint operations target the active layer texture and then compose the material",
+        "Assert that undo snapshots and restores the active layer",
+        "Rerun the WorldForge Pipeline and mobile browser smoke with library layer serialization"
+      ],
+      "doNotDo": [
+        "Do not revert to destructive painting into the composite texture",
+        "Do not remove the material layer stack",
+        "Do not weaken the tests to generic string-presence checks"
+      ],
+      "sources": [
+        "engine/v2/worldforge-material-authoring.mjs",
+        "engine/v2/worldforge-reference.html",
+        "engine/v2/worldforge.html",
+        "engine/v2/worldforge-reference-ui.test.mjs",
+        "engine/v2/worldforge-editor-ui.test.mjs"
+      ],
+      "validation": "WorldForge Pipeline must pass all UI and layer-stack tests; mobile browser smoke must add a layer, paint it, save it to IndexedDB and reload the same layer count.",
+      "occurrences": 5,
+      "attempts": 5,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47553228297,
+          "jobId": 145777422928,
+          "headSha": "0efbabd4ae141bf2a75ad662c9bdeedf01a86dab",
+          "conclusion": "failure",
+          "failedTests": [
+            "blue modeler exposes procedural PBR material creation, UV painting, undo and texture export"
+          ]
+        },
+        {
+          "runId": 47553422529,
+          "jobId": 145778033424,
+          "headSha": "6663ec6e42d7febf0486bb5e16e7a6845bb48515",
+          "conclusion": "failure",
+          "failedTests": [
+            "cartographer shares procedural PBR authoring and UV paint tools with the blue modeler",
+            "blue modeler exposes procedural PBR material creation, UV painting, undo and texture export"
+          ]
+        },
+        {
+          "runId": 47553491074,
+          "jobId": 145778248830,
+          "headSha": "09be9fc52edf55ca450d234e38115d1934d52af0",
+          "conclusion": "failure",
+          "failedTests": [
+            "cartographer shares procedural PBR authoring and UV paint tools with the blue modeler",
+            "blue modeler exposes procedural PBR material creation, UV painting, undo and texture export"
+          ]
+        },
+        {
+          "runId": 47553522162,
+          "jobId": 145778345316,
+          "headSha": "bac5c93f5ecad402b4a9714d16cc4eb48230d785",
+          "conclusion": "failure",
+          "failedTests": [
+            "cartographer shares procedural PBR authoring and UV paint tools with the blue modeler",
+            "blue modeler exposes procedural PBR material creation, UV painting, undo and texture export"
+          ]
+        },
+        {
+          "runId": 47553563644,
+          "jobId": 145778477096,
+          "headSha": "29d73955a17e90d5ad7586079e9cf54ad556614e",
+          "conclusion": "failure",
+          "failedTests": [
+            "cartographer shares procedural PBR authoring and UV paint tools with the blue modeler",
+            "blue modeler exposes procedural PBR material creation, UV painting, undo and texture export"
+          ]
+        }
+      ]
     }
   ]
 }
