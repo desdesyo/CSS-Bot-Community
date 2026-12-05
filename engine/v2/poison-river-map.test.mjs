@@ -38,12 +38,12 @@ test('sculpted terrain places A high, B low and the diagonal channel between ban
 });
 
 test('terrain is continuous and traversable instead of millimetre-hash pits',()=>{
- let maximumSlope=0,maximumStep=0;
+ let maximumSlope=0,maximumStep=0,maxSlopeAt={x:0,z:0};
  for(let x=-82;x<=82;x+=2)for(let z=-82;z<=82;z+=2){
-  maximumSlope=Math.max(maximumSlope,samplePoisonRiverTerrainSlope(x,z,.5));
+  const slope=samplePoisonRiverTerrainSlope(x,z,.5);if(slope>maximumSlope){maximumSlope=slope;maxSlopeAt={x,z};}
   maximumStep=Math.max(maximumStep,Math.abs(samplePoisonRiverHeight(x+.25,z)-samplePoisonRiverHeight(x,z)));
  }
- assert.ok(maximumSlope<1.15,'terrain grade should remain below a near-vertical climb: '+maximumSlope);
+ assert.ok(maximumSlope<1.15,'terrain grade should remain below a near-vertical climb: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
  assert.ok(maximumStep<.35,'25cm movement must not hit a vertical height discontinuity: '+maximumStep);
  assert.ok(samplePoisonRiverTerrainSlope(-68,22)<.05,'T spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverTerrainSlope(68,-22)<.05,'CT spawn must be a broad flat pad');
