@@ -1327,8 +1327,8 @@ function pollGamepadInput(dt){
 function installHudV3(){
  const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
  const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause'),ammo=$('ammo');
- if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);if(ammo)tools.append(ammo);
- for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick','cameraModeQuick']){
+ if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);if(ammo)tools.append(ammo);const cameraMode=$('cameraModeQuick');if(cameraMode)tools.append(cameraMode);
+ for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
   const el=$(id);if(el)actions.append(el);
  }
  const legacyClose=$('reportsClose');legacyClose?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
@@ -1362,7 +1362,7 @@ function toggleCameraMode(force){
  if(next){
   state.playerHitbox?.setEnabled(false);weaponRoot?.setEnabled(false);
   $('cameraFlightControls')?.removeAttribute('hidden');$('cameraRise')?.removeAttribute('hidden');$('cameraDescend')?.removeAttribute('hidden');
-  $('cameraModeQuick').textContent='КАМЕРА · NOCLIP ВКЛ';$('cameraModeQuick').setAttribute('aria-pressed','true');
+  $('cameraModeQuick').textContent='КАМ';$('cameraModeQuick').title='Выключить свободную камеру';$('cameraModeQuick').setAttribute('aria-label','Выключить режим камеры noclip');$('cameraModeQuick').setAttribute('aria-pressed','true');
   gameLogEvent('free-camera-enabled',{position:{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}});
  }else{
   const x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x)),z=Math.max(POISON_RIVER_MODE?-88:-42,Math.min(POISON_RIVER_MODE?88:42,camera.position.z));
@@ -1371,7 +1371,7 @@ function toggleCameraMode(force){
   camera.position.y=floor+1.72;state.jumpGroundY=camera.position.y;state.poisonExposureSeconds=0;
   state.playerHitbox?.setEnabled(true);weaponRoot?.setEnabled(true);
   $('cameraFlightControls')?.setAttribute('hidden','');$('cameraRise')?.setAttribute('hidden','');$('cameraDescend')?.setAttribute('hidden','');
-  $('cameraModeQuick').textContent='КАМЕРА · NOCLIP ВЫКЛ';$('cameraModeQuick').setAttribute('aria-pressed','false');
+  $('cameraModeQuick').textContent='КАМ';$('cameraModeQuick').title='Свободная камера: движение сквозь стены и полёт';$('cameraModeQuick').setAttribute('aria-label','Включить режим камеры noclip');$('cameraModeQuick').setAttribute('aria-pressed','false');
   gameLogEvent('free-camera-disabled',{position:{x:+x.toFixed(2),y:+camera.position.y.toFixed(2),z:+z.toFixed(2)}});
  }
  return true;
