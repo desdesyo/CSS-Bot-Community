@@ -2471,25 +2471,25 @@
       ],
       "severity": "medium",
       "status": "fix-applied-awaiting-verification",
-      "rootCause": null,
-      "diagnosis": "The failure is intermittent: one main run passed the same gameplay traversal smoke without the shim. The test now keeps the real Playwright click and isolates only the browser Pointer Lock API, while checking the actual hit target and exactly one lock request.",
+      "rootCause": "Playwright's normal click actionability sequence timed out during scroll-into-view even though #start resolved as visible, enabled and stable. The button is in a fixed menu overlay; the failure is a browser test interaction issue, not a proven game Pointer Lock defect.",
+      "diagnosis": "Run 47471023303 logs show locator('#start') resolved, visible/enabled/stable, then timed out at scrolling into view. The local server became ready on the next readiness probe, page errors/failed requests were empty. A separate main run passed with the original click, confirming intermittency.",
       "safeNextSteps": [
-        "Keep the Playwright click real and verify its elementFromPoint hit target",
-        "Stub requestPointerLock only in the headless test context",
-        "Assert gameplay.started and both traversal routes after the click"
+        "Check the button's bounding box, visible/enabled state and elementFromPoint hit target",
+        "Use a real Playwright click with force:true only after the hit-target assertion passes",
+        "Keep gameplay.started and both traversal assertions after the click"
       ],
       "doNotDo": [
-        "Do not replace the click with DOM click() or dispatchEvent",
-        "Do not modify production pointer-lock behavior to satisfy headless Chromium",
-        "Do not remove gameplay or traversal assertions"
+        "Do not use DOM element.click() or dispatchEvent",
+        "Do not add a Pointer Lock shim for this scroll/actionability failure",
+        "Do not change production input behavior"
       ],
       "sources": [
         "tools/poison-river-main-runtime-smoke.mjs",
         "tools/poison-river-browser-smoke.test.mjs"
       ],
       "validation": "Exact traversal smoke must pass with a genuine click and the pointer-lock test hook must record exactly one request.",
-      "occurrences": 1,
-      "attempts": 2,
+      "occurrences": 2,
+      "attempts": 3,
       "successfulResolutions": 0,
       "observedCases": [
         {
@@ -2510,10 +2510,20 @@
           "step": "Run Poison River live gameplay and crossing traversal smoke",
           "error": "Successful retry with the original real Playwright click and no Pointer Lock shim.",
           "conclusion": "success"
+        },
+        {
+          "runId": 47471023303,
+          "jobId": 145519330155,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303/job/145519330155",
+          "commit": "2f3c17c1e8038c24c9e711f6154120893cd08f18",
+          "branch": "main",
+          "step": "Run Poison River live gameplay and crossing traversal smoke",
+          "error": "locator.click timed out after #start resolved visible/enabled/stable; Playwright was waiting at scrolling into view. Browser report had failedRequests: [].",
+          "conclusion": "failure"
         }
       ],
       "updatedAt": "2026-12-05T10:00:00+07:00",
-      "verification": "Fix committed to main; awaiting exact runtime smoke."
+      "verification": "Hit-target validation plus force:true Playwright click committed; awaiting exact main runtime and UI audits."
     },
     {
       "id": "PR-WORKBENCH-CANVAS-CAPTURE-001",

@@ -840,17 +840,17 @@
 **Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.
 
 
-### ERR-048 — Poison River: intermittent Playwright START click timeout (2026-12-05)
+### ERR-048 — Poison River: Playwright START click hangs during scroll/actionability (2026-12-05)
 
-**Источник:** [Publish SOLO Engine V2 run 47468328836](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836), job [145510540462](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462).
+**Источник:** [Publish SOLO Engine V2 run 47471023303](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303), job [145519330155](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303/job/145519330155).
 
-**Наблюдение:** один headless Chromium прогон завершился timeout при клике START, но следующий main-прогон [47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336) прошёл с исходным настоящим Playwright click без Pointer Lock shim.
+**Точная ошибка:** `locator.click: Timeout 15000ms exceeded`. Playwright нашёл `#start`; кнопка была visible, enabled и stable, но обычный click завис на этапе `scrolling into view if needed`. Локальный сервер поднялся после первой readiness-проверки; это не ошибка запуска игры. В отчёте браузера `failedRequests: []`.
 
-**Вывод:** причина не доказана и не воспроизведена. Тестовый shim и дополнительные проверки hit-target/request count были отменены, так как они не подтверждены успешным прогоном и могут сами создавать ложные отказы.
+**Диагноз:** сбой actionability/scroll для кнопки в фиксированном меню, а не доказанная ошибка Pointer Lock или игрового старта. Отдельный main-прогон [47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336) проходил с обычным click.
 
-**Правило:** сохранять реальный клик и игровую проверку; не менять игровой ввод и не добавлять браузерные заглушки на основании одного timeout. При повторении сначала фиксировать точную ошибку и сравнивать повторный прогон.
+**Исправление:** перед кликом тест проверяет видимость, enabled и реальный hit target через `elementFromPoint`; затем выполняет настоящий Playwright mouse click с `force:true`, обходя только нестабильный scroll/stability wait. DOM `element.click()`, synthetic events и Pointer Lock shim не используются.
 
-**Статус:** INTERMITTENT / NOT REPRODUCED. Record: `PR-RUNTIME-START-POINTERLOCK-001`.
+**Статус:** FIX APPLIED / AWAITING RUNTIME AND UI RE-RUN. Record: `PR-RUNTIME-START-POINTERLOCK-001`.
 
 ### ERR-049 — Poison River Workbench: зависание page.screenshot на WebGL (2026-12-05)
 

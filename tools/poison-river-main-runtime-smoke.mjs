@@ -9,6 +9,21 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disab
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
+
+async function clickStart(page){
+  const startButton=page.locator('#start');
+  await startButton.waitFor({state:'visible',timeout:10000});
+  const startHit=await startButton.evaluate(el=>{
+    const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+    const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    return{visible:r.width>0&&r.height>0&&style.display!=='none'&&style.visibility!=='hidden',
+      enabled:!el.disabled,hitIsButton:!!top&&(top===el||el.contains(top)),
+      topTag:top?.tagName||null,topId:top?.id||null,
+      rect:{left:r.left,top:r.top,width:r.width,height:r.height}};
+  });
+  if(!startHit.visible||!startHit.enabled||!startHit.hitIsButton)throw new Error('START button is not visible, enabled and topmost: '+JSON.stringify(startHit));
+  await startButton.click({timeout:15000,force:true});
+}
 try{
   const url='http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&qa=1';
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
@@ -18,7 +33,7 @@ try{
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
   if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
   if(!before.mapStats?.geometry?.sky?.passed||!before.runtime.sky?.exists)throw new Error('Poison River dusk sky is missing from the live scene: '+JSON.stringify({geometry:before.mapStats?.geometry?.sky,runtime:before.runtime.sky}));
-  await page.locator('#start').click();
+  await clickStart(page);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const jumpTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testJumpTraversal());
   // Advance in bounded chunks and poll the live bot after each chunk. A fixed 12-second

@@ -19,6 +19,21 @@ async function captureScreenshot(page,file,contextName){
  catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
+async function clickStart(page){
+ const button=page.locator('#start');
+ await button.waitFor({state:'visible',timeout:10000});
+ const hit=await button.evaluate(el=>{
+  const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+  const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return{visible:r.width>0&&r.height>0&&style.display!=='none'&&style.visibility!=='hidden',
+   enabled:!el.disabled,hitIsButton:!!top&&(top===el||el.contains(top)),
+   topTag:top?.tagName||null,topId:top?.id||null,
+   rect:{left:r.left,top:r.top,width:r.width,height:r.height}};
+ });
+ if(!hit.visible||!hit.enabled||!hit.hitIsButton)throw new Error('START button is not visible, enabled and topmost: '+JSON.stringify(hit));
+ await button.click({timeout:15000,force:true});
+}
+
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
@@ -100,7 +115,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   await captureScreenshot(page,path.join(out,name+'-02-menu.jpg'),name+':menu');
   let hud=null,runtime=null,cameraPanel=null,cameraGoto=null,cameraExportName=null,botAudit=null;
   if(startGame){
-   await page.locator('#start').click();
+   await clickStart(page);
    await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&getComputedStyle(el).display==='none';},null,{timeout:20000});
    await page.waitForFunction(()=>{const a=window.__SOLO_AUDIO_DIAGNOSTICS__;return a&&a.enabled===true&&a.contextState==='running'&&a.loadedAssets>=2;},null,{timeout:15000});
    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.viewmodel?.riggedArmsLoaded===true,null,{timeout:30000});
@@ -190,7 +205,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
     return ids.filter(id=>{const el=document.getElementById(id);if(!el)return false;const s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&el.getClientRects().length>0;});
    });
    if(pauseHud.length)throw new Error(name+': gameplay HUD or controls leaked over the pause menu: '+JSON.stringify(pauseHud));
-   await page.locator('#start').click();
+   await clickStart(page);
    await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:10000});
    const resumedHud=await page.evaluate(()=>getComputedStyle(document.getElementById('hudV3Top')).display!=='none'&&getComputedStyle(document.getElementById('hudV3Tools')).display!=='none');
    if(!resumedHud)throw new Error(name+': HUD did not return after resuming from pause');
@@ -287,7 +302,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.locator('#logsStart').click();
   if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
   await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
-  await page.locator('#start').click();
+  await clickStart(page);
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
@@ -335,7 +350,7 @@ async function auditPoisonRiverRuntime(){
   }));
   if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not initialize as a playable map: '+JSON.stringify(runtime));
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
-  await page.locator('#start').click();
+  await clickStart(page);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
   const live=await page.evaluate(async()=>{
     const a=window.__SOLO_RUNTIME_AUDIT__?.();
