@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,29);
+ assert.equal(POISON_RIVER_SPEC.version,30);
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-emerald');
  assert.equal(POISON_RIVER_SPEC.skyStyle,'city-v3-equirectangular-atmosphere');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.slice(0,2).map(c=>c.walkFloor),[5.8,5.8]);
