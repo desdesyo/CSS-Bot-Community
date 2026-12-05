@@ -17,7 +17,7 @@ blueprintInput.addEventListener('change',async()=>{const files=Array.from(bluepr
 void getLatestUserBlueprintReferences().then(refs=>{window.__POISON_RIVER_BLUEPRINTS__=refs;blueprintStatus.textContent='ЧЕРТЕЖЕЙ: '+refs.length+' · ПРИОРИТЕТ: HIGHEST';}).catch(error=>{blueprintStatus.textContent='ЧЕРТЕЖИ НЕ ДОСТУПНЫ: '+(error?.message||error);});
 try{
  const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
- const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});
+ const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false,antialias:!mobile});
  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.12,.17,.22,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0009;scene.fogColor=new BABYLON.Color3(.12,.17,.22);
  const camera=new BABYLON.ArcRotateCamera('poison-river-camera',-Math.PI/2,1.08,145,new BABYLON.Vector3(0,1,0),scene);
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=12;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;camera.panningSensibility=55;camera.inertia=.78;scene.activeCamera=camera;
