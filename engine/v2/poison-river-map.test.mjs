@@ -67,7 +67,7 @@ test('the left bridge and right dry mountain tunnel have independent level-zero 
   assert.equal(isPoisonRiverWaterAt(p.x,p.z,samplePoisonRiverWalkHeight(p.x,p.z)),false);
  }
  const tunnel={x:58,z:0};
- assert.equal(isPoisonRiverCollectorAt(tunnel.x,tunnel.z),true);
+ assert.equal(isPoisonRiverTunnelAt(tunnel.x,tunnel.z),true);
 });
 
 test('terrain is continuous and the spawn pads are flat',()=>{
