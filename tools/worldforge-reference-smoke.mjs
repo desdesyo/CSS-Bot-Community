@@ -164,6 +164,9 @@ try{
  for(const spoke of spokeGeometry){assert.equal(spoke.vertices,20,'Each spoke must have front/rear polygon vertices: '+JSON.stringify(spoke));assert.equal(spoke.indices,108,'Each concave spoke must have fully triangulated caps and closed side walls: '+JSON.stringify(spoke));assert.equal(spoke.materialAlpha,1,'Spokes must be opaque');assert.equal(spoke.transparencyMode,0,'Spokes must use opaque rendering');}
  await page.locator('#drawerHeader').click();
  await page.waitForFunction(()=>document.querySelector('aside').classList.contains('open'));
+ const materialPanel=page.locator('#modelMaterialPanel');
+ if(!(await materialPanel.evaluate(el=>el.open)))await materialPanel.locator('summary').click();
+ await page.waitForFunction(()=>{const el=document.querySelector('#modelMaterialPreset');return !!el&&!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);});
  await page.locator('#modelMaterialPreset').selectOption('gravel');
  await page.locator('#createModelMaterial').click();
  await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPreset==='gravel'&&window.__WORLDFORGE_REFERENCE__?.materialTextureReady,undefined,{timeout:10000});
