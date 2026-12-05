@@ -1597,7 +1597,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r51/);
+ assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r52/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(workbench.includes('logs/IMG_20261205_193101.jpg'));
  assert.match(workbench,/renderBlueprintReferences/);
@@ -1769,7 +1769,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261205-poison-river-rebuild-r51/);
+  assert.match(html, /engine\.js\?v=20261205-poison-river-rebuild-r52/);
 });
 
 
