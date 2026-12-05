@@ -63,7 +63,7 @@ test('terrain iteration 02 follows the user drawing with two diagonal mountain r
  assert.ok(ridgeA>30&&ridgeB>35,'the terrain iteration must contain a real mountain mass, not a shallow ramp');
  const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
  assert.match(source,/diagonal-central-mountain-massif-and-river-gorge/);
- assert.match(source,/logs\\/IMG_20261204_215920\\.jpg/);
+ assert.ok(source.includes('logs/IMG_20261204_215920.jpg'));
 });
 
 test('four fixed container platforms form five safe jumps',()=>{
