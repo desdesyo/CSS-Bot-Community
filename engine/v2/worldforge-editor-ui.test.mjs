@@ -257,3 +257,12 @@ test('cartographer shares procedural PBR authoring and UV paint tools with the b
  assert.doesNotMatch(html,/camera\.detachControl\(canvas\)/);
  assert.doesNotMatch(html,/canvas\.addEventListener\('pointerdown'/);
 });
+
+
+test('cartographer project embeds and restores authored terrain material textures',()=>{
+ assert.match(html,/terrainMaterial:authoredMaterialTarget==='terrain'&&authoredTexture/);
+ assert.match(html,/textureDataUrl:exportTextureDataUrl\(authoredTexture\)/);
+ assert.match(html,/createMaterialFromDataUrl\(B,scene,data\.terrainMaterial\)/);
+ assert.match(html,/applyMaterialToMeshes\(B,\[terrain\],restored\.material\)/);
+ assert.match(html,/authoredMaterialTarget='terrain'/);
+});
