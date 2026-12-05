@@ -1,57 +1,129 @@
-// Shared surface sculpting for terrain and authored model geometry.
+// Shared geometry editing core for the WorldForge modeler and cartographer.
+// Surface sculpting operates in world space so imported models and transformed assets
+// respond consistently; terrain keeps its dedicated vertical heightfield brush.
 const finite = Number.isFinite;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
 export function collectEditableGeometry(root, scene) {
   if (!root) return [];
-  if (root.getTotalVertices?.() > 0) return [root];
+  const meshes = [];
+  if (root.getTotalVertices?.() > 0 && root.isVerticesDataPresent?.('position')) meshes.push(root);
   const descendants = root.getChildMeshes?.(false) || [];
-  return descendants.filter(m => m && m.getTotalVertices?.() > 0 && m.isVerticesDataPresent?.('position'));
+  for (const mesh of descendants) {
+    if (mesh && !mesh.isDisposed?.() && mesh.getTotalVertices?.() > 0 && mesh.isVerticesDataPresent?.('position')) meshes.push(mesh);
+  }
+  return [...new Set(meshes)];
 }
-export function applySurfaceBrush(B, meshes, point, { radius=2, strength=.35, mode='raise' }={}) {
-  if (!Array.isArray(meshes) || !meshes.length || !point || ![point.x,point.y,point.z,radius,strength].every(finite) || radius<=0 || strength<0) throw new TypeError('Invalid sculpt brush input.');
-  const snapshots=[]; let changedVertices=0;
+
+function normalizeVector(v) {
+  if (typeof v.normalize === 'function') return v.normalize();
+  const length = Math.hypot(v.x, v.y, v.z) || 1;
+  v.x /= length; v.y /= length; v.z /= length;
+  return v;
+}
+
+export function applySurfaceBrush(B, meshes, point, {
+  radius = 2, strength = .35, mode = 'raise', planeNormal = {x:0,y:1,z:0}
+} = {}) {
+  const modes = new Set(['raise','lower','inflate','deflate','smooth','flatten']);
+  if (!Array.isArray(meshes) || !meshes.length || !point ||
+      ![point.x,point.y,point.z,radius,strength,planeNormal?.x,planeNormal?.y,planeNormal?.z].every(finite) ||
+      radius <= 0 || strength < 0 || !modes.has(mode)) {
+    throw new TypeError('Invalid sculpt brush input.');
+  }
+  const plane = normalizeVector(new B.Vector3(planeNormal.x, planeNormal.y, planeNormal.z));
+  const snapshots = [];
+  let changedVertices = 0;
   for (const mesh of meshes) {
     if (!mesh || mesh.isDisposed?.() || !mesh.isVerticesDataPresent?.(B.VertexBuffer.PositionKind)) continue;
     mesh.computeWorldMatrix(true);
     mesh.makeGeometryUnique?.();
-    const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind); if(!positions?.length) continue;
-    const indices=mesh.getIndices()||[];
-    const world=B.Vector3.TransformCoordinates;
-    const inv=mesh.getWorldMatrix().clone(); inv.invert();
-    const original=positions.slice(), updated=positions.slice();
-    let neighbors=null;
-    if(mode==='smooth'){
-      neighbors=Array.from({length:positions.length/3},()=>[]);
-      for(let i=0;i+2<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];neighbors[a].push(b,c);neighbors[b].push(a,c);neighbors[c].push(a,b)}
+    const positions = mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    if (!positions?.length || positions.length % 3) continue;
+    const indices = mesh.getIndices?.() || [];
+    const matrix = mesh.getWorldMatrix();
+    const inverse = matrix.clone(); inverse.invert();
+    const original = positions.slice();
+    const updated = positions.slice();
+    const normalKind = B.VertexBuffer.NormalKind;
+    let localNormals = mesh.getVerticesData(normalKind);
+    if (!localNormals || localNormals.length !== positions.length) {
+      localNormals = [];
+      B.VertexData.ComputeNormals(positions, indices, localNormals);
     }
-    const worldVerts=new Array(positions.length/3);
-    for(let i=0;i<worldVerts.length;i++)worldVerts[i]=world(new B.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]),mesh.getWorldMatrix());
-    for(let i=0;i<worldVerts.length;i++){
-      const v=worldVerts[i],dx=v.x-point.x,dy=v.y-point.y,dz=v.z-point.z,d=Math.hypot(dx,dy,dz);
-      if(d>radius)continue;
-      const t=1-d/radius,weight=t*t*(3-2*t); let targetY=v.y;
-      if(mode==='raise')targetY+=strength*weight;
-      else if(mode==='lower')targetY-=strength*weight;
-      else if(mode==='flatten')targetY+=(point.y-v.y)*weight*Math.min(1,strength);
-      else if(mode==='smooth'){
-        const ns=neighbors[i];if(!ns?.length)continue;
-        let avg=0;for(const n of ns)avg+=worldVerts[n].y;avg/=ns.length;
-        targetY+=(avg-v.y)*weight*Math.min(1,strength);
-      } else throw new TypeError('Unsupported sculpt mode: '+mode);
-      const local=B.Vector3.TransformCoordinates(new B.Vector3(v.x,targetY,v.z),inv);
-      updated[i*3]=local.x;updated[i*3+1]=local.y;updated[i*3+2]=local.z;changedVertices++;
+    const originalNormals = mesh.getVerticesData(normalKind)?.slice() || null;
+    const worldVerts = new Array(positions.length / 3);
+    const worldNormals = new Array(positions.length / 3);
+    const transform = B.Vector3.TransformCoordinates;
+    for (let i = 0; i < worldVerts.length; i++) {
+      worldVerts[i] = transform(new B.Vector3(positions[i*3],positions[i*3+1],positions[i*3+2]), matrix);
+      const n = new B.Vector3(localNormals[i*3]||0,localNormals[i*3+1]||0,localNormals[i*3+2]||0);
+      const wn = B.Vector3.TransformNormal ? B.Vector3.TransformNormal(n, matrix) : n;
+      worldNormals[i] = normalizeVector(wn);
     }
-    if(updated.some((v,i)=>v!==original[i])){
-      snapshots.push({mesh,positions:original});
+    let neighbors = null;
+    if (mode === 'smooth') {
+      neighbors = Array.from({length:worldVerts.length}, () => new Set());
+      for (let i=0; i+2<indices.length; i+=3) {
+        const a=indices[i], b=indices[i+1], c=indices[i+2];
+        if (![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<worldVerts.length)) continue;
+        neighbors[a].add(b); neighbors[a].add(c);
+        neighbors[b].add(a); neighbors[b].add(c);
+        neighbors[c].add(a); neighbors[c].add(b);
+      }
+    }
+    for (let i=0; i<worldVerts.length; i++) {
+      const v=worldVerts[i], dx=v.x-point.x, dy=v.y-point.y, dz=v.z-point.z;
+      const distance=Math.hypot(dx,dy,dz);
+      if (distance>radius) continue;
+      const t=1-distance/radius, weight=t*t*(3-2*t);
+      let target = new B.Vector3(v.x,v.y,v.z);
+      if (mode==='raise' || mode==='inflate') {
+        const n=worldNormals[i]; target.x+=n.x*strength*weight; target.y+=n.y*strength*weight; target.z+=n.z*strength*weight;
+      } else if (mode==='lower' || mode==='deflate') {
+        const n=worldNormals[i]; target.x-=n.x*strength*weight; target.y-=n.y*strength*weight; target.z-=n.z*strength*weight;
+      } else if (mode==='flatten') {
+        const signed=(v.x-point.x)*plane.x+(v.y-point.y)*plane.y+(v.z-point.z)*plane.z;
+        const amount=signed*weight*clamp(strength,0,1);
+        target.x-=plane.x*amount; target.y-=plane.y*amount; target.z-=plane.z*amount;
+      } else if (mode==='smooth') {
+        const ns=[...neighbors[i]];
+        if (!ns.length) continue;
+        let ax=0,ay=0,az=0;
+        for (const n of ns) { ax+=worldVerts[n].x; ay+=worldVerts[n].y; az+=worldVerts[n].z; }
+        const factor=weight*clamp(strength,0,1)/ns.length;
+        target.x+=(ax/ns.length-v.x)*weight*clamp(strength,0,1);
+        target.y+=(ay/ns.length-v.y)*weight*clamp(strength,0,1);
+        target.z+=(az/ns.length-v.z)*weight*clamp(strength,0,1);
+      }
+      if (Math.hypot(target.x-v.x,target.y-v.y,target.z-v.z)<1e-10) continue;
+      const local=transform(target,inverse);
+      updated[i*3]=local.x; updated[i*3+1]=local.y; updated[i*3+2]=local.z;
+      changedVertices++;
+    }
+    if (updated.some((value,index)=>value!==original[index])) {
+      snapshots.push({mesh,positions:original,normals:originalNormals});
       mesh.setVerticesData(B.VertexBuffer.PositionKind,updated,true,3);
-      const normals=[];B.VertexData.ComputeNormals(updated,indices,normals);
-      if(mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))mesh.setVerticesData(B.VertexBuffer.NormalKind,normals,true,3);
+      const normals=[]; B.VertexData.ComputeNormals(updated,indices,normals);
+      mesh.setVerticesData(normalKind,normals,true,3);
       mesh.refreshBoundingInfo(true);
     }
   }
   return {snapshots,changedVertices};
 }
-export function restoreSurfaceSnapshots(B,snapshots){
-  for(const s of snapshots||[]){if(!s.mesh||s.mesh.isDisposed?.())continue;s.mesh.setVerticesData(B.VertexBuffer.PositionKind,s.positions,true,3);const normals=[];B.VertexData.ComputeNormals(s.positions,s.mesh.getIndices()||[],normals);if(s.mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))s.mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals,true,false);s.mesh.refreshBoundingInfo(true)}
+
+export function restoreSurfaceSnapshots(B, snapshots) {
+  for (const snapshot of snapshots||[]) {
+    const mesh=snapshot.mesh;
+    if (!mesh || mesh.isDisposed?.()) continue;
+    mesh.setVerticesData(B.VertexBuffer.PositionKind,snapshot.positions,true,3);
+    if (snapshot.normals) mesh.setVerticesData(B.VertexBuffer.NormalKind,snapshot.normals,true,3);
+    else {
+      const normals=[]; B.VertexData.ComputeNormals(snapshot.positions,mesh.getIndices?.()||[],normals);
+      mesh.setVerticesData(B.VertexBuffer.NormalKind,normals,true,3);
+    }
+    mesh.refreshBoundingInfo(true);
+  }
 }
 
 export function applyTerrainHeightBrush(B, mesh, point, {radius=6,strength=.35,direction=1}={}) {
@@ -60,6 +132,7 @@ export function applyTerrainHeightBrush(B, mesh, point, {radius=6,strength=.35,d
   mesh.computeWorldMatrix(true);mesh.makeGeometryUnique?.();
   const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);if(!positions?.length)return {snapshots:[],changedVertices:0};
   const original=positions.slice(),updated=positions.slice(),world=B.Vector3.TransformCoordinates,matrix=mesh.getWorldMatrix(),inv=matrix.clone();inv.invert();let changedVertices=0;
+  const originalNormals=mesh.getVerticesData(B.VertexBuffer.NormalKind)?.slice()||null;
   for(let i=0;i<positions.length;i+=3){
     const v=world(new B.Vector3(positions[i],positions[i+1],positions[i+2]),matrix),dx=v.x-point.x,dz=v.z-point.z,d=Math.hypot(dx,dz);
     if(d>radius)continue;
@@ -72,5 +145,5 @@ export function applyTerrainHeightBrush(B, mesh, point, {radius=6,strength=.35,d
   const normals=[];B.VertexData.ComputeNormals(updated,mesh.getIndices()||[],normals);
   if(mesh.isVerticesDataPresent(B.VertexBuffer.NormalKind))mesh.setVerticesData(B.VertexBuffer.NormalKind,normals,true,3);
   mesh.refreshBoundingInfo(true);
-  return {snapshots:[{mesh,positions:original}],changedVertices};
+  return {snapshots:[{mesh,positions:original,normals:originalNormals}],changedVertices};
 }

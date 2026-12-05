@@ -77,7 +77,7 @@ test('WorldForge receives modeler GLBs and supports coordinate-based point place
 
 test('models and terrain share one sculpting workflow and model assemblies stay grouped',()=>{
  for(const id of ['sculptMode','sculptRadius','sculptStrength','sculptTarget','toggleSculpt','sculptStatus'])assert.match(html,new RegExp('id="'+id+'"'));
- for(const mode of ['raise','lower','smooth','flatten'])assert.match(html,new RegExp('value="'+mode+'"'));
+ for(const mode of ['raise','lower','inflate','deflate','smooth','flatten'])assert.match(html,new RegExp('value="'+mode+'"'));
  assert.match(html,/applySurfaceBrush/);
  assert.match(html,/collectEditableGeometry/);
  assert.match(html,/restoreSurfaceSnapshots/);

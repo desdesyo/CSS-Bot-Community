@@ -18,7 +18,7 @@
 <label>Плавность кривой</label><input id="smooth" type="range" min="2" max="12" step="1" value="6">
 <label>Сегменты сечения</label><input id="sides" type="range" min="4" max="16" step="1" value="8">
 <button id="finish">ЗАВЕРШИТЬ КОНТУР</button><button id="undo">ОТМЕНИТЬ ПОСЛЕДНЮЮ ТОЧКУ</button><button id="clear">ОЧИСТИТЬ КОНТУРЫ</button>
-<button id="build" class="primary">СОЗДАТЬ 3D-ГЕОМЕТРИЮ</button><button id="export">ЭКСПОРТ GLB</button><h3>ПАРАМЕТРИЧЕСКАЯ ГЕОМЕТРИЯ · ТОЧНЫЙ ПРОФИЛЬ</h3><label>Профиль вращения · радиус и высота (метры)</label><textarea id="latheProfile" spellcheck="false">[{"radius":0.22,"height":0},{"radius":0.25,"height":0.08},{"radius":0.18,"height":0.5},{"radius":0.12,"height":0.8},{"radius":0.16,"height":0.92}]</textarea><label>Сегменты окружности</label><input id="latheSegments" type="range" min="12" max="96" step="4" value="48"><button id="buildLathe" class="primary">СОЗДАТЬ ОБЪЁМНУЮ ДЕТАЛЬ ПО ПРОФИЛЮ</button>
+<button id="build" class="primary">СОЗДАТЬ 3D-ГЕОМЕТРИЮ</button><button id="export">ЭКСПОРТ GLB</button><h3>ПАРАМЕТРИЧЕСКАЯ ГЕОМЕТРИЯ · ТОЧНЫЙ ПРОФИЛЬ</h3><label>Профиль вращения · радиус и высота (метры)</label><textarea id="latheProfile" spellcheck="false">[{"radius":0.22,"height":0},{"radius":0.25,"height":0.08},{"radius":0.18,"height":0.5},{"radius":0.12,"height":0.8},{"radius":0.16,"height":0.92}]</textarea><label>Сегменты окружности</label><input id="latheSegments" type="range" min="12" max="96" step="4" value="48"><button id="buildLathe" class="primary">СОЗДАТЬ ОБЪЁМНУЮ ДЕТАЛЬ ПО ПРОФИЛЮ</button><details id="modelSculptPanel" style="margin:10px 0;padding:9px;background:#0d2038;border:1px solid #4776aa;border-radius:8px"><summary style="cursor:pointer;color:#b9d8ff;font-weight:750">ОБЪЁМНЫЙ СКУЛЬПТИНГ · ОБЩЕЕ ЯДРО</summary><p class="learning-note">Кисть изменяет настоящую геометрию выбранной модели по нормалям поверхности. Включи режим, затем проводи пальцем или мышью по объекту. Для вращения камеры выключи кисть.</p><label>Режим кисти</label><select id="modelSculptMode"><option value="inflate">Нарастить объём</option><option value="deflate">Уменьшить объём</option><option value="raise">Вытянуть поверхность</option><option value="lower">Вдавить поверхность</option><option value="smooth">Сгладить форму</option><option value="flatten">Выровнять плоскость</option></select><label>Радиус кисти</label><input id="modelSculptRadius" type="range" min=".03" max="2.5" step=".01" value=".28"><label>Сила кисти</label><input id="modelSculptStrength" type="range" min=".01" max=".8" step=".01" value=".12"><button id="toggleModelSculpt" class="primary" type="button" aria-pressed="false">ВКЛЮЧИТЬ СКУЛЬПТИНГ</button><button id="undoModelSculpt" type="button">ОТМЕНИТЬ ПОСЛЕДНИЙ ШТРИХ</button><div id="modelSculptStatus" class="hint">Кисть выключена. Выбери модель и включи скульптинг.</div></details>
 <div id="status">Ожидание референса.</div>
 <p id="hint">Автоматический режим строит объёмный силуэт по одному ракурсу. Скрытые стороны и внутреннюю конструкцию нельзя восстановить по одному фото; сложный фон может потребовать ручной коррекции.</p>
 </div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="14 ракурсов осмотра"><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 14</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
@@ -36,6 +36,7 @@ import {createCatFigurine} from "./worldforge-cat-figurine.mjs?v=3";
 import {createCottageModel} from "./worldforge-cottage.mjs?v=20261205-six-house-collection";
 import {createOfflineTask,createOfflineTaskQueue,createIndexedDbOfflineTaskStore} from "./worldforge-offline-agent.mjs?v=3";
 import {createSweepMesh,createLatheMesh,createExtrudedPolygonMesh,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,createExtrudedMaskMesh,createReliefMaskMesh,extractColorRegions,smoothSilhouetteMask,decontaminateMaskEdges,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {applySurfaceBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs?v=2-shared-sculpt';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
 import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=9-double-sided-geometry';
@@ -184,6 +185,60 @@ function applyAdaptiveBackground(source){
 $('backgroundMode').addEventListener('change',()=>applyAdaptiveBackground(objects.length?objects:activeModelRoot||importedRoot));
 setViewportBackground('navy');
 let image=null,strokes=[],current=[],objects=[],activeReference=null,sourceCanvas=null,sourceCtx=null,cutoutCanvas=null,backgroundSeeds=[],foregroundSeeds=[],alphaMask=null;
+let modelSculptEnabled=false,modelSculptPointerId=null,modelSculptStroke=null,modelSculptHistory=[];
+function getModelSculptMeshes(){
+ const root=activeModelRoot||importedRoot||null;
+ const meshes=root?collectEditableGeometry(root,scene):objects.flatMap(item=>collectEditableGeometry(item,scene));
+ return [...new Set(meshes)].filter(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.isVerticesDataPresent?.(B.VertexBuffer.PositionKind));
+}
+function finishModelSculptStroke(){
+ if(!modelSculptStroke)return;
+ const snapshots=[...modelSculptStroke.values()];
+ if(snapshots.length){modelSculptHistory.push(snapshots);if(modelSculptHistory.length>40)modelSculptHistory.shift();}
+ modelSculptStroke=null;modelSculptPointerId=null;
+}
+function setModelSculptEnabled(enabled){
+ if(enabled&&!getModelSculptMeshes().length){$('modelSculptStatus').textContent='Сначала открой или импортируй 3D-модель.';return;}
+ modelSculptEnabled=!!enabled;
+ if(modelSculptEnabled){
+  stopInspectionTour();modelSpinEnabled=false;$('spinModelBtn').classList.remove('active');$('spinModelBtn').textContent='ВРАЩАТЬ';
+  camera.detachControl($('view'));$('view').style.cursor='crosshair';
+ }else{
+  finishModelSculptStroke();camera.attachControl($('view'),true);$('view').style.cursor='';
+ }
+ $('toggleModelSculpt').setAttribute('aria-pressed',String(modelSculptEnabled));
+ $('toggleModelSculpt').textContent=modelSculptEnabled?'ВЫКЛЮЧИТЬ СКУЛЬПТИНГ':'ВКЛЮЧИТЬ СКУЛЬПТИНГ';
+ $('toggleModelSculpt').style.borderColor=modelSculptEnabled?'#d9bd89':'#315987';
+ $('modelSculptStatus').textContent=modelSculptEnabled?'Кисть активна: проводи по поверхности модели. Камера временно заблокирована.':'Кисть выключена. Вращение камеры восстановлено.';
+}
+function sculptModelAtEvent(event){
+ const meshes=getModelSculptMeshes();if(!meshes.length)return;
+ const rect=$('view').getBoundingClientRect(),scaleX=engine.getRenderWidth()/Math.max(1,rect.width),scaleY=engine.getRenderHeight()/Math.max(1,rect.height);
+ const pick=scene.pick((event.clientX-rect.left)*scaleX,(event.clientY-rect.top)*scaleY,mesh=>meshes.includes(mesh));
+ if(!pick?.hit||!pick.pickedPoint)return;
+ const result=applySurfaceBrush(B,meshes,pick.pickedPoint,{radius:Number($('modelSculptRadius').value),strength:Number($('modelSculptStrength').value),mode:$('modelSculptMode').value});
+ for(const snapshot of result.snapshots)if(!modelSculptStroke.has(snapshot.mesh))modelSculptStroke.set(snapshot.mesh,snapshot);
+ if(result.changedVertices)$('modelSculptStatus').textContent='Изменено вершин: '+result.changedVertices.toLocaleString('ru-RU')+' · мешей: '+result.snapshots.length+' · режим: '+$('modelSculptMode').selectedOptions[0].textContent;
+}
+$('toggleModelSculpt').addEventListener('click',()=>setModelSculptEnabled(!modelSculptEnabled));
+$('undoModelSculpt').addEventListener('click',()=>{
+ const snapshots=modelSculptHistory.pop();if(!snapshots){$('modelSculptStatus').textContent='Нет штрихов для отмены.';return;}
+ restoreSurfaceSnapshots(B,snapshots);$('modelSculptStatus').textContent='Последний штрих отменён; исходные позиции и нормали восстановлены.';
+});
+$('view').addEventListener('pointerdown',event=>{
+ if(!modelSculptEnabled||event.button!==0)return;
+ event.preventDefault();modelSculptStroke=new Map();modelSculptPointerId=event.pointerId;
+ try{$('view').setPointerCapture(event.pointerId)}catch{}
+ sculptModelAtEvent(event);
+},{passive:false});
+$('view').addEventListener('pointermove',event=>{
+ if(!modelSculptEnabled||modelSculptPointerId!==event.pointerId||!(event.buttons&1))return;
+ event.preventDefault();sculptModelAtEvent(event);
+},{passive:false});
+const endModelSculptPointer=event=>{if(modelSculptPointerId!==event.pointerId)return;finishModelSculptStroke();};
+$('view').addEventListener('pointerup',endModelSculptPointer);
+$('view').addEventListener('pointercancel',endModelSculptPointer);
+
 
 async function renderMyReferenceGallery(){
  const gallery=$('myReferenceGallery'),label=$('myReferenceStatus');gallery.replaceChildren();
@@ -734,6 +789,6 @@ if(startupModel&&['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bott
 const startupQuery=new URLSearchParams(location.search).get('q');
 if(startupQuery){$('webQuery').value=startupQuery;queueMicrotask(()=>$('webSearch').click())}
 window.__WORLDFORGE_LEARNING__={get references(){return WORLD_FORGE_REFERENCE_CASES},get rules(){return WORLD_FORGE_LEARNING_RULES},get feedback(){return worldForgeFeedbackCache.slice()},get brief(){return window.__WORLDFORGE_ACTIVE_LEARNING_BRIEF__||null}};
-window.__WORLDFORGE_REFERENCE__={get objects(){return objects},get activeModelRoot(){return activeModelRoot},get carWheel(){return carWheelModel},get scene(){return scene},get camera(){return camera},get spinEnabled(){return modelSpinEnabled},get fillLightIntensity(){return fillLight.intensity},get visualQA(){return window.__WORLDFORGE_LAST_VISUAL_QA__||null},get environmentReady(){return !!scene.environmentTexture},get backgroundPreset(){return detectedBackground},get reference(){return activeReference},get metrics(){return $('metrics').textContent},get status(){return status.textContent},async exportGLBBase64(){const data=await B.GLTF2Export.GLBAsync(scene,'worldforge-mp5-photo-derived',{shouldExportNode:node=>objects.includes(node)||(node instanceof B.TransformNode&&!!node.metadata?.worldForge)});const entries=Object.entries(data.glTFFiles||{});const entry=entries.find(([name])=>name.toLowerCase().endsWith('.glb'));if(!entry)throw new Error('GLBAsync returned no .glb file: '+entries.map(([name])=>name).join(', '));const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {filename:entry[0],base64:btoa(binary),byteLength:bytes.length}}};
+window.__WORLDFORGE_REFERENCE__={get objects(){return objects},get activeModelRoot(){return activeModelRoot},get carWheel(){return carWheelModel},get scene(){return scene},get camera(){return camera},get spinEnabled(){return modelSpinEnabled},get fillLightIntensity(){return fillLight.intensity},get visualQA(){return window.__WORLDFORGE_LAST_VISUAL_QA__||null},get environmentReady(){return !!scene.environmentTexture},get backgroundPreset(){return detectedBackground},get reference(){return activeReference},get metrics(){return $('metrics').textContent},get status(){return status.textContent},get sculptEnabled(){return modelSculptEnabled},get sculptHistoryLength(){return modelSculptHistory.length},async exportGLBBase64(){const data=await B.GLTF2Export.GLBAsync(scene,'worldforge-mp5-photo-derived',{shouldExportNode:node=>objects.includes(node)||(node instanceof B.TransformNode&&!!node.metadata?.worldForge)});const entries=Object.entries(data.glTFFiles||{});const entry=entries.find(([name])=>name.toLowerCase().endsWith('.glb'));if(!entry)throw new Error('GLBAsync returned no .glb file: '+entries.map(([name])=>name).join(', '));const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return {filename:entry[0],base64:btoa(binary),byteLength:bytes.length}}};
 drawTrace();engine.runRenderLoop(()=>{updateModelSpin();scene.render()});addEventListener('resize',()=>engine.resize());
 </script></body></html>

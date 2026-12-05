@@ -52,6 +52,17 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(diamond,/y:1\.18,z:-\.071/);
  assert.match(diamond,/tipSweep: \.071/);
 });
+test('blue modeler exposes the shared 3D surface sculpting core with stroke undo',()=>{
+ assert.match(html,/id="modelSculptPanel"/);
+ for(const id of ['modelSculptMode','modelSculptRadius','modelSculptStrength','toggleModelSculpt','undoModelSculpt','modelSculptStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const mode of ['inflate','deflate','raise','lower','smooth','flatten'])assert.match(html,new RegExp('value="'+mode+'"'));
+ assert.match(html,/worldforge-unified-editing\.mjs\?v=2-shared-sculpt/);
+ assert.match(html,/applySurfaceBrush\(B,meshes,pick\.pickedPoint/);
+ assert.match(html,/camera\.detachControl\('\$\{?\$\('view'\)/);
+ assert.match(html,/restoreSurfaceSnapshots\(B,snapshots\)/);
+ assert.match(html,/modelSculptStroke\.has\(snapshot\.mesh\)/);
+});
+
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
  assert.match(html,/#metricsPanel\{[^}]*z-index:100/);
