@@ -7,6 +7,9 @@ on:
       - "engine/v2/worldforge-reference.html"
       - "engine/v2/worldforge-ak74.mjs"
       - "engine/v2/worldforge-ak74.test.mjs"
+      - "engine/v2/poison-river-worldforge.mjs"
+      - "engine/v2/poison-river-map.test.mjs"
+      - "engine/v2/engine.js"
       - "tools/worldforge-ak74-smoke.mjs"
   workflow_dispatch:
 
@@ -32,8 +35,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: AK-74 model manifest and geometry tests only
-        run: node --test engine/v2/worldforge-ak74.test.mjs
+      - name: AK-74 model and Poison River map/runtime regression tests
+        run: node --test engine/v2/worldforge-ak74.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/wg2-city-v3.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs
       - name: Install browser runtime for AK-74 inspection
         run: |
           npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
