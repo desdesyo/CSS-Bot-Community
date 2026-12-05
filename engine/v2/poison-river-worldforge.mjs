@@ -53,7 +53,7 @@ function terrainHeight(x,z){
  const collectorBank=smooth((side-2)/10)*(1-smooth((side-22)/10));
  h=lerp(h,.48+(side-11)*.3,collectorAlong*collectorCross*collectorBank);
  for(const [sx,sz,target] of [[-68,22,1.2595150118328555],[68,-22,-.8879556865017936]]){
-  const edge=Math.max(Math.abs(x-sx)/22,Math.abs(z-sz)/20),weight=1-smooth((edge-.56)/.44);
+  const edge=Math.max(Math.abs(x-sx)/30,Math.abs(z-sz)/28),weight=1-smooth((edge-.42)/.58);
   h=lerp(h,target,weight);
  }
  const aEdge=Math.max(Math.abs(x-35)/36,Math.abs(z-42)/32),bEdge=Math.max(Math.abs(x+35)/36,Math.abs(z+42)/32);
