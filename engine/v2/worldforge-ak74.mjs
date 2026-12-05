@@ -240,6 +240,8 @@ export function createAK74Model(B, scene) {
   for (let i = 0; i < 4; i++) roundedBox("maker plate mark " + i,
     [-.040 + i * .011, .238, .038], [.003, .001, .0008], "marking", .0004);
 
+  // Keep the authored prop inside its 940 mm length envelope.
+  root.scaling.x = .95;
   root.metadata = {
     worldForge: {
       modelId: AK74_MODEL_ID, visualOnly: true, components: AK74_COMPONENTS,
