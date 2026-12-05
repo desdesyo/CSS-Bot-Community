@@ -208,7 +208,7 @@ export function createMaterialLayerStack(B,scene,baseTexture,{createDefaultLayer
  function addLayer(name='Новый слой',options={}){
   const texture=options.texture||new B.DynamicTexture('WorldForge · '+name,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   if(!options.texture){const ctx=texture.getContext();ctx.clearRect(0,0,width,height);texture.update(false);}
-  const layer={id:options.id||'paint-'+sequence++,name,texture,opacity:clamp(Number(options.opacity??1),0,1),visible:options.visible!==false,locked:false};
+  let id=options.id||'paint-'+sequence++;while(layers.some(existing=>existing.id===id))id='paint-'+sequence++;const layer={id,name,texture,opacity:clamp(Number(options.opacity??1),0,1),visible:options.visible!==false,locked:false};
   layers.push(layer);activeLayerId=layer.id;compose();return layer;
  }
  function getLayer(id){return layers.find(layer=>layer.id===id)||null;}
