@@ -122,12 +122,12 @@ function addHollowTunnelTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,inne
   indices.push(o,inn,oi,oi,inn,ini);
  }
  const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);
- mesh.checkCollisions=true;mesh.isPickable=false;mesh.material.backFaceCulling=false;
+ mesh.checkCollisions=false;mesh.isPickable=false;mesh.material.backFaceCulling=false;
  mesh.metadata={worldForge:{kind:"arched-concrete-mountain-tunnel",innerRadius,outerRadius,length,openFloor:true,roof:"semicircular",sidewalls:true}};
  for(const side of [-1,1]){
   const wallX=cx+tx*side*(outerRadius+innerRadius)*.5;
   const wall=addBox(B,scene,name+" vertical concrete sidewall "+side,wallX,cy*.5,cz,outerRadius-innerRadius,cy,length,material);
-  wall.checkCollisions=true;
+  wall.checkCollisions=false;
  }
  return mesh;
 }
@@ -430,9 +430,9 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,side,7.8,mats.concrete);
  }
  {const p={x:58,z:0},y=2.15;
-  const tube=addHollowTunnelTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
+  const tube=addHollowTunnelTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=false;tube.isPickable=false;
   const tunnelFloor=addBox(B,scene,"PR right mountain tunnel continuous walk floor",p.x,-.12,p.z,3.35,.24,22,mats.concrete);tunnelFloor.checkCollisions=false;
-  for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowTunnelTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=true;collar.isPickable=false;
+  for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowTunnelTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=false;collar.isPickable=false;
    for(const side of [-1,1])addBox(B,scene,"PR dry mountain tunnel portal wing pier "+end+" "+side,ex+side*2.85,2.2,ez,.75,4.4,.85,mats.concrete);
    addBox(B,scene,"PR dry mountain tunnel portal headwall lintel "+end,ex,4.5,ez,6.4,.8,1.0,mats.concrete);
   }
