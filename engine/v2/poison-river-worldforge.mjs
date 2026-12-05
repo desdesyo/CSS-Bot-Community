@@ -10,7 +10,7 @@ const SQ=Math.SQRT1_2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:27,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
+ id:"poison-river",version:28,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:-42,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-emerald"}),
@@ -149,6 +149,65 @@ function addTrail(B,scene,name,start,control,end,material){
  }
  const trail=meshFrom(B,scene,name,pos,idx,material);trail.checkCollisions=false;trail.isPickable=false;trail.material.backFaceCulling=false;trail.metadata={worldForge:{kind:"packed-earth-curved-trail",width:3.1,samples:steps}};return trail;
 }
+function addTacticalVehicle(B,scene,name,x,y,z,kind,mats){
+ const van=kind==="van",pickup=kind==="pickup",length=van?6.4:pickup?5.6:4.7,width=van?2.45:pickup?2.25:2.05;
+ const bodyH=van?1.55:pickup?1.25:1.05,bodyMat=kind==="police"?mats.police:kind==="pickup"?mats.rust:mats.vehicle;
+ // Lower chassis, raised cab, hood and rear body form a readable vehicle silhouette.
+ addBox(B,scene,name+" lower chassis",x,y+.72,z,width,bodyH,length,bodyMat);
+ const cabLen=van?3.25:pickup?2.25:2.65,cabZ=z+(van?-.05:pickup?-.2:-.05);
+ addBox(B,scene,name+" cabin shell",x,y+1.62,cabZ,width*.88,1.18,cabLen,bodyMat);
+ addBox(B,scene,name+" front bonnet",x,y+1.05,z+length*.34,width*.94,.55,length*.24,bodyMat);
+ if(pickup){addBox(B,scene,name+" open cargo bed",x,y+1.05,z-length*.34,width*.82,.18,length*.28,mats.steel);for(const side of [-1,1])addBox(B,scene,name+" cargo bed rail "+side,x+side*width*.42,y+1.38,z-length*.34,.12,.62,length*.31,bodyMat);}
+ if(!van&&!pickup)addBox(B,scene,name+" rear trunk",x,y+1.02,z-length*.36,width*.9,.5,length*.2,bodyMat);
+ // Windscreen, rear glass and side windows are separate dark glazed panels.
+ addBox(B,scene,name+" front windscreen",x,y+1.83,z+cabLen*.42,width*.78,.72,.10,mats.glass);
+ addBox(B,scene,name+" rear window",x,y+1.83,z-cabLen*.42,width*.76,.64,.10,mats.glass);
+ for(const side of [-1,1])for(let w=0;w<(van?3:2);w++)addBox(B,scene,name+" side glazing "+side+" "+w,x+side*(width*.445),y+1.83,z+(w-(van?1:0))*cabLen/(van?3:2),.09,.66,van?1.0:1.05,mats.glass);
+ // Four rubber tyres with inset hubs, bumpers, lamps and a front grille.
+ for(const side of [-1,1])for(const end of [-1,1]){
+  const wheel=addCylinder(B,scene,name+" rubber wheel "+side+" "+end,x+side*(width*.51),y+.53,z+end*length*.31,.9,.28,mats.wheel,18);wheel.rotation.z=Math.PI/2;
+  const hub=addCylinder(B,scene,name+" wheel hub "+side+" "+end,x+side*(width*.51+.02*Math.sign(side)),y+.53,z+end*length*.31,.38,.30,mats.steel,16);hub.rotation.z=Math.PI/2;
+ }
+ addBox(B,scene,name+" front bumper",x,y+.48,z+length*.51,width*1.04,.28,.22,mats.steel);
+ addBox(B,scene,name+" rear bumper",x,y+.48,z-length*.51,width*1.04,.28,.22,mats.steel);
+ addBox(B,scene,name+" radiator grille",x,y+1.0,z+length*.505,width*.48,.42,.06,mats.steel);
+ for(const side of [-1,1])addBox(B,scene,name+" headlamp "+side,x+side*width*.34,y+1.12,z+length*.51,.34,.26,.08,mats.lamp,false);
+ if(kind==="police"||van){
+  addBox(B,scene,name+" roof lightbar base",x,y+2.28,z,.95,.12,.32,mats.steel,false);
+  addBox(B,scene,name+" red emergency beacon",x-.34,y+2.39,z,.32,.16,.28,mats.rust,false);
+  addBox(B,scene,name+" blue emergency beacon",x+.34,y+2.39,z,.32,.16,.28,mats.lab,false);
+ }
+ return {x,y,z,length,width,kind};
+}
+function addOperationBoard(B,scene,x,y,z,mats){
+ const tex=new B.DynamicTexture("PR CT operation map board texture",{width:512,height:320},scene,false),ctx=tex.getContext();
+ ctx.fillStyle="#253c37";ctx.fillRect(0,0,512,320);ctx.strokeStyle="#91a98b";ctx.lineWidth=3;
+ for(let i=0;i<9;i++){ctx.beginPath();ctx.moveTo(30+i*56,18);ctx.lineTo(12+i*54,300);ctx.stroke();}
+ ctx.strokeStyle="#d8c79a";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(54,268);ctx.bezierCurveTo(160,230,220,90,456,55);ctx.stroke();
+ ctx.strokeStyle="#d44e3c";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(90,70);ctx.lineTo(220,160);ctx.lineTo(400,230);ctx.stroke();
+ ctx.fillStyle="#f2e6c8";ctx.font="bold 28px sans-serif";ctx.fillText("OPERATION / POISON RIVER",20,34);
+ ctx.fillStyle="#f0d04c";ctx.beginPath();ctx.arc(220,160,13,0,Math.PI*2);ctx.fill();
+ tex.update(false);
+ const boardMat=new B.StandardMaterial("PR CT operation map board material",scene);boardMat.diffuseTexture=tex;boardMat.emissiveTexture=tex;boardMat.specularColor=new B.Color3(.04,.04,.04);
+ addBox(B,scene,"PR CT operation map board frame",x,y+2.0,z,3.5,2.25,.2,mats.steel);
+ const panel=addBox(B,scene,"PR CT operation map board display",x,y+2.0,z+.12,3.22,1.98,.04,mats.paper);panel.material=boardMat;
+ for(const side of [-1,1])addBox(B,scene,"PR CT map board leg "+side,x+side*1.35,y+.92,z,.16,1.9,.16,mats.steel);
+}
+function addFieldRifle(B,scene,name,x,y,z,mats){
+ addBox(B,scene,name+" receiver",x,y,z,.22,.22,1.0,mats.steel);
+ addBox(B,scene,name+" barrel",x,y+.02,z+.72,.09,.09,.9,mats.wheel);
+ addBox(B,scene,name+" stock",x,y,z-.72,.18,.2,.52,mats.rust);
+ addBox(B,scene,name+" magazine",x,y-.24,z+.05,.18,.42,.28,mats.steel);
+ addBox(B,scene,name+" handguard",x,y+.08,z+.42,.25,.2,.62,mats.vehicle);
+}
+function addTFieldBody(B,scene,x,y,z,mats){
+ addBox(B,scene,"PR T base abandoned tactical body torso",x,y+.62,z,.62,.9,.3,mats.rust);
+ const head=B.MeshBuilder.CreateSphere("PR T base abandoned tactical helmeted head",{segments:10,diameter:.34},scene);head.position.set(x,y+1.22,z+.04);head.material=mats.steel;
+ for(const side of [-1,1]){
+  const arm=addCylinder(B,scene,"PR T base body arm "+side,x+side*.42,y+.72,z,.18,.82,mats.rust,10);arm.rotation.z=side*.75;
+  const leg=addCylinder(B,scene,"PR T base body leg "+side,x+side*.17,y+.16,z-.1,.2,.72,mats.vehicle,10);leg.rotation.z=side*.28;
+ }
+}
 function addBuilding(B,scene,prefix,cx,cz,base,kind,mats){
  const lab=kind==="lab",w=lab?25:23,d=lab?19:18,h=lab?9:7;
  addBox(B,scene,prefix+" reinforced foundation",cx,base+.25,cz,w+1,.5,d+1,mats.concrete);
@@ -188,7 +247,7 @@ export function auditPoisonRiverGeometry(scene){
  return{valid:errors.length===0,meshCount:names.filter(n=>n.startsWith("PR ")).length,terrain,water,sky,forest,errors};
 }
 
-export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:27,blueprintNative:true};}
+export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:28,blueprintNative:true};}
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
@@ -203,7 +262,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
 }
  const mats={
  terrain:mat(B,scene,"PR summer forest grass and soil","#526a3f"),water:mat(B,scene,"PR toxic emerald water","#4b9b4b",.16,.16,.97),
- bark:mat(B,scene,"PR bark","#49382b"),foliage:mat(B,scene,"PR summer pine foliage","#315c38"),foliageDark:mat(B,scene,"PR deep pine foliage","#1e472c"),rock:mat(B,scene,"PR natural river rock","#655b49",.98),path:mat(B,scene,"PR packed earth trail","#62563d",.98),
+ bark:mat(B,scene,"PR bark","#49382b"),foliage:mat(B,scene,"PR summer pine foliage","#315c38"),foliageDark:mat(B,scene,"PR deep pine foliage","#1e472c"),rock:mat(B,scene,"PR natural river rock","#655b49",.98),path:mat(B,scene,"PR packed earth trail","#62563d",.98),vehicle:mat(B,scene,"PR SWAT vehicle graphite","#28343c",.58,.28),police:mat(B,scene,"PR police vehicle enamel","#c2c9c7",.5,.18),wheel:mat(B,scene,"PR tire rubber","#171c20",.94),shield:mat(B,scene,"PR ballistic shield","#26343b",.5,.2),paper:mat(B,scene,"PR field paper","#d2c7a7",.9),explosive:mat(B,scene,"PR device casing","#4b554d",.6,.18),
  concrete:mat(B,scene,"PR weathered concrete","#777b77"),steel:mat(B,scene,"PR dark steel","#303b42",.48,.55),glass:mat(B,scene,"PR blue glass","#83aeb1",.15,.2,.68),
  labWall:mat(B,scene,"PR lab composite","#aeb8b3"),serverWall:mat(B,scene,"PR server cladding","#505e62"),roof:mat(B,scene,"PR industrial roof","#263238",.65,.3),
  interior:mat(B,scene,"PR interior floor","#343b3d"),ceiling:mat(B,scene,"PR ceiling","#6a7474"),partition:mat(B,scene,"PR interior partitions","#596366"),equipment:mat(B,scene,"PR laboratory equipment","#78918d",.35,.25),server:mat(B,scene,"PR server rack","#202a31",.4,.6),lamp:mat(B,scene,"PR cold lamps","#d9e7cf",.2,0,.95),
@@ -247,8 +306,28 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // A elevated laboratory SE, B recessed server compound NW
  addBuilding(B,scene,"PR A laboratory",35,42,terrainHeight(35,42), "lab",mats);
  addBuilding(B,scene,"PR B server room",-35,-42,terrainHeight(-35,-42),"server",mats);
- // tactical bases with contextual props and perimeter defenses
- for(const s of [{team:"T",x:-68,z:22},{team:"CT",x:68,z:-22}]){const y=terrainHeight(s.x,s.z);for(let i=0;i<5;i++)addBox(B,scene,"PR "+s.team+" perimeter barrier "+i,s.x-8+i*4,y+1,s.z+8,.7,2,1.0,mats.steel);addBox(B,scene,"PR "+s.team+" command vehicle",s.x,y+1.15,s.z,6.8,2.3,3.2,s.team==="T"?mats.rust:mats.steel);for(let i=0;i<4;i++)addBox(B,scene,"PR "+s.team+" field crate "+i,s.x-5+(i%2)*10,y+.65,s.z-5+Math.floor(i/2)*3,1.5,1.3,1.4,mats.concrete);}
+ // CT forward operating base: SWAT transport, two patrol cars, shields, crates and briefing board.
+ const ctX=68,ctZ=-22,ctY=terrainHeight(ctX,ctZ);
+ addTacticalVehicle(B,scene,"PR CT SWAT armored transport van",ctX,ctY,ctZ,"van",mats);
+ addTacticalVehicle(B,scene,"PR CT marked patrol sedan west",57,terrainHeight(57,-33),-33,"police",mats);
+ addTacticalVehicle(B,scene,"PR CT marked patrol sedan east",79,terrainHeight(79,-33),-33,"police",mats);
+ for(let i=0;i<5;i++)addBox(B,scene,"PR CT field crate "+i,59+(i%3)*8,ctY+.65,-8+Math.floor(i/3)*3,1.5,1.3,1.4,mats.concrete);
+ for(let i=0;i<3;i++){const shield=addBox(B,scene,"PR CT ballistic shield "+i,58+i*2.3,ctY+1.05,-13,.78,1.7,.18,mats.shield);shield.rotation.y=-.08+i*.08;addBox(B,scene,"PR CT shield viewport "+i,58+i*2.3,ctY+1.42,-12.89,.36,.18,.035,mats.glass,false);}
+ addOperationBoard(B,scene,78,ctY,-9,mats);
+ for(let i=0;i<4;i++)addBox(B,scene,"PR CT perimeter barrier "+i,83,ctY+1,-28+i*4,.55,2,1.1,mats.steel);
+ // T staging area: damaged pickup, abandoned kit, a body and a device-preparation table.
+ const tX=-68,tZ=22,tY=terrainHeight(tX,tZ);
+ addTacticalVehicle(B,scene,"PR T damaged technical pickup",tX,tY,tZ,"pickup",mats);
+ for(let i=0;i<5;i++)addBox(B,scene,"PR T discarded field crate "+i,-81+(i%3)*6,tY+.55,12+Math.floor(i/3)*4,1.4,1.1,1.3,i%2?mats.rust:mats.concrete);
+ addFieldRifle(B,scene,"PR T abandoned rifle west",-77,tY+.22,27,mats);
+ addFieldRifle(B,scene,"PR T abandoned rifle east",-57,tY+.22,13,mats);
+ addTFieldBody(B,scene,-56,tY,25,mats);
+ addBox(B,scene,"PR T explosive preparation table", -79,tY+1.15,31,3.2,.22,1.8,mats.wood);
+ for(const side of [-1,1])for(const end of [-1,1])addBox(B,scene,"PR T table leg "+side+" "+end,-79+side*1.35,tY+.55,31+end*.68,.14,1.1,.14,mats.wood);
+ addBox(B,scene,"PR T explosive device casing",-79,tY+1.42,31,.68,.42,.42,mats.explosive);
+ addCylinder(B,scene,"PR T device timer",-79,tY+1.68,31,.2,.12,mats.yellow,16);
+ for(let i=0;i<3;i++){const note=addBox(B,scene,"PR T preparation note "+i,-81+i*1.8,tY+1.29,32.1,.65,.025,.5,mats.paper,false);note.rotation.y=(i-1)*.16;}
+
  // 360 hand-authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],branchMatrices=[],crownMatrices=[],keepouts=[[-68,22,18],[68,-22,18],[-35,-42,22],[35,42,24],[riverCenter(.19).x,riverCenter(.19).z,14],[riverCenter(.82).x,riverCenter(.82).z,14],[0,0,12]];
@@ -276,5 +355,5 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,52.48);
  const jumpApproaches=[poisonRiverChannelToWorld(-7.5,-.5),poisonRiverChannelToWorld(7.5,.5)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-.48)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-1.0)<.1);
  const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
- return{...result,mapId:"poison-river",mapVersion:27,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:160,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ return{...result,mapId:"poison-river",mapVersion:28,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:160,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
