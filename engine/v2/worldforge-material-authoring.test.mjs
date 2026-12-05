@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintMaterialMaskAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
 
 class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
 class FakeContext{
@@ -73,7 +73,8 @@ test('material layer stack supports non-destructive paint layers, opacity, visib
  assert.equal(stack.setOpacity(detail.id,.35),true);assert.equal(stack.getLayer(detail.id).opacity,.35);
  assert.equal(stack.toggleVisibility(detail.id),true);assert.equal(stack.getLayer(detail.id).visible,false);
  const composite=stack.compose();assert.ok(composite.ctx.calls.some(x=>x[0]==='drawImage'));
- const serialized=stack.serialize();assert.equal(serialized.length,3);assert.ok(serialized.every(x=>x.textureDataUrl.startsWith('data:image/')));
+ const serialized=stack.serialize();assert.equal(serialized.length,3);assert.ok(serialized.every(x=>x.textureDataUrl.startsWith('data:image/')));assert.ok(serialized.every(x=>x.maskTextureDataUrl.startsWith('data:image/')));assert.ok(stack.getActiveMaskTexture());
+ const maskPaint=paintMaterialMaskAtUV(stack,{x:.5,y:.5},{hide:true,radius:8});assert.ok(maskPaint.radius>0);assert.equal(detail.maskEnabled,true);
  const reloaded=createMaterialLayerStack(B,{},new FakeDynamicTexture('reloaded',{width:128,height:128}),{createDefaultLayer:false});reloaded.addLayer('Restored',{id:'paint-1'});const fresh=reloaded.addLayer('New after reload');assert.notEqual(fresh.id,'paint-1','new layer IDs must not collide with IDs restored from the shared library');
 });
 
@@ -86,10 +87,10 @@ test('texture snapshots restore pixel data and export as PNG',()=>{
 
 test('shared IndexedDB material library saves, lists, loads and deletes materials across tools',async()=>{
  const indexedDBImpl=new FakeIndexedDB();
- const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST',layers:[{id:'base',name:'Основа',locked:true,textureDataUrl:'data:image/png;base64,BASE'},{id:'paint-1',name:'Рисование 1',opacity:.8,visible:true,textureDataUrl:'data:image/png;base64,LAYER'}]},{indexedDBImpl});
+ const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST',layers:[{id:'base',name:'Основа',locked:true,textureDataUrl:'data:image/png;base64,BASE'},{id:'paint-1',name:'Рисование 1',opacity:.8,visible:true,textureDataUrl:'data:image/png;base64,LAYER',maskTextureDataUrl:'data:image/png;base64,MASK',maskEnabled:true}]},{indexedDBImpl});
  assert.equal(record.id,'shared-test');
  const list=await listWorldForgeMaterials({indexedDBImpl});assert.equal(list.length,1);assert.equal(list[0].name,'Wet gravel');assert.equal('textureDataUrl' in list[0],false);assert.equal('layers' in list[0],false);
- const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');assert.equal(loaded.layers.length,2);
+ const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');assert.equal(loaded.layers.length,2);assert.equal(loaded.layers[1].maskTextureDataUrl,'data:image/png;base64,MASK');
  assert.equal(await deleteWorldForgeMaterial('shared-test',{indexedDBImpl}),true);
  assert.equal((await listWorldForgeMaterials({indexedDBImpl})).length,0);
 });
