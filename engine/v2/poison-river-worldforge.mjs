@@ -10,9 +10,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:38,orientation:"blueprint-native-x-width-y-length-z-height",mapRotationDegrees:0,
- bounds:Object.freeze({width:176,depth:176}),
- objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:-42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:42,elevation:-3,side:"north-west"})}),
+ id:"poison-river",version:39,orientation:"X-width-1000m_Y-length-2000m_Z-height",mapRotationDegrees:0,
+ bounds:Object.freeze({width:1000,length:2000,height:600,units:"meters"}),
+ objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:-42,elevation:10,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:42,elevation:-10,side:"north-west"})}),
  river:Object.freeze({axis:"north-south",width:10,length:164,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-yellow"}),
  skyStyle:"overcast-neutral-clouded-atmosphere",forestStyle:"layered-conifer-boughs",
  crossings:Object.freeze([{id:"left-bridge",type:"bridge-over-gorge",x:-58,z:0,walkFloor:0,deckHalfLength:23,approachHalfLength:35},{id:"mid-container-jump",type:"four-chemical-containers",x:0,z:0,walkFloor:0},{id:"right-mountain-tunnel",type:"dry-mountain-tunnel",x:58,z:0,walkFloor:0}]),
@@ -41,19 +41,19 @@ function terrainHeight(x,z){
  const rolling=.65*Math.sin(x*.027+z*.018)+.42*Math.cos(z*.034-x*.019);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.52+Math.sin(x*.13+Math.cos(z*.1))*Math.cos(z*.11-x*.06)*.12;
  const ridgeBand=Math.exp(-Math.pow(z/25,2));
- const bridgeGorge=-13.5*Math.exp(-Math.pow((x+58)/17,2))*Math.exp(-Math.pow(z/13.5,2));
+ const bridgeGorge=-300*Math.exp(-Math.pow((x+58)/17,2))*Math.exp(-Math.pow(z/13.5,2));
  const midShoulder=6.5*Math.exp(-Math.pow(x/25,2))*ridgeBand;
- const tunnelMassif=48*Math.exp(-Math.pow((x-68)/24,2))*ridgeBand;
+ const tunnelMassif=300*Math.exp(-Math.pow((x-68)/24,2))*ridgeBand;
  const riverCut=-12.5*Math.exp(-Math.pow(riverCross/10.5,2));
  const outerFoot=2.1*Math.exp(-Math.pow((Math.abs(x)-79)/17,2))*ridgeBand;
  let h=1.05+rolling+detail+bridgeGorge+midShoulder+tunnelMassif+riverCut+outerFoot;
  const tunnelOpening=Math.exp(-Math.pow((x-58)/3.35,4))*(1-smooth((Math.abs(z)-11)/39));
  h=lerp(h,0,tunnelOpening);
- for(const [sx,sz,target] of [[-45,-70,1.2595150118328555],[45,70,-.8879556865017936]]){
+ for(const [sx,sz,target] of [[-45,-70,-10],[45,70,10]]){
   const edge=Math.max(Math.abs(x-sx)/30,Math.abs(z-sz)/28),weight=1-smooth((edge-.42)/.58);h=lerp(h,target,weight);
  }
  const aEdge=Math.max(Math.abs(x-35)/36,Math.abs(z+42)/32),bEdge=Math.max(Math.abs(x+35)/36,Math.abs(z-42)/32);
- h=lerp(h,8.0,1-smooth((aEdge-.45)/.8));h=lerp(h,-3.0,1-smooth((bEdge-.45)/.8));
+ h=lerp(h,10.0,1-smooth((aEdge-.45)/.8));h=lerp(h,-10.0,1-smooth((bEdge-.45)/.8));
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
@@ -509,5 +509,19 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
  const crossingAudit={bridgeFloor:samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z),bridgeDeckSamples:[-23,-18,0,18,23].map(z=>samplePoisonRiverWalkHeight(-58,z)),bridgeDeckLevelZero:[-23,-18,0,18,23].every(z=>Math.abs(samplePoisonRiverWalkHeight(-58,z))<.001),bridgeApproachesWalkable:bridgeApproaches.every(p=>isPoisonRiverWalkableAt(p.x,p.z)),midContainerFloors:POISON_RIVER_JUMP_PLATFORMS.map(p=>samplePoisonRiverWalkHeight(p.x,p.z)),tunnelFloor:samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z),allLevelZero:Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02};
  const mountainProfile={leftGorge:samplePoisonRiverHeight(-58,0),midSaddle:samplePoisonRiverHeight(0,0),rightMassif:samplePoisonRiverHeight(68,18)};
- return{...result,mapId:"poison-river",mapVersion:38,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},crossings:crossingAudit,mountainProfile,water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","mid-container-jump","right-mountain-tunnel"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ // Convert authored local X/Y(height)/Z(length) into blueprint world axes.
+ // World X = 1000m width, world Y = 2000m length, world Z = elevation.
+ // Terrain and water expand with the map; props retain their authored proportions.
+ const worldRoot=new B.TransformNode("PR blueprint world axes X-width Y-length Z-height",scene);
+ worldRoot.rotation.x=Math.PI/2;
+ worldRoot.scaling.set(1000/176,2000/176,1);
+ const stretchSurface=name=>/terrain|river|bank|ramp|trail|escarpment|gorge/i.test(name);
+ for(const mesh of scene.meshes.slice(start)){
+  if(mesh===activeSky||mesh.parent)continue;
+  mesh.parent=worldRoot;
+  if(!stretchSurface(mesh.name))mesh.scaling.set(mesh.scaling.x*(176/1000),mesh.scaling.y,mesh.scaling.z*(176/2000));
+ }
+ worldRoot.computeWorldMatrix(true);
+ scene.metadata.poisonRiverWorldAxes={X:"width",Y:"length",Z:"height",bounds:{width:1000,length:2000},mountainAndGorgeRelief:300,spawns:{T:{Z:-10},CT:{Z:10}},objectives:{A:{Z:10},B:{Z:-10}}};
+ return{...result,mapId:"poison-river",mapVersion:39,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},crossings:crossingAudit,mountainProfile,water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","mid-container-jump","right-mountain-tunnel"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
