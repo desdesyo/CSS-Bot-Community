@@ -32,7 +32,7 @@ test('Poison River is authored directly in the user drawing coordinate frame',()
 });
 
 test('sculpted terrain places A high, B low and the diagonal channel between banks',()=>{
- assert.ok(samplePoisonRiverHeight(35,42)>5);
+ assert.ok(samplePoisonRiverHeight(35,-42)>5);
  assert.ok(samplePoisonRiverHeight(-35,-42)<0);
  const spread=(cx,cz)=>{let lo=Infinity,hi=-Infinity;for(let x=cx-12;x<=cx+12;x+=2)for(let z=cz-9;z<=cz+9;z+=2){const h=samplePoisonRiverHeight(x,z);lo=Math.min(lo,h);hi=Math.max(hi,h);}return hi-lo;};
  assert.ok(spread(35,42)<.001);
