@@ -1,53 +1,53 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><title>POISON RIVER — Geometry Workbench</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1218;color:#e6eeee;font:13px system-ui,sans-serif}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}#bar{position:fixed;z-index:5;top:10px;left:10px;right:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none} #bar>*{pointer-events:auto}select{border:1px solid #526d73;border-radius:7px;background:#14252c;color:#e6eeee;padding:8px 10px;font:inherit;max-width:130px}#blueprintStatus{background:#0c1920ed;border:1px solid #526d73;border-radius:7px;padding:8px 10px;color:#c7ddd4;font:10px ui-monospace,monospace}button{border:1px solid #526d73;border-radius:7px;background:#14252c;color:#e6eeee;padding:8px 10px;font:inherit}button.active{border-color:#d4b77f;background:#39402f}#brand,#stats,#help,#audit{background:#0c1920ed;border:1px solid #526d73;border-radius:7px;padding:8px 10px;backdrop-filter:blur(8px)}#brand{color:#d9bd89;font-weight:800;letter-spacing:1.2px}#stats{margin-left:auto;font:11px ui-monospace,monospace}#help{position:fixed;bottom:10px;left:10px;max-width:min(560px,calc(100vw - 20px));color:#b7c8c9;font-size:11px;line-height:1.4;z-index:4}#audit{position:fixed;right:10px;bottom:10px;z-index:5;max-width:min(390px,calc(100vw - 20px));font:10px/1.5 ui-monospace,monospace;color:#c7ddd4}#referencePanel{position:fixed;z-index:6;right:10px;top:62px;width:min(290px,34vw);max-height:calc(100vh - 150px);overflow:auto;background:#0c1920ed;border:1px solid #71877d;border-radius:9px;padding:8px;backdrop-filter:blur(8px)}#referencePanel[hidden]{display:none}#referencePanel img{display:block;width:100%;height:auto;max-height:48vh;object-fit:contain;border-radius:5px;background:#ddd}#referenceCaption{font:10px/1.4 ui-monospace,monospace;color:#d5e3d9;margin-top:6px}#referenceGallery{display:grid;gap:8px;margin-top:8px}#referenceGallery figure{margin:0;padding-top:7px;border-top:1px solid #40545a}#referenceGallery img{max-height:26vh}#referenceGallery figcaption{font:9px/1.35 ui-monospace,monospace;color:#b9c9c2;margin-top:4px}#error{position:fixed;inset:auto 12px 76px;padding:12px;background:#351b20;border:1px solid #b96767;border-radius:8px;color:#ffe1df;display:none;white-space:pre-wrap;z-index:10}#loading{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#0c1920e8;padding:18px 22px;border:1px solid #526d73;border-radius:9px;z-index:9}#loading[hidden]{display:none}@media(max-width:620px){#brand{font-size:10px}#bar button{padding:7px;font-size:10px}#stats{order:9;margin-left:0;width:100%}#help{font-size:9px;max-width:calc(100vw - 20px);bottom:62px}#audit{bottom:10px;max-width:calc(100vw - 20px)}}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1218;color:#e6eeee;font:13px system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+#bar{position:fixed;z-index:5;top:8px;left:9px;right:9px;display:flex;gap:6px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+#brand,#stats{background:#0c1920d9;border:1px solid #526d73;border-radius:7px;padding:7px 10px;backdrop-filter:blur(6px)}
+#brand{color:#d9bd89;font-weight:800;letter-spacing:1px;font-size:11px}
+#stats{margin-left:auto;font:10px ui-monospace,monospace}
+button{border:1px solid #526d73;border-radius:7px;background:#14252c;color:#e6eeee;padding:8px 10px;font:inherit;cursor:pointer}
+button.active{border-color:#d4b77f;background:#39402f}
+#dock{position:fixed;z-index:7;left:50%;bottom:0;transform:translateX(-50%);width:min(720px,calc(100vw - 18px));padding:7px 9px calc(8px + env(safe-area-inset-bottom));background:#0b171eeF;border:1px solid #526d73;border-bottom:0;border-radius:13px 13px 0 0;box-shadow:0 -8px 30px #0008;backdrop-filter:blur(12px);transition:height .18s ease;max-height:min(42vh,360px);overflow:hidden}
+#dock.collapsed{height:49px}
+#dock.expanded{height:min(42vh,360px)}
+#dockHandle{width:100%;height:32px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;background:transparent;padding:0;color:#d9bd89;font-size:11px;font-weight:800;letter-spacing:.8px}
+#dockGrip{width:34px;height:4px;border-radius:4px;background:#809395;display:inline-block}
+#dockBody{height:calc(100% - 34px);overflow:auto;padding:4px 1px 8px}
+#dock.collapsed #dockBody{display:none}
+#dockControls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#dockControls button{min-height:42px;font-size:11px}
+#help{color:#b7c8c9;font-size:10px;line-height:1.4;padding:8px 3px 3px}
+#audit{margin-top:6px;padding:8px;background:#101e24;border:1px solid #40545a;border-radius:7px;font:9px/1.45 ui-monospace,monospace;color:#c7ddd4;white-space:pre-line}
+#error{position:fixed;inset:auto 12px 70px;padding:12px;background:#351b20;border:1px solid #b96767;border-radius:8px;color:#ffe1df;display:none;white-space:pre-wrap;z-index:10}
+#loading{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#0c1920e8;padding:18px 22px;border:1px solid #526d73;border-radius:9px;z-index:9}
+#loading[hidden]{display:none}
+@media(max-width:620px){#bar{top:6px;left:6px;right:6px}#brand{font-size:9px;padding:6px 7px}#stats{font-size:9px;padding:6px 7px}#dock{width:calc(100vw - 12px);max-height:43vh;padding:5px 7px calc(7px + env(safe-area-inset-bottom))}#dock.expanded{height:40vh}#dockControls{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#dockControls button{min-height:38px;font-size:10px;padding:6px 4px}#help{font-size:9px}#audit{font-size:8px}}
+@media(prefers-reduced-motion:reduce){#dock{transition:none}}
 </style></head><body>
-<canvas id="view"></canvas><div id="bar"><span id="brand">SOLO:WG / POISON RIVER · ITERATION 01/10</span><span id="stats">Объектов: —</span><button id="top">ВИД СВЕРХУ</button><button id="orbit">ОРБИТА</button><button id="fit">ВСЯ КАРТА</button><button id="hill">ГОРНЫЙ МАССИВ</button><button id="wire">КАРКАС</button><select id="blueprintRole" aria-label="Роль чертежа"><option value="overall-layout">ОБЩИЙ ПЛАН</option><option value="subzone">ПОДЗОНА</option><option value="terrain">РЕЛЬЕФ</option><option value="crossing">ПЕРЕПРАВА</option><option value="objective">ОБЪЕКТ A/B</option></select><button id="blueprintImport">ЗАГРУЗИТЬ ЧЕРТЁЖ</button><button id="blueprintToggle">ПОКАЗАТЬ ЧЕРТЁЖ</button><input id="blueprintInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><span id="blueprintStatus">Чертежи: проверка…</span></div>
-<aside id="referencePanel"><img id="referenceImage" src="../../logs/IMG_20261205_193101.jpg" alt="Главный авторский чертёж Poison River"/><div id="referenceCaption">ГЛАВНЫЙ ПЛАН · logs/IMG_20261205_193101.jpg</div><div id="referenceGallery">
-<figure><img src="../../logs/IMG_20261201_200643.jpg" alt="Схема сторон карты и трёх проходов"/><figcaption>Доп. чертёж: B/CT сверху, T/A снизу; мост слева, MID в центре, тоннель справа</figcaption></figure>
-<figure><img src="../../logs/IMG_20261201_200704.jpg" alt="Четыре химических куба для переправы"/><figcaption>Доп. чертёж: четыре химических куба и зигзагообразная переправа через жидкость</figcaption></figure>
-<figure><img src="../../logs/IMG_20261201_200716.jpg" alt="Схема центральной отметки высоты и проходов"/><figcaption>Доп. чертёж: единая отметка Z=0, мост, MID и сухой тоннель</figcaption></figure>
-<figure><img src="../../logs/47.jpeg" alt="Фотографический референс бетонного тоннельного портала"/><figcaption>Визуальный референс бетона/портала; не источник плановых координат</figcaption></figure>
-</div></aside><div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Итерация 1/10: единый горный хребет слева направо; мост слева над ущельем, четыре химических куба MID по центру, сухой тоннель справа. Все три прохода на высоте 0. Река идёт вдоль оси Y, не по диагонали.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
+<canvas id="view"></canvas><div id="bar"><span id="brand">SOLO:WG / POISON RIVER · 01/10</span><span id="stats">Объектов: —</span></div>
+<section id="dock" class="collapsed" aria-label="Панель управления видом карты"><button id="dockHandle" aria-expanded="false"><span id="dockGrip"></span><span>УПРАВЛЕНИЕ КАРТОЙ</span><span id="dockChevron">⌃</span></button><div id="dockBody"><div id="dockControls"><button id="top">ВИД СВЕРХУ</button><button id="orbit">ОРБИТА</button><button id="fit">ВСЯ КАРТА</button><button id="hill">ГОРНЫЙ МАССИВ</button><button id="wire">КАРКАС</button></div><div id="help">Перетаскивание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама.</div><div id="audit">Проверка геометрии…</div></div></section><div id="loading">Загрузка Poison River…</div><div id="error"></div>
+<div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Итерация 1/10: единый горный хребет слева направо; мост слева над ущельем, четыре химических куба MID по центру, сухой тоннель справа. Все три прохода на высоте 0. Река идёт вдоль оси Y, не по диагонали.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
 import { buildPoisonRiverMap } from './poison-river-worldforge.mjs?v=blueprint-iteration-01-r7&iteration=01';
-import { publishUserBlueprintReference, getLatestUserBlueprintReferences } from './worldforge-bridge.mjs?v=7';
+import { getLatestUserBlueprintReferences } from './worldforge-bridge.mjs?v=7';
 const BABYLON=window.BABYLON;
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
-const blueprintInput=document.getElementById('blueprintInput'),blueprintRole=document.getElementById('blueprintRole'),blueprintStatus=document.getElementById('blueprintStatus');
-const referenceImage=document.getElementById('referenceImage'),referenceCaption=document.getElementById('referenceCaption'),referencePanel=document.getElementById('referencePanel');
-const REPO_BLUEPRINT_URL='../../logs/IMG_20261205_193101.jpg';
-let activeBlueprintUrl=null;
-function renderBlueprintReferences(refs){
- const layout=refs.find(ref=>['overall-layout','top-down-layout','layout'].includes(ref.role));
- const selected=layout||refs.find(ref=>ref.role==='terrain')||refs[0]||null;
- if(activeBlueprintUrl){URL.revokeObjectURL(activeBlueprintUrl);activeBlueprintUrl=null;}
- if(selected?.blob instanceof Blob){
-  activeBlueprintUrl=URL.createObjectURL(selected.blob);referenceImage.src=activeBlueprintUrl;
-  referenceCaption.textContent='ПОЛЬЗОВАТЕЛЬСКИЙ ЧЕРТЁЖ · '+selected.name+' · '+selected.role;
-  blueprintStatus.textContent='ЧЕРТЁЖ: '+refs.length+' · ИСПОЛЬЗУЕТСЯ '+selected.role.toUpperCase();
-  return{source:'IndexedDB user drawing: '+selected.name,referenceCount:refs.length};
- }
- referenceImage.src=REPO_BLUEPRINT_URL;
- referenceCaption.textContent='ГЛАВНЫЙ ПЛАН · logs/IMG_20261205_193101.jpg · X=ширина, Y=длина, Z=высота';
- blueprintStatus.textContent='ГЛАВНЫЙ ПЛАН + 4 ДОП. РЕФЕРЕНСА';
- return{source:'logs/IMG_20261205_193101.jpg',referenceCount:5};
-}
-document.getElementById('blueprintToggle').addEventListener('click',()=>{referencePanel.hidden=!referencePanel.hidden;document.getElementById('blueprintToggle').textContent=referencePanel.hidden?'ПОКАЗАТЬ ЧЕРТЁЖ':'СКРЫТЬ ЧЕРТЁЖ';});
-document.getElementById('blueprintImport').addEventListener('click',()=>blueprintInput.click());
-blueprintInput.addEventListener('change',async()=>{const files=Array.from(blueprintInput.files||[]);if(!files.length)return;blueprintStatus.textContent='СОХРАНЯЮ ЧЕРТЕЖИ…';try{for(const file of files)await publishUserBlueprintReference({blob:file,name:file.name,role:blueprintRole.value});const refs=await getLatestUserBlueprintReferences();window.__POISON_RIVER_BLUEPRINTS__=refs;renderBlueprintReferences(refs);blueprintStatus.textContent+=' · ОБНОВИТЕ СЦЕНУ ДЛЯ ПЕРЕСТРОЙКИ';}catch(error){blueprintStatus.textContent='ОШИБКА: '+(error?.message||error);}finally{blueprintInput.value='';}});
+const dock=document.getElementById('dock'),dockHandle=document.getElementById('dockHandle');
+dockHandle.addEventListener('click',()=>{const expanded=dock.classList.toggle('expanded');dock.classList.toggle('collapsed',!expanded);dockHandle.setAttribute('aria-expanded',String(expanded));document.getElementById('dockChevron').textContent=expanded?'⌄':'⌃';});
 try{
  const mobile=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
- const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:false,antialias:!mobile});
+ const engine=new BABYLON.Engine(canvas,!mobile,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile,powerPreference:'high-performance'});engine.setHardwareScalingLevel(mobile?1.45:1);
  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.12,.17,.22,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0009;scene.fogColor=new BABYLON.Color3(.12,.17,.22);
  const camera=new BABYLON.ArcRotateCamera('poison-river-camera',-Math.PI/2,1.08,145,new BABYLON.Vector3(0,1,0),scene);
  camera.attachControl(canvas,true);camera.lowerRadiusLimit=12;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;camera.panningSensibility=55;camera.inertia=.78;scene.activeCamera=camera;
  const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.62;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
  const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=.92;
- const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
- const refs=await getLatestUserBlueprintReferences().catch(()=>[]);window.__POISON_RIVER_BLUEPRINTS__=refs;const blueprintInfo=renderBlueprintReferences(refs);
+ const shadows=new BABYLON.ShadowGenerator(mobile?256:768,sun);shadows.useBlurExponentialShadowMap=!mobile;if(!mobile)shadows.blurKernel=10;else shadows.bias=.0008;
+ const refs=await getLatestUserBlueprintReferences().catch(()=>[]);window.__POISON_RIVER_BLUEPRINTS__=refs;
  const result=buildPoisonRiverMap(BABYLON,scene,mobile,shadows);
  loading.hidden=true;
  const wire=document.getElementById('wire'),hill=document.getElementById('hill');let wireMode=false,topMode=false;
