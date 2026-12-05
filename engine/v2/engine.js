@@ -50,7 +50,7 @@ async function initializeGameAudio(){
 }
 
 const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168;
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0 };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0, cameraMode:false, cameraFlyVertical:0 };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -943,8 +943,8 @@ function initInput() {
       e.stopImmediatePropagation();
     }
   },true);
-  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();});
-  window.addEventListener('keyup',e=>state.keys.delete(e.code));
+  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(state.cameraMode&&e.code==='Space')state.cameraFlyVertical=1;if(state.cameraMode&&(e.code==='ControlLeft'||e.code==='ControlRight'))state.cameraFlyVertical=-1;});
+  window.addEventListener('keyup',e=>{state.keys.delete(e.code);if(state.cameraMode&&(e.code==='Space'||e.code==='ControlLeft'||e.code==='ControlRight'))state.cameraFlyVertical=0;});
   canvas.addEventListener('click',()=>{if(!MAP_EDIT_MODE&&!mobile&&state.started)canvas.requestPointerLock?.()});
   let ignoreNextPointerLockMove=false,initialPointerLockPending=true;
   document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===canvas&&initialPointerLockPending){initialPointerLockPending=false;ignoreNextPointerLockMove=true;camera.rotation.x=0;}});
@@ -1328,7 +1328,7 @@ function installHudV3(){
  const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
  const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause'),ammo=$('ammo');
  if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);if(ammo)tools.append(ammo);
- for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
+ for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick','cameraModeQuick']){
   const el=$(id);if(el)actions.append(el);
  }
  const legacyClose=$('reportsClose');legacyClose?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
@@ -1344,15 +1344,57 @@ function installHudV3(){
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
- const jump=()=>{if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?9.5:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
+ const jump=()=>{if(state.cameraMode){state.cameraFlyVertical=1;return;}if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?9.5:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
  $('jumpButton')?.addEventListener('pointerdown',event=>{event.preventDefault();jump();});
- document.addEventListener('keydown',event=>{if(event.code==='KeyJ'||event.code==='Space'){event.preventDefault();jump();}},{passive:false});
+ $('cameraRise')?.addEventListener('pointerdown',event=>{event.preventDefault();state.cameraFlyVertical=1;});
+ $('cameraDescend')?.addEventListener('pointerdown',event=>{event.preventDefault();state.cameraFlyVertical=-1;});
+ for(const id of ['cameraRise','cameraDescend']){const button=$(id);button?.addEventListener('pointerup',()=>{state.cameraFlyVertical=0;});button?.addEventListener('pointercancel',()=>{state.cameraFlyVertical=0;});button?.addEventListener('lostpointercapture',()=>{state.cameraFlyVertical=0;});}
+ $('cameraModeQuick')?.addEventListener('click',toggleCameraMode);
+ document.addEventListener('keydown',event=>{if(event.code==='KeyJ'||(event.code==='Space'&&!state.cameraMode)){event.preventDefault();jump();}},{passive:false});
  $('cameraPanelClose')?.addEventListener('click',()=>{const panel=$('cameraPlacementPanel');if(!panel)return;panel.hidden=true;$('cameraToolbarToggle')?.setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;if(state.started&&!mobile&&canvas.requestPointerLock){try{canvas.requestPointerLock();}catch{}}});
 }
 
+function toggleCameraMode(force){
+ if(!state.started||state.playerDead)return false;
+ const next=typeof force==='boolean'?force:!state.cameraMode;
+ if(next===state.cameraMode)return true;
+ state.cameraMode=next;state.cameraFlyVertical=0;state.jumpVelocity=0;state.firing=false;state.fireInputSource='';
+ if(next){
+  state.playerHitbox?.setEnabled(false);weaponRoot?.setEnabled(false);
+  $('cameraRise')?.removeAttribute('hidden');$('cameraDescend')?.removeAttribute('hidden');
+  $('cameraModeQuick').textContent='КАМЕРА · NOCLIP ВКЛ';$('cameraModeQuick').setAttribute('aria-pressed','true');
+  gameLogEvent('free-camera-enabled',{position:{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}});
+ }else{
+  const x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x)),z=Math.max(POISON_RIVER_MODE?-88:-42,Math.min(POISON_RIVER_MODE?88:42,camera.position.z));
+  camera.position.x=x;camera.position.z=z;
+  const floor=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):state.jumpGroundY;
+  camera.position.y=floor+1.72;state.jumpGroundY=camera.position.y;state.poisonExposureSeconds=0;
+  state.playerHitbox?.setEnabled(true);weaponRoot?.setEnabled(true);
+  $('cameraRise')?.setAttribute('hidden','');$('cameraDescend')?.setAttribute('hidden','');
+  $('cameraModeQuick').textContent='КАМЕРА · NOCLIP ВЫКЛ';$('cameraModeQuick').setAttribute('aria-pressed','false');
+  gameLogEvent('free-camera-disabled',{position:{x:+x.toFixed(2),y:+camera.position.y.toFixed(2),z:+z.toFixed(2)}});
+ }
+ return true;
+}
 function updatePlayer(dt) {
   if(state.playerDead||!state.started)return;
-  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}else{camera.position.y=floorY;state.jumpGroundY=floorY;}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
+  if(state.cameraMode){
+    const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
+    const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
+    const len=Math.hypot(forward,strafe)||1,fast=state.keys.has('ShiftLeft')||state.keys.has('ShiftRight');
+    const speed=(fast?18:10)*dt,up=(state.keys.has('Space')?1:0)-(state.keys.has('ControlLeft')||state.keys.has('ControlRight')?1:0)+state.cameraFlyVertical;
+    const f=cameraForwardOnMap(),right={x:f.z,z:-f.x};
+    camera.position.x+=((f.x*forward+right.x*strafe)/len)*speed;
+    camera.position.z+=((f.z*forward+right.z*strafe)/len)*speed;
+    camera.position.y+=Math.max(-1,Math.min(1,up))*speed*.8;
+    camera.position.x=Math.max(POISON_RIVER_MODE?-84:-58,Math.min(POISON_RIVER_MODE?84:58,camera.position.x));
+    camera.position.z=Math.max(POISON_RIVER_MODE?-92:-48,Math.min(POISON_RIVER_MODE?92:48,camera.position.z));
+    camera.position.y=Math.max(-24,Math.min(POISON_RIVER_MODE?72:35,camera.position.y));
+    state.lastMove={cameraMode:'noclip',speed:fast?18:10,vertical:up,x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)};
+    if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
+    return;
+  }
+  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
   const len=Math.hypot(forward,strafe)||1,inToxicWater=POISON_RIVER_MODE&&isPoisonRiverChannelAt(camera.position.x,camera.position.z),speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*(inToxicWater?.55:1)*dt;
@@ -1363,7 +1405,8 @@ function updatePlayer(dt) {
   const resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
   if(POISON_RIVER_MODE&&state.jumpVelocity===0&&!activeMapWalkable(resolved.x,resolved.z)&&!isPoisonRiverChannelAt(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
-  if(POISON_RIVER_MODE){
+  if(POISON_RIVER_MODE&&state.jumpVelocity===0){camera.position.y=samplePoisonRiverWalkHeight(resolved.x,resolved.z)+1.72;state.jumpGroundY=camera.position.y;}
+  if(POISON_RIVER_MODE&&!state.cameraMode){
     const footY=camera.position.y-1.72;
     if(isPoisonRiverWaterAt(camera.position.x,camera.position.z,footY)){
       const exposure=advancePoisonRiverExposure(state.poisonExposureSeconds,dt);state.poisonExposureSeconds=exposure.elapsedSeconds;
@@ -2258,7 +2301,7 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
-    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const fmt=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):null;const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR overcast sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:fmt(camera.position.x,3),y:fmt(camera.position.y,3),z:fmt(camera.position.z,3),rotation:{x:fmt(camera.rotation.x,3),y:fmt(camera.rotation.y,3),z:fmt(camera.rotation.z,3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:fmt(state.simTime,2),fps:state.fps,lastUpdateMs:fmt(state.lastUpdateMs||0,2),lastRenderMs:fmt(state.lastRenderMs||0,2),aiAccumulator:fmt(state.aiAccumulator,3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:fmt(bot.root?.position?.x,2),z:fmt(bot.root?.position?.z,2)},goal:bot.navGoal?{x:fmt(bot.navGoal.x,2),z:fmt(bot.navGoal.z,2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?fmt(light.intensity,3):null,diffuse:light.diffuse?{r:fmt(light.diffuse.r,3),g:fmt(light.diffuse.g,3),b:fmt(light.diffuse.b,3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
+    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const fmt=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):null;const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR overcast sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {camera:{x:fmt(camera.position.x,3),y:fmt(camera.position.y,3),z:fmt(camera.position.z,3),mode:state.cameraMode?'noclip':'player',rotation:{x:fmt(camera.rotation.x,3),y:fmt(camera.rotation.y,3),z:fmt(camera.rotation.z,3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:fmt(state.simTime,2),fps:state.fps,lastUpdateMs:fmt(state.lastUpdateMs||0,2),lastRenderMs:fmt(state.lastRenderMs||0,2),aiAccumulator:fmt(state.aiAccumulator,3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:fmt(bot.root?.position?.x,2),z:fmt(bot.root?.position?.z,2)},goal:bot.navGoal?{x:fmt(bot.navGoal.x,2),z:fmt(bot.navGoal.z,2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?fmt(light.intensity,3):null,diffuse:light.diffuse?{r:fmt(light.diffuse.r,3),g:fmt(light.diffuse.g,3),b:fmt(light.diffuse.b,3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
     if(QA_MODE){
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
       const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}bot.jumpTestSavedOthers=null;};
