@@ -8,7 +8,8 @@ const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mj
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
-const releaseWorkflow=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');\nconst mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
+const releaseWorkflow=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
+const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
 
 test('Poison River and UI audits use a verified real Playwright START click',()=>{
   assert.match(runtimeSmoke,/async function clickStart\(page\)/);
