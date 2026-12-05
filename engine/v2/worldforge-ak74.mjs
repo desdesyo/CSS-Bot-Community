@@ -224,15 +224,14 @@ export function createAK74Model(B, scene) {
     [.010, .064, -.030], [.018, .092, -.030], [.018, .111, -.030]
   ], .0045, "steelEdge", 12);
 
-  // Curved steel magazine built from broad overlapping solid sections; readable in side silhouette.
-  roundedBox("magazine curved upper body", [-.139, .061, 0], [.066, .108, .058], "darkSteel", .017, [0, 0, -.34]);
-  roundedBox("magazine curved lower body", [-.184, -.020, 0], [.058, .092, .054], "darkSteel", .015, [0, 0, -.34]);
-  roundedBox("magazine front spine", [-.166, .025, .030], [.012, .138, .004], "steelEdge", .004, [0, 0, -.34]);
-  roundedBox("magazine rear spine", [-.166, .025, -.030], [.012, .138, .004], "steelEdge", .004, [0, 0, -.34]);
-  roundedBox("magazine upper collar", [-.111, .109, 0], [.070, .018, .060], "steelEdge", .005);
-  roundedBox("magazine floorplate", [-.211, -.065, 0], [.052, .012, .052], "steel", .004, [0, 0, -.34]);
-  for (let i = 0; i < 5; i++) roundedBox("magazine pressed rib " + i,
-    [-.150 - i * .010, .080 - i * .027, .031], [.042, .0025, .002], "steelEdge", .001, [0, 0, -.34]);
+  // One continuous curved steel magazine shell, tapered toward the floorplate.
+  sweptOval("curved magazine shell", [
+    [-.122, .112, 0, .030, .030], [-.135, .073, 0, .031, .030],
+    [-.154, .026, 0, .030, .029], [-.177, -.023, 0, .028, .028],
+    [-.198, -.064, 0, .025, .027]
+  ], "darkSteel", 24);
+  roundedBox("magazine upper collar", [-.119, .112, 0], [.064, .016, .060], "steelEdge", .005);
+  roundedBox("magazine floorplate", [-.198, -.064, 0], [.050, .010, .052], "steel", .004);
 
   // Subtle seams and fasteners add material scale without cluttering the silhouette.
   for (const x of [-.096, -.052, .008, .076]) for (const z of [-.037, .037]) {
