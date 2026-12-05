@@ -1755,7 +1755,8 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#hudV3Tools #fps\{grid-column:3;grid-row:1/);
   assert.match(css, /#hudV3Tools #fullScreen\{grid-column:1;grid-row:1\}/);
   assert.match(css, /#hudV3Tools #pause\{grid-column:2;grid-row:1\}/);
-  assert.match(css, /#hudV3Tools #eyeToggle\{grid-column:3;grid-row:2/);\n  assert.match(css, /#hudV3Tools #cameraModeQuick\{grid-column:1!important;grid-row:2!important/);
+  assert.match(css, /#hudV3Tools #eyeToggle\{grid-column:3;grid-row:2/);
+  assert.match(css, /#hudV3Tools #cameraModeQuick\{grid-column:1!important;grid-row:2!important/);
   assert.match(css, /#hudV3Tools #ammo\{\s*display:block!important;grid-column:3;grid-row:3;/);
   assert.match(css, /grid-template-columns:42px 30px 58px/);
   assert.match(css, /#hudV3Tools #fps\{[^}]*width:58px!important/);
