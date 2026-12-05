@@ -76,6 +76,8 @@ try {
     const mapAcceptance = await page.evaluate(() => {
       const scene = window.__WORLDFORGE__?.scene, plan = window.__WORLDFORGE_AUTOCARTOGRAPHY__;
       return { qa: plan?.qa?.passed === true, connected: plan?.routes?.attackerToDefender?.found === true,
+        routePathLength: plan?.routes?.attackerToDefender?.path?.length || 0,
+        routeAuditConnected: plan?.routeAudit?.routesConnected === true,
         navConnected: window.__WORLDFORGE_NAV_AUDIT__?.routesConnected === true,
         published: !!window.__WORLDFORGE_RUNTIME_HANDOFF__,
         status: document.querySelector("#autocartographerStatus")?.textContent || "",
@@ -88,7 +90,9 @@ try {
     assert.equal(mapAcceptance.qa, true, profile.name + ": autonomous cartography QA must pass: " + mapAcceptance.status);
     assert.equal(mapAcceptance.published, true, profile.name + ": generic cartography plan must be published: " + mapAcceptance.status);
     assert.equal(mapAcceptance.navConnected, true, profile.name + ": published navigation audit must connect routes: " + mapAcceptance.status);
-    assert.equal(mapAcceptance.connected, true, profile.name + ": T-to-CT navigation must connect");
+    assert.equal(mapAcceptance.connected, true, profile.name + ": T-to-CT navigation must connect: " + JSON.stringify(mapAcceptance));
+    assert.ok(mapAcceptance.routePathLength>1, profile.name + ": T-to-CT route path must be present: " + JSON.stringify(mapAcceptance));
+    assert.equal(mapAcceptance.routeAuditConnected, true, profile.name + ": route audit must match the plan: " + JSON.stringify(mapAcceptance));
     assert.ok(mapAcceptance.plots >= 2, profile.name + ": objective building plots must be generated");
     assert.ok(mapAcceptance.assetSlots >= 2, profile.name + ": authored asset slots must be reserved");
     assert.ok(mapAcceptance.roads >= 1, profile.name + ": road surfaces must be built");

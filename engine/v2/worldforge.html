@@ -337,7 +337,18 @@ $('runAutonomousCartographer').onclick=async()=>{
   const skyPreset=plan.brief.theme==='toxic-industrial'?'overcast':'dusk';skyAssembly=createAtmosphericSky(B,scene,{preset:skyPreset});skyConfig={preset:skyPreset,diameter:1600,segments:32};
   const path=plan.routes.attackerToDefender.path;
   if(path.length>1){const line=B.MeshBuilder.CreateLines('WorldForge QA route · T to CT',{points:path.map(p=>new B.Vector3(p.x,sampleHeightfieldHeight({x:p.x,z:p.z,...terrainConfig,heights:terrainSamples})+.45,p.z)),updatable:false},scene);line.color=new B.Color3(.25,.95,.45);line.isPickable=false;cartographyRoots.push(line);}
-  window.__WORLDFORGE_AUTOCARTOGRAPHY__={schemaVersion:plan.schemaVersion,brief:plan.brief,metrics:plan.metrics,qa:plan.qa,routes:{attackerToDefender:{found:plan.routes.attackerToDefender.found,length:plan.routes.attackerToDefender.length},attackerToObjectives:plan.routes.attackerToObjectives.map(x=>({objective:x.objective,found:x.found,length:x.length})),defenderToObjectives:plan.routes.defenderToObjectives.map(x=>({objective:x.objective,found:x.found,length:x.length}))},roads:plan.roads,buildingPlots:plan.buildingPlots,districts:plan.districts,spawns:plan.spawns,objectives:plan.objectives,navigation:{minX:plan.navigation.minX,minZ:plan.navigation.minZ,maxX:plan.navigation.maxX,maxZ:plan.navigation.maxZ,width:plan.navigation.width,height:plan.navigation.height,cellSize:plan.navigation.cellSize,walkable:Array.from(plan.navigation.walkable),cost:Array.from(plan.navigation.cost,v=>Number.isFinite(v)?Number(v.toFixed(3)):null)},routes:{attackerToDefender:plan.routes.attackerToDefender.path,attackerToObjectives:plan.routes.attackerToObjectives.map(route=>({objective:route.objective,path:route.path})),defenderToObjectives:plan.routes.defenderToObjectives.map(route=>({objective:route.objective,path:route.path}))},routeAudit:window.__WORLDFORGE_NAV_AUDIT__||null,assetSlots:plan.assetSlots,filledAssetSlots:[],createdAt:plan.createdAt};
+  window.__WORLDFORGE_AUTOCARTOGRAPHY__={
+   schemaVersion:plan.schemaVersion,brief:plan.brief,metrics:plan.metrics,qa:plan.qa,
+   routes:{
+    attackerToDefender:{found:plan.routes.attackerToDefender.found,length:plan.routes.attackerToDefender.length,path:plan.routes.attackerToDefender.path},
+    attackerToObjectives:plan.routes.attackerToObjectives.map(route=>({objective:route.objective,found:route.found,length:route.length,path:route.path})),
+    defenderToObjectives:plan.routes.defenderToObjectives.map(route=>({objective:route.objective,found:route.found,length:route.length,path:route.path}))
+   },
+   roads:plan.roads,buildingPlots:plan.buildingPlots,districts:plan.districts,spawns:plan.spawns,objectives:plan.objectives,
+   navigation:{minX:plan.navigation.minX,minZ:plan.navigation.minZ,maxX:plan.navigation.maxX,maxZ:plan.navigation.maxZ,width:plan.navigation.width,height:plan.navigation.height,cellSize:plan.navigation.cellSize,walkable:Array.from(plan.navigation.walkable),cost:Array.from(plan.navigation.cost,v=>Number.isFinite(v)?Number(v.toFixed(3)):null)},
+   routeAudit:{walkable:plan.navigation.walkableCount,blocked:plan.navigation.blockedCount,width:plan.navigation.width,height:plan.navigation.height,cellSize:plan.navigation.cellSize,routesConnected:plan.routes.attackerToDefender.found},
+   assetSlots:plan.assetSlots,filledAssetSlots:[],createdAt:plan.createdAt
+  };
   const runtimeHandoff=await publishCartographyPlan(plan);
   window.__WORLDFORGE_RUNTIME_HANDOFF__=runtimeHandoff;
   window.__WORLDFORGE_NAV_AUDIT__={walkable:plan.navigation.walkableCount,blocked:plan.navigation.blockedCount,width:plan.navigation.width,height:plan.navigation.height,cellSize:plan.navigation.cellSize,routesConnected:plan.routes.attackerToDefender.found};

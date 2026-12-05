@@ -31,7 +31,7 @@ async function clickStart(page){
    rect:{left:r.left,top:r.top,width:r.width,height:r.height}};
  });
  if(!hit.visible||!hit.enabled||!hit.hitIsButton)throw new Error('START button is not visible, enabled and topmost: '+JSON.stringify(hit));
- await button.click({timeout:15000,force:true});
+ await page.mouse.click(hit.rect.left+hit.rect.width/2,hit.rect.top+hit.rect.height/2);
 }
 
 async function auditContext({name,viewport,isMobile=false,startGame=false}){

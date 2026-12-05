@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const root=new URL('../',import.meta.url);
 const referencePage=readFileSync(new URL('engine/v2/worldforge-reference.html',root),'utf8');
+const worldforgePage=readFileSync(new URL('engine/v2/worldforge.html',root),'utf8');
 const cottage=readFileSync(new URL('engine/v2/worldforge-cottage.mjs',root),'utf8');
 const referenceSmoke=readFileSync(new URL('tools/worldforge-reference-smoke.mjs',root),'utf8');
 const cartographerSmoke=readFileSync(new URL('tools/solo-ga-sign-smoke.mjs',root),'utf8');
@@ -54,4 +55,14 @@ test('required modeler acceptance steps block the Pages release',()=>{
   const liveEnd=publish.indexOf('      - name: Verify the published universal WorldForge reference modeler on mobile',liveStart);
   assert.ok(liveStart>=0&&liveEnd>liveStart,'post-deploy modeler verification must remain present');
   assert.doesNotMatch(publish.slice(liveStart,liveEnd),/continue-on-error:\s*true/);
+});
+
+test('autocartographer diagnostic snapshot keeps route summary and path without duplicate keys',()=>{
+  const start=worldforgePage.indexOf('window.__WORLDFORGE_AUTOCARTOGRAPHY__={schemaVersion:plan.schemaVersion');
+  const end=worldforgePage.indexOf(';',start);
+  assert.ok(start>=0&&end>start,'autocartographer route snapshot must be present');
+  const snapshot=worldforgePage.slice(start,end);
+  assert.equal((snapshot.match(/routes:/g)||[]).length,1,'route summary and path must share one routes property');
+  assert.match(snapshot,/attackerToDefender:\{found:plan\.routes\.attackerToDefender\.found,length:plan\.routes\.attackerToDefender\.length,path:plan\.routes\.attackerToDefender\.path\}/);
+  assert.match(snapshot,/routeAudit:\{[^}]*routesConnected:plan\.routes\.attackerToDefender\.found/);
 });

@@ -2471,16 +2471,16 @@
       ],
       "severity": "medium",
       "status": "fix-applied-awaiting-verification",
-      "rootCause": "Playwright's normal click actionability sequence timed out during scroll-into-view even though #start resolved as visible, enabled and stable. The button is in a fixed menu overlay; the failure is a browser test interaction issue, not a proven game Pointer Lock defect.",
-      "diagnosis": "Run 47471023303 logs show locator('#start') resolved, visible/enabled/stable, then timed out at scrolling into view. The local server became ready on the next readiness probe, page errors/failed requests were empty. A separate main run passed with the original click, confirming intermittency.",
+      "rootCause": "Playwright locator.click successfully dispatched the START click and the game started, but the action timed out waiting for scheduled navigations to finish. Runtime diagnostics show gameplay.started=true, pointerLocked=true, pageErrors=[], failedRequests=[].",
+      "diagnosis": "Runs 47471023303 and 47471831212 timed out after 'click action done' at 'waiting for scheduled navigations to finish'. The game was already running; use page.mouse.click after hit-target validation and assert gameplay.started separately.",
       "safeNextSteps": [
-        "Check the button's bounding box, visible/enabled state and elementFromPoint hit target",
-        "Use a real Playwright click with force:true only after the hit-target assertion passes",
-        "Keep gameplay.started and both traversal assertions after the click"
+        "Verify the button is visible, enabled and topmost with elementFromPoint",
+        "Use page.mouse.click at the verified button center so the test does not wait for navigation completion",
+        "Wait separately for gameplay.started and traversal assertions"
       ],
       "doNotDo": [
         "Do not use DOM element.click() or dispatchEvent",
-        "Do not add a Pointer Lock shim for this scroll/actionability failure",
+        "Do not add a Pointer Lock shim for this issue",
         "Do not change production input behavior"
       ],
       "sources": [
@@ -2488,8 +2488,8 @@
         "tools/poison-river-browser-smoke.test.mjs"
       ],
       "validation": "Exact traversal smoke must pass with a genuine click and the pointer-lock test hook must record exactly one request.",
-      "occurrences": 2,
-      "attempts": 3,
+      "occurrences": 3,
+      "attempts": 4,
       "successfulResolutions": 0,
       "observedCases": [
         {
@@ -2520,10 +2520,20 @@
           "step": "Run Poison River live gameplay and crossing traversal smoke",
           "error": "locator.click timed out after #start resolved visible/enabled/stable; Playwright was waiting at scrolling into view. Browser report had failedRequests: [].",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47471831212,
+          "jobId": 145521991413,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212/job/145521991413",
+          "commit": "3c115e7ca26af31c15302c51996ce44c94173fb4",
+          "branch": "main",
+          "step": "Run Poison River live gameplay and crossing traversal smoke",
+          "error": "locator.click timed out after 'click action done' while waiting for scheduled navigations; runtime report proves gameplay.started=true and pointerLocked=true with no page errors or failed requests.",
+          "conclusion": "failure"
         }
       ],
       "updatedAt": "2026-12-05T10:00:00+07:00",
-      "verification": "Hit-target validation plus force:true Playwright click committed; awaiting exact main runtime and UI audits."
+      "verification": "page.mouse.click at verified center committed; awaiting exact runtime smoke."
     },
     {
       "id": "PR-WORKBENCH-CANVAS-CAPTURE-001",
@@ -2978,6 +2988,55 @@
       ],
       "updatedAt": "2026-12-05T10:00:00+07:00",
       "verification": "Required acceptance steps are now blocking in main workflow; awaiting end-to-end build/deploy proof."
+    },
+    {
+      "id": "WORLDFORGE-CARTOGRAPHY-ROUTE-SNAPSHOT-DUPLICATE-001",
+      "category": "testing/worldforge/cartographer",
+      "fingerprint": "worldforge:autocartography-diagnostic-routes-key-shadowed-by-duplicate-object-property",
+      "title": "WorldForge cartographer diagnostic snapshot overwrites route summary with route path",
+      "signature": [
+        "desktop: T-to-CT navigation must connect",
+        "navConnected true",
+        "connected false",
+        "routesConnected true"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "window.__WORLDFORGE_AUTOCARTOGRAPHY__ object literal declared routes twice; the second path-only property overwrote the first summary property. The local cartography plan and __WORLDFORGE_NAV_AUDIT__ were connected, but the smoke read .found from the overwritten path array.",
+      "diagnosis": "Run 47471831212: QA, published and navConnected assertions passed; only mapAcceptance.connected failed. Source inspection found duplicate routes keys in engine/v2/worldforge.html.",
+      "safeNextSteps": [
+        "Keep one routes object with found, length and path",
+        "Derive routeAudit from the local plan before publishing the snapshot",
+        "Assert routePathLength > 1 in desktop and mobile cartographer smoke"
+      ],
+      "doNotDo": [
+        "Do not weaken the T-to-CT connectivity assertion",
+        "Do not change pathfinding when the local plan already reports a connected route",
+        "Do not publish duplicate object keys in diagnostic snapshots"
+      ],
+      "sources": [
+        "engine/v2/worldforge.html",
+        "tools/solo-ga-sign-smoke.mjs",
+        "tools/worldforge-modeler-acceptance-contract.test.mjs"
+      ],
+      "validation": "Desktop and mobile cartographer smoke must pass QA, publication, navConnected, connected and routePathLength > 1.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47471831212,
+          "jobId": 145521991413,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212/job/145521991413",
+          "commit": "3c115e7ca26af31c15302c51996ce44c94173fb4",
+          "branch": "main",
+          "step": "Accept the dedicated SOLO GA 3D modeler",
+          "error": "AssertionError: desktop: T-to-CT navigation must connect; navConnected had already passed.",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-05T10:20:00+07:00",
+      "verification": "Snapshot key fixed and regression test added; awaiting browser smoke."
     }
   ]
 }

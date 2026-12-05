@@ -840,15 +840,13 @@
 **Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.
 
 
-### ERR-048 — Poison River: Playwright START click hangs during scroll/actionability (2026-12-05)
+### ERR-048 — Poison River: Playwright locator waits for navigation after successful START click (2026-12-05)
 
-**Источник:** [Publish SOLO Engine V2 run 47471023303](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303), job [145519330155](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303/job/145519330155).
+**Источники:** [Publish SOLO Engine V2 run 47471023303](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303), job [145519330155](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471023303/job/145519330155); повтор [run 47471831212](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212), job [145521991413](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212/job/145521991413).
 
-**Точная ошибка:** `locator.click: Timeout 15000ms exceeded`. Playwright нашёл `#start`; кнопка была visible, enabled и stable, но обычный click завис на этапе `scrolling into view if needed`. Локальный сервер поднялся после первой readiness-проверки; это не ошибка запуска игры. В отчёте браузера `failedRequests: []`.
+**Точная причина:** Playwright успешно доставил click: в runtime report `gameplay.started=true`, `pointerLocked=true`, 11 ботов, `pageErrors=[]`, `failedRequests=[]`. Тайм-аут произошёл после `click action done`, на этапе `waiting for scheduled navigations to finish`. Игра уже работала; это не ошибка старта, сервера или Pointer Lock.
 
-**Диагноз:** сбой actionability/scroll для кнопки в фиксированном меню, а не доказанная ошибка Pointer Lock или игрового старта. Отдельный main-прогон [47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336) проходил с обычным click.
-
-**Исправление:** перед кликом тест проверяет видимость, enabled и реальный hit target через `elementFromPoint`; затем выполняет настоящий Playwright mouse click с `force:true`, обходя только нестабильный scroll/stability wait. DOM `element.click()`, synthetic events и Pointer Lock shim не используются.
+**Исправление:** проверить видимость, enabled и верхний hit target кнопки через `elementFromPoint`, затем отправить реальный браузерный ввод через `page.mouse.click` в центр проверенной кнопки. После этого отдельно дождаться `gameplay.started===true`. Не использовать DOM `element.click()`, synthetic events или Pointer Lock shim.
 
 **Статус:** FIX APPLIED / AWAITING RUNTIME AND UI RE-RUN. Record: `PR-RUNTIME-START-POINTERLOCK-001`.
 
@@ -949,3 +947,15 @@
 **Исправление:** обязательные modeler acceptance теперь блокируют build; второй независимый smoke запускается через `if: always()`, но сохраняет failed job. Artifact и deploy зависят от успешного build.
 
 **Статус:** FIX APPLIED / AWAITING FULL BUILD → DEPLOY → LIVE VERIFY. Record: `PUBLISH-MODELER-ACCEPTANCE-NONBLOCKING-001`.
+
+### ERR-058 — WorldForge: duplicate `routes` key hides a connected T–CT path (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47471831212](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212), job [145521991413](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212/job/145521991413).
+
+**Точная ошибка:** desktop smoke reported `T-to-CT navigation must connect`, while the immediately preceding `navConnected` assertion passed.
+
+**Причина:** объект `window.__WORLDFORGE_AUTOCARTOGRAPHY__` объявлял `routes` дважды. Второе поле с path arrays перезаписывало первое поле с `found` и `length`. Локальный план и `__WORLDFORGE_NAV_AUDIT__` подтверждали связный маршрут; ошибочной была публичная диагностическая форма.
+
+**Исправление:** единое поле `routes` хранит `found`, `length` и `path`; `routeAudit` строится непосредственно из локального плана. Добавлен регрессионный тест против повторного ключа.
+
+**Статус:** FIX APPLIED / AWAITING DESKTOP AND MOBILE CARTOGRAPHER SMOKE. Record: `WORLDFORGE-CARTOGRAPHY-ROUTE-SNAPSHOT-DUPLICATE-001`.

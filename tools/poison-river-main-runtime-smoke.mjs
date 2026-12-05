@@ -22,7 +22,7 @@ async function clickStart(page){
       rect:{left:r.left,top:r.top,width:r.width,height:r.height}};
   });
   if(!startHit.visible||!startHit.enabled||!startHit.hitIsButton)throw new Error('START button is not visible, enabled and topmost: '+JSON.stringify(startHit));
-  await startButton.click({timeout:15000,force:true});
+  await page.mouse.click(startHit.rect.left+startHit.rect.width/2,startHit.rect.top+startHit.rect.height/2);
 }
 try{
   const url='http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&qa=1';
