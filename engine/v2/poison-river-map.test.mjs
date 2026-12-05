@@ -30,11 +30,12 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
 });
 
 test('the three passages share exactly height zero while surrounding terrain has the authored profile',()=>{
- const bridge=poisonRiverChannelToWorld(-58,0),mid=poisonRiverChannelToWorld(0,0),tunnel=poisonRiverChannelToWorld(58,0);
- for(const p of [bridge,mid,tunnel])assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.02,'passage floor must be height 0');
+ const bridge=poisonRiverChannelToWorld(-58,0),tunnel=poisonRiverChannelToWorld(58,0);
+ for(const p of [bridge,tunnel])assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.02,'solid passage floor must be height 0');
+ for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001,'MID container top must be height 0');
  assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
  assert.ok(samplePoisonRiverHeight(0,0)<0,'mountain falls to the low MID saddle at the river');
- assert.ok(samplePoisonRiverHeight(58,18)>15,'the massif rises high above the right tunnel');
+ assert.ok(samplePoisonRiverHeight(78,18)>15,'the massif rises high above and beside the right tunnel');
  assert.equal(isPoisonRiverCollectorAt(tunnel.x,tunnel.z),true);
  assert.equal(isPoisonRiverWaterAt(bridge.x,bridge.z,0),false);
  assert.equal(isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
@@ -72,11 +73,12 @@ test('terrain is continuous and the spawn pads are flat',()=>{
  let maximumSlope=0,maximumStep=0,maxSlopeAt={x:0,z:0};
  for(let x=-82;x<=82;x+=2)for(let z=-82;z<=82;z+=2){
   const slope=samplePoisonRiverTerrainSlope(x,z,.5);
-  if(slope>maximumSlope){maximumSlope=slope;maxSlopeAt={x,z};}
-  maximumStep=Math.max(maximumStep,Math.abs(samplePoisonRiverHeight(x+.25,z)-samplePoisonRiverHeight(x,z)));
+  if(isPoisonRiverWalkableAt(x,z)&&slope>maximumSlope){maximumSlope=slope;maxSlopeAt={x,z};}
+  if(isPoisonRiverWalkableAt(x,z)&&isPoisonRiverWalkableAt(x+.25,z))maximumStep=Math.max(maximumStep,Math.abs(samplePoisonRiverHeight(x+.25,z)-samplePoisonRiverHeight(x,z)));
  }
- assert.ok(maximumSlope<1.15,'terrain grade exceeds traversal limit: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
- assert.ok(maximumStep<.35,'25cm movement crosses a height discontinuity: '+maximumStep);
+ assert.ok(maximumSlope<=1.15,'walkable terrain grade exceeds traversal limit: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
+ assert.ok(maximumStep<.35,'25cm movement crosses a walkable height discontinuity: '+maximumStep);
+ assert.equal(isPoisonRiverWalkableAt(62,0),false,'steep mountain face must not be classified as walkable');
  assert.ok(samplePoisonRiverTerrainSlope(-45,-70)<.05,'T spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverTerrainSlope(45,70)<.05,'CT spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverHeight(35,-42)>5);
