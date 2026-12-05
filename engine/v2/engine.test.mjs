@@ -1889,8 +1889,8 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
 test('Poison River keeps CT and B on the north bank while T and A stay on the south bank',async()=>{
  const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
- assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
- assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[58,60]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,-42]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,42]);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\]/);
