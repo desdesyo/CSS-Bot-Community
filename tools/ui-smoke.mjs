@@ -367,7 +367,7 @@ async function auditPoisonRiverRuntime(){
     const probeContext=probe.getContext('2d',{willReadFrequently:true});if(skyData)probeContext.drawImage(skyImage,0,0);
     const skySample=skyData?[...probeContext.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data].slice(0,3):null;
     const geometryPassed=stats?.mapId==='poison-river'&&
-      stats?.mapVersion===30&&
+      stats?.mapVersion===31&&
       stats?.runtimeIntegrated===true&&
       geometry.ramps?.passed===true&&
       geometry.water?.toxicGreen===true&&
@@ -376,7 +376,7 @@ async function auditPoisonRiverRuntime(){
       geometry.terrain?.sculpted===true&&geometry.terrain?.visible===true&&
       geometry.terrain?.resolution===128&&
       geometry.forest?.modeler==='WorldForge'&&
-      geometry.forest?.treeCount===360&&
+      geometry.forest?.treeCount===280&&
       geometry.forest?.treeStyle==='layered-conifer-boughs';
     return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,
       botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,
