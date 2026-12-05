@@ -5,7 +5,7 @@ import {
  POISON_RIVER_SPEC,POISON_RIVER_JUMP_PLATFORMS,POISON_RIVER_JUMP_LINKS,
  isPoisonRiverWalkableAt,isPoisonRiverWaterAt,isPoisonRiverChannelAt,
  isPoisonRiverCollectorAt,poisonRiverChannelToWorld,
- samplePoisonRiverHeight,samplePoisonRiverWalkHeight,samplePoisonRiverTerrainSlope,advancePoisonRiverExposure,poisonRiverLocalToChannel
+ samplePoisonRiverHeight,samplePoisonRiverWalkHeight,samplePoisonRiverTerrainSlope,samplePoisonRiverTerrainIterationHeight,advancePoisonRiverExposure,poisonRiverLocalToChannel
 } from './poison-river-worldforge.mjs';
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
@@ -53,6 +53,17 @@ test('terrain is continuous and traversable instead of millimetre-hash pits',()=
  assert.ok(maximumStep<.35,'25cm movement must not hit a vertical height discontinuity: '+maximumStep);
  assert.ok(samplePoisonRiverTerrainSlope(-45,-70)<.05,'T spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverTerrainSlope(45,70)<.05,'CT spawn must be a broad flat pad');
+});
+
+test('terrain iteration 02 follows the user drawing with two diagonal mountain ridges around the river gorge',()=>{
+ const sample=(along,cross)=>{const x=(along+cross)*Math.SQRT1_2,z=(along-cross)*Math.SQRT1_2;return samplePoisonRiverTerrainIterationHeight(x,z);};
+ const river=sample(0,0),ridgeA=sample(-34,-23),ridgeB=sample(13,23);
+ assert.ok(ridgeA>river+15,'first mountain ridge must visibly rise above the river gorge');
+ assert.ok(ridgeB>river+20,'second mountain ridge must visibly rise above the river gorge');
+ assert.ok(ridgeA>30&&ridgeB>35,'the terrain iteration must contain a real mountain mass, not a shallow ramp');
+ const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
+ assert.match(source,/diagonal-central-mountain-massif-and-river-gorge/);
+ assert.match(source,/logs\\/IMG_20261204_215920\\.jpg/);
 });
 
 test('four fixed container platforms form five safe jumps',()=>{
