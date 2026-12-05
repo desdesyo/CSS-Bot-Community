@@ -17,7 +17,7 @@ test('Poison River and UI audits use a verified real Playwright START click',()=
   assert.match(runtimeSmoke,/await page\.mouse\.click\(startHit\.rect\.left\+startHit\.rect\.width\/2,startHit\.rect\.top\+startHit\.rect\.height\/2\)/);
   assert.match(runtimeSmoke,/gameplay\?\.started===true/);
   assert.match(runtimeSmoke,/testJumpTraversal/);
-  assert.match(runtimeSmoke,/testCollectorTraversal/);
+  assert.match(runtimeSmoke,/testTunnelTraversal/);
   assert.match(runtimeSmoke,/testBridgeTraversal/);
   assert.match(runtimeSmoke,/testPlayerToxicWater/);
   assert.match(runtimeSmoke,/damageSequence/);
@@ -60,10 +60,10 @@ test('bots must finish the current jump and land before advancing to the next ri
   assert.match(engineSource,/if\(Math\.hypot\(goal\.x-bot\.root\.position\.x,goal\.z-bot\.root\.position\.z\)<\.55&&bot\.jumpOffset<=0\)bot\.navIndex\+\+/);
 });
 
-test('Poison River visual acceptance requires toxic-emerald water, the City V3 sky and authored conifer boughs',()=>{
+test('Poison River visual acceptance requires toxic-yellow water, the City V3 sky and authored conifer boughs',()=>{
   const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
-  assert.match(mapSource,/waterColor:"toxic-emerald"/);
-  assert.match(mapSource,/PR toxic emerald water texture/);
+  assert.match(mapSource,/waterColor:"toxic-yellow"/);
+  assert.match(mapSource,/PR toxic yellow water texture/);
   assert.match(mapSource,/PR City V3 sunset equirectangular atmosphere/);
   assert.match(mapSource,/forestStyle:"layered-conifer-boughs"/);
   assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
@@ -71,7 +71,7 @@ test('Poison River visual acceptance requires toxic-emerald water, the City V3 s
   assert.match(mapSource,/PR WorldForge dense pine needle spray/);
   assert.match(mapSource,/function createGrassTemplate/);
   assert.match(mapSource,/instanced-summer-grass-clumps/);
-  assert.match(mapSource,/PR dry collector concrete portal collar/);
+  assert.match(mapSource,/PR right dry mountain tunnel/);
   assert.match(mapSource,/new B\.MirrorTexture/);
   assert.match(mapSource,/reflectionReady/);
   assert.doesNotMatch(mapSource,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
@@ -97,7 +97,7 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(engineSource,/cameraRise/);
  assert.match(engineSource,/cameraDescend/);
  assert.match(mapSource,/smoothValueNoise/);
- assert.match(mapSource,/dual-ridge-valley-heightfield/);
+ assert.match(mapSource,/single-west-east-mountain-spine-with-three-level-zero-crossings/);
  assert.match(mapSource,/PR southern T to A packed-earth trail/);
  assert.match(mapSource,/PR WorldForge understory shrub lobe/);
  assert.doesNotMatch(mapSource,/Math\.floor\(x\*127\.1\)/);
