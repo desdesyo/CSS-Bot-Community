@@ -23,15 +23,15 @@ function material(B,scene,name,color,roughness=.9,alpha=1){
  if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}
  return m;
 }
-function terrainHeight(x,z){
+function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300){
  // A west-side gorge descends to -300 m; an east-side massif rises to +300 m.
  // Both profiles taper smoothly toward the central MID saddle.
  const west= Math.exp(-Math.pow((x+330)/145,2));
  const east= Math.exp(-Math.pow((x-330)/145,2));
  const midFade=smooth(Math.abs(x)/115);
  const longitudinal=0.94+0.06*Math.cos(z/1000*Math.PI);
- const gorge=-300*west*midFade*longitudinal;
- const mountain=300*east*midFade*longitudinal;
+ const gorge=-gorgeDepth*west*midFade*longitudinal;
+ const mountain=mountainHeight*east*midFade*longitudinal;
  const undulation=2.2*Math.sin(x*.021+z*.009)+1.4*Math.cos(x*.014-z*.012);
  const riverCut=-18*Math.exp(-Math.pow(x/25,2));
  return gorge+mountain+undulation+riverCut;
@@ -41,10 +41,10 @@ function addMesh(B,scene,name,positions,indices,mat,uvs){
  B.VertexData.ComputeNormals(positions,indices,data.normals);data.applyToMesh(mesh,true);mesh.material=mat;mesh.checkCollisions=true;mesh.isPickable=true;
  mesh.metadata={poisonRiver:{authored:true}};return mesh;
 }
-function terrain(B,scene,mat,width,length){
+function terrain(B,scene,mat,width,length,mountainHeight,gorgeDepth){
  const nx=101,nz=201,positions=[],indices=[],uvs=[],colors=[];
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  const x=-width/2+width*i/(nx-1),z=-length/2+length*j/(nz-1),h=terrainHeight(x,z);
+  const x=-width/2+width*i/(nx-1),z=-length/2+length*j/(nz-1),h=terrainHeight(x,z,mountainHeight,gorgeDepth);
   positions.push(x,h,z);uvs.push(i/(nx-1)*18,j/(nz-1)*36);
   const steep=Math.min(1,Math.max(0,(Math.abs(h)-18)/100));
   const grass=[.25,.36,.17],rock=[.39,.40,.36],t=steep;
@@ -53,12 +53,12 @@ function terrain(B,scene,mat,width,length){
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;indices.push(a,c,b,b,c,d);}
  const mesh=addMesh(B,scene,"PR / continuous 1000x2000 sculpted terrain",positions,indices,mat,uvs);
  mesh.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);mat.useVertexColors=true;mat.backFaceCulling=false;
- mesh.metadata.poisonRiver={kind:"terrain",width,length,nx,nz,minElevation:-300,maxElevation:300};return mesh;
+ mesh.metadata.poisonRiver={kind:"terrain",width,length,nx,nz,minElevation:-gorgeDepth,maxElevation:mountainHeight};return mesh;
 }
 function box(B,scene,name,x,y,z,w,h,d,mat){
  const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=mat;m.checkCollisions=true;m.isPickable=true;m.metadata={poisonRiver:{kind:"crossing"}};return m;
 }
-function river(B,scene,waterMat,bankMat,length){
+function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth){
  const segments=240,half=15,positions=[],indices=[],uvs=[];
  for(let i=0;i<=segments;i++){
   const z=-length/2+length*i/segments;
@@ -70,7 +70,7 @@ function river(B,scene,waterMat,bankMat,length){
  const bankPositions=[],bankIndices=[],bankUvs=[];
  for(let i=0;i<=segments;i++){
   const z=-length/2+length*i/segments;
-  for(const x of [-23,-15,15,23]){bankPositions.push(x,terrainHeight(x,z)+.25,z);bankUvs.push(x/8,i/segments*24);}
+  for(const x of [-23,-15,15,23]){bankPositions.push(x,terrainHeight(x,z,mountainHeight,gorgeDepth)+.25,z);bankUvs.push(x/8,i/segments*24);}
   if(i<segments)for(let s=0;s<3;s++){const a=i*4+s,b=a+1,c=a+4,d=c+1;bankIndices.push(a,c,b,b,c,d);}
  }
  const banks=addMesh(B,scene,"PR / layered gravel and silt river banks",bankPositions,bankIndices,bankMat,bankUvs);
@@ -78,24 +78,24 @@ function river(B,scene,waterMat,bankMat,length){
 }
 function crossings(B,scene,materials){
  // All three routes share the same world-Y deck height: exactly Z=0 in author coordinates.
- const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330,0,0,58,3,42,materials.concrete);
+ const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330,0,0,150,3,12,materials.concrete);
  for(const side of [-1,1]){
-  box(B,scene,"PR / bridge abutment "+side,-330,-7,side*24,62,14,7,materials.stone);
-  for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",-330+p*10,-26,side*15,3,42,3,materials.concrete);
+  box(B,scene,"PR / bridge abutment "+side,-330+side*72,-7,0,7,14,18,materials.stone);
+  for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",-330+p*22,-150,0,4,300,4,materials.concrete);
  }
  const cubes=[];
  for(let i=0;i<4;i++){
-  const z=-7.5+i*5;
-  const c=box(B,scene,"PR / toxic water crossing cube "+(i+1),Math.sin(i*Math.PI/3)*2,0,z,4.2,2.4,4.2,materials.cube);
+  const x=-9+i*6,z=(i%2===0?-1.25:1.25);
+  const c=box(B,scene,"PR / toxic water crossing cube "+(i+1),x,0,z,5.2,2.4,5.2,materials.cube);
   c.metadata.poisonRiver={kind:"water-crossing-cube",order:i+1,topElevation:0};cubes.push(c);
  }
  // Dry collector: a real arched concrete shell and a walkable flat floor, aligned to the same Z=0 datum.
- const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330,0,0,12,1.2,70,materials.concrete);
+ const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330,0,0,120,1.2,12,materials.concrete);
  for(const side of [-1,1]){
-  box(B,scene,"PR / collector sidewall "+side,330+side*6,4,0,1.6,8,70,materials.concrete);
+  box(B,scene,"PR / collector sidewall "+side,330,4,side*6,120,8,1.6,materials.concrete);
  }
  const roof=B.MeshBuilder.CreateCylinder("PR / arched collector roof",{diameter:14,height:70,tessellation:32,arc:.5},scene);
- roof.rotation.x=Math.PI/2;roof.position.set(330,4,0);roof.material=materials.concrete;roof.checkCollisions=true;roof.isPickable=true;
+ roof.rotation.z=Math.PI/2;roof.position.set(330,4,0);roof.material=materials.concrete;roof.checkCollisions=true;roof.isPickable=true;
  roof.metadata={poisonRiver:{kind:"dry-collector-arched-roof",walkDatum:0}};
  for(const [x,label] of [[-330,"T / bridge approach"],[0,"MID / four cube water crossing"],[330,"collector / mountain approach"]]){
   const marker=box(B,scene,"PR / Z0 crossing marker "+label,x,1.1,0,2.2,.18,2.2,materials.marker);marker.isPickable=false;marker.checkCollisions=false;
@@ -108,12 +108,13 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
  const terrainMat=material(B,scene,"PR summer terrain","#8b9871"),waterMat=material(B,scene,"PR toxic yellow river","#d5cf35",.24,.88);
  const bankMat=material(B,scene,"PR gravel banks","#766d4c"),concrete=material(B,scene,"PR aged concrete","#777b77"),stone=material(B,scene,"PR gorge stone","#62645f");
  const cube=material(B,scene,"PR chemical container surface","#b8a94b"),marker=material(B,scene,"PR crossing datum","#e4c17a");
+ const mountainHeight=Number(options.mountainHeight)||300,gorgeDepth=Number(options.gorgeDepth)||300;
  const meshes=[];
- meshes.push(terrain(B,scene,terrainMat,width,length));
- const waterParts=river(B,scene,waterMat,bankMat,length);meshes.push(waterParts.water,waterParts.banks);
+ meshes.push(terrain(B,scene,terrainMat,width,length,mountainHeight,gorgeDepth));
+ const waterParts=river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth);meshes.push(waterParts.water,waterParts.banks);
  const crossingParts=crossings(B,scene,{concrete,stone,cube,marker});meshes.push(crossingParts.bridgeDeck,crossingParts.collectorFloor,crossingParts.collectorRoof,...crossingParts.cubes);
  scene.metadata=scene.metadata||{};
- scene.metadata.poisonRiverBlueprint={...POISON_RIVER_LAYOUT,width,length,terrainResolution:"101 x 201",terrainSampleBounds:{xMin:-width/2,xMax:width/2,yMin:-300,yMax:300,zMin:-length/2,zMax:length/2},crossingElevation:0,allCrossingsSameDatum:true};
+ scene.metadata.poisonRiverBlueprint={...POISON_RIVER_LAYOUT,width,length,mountainHeight,gorgeDepth,terrainResolution:"101 x 201",terrainSampleBounds:{xMin:-width/2,xMax:width/2,yMin:-300,yMax:300,zMin:-length/2,zMax:length/2},crossingElevation:0,allCrossingsSameDatum:true};
  return{valid:true,name:"Poison River",width,length,meshCount:meshes.length,meshes,terrainResolution:"101x201",crossingElevation:0,allCrossingsSameDatum:true,source:"blueprint-scale-v1"};
 }
 export function getPoisonRiverBlueprintHeight(x,y){return terrainHeight(x,y);}
