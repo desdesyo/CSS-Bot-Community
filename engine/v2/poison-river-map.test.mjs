@@ -111,7 +111,7 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR CT ballistic shield/);
  assert.match(source,/PR CT operation map board/);
  assert.match(source,/PR T explosive preparation table/);
- assert.match(source,/PR T abandoned tactical body torso/);
+ assert.match(source,/PR T base abandoned tactical body torso/);
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
  assert.match(source,/instanced-layered-conifer-needle-tiers/);
  assert.match(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
