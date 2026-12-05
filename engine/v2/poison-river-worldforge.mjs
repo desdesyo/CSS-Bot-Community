@@ -10,7 +10,7 @@ const SQ=Math.SQRT1_2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:29,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
+ id:"poison-river",version:30,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:-42,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-emerald"}),
@@ -94,7 +94,7 @@ export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){const pr
 function mat(B,scene,name,color,rough=.88,metal=0,alpha=1){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;m.alpha=alpha;if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}return m;}
 function meshFrom(B,scene,name,positions,indices,material){const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(m,true);m.material=material;m.checkCollisions=true;m.isPickable=true;return m;}
 function terrainMesh(B,scene,material){
- const n=160,span=176,step=span/(n-1),pos=[],uv=[],idx=[];
+ const n=128,span=176,step=span/(n-1),pos=[],uv=[],idx=[];
  for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){const x=-88+ix*step,z=-88+iz*step;pos.push(x,terrainHeight(x,z),z);uv.push(ix/(n-1)*14,iz/(n-1)*14);}
  for(let iz=0;iz<n-1;iz++)for(let ix=0;ix<n-1;ix++){const a=iz*n+ix,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
  const m=meshFrom(B,scene,"PR authored sculpted forest terrain",pos,idx,material);material.backFaceCulling=false;material.twoSidedLighting=true;material.emissiveColor=new B.Color3(.045,.075,.025);m.alwaysSelectAsActiveMesh=true;m.computeWorldMatrix(true);m.refreshBoundingInfo();m.metadata={worldForge:{kind:"dual-ridge-valley-heightfield",resolution:n,source:"new-blueprint-native-sculpt",doubleSided:true},receivesShadows:true};return m;
@@ -227,7 +227,7 @@ function addBuilding(B,scene,prefix,cx,cz,base,kind,mats){
 export function auditPoisonRiverGeometry(scene){
  const names=scene.meshes.map(m=>m.name);
  const terrainMesh=scene.getMeshByName("PR authored sculpted forest terrain");
- const terrain={visible:!!terrainMesh&&terrainMesh.isVisible&&terrainMesh.isEnabled()&&terrainMesh.getTotalVertices()>=25000,vertexCount:terrainMesh?.getTotalVertices?.()||0,backFaceCulling:terrainMesh?.material?.backFaceCulling??null};
+ const terrain={visible:!!terrainMesh&&terrainMesh.isVisible&&terrainMesh.isEnabled()&&terrainMesh.getTotalVertices()>=16000,vertexCount:terrainMesh?.getTotalVertices?.()||0,backFaceCulling:terrainMesh?.material?.backFaceCulling??null};
  const waterMesh=scene.meshes.find(m=>m.name==="PR winding toxic emerald river surface");
  const waterColor=waterMesh?.material?.albedoColor;
  const water={toxicGreen:!!waterColor&&waterColor.g>waterColor.r*1.12&&waterColor.g>waterColor.b*1.12,
@@ -238,7 +238,7 @@ export function auditPoisonRiverGeometry(scene){
  const cityV3Atmosphere=!!skyMesh&&skyTexture==="PR City V3 sunset equirectangular atmosphere"&&!!skyMesh.material?.diffuseTexture&&skyMesh.infiniteDistance&&skyMesh.alwaysSelectAsActiveMesh;
  const sky={passed:cityV3Atmosphere,cityV3Atmosphere,texture:skyTexture,clearColor:clear?[Number(clear.r.toFixed(3)),Number(clear.g.toFixed(3)),Number(clear.b.toFixed(3))]:null};
  const forest={modeler:"WorldForge",treeCount:scene.metadata?.poisonRiverTreeCount||0,treeStyle:scene.metadata?.poisonRiverForestStyle||null};
- forest.shrubCount=scene.metadata?.poisonRiverShrubCount||0;forest.passed=forest.treeCount===POISON_RIVER_SPEC.forestTreeCount&&forest.treeStyle==="layered-conifer-boughs"&&forest.shrubCount>=100;
+ forest.shrubCount=scene.metadata?.poisonRiverShrubCount||0;forest.passed=forest.treeCount===POISON_RIVER_SPEC.forestTreeCount&&forest.treeStyle==="layered-conifer-boughs"&&forest.shrubCount>=60;
  const errors=[];
  if(!terrain.visible)errors.push("authored terrain surface is not visible or has too few vertices");
  if(!water.toxicGreen)errors.push("river material is not toxic emerald green");
@@ -247,7 +247,7 @@ export function auditPoisonRiverGeometry(scene){
  return{valid:errors.length===0,meshCount:names.filter(n=>n.startsWith("PR ")).length,terrain,water,sky,forest,errors};
 }
 
-export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:29,blueprintNative:true};}
+export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:30,blueprintNative:true};}
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
@@ -293,7 +293,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  scene.clearColor=B.Color4.FromHexString("#111b34ff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString("#657c72");scene.fogEnabled=true;
  const ground=terrainMesh(B,scene,mats.terrain);ground.checkCollisions=false;ground.isPickable=false;
  // river gorge banks: raised rough escarpment ribs following both sides of the water
- for(let i=0;i<84;i++){const t=(i+.5)/84;if(Math.abs(t-.19)<.07||Math.abs(t-.5)<.09||Math.abs(t-.82)<.07)continue;const p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreateIcoSphere("PR natural river-bank boulder "+i+" "+side,{radius:1,subdivisions:1},scene);rock.position.set(x,y+.52,z);rock.scaling.set(1.15+(i%4)*.22,.58+(i%3)*.18,.82+(i%5)*.13);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*side);rock.material=mats.rock;rock.checkCollisions=true;}}
+ const bankRocks=[];for(let i=0;i<60;i++){const t=(i+.5)/60;if(Math.abs(t-.19)<.07||Math.abs(t-.5)<.09||Math.abs(t-.82)<.07)continue;const p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreateIcoSphere("PR natural river-bank boulder "+i+" "+side,{radius:1,subdivisions:1},scene);rock.position.set(x,y+.52,z);rock.scaling.set(1.15+(i%4)*.22,.58+(i%3)*.18,.82+(i%5)*.13);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*side);rock.material=mats.rock;rock.checkCollisions=true;bankRocks.push(rock);}}\n const mergedBankRocks=B.Mesh.MergeMeshes(bankRocks,true,true,undefined,false,true);if(mergedBankRocks){mergedBankRocks.name="PR merged natural river-bank boulders";mergedBankRocks.checkCollisions=true;mergedBankRocks.metadata={worldForge:{kind:"merged-instanced-bank-boulder-field",sourceCount:bankRocks.length}};}
  const riverSurface=buildWater(B,scene,mats.water);
  addTrail(B,scene,"PR southern T to A packed-earth trail",[-68,22],[-15,36],[35,42],mats.path);
  addTrail(B,scene,"PR northern CT to B packed-earth trail",[68,-22],[14,-34],[-35,-42],mats.path);
@@ -337,7 +337,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Natural understory: three overlapping smooth foliage lobes per instanced bush cluster.
  const shrubTemplates=[0,1,2].map(k=>{const mesh=B.MeshBuilder.CreateSphere("PR WorldForge understory shrub lobe "+k,{segments:8,diameter:2},scene);mesh.material=k===1?mats.foliageDark:mats.foliage;mesh.isPickable=false;mesh.checkCollisions=false;return mesh;});
  const shrubMatrices=[[],[],[]];let shrubCount=0;
- for(let i=0;i<5200&&shrubCount<150;i++){
+ for(let i=0;i<5200&&shrubCount<90;i++){
   const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);
   if(ch.distance<12.5||keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r+3))continue;
   if(Math.hypot(x+68,z-22)<13||Math.hypot(x-68,z+22)<13)continue;
@@ -355,5 +355,5 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,52.48);
  const jumpApproaches=[poisonRiverChannelToWorld(-7.5,-.5),poisonRiverChannelToWorld(7.5,.5)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-5.8)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-1.0)<.1);
  const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
- return{...result,mapId:"poison-river",mapVersion:29,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:160,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ return{...result,mapId:"poison-river",mapVersion:30,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
