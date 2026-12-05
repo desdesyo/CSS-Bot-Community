@@ -1,7 +1,7 @@
 // SOLO WorldForge — AK-74 exterior visual game prop, authored offline.
 // Visual-only silhouette for inspection and game presentation; no working internals.
 export const AK74_MODEL_ID = "solo-ak74-exterior-r2";
-export const AK74_ENVELOPE_MM = Object.freeze({ length: 940, height: 300, width: 76 });
+export const AK74_ENVELOPE_MM = Object.freeze({ length: 940, height: 342, width: 82 });
 export const AK74_COMPONENTS = Object.freeze([
   "rounded stamped receiver", "upper receiver cover", "ejection-port silhouette",
   "fixed wooden stock", "wooden lower handguard", "wooden upper handguard",
