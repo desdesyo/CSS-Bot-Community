@@ -43,9 +43,16 @@ function terrainHeight(x,z){
  let h=broad+rough+ridge+valley+southEast+northWest;
  // The central container route is cut into the ridge shoulders so five jumps are physically reachable.
  const centerline=riverCenter(ch.along),normal=riverFrame(ch.along),cross=(x-centerline.x)*normal.nx+(z-centerline.z)*normal.nz;
- if(Math.abs(ch.along-.5)<.045&&Math.abs(cross)>6&&Math.abs(cross)<16)h=.55+(Math.abs(cross)-6)*.3;
+ const centralAlong=1-smooth((Math.abs(ch.along-.5)-.045)/.035);
+ const centralCross=smooth((Math.abs(cross)-1)/7)*(1-smooth((Math.abs(cross)-15)/7));
+ const centralWeight=centralAlong*centralCross;
+ h=lerp(h,.55+(Math.abs(cross)-6)*.3,centralWeight);
  const collectorTangent=(x-centerline.x)*normal.nx-(z-centerline.z)*normal.nz;
- if(Math.abs(ch.along-.82)<.055&&Math.abs(collectorTangent)<4.6&&Math.abs(cross)>11&&Math.abs(cross)<22)h=.48+(Math.abs(cross)-11)*.3;
+ const collectorAlong=1-smooth((Math.abs(ch.along-.82)-.055)/.035);
+ const collectorAcross=1-smooth((Math.abs(collectorTangent)-2)/4);
+ const collectorBank=smooth((Math.abs(cross)-2)/10)*(1-smooth((Math.abs(cross)-22)/10));
+ const collectorWeight=collectorAlong*collectorAcross*collectorBank;
+ h=lerp(h,.48+(Math.abs(cross)-11)*.3,collectorWeight);
  // Flat, buildable compound pads with a sculpted perimeter transition.
  const aEdge=Math.max(Math.abs(x-58)/36,Math.abs(z-60)/32),bEdge=Math.max(Math.abs(x+38)/36,Math.abs(z+42)/32);
  const aPad=1-smooth((aEdge-.62)/.36),bPad=1-smooth((bEdge-.62)/.36);
