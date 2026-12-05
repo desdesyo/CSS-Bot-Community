@@ -852,6 +852,8 @@
 
 **Регрессионная защита:** сохранить проверку 11 ботов, всех четырёх прыжковых платформ и сухого бетонного коллектора. Отдельный UI acceptance остаётся ответственным за реальное поведение Pointer Lock.
 
+**Первая попытка исправления:** commit `9c62fe2e52a0606585b9710a632d6cbfcc3931d7` — headless Pointer Lock API изолирован до загрузки страницы; Playwright click оставлен настоящим. Дополнительно добавлена проверка hit-target и состояния матча.
+
 **Статус:** FIX APPLIED / AWAITING EXACT BROWSER SMOKE VERIFICATION. Incident: `INC-PR-START-47422742681`. Known error: `PR-RUNTIME-START-POINTERLOCK-001`.
 
 
@@ -864,5 +866,7 @@
 **Доказанная граница отказа:** Workbench preview загрузился и дошёл до захвата ракурсов; причина зависания самого screenshot API не доказана. У Workbench WebGL был `preserveDrawingBuffer:false`, а сценарий использовал page compositor для каждого изображения.
 
 **Исправление:** включить `preserveDrawingBuffer:true` только в standalone Workbench, затем сохранять сам canvas `#view` через `toDataURL('image/png')`. Проверять PNG signature и ненулевой размер. Игровой renderer не менять; геометрический audit, девять ракурсов и проверки browser errors оставить обязательными.
+
+**Первая попытка исправления:** commits `223ac24b76fc5801d856d1fca1b30342a7880b27` и `232e85522d84f22f982da938ae1a9f92aefa68c3` — Workbench использует сохранение drawing buffer, а девять ракурсов экспортируются напрямую из WebGL canvas с проверкой PNG signature и размера.
 
 **Статус:** FIX APPLIED / AWAITING NINE-IMAGE CAPTURE VERIFICATION. Incident: `INC-PR-PREVIEW-47422742681`. Known error: `PR-WORKBENCH-CANVAS-CAPTURE-001`.
