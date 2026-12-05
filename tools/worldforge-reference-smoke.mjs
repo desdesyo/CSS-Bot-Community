@@ -178,7 +178,8 @@ try{
  const sharedLibraryCount=await page.evaluate(async()=>{const library=await import('/engine/v2/worldforge-material-authoring.mjs?v=2-material-library');return (await library.listWorldForgeMaterials()).length;});
  assert.equal(sharedLibraryCount,1,'the saved material must be present in the shared IndexedDB library');
  await page.locator('#loadModelMaterialFromLibrary').click();
- await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialTextureReady,undefined,{timeout:10000});
+ await page.waitForFunction(()=>document.querySelector('#modelMaterialStatus')?.textContent.includes('Загружен общий материал QA shared gravel'),undefined,{timeout:10000});
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialTextureReady,undefined,{timeout:5000});
  await page.locator('#toggleModelPaint').click();
  await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPaintEnabled===true,undefined,{timeout:5000});
  await page.locator('#toggleModelPaint').click();
