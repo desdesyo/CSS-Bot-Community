@@ -116,18 +116,18 @@ function createTreeTemplates(B,scene,mats){
  const trunkGeo=buildSweepGeometry({points:[{x:0,y:0,z:0},{x:-.06,y:2.2,z:.04},{x:.05,y:4.5,z:-.03},{x:.12,y:6.8,z:0}],radius:.34,radialSegments:10,curveSegments:5,maxTriangles:2000});
  const trunk=meshFrom(B,scene,"PR WorldForge tree trunk",trunkGeo.positions,trunkGeo.indices,mats.bark);trunk.isVisible=false;trunk.checkCollisions=false;
  const branches=[],canopies=[],canopiesDark=[];
- for(let k=0;k<8;k++){
-  const h=1.25+k*.68,rad=3.25-k*.36;
-  for(let s=0;s<6;s++){
-   const a=s*Math.PI/3+k*.41,dx=Math.cos(a),dz=Math.sin(a);
-   const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.105,radialSegments:6,curveSegments:4,maxTriangles:180});
+ for(let k=0;k<6;k++){
+  const h=1.3+k*.82,rad=3.15-k*.42;
+  for(let s=0;s<5;s++){
+   const a=s*Math.PI*2/5+k*.41,dx=Math.cos(a),dz=Math.sin(a);
+   const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.09,radialSegments:4,curveSegments:3,maxTriangles:100});
    const branch=meshFrom(B,scene,"PR WorldForge modelled tree bough branch",branchGeo.positions,branchGeo.indices,mats.bark);branch.checkCollisions=false;branches.push(branch);
   }
-  const crown=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage bough cluster",{segments:14,diameter:2},scene);
+  const crown=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage bough cluster",{segments:10,diameter:2},scene);
   crown.position.set(Math.sin(k*.73)*.28,h+.34,Math.cos(k*.61)*.22);crown.rotation.y=k*.37;crown.scaling.set(rad*1.22,.92,rad*1.08);crown.material=k%2?mats.foliageDark:mats.foliage;
   (k%2?canopiesDark:canopies).push(crown);
  }
- const top=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage apex",{segments:14,diameter:2},scene);top.position.set(.05,7.35,-.04);top.scaling.set(.82,1.15,.78);top.material=mats.foliageDark;canopiesDark.push(top);
+ const top=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage apex",{segments:14,diameter:2},scene);top.position.set(.05,6.95,-.04);top.scaling.set(.74,1.05,.72);top.material=mats.foliageDark;canopiesDark.push(top);
  for(const m of [trunk,...branches,...canopies,...canopiesDark])m.computeWorldMatrix(true);
  const branchMesh=B.Mesh.MergeMeshes(branches,true,true,undefined,false,true);branchMesh.name="PR WorldForge tree bough mesh";branchMesh.material=mats.bark;branchMesh.isVisible=false;branchMesh.checkCollisions=false;
  const leaves=B.Mesh.MergeMeshes(canopies,true,true,undefined,false,true);leaves.name="PR WorldForge tree needle tiers";leaves.material=mats.foliage;leaves.isVisible=false;leaves.checkCollisions=false;
@@ -234,7 +234,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  scene.clearColor=B.Color4.FromHexString("#111b34ff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString("#657c72");scene.fogEnabled=true;
  const ground=terrainMesh(B,scene,mats.terrain);ground.checkCollisions=false;ground.isPickable=false;
  // river gorge banks: raised rough escarpment ribs following both sides of the water
- for(let i=0;i<84;i++){const t=(i+.5)/84;if(Math.abs(t-.19)<.07||Math.abs(t-.5)<.09||Math.abs(t-.82)<.07)continue;const p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreateIcoSphere("PR natural river-bank boulder "+i+" "+side,{radius:1,subdivisions:2},scene);rock.position.set(x,y+.52,z);rock.scaling.set(1.15+(i%4)*.22,.58+(i%3)*.18,.82+(i%5)*.13);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*side);rock.material=mats.rock;rock.checkCollisions=true;}}
+ for(let i=0;i<84;i++){const t=(i+.5)/84;if(Math.abs(t-.19)<.07||Math.abs(t-.5)<.09||Math.abs(t-.82)<.07)continue;const p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreateIcoSphere("PR natural river-bank boulder "+i+" "+side,{radius:1,subdivisions:1},scene);rock.position.set(x,y+.52,z);rock.scaling.set(1.15+(i%4)*.22,.58+(i%3)*.18,.82+(i%5)*.13);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*side);rock.material=mats.rock;rock.checkCollisions=true;}}
  const riverSurface=buildWater(B,scene,mats.water);
  addTrail(B,scene,"PR southern T to A packed-earth trail",[-68,22],[-15,36],[35,42],mats.path);
  addTrail(B,scene,"PR northern CT to B packed-earth trail",[68,-22],[14,-34],[-35,-42],mats.path);
@@ -256,7 +256,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  if(treeCount!==POISON_RIVER_SPEC.forestTreeCount)throw new Error("WorldForge Poison River forest placement failed: "+treeCount+"/"+POISON_RIVER_SPEC.forestTreeCount+" trees after 10000 deterministic placement attempts");
  templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.branches.thinInstanceSetBuffer("matrix",new Float32Array(branchMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.leavesDark.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.branches.isVisible=true;templates.leaves.isVisible=true;templates.leavesDark.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.branches.metadata={worldForge:{kind:"instanced-bark-boughs",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-layered-conifer-needle-tiers",count:treeCount}};templates.leavesDark.metadata={worldForge:{kind:"instanced-layered-conifer-dark-needle-tiers",count:treeCount}};
  // Natural understory: three overlapping smooth foliage lobes per instanced bush cluster.
- const shrubTemplates=[0,1,2].map(k=>{const mesh=B.MeshBuilder.CreateSphere("PR WorldForge understory shrub lobe "+k,{segments:10,diameter:2},scene);mesh.material=k===1?mats.foliageDark:mats.foliage;mesh.isPickable=false;mesh.checkCollisions=false;return mesh;});
+ const shrubTemplates=[0,1,2].map(k=>{const mesh=B.MeshBuilder.CreateSphere("PR WorldForge understory shrub lobe "+k,{segments:8,diameter:2},scene);mesh.material=k===1?mats.foliageDark:mats.foliage;mesh.isPickable=false;mesh.checkCollisions=false;return mesh;});
  const shrubMatrices=[[],[],[]];let shrubCount=0;
  for(let i=0;i<5200&&shrubCount<150;i++){
   const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);
