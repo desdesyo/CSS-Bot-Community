@@ -27,7 +27,7 @@
 import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261204-profile-rings";
 import {uploadReportFile} from "./map-report-pipeline.mjs?v=20261203-worldforge-shot-upload-v2";
 import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261204-rounded-stock";
-import {createAK74Model} from "./worldforge-ak74.mjs?v=20261205-exterior-silhouette-r2";
+import {createAK74Model} from "./worldforge-ak74.mjs?v=20261205-exterior-silhouette-r3";
 import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261204-curved-tines";
 import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-readable-label-2048";
 import {createGamingMonitor} from "./worldforge-gaming-monitor.mjs?v=20261204-curved-screen-geometry";
@@ -225,7 +225,7 @@ function openModel(modelId,{catGeometry=null}={}){
   $('assetLibraryStatus').textContent='Открыта модель: MP5A3 R4 · '+mp5Model.meshes.length+' авторских деталей';
   status.textContent='MP5A3 R4 открыта для осмотра. Это визуальная модель по четырёхракурсному референсу; вращай и приближай для проверки.';
  }else if(modelId==='ak74'){
-  ak74Model=createAK74Model(B,scene);activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=1.45;
+  ak74Model=createAK74Model(B,scene);activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=.82;
   setModelMetrics(ak74Model);
   $('assetLibraryStatus').textContent='Открыта авторская модель АК-74 · '+ak74Model.components.length+' внешних компонентов';
   status.textContent='АК-74 создан автономно локальной геометрией. Это нефункциональный игровой prop; проверь силуэт, стыки, отражения и все 14 ракурсов. Финальная художественная приёмка ещё не пройдена.';
