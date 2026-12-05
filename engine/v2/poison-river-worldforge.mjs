@@ -357,7 +357,13 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   for(let i=-2;i<=2;i++){const offset=i*4.1,x=p.x+f.nx*offset,z=p.z+f.nz*offset;const beam=addBox(B,scene,"PR bridge under-deck cross bearer "+i,x,y-.58,z,7.5,.32,.42,mats.steel);beam.rotation.y=angle;}
   for(const side of [-1,1]){const ramp=addBox(B,scene,"PR bridge stone approach ramp "+side,p.x+f.nx*side*15,y+.55,p.z+f.nz*side*15,7.8,.38,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=-side*.12;ramp.checkCollisions=true;}
  }
- {const t=.82,p=riverCenter(t),f=riverFrame(t),tx=f.nx,tz=-f.nz,y=7.52,angle=Math.atan2(f.nx,f.nz);for(let s of [-1,1]){const tube=addHollowCollectorTube(B,scene,"PR right dry twin concrete collector "+s,p.x+tx*s*2.25,y,p.z+tz*s*2.25,f.nx,f.nz,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;}for(const side of [-1,1]){const ramp=addBox(B,scene,"PR collector descending access ramp "+side,p.x+f.nx*side*16,6.35,p.z+f.nz*side*16,5.4,.32,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=-side*.1;ramp.checkCollisions=false;}}
+ {const t=.82,p=riverCenter(t),f=riverFrame(t),tx=f.nx,tz=-f.nz,y=7.52,angle=Math.atan2(f.nx,f.nz);
+  for(const s of [-1,1]){const cx=p.x+tx*s*2.25,cz=p.z+tz*s*2.25,tube=addHollowCollectorTube(B,scene,"PR right dry twin concrete collector "+s,cx,y,cz,f.nx,f.nz,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
+   for(const end of [-1,1]){const ex=cx+f.nx*end*11,ez=cz+f.nz*end*11;const collar=addHollowCollectorTube(B,scene,"PR dry collector concrete portal collar "+s+" "+end,ex,y,ez,f.nx,f.nz,.62,2.42,1.72,mats.concrete);collar.checkCollisions=true;collar.isPickable=false;}
+  }
+  for(const end of [-1,1]){const ex=p.x+f.nx*end*11,ez=p.z+f.nz*end*11;for(const side of [-1,1]){const px=ex+tx*side*5.2,pz=ez+tz*side*5.2;const pier=addBox(B,scene,"PR dry collector portal wing pier "+end+" "+side,px,7.2,pz,.85,5.6,.9,mats.concrete);pier.rotation.y=angle;}const lintel=addBox(B,scene,"PR dry collector portal headwall lintel "+end,ex,10.3,ez,11.4,.8,1.0,mats.concrete);lintel.rotation.y=angle;}
+  for(const side of [-1,1]){const ramp=addBox(B,scene,"PR collector descending access ramp "+side,p.x+f.nx*side*16,6.35,p.z+f.nz*side*16,5.4,.32,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=-side*.1;ramp.checkCollisions=true;}
+ }
  for(let i=0;i<4;i++){const p=POISON_RIVER_JUMP_PLATFORMS[i];const c=addBox(B,scene,"PR molded plastic crossing container "+(i+1),p.x,.15,p.z,3.2,.8,3.2,i%2?mats.lab:mats.yellow);c.rotation.y=(i%2?-.18:.18);for(let side of [-1,1])addBox(B,scene,"PR container molded rib "+i+" "+side,p.x+side*1.3,.2,p.z,.08,.65,3.0,mats.steel,false);}
  // A elevated laboratory SE, B recessed server compound NW
  addBuilding(B,scene,"PR A laboratory",35,42,terrainHeight(35,42), "lab",mats);
