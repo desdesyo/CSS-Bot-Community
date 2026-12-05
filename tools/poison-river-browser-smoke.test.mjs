@@ -8,7 +8,7 @@ const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mj
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
-const releaseWorkflow=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
+const releaseWorkflow=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');\nconst mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
 
 test('Poison River and UI audits use a verified real Playwright START click',()=>{
   assert.match(runtimeSmoke,/async function clickStart\(page\)/);
@@ -70,4 +70,19 @@ test('cancelled Pages releases cannot keep the publication concurrency lock aliv
   assert.doesNotMatch(releaseWorkflow,/if:\s*always\(\)/);
   assert.match(releaseWorkflow,/!cancelled\(\)/);
   assert.match(releaseWorkflow,/timeout-minutes:\s*8/);
+});
+
+test('Poison River uses continuous walkable terrain and exposes a real noclip camera mode',()=>{
+ assert.match(engineSource,/cameraMode:false/);
+ assert.match(engineSource,/function toggleCameraMode\(/);
+ assert.match(engineSource,/cameraMode:'noclip'/);
+ assert.match(engineSource,/state\.cameraMode\)\{[\s\S]{0,500}speed=\(fast\?18:10\)/);
+ assert.match(engineSource,/camera\.position\.y\+=Math\.max\(-1,Math\.min\(1,up\)\)/);
+ assert.match(engineSource,/cameraModeQuick/);
+ assert.match(engineSource,/cameraRise/);
+ assert.match(engineSource,/cameraDescend/);
+ assert.match(mapSource,/smoothValueNoise/);
+ assert.doesNotMatch(mapSource,/Math\.floor\(x\*127\.1\)/);
+ assert.match(mapSource,/samplePoisonRiverTerrainSlope/);
+ assert.match(engineSource,/camera\.position\.y=samplePoisonRiverWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
 });
