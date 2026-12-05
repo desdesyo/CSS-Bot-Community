@@ -1,0 +1,139 @@
+// Shared procedural material creation and UV painting for the WorldForge modeler and cartographer.
+const finite=Number.isFinite;
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+
+export const WORLDFORGE_MATERIAL_PRESETS=Object.freeze({
+  forest:{label:'Лесная поляна',baseColor:'#40552d',roughness:.94,metallic:0,pattern:'grass'},
+  grass:{label:'Трава',baseColor:'#405b2d',roughness:.96,metallic:0,pattern:'grass'},
+  gravel:{label:'Щебень',baseColor:'#746d5c',roughness:.92,metallic:0,pattern:'gravel'},
+  wornTrail:{label:'Старая грунтовая тропа',baseColor:'#6b5439',roughness:.96,metallic:0,pattern:'trail'},
+  stone:{label:'Камень',baseColor:'#747a79',roughness:.88,metallic:0,pattern:'stone'},
+  concrete:{label:'Состаренный бетон',baseColor:'#777b79',roughness:.91,metallic:0,pattern:'concrete'},
+  wetCobblestone:{label:'Мокрая брусчатка',baseColor:'#354451',roughness:.2,metallic:.08,pattern:'wet-cobblestone'},
+  velvet:{label:'Бархат',baseColor:'#633b55',roughness:.78,metallic:0,pattern:'velvet'},
+  obsidian:{label:'Обсидиан',baseColor:'#171d2c',roughness:.16,metallic:.22,pattern:'obsidian'},
+  custom:{label:'Собственный материал',baseColor:'#8a806f',roughness:.72,metallic:0,pattern:'custom'}
+});
+
+function seededRandom(seed){let state=(Number(seed)||1)>>>0;return()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function parseHex(value){const match=/^#?([0-9a-f]{6})$/i.exec(String(value||''));if(!match)throw new TypeError('Base color must be a six-digit hex value.');const n=parseInt(match[1],16);return[(n>>16)&255,(n>>8)&255,n&255];}
+function rgba(rgb,delta=0,alpha=1){return 'rgba('+rgb.map(v=>Math.round(clamp(v+delta,0,255))).join(',')+','+clamp(alpha,0,1)+')';}
+function gradient(ctx,x0,y0,x1,y1,stops){const g=ctx.createLinearGradient(x0,y0,x1,y1);for(const [at,color] of stops)g.addColorStop(at,color);return g;}
+function drawSpeckles(ctx,random,width,height,base,count,{min=1,max=4,delta=28,alpha=.7}={}){for(let i=0;i<count;i++){const x=random()*width,y=random()*height,rx=min+random()*(max-min),ry=rx*(.35+random()*.8);ctx.fillStyle=rgba(base,(random()-.52)*delta*2,alpha*(.35+random()*.65));ctx.beginPath();ctx.ellipse(x,y,rx,ry,random()*Math.PI,0,Math.PI*2);ctx.fill();}}
+function drawPolygon(ctx,points,fill,stroke=null){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
+
+function drawPattern(ctx,{pattern,base,width,height,random,detail=1}){
+ ctx.fillStyle=rgba(base);ctx.fillRect(0,0,width,height);
+ if(pattern==='grass'){
+  const count=Math.round(width*height/34*detail);
+  for(let i=0;i<count;i++){const x=random()*width,y=random()*height,len=3+random()*13*detail;ctx.strokeStyle=rgba(base,(random()-.45)*105,.65+random()*.3);ctx.lineWidth=.45+random()*1.15;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+(random()-.5)*5,y-len*.55,x+(random()-.5)*9,y-len);ctx.stroke();}
+  drawSpeckles(ctx,random,width,height,base,Math.round(count*.08),{min:1,max:3,delta:45,alpha:.5});
+ }else if(pattern==='gravel'){
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/38*detail),{min:1,max:7*detail,delta:78,alpha:.95});
+  for(let i=0;i<Math.round(width*height/9500*detail);i++){const x=random()*width,y=random()*height,r=2+random()*8;ctx.strokeStyle=rgba(base,35,.7);ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x-r*.2,y-r*.2,r,Math.PI*1.1,Math.PI*1.85);ctx.stroke();}
+ }else if(pattern==='trail'){
+  const y=height*(.43+random()*.14),w=height*(.22+random()*.12);
+  ctx.lineCap='round';ctx.strokeStyle=rgba(base,-35,.95);ctx.lineWidth=w*1.22;ctx.beginPath();ctx.moveTo(-8,y+height*.04);ctx.bezierCurveTo(width*.28,y-height*.11,width*.62,y+height*.13,width+8,y-height*.03);ctx.stroke();
+  ctx.strokeStyle=rgba(base,12,.95);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(-8,y+height*.04);ctx.bezierCurveTo(width*.28,y-height*.11,width*.62,y+height*.13,width+8,y-height*.03);ctx.stroke();
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/75*detail),{min:1,max:4*detail,delta:68,alpha:.7});
+  for(let i=0;i<Math.round(width*height/1800*detail);i++){const x=random()*width,y0=random()*height;ctx.strokeStyle=rgba(base,-55,.5);ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x+3+random()*9,y0-1-random()*3);ctx.stroke();}
+ }else if(pattern==='stone'){
+  const cell=Math.max(16,Math.round(46/detail));
+  for(let y=-cell;y<height+cell;y+=cell)for(let x=-cell;x<width+cell;x+=cell){const ox=(random()-.5)*cell*.35,oy=(random()-.5)*cell*.35,w=cell*(.75+random()*.35),h=cell*(.7+random()*.4),shade=(random()-.5)*66;ctx.fillStyle=rgba(base,shade,.98);ctx.strokeStyle=rgba(base,-48,.85);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.lineTo(x+w*.75,y+oy+(random()-.5)*5);ctx.lineTo(x+w,y+h*.42);ctx.lineTo(x+w*.72,y+h);ctx.lineTo(x+ox+2,y+h*.83);ctx.closePath();ctx.fill();ctx.stroke();}
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/1800*detail),{min:.5,max:2.5,delta:55,alpha:.45});
+ }else if(pattern==='concrete'){
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/24*detail),{min:.5,max:2.5*detail,delta:52,alpha:.55});
+  for(let i=0;i<Math.round(8*detail);i++){let x=random()*width,y=random()*height;ctx.strokeStyle=rgba(base,-65,.55);ctx.lineWidth=.7+random()*.6;ctx.beginPath();ctx.moveTo(x,y);for(let k=0;k<4;k++){x+=(random()-.5)*26;y+=(random()-.5)*26;ctx.lineTo(x,y);}ctx.stroke();}
+ }else if(pattern==='wet-cobblestone'){
+  const cell=Math.max(24,Math.round(68/detail));
+  for(let y=-cell;y<height+cell;y+=cell)for(let x=-cell;x<width+cell;x+=cell){const ox=(random()-.5)*9,oy=(random()-.5)*7,w=cell*(.8+random()*.2),h=cell*(.68+random()*.22),c=rgba(base,(random()-.45)*34,1);const g=gradient(ctx,x,y,x+w,y+h,[[0,rgba(base,30,1)],[.45,c],[1,rgba(base,-24,1)]]);ctx.fillStyle=g;ctx.strokeStyle=rgba(base,-68,1);ctx.lineWidth=3;ctx.beginPath();ctx.roundRect?.(x+ox,y+oy,w,h,6);if(!ctx.roundRect){ctx.rect(x+ox,y+oy,w,h);}ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(190,210,220,.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+ox+5,y+oy+4);ctx.lineTo(x+ox+w*.7,y+oy+3);ctx.stroke();}
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/1300*detail),{min:.5,max:2,delta:30,alpha:.35});
+ }else if(pattern==='velvet'){
+  ctx.fillStyle=gradient(ctx,0,0,width,height,[[0,rgba(base,32,1)],[.45,rgba(base,-12,1)],[1,rgba(base,25,1)]]);ctx.fillRect(0,0,width,height);
+  for(let i=0;i<Math.round(width*height/70*detail);i++){const x=random()*width,y=random()*height;ctx.strokeStyle=rgba(base,(random()-.5)*22,.16);ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+random()*12,y-random()*8);ctx.stroke();}
+ }else if(pattern==='obsidian'){
+  const count=Math.round(110*detail);for(let i=0;i<count;i++){const x=random()*width,y=random()*height,r=12+random()*45*detail,a=random()*Math.PI*2;const pts=[[x,y],[x+Math.cos(a)*r,y+Math.sin(a)*r],[x+Math.cos(a+1.9)*r*.8,y+Math.sin(a+1.9)*r*.8],[x+Math.cos(a+3.8)*r*.65,y+Math.sin(a+3.8)*r*.65]];drawPolygon(ctx,pts,rgba(base,20+random()*40,.28+random()*.38),rgba(base,70,.2));}
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/1900*detail),{min:.5,max:2,delta:75,alpha:.6});
+ }else{
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/30*detail),{min:.5,max:3*detail,delta:60,alpha:.6});
+ }
+}
+
+function blendSeamEdges(ctx,width,height,band=24){
+ if(typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+ const image=ctx.getImageData(0,0,width,height),data=image.data,b=Math.max(1,Math.min(Math.floor(band),Math.floor(Math.min(width,height)/4)));
+ const blend=(a,bv,t)=>Math.round(a*(1-t)+bv*t);
+ for(let y=0;y<height;y++)for(let i=0;i<b;i++){
+  const li=(y*width+i)*4,ri=(y*width+(width-1-i))*4,t=i/Math.max(1,b-1);
+  for(let c=0;c<4;c++){const mid=(data[li+c]+data[ri+c])*.5;data[li+c]=blend(mid,data[li+c],t);data[ri+c]=blend(mid,data[ri+c],t);}
+ }
+ for(let x=0;x<width;x++)for(let i=0;i<b;i++){
+  const ti=(i*width+x)*4,bi=((height-1-i)*width+x)*4,t=i/Math.max(1,b-1);
+  for(let c=0;c<4;c++){const mid=(data[ti+c]+data[bi+c])*.5;data[ti+c]=blend(mid,data[ti+c],t);data[bi+c]=blend(mid,data[bi+c],t);}
+ }
+ ctx.putImageData(image,0,0);return true;
+}
+
+export function createProceduralMaterial(B,scene,{preset='custom',name='',baseColor=null,roughness=null,metallic=null,width=512,height=512,seed=17,detail=1,seamless=true}={}){
+ const spec=WORLDFORGE_MATERIAL_PRESETS[preset];
+ if(!spec)throw new RangeError('Unknown WorldForge material preset: '+preset);
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<128||height<128||width>2048||height>2048)throw new RangeError('Material texture size must be an integer from 128 to 2048 pixels.');
+ if(!finite(detail)||detail<.1||detail>3)throw new RangeError('Material detail must be between 0.1 and 3.');
+ const color=baseColor||spec.baseColor,rgb=parseHex(color),textureName=(name||spec.label)+' · Albedo';
+ const texture=new B.DynamicTexture(textureName,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+ texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
+ const ctx=texture.getContext();if(!ctx)throw new Error('2D texture drawing context is unavailable.');
+ drawPattern(ctx,{pattern:spec.pattern,base:rgb,width,height,random:seededRandom(seed),detail});
+ if(seamless)blendSeamEdges(ctx,width,height);
+ texture.update(false);
+ const material=new B.PBRMaterial(name||'WorldForge · '+spec.label,scene);
+ material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);
+ material.roughness=clamp(roughness??spec.roughness,0,1);material.metallic=clamp(metallic??spec.metallic,0,1);
+ material.useAlphaFromAlbedoTexture=false;
+ material.metadata={...(material.metadata||{}),worldForgeMaterial:{preset,baseColor:color,roughness:material.roughness,metallic:material.metallic,width,height,seed,detail,seamless,authoringVersion:1}};
+ return {material,texture,metadata:material.metadata.worldForgeMaterial};
+}
+
+export function ensureMeshUVs(B,mesh){
+ if(!mesh||mesh.isDisposed?.()||!mesh.isVerticesDataPresent?.(B.VertexBuffer.PositionKind))throw new TypeError('UV generation requires a live mesh with positions.');
+ const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),vertexCount=positions.length/3;
+ const uvKind=B.VertexBuffer.UVKind||'uv';
+ if(mesh.isVerticesDataPresent?.(uvKind)){const existing=mesh.getVerticesData(uvKind);if(existing?.length===vertexCount*2)return {generated:false,vertexCount};}
+ if(!vertexCount||positions.length%3)throw new TypeError('Mesh position buffer is malformed.');
+ const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<positions.length;i+=3)for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],positions[i+axis]);max[axis]=Math.max(max[axis],positions[i+axis]);}
+ const sizes=max.map((v,i)=>v-min[i]),drop=sizes.indexOf(Math.min(...sizes)),axes=[0,1,2].filter(v=>v!==drop),uvs=[];
+ for(let i=0;i<positions.length;i+=3)for(const axis of axes){const size=sizes[axis];uvs.push(size>1e-8?(positions[i+axis]-min[axis])/size:.5);}
+ mesh.setVerticesData(uvKind,uvs,true,2);
+ return {generated:true,vertexCount,projectionAxes:axes};
+}
+
+export function applyMaterialToMeshes(B,meshes,material){
+ if(!Array.isArray(meshes)||!meshes.length||!material)throw new TypeError('Applying a material requires target meshes and a material.');
+ let applied=0,generatedUVs=0;
+ for(const mesh of meshes){if(!mesh||mesh.isDisposed?.()||!mesh.getTotalVertices?.())continue;const uv=ensureMeshUVs(B,mesh);if(uv.generated)generatedUVs++;mesh.material=material;mesh.metadata={...(mesh.metadata||{}),worldForgeMaterialId:material.metadata?.worldForgeMaterial?.preset||material.name};applied++;}
+ return {applied,generatedUVs};
+}
+
+export function getPickUV(pick){
+ const uv=pick?.getTextureCoordinates?.();
+ if(!uv||!finite(uv.x)||!finite(uv.y))return null;
+ return {x:uv.x,y:uv.y};
+}
+
+export function paintTextureAtUV(texture,uv,{color='#ffffff',radius=12,opacity=.85,softness=.7,erase=false}={}){
+ if(!texture||!uv||![uv.x,uv.y,radius,opacity,softness].every(finite)||radius<=0||opacity<0||opacity>1||softness<0||softness>1)throw new TypeError('Invalid material paint input.');
+ const size=texture.getSize(),width=size.width,height=size.height,ctx=texture.getContext();
+ if(!ctx)throw new Error('Material texture has no drawing context.');
+ const x=clamp(uv.x,0,1)*width,y=(1-clamp(uv.y,0,1))*height,r=Math.min(radius,Math.max(width,height)/2),rgb=parseHex(color);
+ const edge=rgba(rgb,0,0),solid=rgba(rgb,0,1),offsetsX=[0],offsetsY=[0];
+ if(x<r)offsetsX.push(width);if(x>width-r)offsetsX.push(-width);if(y<r)offsetsY.push(height);if(y>height-r)offsetsY.push(-height);
+ ctx.save();ctx.globalCompositeOperation=erase?'destination-out':'source-over';ctx.globalAlpha=opacity;
+ for(const ox of offsetsX)for(const oy of offsetsY){const px=x+ox,py=y+oy,g=ctx.createRadialGradient(px,py,r*(1-softness),px,py,r);g.addColorStop(0,solid);g.addColorStop(1,edge);ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();}
+ ctx.restore();texture.update(false);
+ return {x,y,radius:r,opacity,erase};
+}
+
+export function captureTexturePixels(texture){const size=texture.getSize(),ctx=texture.getContext();if(!ctx?.getImageData)throw new Error('Texture pixel snapshots are unavailable.');return {width:size.width,height:size.height,imageData:ctx.getImageData(0,0,size.width,size.height)};}
+export function restoreTexturePixels(texture,snapshot){if(!texture||!snapshot?.imageData)throw new TypeError('Invalid texture snapshot.');const ctx=texture.getContext();ctx.putImageData(snapshot.imageData,0,0);texture.update(false);}
+export function exportTextureDataUrl(texture){const canvas=texture?.getContext?.()?.canvas;if(!canvas?.toDataURL)throw new Error('Texture canvas cannot be exported.');return canvas.toDataURL('image/png');}

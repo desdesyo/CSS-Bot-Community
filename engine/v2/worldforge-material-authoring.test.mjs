@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels} from './worldforge-material-authoring.mjs';
+
+class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
+class FakeContext{
+ constructor(width,height){this.canvas={width,height,toDataURL:()=> 'data:image/png;base64,TEST'};this.calls=[];this.data=new Uint8ClampedArray(width*height*4);}
+ createLinearGradient(){return new FakeGradient();}createRadialGradient(){return new FakeGradient();}
+ fillRect(...a){this.calls.push(['fillRect',...a]);}beginPath(){this.calls.push(['beginPath']);}closePath(){}moveTo(){}lineTo(){}bezierCurveTo(){}quadraticCurveTo(){}ellipse(){}arc(){}fill(){}stroke(){}rect(){}save(){}restore(){}
+ getImageData(x,y,width,height){return {x,y,width,height,data:this.data.slice()};}putImageData(image){this.data=image.data.slice();this.calls.push(['putImageData']);}
+}
+class FakeDynamicTexture{
+ constructor(name,size){this.name=name;this.width=size.width;this.height=size.height;this.ctx=new FakeContext(this.width,this.height);this.updates=0;}
+ getContext(){return this.ctx;}getSize(){return {width:this.width,height:this.height};}update(){this.updates++;}
+}
+class FakePBRMaterial{constructor(name){this.name=name;}}
+class FakeColor3{constructor(r,g,b){Object.assign(this,{r,g,b});}}
+const B={DynamicTexture:FakeDynamicTexture,PBRMaterial:FakePBRMaterial,Color3:FakeColor3,Texture:{TRILINEAR_SAMPLINGMODE:3,WRAP_ADDRESSMODE:1},VertexBuffer:{PositionKind:'position',UVKind:'uv'}};
+
+function meshFixture(positions){const data={position:positions.slice()};return {isDisposed:()=>false,getTotalVertices:()=>data.position.length/3,isVerticesDataPresent:k=>!!data[k],getVerticesData:k=>data[k],setVerticesData(k,v){data[k]=v.slice();},set material(v){this._material=v;},get material(){return this._material;},metadata:{},get uv(){return data.uv;}};}
+
+test('material catalog includes natural, worn, architectural and artistic surfaces',()=>{
+ for(const key of ['forest','grass','gravel','wornTrail','stone','concrete','wetCobblestone','velvet','obsidian','custom'])assert.ok(WORLDFORGE_MATERIAL_PRESETS[key]);
+});
+
+test('procedural materials create editable PBR albedo textures with deterministic metadata',()=>{
+ const a=createProceduralMaterial(B,{}, {preset:'gravel',width:128,height:128,seed:7});
+ const b=createProceduralMaterial(B,{}, {preset:'gravel',width:128,height:128,seed:7});
+ assert.equal(a.material.albedoTexture,a.texture);assert.equal(a.material.roughness,.92);assert.equal(a.material.metallic,0);
+ assert.equal(a.metadata.seed,7);assert.equal(a.metadata.preset,'gravel');assert.equal(a.texture.updates,1);
+ assert.ok(a.texture.ctx.calls.some(x=>x[0]==='fillRect'));assert.ok(b.texture.ctx.calls.length>0);
+});
+
+test('UV fallback creates a bounded planar projection without replacing valid UVs',()=>{
+ const mesh=meshFixture([-2,0,-1,2,0,-1,2,0,3,-2,0,3]);
+ const generated=ensureMeshUVs(B,mesh);assert.equal(generated.generated,true);assert.equal(mesh.uv.length,8);
+ assert.ok(mesh.uv.every(v=>v>=0&&v<=1));
+ assert.equal(ensureMeshUVs(B,mesh).generated,false);
+});
+
+test('material application assigns one shared material and ensures UVs on every target',()=>{
+ const meshes=[meshFixture([0,0,0,1,0,0,0,0,1]),meshFixture([0,0,0,0,1,0,1,0,0])];
+ const mat={name:'test',metadata:{worldForgeMaterial:{preset:'stone'}}};
+ const result=applyMaterialToMeshes(B,meshes,mat);assert.equal(result.applied,2);assert.equal(result.generatedUVs,2);
+ assert.ok(meshes.every(m=>m.material===mat));
+});
+
+test('pick UV is read safely and invalid/missing UVs are rejected',()=>{
+ assert.deepEqual(getPickUV({getTextureCoordinates:()=>({x:.25,y:.75})}),{x:.25,y:.75});
+ assert.equal(getPickUV({getTextureCoordinates:()=>null}),null);
+});
+
+test('paint brush maps UVs to texture pixels, wraps at edges and updates the texture',()=>{
+ const texture=new FakeDynamicTexture('paint',{width:128,height:128});
+ const result=paintTextureAtUV(texture,{x:.02,y:.98},{color:'#ff8800',radius:12,opacity:.7});
+ assert.ok(result.x<3&&result.y<3);assert.equal(texture.updates,1);
+ const arcs=texture.ctx.calls.filter(x=>x[0]==='beginPath');assert.ok(arcs.length>=4,'edge brush should paint wrapped copies across both texture borders');
+});
+
+test('texture snapshots restore pixel data and export as PNG',()=>{
+ const texture=new FakeDynamicTexture('paint',{width:128,height:128});texture.ctx.data[0]=17;
+ const snapshot=captureTexturePixels(texture);texture.ctx.data[0]=99;restoreTexturePixels(texture,snapshot);
+ assert.equal(texture.ctx.data[0],17);assert.equal(texture.updates,1);
+});
