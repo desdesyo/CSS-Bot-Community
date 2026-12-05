@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
 
 class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
 class FakeContext{
  constructor(width,height){this.canvas={width,height,toDataURL:()=> 'data:image/png;base64,TEST'};this.calls=[];this.data=new Uint8ClampedArray(width*height*4);}
  createLinearGradient(){return new FakeGradient();}createRadialGradient(){return new FakeGradient();}
- fillRect(...a){this.calls.push(['fillRect',...a]);}beginPath(){this.calls.push(['beginPath']);}closePath(){}moveTo(){}lineTo(){}bezierCurveTo(){}quadraticCurveTo(){}ellipse(){}arc(){}fill(){}stroke(){}rect(){}save(){}restore(){}
+ fillRect(...a){this.calls.push(['fillRect',...a]);}clearRect(...a){this.calls.push(['clearRect',...a]);}drawImage(...a){this.calls.push(['drawImage',...a]);}beginPath(){this.calls.push(['beginPath']);}closePath(){}moveTo(){}lineTo(){}bezierCurveTo(){}quadraticCurveTo(){}ellipse(){}arc(){}fill(){}stroke(){}rect(){}save(){}restore(){}
  getImageData(x,y,width,height){return {x,y,width,height,data:this.data.slice()};}putImageData(image){this.data=image.data.slice();this.calls.push(['putImageData']);}
 }
 class FakeDynamicTexture{
@@ -65,6 +65,17 @@ test('paint brush maps UVs to texture pixels, wraps at edges and updates the tex
  const arcs=texture.ctx.calls.filter(x=>x[0]==='beginPath');assert.ok(arcs.length>=4,'edge brush should paint wrapped copies across both texture borders');
 });
 
+test('material layer stack supports non-destructive paint layers, opacity, visibility and serialization',()=>{
+ const base=new FakeDynamicTexture('base',{width:128,height:128}),stack=createMaterialLayerStack(B,{},base);
+ assert.equal(stack.getLayers().length,2);const first=stack.getActiveLayer();assert.equal(first.name,'Рисование 1');
+ paintTextureAtUV(first.texture,{x:.5,y:.5},{color:'#d0a56a',radius:8});
+ const detail=stack.addLayer('Dirt details');assert.equal(stack.getLayers().length,3);assert.equal(stack.getActiveLayer().id,detail.id);
+ assert.equal(stack.setOpacity(detail.id,.35),true);assert.equal(stack.getLayer(detail.id).opacity,.35);
+ assert.equal(stack.toggleVisibility(detail.id),true);assert.equal(stack.getLayer(detail.id).visible,false);
+ const composite=stack.compose();assert.ok(composite.ctx.calls.some(x=>x[0]==='drawImage'));
+ const serialized=stack.serialize();assert.equal(serialized.length,3);assert.ok(serialized.every(x=>x.textureDataUrl.startsWith('data:image/')));
+});
+
 test('texture snapshots restore pixel data and export as PNG',()=>{
  const texture=new FakeDynamicTexture('paint',{width:128,height:128});texture.ctx.data[0]=17;
  const snapshot=captureTexturePixels(texture);texture.ctx.data[0]=99;restoreTexturePixels(texture,snapshot);
@@ -74,10 +85,10 @@ test('texture snapshots restore pixel data and export as PNG',()=>{
 
 test('shared IndexedDB material library saves, lists, loads and deletes materials across tools',async()=>{
  const indexedDBImpl=new FakeIndexedDB();
- const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST'},{indexedDBImpl});
+ const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST',layers:[{id:'base',name:'Основа',locked:true,textureDataUrl:'data:image/png;base64,BASE'},{id:'paint-1',name:'Рисование 1',opacity:.8,visible:true,textureDataUrl:'data:image/png;base64,LAYER'}]},{indexedDBImpl});
  assert.equal(record.id,'shared-test');
- const list=await listWorldForgeMaterials({indexedDBImpl});assert.equal(list.length,1);assert.equal(list[0].name,'Wet gravel');assert.equal('textureDataUrl' in list[0],false);
- const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');
+ const list=await listWorldForgeMaterials({indexedDBImpl});assert.equal(list.length,1);assert.equal(list[0].name,'Wet gravel');assert.equal('textureDataUrl' in list[0],false);assert.equal('layers' in list[0],false);
+ const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');assert.equal(loaded.layers.length,2);
  assert.equal(await deleteWorldForgeMaterial('shared-test',{indexedDBImpl}),true);
  assert.equal((await listWorldForgeMaterials({indexedDBImpl})).length,0);
 });
