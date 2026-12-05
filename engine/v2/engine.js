@@ -237,12 +237,12 @@ function buildBots() {
   const bridgeSouth=poisonRiverChannelToWorld(22,-50.84),bridgeNorth=poisonRiverChannelToWorld(-22,-50.84);
   const collectorNorth=poisonRiverChannelToWorld(-22,54.73),collectorSouth=poisonRiverChannelToWorld(22,54.73);
   const tRoutes=POISON_RIVER_MODE?[
-    [[-45,70],[-32,62],[-10,52],[15,47],[35,42]],
-    [[-45,70],[-49,60],[bridgeSouth.x,bridgeSouth.z],[bridgeNorth.x,bridgeNorth.z],[-35,-42]],
-    [[-45,70],[-38,76],[-24,66],[-7,53],[35,42]],
-    [[-45,70],[-54,58],[bridgeSouth.x,bridgeSouth.z],[bridgeNorth.x,bridgeNorth.z],[-35,-42]],
-    [[-45,70],[-28,69],[-12,55],[12,48],[35,42]],
-    [[-45,70],[-36,58],[-18,47],[8,44],[35,42]]
+    [[-45,-70],[-32,-62],[-10,-52],[15,-47],[35,-42]],
+    [[-45,-70],[-49,-60],[bridgeSouth.x,bridgeSouth.z],[bridgeNorth.x,bridgeNorth.z],[-35,42]],
+    [[-45,-70],[-38,-76],[-24,-66],[-7,-53],[35,-42]],
+    [[-45,-70],[-54,-58],[bridgeSouth.x,bridgeSouth.z],[bridgeNorth.x,bridgeNorth.z],[-35,42]],
+    [[-45,-70],[-28,-69],[-12,-55],[12,-48],[35,-42]],
+    [[-45,-70],[-36,-58],[-18,-47],[8,-44],[35,-42]]
   ]:[
     [[-3,-35],[-6,-27],[-7,-18],[-4,-9],[-2,2],[-1,14],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
     [[3,-37],[7,-29],[8,-20],[5,-10],[3,1],[2,13],[ACTIVE_BOMB_SITE.x,ACTIVE_BOMB_SITE.z]],
@@ -252,12 +252,12 @@ function buildBots() {
     [[-2,-36],[-2,-26],[2,-17],[7,-8],[7,3],[4,14],[1,22]]
   ];
   const ctRoutes=POISON_RIVER_MODE?[
-    [[45,-70],[32,-62],[8,-52],[-15,-46],[-35,-42]],
-    [[45,-70],[49,-60],[collectorNorth.x,collectorNorth.z],[collectorSouth.x,collectorSouth.z],[35,42]],
-    [[45,-70],[38,-76],[18,-62],[-8,-50],[-35,-42]],
-    [[45,-70],[54,-58],[collectorNorth.x,collectorNorth.z],[collectorSouth.x,collectorSouth.z],[35,42]],
-    [[45,-70],[26,-68],[6,-54],[-18,-47],[-35,-42]],
-    [[45,-70],[36,-58],[18,-48],[-8,-44],[-35,-42]]
+    [[45,70],[32,62],[8,52],[-15,46],[-35,42]],
+    [[45,70],[49,60],[collectorNorth.x,collectorNorth.z],[collectorSouth.x,collectorSouth.z],[35,-42]],
+    [[45,70],[38,76],[18,62],[-8,50],[-35,42]],
+    [[45,70],[54,58],[collectorNorth.x,collectorNorth.z],[collectorSouth.x,collectorSouth.z],[35,-42]],
+    [[45,70],[26,68],[6,54],[-18,47],[-35,42]],
+    [[45,70],[36,58],[18,48],[-8,44],[-35,42]]
   ]:[
     [[-8,38],[-5,36],[-2.8,34],[-1.2,32],[-1.2,27],[-1.2,23]],
     [[-4,38],[-2.8,36],[-1.9,34],[-.6,32],[-.6,27],[-.6,23]],
