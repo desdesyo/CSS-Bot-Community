@@ -1015,3 +1015,31 @@
 - После обновления cache tokens тест `Poison River runtime and geometry imports bust stale browser caches` уже проходит.
 - Повторный прогон выявил ещё одну независимую старую проверку `r35` в тесте HUD repair r2 (`engine/v2/engine.test.mjs`). Обновлено ожидаемое значение на фактический loader token `r36`; сами проверки HUD и загрузки не ослаблены.
 - Следующий выпуск должен пройти все три параллельные проверки: Core CI, Poison River/City map tests, Publish SOLO Engine V2, затем deploy и verify-live.
+
+
+### ERR-061 — 2026-12-05 — отменённый Pages build удерживает concurrency и блокирует следующий релиз
+
+**Статус:** первопричина подтверждена по Actions runs 47478543666 (Publish run 2092) и 47478800275 (Publish run 2097); исправление внесено, ожидает проверки нового release run.
+
+**Наблюдаемое состояние**
+- Run 2092 был отменён после нового push, но его job продолжил выполнять браузерный acceptance step.
+- В job остался шаг `Accept the universal WorldForge reference modeler on mobile` со статусом `in_progress`; следующие release steps ожидали.
+- Новый run 2097 находился в `pending` и не имел созданных jobs.
+- В publish workflow были `if: always()` на тяжёлых браузерных проверках и общий concurrency group `solo-engine-pages`.
+
+**Подтверждённая первопричина**
+- Условие `always()` продолжало запускать тяжёлые acceptance/artifact steps даже после отмены workflow.
+- Отменённый run удерживал общий concurrency group и блокировал следующий Pages build до завершения оставшихся шагов.
+
+**Исправление**
+- Переименована concurrency group в `solo-engine-pages-v2`, чтобы новый релиз не стоял за старым orphaned run.
+- Все post-smoke acceptance и artifact steps переведены на `!cancelled()`: сбор доказательств при обычной ошибке сохраняется, но при отмене тяжёлые задачи не продолжаются.
+- Добавлены 8-минутные таймауты двум отдельным browser acceptance шагам.
+- Добавлен регрессионный contract test, который запрещает возвращение `if: always()` в release workflow.
+- Вспомогательные source-check и WG2 map-validation workflows переведены на Node 24-compatible checkout/setup-node v7.
+
+**Критерии закрытия**
+1. Новый Publish SOLO Engine V2 run создаёт build job, не ожидая старого concurrency lock.
+2. Build проходит forest/runtime smoke, все шесть cottage acceptance и проверку WorldForge.
+3. Pages artifact загружен, deploy завершён success.
+4. verify-live проверяет точный SHA на опубликованном Pages URL.

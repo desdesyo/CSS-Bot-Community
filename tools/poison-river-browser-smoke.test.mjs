@@ -8,6 +8,7 @@ const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mj
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
+const releaseWorkflow=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
 
 test('Poison River and UI audits use a verified real Playwright START click',()=>{
   assert.match(runtimeSmoke,/async function clickStart\(page\)/);
@@ -60,4 +61,13 @@ test('Poison River visual acceptance requires toxic-yellow water, overcast cloud
   assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
   assert.match(mapSource,/PR WorldForge tapered conifer crown tier/);
   assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
+});
+
+
+test('cancelled Pages releases cannot keep the publication concurrency lock alive',()=>{
+  assert.match(releaseWorkflow,/group:\s*solo-engine-pages-v2/);
+  assert.match(releaseWorkflow,/cancel-in-progress:\s*true/);
+  assert.doesNotMatch(releaseWorkflow,/if:\s*always\(\)/);
+  assert.match(releaseWorkflow,/!cancelled\(\)/);
+  assert.match(releaseWorkflow,/timeout-minutes:\s*8/);
 });

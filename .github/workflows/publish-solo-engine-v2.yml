@@ -42,7 +42,7 @@ permissions:
 # A newer main revision supersedes an older build; stale browser jobs must not hold the Pages queue.
 # The build gate, serialized deploy and exact-SHA live verification protect the published revision.
 concurrency:
-  group: solo-engine-pages
+  group: solo-engine-pages-v2
   cancel-in-progress: true
 
 jobs:
@@ -198,7 +198,7 @@ jobs:
 
       - name: Capture Poison River map overview and objective views
         timeout-minutes: 5
-        if: always() && steps.browser_runtime.outcome == 'success' && steps.poison_river_runtime.outcome == 'success'
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' && steps.poison_river_runtime.outcome == 'success' }}
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Run autonomous cat production end-to-end in Chromium
@@ -208,20 +208,22 @@ jobs:
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Accept the universal WorldForge reference modeler on mobile
-        if: always() && steps.browser_runtime.outcome == 'success'
+        timeout-minutes: 8
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
         id: worldforge_reference_acceptance
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=diamond-fork
         run: node tools/worldforge-reference-smoke.mjs
 
       - name: Accept the dedicated SOLO GA 3D modeler
-        if: always() && steps.browser_runtime.outcome == 'success'
+        timeout-minutes: 8
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
         env:
           SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
         run: node tools/solo-ga-sign-smoke.mjs
 
       - name: Upload SOLO GA desktop and mobile visual evidence
-        if: always() && steps.browser_runtime.outcome == 'success'
+        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: solo-ga-sign-acceptance-${{ github.run_number }}
@@ -336,7 +338,7 @@ jobs:
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Upload live Pages screenshots
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: solo-ga-live-pages-${{ github.run_number }}
