@@ -349,13 +349,13 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Three distinct crossings: left timber/steel bridge, right dry twin-barrel culvert, central four plastic containers.
  {const t=.19,p=riverCenter(t),f=riverFrame(t),tx=f.nz,tz=-f.nx,y=5.8,angle=Math.atan2(f.nx,f.nz);
   // Individual timber roadway planks, twin steel girders and repeated guardrail assemblies.
-  for(let i=-7;i<=7;i++){const offset=i*1.45,x=p.x+f.nx*offset,z=p.z+f.nz*offset;const plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,x,y,z,7.35,.22,1.34,mats.wood);plank.rotation.y=angle;plank.checkCollisions=true;}
+  for(let i=-7;i<=7;i++){const offset=i*1.45,x=p.x+f.nx*offset,z=p.z+f.nz*offset;const plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,x,y,z,7.35,.22,1.34,mats.wood);plank.rotation.y=angle;plank.checkCollisions=false;}
   for(const side of [-1,1]){const gx=p.x+tx*side*3.25,gz=p.z+tz*side*3.25;const girder=addBox(B,scene,"PR bridge longitudinal steel girder "+side,gx,y-.38,gz,.34,.58,22.2,mats.steel);girder.rotation.y=angle;girder.checkCollisions=true;
    for(let i=-4;i<=4;i++){const offset=i*2.65,x=p.x+f.nx*offset+tx*side*3.62,z=p.z+f.nz*offset+tz*side*3.62;const post=addBox(B,scene,"PR bridge timber guardrail post "+side+" "+i,x,y+.72,z,.18,1.48,.22,mats.wood);post.rotation.y=angle;}
    const rx=p.x+tx*side*3.62,rz=p.z+tz*side*3.62;const rail=addBox(B,scene,"PR bridge continuous timber handrail "+side,rx,y+1.42,rz,.24,.24,22.3,mats.wood);rail.rotation.y=angle;
   }
   for(let i=-2;i<=2;i++){const offset=i*4.1,x=p.x+f.nx*offset,z=p.z+f.nz*offset;const beam=addBox(B,scene,"PR bridge under-deck cross bearer "+i,x,y-.58,z,7.5,.32,.42,mats.steel);beam.rotation.y=angle;}
-  for(const side of [-1,1]){const ramp=addBox(B,scene,"PR bridge stone approach ramp "+side,p.x+f.nx*side*15,y+.55,p.z+f.nz*side*15,7.8,.38,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=-side*.12;ramp.checkCollisions=true;}
+  for(const side of [-1,1]){const ramp=addBox(B,scene,"PR bridge stone approach ramp "+side,p.x+f.nx*side*15,y+.55,p.z+f.nz*side*15,7.8,.38,13,mats.concrete);ramp.rotation.y=angle;ramp.rotation.x=-side*.12;ramp.checkCollisions=false;}
  }
  {const t=.82,p=riverCenter(t),f=riverFrame(t),tx=f.nx,tz=-f.nz,y=7.52,angle=Math.atan2(f.nx,f.nz);
   for(const s of [-1,1]){const cx=p.x+tx*s*2.25,cz=p.z+tz*s*2.25,tube=addHollowCollectorTube(B,scene,"PR right dry twin concrete collector "+s,cx,y,cz,f.nx,f.nz,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
@@ -371,8 +371,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // CT forward operating base: SWAT transport, two patrol cars, shields, crates and briefing board.
  const ctX=68,ctZ=-62,ctY=terrainHeight(ctX,ctZ);
  addTacticalVehicle(B,scene,"PR CT SWAT armored transport van",ctX,ctY,ctZ,"van",mats);
- addTacticalVehicle(B,scene,"PR CT marked patrol sedan west",46,terrainHeight(46,-77),-77,"police",mats);
- addTacticalVehicle(B,scene,"PR CT marked patrol sedan east",75,terrainHeight(75,-77),-77,"police",mats);
+ addTacticalVehicle(B,scene,"PR CT marked patrol sedan west",28,terrainHeight(28,-80),-80,"police",mats);
+ addTacticalVehicle(B,scene,"PR CT marked patrol sedan east",77,terrainHeight(77,-80),-80,"police",mats);
  for(let i=0;i<5;i++)addBox(B,scene,"PR CT field crate "+i,45+(i%3)*8,ctY+.65,-53+Math.floor(i/3)*4,1.5,1.3,1.4,mats.concrete);
  for(let i=0;i<3;i++){const shield=addBox(B,scene,"PR CT ballistic shield "+i,43+i*2.3,ctY+1.05,-58,.78,1.7,.18,mats.shield);shield.rotation.y=-.08+i*.08;addBox(B,scene,"PR CT shield viewport "+i,43+i*2.3,ctY+1.42,-57.89,.36,.18,.035,mats.glass,false);}
  addOperationBoard(B,scene,76,ctY,-52,mats);
