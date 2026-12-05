@@ -2498,7 +2498,21 @@
           "error": "locator.click timed out after resolving #start as visible, enabled and stable; the failure artifact showed gameplay.started=false and pageErrors=[]; 11 bots and the Poison River scene were loaded."
         }
       ],
-      "validation": "The exact Poison River smoke must complete a real Playwright click, observe gameplay.started=true, and pass both live traversal assertions on the corrected commit. Pointer-lock behavior remains a separate acceptance gate."
+      "validation": "The exact Poison River smoke must complete a real Playwright click, observe gameplay.started=true, and pass both live traversal assertions on the corrected commit. Pointer-lock behavior remains a separate acceptance gate.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "attemptHistory": [
+        {
+          "at": "2026-12-05T01:30:00Z",
+          "commit": "a79a878a5645232c65b87080da1c7775bcfa4657",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "summary": "Added headless Pointer Lock isolation with a genuine Playwright click; switched Workbench preview export to validated canvas PNGs.",
+          "verification": "awaiting exact browser smoke and nine-view capture"
+        }
+      ],
+      "lastSeen": "2026-12-05T01:30:00Z",
+      "updatedAt": "2026-12-05T01:30:00Z"
     },
     {
       "id": "PR-WORKBENCH-CANVAS-CAPTURE-001",
@@ -2538,7 +2552,21 @@
           "error": "page.screenshot timed out after 60000ms; Playwright log stated fonts loaded."
         }
       ],
-      "validation": "The workbench capture must generate and validate all nine PNG camera views, with no browser page errors and a valid map audit."
+      "validation": "The workbench capture must generate and validate all nine PNG camera views, with no browser page errors and a valid map audit.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "attemptHistory": [
+        {
+          "at": "2026-12-05T01:30:00Z",
+          "commit": "a79a878a5645232c65b87080da1c7775bcfa4657",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "summary": "Added headless Pointer Lock isolation with a genuine Playwright click; switched Workbench preview export to validated canvas PNGs.",
+          "verification": "awaiting exact browser smoke and nine-view capture"
+        }
+      ],
+      "lastSeen": "2026-12-05T01:30:00Z",
+      "updatedAt": "2026-12-05T01:30:00Z"
     }
   ]
 }
