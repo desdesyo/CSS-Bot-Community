@@ -38,9 +38,9 @@ function terrainHeight(x,z){
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.95+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.22;
  const channel=-5.05*Math.exp(-Math.pow(cross/7.8,2));
  const innerBank=1.35*Math.exp(-Math.pow((side-9.5)/4.6,2));
- const leftRidge=6.6*Math.exp(-Math.pow((cross+25)/12.5,2))*(.82+.18*Math.sin(along*10.5));
- const rightRidge=6.4*Math.exp(-Math.pow((cross-26)/13.0,2))*(.84+.16*Math.cos(along*8.7));
- const outerFoothills=1.9*Math.exp(-Math.pow((side-47)/22,2));
+ const leftRidge=6.2*Math.exp(-Math.pow((cross+25)/12.5,2))*(.82+.18*Math.sin(along*10.5));
+ const rightRidge=6.0*Math.exp(-Math.pow((cross-26)/13.0,2))*(.84+.16*Math.cos(along*8.7));
+ const outerFoothills=1.8*Math.exp(-Math.pow((side-47)/22,2));
  const northKnoll=1.25*Math.exp(-(((x+49)*(x+49))/620+((z+8)*(z+8))/700));
  const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z-49)*(z-49))/620));
  const saddle=-.75*Math.exp(-(((x+2)*(x+2))/900+((z-2)*(z-2))/700));
@@ -223,15 +223,30 @@ function addBuilding(B,scene,prefix,cx,cz,base,kind,mats){
  const lab=kind==="lab",w=lab?25:23,d=lab?19:18,h=lab?9:7;
  addBox(B,scene,prefix+" reinforced foundation",cx,base+.25,cz,w+1,.5,d+1,mats.concrete);
  // authored wall bays and recessed glazing, split into readable architectural modules
- for(const side of [-1,1]){const wallMat=lab?mats.labWall:mats.serverWall,frontZ=cz+side*d/2;addBox(B,scene,prefix+" long wall left bay "+side,cx-w*.31,base+h/2,frontZ,w*.38,h,.55,wallMat);addBox(B,scene,prefix+" long wall right bay "+side,cx+w*.31,base+h/2,frontZ,w*.38,h,.55,wallMat);addBox(B,scene,prefix+" door lintel "+side,cx,base+2.35,frontZ,2.8,.55,.55,wallMat);for(const xoff of [-1.38,1.38])addBox(B,scene,prefix+" door jamb "+side,cx+xoff,base+1.2,frontZ, .22,2.4,.65,mats.steel);for(let i=0;i<5;i++){const wx=cx-w*.4+i*w*.2;addBox(B,scene,prefix+" window mullion "+side+" "+i,wx,base+h*.57,cz+side*(d/2+.3),.12,2.4,.12,mats.steel);addBox(B,scene,prefix+" glazed panel "+side+" "+i,wx,base+h*.57,cz+side*(d/2+.22),2.6,2.2,.08,mats.glass);}}
+ for(const side of [-1,1]){const wallMat=lab?mats.labWall:mats.serverWall,frontZ=cz+side*d/2;addBox(B,scene,prefix+" long wall left bay "+side,cx-w*.31,base+h/2,frontZ,w*.38,h,.55,wallMat);addBox(B,scene,prefix+" long wall right bay "+side,cx+w*.31,base+h/2,frontZ,w*.38,h,.55,wallMat);addBox(B,scene,prefix+" door lintel "+side,cx,base+2.35,frontZ,2.8,.55,.55,wallMat);for(const xoff of [-1.38,1.38])addBox(B,scene,prefix+" door jamb "+side,cx+xoff,base+1.2,frontZ, .22,2.4,.65,mats.steel);for(let i=0;i<5;i++){const wx=cx-w*.4+i*w*.2;addBox(B,scene,prefix+" window mullion "+side+" "+i,wx,base+h*.57,cz+side*(d/2+.3),.12,2.4,.12,mats.steel);addBox(B,scene,prefix+" glazed panel "+side+" "+i,wx,base+h*.57,cz+side*(d/2+.38),2.6,2.2,.08,mats.glass);}}
  for(const side of [-1,1])addBox(B,scene,prefix+" end wall "+side,cx+side*w/2,base+h/2,cz,.55,h,d,lab?mats.labWall:mats.serverWall);
  for(const side of [-1,1])for(const hinge of [-1,1]){const door=addBox(B,scene,prefix+" open access door "+side+" "+hinge,cx+hinge*.92,base+1.15,cz+side*(d/2+.35),1.75,2.2,.16,mats.steel);door.rotation.y=hinge*side*.55;}
- addBox(B,scene,prefix+" flat industrial roof",cx,base+h+.22,cz,w+1,.44,d+1,mats.roof);
+ addBox(B,scene,prefix+" reinforced industrial roof deck",cx,base+h+.22,cz,w+1,.44,d+1,mats.roof);
+ for(let i=0;i<4;i++){const x=cx-w*.32+i*w*.21;addBox(B,scene,prefix+" rooftop ventilation housing "+i,x,base+h+.78,cz-d*.18,2.35,.72,1.55,mats.steel);addBox(B,scene,prefix+" rooftop louver grille "+i,x,base+h+.8,cz-d*.18,1.72,.38,1.62,mats.concrete);}
+ for(const side of [-1,1]){addBox(B,scene,prefix+" roof perimeter parapet "+side,cx,base+h+.58,cz+side*(d/2),w+1,.34,.42,mats.concrete);addBox(B,scene,prefix+" exterior service conduit "+side,cx+side*(w/2+.42),base+2.0,cz,.18,.18,d*.72,mats.steel);}
  // interior floor, ceiling, partitioned rooms, equipment rows and service runs
  addBox(B,scene,prefix+" interior floor",cx,base+.55,cz,w-1,.18,d-1,mats.interior);
  addBox(B,scene,prefix+" interior ceiling",cx,base+h-.4,cz,w-1,.12,d-1,mats.ceiling);
  for(let i=0;i<4;i++){const x=cx-w*.36+i*w*.24;addBox(B,scene,prefix+" interior partition "+i,x,base+2.3,cz,.16,3.4,d-2,mats.partition);}
- for(let i=0;i<6;i++){const x=cx-w*.38+i*w*.15;addBox(B,scene,prefix+(lab?" laboratory bench ":"server rack ")+i,x,base+1.2,cz+(i%2?3:-3),2.1,2.0,1.2,lab?mats.equipment:mats.server);}
+ for(let i=0;i<6;i++){
+  const x=cx-w*.38+i*w*.15,z=cz+(i%2?3:-3);
+  if(lab){
+   addBox(B,scene,prefix+" stainless laboratory worktop "+i,x,base+1.42,z,2.45,.16,1.34,mats.steel);
+   for(const side of [-1,1])for(const end of [-1,1])addBox(B,scene,prefix+" laboratory bench leg "+i+" "+side+" "+end,x+side*1.02,base+.86,z+end*.52,.12,1.05,.12,mats.steel);
+   addBox(B,scene,prefix+" laboratory instrument console "+i,x+.48,base+1.86,z,.76,.68,.62,mats.equipment);
+   for(let vial=0;vial<3;vial++){const glassware=B.MeshBuilder.CreateCylinder(prefix+" reagent vessel "+i+" "+vial,{diameter:.22,height:.62,tessellation:12},scene);glassware.position.set(x-.72+vial*.34,base+1.82,z+.18);glassware.material=mats.glass;glassware.checkCollisions=false;const neck=B.MeshBuilder.CreateCylinder(prefix+" reagent neck "+i+" "+vial,{diameter:.09,height:.22,tessellation:10},scene);neck.position.set(x-.72+vial*.34,base+2.23,z+.18);neck.material=mats.glass;neck.checkCollisions=false;}
+  }else{
+   addBox(B,scene,prefix+" server rack cabinet frame "+i,x,base+2.18,z,1.48,3.35,.96,mats.server);
+   addBox(B,scene,prefix+" server rack front bezel "+i,x,base+2.18,z+.51,1.3,3.08,.08,mats.steel);
+   for(let level=0;level<6;level++){const yy=base+.88+level*.49;addBox(B,scene,prefix+" server rack equipment tray "+i+" "+level,x,yy,z+.57,1.16,.34,.12,mats.interior);for(let led=0;led<4;led++){const lamp=addBox(B,scene,prefix+" server rack status light "+i+" "+level+" "+led,x-.45+led*.3,yy,z+.65,.075,.075,.035,led%2?mats.lab:mats.lamp,false);lamp.checkCollisions=false;}}
+   for(let cable=0;cable<2;cable++){const pipe=B.MeshBuilder.CreateCylinder(prefix+" server rack cable conduit "+i+" "+cable,{diameter:.065,height:3.05,tessellation:8},scene);pipe.position.set(x+(cable?-.58:.58),base+2.15,z-.53);pipe.rotation.z=Math.PI/2;pipe.material=mats.steel;pipe.checkCollisions=false;}
+  }
+ }
  for(let i=0;i<10;i++){const x=cx-w*.42+(i%5)*w*.21,z=cz+(i<5?-d*.25:d*.25);addBox(B,scene,prefix+" ceiling light "+i,x,base+h-.62,z,1.4,.08,.24,mats.lamp,false);}
  for(let i=0;i<3;i++)addBox(B,scene,prefix+" external ventilation "+i,cx-w*.25+i*w*.25,base+h+.75,cz-d*.58,2.0,.8,1.2,mats.steel);
 }
