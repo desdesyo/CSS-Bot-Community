@@ -83,6 +83,9 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(engineSource,/cameraRise/);
  assert.match(engineSource,/cameraDescend/);
  assert.match(mapSource,/smoothValueNoise/);
+ assert.match(mapSource,/dual-ridge-valley-heightfield/);
+ assert.match(mapSource,/PR southern T to A packed-earth trail/);
+ assert.match(mapSource,/PR WorldForge understory shrub lobe/);
  assert.doesNotMatch(mapSource,/Math\.floor\(x\*127\.1\)/);
  assert.match(mapSource,/samplePoisonRiverTerrainSlope/);
  assert.match(engineSource,/camera\.position\.y=samplePoisonRiverWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
