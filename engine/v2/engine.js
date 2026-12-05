@@ -2292,9 +2292,23 @@ async function boot() {
     }
 
     const selectedSpawn=getSelectedMapSpawn(state.playerTeam),spawnFootY=selectedSpawn.y||0;
-    const safeSpawn=findSafePlayerSpawn([selectedSpawn],collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
-    playerSpawn={...safeSpawn,y:spawnFootY};
-    camera.position.set(playerSpawn.x,spawnFootY+1.72,playerSpawn.z);
+    const spawnCandidates=[selectedSpawn];
+    if(POISON_RIVER_MODE){
+      // Keep the authored team anchor as the first choice, but never start the
+      // player capsule intersecting a nearby prop/collider. Search a compact,
+      // deterministic ring on the same spawn apron before falling back.
+      for(const radius of [0.8,1.4,2.1,2.8,3.6,4.4]){
+        for(let i=0;i<16;i++){
+          const angle=i*Math.PI/8,x=selectedSpawn.x+Math.cos(angle)*radius,z=selectedSpawn.z+Math.sin(angle)*radius;
+          const y=samplePoisonRiverWalkHeight(x,z);
+          if(Math.abs(y-spawnFootY)<=1.1&&activeMapWalkable(x,z))spawnCandidates.push({x,z,y});
+        }
+      }
+    }
+    const safeSpawn=findSafePlayerSpawn(spawnCandidates,collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
+    const safeSpawnY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(safeSpawn.x,safeSpawn.z):spawnFootY;
+    playerSpawn={...safeSpawn,y:safeSpawnY};
+    camera.position.set(playerSpawn.x,safeSpawnY+1.72,playerSpawn.z);
     if(BOT_SYSTEM_ENABLED){
       $('loadState').textContent='Загрузка 3D-бойцов и анимаций…';
       humanBotAssets=await loadHumanBotAssets(B,scene);publishBotAssetAudit();
