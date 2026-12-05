@@ -72,7 +72,7 @@ export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??te
 export function samplePoisonRiverLocalWalkHeight(x,z){return samplePoisonRiverWalkHeight(x,z);}
 export function isPoisonRiverChannelAt(x,z){return channelDistance(x,z).distance<7.4;}
 export function isPoisonRiverWaterAt(x,z,footY=-1.2){return isPoisonRiverChannelAt(x,z)&&crossingSurface(x,z)===null&&footY<-.2;}
-export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;const platform=POISON_RIVER_JUMP_PLATFORMS.find(p=>Math.abs(x-p.x)<=p.halfWidth&&Math.abs(z-p.z)<=p.halfDepth);if(platform)return Math.abs(x-platform.x)<=platform.halfWidth-.55&&Math.abs(z-platform.z)<=platform.halfDepth-.55;if(crossingSurface(x,z)!==null)return true;if(isPoisonRiverChannelAt(x,z))return false;return samplePoisonRiverTerrainSlope(x,z)<=1.15;}
+export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;const platform=POISON_RIVER_JUMP_PLATFORMS.find(p=>Math.abs(x-p.x)<=p.halfWidth&&Math.abs(z-p.z)<=p.halfDepth);if(platform)return Math.abs(x-platform.x)<=platform.halfWidth-.55&&Math.abs(z-platform.z)<=platform.halfDepth-.55&&samplePoisonRiverTerrainSlope(x,z)<=1.15;if(isPoisonRiverChannelAt(x,z))return false;return samplePoisonRiverTerrainSlope(x,z)<=1.15;}
 export function isPoisonRiverTunnelAt(x,z){return Math.abs(x-58)<=2.2&&Math.abs(z)<=11;}
 export const isPoisonRiverCollectorAt=isPoisonRiverTunnelAt;
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-5.4,-1.8,1.8,5.4].map((cross,i)=>{const p=poisonRiverChannelToLocal(cross,i%2?.7:-.7);return Object.freeze({id:"container-"+(i+1),x:p.x,z:p.z,top:0,halfWidth:1.3,halfDepth:1.3,crossingOrder:i+1});}));
