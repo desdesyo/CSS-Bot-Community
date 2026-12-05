@@ -40,7 +40,7 @@ function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300,width=1000){
  const riverCut=-18*Math.exp(-Math.pow(x/9,4));
  // Carve a level-zero corridor through the east massif for the dry concrete tunnel.
  // The corridor follows X through the ridge and is roofed by the authored arched collector.
- const tunnelCut=mountainHeight*Math.exp(-Math.pow((x-330*sx)/(110*sx),4))*Math.exp(-Math.pow(z/12,4));
+ const tunnelCut=mountain*Math.exp(-Math.pow(z/28,4));
  return gorge+mountain+undulation+riverCut-tunnelCut;
 }
 function addMesh(B,scene,name,positions,indices,mat,uvs){
@@ -98,11 +98,11 @@ function crossings(B,scene,materials,width){
   c.metadata.poisonRiver={kind:"water-crossing-cube",order:i+1,topElevation:0};cubes.push(c);
  }
  // Dry collector: a real arched concrete shell and a walkable flat floor, aligned to the same Z=0 datum.
- const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330*sx,-.6,0,120*sx,1.2,12,materials.concrete);
+ const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330*sx,-.6,0,240*sx,1.2,12,materials.concrete);
  for(const side of [-1,1]){
-  box(B,scene,"PR / collector sidewall "+side,330*sx,4,side*6,120*sx,8,1.6,materials.concrete);
+  box(B,scene,"PR / collector sidewall "+side,330*sx,4,side*6,240*sx,8,1.6,materials.concrete);
  }
- const roof=B.MeshBuilder.CreateCylinder("PR / arched collector roof",{diameter:14,height:70,tessellation:32,arc:.5},scene);
+ const roof=B.MeshBuilder.CreateCylinder("PR / arched collector roof",{diameter:14,height:240*sx,tessellation:32,arc:.5},scene);
  roof.rotation.z=Math.PI/2;roof.position.set(330*sx,4,0);roof.material=materials.concrete;roof.checkCollisions=true;roof.isPickable=true;
  roof.metadata={poisonRiver:{kind:"dry-collector-arched-roof",walkDatum:0}};
  for(const [x,label] of [[-330,"T / bridge approach"],[0,"MID / four cube water crossing"],[330,"collector / mountain approach"]]){
