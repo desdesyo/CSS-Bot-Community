@@ -1,21 +1,17 @@
-name: Publish SOLO Engine V2 — AK-74 focused
+name: Publish Poison River map visualizer
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
-      - ".github/workflows/poison-river-map-tests.yml"
-      - "engine/v2/worldforge-reference.html"
-      - "engine/v2/worldforge-ak74.mjs"
-      - "engine/v2/worldforge-ak74.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/poison-river-map.test.mjs"
-      - "engine/v2/engine.js"
-      - "engine/v2/engine.test.mjs"
-      - "tools/poison-river-browser-smoke.test.mjs"
-      - "tools/poison-river-main-runtime-smoke.mjs"
+      - "engine/v2/poison-river-blueprint-contract.mjs"
+      - "engine/v2/poison-river-blueprint-contract.test.mjs"
       - "engine/v2/poison-river-workbench.html"
-      - "tools/worldforge-ak74-smoke.mjs"
+      - "engine/v2/worldforge-bridge.mjs"
+      - "tools/poison-river-workbench-smoke.mjs"
+      - "logs/**"
   workflow_dispatch:
 
 permissions:
@@ -40,55 +36,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: AK-74 model and Poison River map/runtime regression tests
-        run: node --test engine/v2/worldforge-ak74.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs tools/poison-river-browser-smoke.test.mjs
-      - name: Install browser runtime for AK-74 inspection
+      - name: Poison River blueprint and authored map geometry tests
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs
+      - name: Install browser for the Poison River visualizer only
         run: |
-          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
-          mkdir -p engine/v2/vendor
-          cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
-          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
-          cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
+          npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Serve the blue modeler
+      - name: Serve Poison River map visualizer
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/ak74-server.log 2>&1 &
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-visualizer.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null && exit 0
+            curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null && exit 0
             sleep 1
           done
-          cat /tmp/ak74-server.log
+          cat /tmp/poison-river-visualizer.log
           exit 1
-      - name: Inspect only AK-74 in the blue modeler
-        env:
-          SOLO_AK74_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=ak74
-        run: node tools/worldforge-ak74-smoke.mjs
-      - name: Verify Poison River live movement, damage, noclip and crossings before deploy
-        run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Open and inspect Poison River in its visualizer
+        run: node tools/poison-river-workbench-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: poison-river-build-acceptance-${{ github.run_number }}
-          path: |
-            artifacts/poison-river-runtime/
-          if-no-files-found: warn
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ak74-visual-inspection-${{ github.run_number }}
-          path: artifacts/ak74-acceptance/
+          name: poison-river-visualizer-${{ github.run_number }}
+          path: artifacts/poison-river-visualizer/
           if-no-files-found: error
           retention-days: 14
       - name: Prepare static Pages release
         run: |
           rm -rf dist
           mkdir -p dist/engine/v2
-          printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/"><title>SOLO: WG 2.0</title><body><a href="./engine/v2/">Запустить SOLO: WG 2.0</a></body></html>' > dist/index.html
+          printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/poison-river-workbench.html"><title>Poison River — Visualizer</title><body><a href="./engine/v2/poison-river-workbench.html">Открыть визуализатор Poison River</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
-          test -s dist/engine/v2/worldforge-reference.html
-          test -s dist/engine/v2/worldforge-ak74.mjs
-          test -s dist/engine/v2/vendor/babylon.js
+          test -s dist/engine/v2/poison-river-workbench.html
+          test -s dist/engine/v2/poison-river-worldforge.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -109,7 +89,7 @@ jobs:
     needs: [build, deploy]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,28 +97,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright
+      - name: Install Playwright for the map visualizer
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Verify the published AK-74 modeler
+      - name: Verify the published Poison River visualizer
         env:
-          SOLO_AK74_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?model=ak74&release=${{ needs.build.outputs.release_sha }}
-        run: node tools/worldforge-ak74-smoke.mjs
-      - name: Verify the published Poison River gameplay and traversal
-        env:
-          SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1&release=${{ needs.build.outputs.release_sha }}
-        run: node tools/poison-river-main-runtime-smoke.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ak74-live-visual-inspection-${{ github.run_number }}
-          path: artifacts/ak74-acceptance/
-          if-no-files-found: error
-          retention-days: 14
+          SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-workbench.html?release=${{ needs.build.outputs.release_sha }}
+        run: node tools/poison-river-workbench-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: poison-river-live-gameplay-${{ github.run_number }}
-          path: artifacts/poison-river-runtime/
+          name: poison-river-live-visualizer-${{ github.run_number }}
+          path: artifacts/poison-river-visualizer/
           if-no-files-found: warn
           retention-days: 14
