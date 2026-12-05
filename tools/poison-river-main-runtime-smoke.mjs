@@ -65,13 +65,20 @@ try{
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
   if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
-  await page.keyboard.down('w');await page.waitForTimeout(350);
-  const movementDuring=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
-  await page.waitForTimeout(750);
-  const movementEnd=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
-  const movementAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  await page.keyboard.down('w');
+  let movementDuring=null,movementEnd=movementStart,movementDistance=0;
+  const movementDeadline=Date.now()+8000;
+  // Headless SwiftShader can render slowly; measure actual in-game displacement instead
+  // of assuming that 1.1 seconds of wall time equals 1.1 seconds of simulation time.
+  while(Date.now()<movementDeadline&&movementDistance<1){
+    await page.waitForTimeout(200);
+    movementDuring=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+    movementEnd=movementDuring.camera;
+    movementDistance=Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z);
+  }
   await page.keyboard.up('w');
-  const playerMovementAcceptance={distance:+Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z).toFixed(2),start:movementStart,end:movementEnd,inputKeysDuring:movementDuring.inputKeys,lastMoveDuring:movementDuring.lastMove,lastMoveAfter:movementAudit.lastMove};
+  const movementAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  const playerMovementAcceptance={distance:+movementDistance.toFixed(2),start:movementStart,end:movementEnd,inputKeysDuring:movementDuring?.inputKeys||[],lastMoveDuring:movementDuring?.lastMove||null,lastMoveAfter:movementAudit.lastMove};
   if(!movementDuring.inputKeys?.includes('KeyW'))throw new Error('W movement input did not reach the game runtime: '+JSON.stringify(playerMovementAcceptance));
   if(playerMovementAcceptance.distance<1.0)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
   await page.keyboard.press('F3'); // keyboard shortcut works even when the optional quick-camera button is hidden
