@@ -1764,7 +1764,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#hudV3Tools\{\s*position:fixed!important;\s*z-index:34!important/);
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
-  assert.match(html, /hud-v3\.css\?v=20261201-overlay-visibility-r2/);
+  assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
   assert.match(html, /engine\.js\?v=20261205-poison-river-noclip-r40/);
 });
 
