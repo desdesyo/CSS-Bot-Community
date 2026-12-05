@@ -38,11 +38,11 @@ permissions:
   pages: write
   id-token: write
 
-# Serialize Pages deployments without cancelling an in-progress build or deploy.
-# GitHub keeps the active deployment running; a newer pending run can supersede an older pending run.
+# A newer main revision supersedes an older build; stale browser jobs must not hold the Pages queue.
+# The build gate, serialized deploy and exact-SHA live verification protect the published revision.
 concurrency:
   group: solo-engine-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:

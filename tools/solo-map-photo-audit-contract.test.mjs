@@ -19,6 +19,7 @@ const paths=startLine>=0&&endLine>startLine
 
 test('browser audit syntax-check manifest references the current Poison River module',()=>{
   assert.ok(paths.length>0,'runtime module manifest must remain present');
+  assert.match(workflow,/group:\s*solo-ui-audit-\$\{\{\s*github\.ref\s*\}\}\s+cancel-in-progress:\s*true/,'newer revisions must supersede stale browser audit runs');
   assert.ok(paths.includes('engine/v2/poison-river-worldforge.mjs'));
   assert.ok(!paths.includes('engine/v2/poison-river-map.mjs'));
   assert.ok(paths.length>=18,'runtime module manifest unexpectedly lost coverage');

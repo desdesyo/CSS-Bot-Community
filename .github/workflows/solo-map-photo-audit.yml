@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: solo-ui-audit-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
