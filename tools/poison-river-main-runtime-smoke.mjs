@@ -55,6 +55,7 @@ try{
   const before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
+  if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
   if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
   if(!before.mapStats?.geometry?.sky?.passed||!before.runtime.sky?.exists)throw new Error('City V3 atmosphere is missing from the live scene: '+JSON.stringify({geometry:before.mapStats?.geometry?.sky,runtime:before.runtime.sky}));
   if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==360)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
