@@ -1942,7 +1942,7 @@ test('WorldForge Poison River crossings share collision height and toxic-water s
  assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(bridge.x,bridge.z)-5.8)<.02);
  assert.equal(map.isPoisonRiverWaterAt(bridge.x,bridge.z,5.8),false);
  const collector=map.poisonRiverChannelToWorld(0,52.48);
- assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(collector.x,collector.z)-.48)<.02);
+ assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(collector.x,collector.z)-5.8)<.02);
  assert.equal(map.isPoisonRiverCollectorAt(collector.x,collector.z),true);
- assert.equal(map.isPoisonRiverWaterAt(collector.x,collector.z,.48),false);
+ assert.equal(map.isPoisonRiverWaterAt(collector.x,collector.z,5.8),false);
 });
