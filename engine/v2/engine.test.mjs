@@ -1539,8 +1539,7 @@ test('9mm pistol viewmodel has a detailed service frame, ejection port, grip tex
 });
 test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){
-    for(let index=0;index<manualCameraSlots.length');
+ const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){\n    for(let index=0;index<manualCameraSlots.length');
  const end=engine.indexOf('  const x=px(camera.position.x)',start);
  assert.ok(start>=0&&end>start);
  const markers=engine.slice(start,end);
