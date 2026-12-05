@@ -89,8 +89,8 @@
     "default": "city-v3"
   },
   "mapRuntime": {
-    "poisonRiver": "selectable-prototype",
-    "toxicWaterDamage": "not-yet-implemented",
-    "botRiskNavigation": "not-yet-implemented"
+    "poisonRiver": "runtime-integrated",
+    "toxicWaterDamage": "escalating-hp-only-damage-once-per-second",
+    "botRiskNavigation": "integrated-a-star-with-collector-and-five-jump-crossing"
   }
 }
