@@ -65,13 +65,17 @@ test('left bridge and right twin-barrel collector are dry traversable routes',()
  assert.equal(isPoisonRiverWaterAt(collector.x,collector.z,.48),false);
 });
 
-test('toxic river exposure applies the specified escalating damage',()=>{
- const expected=[12,16,20,24,28];
- for(let second=1;second<=5;second++){
-  const result=advancePoisonRiverExposure(0,second);
-  assert.equal(result.damage,expected[second-1]);
-  assert.equal(result.dead,second>=5);
+test('toxic river exposure applies one escalating HP-only damage tick per second',()=>{
+ const expected=[12,16,20,24,28],actual=[];let elapsed=0;
+ for(let frame=0;frame<100;frame++){
+  const result=advancePoisonRiverExposure(elapsed,.05);elapsed=result.elapsedSeconds;
+  if(result.damage)actual.push({second:result.second,damage:result.damage,ticks:result.ticks});
+  assert.equal(result.dead,frame===99);
  }
+ assert.deepEqual(actual,expected.map((damage,index)=>({second:index+1,damage,ticks:1})));
+ const noDamage=advancePoisonRiverExposure(2.05,.05);
+ assert.equal(noDamage.damage,0);
+ assert.equal(noDamage.ticks,0);
 });
 
 test('forest trunks and boughs are authored through the native WorldForge modeler',async()=>{
