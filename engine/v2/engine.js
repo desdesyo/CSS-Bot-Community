@@ -943,7 +943,7 @@ function initInput() {
       e.stopImmediatePropagation();
     }
   },true);
-  window.addEventListener('keydown',e=>{if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(state.cameraMode&&e.code==='Space')state.cameraFlyVertical=1;if(state.cameraMode&&(e.code==='ControlLeft'||e.code==='ControlRight'))state.cameraFlyVertical=-1;});
+  window.addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();toggleCameraMode();return;}if(state.playerDead&&(e.code==='KeyQ'||e.code==='KeyE')){cycleSpectator(e.code==='KeyE'?1:-1);return;}state.keys.add(e.code);if(e.code==='KeyR')reload();if(e.code==='KeyF')toggleFullscreen();if(state.cameraMode&&e.code==='Space')state.cameraFlyVertical=1;if(state.cameraMode&&(e.code==='ControlLeft'||e.code==='ControlRight'))state.cameraFlyVertical=-1;});
   window.addEventListener('keyup',e=>{state.keys.delete(e.code);if(state.cameraMode&&(e.code==='Space'||e.code==='ControlLeft'||e.code==='ControlRight'))state.cameraFlyVertical=0;});
   canvas.addEventListener('click',()=>{if(!MAP_EDIT_MODE&&!mobile&&state.started)canvas.requestPointerLock?.()});
   let ignoreNextPointerLockMove=false,initialPointerLockPending=true;
@@ -1371,7 +1371,7 @@ function toggleCameraMode(force){
   camera.position.y=floor+1.72;state.jumpGroundY=camera.position.y;state.poisonExposureSeconds=0;
   state.playerHitbox?.setEnabled(true);weaponRoot?.setEnabled(true);
   $('cameraFlightControls')?.setAttribute('hidden','');$('cameraRise')?.setAttribute('hidden','');$('cameraDescend')?.setAttribute('hidden','');
-  $('cameraModeQuick').textContent='КАМ';$('cameraModeQuick').title='Свободная камера: движение сквозь стены и полёт';$('cameraModeQuick').setAttribute('aria-label','Включить режим камеры noclip');$('cameraModeQuick').setAttribute('aria-pressed','false');
+  $('cameraModeQuick').textContent='КАМ';$('cameraModeQuick').title='Свободная камера: движение сквозь стены и полёт · F3';$('cameraModeQuick').setAttribute('aria-label','Включить режим камеры noclip');$('cameraModeQuick').setAttribute('aria-pressed','false');
   gameLogEvent('free-camera-disabled',{position:{x:+x.toFixed(2),y:+camera.position.y.toFixed(2),z:+z.toFixed(2)}});
  }
  return true;
