@@ -62,7 +62,8 @@ function attachWorldForgeLearningBrief(modelId,root){
  const selector=$('learningModelId');if([...selector.options].some(option=>option.value===modelId))selector.value=modelId;
  window.__WORLDFORGE_ACTIVE_LEARNING_BRIEF__=brief;
  window.__WORLDFORGE_GET_LEARNING_BRIEF__=(task='',requestedClass=objectClass)=>buildWorldForgeLearningBrief({modelId,task,objectClass:requestedClass,feedback:worldForgeFeedbackCache});
- refreshWorldForgeLearningPanel();
+ let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
+refreshWorldForgeLearningPanel();
 }
 $('learningModelId').addEventListener('change',refreshWorldForgeLearningPanel);
 $('learningCategory').addEventListener('change',refreshWorldForgeLearningPanel);
@@ -207,7 +208,6 @@ function setModelMetrics(model){
  $('metrics').textContent=vertices.toLocaleString('ru-RU')+' verts · '+triangles.toLocaleString('ru-RU')+' tris · '+details.toLocaleString('ru-RU')+' деталей';
  return{vertices,triangles,details};
 }
-let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
 function clearActiveModel(){if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;ak74Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;cottageModel=null;activeModelId=null;}
 function openModel(modelId,{catGeometry=null}={}){
  if(activeModelId===modelId&&activeModelRoot&&!activeModelRoot.isDisposed?.()){
