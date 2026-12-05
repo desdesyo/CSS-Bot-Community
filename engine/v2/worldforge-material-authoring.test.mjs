@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels} from './worldforge-material-authoring.mjs';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
 
 class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
 class FakeContext{
@@ -14,13 +14,21 @@ class FakeDynamicTexture{
  getContext(){return this.ctx;}getSize(){return {width:this.width,height:this.height};}update(){this.updates++;}
 }
 class FakePBRMaterial{constructor(name){this.name=name;}}
+class FakeRequest{constructor(run){queueMicrotask(()=>{try{this.result=run();this.onsuccess?.();}catch(error){this.error=error;this.onerror?.();}});}}
+class FakeDatabase{
+ constructor(){this.stores=new Map();this.objectStoreNames={contains:name=>this.stores.has(name)};}
+ createObjectStore(name){this.stores.set(name,new Map());return {};}
+ transaction(name){const db=this;return {error:null,objectStore(){const map=db.stores.get(name);return {put:value=>new FakeRequest(()=>{map.set(value.id,JSON.parse(JSON.stringify(value)));return value.id;}),get:id=>new FakeRequest(()=>map.get(id)||null),getAll:()=>new FakeRequest(()=>[...map.values()].map(x=>JSON.parse(JSON.stringify(x)))),delete:id=>new FakeRequest(()=>map.delete(id))};}};}
+ close(){}
+}
+class FakeIndexedDB{constructor(){this.db=null;}open(){const request={};queueMicrotask(()=>{if(!this.db){this.db=new FakeDatabase();request.result=this.db;request.onupgradeneeded?.();}else request.result=this.db;request.onsuccess?.();});return request;}}
 class FakeColor3{constructor(r,g,b){Object.assign(this,{r,g,b});}}
 const B={DynamicTexture:FakeDynamicTexture,PBRMaterial:FakePBRMaterial,Color3:FakeColor3,Texture:{TRILINEAR_SAMPLINGMODE:3,WRAP_ADDRESSMODE:1},VertexBuffer:{PositionKind:'position',UVKind:'uv'}};
 
 function meshFixture(positions){const data={position:positions.slice()};return {isDisposed:()=>false,getTotalVertices:()=>data.position.length/3,isVerticesDataPresent:k=>!!data[k],getVerticesData:k=>data[k],setVerticesData(k,v){data[k]=v.slice();},set material(v){this._material=v;},get material(){return this._material;},metadata:{},get uv(){return data.uv;}};}
 
 test('material catalog includes natural, worn, architectural and artistic surfaces',()=>{
- for(const key of ['forest','grass','gravel','wornTrail','stone','concrete','wetCobblestone','velvet','obsidian','custom'])assert.ok(WORLDFORGE_MATERIAL_PRESETS[key]);
+ for(const key of ['forest','grass','gravel','wornTrail','stone','concrete','asphalt','wetCobblestone','velvet','obsidian','custom'])assert.ok(WORLDFORGE_MATERIAL_PRESETS[key]);
 });
 
 test('procedural materials create editable PBR albedo textures with deterministic metadata',()=>{
@@ -61,4 +69,19 @@ test('texture snapshots restore pixel data and export as PNG',()=>{
  const texture=new FakeDynamicTexture('paint',{width:128,height:128});texture.ctx.data[0]=17;
  const snapshot=captureTexturePixels(texture);texture.ctx.data[0]=99;restoreTexturePixels(texture,snapshot);
  assert.equal(texture.ctx.data[0],17);assert.equal(texture.updates,1);
+});
+
+
+test('shared IndexedDB material library saves, lists, loads and deletes materials across tools',async()=>{
+ const indexedDBImpl=new FakeIndexedDB();
+ const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST'},{indexedDBImpl});
+ assert.equal(record.id,'shared-test');
+ const list=await listWorldForgeMaterials({indexedDBImpl});assert.equal(list.length,1);assert.equal(list[0].name,'Wet gravel');assert.equal('textureDataUrl' in list[0],false);
+ const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');
+ assert.equal(await deleteWorldForgeMaterial('shared-test',{indexedDBImpl}),true);
+ assert.equal((await listWorldForgeMaterials({indexedDBImpl})).length,0);
+});
+
+test('shared material library rejects records without a valid image data URL',async()=>{
+ await assert.rejects(()=>saveWorldForgeMaterial({name:'broken',metadata:{},textureDataUrl:'not-an-image'},{indexedDBImpl:new FakeIndexedDB()}),/image data URL/);
 });

@@ -3,12 +3,13 @@ const finite=Number.isFinite;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 
 export const WORLDFORGE_MATERIAL_PRESETS=Object.freeze({
-  forest:{label:'Лесная поляна',baseColor:'#40552d',roughness:.94,metallic:0,pattern:'grass'},
+  forest:{label:'Лесная поляна',baseColor:'#40552d',roughness:.94,metallic:0,pattern:'forest-clearing'},
   grass:{label:'Трава',baseColor:'#405b2d',roughness:.96,metallic:0,pattern:'grass'},
   gravel:{label:'Щебень',baseColor:'#746d5c',roughness:.92,metallic:0,pattern:'gravel'},
   wornTrail:{label:'Старая грунтовая тропа',baseColor:'#6b5439',roughness:.96,metallic:0,pattern:'trail'},
   stone:{label:'Камень',baseColor:'#747a79',roughness:.88,metallic:0,pattern:'stone'},
   concrete:{label:'Состаренный бетон',baseColor:'#777b79',roughness:.91,metallic:0,pattern:'concrete'},
+  asphalt:{label:'Старый асфальт',baseColor:'#3a4043',roughness:.88,metallic:0,pattern:'asphalt'},
   wetCobblestone:{label:'Мокрая брусчатка',baseColor:'#354451',roughness:.2,metallic:.08,pattern:'wet-cobblestone'},
   velvet:{label:'Бархат',baseColor:'#633b55',roughness:.78,metallic:0,pattern:'velvet'},
   obsidian:{label:'Обсидиан',baseColor:'#171d2c',roughness:.16,metallic:.22,pattern:'obsidian'},
@@ -24,7 +25,14 @@ function drawPolygon(ctx,points,fill,stroke=null){ctx.beginPath();points.forEach
 
 function drawPattern(ctx,{pattern,base,width,height,random,detail=1}){
  ctx.fillStyle=rgba(base);ctx.fillRect(0,0,width,height);
- if(pattern==='grass'){
+ if(pattern==='forest-clearing'){
+  const count=Math.round(width*height/38*detail);
+  for(let i=0;i<count;i++){const x=random()*width,y=random()*height,len=3+random()*12*detail;ctx.strokeStyle=rgba(base,(random()-.45)*105,.65+random()*.3);ctx.lineWidth=.45+random()*1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+(random()-.5)*5,y-len*.55,x+(random()-.5)*9,y-len);ctx.stroke();}
+  const soil=[105,83,57],leaf=[91,75,48];
+  for(let i=0;i<Math.round(width*height/5200*detail);i++){const x=random()*width,y=random()*height,rx=5+random()*24*detail,ry=3+random()*12*detail;ctx.fillStyle=rgba(random()>.55?soil:leaf,(random()-.5)*28,.48+random()*.25);ctx.beginPath();ctx.ellipse(x,y,rx,ry,random()*Math.PI,0,Math.PI*2);ctx.fill();}
+  drawSpeckles(ctx,random,width,height,soil,Math.round(width*height/110*detail),{min:.6,max:3.8*detail,delta:45,alpha:.65});
+  drawSpeckles(ctx,random,width,height,[78,91,53],Math.round(width*height/260*detail),{min:.6,max:2.4*detail,delta:34,alpha:.6});
+ }else if(pattern==='grass'){
   const count=Math.round(width*height/34*detail);
   for(let i=0;i<count;i++){const x=random()*width,y=random()*height,len=3+random()*13*detail;ctx.strokeStyle=rgba(base,(random()-.45)*105,.65+random()*.3);ctx.lineWidth=.45+random()*1.15;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+(random()-.5)*5,y-len*.55,x+(random()-.5)*9,y-len);ctx.stroke();}
   drawSpeckles(ctx,random,width,height,base,Math.round(count*.08),{min:1,max:3,delta:45,alpha:.5});
@@ -44,6 +52,10 @@ function drawPattern(ctx,{pattern,base,width,height,random,detail=1}){
  }else if(pattern==='concrete'){
   drawSpeckles(ctx,random,width,height,base,Math.round(width*height/24*detail),{min:.5,max:2.5*detail,delta:52,alpha:.55});
   for(let i=0;i<Math.round(8*detail);i++){let x=random()*width,y=random()*height;ctx.strokeStyle=rgba(base,-65,.55);ctx.lineWidth=.7+random()*.6;ctx.beginPath();ctx.moveTo(x,y);for(let k=0;k<4;k++){x+=(random()-.5)*26;y+=(random()-.5)*26;ctx.lineTo(x,y);}ctx.stroke();}
+ }else if(pattern==='asphalt'){
+  drawSpeckles(ctx,random,width,height,base,Math.round(width*height/28*detail),{min:.45,max:2.8*detail,delta:58,alpha:.72});
+  for(let i=0;i<Math.round(5*detail);i++){let x=random()*width,y=random()*height;ctx.strokeStyle=rgba(base,-65,.42);ctx.lineWidth=.55+random()*.8;ctx.beginPath();ctx.moveTo(x,y);for(let k=0;k<5;k++){x+=(random()-.5)*18;y+=(random()-.5)*18;ctx.lineTo(x,y);}ctx.stroke();}
+  for(let i=0;i<Math.round(width*height/24000*detail);i++){const x=random()*width,y=random()*height;ctx.strokeStyle='rgba(185,190,185,.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8+random()*18,y-1-random()*2);ctx.stroke();}
  }else if(pattern==='wet-cobblestone'){
   const cell=Math.max(24,Math.round(68/detail));
   for(let y=-cell;y<height+cell;y+=cell)for(let x=-cell;x<width+cell;x+=cell){const ox=(random()-.5)*9,oy=(random()-.5)*7,w=cell*(.8+random()*.2),h=cell*(.68+random()*.22),c=rgba(base,(random()-.45)*34,1);const g=gradient(ctx,x,y,x+w,y+h,[[0,rgba(base,30,1)],[.45,c],[1,rgba(base,-24,1)]]);ctx.fillStyle=g;ctx.strokeStyle=rgba(base,-68,1);ctx.lineWidth=3;ctx.beginPath();ctx.roundRect?.(x+ox,y+oy,w,h,6);if(!ctx.roundRect){ctx.rect(x+ox,y+oy,w,h);}ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(190,210,220,.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+ox+5,y+oy+4);ctx.lineTo(x+ox+w*.7,y+oy+3);ctx.stroke();}
@@ -137,3 +149,49 @@ export function paintTextureAtUV(texture,uv,{color='#ffffff',radius=12,opacity=.
 export function captureTexturePixels(texture){const size=texture.getSize(),ctx=texture.getContext();if(!ctx?.getImageData)throw new Error('Texture pixel snapshots are unavailable.');return {width:size.width,height:size.height,imageData:ctx.getImageData(0,0,size.width,size.height)};}
 export function restoreTexturePixels(texture,snapshot){if(!texture||!snapshot?.imageData)throw new TypeError('Invalid texture snapshot.');const ctx=texture.getContext();ctx.putImageData(snapshot.imageData,0,0);texture.update(false);}
 export function exportTextureDataUrl(texture){const canvas=texture?.getContext?.()?.canvas;if(!canvas?.toDataURL)throw new Error('Texture canvas cannot be exported.');return canvas.toDataURL('image/png');}
+
+
+// Shared IndexedDB material library: both WorldForge tools use the same database.
+export const WORLD_FORGE_MATERIAL_LIBRARY_DB='worldforge-shared-material-library';
+const WORLD_FORGE_MATERIAL_LIBRARY_STORE='materials';
+function openMaterialLibrary(indexedDBImpl=globalThis.indexedDB){
+ if(!indexedDBImpl)return Promise.reject(new Error('IndexedDB is unavailable in this browser.'));
+ return new Promise((resolve,reject)=>{
+  const request=indexedDBImpl.open(WORLD_FORGE_MATERIAL_LIBRARY_DB,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(WORLD_FORGE_MATERIAL_LIBRARY_STORE))db.createObjectStore(WORLD_FORGE_MATERIAL_LIBRARY_STORE,{keyPath:'id'});};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Cannot open WorldForge material library.'));
+ });
+}
+function runMaterialLibraryRequest(db,mode,operation){
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction(WORLD_FORGE_MATERIAL_LIBRARY_STORE,mode),store=transaction.objectStore(WORLD_FORGE_MATERIAL_LIBRARY_STORE),request=operation(store);
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('WorldForge material library request failed.'));
+  transaction.onabort=()=>reject(transaction.error||new Error('WorldForge material library transaction aborted.'));
+ });
+}
+export async function saveWorldForgeMaterial({id=null,name,metadata={},textureDataUrl},{indexedDBImpl=globalThis.indexedDB}={}){
+ if(!String(name||'').trim()||typeof textureDataUrl!=='string'||!textureDataUrl.startsWith('data:image/'))throw new TypeError('A material name and image data URL are required.');
+ const now=new Date().toISOString(),record={id:id||globalThis.crypto?.randomUUID?.()||'wf-material-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:String(name).trim(),metadata:{...metadata},textureDataUrl,createdAt:now,updatedAt:now};
+ const db=await openMaterialLibrary(indexedDBImpl);try{await runMaterialLibraryRequest(db,'readwrite',store=>store.put(record));return record;}finally{db.close?.();}
+}
+export async function listWorldForgeMaterials({indexedDBImpl=globalThis.indexedDB}={}){
+ const db=await openMaterialLibrary(indexedDBImpl);try{const records=await runMaterialLibraryRequest(db,'readonly',store=>store.getAll());return (records||[]).map(({textureDataUrl,...summary})=>summary).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));}finally{db.close?.();}
+}
+export async function getWorldForgeMaterial(id,{indexedDBImpl=globalThis.indexedDB}={}){
+ if(!id)throw new TypeError('A material library ID is required.');
+ const db=await openMaterialLibrary(indexedDBImpl);try{return await runMaterialLibraryRequest(db,'readonly',store=>store.get(id))||null;}finally{db.close?.();}
+}
+export async function deleteWorldForgeMaterial(id,{indexedDBImpl=globalThis.indexedDB}={}){
+ if(!id)throw new TypeError('A material library ID is required.');
+ const db=await openMaterialLibrary(indexedDBImpl);try{await runMaterialLibraryRequest(db,'readwrite',store=>store.delete(id));return true;}finally{db.close?.();}
+}
+export async function createMaterialFromDataUrl(B,scene,record){
+ if(!record?.textureDataUrl)throw new TypeError('Saved material has no texture image.');
+ const image=new Image();image.src=record.textureDataUrl;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
+ const metadata=record.metadata||{},width=Number(metadata.width)||image.naturalWidth||512,height=Number(metadata.height)||image.naturalHeight||512;
+ const texture=new B.DynamicTexture((record.name||'WorldForge material')+' · Albedo',{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
+ const ctx=texture.getContext();ctx.clearRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);texture.update(false);
+ const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
+ material.metadata={...(material.metadata||{}),worldForgeMaterial:{...metadata,libraryId:record.id||null,libraryName:record.name||'Saved material'}};
+ return {material,texture,metadata:material.metadata.worldForgeMaterial};
+}
