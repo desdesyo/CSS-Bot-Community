@@ -367,7 +367,7 @@ async function auditPoisonRiverRuntime(){
     const probeContext=probe.getContext('2d',{willReadFrequently:true});if(skyData)probeContext.drawImage(skyImage,0,0);
     const skySample=skyData?[...probeContext.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data].slice(0,3):null;
     const geometryPassed=stats?.mapId==='poison-river'&&
-      stats?.mapVersion===28&&
+      stats?.mapVersion===29&&
       stats?.runtimeIntegrated===true&&
       geometry.ramps?.passed===true&&
       geometry.water?.toxicGreen===true&&
