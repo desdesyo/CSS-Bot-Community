@@ -26,6 +26,9 @@ export function createAK74Model(B, scene) {
   const material = (name, color, metallic, roughness, coat = 0) => {
     const m = new B.PBRMaterial("AK-74 " + name, scene);
     m.albedoColor = B.Color3.FromHexString(color);
+    m.alpha = 1;
+    m.transparencyMode = B.PBRMaterial.PBRMATERIAL_OPAQUE;
+    m.useAlphaFromAlbedoTexture = false;
     m.metallic = metallic; m.roughness = roughness;
     m.environmentIntensity = 0.85;
     m.clearCoat.isEnabled = coat > 0;
@@ -199,10 +202,13 @@ export function createAK74Model(B, scene) {
   for (const z of [-.012, .012]) roundedBox("muzzle brake side port " + z,
     [-.482, .171, z], [.030, .008, .003], "recess", .001);
 
-  // Broad fixed wooden buttstock: a solid shoulder-bearing body, not a narrow swept rod.
-  roundedBox("fixed wooden stock core", [.302, .112, 0], [.318, .142, .078], "wood", .025, [0, 0, -.255]);
-  roundedBox("stock cheek ridge", [.274, .177, 0], [.174, .018, .070], "woodDark", .008, [0, 0, -.255]);
-  roundedBox("stock rear shoulder flare", [.431, .079, 0], [.060, .112, .082], "wood", .018, [0, 0, -.10]);
+  // Distinct fixed wooden buttstock: broad shoulder end, narrowed receiver neck and tapered cheek line.
+  sweptOval("fixed wooden stock", [
+    [.145, .126, 0, .036, .036], [.205, .132, 0, .048, .039],
+    [.285, .111, 0, .054, .041], [.365, .087, 0, .051, .041],
+    [.432, .075, 0, .043, .041], [.462, .073, 0, .034, .040]
+  ], "wood", 24);
+  roundedBox("stock cheek ridge", [.285, .159, 0], [.180, .014, .070], "woodDark", .006, [0, 0, -.20]);
   roundedBox("stock buttplate", [.466, .069, 0], [.018, .104, .084], "rubber", .006, [0, 0, -.10]);
   for (let i = 0; i < 7; i++) roundedBox("buttplate traction rib " + i,
     [.476, .024 + i * .014, 0], [.0025, .0025, .064], "darkSteel", .0008);
