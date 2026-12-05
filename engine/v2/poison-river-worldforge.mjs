@@ -10,7 +10,7 @@ const SQ=Math.SQRT1_2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:30,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
+ id:"poison-river",version:31,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:-42,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-emerald"}),
@@ -18,7 +18,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  crossings:Object.freeze([{id:"left-bridge",type:"bridge",walkFloor:5.8},{id:"dry-concrete-collector",type:"dry-concrete-collector",walkFloor:5.8},{id:"mid-container-jump",type:"four-container-jump"}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:-68,z:22}),CT:Object.freeze({x:68,z:-22})}),
  tacticalLanes:Object.freeze({long:Object.freeze([{id:"T-to-B",from:"T",to:"B",crossing:"left-bridge"},{id:"CT-to-A",from:"CT",to:"A",crossing:"dry-concrete-collector"}]),short:Object.freeze([{id:"T-to-A",from:"T",to:"A"},{id:"CT-to-B",from:"CT",to:"B"}]),mid:Object.freeze({id:"four-containers-five-jumps",cubeCount:4,jumpCount:5,bypassAllowed:false})}),
- forestTreeCount:360
+ forestTreeCount:280
 });
 const V=(x,y,z)=>({x,y,z});
 function riverCenter(t){ // t=0 southwest, t=1 northeast; authored meander, not a straight strip
@@ -116,14 +116,14 @@ function createTreeTemplates(B,scene,mats){
  const trunkGeo=buildSweepGeometry({points:[{x:0,y:0,z:0},{x:-.06,y:2.2,z:.04},{x:.05,y:4.5,z:-.03},{x:.12,y:6.8,z:0}],radius:.34,radialSegments:10,curveSegments:5,maxTriangles:2000});
  const trunk=meshFrom(B,scene,"PR WorldForge tree trunk",trunkGeo.positions,trunkGeo.indices,mats.bark);trunk.isVisible=false;trunk.checkCollisions=false;
  const branches=[],canopies=[],canopiesDark=[];
- for(let k=0;k<6;k++){
-  const h=1.3+k*.82,rad=3.15-k*.42;
-  for(let s=0;s<5;s++){
-   const a=s*Math.PI*2/5+k*.41,dx=Math.cos(a),dz=Math.sin(a);
-   const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.09,radialSegments:4,curveSegments:3,maxTriangles:100});
+ for(let k=0;k<5;k++){
+  const h=1.35+k*.92,rad=3.0-k*.45;
+  for(let s=0;s<4;s++){
+   const a=s*Math.PI/2+k*.41,dx=Math.cos(a),dz=Math.sin(a);
+   const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.085,radialSegments:3,curveSegments:2,maxTriangles:70});
    const branch=meshFrom(B,scene,"PR WorldForge modelled tree bough branch",branchGeo.positions,branchGeo.indices,mats.bark);branch.checkCollisions=false;branches.push(branch);
   }
-  const crown=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage bough cluster",{segments:10,diameter:2},scene);
+  const crown=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage bough cluster",{segments:8,diameter:2},scene);
   crown.position.set(Math.sin(k*.73)*.28,h+.34,Math.cos(k*.61)*.22);crown.rotation.y=k*.37;crown.scaling.set(rad*1.22,.92,rad*1.08);crown.material=k%2?mats.foliageDark:mats.foliage;
   (k%2?canopiesDark:canopies).push(crown);
  }
@@ -247,7 +247,7 @@ export function auditPoisonRiverGeometry(scene){
  return{valid:errors.length===0,meshCount:names.filter(n=>n.startsWith("PR ")).length,terrain,water,sky,forest,errors};
 }
 
-export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:30,blueprintNative:true};}
+export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:31,blueprintNative:true};}
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
@@ -356,5 +356,5 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,52.48);
  const jumpApproaches=[poisonRiverChannelToWorld(-7.5,-.5),poisonRiverChannelToWorld(7.5,.5)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-5.8)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-1.0)<.1);
  const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
- return{...result,mapId:"poison-river",mapVersion:30,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ return{...result,mapId:"poison-river",mapVersion:31,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
