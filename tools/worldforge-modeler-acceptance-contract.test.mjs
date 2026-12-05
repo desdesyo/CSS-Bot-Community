@@ -48,7 +48,7 @@ test('required modeler acceptance steps block the Pages release',()=>{
   assert.ok(buildStart>=0&&buildEnd>buildStart,'pre-deploy modeler acceptance block must remain present');
   const buildBlock=publish.slice(buildStart,buildEnd);
   assert.doesNotMatch(buildBlock,/continue-on-error:\s*true/);
-  assert.match(publish,/group:\s*solo-engine-pages\s+cancel-in-progress:\s*true/,'newer main commits must supersede stale Pages builds');
+  assert.match(publish,/group:\s*solo-engine-pages-v2\s+cancel-in-progress:\s*true/,'newer main commits must supersede stale Pages builds');
   assert.match(buildBlock,/id: worldforge_reference_acceptance/);
   assert.equal((buildBlock.match(/if:\s*always\(\)/g)||[]).length,2,'both independent modeler checks must run even after an earlier smoke failure');
   const liveStart=publish.indexOf('      - name: Verify the deployed Pages viewer, not only the build copy');

@@ -1043,3 +1043,8 @@
 2. Build проходит forest/runtime smoke, все шесть cottage acceptance и проверку WorldForge.
 3. Pages artifact загружен, deploy завершён success.
 4. verify-live проверяет точный SHA на опубликованном Pages URL.
+
+
+**Дополнение ERR-061 — синхронизация acceptance-контракта**
+- Первый прогон после смены concurrency group выявил ещё один тестовый контракт, который жёстко ожидал прежнее имя `solo-engine-pages`.
+- Обновлено ожидание на `solo-engine-pages-v2`. Проверка сохранения `cancel-in-progress: true` оставлена; регрессионный тест отменённых шагов продолжает проверять `!cancelled()` и таймауты.
