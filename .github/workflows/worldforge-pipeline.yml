@@ -7,6 +7,7 @@ on:
     paths:
       - 'engine/v2/worldforge*'
       - 'tools/worldforge-offline-cat-smoke.mjs'
+      - 'tools/worldforge-modeler-acceptance-contract.test.mjs'
       - '.github/workflows/worldforge-pipeline.yml'
   push:
     branches:
@@ -35,7 +36,7 @@ jobs:
           node --check engine/v2/worldforge-performance-director.mjs
           node --check engine/v2/worldforge-bridge.mjs
           node --check engine/v2/worldforge-project-assets.mjs
-          node --check engine/v2/worldforge-project-assets.test.mjs
+          node --check engine/v2/worldforge-project-assets.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
           node --check engine/v2/worldforge-uv-baker.mjs
           node --check engine/v2/worldforge-uv-baker.test.mjs
           node --check engine/v2/worldforge-unified-editing.mjs
