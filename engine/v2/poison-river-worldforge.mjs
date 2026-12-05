@@ -23,7 +23,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
 const V=(x,y,z)=>({x,y,z});
 function riverCenter(t){ // t=0 southwest, t=1 northeast; authored meander, not a straight strip
  const x=-82+164*t, z=82-164*t;
- const bend=Math.sin(t*Math.PI*3.2)*5.8+Math.sin(t*Math.PI*7.1)*1.35;
+ const bend=Math.sin(t*Math.PI*1.6)*3.4+Math.sin(t*Math.PI*3.2)*.75;
  return {x:x+bend*SQ,z:z+bend*SQ};
 }
 function riverFrame(t){const a=riverCenter(Math.max(0,t-.002)),b=riverCenter(Math.min(1,t+.002));let dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return {nx:-dz/l,nz:dx/l};}
