@@ -5,7 +5,7 @@ import path from 'node:path';
 const out='artifacts/poison-river-preview';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
-const page=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1});
+const page=await browser.newPage({viewport:{width:854,height:480},deviceScaleFactor:1});
 const consoleErrors=[],pageErrors=[],failedRequests=[];
 page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
 page.on('pageerror',e=>pageErrors.push(String(e?.stack||e)));
@@ -19,6 +19,7 @@ try{
  const boot=await page.evaluate(()=>({ready:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null}));
  if(!boot.ready)throw new Error('Poison River workbench failed before scene creation: '+boot.error+'; consoleErrors='+JSON.stringify(consoleErrors)+'; pageErrors='+JSON.stringify(pageErrors));
  await page.waitForTimeout(1800);
+ await page.evaluate(()=>{const reflection=window.__POISON_RIVER_PREVIEW__?.scene?.textures?.find(texture=>texture.name==='PR live river surface reflection');if(reflection)reflection.refreshRate=0;});
  const initial=await page.evaluate(()=>({
   valid:window.__POISON_RIVER_PREVIEW__.result.valid,
   mapId:window.__POISON_RIVER_PREVIEW__.result.mapId,
