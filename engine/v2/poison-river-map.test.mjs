@@ -58,7 +58,7 @@ test('four fixed container platforms form five safe jumps',()=>{
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
  const start=poisonRiverChannelToWorld(-7.5,-.5),end=poisonRiverChannelToWorld(7.5,.5);
  for(const point of [start,end]){
-  assert.ok(Math.abs(samplePoisonRiverWalkHeight(point.x,point.z)-1.0)<.1);
+  assert.ok(Math.abs(samplePoisonRiverWalkHeight(point.x,point.z)-samplePoisonRiverHeight(point.x,point.z))<.001);
   assert.equal(isPoisonRiverWalkableAt(point.x,point.z),true);
   assert.equal(isPoisonRiverWaterAt(point.x,point.z,2.05),false);
  }
