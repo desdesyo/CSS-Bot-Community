@@ -8,6 +8,8 @@ on:
       - "engine/v2/poison-river-map.test.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-contract.test.mjs"
+      - "engine/v2/poison-river-blueprint-v1.mjs"
+      - "engine/v2/poison-river-blueprint-v1.test.mjs"
       - "engine/v2/poison-river-workbench.html"
       - "engine/v2/worldforge-bridge.mjs"
       - "tools/poison-river-workbench-smoke.mjs"
@@ -37,7 +39,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River blueprint and authored map geometry tests
-        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/poison-river-blueprint-v1.test.mjs
       - name: Install browser for the Poison River visualizer only
         run: |
           npm install --no-save playwright
