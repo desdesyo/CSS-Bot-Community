@@ -9,6 +9,7 @@ on:
       - 'engine/v2/worldforge-cottage.mjs'
       - 'engine/v2/worldforge-cottage.test.mjs'
       - 'engine/v2/worldforge-reference.html'
+      - 'tools/worldforge-modeler-acceptance-contract.test.mjs'
       - '.github/workflows/worldforge-cottage-build.yml'
   workflow_dispatch:
 
