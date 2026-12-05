@@ -18,6 +18,7 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.walkFloor),[0,0,0]);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.id),['left-bridge','mid-container-jump','right-mountain-tunnel']);
+ assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>[c.x,c.z]),[[-58,0],[0,0],[58,0]]);
  assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
