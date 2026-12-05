@@ -63,6 +63,17 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
  assert.match(html,/modelSculptStroke\.has\(snapshot\.mesh\)/);
 });
 
+test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
+ for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','createModelMaterial','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/worldforge-material-authoring\.mjs\?v=1-procedural-materials/);
+ assert.match(html,/createProceduralMaterial\(B,scene/);
+ assert.match(html,/applyMaterialToMeshes\(B,meshes,result\.material\)/);
+ assert.match(html,/paintTextureAtUV\(currentModelTexture,uv/);
+ assert.match(html,/captureTexturePixels\(currentModelTexture\)/);
+ assert.match(html,/restoreTexturePixels\(currentModelTexture,snapshot\)/);
+ assert.match(html,/exportTextureDataUrl\(currentModelTexture\)/);
+});
+
 test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
  assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
  assert.match(html,/#metricsPanel\{[^}]*z-index:100/);
