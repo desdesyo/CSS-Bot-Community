@@ -86,15 +86,42 @@ function terrainMesh(B,scene,material){
 function addBox(B,scene,name,x,y,z,w,h,d,material,collide=true){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=collide;m.isPickable=true;return m;}
 function addCylinder(B,scene,name,x,y,z,diameter,height,material,segments=16){const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:segments},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=true;return m;}
 function addHollowTunnelTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,innerRadius,material){
- const sides=24,positions=[],indices=[],tx=-az,tz=ax;
- for(const radius of [outerRadius,innerRadius])for(const end of [-1,1])for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2,along=end*length*.5;positions.push(cx+ax*along+tx*Math.cos(a)*radius,cy+Math.sin(a)*radius,cz+az*along+tz*Math.cos(a)*radius);}
- const ring=sides;
- for(let i=0;i<sides;i++){const j=(i+1)%sides;
-  const os=i,oe=ring+i,osj=j,oej=ring+j,is=ring*2+i,ie=ring*3+i,isj=ring*2+j,iej=ring*3+j;
-  indices.push(os,oe,osj,osj,oe,oej);indices.push(is,isj,ie,isj,iej,ie);
-  indices.push(os,osj,is,osj,isj,is);indices.push(oe,ie,oej,oej,ie,iej);
+ // Arched road tunnel: open floor, vertical concrete sidewalls and a curved roof.
+ const tx=-az,tz=ax,angleSteps=28,lengthSegments=Math.max(2,Math.ceil(length/1.25)),positions=[],indices=[],uvs=[];
+ const stride=angleSteps+1,layerSize=(lengthSegments+1)*stride;
+ for(const radius of [outerRadius,innerRadius]){
+  for(let j=0;j<=lengthSegments;j++){
+   const along=-length*.5+length*j/lengthSegments;
+   for(let i=0;i<=angleSteps;i++){
+    const angle=Math.PI*i/angleSteps;
+    positions.push(cx+ax*along+tx*Math.cos(angle)*radius,cy+Math.sin(angle)*radius,cz+az*along+tz*Math.cos(angle)*radius);
+    uvs.push(j/lengthSegments,i/angleSteps);
+   }
+  }
  }
- const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-mountain-tunnel",innerRadius,outerRadius,length}};return mesh;
+ for(let layer=0;layer<2;layer++){
+  const base=layer*layerSize;
+  for(let j=0;j<lengthSegments;j++)for(let i=0;i<angleSteps;i++){
+   const p=base+j*stride+i,q=p+stride;
+   if(layer===0)indices.push(p,q,p+1,p+1,q,q+1);
+   else indices.push(p,p+1,q,p+1,q+1,q);
+  }
+ }
+ // Portal annuli join the outer and inner arch at both ends.
+ const innerBase=layerSize;
+ for(const j of [0,lengthSegments])for(let i=0;i<angleSteps;i++){
+  const o=j*stride+i,oi=o+1,inn=innerBase+o,ini=inn+1;
+  indices.push(o,inn,oi,oi,inn,ini);
+ }
+ const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);
+ mesh.checkCollisions=true;mesh.isPickable=false;mesh.material.backFaceCulling=false;
+ mesh.metadata={worldForge:{kind:"arched-concrete-mountain-tunnel",innerRadius,outerRadius,length,openFloor:true,roof:"semicircular",sidewalls:true}};
+ for(const side of [-1,1]){
+  const wallX=cx+tx*side*(outerRadius+innerRadius)*.5;
+  const wall=addBox(B,scene,name+" vertical concrete sidewall "+side,wallX,cy*.5,cz,outerRadius-innerRadius,cy,length,material);
+  wall.checkCollisions=true;
+ }
+ return mesh;
 }
 function addNorthSouthCrossingRamp(B,scene,name,p,side,width,material,outerDistance=23){
  const half=width*.5,inner=11,segments=24,positions=[],indices=[],uvs=[];
