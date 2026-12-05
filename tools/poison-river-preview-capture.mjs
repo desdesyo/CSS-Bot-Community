@@ -30,15 +30,36 @@ try{
   canvas:{width:document.querySelector('#view').width,height:document.querySelector('#view').height}
  }));
  const views=[
-  {label:'01-top-down',alpha:-Math.PI/2,beta:.035,radius:168,target:[0,1.4,0]},
-  {label:'02-overview',alpha:-Math.PI/2,beta:1.08,radius:145,target:[0,1.4,0]},
-  {label:'03-bank-left',alpha:-Math.PI/2,beta:1.2,radius:78,target:[18,1,-46]},
-  {label:'04-bank-right',alpha:Math.PI/2,beta:1.2,radius:78,target:[46,1,-18]},
-  {label:'05-laboratory',alpha:-Math.PI/2,beta:1.05,radius:34,target:[35,8,42]},
-  {label:'06-server-room',alpha:Math.PI/2,beta:1.05,radius:34,target:[-35,-3,-42]},
-  {label:'07-left-bridge',alpha:0,beta:1.05,radius:25,target:[-50,5.8,50]},
-  {label:'08-right-dry-collector',alpha:0,beta:1.05,radius:25,target:[50,7.5,-50]},
-  {label:'09-container-jump',alpha:-Math.PI/2,beta:1.05,radius:25,target:[0,0,0]}
+  {label:'01-map-top-down',alpha:-Math.PI/2,beta:.035,radius:168,target:[0,1.4,0]},
+  {label:'02-map-overview',alpha:-Math.PI/2,beta:1.08,radius:145,target:[0,1.4,0]},
+  {label:'03-northwest-ridge',alpha:-Math.PI/4,beta:1.08,radius:58,target:[-48,4,-48]},
+  {label:'04-northeast-ridge',alpha:Math.PI/4,beta:1.08,radius:58,target:[48,4,-48]},
+  {label:'05-southwest-ridge',alpha:-3*Math.PI/4,beta:1.08,radius:58,target:[-48,4,48]},
+  {label:'06-southeast-ridge',alpha:3*Math.PI/4,beta:1.08,radius:58,target:[48,4,48]},
+  {label:'07-server-approach',alpha:-Math.PI/2,beta:1.12,radius:28,target:[-35,-2,-42]},
+  {label:'08-server-exterior',alpha:Math.PI/2,beta:1.02,radius:24,target:[-35,-3,-42]},
+  {label:'09-server-interior',alpha:-Math.PI/2,beta:1.2,radius:13,target:[-35,-1,-42]},
+  {label:'10-server-racks',alpha:0,beta:1.22,radius:10,target:[-35,-1,-42]},
+  {label:'11-ct-base-overview',alpha:Math.PI/2,beta:1.1,radius:32,target:[68,-1,-22]},
+  {label:'12-ct-swat-vehicles',alpha:0,beta:1.15,radius:18,target:[68,1,-22]},
+  {label:'13-ct-operation-board',alpha:-Math.PI/2,beta:1.2,radius:13,target:[78,1,-9]},
+  {label:'14-ct-to-b-long-lane',alpha:Math.PI/2,beta:1.0,radius:58,target:[15,4,-34]},
+  {label:'15-bridge-west-approach',alpha:Math.PI,beta:1.08,radius:24,target:[-50,5.8,50]},
+  {label:'16-bridge-deck',alpha:0,beta:1.2,radius:14,target:[-50,5.8,50]},
+  {label:'17-bridge-east-exit',alpha:0,beta:1.08,radius:24,target:[-50,5.8,50]},
+  {label:'18-river-upstream',alpha:-Math.PI/2,beta:1.18,radius:36,target:[-55,-1,55]},
+  {label:'19-river-midstream',alpha:Math.PI/2,beta:1.18,radius:34,target:[0,-1,0]},
+  {label:'20-river-downstream',alpha:Math.PI/2,beta:1.18,radius:36,target:[55,-1,-55]},
+  {label:'21-west-riverbank',alpha:-Math.PI/2,beta:1.16,radius:22,target:[-12,0,12]},
+  {label:'22-east-riverbank',alpha:Math.PI/2,beta:1.16,radius:22,target:[12,0,-12]},
+  {label:'23-container-crossing-west',alpha:-Math.PI/2,beta:1.12,radius:17,target:[0,0,0]},
+  {label:'24-container-crossing-east',alpha:Math.PI/2,beta:1.12,radius:17,target:[0,0,0]},
+  {label:'25-t-base-overview',alpha:-Math.PI/2,beta:1.1,radius:30,target:[-68,1,22]},
+  {label:'26-t-equipment-table',alpha:0,beta:1.2,radius:12,target:[-79,2,31]},
+  {label:'27-t-to-a-slope',alpha:-Math.PI/2,beta:1.08,radius:44,target:[-12,5,34]},
+  {label:'28-laboratory-approach',alpha:Math.PI/2,beta:1.08,radius:28,target:[35,8,42]},
+  {label:'29-laboratory-exterior',alpha:-Math.PI/2,beta:1.02,radius:24,target:[35,8,42]},
+  {label:'30-laboratory-interior',alpha:0,beta:1.18,radius:13,target:[35,10,42]}
  ];
  const captures=[];
  for(const view of views){
@@ -56,7 +77,7 @@ try{
   await fs.writeFile(file,png);
   captures.push({label:view.label,path:file,bytes:png.length,camera:view});
  }
- const report={schema:'poison-river-visual-review-v2',visualAcceptance:{water:initial.geometry?.water,sky:initial.geometry?.sky,forest:initial.geometry?.forest},createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured':'needs-review'};
+ const report={schema:'poison-river-visual-review-v3',structuralAudit:{water:initial.geometry?.water,sky:initial.geometry?.sky,forest:initial.geometry?.forest,terrain:initial.geometry?.terrain},visualAcceptance:{status:'pending-human-review',requiredViews:30,capturedViews:captures.length,automatedCapturesDoNotReplaceUser30CameraReport:true},createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured-review-required':'needs-review'};
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  if(!initial.valid)throw new Error('Poison River geometry validator did not pass: '+JSON.stringify(initial));
