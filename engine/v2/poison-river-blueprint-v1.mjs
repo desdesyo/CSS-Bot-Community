@@ -33,9 +33,15 @@ function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300,width=1000){
  const longitudinal=0.94+0.06*Math.cos(z/1000*Math.PI);
  const gorge=-gorgeDepth*west*midFade*longitudinal;
  const mountain=mountainHeight*east*midFade*longitudinal;
- const undulation=2.2*Math.sin(x*.021+z*.009)+1.4*Math.cos(x*.014-z*.012);
- const riverCut=-18*Math.exp(-Math.pow(x/25,2));
- return gorge+mountain+undulation+riverCut;
+ // Keep MID as a broad, calm platform; the river is a narrow recessed channel within it.
+ const midPlatformFade=smooth(Math.abs(x)/110);
+ const undulation=(2.2*Math.sin(x*.021+z*.009)+1.4*Math.cos(x*.014-z*.012))*midPlatformFade;
+ // A super-Gaussian channel gives the water a recessed bed while keeping both banks above it.
+ const riverCut=-18*Math.exp(-Math.pow(x/9,4));
+ // Carve a level-zero corridor through the east massif for the dry concrete tunnel.
+ // The corridor follows X through the ridge and is roofed by the authored arched collector.
+ const tunnelCut=mountainHeight*Math.exp(-Math.pow((x-330*sx)/(110*sx),4))*Math.exp(-Math.pow(z/12,4));
+ return gorge+mountain+undulation+riverCut-tunnelCut;
 }
 function addMesh(B,scene,name,positions,indices,mat,uvs){
  const mesh=new B.Mesh(name,scene),data=new B.VertexData();data.positions=positions;data.indices=indices;data.uvs=uvs;data.normals=[];
@@ -59,7 +65,7 @@ function terrain(B,scene,mat,width,length,mountainHeight,gorgeDepth){
 function box(B,scene,name,x,y,z,w,h,d,mat){
  const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=mat;m.checkCollisions=true;m.isPickable=true;m.metadata={poisonRiver:{kind:"crossing"}};return m;
 }
-function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth){
+function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth,width){
  const segments=240,half=15,positions=[],indices=[],uvs=[];
  for(let i=0;i<=segments;i++){
   const z=-length/2+length*i/segments;
@@ -71,7 +77,7 @@ function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth){
  const bankPositions=[],bankIndices=[],bankUvs=[];
  for(let i=0;i<=segments;i++){
   const z=-length/2+length*i/segments;
-  for(const x of [-23,-15,15,23]){bankPositions.push(x,terrainHeight(x,z,mountainHeight,gorgeDepth,1000)+.25,z);bankUvs.push(x/8,i/segments*24);}
+  for(const x of [-23,-15,15,23]){bankPositions.push(x,terrainHeight(x,z,mountainHeight,gorgeDepth,width)+.25,z);bankUvs.push(x/8,i/segments*24);}
   if(i<segments)for(let s=0;s<3;s++){const a=i*4+s,b=a+1,c=a+4,d=c+1;bankIndices.push(a,c,b,b,c,d);}
  }
  const banks=addMesh(B,scene,"PR / layered gravel and silt river banks",bankPositions,bankIndices,bankMat,bankUvs);
@@ -113,7 +119,7 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
  const mountainHeight=Number(options.mountainHeight)||300,gorgeDepth=Number(options.gorgeDepth)||300;
  const meshes=[];
  meshes.push(terrain(B,scene,terrainMat,width,length,mountainHeight,gorgeDepth));
- const waterParts=river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth);meshes.push(waterParts.water,waterParts.banks);
+ const waterParts=river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth,width);meshes.push(waterParts.water,waterParts.banks);
  const crossingParts=crossings(B,scene,{concrete,stone,cube,marker},width);meshes.push(crossingParts.bridgeDeck,crossingParts.collectorFloor,crossingParts.collectorRoof,...crossingParts.cubes);
  const sx=width/1000,sy=length/2000;
  const anchors=[
@@ -132,4 +138,4 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
  scene.metadata.poisonRiverBlueprint={...POISON_RIVER_LAYOUT,width,length,mountainHeight,gorgeDepth,terrainResolution:"101 x 201",terrainSampleBounds:{xMin:-width/2,xMax:width/2,yMin:-300,yMax:300,zMin:-length/2,zMax:length/2},crossingElevation:0,allCrossingsSameDatum:true};
  return{valid:true,name:"Poison River",width,length,meshCount:meshes.length,meshes,terrainResolution:"101x201",crossingElevation:0,allCrossingsSameDatum:true,anchors:[{id:"T",x:-45*width/1000,y:-10,z:-70*length/2000},{id:"CT",x:45*width/1000,y:10,z:70*length/2000},{id:"A",x:35*width/1000,y:10,z:-42*length/2000},{id:"B",x:-35*width/1000,y:-10,z:42*length/2000}],source:"blueprint-scale-v1"};
 }
-export function getPoisonRiverBlueprintHeight(x,y){return terrainHeight(x,y);}
+export function getPoisonRiverBlueprintHeight(x,y,options={}){return terrainHeight(x,y,options.mountainHeight??300,options.gorgeDepth??300,options.width??1000);}
