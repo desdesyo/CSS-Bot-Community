@@ -1880,7 +1880,7 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
  const workflow=await readFile(new URL('../../.github/workflows/solo-ui-acceptance.yml',import.meta.url),'utf8');
  assert.match(engine,/testJumpTraversal/);
- assert.match(engine,/testCollectorTraversal/);
+ assert.match(engine,/testTunnelTraversal/);
  assert.match(engine,/bot\.health=100000/);
  assert.match(engine,/candidate\.jumpTestActive=false/);
  assert.match(engine,/jumpTraversalStatus/);
