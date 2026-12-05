@@ -108,7 +108,7 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR WorldForge understory shrub lobe/);
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
  assert.match(source,/instanced-layered-conifer-needle-tiers/);
- assert.match(source,/CreateIcoSphere\("PR WorldForge irregular foliage bough cluster"/);
+ assert.match(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
  assert.doesNotMatch(source,/CreateCylinder\("PR WorldForge tapered conifer crown tier"/);
  assert.match(source,/rampsPassed/);
  assert.match(source,/i<10000&&treeCount<POISON_RIVER_SPEC\.forestTreeCount/);
