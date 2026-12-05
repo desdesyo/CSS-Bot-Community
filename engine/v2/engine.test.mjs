@@ -1951,10 +1951,10 @@ test('WorldForge Poison River has three distinct passages sharing height zero',a
   assert.equal(map.isPoisonRiverWalkableAt(pad.x,pad.z),true);
   assert.equal(map.isPoisonRiverWaterAt(pad.x,pad.z,0),false);
  }
- const bridge=map.poisonRiverChannelToWorld(-58,0);
+ const bridge={x:-58,z:0};
  assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(bridge.x,bridge.z))<.02);
  assert.equal(map.isPoisonRiverWaterAt(bridge.x,bridge.z,0),false);
- const tunnel=map.poisonRiverChannelToWorld(58,0);
+ const tunnel={x:58,z:0};
  assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(tunnel.x,tunnel.z))<.02);
  assert.equal(map.isPoisonRiverTunnelAt(tunnel.x,tunnel.z),true);
  assert.equal(map.isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
