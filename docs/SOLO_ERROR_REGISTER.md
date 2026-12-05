@@ -870,3 +870,52 @@
 **Первая попытка исправления:** commits `223ac24b76fc5801d856d1fca1b30342a7880b27` и `232e85522d84f22f982da938ae1a9f92aefa68c3` — Workbench использует сохранение drawing buffer, а девять ракурсов экспортируются напрямую из WebGL canvas с проверкой PNG signature и размера.
 
 **Статус:** FIX APPLIED / AWAITING NINE-IMAGE CAPTURE VERIFICATION. Incident: `INC-PR-PREVIEW-47422742681`. Known error: `PR-WORKBENCH-CANVAS-CAPTURE-001`.
+
+
+### ERR-050 — SOLO browser audit: устаревший путь модуля Poison River (2026-12-05)
+
+**Источник:** [SOLO browser interface audit run 47468344392](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344392), job [145510713130](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344392/job/145510713130), commit `9503a5922ef6d481698dd5e108a79a0e87c86e82`.
+
+**Точная ошибка:** `test -s engine/v2/poison-river-map.mjs` завершился с кодом 1 до выполнения `node --check`.
+
+**Причина:** актуальная карта реализована в `poison-river-worldforge.mjs`, а список модулей в UI audit остался на старом пути. Это ошибка manifest, а не синтаксиса JavaScript.
+
+**Исправление:** путь заменён; добавлен тест, который извлекает все файлы из shell-manifest и проверяет их наличие и ненулевой размер.
+
+**Статус:** FIX APPLIED / AWAITING AUDIT RERUN. Record: `SOLO-AUDIT-RUNTIME-MODULE-MANIFEST-001`.
+
+### ERR-051 — Poison River UI audit: проверялось несуществующее поле геометрии и абсолютная высота Y (2026-12-05)
+
+**Источник:** [SOLO UI Acceptance run 47468360673](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673), job [145510734944](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944), commit `25673f8c13f525c63d1431dd7c47e6c712b9d666`.
+
+**Наблюдение:** матч фактически запустился, карта была Poison River, боты были выключены, ошибок страницы не было. Камера CT находилась на отрицательной мировой высоте, что допустимо для низменного рельефа.
+
+**Причина:** тест ожидал `geometry.passed`, которого нет в контракте карты; фактические проверки находятся в `geometry.ramps.passed`, `geometry.sky.passed`, а рельеф и лес описываются отдельно. Дополнительно сравнивалось абсолютное `camera.y` вместо высоты над поверхностью.
+
+**Исправление:** UI audit проверяет реальные вложенные показатели карты и вычисляет spawn clearance относительно `samplePoisonRiverWalkHeight`.
+
+**Статус:** FIX APPLIED / AWAITING BROWSER ACCEPTANCE. Record: `PR-UI-AUDIT-GEOMETRY-CONTRACT-001`.
+
+### ERR-052 — Poison River Workbench: некорректная регулярка для PNG data URL (2026-12-05)
+
+**Источник:** [SOLO UI Acceptance run 47468360673](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673), job [145510734944](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944).
+
+**Точная ошибка:** `SyntaxError: Invalid regular expression flags` при разборе PNG data URL.
+
+**Причина:** слеш в regex literal был экранирован дважды; хвост `png` интерпретировался как флаги регулярного выражения.
+
+**Исправление:** проверка префикса `data:image/png;base64,` через `startsWith`, декодирование только проверенного Base64-хвоста. PNG signature и минимальный размер остаются обязательными.
+
+**Статус:** FIX APPLIED / AWAITING NINE-VIEW CAPTURE. Record: `PR-PREVIEW-PNG-DATAURL-REGEX-001`.
+
+### ERR-053 — CSSBC Agent Orchestrator: Pi provider API исчерпал retries (2026-12-05)
+
+**Источники:** [run 47441982866](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47441982866), [run 47450221523](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47450221523), [run 47460330821](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47460330821).
+
+**Наблюдение:** три scheduled запуска завершились после трёх попыток на роль; Pi harness возвращал HTTP 502, timeout, model_error или unanswered. Ошибка произошла до tool calls и не связана с компиляцией, картой или Pages.
+
+**Причина:** точная причина сбоя внешнего Pi/provider harness не установлена. Публичные статусы не доказывают общий outage всех моделей; это остаётся отдельной внешней зависимостью.
+
+**Действие:** зарегистрировано как external-provider incident. Задачи остаются в очереди/review; не подменять неуспешный запуск агента успешным и не менять игровой код ради этой ошибки.
+
+**Статус:** EXTERNAL DEPENDENCY / UNRESOLVED. Record: `CSSBC-AGENT-PI-PROVIDER-502-001`.

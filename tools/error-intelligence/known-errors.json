@@ -2496,11 +2496,20 @@
           "commit": "db9c960564a922c46e38392497859490950afd6e",
           "step": "Run Poison River live gameplay and crossing traversal smoke",
           "error": "locator.click timed out after resolving #start as visible, enabled and stable; the failure artifact showed gameplay.started=false and pageErrors=[]; 11 bots and the Poison River scene were loaded."
+        },
+        {
+          "runId": 47468328836,
+          "jobId": 145510540462,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462",
+          "commit": "435077d97242f7b9dd60934b423f45cc6e6f9ad6",
+          "branch": "main",
+          "step": "Run Poison River live gameplay and crossing traversal smoke",
+          "error": "locator.click timed out at #start; a later main run passed the same traversal smoke without the shim, confirming intermittency."
         }
       ],
       "validation": "The exact Poison River smoke must complete a real Playwright click, observe gameplay.started=true, and pass both live traversal assertions on the corrected commit. Pointer-lock behavior remains a separate acceptance gate.",
-      "occurrences": 1,
-      "attempts": 1,
+      "occurrences": 2,
+      "attempts": 2,
       "successfulResolutions": 0,
       "attemptHistory": [
         {
@@ -2512,7 +2521,7 @@
         }
       ],
       "lastSeen": "2026-12-05T01:30:00Z",
-      "updatedAt": "2026-12-05T01:30:00Z"
+      "updatedAt": "2026-12-05T09:45:00+07:00"
     },
     {
       "id": "PR-WORKBENCH-CANVAS-CAPTURE-001",
@@ -2550,11 +2559,20 @@
           "commit": "db9c960564a922c46e38392497859490950afd6e",
           "step": "Capture Poison River map overview and objective views",
           "error": "page.screenshot timed out after 60000ms; Playwright log stated fonts loaded."
+        },
+        {
+          "runId": 47468328836,
+          "jobId": 145510540462,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462",
+          "commit": "435077d97242f7b9dd60934b423f45cc6e6f9ad6",
+          "branch": "main",
+          "step": "Capture Poison River map overview and objective views",
+          "error": "page.screenshot timed out after 60 seconds on the WebGL workbench."
         }
       ],
       "validation": "The workbench capture must generate and validate all nine PNG camera views, with no browser page errors and a valid map audit.",
-      "occurrences": 1,
-      "attempts": 1,
+      "occurrences": 2,
+      "attempts": 2,
       "successfulResolutions": 0,
       "attemptHistory": [
         {
@@ -2566,7 +2584,214 @@
         }
       ],
       "lastSeen": "2026-12-05T01:30:00Z",
-      "updatedAt": "2026-12-05T01:30:00Z"
+      "updatedAt": "2026-12-05T09:45:00+07:00"
+    },
+    {
+      "id": "SOLO-AUDIT-RUNTIME-MODULE-MANIFEST-001",
+      "category": "ci/solo-browser-audit",
+      "fingerprint": "solo-browser-audit:stale-poison-river-runtime-module-path",
+      "title": "SOLO browser audit checks a retired Poison River runtime module path",
+      "signature": [
+        "test -s engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.mjs; do",
+        "Syntax-check every runtime module imported by the game engine"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The map runtime was moved to engine/v2/poison-river-worldforge.mjs, but the browser-audit workflow still listed engine/v2/poison-river-map.mjs. With set -e, test -s failed before node --check ran, so this was a stale/missing path rather than a JavaScript syntax error.",
+      "diagnosis": "The current engine and map tests use poison-river-worldforge.mjs; the audit's final manifest entry referenced a file that no longer exists.",
+      "safeNextSteps": [
+        "Use the current runtime module path in the audit manifest",
+        "Test every manifest entry for existence and non-empty content",
+        "Run the full browser audit after the manifest contract test"
+      ],
+      "doNotDo": [
+        "Do not recreate a legacy shim for the stale path",
+        "Do not call a missing-file check a JavaScript syntax error",
+        "Do not remove runtime syntax checks"
+      ],
+      "sources": [
+        ".github/workflows/solo-map-photo-audit.yml",
+        "engine/v2/poison-river-worldforge.mjs",
+        "tools/solo-map-photo-audit-contract.test.mjs"
+      ],
+      "validation": "The manifest test, all node --check commands and the full browser audit must pass.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468344392,
+          "jobId": 145510713130,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344392/job/145510713130",
+          "commit": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Syntax-check every runtime module imported by the game engine",
+          "error": "test -s engine/v2/poison-river-map.mjs failed before node --check."
+        }
+      ],
+      "updatedAt": "2026-12-05T09:45:00+07:00",
+      "verification": "Awaiting exact audit rerun."
+    },
+    {
+      "id": "PR-UI-AUDIT-GEOMETRY-CONTRACT-001",
+      "category": "testing/poison-river/browser-acceptance",
+      "fingerprint": "poison-river:ui-audit-uses-generic-geometry-passed-and-absolute-y",
+      "title": "Poison River browser acceptance expects the wrong geometry contract",
+      "signature": [
+        "geometryPassed:false",
+        "camera.y<0",
+        "geometry.passed",
+        "Poison River failed to start a bot-free playable session"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The audit expected geometry.passed, but the map builder exposes geometry.ramps.passed, geometry.sky.passed and terrain/forest metadata. It also treated negative world Y as out-of-bounds although the B-side terrain is below zero.",
+      "diagnosis": "The failed browser audit had gameplay.started=true, mapMode=poison-river, bots disabled, 784 meshes and no page errors. The CT camera was at Y=-0.841; its sampled ground is also below zero.",
+      "safeNextSteps": [
+        "Validate map ID/version/runtime integration and nested geometry checks",
+        "Compare camera height with samplePoisonRiverWalkHeight at the spawn",
+        "Keep map bounds, bot-free start and mesh checks mandatory"
+      ],
+      "doNotDo": [
+        "Do not force all terrain above Y=0",
+        "Do not add a fake top-level geometry.passed field",
+        "Do not remove the bot-free gameplay assertion"
+      ],
+      "sources": [
+        "tools/ui-smoke.mjs",
+        "engine/v2/poison-river-worldforge.mjs",
+        "engine/v2/poison-river-map.test.mjs"
+      ],
+      "validation": "Browser acceptance must start the map bot-free, validate authored geometry subchecks and prove positive clearance above sampled ground.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468360673,
+          "jobId": 145510734944,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944",
+          "commit": "25673f8c13f525c63d1431dd7c47e6c712b9d666",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "A started bot-free session was rejected with geometryPassed=false and camera.y=-0.841."
+        }
+      ],
+      "updatedAt": "2026-12-05T09:45:00+07:00",
+      "verification": "Awaiting browser UI acceptance."
+    },
+    {
+      "id": "PR-PREVIEW-PNG-DATAURL-REGEX-001",
+      "category": "testing/poison-river/visual-capture",
+      "fingerprint": "poison-river:double-escaped-slash-in-png-dataurl-regex",
+      "title": "Poison River canvas capture throws invalid regular-expression flags",
+      "signature": [
+        "SyntaxError: Invalid regular expression flags",
+        "pngDataUrl.match",
+        "data:image\\\\/png;base64"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The slash in a regex literal was double-escaped, so the slash ended the regex and the trailing png characters were parsed as invalid flags.",
+      "diagnosis": "The malformed regex was introduced in the PR direct-canvas capture path and prevents the new capture method from saving any view.",
+      "safeNextSteps": [
+        "Validate the literal data:image/png;base64, prefix with startsWith",
+        "Decode only the suffix after the verified prefix",
+        "Keep PNG signature, byte-size and nine-view assertions"
+      ],
+      "doNotDo": [
+        "Do not accept non-PNG data",
+        "Do not remove signature or size checks",
+        "Do not claim capture passed without all nine files"
+      ],
+      "sources": [
+        "tools/poison-river-preview-capture.mjs",
+        "tools/poison-river-browser-smoke.test.mjs"
+      ],
+      "validation": "The browser contract test and nine-view live capture must pass.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468360673,
+          "jobId": 145510734944,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944",
+          "commit": "25673f8c13f525c63d1431dd7c47e6c712b9d666",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "step": "Capture diagonal Poison River geometry views",
+          "error": "SyntaxError: Invalid regular expression flags while matching PNG data URL."
+        }
+      ],
+      "updatedAt": "2026-12-05T09:45:00+07:00",
+      "verification": "Awaiting browser contract and nine-view capture."
+    },
+    {
+      "id": "CSSBC-AGENT-PI-PROVIDER-502-001",
+      "category": "ci/agent-orchestration/external-provider",
+      "fingerprint": "cssbc-agent:pi-tool-capable-providers-unanswered-http-502",
+      "title": "CSSBC Agent Orchestrator exhausts retries when configured Pi providers fail",
+      "signature": [
+        "Agent API request exhausted retries for role=repair (HTTP 502)",
+        "SOLO_PI_PROVIDER_TIMEOUT",
+        "SOLO_PI_PROVIDER_UNANSWERED"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": null,
+      "diagnosis": "Three scheduled runs exhausted three attempts. The Pi harness reported Cloudflare timeouts/model errors and Google unanswered/aborted responses. This is an external inference/harness failure, not a game build or Pages error; available public status snapshots do not prove a global provider outage.",
+      "safeNextSteps": [
+        "Keep the affected task queued/review-needed and retry after provider recovery",
+        "Capture provider/model/reason for every attempt",
+        "Check exact Pi harness and endpoint status before changing configuration"
+      ],
+      "doNotDo": [
+        "Do not change game code for a Pi provider 502",
+        "Do not claim a repair when no tool calls executed",
+        "Do not silently turn the external failure green"
+      ],
+      "sources": [
+        ".github/workflows/agent-orchestrator.yml",
+        "https://developers.cloudflare.com/workers-ai/configuration/pi-ai/",
+        "https://modelstatus.dev/providers/cloudflare",
+        "https://github.com/dthinkr/openrouter-uptime"
+      ],
+      "validation": "A later run must complete a tool-capable response or clearly retain the task without claiming a repair.",
+      "occurrences": 3,
+      "attempts": 9,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47441982866,
+          "jobId": 145421780496,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47441982866/job/145421780496",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "branch": "main",
+          "step": "Agent 2 — Implementer executes the plan",
+          "error": "Three retries; Cloudflare GLM model_error/unanswered."
+        },
+        {
+          "runId": 47450221523,
+          "jobId": 145449798761,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47450221523/job/145449798761",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "branch": "main",
+          "step": "Agent 1 — Orchestrator plans and delegates",
+          "error": "Three retries; Cloudflare GLM model_error/unanswered."
+        },
+        {
+          "runId": 47460330821,
+          "jobId": 145484010908,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47460330821/job/145484010908",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "branch": "main",
+          "step": "One bounded repair cycle after tester rejection",
+          "error": "Three retries; Cloudflare timeout and Google aborted/unanswered."
+        }
+      ],
+      "updatedAt": "2026-12-05T09:45:00+07:00",
+      "verification": "External dependency remains unresolved; no repository code fix claimed."
     }
   ]
 }

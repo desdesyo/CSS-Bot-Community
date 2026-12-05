@@ -47,9 +47,9 @@ try{
   // Export the rendered WebGL canvas directly. This avoids the headless page compositor,
   // which timed out while waiting for a screenshot despite the workbench being ready.
   const pngDataUrl=await page.locator('#view').evaluate(canvas=>canvas.toDataURL('image/png'));
-  const match=pngDataUrl.match(/^data:image\\/png;base64,([A-Za-z0-9+/=]+)$/);
-  if(!match)throw new Error('Workbench canvas did not return a PNG data URL for '+view.label);
-  const png=Buffer.from(match[1],'base64');
+  const prefix='data:image/png;base64,';
+  if(!pngDataUrl.startsWith(prefix))throw new Error('Workbench canvas did not return a PNG data URL for '+view.label);
+  const png=Buffer.from(pngDataUrl.slice(prefix.length),'base64');
   if(png.length<4096||png[0]!==137||png[1]!==80||png[2]!==78||png[3]!==71)throw new Error('Workbench canvas PNG is empty or invalid for '+view.label+': '+png.length+' bytes');
   await fs.writeFile(file,png);
   captures.push({label:view.label,path:file,bytes:png.length,width:rect.width,height:rect.height,camera:view});
