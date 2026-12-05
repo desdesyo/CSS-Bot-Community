@@ -16,7 +16,8 @@ export const POISON_RIVER_SPEC=Object.freeze({
  river:Object.freeze({axis:"north-south",width:10,length:164,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-yellow"}),
  skyStyle:"overcast-neutral-clouded-atmosphere",forestStyle:"layered-conifer-boughs",
  crossings:Object.freeze([{id:"left-bridge",type:"bridge-over-gorge",x:-58,z:0,walkFloor:0,deckHalfLength:23,approachHalfLength:35},{id:"mid-container-jump",type:"four-chemical-containers",x:0,z:0,walkFloor:0},{id:"right-mountain-tunnel",type:"dry-mountain-tunnel",x:58,z:0,walkFloor:0}]),
- spawnAnchors:Object.freeze({T:Object.freeze({x:-45,z:-70}),CT:Object.freeze({x:45,z:70})}),
+ spawnAnchors:Object.freeze({T:Object.freeze({x:-45,z:-70,elevation:-10}),CT:Object.freeze({x:45,z:70,elevation:10})}),
+ verticalRange:Object.freeze({min:-300,max:300}),
  tacticalLanes:Object.freeze({long:Object.freeze([{id:"T-to-B",from:"T",to:"B",crossing:"left-bridge"},{id:"CT-to-A",from:"CT",to:"A",crossing:"right-mountain-tunnel"}]),short:Object.freeze([{id:"T-to-A",from:"T",to:"A"},{id:"CT-to-B",from:"CT",to:"B"}]),mid:Object.freeze({id:"four-containers-five-jumps",cubeCount:4,jumpCount:5,bypassAllowed:false})}),
  mountain:Object.freeze({axis:"west-east",profile:Object.freeze([{crossing:"left-bridge",terrain:"gorge-below-deck"},{crossing:"MID",terrain:"low-saddle"},{crossing:"right-mountain-tunnel",terrain:"high-massif"}])}),
  forestTreeCount:280
