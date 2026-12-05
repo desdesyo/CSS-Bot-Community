@@ -182,8 +182,8 @@ export function createAK74Model(B, scene) {
   }
 
   // Front and rear sight silhouettes; the hood remains open and readable.
-  roundedBox("front sight block", [-.430, .180, 0], [.042, .080, .052], "steel", .010);
-  roundedBox("front sight base", [-.430, .222, 0], [.056, .012, .064], "darkSteel", .004);
+  roundedBox("front sight block", [-.430, .180, 0], [.030, .066, .044], "steel", .008);
+  roundedBox("front sight base", [-.430, .216, 0], [.046, .010, .054], "darkSteel", .003);
   tube("front sight protective hood", [
     [-.452, .215, -.030], [-.452, .254, -.030], [-.452, .265, 0],
     [-.452, .254, .030], [-.452, .215, .030]
@@ -199,16 +199,14 @@ export function createAK74Model(B, scene) {
   for (const z of [-.012, .012]) roundedBox("muzzle brake side port " + z,
     [-.482, .171, z], [.030, .008, .003], "recess", .001);
 
-  // Fixed stock: a full-volume tapered wooden form, not a thin polygon plate.
-  sweptOval("fixed wooden stock", [
-    [.145, .164, 0, .034, .031], [.205, .151, 0, .043, .034],
-    [.280, .124, 0, .047, .034], [.360, .091, 0, .043, .033],
-    [.425, .071, 0, .035, .032], [.455, .068, 0, .032, .031]
-  ], "wood", 20);
-  roundedBox("stock comb", [.284, .170, 0], [.155, .012, .065], "woodDark", .006, [0, 0, -.20]);
-  roundedBox("stock buttplate", [.459, .068, 0], [.018, .070, .066], "rubber", .006);
-  for (let i = 0; i < 6; i++) roundedBox("buttplate traction rib " + i,
-    [.469, .042 + i * .010, 0], [.0025, .002, .052], "darkSteel", .0008);
+  // Broad fixed wooden buttstock: a solid shoulder-bearing body, not a narrow swept rod.
+  roundedBox("fixed wooden stock core", [.302, .112, 0], [.318, .142, .078], "wood", .025, [0, 0, -.255]);
+  roundedBox("stock cheek ridge", [.274, .177, 0], [.174, .018, .070], "woodDark", .008, [0, 0, -.255]);
+  roundedBox("stock rear shoulder flare", [.431, .079, 0], [.060, .112, .082], "wood", .018, [0, 0, -.10]);
+  roundedBox("stock buttplate", [.466, .069, 0], [.018, .104, .084], "rubber", .006, [0, 0, -.10]);
+  for (let i = 0; i < 7; i++) roundedBox("buttplate traction rib " + i,
+    [.476, .024 + i * .014, 0], [.0025, .0025, .064], "darkSteel", .0008);
+  roundedBox("stock sling mount", [.190, .087, .043], [.026, .018, .006], "steelEdge", .004, [0, 0, -.22]);
 
   // Grip is a compact curved volume; trigger guard is only an exterior outline.
   sweptOval("pistol grip", [
@@ -220,17 +218,15 @@ export function createAK74Model(B, scene) {
     [.010, .064, -.030], [.018, .092, -.030], [.018, .111, -.030]
   ], .0045, "steelEdge", 12);
 
-  // Curved, tapered magazine is a volumetric shell rather than a flat side plate.
-  sweptOval("curved magazine shell", [
-    [-.112, .105, 0, .022, .026], [-.137, .074, 0, .024, .026],
-    [-.164, .033, 0, .025, .025], [-.187, -.010, 0, .024, .023],
-    [-.202, -.046, 0, .020, .021]
-  ], "darkSteel", 20);
-  roundedBox("magazine upper collar", [-.111, .109, 0], [.070, .018, .054], "steelEdge", .005);
-  roundedBox("magazine floorplate", [-.202, -.048, 0], [.044, .008, .046], "steel", .003);
-  for (const z of [-.025, .025]) tube("magazine external rib " + z, [
-    [-.128, .082, z], [-.151, .047, z], [-.177, .009, z], [-.194, -.031, z]
-  ], .0018, "steelEdge", 8);
+  // Curved steel magazine built from broad overlapping solid sections; readable in side silhouette.
+  roundedBox("magazine curved upper body", [-.139, .061, 0], [.066, .108, .058], "darkSteel", .017, [0, 0, -.34]);
+  roundedBox("magazine curved lower body", [-.184, -.020, 0], [.058, .092, .054], "darkSteel", .015, [0, 0, -.34]);
+  roundedBox("magazine front spine", [-.166, .025, .030], [.012, .138, .004], "steelEdge", .004, [0, 0, -.34]);
+  roundedBox("magazine rear spine", [-.166, .025, -.030], [.012, .138, .004], "steelEdge", .004, [0, 0, -.34]);
+  roundedBox("magazine upper collar", [-.111, .109, 0], [.070, .018, .060], "steelEdge", .005);
+  roundedBox("magazine floorplate", [-.211, -.065, 0], [.052, .012, .052], "steel", .004, [0, 0, -.34]);
+  for (let i = 0; i < 5; i++) roundedBox("magazine pressed rib " + i,
+    [-.150 - i * .010, .080 - i * .027, .031], [.042, .0025, .002], "steelEdge", .001, [0, 0, -.34]);
 
   // Subtle seams and fasteners add material scale without cluttering the silhouette.
   for (const x of [-.096, -.052, .008, .076]) for (const z of [-.037, .037]) {
