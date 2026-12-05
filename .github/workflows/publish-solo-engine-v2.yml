@@ -64,6 +64,19 @@ jobs:
         env:
           SOLO_AK74_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=ak74
         run: node tools/worldforge-ak74-smoke.mjs
+      - name: Capture Poison River visual acceptance before deploy
+        run: node tools/poison-river-preview-capture.mjs
+      - name: Verify Poison River live movement, damage, noclip and crossings before deploy
+        run: node tools/poison-river-main-runtime-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: poison-river-build-acceptance-${{ github.run_number }}
+          path: |
+            artifacts/poison-river-preview/
+            artifacts/poison-river-runtime/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: ak74-visual-inspection-${{ github.run_number }}
