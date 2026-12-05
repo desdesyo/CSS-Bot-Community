@@ -95,6 +95,7 @@ export function buildLatheGeometry({profile,segments=48,maxTriangles=24000}={}) 
  if(!Array.isArray(profile)||profile.length<2||profile.length>64)throw new TypeError('Lathe profile must contain 2–64 radius/height stations.');
  if(!profile.every(p=>p&&finite(p.radius)&&p.radius>0&&finite(p.height)))throw new TypeError('Lathe profile requires positive finite radii and finite heights.');
  for(let i=1;i<profile.length;i++)if(profile[i].height<=profile[i-1].height)throw new RangeError('Lathe profile heights must be strictly ascending.');
+ if(!finite(segments))throw new RangeError('Lathe segment count must be finite.');
  const sides=Math.max(8,Math.min(96,Math.floor(segments)));
  const triangleCount=2*sides*profile.length;
  if(!finite(maxTriangles)||maxTriangles<triangleCount)throw new RangeError('Lathe geometry exceeds triangle budget.');
@@ -113,7 +114,7 @@ export function buildLatheGeometry({profile,segments=48,maxTriangles=24000}={}) 
  }
  const bottom=positions.length/3;positions.push(0,profile[0].height,0);uvs.push(.5,0);
  const top=positions.length/3;positions.push(0,profile.at(-1).height,0);uvs.push(.5,1);
- for(let j=0;j<sides;j++){const next=(j+1)%sides;indices.push(bottom,next,j);const a=(profile.length-1)*sides+j,b=(profile.length-1)*sides+next;indices.push(top,a,b);}
+ for(let j=0;j<sides;j++){const next=(j+1)%sides;indices.push(bottom,j,next);const a=(profile.length-1)*sides+j,b=(profile.length-1)*sides+next;indices.push(top,b,a);}
  return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,profile:profile.map(p=>({...p})),segments:sides};
 }
 export function createLatheMesh(BABYLON,scene,options){
