@@ -46,7 +46,7 @@ function terrainHeight(x,z){
  const saddle=-.75*Math.exp(-(((x+2)*(x+2))/900+((z-2)*(z-2))/700));
  let h=rolling+detail+channel+innerBank+leftRidge+rightRidge+outerFoothills+northKnoll+southKnoll+saddle;
  const centralAlong=1-smooth((Math.abs(along-.5)-.035)/.055);
- const centralCross=smooth((side-1)/8)*(1-smooth((side-14)/4));
+ const centralCross=smooth((side-1)/5)*(1-smooth((side-8)/2));
  h=lerp(h,.55+(side-6)*.12,centralAlong*centralCross);
  const collectorAlong=1-smooth((Math.abs(along-.82)-.055)/.035);
  const collectorCross=1-smooth((Math.abs(cross)-2)/4);
