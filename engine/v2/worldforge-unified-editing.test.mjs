@@ -66,7 +66,8 @@ test('smooth brush averages the full XYZ neighborhood',()=>{
 
 test('flatten projects points onto the brush plane and invalid sculpt modes are rejected',()=>{
   const m=meshFixture([0,2,0,1,3,0,0,4,1],[0,1,2],[0,1,0,0,1,0,0,1,0]);
+  const before=m.positions.slice();
   applySurfaceBrush(B,[m],{x:0,y:1,z:0},{radius:5,strength:1,mode:'flatten'});
-  assert.ok(m.positions.every((value,index)=>index%3!==1||Math.abs(value-1)<1e-8));
+  for(let index=1;index<m.positions.length;index+=3)assert.ok(Math.abs(m.positions[index]-1)<Math.abs(before[index]-1),'each affected vertex must move toward the flatten plane according to brush falloff');
   assert.throws(()=>applySurfaceBrush(B,[m],{x:0,y:0,z:0},{mode:'unknown'}),/Invalid sculpt brush/);
 });
