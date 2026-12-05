@@ -11,8 +11,10 @@ import {
 
 test('iteration 1 uses the latest user blueprint axes and the three-pass layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,38);
- assert.equal(POISON_RIVER_SPEC.orientation,'blueprint-native-x-width-y-length-z-height');
+ assert.equal(POISON_RIVER_SPEC.version,39);
+ assert.equal(POISON_RIVER_SPEC.orientation,'X-width-1000m_Y-length-2000m_Z-height');
+ assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:1000,length:2000,height:600,units:'meters'});
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.elevation,POISON_RIVER_SPEC.objectives.B.elevation],[10,-10]);
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
@@ -107,7 +109,9 @@ test('toxic river exposure applies escalating HP-only damage each second',()=>{
 test('the WorldForge runtime is tied to the latest authored plan and has no diagonal mountain fallback',async()=>{
  const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
  assert.ok(source.includes('logs/IMG_20261205_193101.jpg'));
- assert.match(source,/blueprint-native-x-width-y-length-z-height/);
+ assert.match(source,/X-width-1000m_Y-length-2000m_Z-height/);
+ assert.match(source,/bounds:Object.freeze\(\{width:1000,length:2000,height:600,units:"meters"\}\)/);
+ assert.match(source,/poisonRiverWorldAxes/);
  assert.match(source,/single-west-east-mountain-spine-with-three-level-zero-crossings/);
  assert.match(source,/PR left bridge individually laid timber plank/);
  assert.match(source,/PR right dry mountain tunnel/);
