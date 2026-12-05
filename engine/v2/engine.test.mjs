@@ -1587,7 +1587,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r44/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-iteration-01-r45/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1596,13 +1596,13 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/updateAimAssist\(dt\)/);
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
- assert.match(engine,/dry concrete collector/);
- assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r44/);
- assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r45/);
- assert.ok(workbench.includes('logs/IMG_20261204_215920.jpg'));
+ assert.match(engine,/right mountain tunnel/);
+ assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r45/);
+ assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01&iteration=01/);
+ assert.ok(workbench.includes('logs/IMG_20261205_193101.jpg'));
  assert.match(workbench,/renderBlueprintReferences/);
  assert.match(workbench,/getLatestUserBlueprintReferences/);
- assert.match(workbench,/iteration=02/);
+ assert.match(workbench,/iteration=01/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1769,7 +1769,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261205-poison-river-rebuild-r44/);
+  assert.match(html, /engine\.js\?v=20261205-poison-river-rebuild-r45/);
 });
 
 
@@ -1890,7 +1890,7 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
 });
 
-test('Poison River matches the 4 Dec author drawing: CT/B above Z=0 and T/A below Z=0',async()=>{
+test('Poison River matches the 5 Dec author drawing axes: CT/B above Z=0 and T/A below Z=0',async()=>{
  const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,42]);
@@ -1900,6 +1900,10 @@ test('Poison River matches the 4 Dec author drawing: CT/B above Z=0 and T/A belo
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z>0&&POISON_RIVER_SPEC.objectives.B.z>0);
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z-POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.objectives.B.z-POISON_RIVER_SPEC.objectives.B.x>0);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
+ assert.equal(POISON_RIVER_SPEC.orientation,'blueprint-native-x-width-y-length-z-height');
+ assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
+ assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
+ assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.walkFloor),[0,0,0]);
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\]/);
  assert.match(engine,/getSelectedMapSpawn\(state\.playerTeam\)/);
@@ -1939,18 +1943,19 @@ test('Poison River runtime validates the user blueprint before importing cartogr
 });
 
 
-test('WorldForge Poison River crossings share collision height and toxic-water safety',async()=>{
+test('WorldForge Poison River has three distinct passages sharing height zero',async()=>{
  const map=await import('./poison-river-worldforge.mjs');
  for(const pad of map.POISON_RIVER_JUMP_PLATFORMS){
-  assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(pad.x,pad.z)-.55)<.001);
+  assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(pad.x,pad.z))<.001);
   assert.equal(map.isPoisonRiverWalkableAt(pad.x,pad.z),true);
-  assert.equal(map.isPoisonRiverWaterAt(pad.x,pad.z,.55),false);
+  assert.equal(map.isPoisonRiverWaterAt(pad.x,pad.z,0),false);
  }
- const bridge=map.poisonRiverChannelToWorld(0,-50.84);
- assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(bridge.x,bridge.z)-5.8)<.02);
- assert.equal(map.isPoisonRiverWaterAt(bridge.x,bridge.z,5.8),false);
- const collector=map.poisonRiverChannelToWorld(0,54.73);
- assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(collector.x,collector.z)-5.8)<.02);
- assert.equal(map.isPoisonRiverCollectorAt(collector.x,collector.z),true);
- assert.equal(map.isPoisonRiverWaterAt(collector.x,collector.z,5.8),false);
+ const bridge=map.poisonRiverChannelToWorld(-58,0);
+ assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(bridge.x,bridge.z))<.02);
+ assert.equal(map.isPoisonRiverWaterAt(bridge.x,bridge.z,0),false);
+ const tunnel=map.poisonRiverChannelToWorld(58,0);
+ assert.ok(Math.abs(map.samplePoisonRiverWalkHeight(tunnel.x,tunnel.z))<.02);
+ assert.equal(map.isPoisonRiverTunnelAt(tunnel.x,tunnel.z),true);
+ assert.equal(map.isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
+ assert.equal(map.POISON_RIVER_SPEC.crossings.length,3);
 });
