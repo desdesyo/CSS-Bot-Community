@@ -2792,6 +2792,52 @@
       ],
       "updatedAt": "2026-12-05T09:45:00+07:00",
       "verification": "External dependency remains unresolved; no repository code fix claimed."
+    },
+    {
+      "id": "SOLO-AUDIT-MANIFEST-PARSER-001",
+      "category": "ci/solo-browser-audit/test",
+      "fingerprint": "solo-browser-audit:manifest-parser-keeps-shell-continuation-whitespace",
+      "title": "SOLO browser audit manifest regression test mis-parses the final shell entry",
+      "signature": [
+        "runtime module manifest unexpectedly lost coverage",
+        "missing runtime module: engine/v2/gameplay-performance-governor.mjs ",
+        "paths.length>=18"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The first manifest parser sliced out the final line containing '; do' and removed the trailing continuation backslash without trimming the preceding space. This dropped the current Poison River module from the parsed list and left trailing spaces in the other paths.",
+      "diagnosis": "A direct reproduction against the workflow shell loop produced 17 entries instead of 18 and path strings ending in whitespace. The source workflow itself was correct after replacing the retired module path.",
+      "safeNextSteps": [
+        "Include the final '; do' line when extracting the shell manifest",
+        "Strip '; do' and the continuation backslash, then trim again",
+        "Run the manifest test against all current files and require the exact module count"
+      ],
+      "doNotDo": [
+        "Do not loosen the minimum module count to make the test pass",
+        "Do not skip file existence checks",
+        "Do not treat the test parser failure as a runtime module syntax error"
+      ],
+      "sources": [
+        "tools/solo-map-photo-audit-contract.test.mjs",
+        ".github/workflows/solo-map-photo-audit.yml"
+      ],
+      "validation": "The manifest test must parse all 18 entries, include poison-river-worldforge.mjs, exclude the retired path, and confirm every file exists and is non-empty.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47469549249,
+          "jobId": 145514536854,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47469549249",
+          "commit": "8c33dabb306981c772c30a342431a1f60908f5b5",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "step": "Test Poison River browser smoke and audit contracts",
+          "error": "The new manifest regression test failed because the parser excluded the final '; do' line and retained whitespace before continuation backslashes."
+        }
+      ],
+      "updatedAt": "2026-12-05T09:50:00+07:00",
+      "verification": "Parser corrected; awaiting rerun of SOLO UI Acceptance."
     }
   ]
 }

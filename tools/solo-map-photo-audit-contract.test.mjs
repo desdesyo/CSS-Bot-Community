@@ -12,7 +12,7 @@ const paths=startLine>=0&&endLine>startLine
   ?lines.slice(startLine+1,endLine+1).map(line=>{
     let value=line.trim();
     if(value.endsWith('; do'))value=value.slice(0,-4).trim();
-    if(value.endsWith('\\'))value=value.slice(0,-1);
+    if(value.endsWith('\\'))value=value.slice(0,-1).trim();
     return value;
   }).filter(Boolean)
   :[];

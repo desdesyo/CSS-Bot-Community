@@ -919,3 +919,16 @@
 **Действие:** зарегистрировано как external-provider incident. Задачи остаются в очереди/review; не подменять неуспешный запуск агента успешным и не менять игровой код ради этой ошибки.
 
 **Статус:** EXTERNAL DEPENDENCY / UNRESOLVED. Record: `CSSBC-AGENT-PI-PROVIDER-502-001`.
+
+
+### ERR-054 — SOLO browser audit: регрессионный тест неверно разбирал shell-manifest (2026-12-05)
+
+**Источник:** [SOLO UI Acceptance run 47469549249](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47469549249), job [145514536854](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47469549249/job/145514536854), commit `8c33dabb306981c772c30a342431a1f60908f5b5`.
+
+**Точная ошибка:** контрактный тест видел 17 модулей вместо 18; у путей оставался пробел после удаления символа продолжения shell-команды.
+
+**Причина:** парсер не включал последнюю строку с `; do` и не выполнял повторную очистку пробелов после удаления обратного слеша.
+
+**Исправление:** парсер включает последнюю строку, отдельно удаляет `; do` и символ продолжения, затем повторно обрезает пробелы.
+
+**Статус:** FIX APPLIED / AWAITING UI ACCEPTANCE RERUN. Record: `SOLO-AUDIT-MANIFEST-PARSER-001`.
