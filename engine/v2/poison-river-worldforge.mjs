@@ -57,7 +57,7 @@ function terrainHeight(x,z){
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
-export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,Math.min(2,Number(step)||.5)),dx=(terrainHeight(x+h,z)-terrainHeight(x-h,z))/(2*h),dz=(terrainHeight(x,z+h)-terrainHeight(x,z-h))/(2*h);return Math.hypot(dx,dz);}
+export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,Math.min(2,Number(step)||.5)),heightAt=(px,pz)=>samplePoisonRiverWalkHeight(px,pz),dx=(heightAt(x+h,z)-heightAt(x-h,z))/(2*h),dz=(heightAt(x,z+h)-heightAt(x,z-h))/(2*h);return Math.hypot(dx,dz);}
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.3&&Math.abs(z-p.z)<=1.3)return 0;
  if(Math.abs(x+58)<=4.2&&Math.abs(z)<=35){
