@@ -9,7 +9,7 @@ test("AK-74 is a versioned visual-only exterior asset with game-scale envelope",
   const report = auditAK74Manifest();
   assert.equal(AK74_MODEL_ID, "solo-ak74-exterior-r2");
   assert.equal(report.visualOnly, true);
-  assert.deepEqual(AK74_ENVELOPE_MM, { length: 940, height: 300, width: 76 });
+  assert.deepEqual(AK74_ENVELOPE_MM, { length: 940, height: 342, width: 82 });
   assert.ok(AK74_COMPONENTS.includes("fixed wooden stock"));
   assert.ok(AK74_COMPONENTS.includes("curved magazine shell"));
 });
