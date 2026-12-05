@@ -62,6 +62,7 @@ try{
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const cameraButton=page.locator('#cameraModeQuick');
   await cameraButton.waitFor({state:'visible',timeout:10000});
+  await page.keyboard.press('Escape'); // release desktop pointer lock so the real HUD button receives the click
   await cameraButton.click();
   const cameraBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraBefore.camera.mode!=='noclip')throw new Error('Free camera did not activate: '+JSON.stringify(cameraBefore.camera));
