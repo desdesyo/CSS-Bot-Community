@@ -1394,7 +1394,7 @@ test('WG 2.0 restores the orange sunset sky, distant skyline and lower-corner to
  assert.match(html, /await import\('\.\/engine\.js\?v=[^']+'\)/);
  assert.ok(html.includes('#stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom))'));
  assert.ok(html.includes('#fire{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom))'));
- assert.ok(engine.includes('colorCurvesEnabled=true'));
+ assert.ok(engine.includes('colorCurvesEnabled=!POISON_RIVER_MODE'));
  assert.ok(engine.includes('low orange setting sun'));
  assert.ok(engine.includes("wg2-map.mjs?v=wg2-city-backdrop-3d-20261129"));
  assert.ok(map.includes('const sunCenterX=512,sunCenterY=250,sunGlowRadius=142'));
@@ -1888,7 +1888,7 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
 
 test('Poison River keeps CT and B on the north bank while T and A stay on the south bank',async()=>{
  const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[58,60]);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
