@@ -87,6 +87,8 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
  assert.match(source,/instanced-layered-conifer-needle-tiers/);
  assert.match(source,/rampsPassed/);
+ assert.match(source,/i<10000&&treeCount<POISON_RIVER_SPEC\.forestTreeCount/);
+ assert.match(source,/treeCount!==POISON_RIVER_SPEC\.forestTreeCount/);
  assert.match(source,/instanced-authored-conifer-trunks/);
  assert.match(source,/instanced-bark-boughs/);
  assert.doesNotMatch(source,/mapRotationDegrees:\s*90/);

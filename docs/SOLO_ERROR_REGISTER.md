@@ -971,3 +971,35 @@
 **Исправление:** map version 25 changes the water to toxic yellow, adds a procedural overcast cloud texture and replaces sphere crowns with layered conifer bough tiers. The geometry audit now validates these visual properties; the runtime UI audit checks water, sky and forest style.
 
 **Статус:** FIX APPLIED / AWAITING 9-VIEW VISUAL AND RUNTIME VERIFICATION. Record: `PR-VISUAL-TOXIC-WATER-OVERCAST-FOREST-001`.
+
+
+### ERR-060 — 2026-12-05 — Poison River: лес не достигает заданного количества, блокируя выпуск
+
+**Статус:** первопричина подтверждена по live Chromium smoke run 47476578331, job 145538566229; исправление внесено, ожидает полного повторного CI и live Pages verification.
+
+**Наблюдение**
+- Workflow: `Publish SOLO Engine V2`, run 47476578331, commit `1825baa565f4a398ca91675c55c7e641f9fec338`.
+- Все статические проверки карты прошли, но запуск игрового движка остановился на `WorldForge layered conifer forest is not active`.
+- Runtime diagnostic показал: `treeCount: 350`, `treeStyle: layered-conifer-boughs`; вода и облачное небо прошли аудит.
+
+**Подтверждённая первопричина**
+- В `engine/v2/poison-river-worldforge.mjs` генератор пытался разместить 360 деревьев максимум за 560 итераций.
+- Деревья намеренно отбрасываются в канале реки, около мостов, коллектора, спавнов и объектов A/B. Фиксированный бюджет попыток недостаточен, поэтому генератор завершался с 350 деревьями.
+- Аудит требовал ровно 360, что правильно блокировало запуск; ослаблять аудит или пропускать smoke test нельзя.
+
+**Исправление**
+- Увеличен ограниченный детерминированный бюджет размещения до 10 000 попыток; целевое количество берётся из `POISON_RIVER_SPEC.forestTreeCount`.
+- Добавлена явная ошибка с фактическим/ожидаемым количеством, если даже расширенный бюджет не дал нужный лес.
+- Аудит и runtime smoke проверяют фактическое прохождение леса, а регрессионный тест фиксирует достаточный бюджет попыток.
+- Deploy остаётся зависимым от успешного build: при любой ошибке тестов Pages не публикует непроверенный артефакт.
+
+**Дополнительная совместимость CI**
+- Обновлены GitHub Actions до Node 24-compatible актуальных major: checkout v7, setup-node v7, upload-artifact v7, configure-pages v6, upload-pages-artifact v5 и deploy-pages v5.
+- Проверять не только зелёный build: обязательны успешные deploy и verify-live на точном SHA.
+
+**Критерии закрытия**
+1. Runtime smoke стартует Poison River и подтверждает ровно 360 деревьев.
+2. Проверены прыжки через четыре контейнера и проход сухого коллектора.
+3. Все шесть вариантов коттеджей проходят acceptance.
+4. Pages artifact собирается и deploy job завершается success.
+5. verify-live подтверждает опубликованные WorldForge-моделер и SOLO runtime на точном SHA.

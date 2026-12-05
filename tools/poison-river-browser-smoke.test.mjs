@@ -57,6 +57,7 @@ test('Poison River visual acceptance requires toxic-yellow water, overcast cloud
   assert.match(mapSource,/PR toxic yellow water texture/);
   assert.match(mapSource,/PR overcast cloud texture/);
   assert.match(mapSource,/forestStyle:"layered-conifer-boughs"/);
+  assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
   assert.match(mapSource,/PR WorldForge tapered conifer crown tier/);
   assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
 });
