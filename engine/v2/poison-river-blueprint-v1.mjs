@@ -78,7 +78,7 @@ function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth){
 }
 function crossings(B,scene,materials){
  // All three routes share the same world-Y deck height: exactly Z=0 in author coordinates.
- const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330,0,0,150,3,12,materials.concrete);
+ const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330,-1.5,0,150,3,12,materials.concrete);
  for(const side of [-1,1]){
   box(B,scene,"PR / bridge abutment "+side,-330+side*72,-7,0,7,14,18,materials.stone);
   for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",-330+p*22,-150,0,4,300,4,materials.concrete);
@@ -86,11 +86,11 @@ function crossings(B,scene,materials){
  const cubes=[];
  for(let i=0;i<4;i++){
   const x=-9+i*6,z=(i%2===0?-1.25:1.25);
-  const c=box(B,scene,"PR / toxic water crossing cube "+(i+1),x,0,z,5.2,2.4,5.2,materials.cube);
+  const c=box(B,scene,"PR / toxic water crossing cube "+(i+1),x,-1.2,z,5.2,2.4,5.2,materials.cube);
   c.metadata.poisonRiver={kind:"water-crossing-cube",order:i+1,topElevation:0};cubes.push(c);
  }
  // Dry collector: a real arched concrete shell and a walkable flat floor, aligned to the same Z=0 datum.
- const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330,0,0,120,1.2,12,materials.concrete);
+ const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330,-.6,0,120,1.2,12,materials.concrete);
  for(const side of [-1,1]){
   box(B,scene,"PR / collector sidewall "+side,330,4,side*6,120,8,1.6,materials.concrete);
  }
@@ -98,7 +98,7 @@ function crossings(B,scene,materials){
  roof.rotation.z=Math.PI/2;roof.position.set(330,4,0);roof.material=materials.concrete;roof.checkCollisions=true;roof.isPickable=true;
  roof.metadata={poisonRiver:{kind:"dry-collector-arched-roof",walkDatum:0}};
  for(const [x,label] of [[-330,"T / bridge approach"],[0,"MID / four cube water crossing"],[330,"collector / mountain approach"]]){
-  const marker=box(B,scene,"PR / Z0 crossing marker "+label,x,1.1,0,2.2,.18,2.2,materials.marker);marker.isPickable=false;marker.checkCollisions=false;
+  const marker=box(B,scene,"PR / Z0 crossing marker "+label,x,.1,0,2.2,.18,2.2,materials.marker);marker.isPickable=false;marker.checkCollisions=false;
  }
  return{bridgeDeck,cubes,collectorFloor,collectorRoof:roof};
 }
