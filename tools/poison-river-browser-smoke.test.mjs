@@ -72,6 +72,8 @@ test('Poison River visual acceptance requires toxic-yellow water, the City V3 sk
   assert.match(mapSource,/function createGrassTemplate/);
   assert.match(mapSource,/instanced-summer-grass-clumps/);
   assert.match(mapSource,/PR right dry mountain tunnel/);
+  assert.match(mapSource,/arched-concrete-mountain-tunnel/);
+  assert.match(mapSource,/openFloor:true/);
   assert.match(mapSource,/new B\.MirrorTexture/);
   assert.match(mapSource,/reflectionReady/);
   assert.doesNotMatch(mapSource,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
