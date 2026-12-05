@@ -170,16 +170,19 @@ try{
  await page.locator('#modelMaterialPreset').selectOption('gravel');
  await page.locator('#createModelMaterial').click();
  await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPreset==='gravel'&&window.__WORLDFORGE_REFERENCE__?.materialTextureReady&&window.__WORLDFORGE_REFERENCE__?.materialNormalMapReady,undefined,{timeout:10000});
+ await page.locator('#addModelMaterialLayer').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialLayerCount===3,undefined,{timeout:5000});
  const materialPaint=await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.paintAtUV({x:.5,y:.5}));
  assert.ok(materialPaint.radius>0,'procedural material must accept a real UV paint operation');
  await page.locator('#modelMaterialName').fill('QA shared gravel');
  await page.locator('#saveModelMaterialToLibrary').click();
  await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialLibraryCount===1,undefined,{timeout:10000});
- const sharedLibraryCount=await page.evaluate(async()=>{const library=await import('/engine/v2/worldforge-material-authoring.mjs?v=2-material-library');return (await library.listWorldForgeMaterials()).length;});
- assert.equal(sharedLibraryCount,1,'the saved material must be present in the shared IndexedDB library');
+ const sharedLibraryInfo=await page.evaluate(async()=>{const library=await import('/engine/v2/worldforge-material-authoring.mjs?v=2-material-library');const id=document.querySelector('#modelMaterialLibrarySelect').value;const record=await library.getWorldForgeMaterial(id);return {count:(await library.listWorldForgeMaterials()).length,layers:record?.layers?.length||0};});
+ assert.equal(sharedLibraryInfo.count,1,'the saved material must be present in the shared IndexedDB library');
+ assert.equal(sharedLibraryInfo.layers,3,'base and both paint layers must persist in the shared library');
  await page.locator('#loadModelMaterialFromLibrary').click();
  await page.waitForFunction(()=>document.querySelector('#modelMaterialStatus')?.textContent.includes('Загружен общий материал QA shared gravel'),undefined,{timeout:10000});
- await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialTextureReady,undefined,{timeout:5000});
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialTextureReady&&window.__WORLDFORGE_REFERENCE__?.materialLayerCount===3,undefined,{timeout:5000});
  await page.locator('#toggleModelPaint').click();
  await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPaintEnabled===true,undefined,{timeout:5000});
  await page.locator('#toggleModelPaint').click();
@@ -227,5 +230,5 @@ try{
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],materialPaint:{preset:'gravel',uvPainted:true,sharedLibraryCount:1},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],materialPaint:{preset:'gravel',uvPainted:true,sharedLibraryCount:1,layerCount:3},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}

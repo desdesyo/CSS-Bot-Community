@@ -244,10 +244,12 @@ test('UV bake quality report exposes texel density and reversible source-state p
 
 
 test('cartographer shares procedural PBR authoring and UV paint tools with the blue modeler',()=>{
- for(const id of ['cartographyMaterialStudio','materialTarget','materialPreset','materialColor','materialResolution','materialRoughness','materialMetallic','materialNormalStrength','createProceduralMaterial','materialName','saveMaterialToLibrary','materialLibrarySelect','refreshMaterialLibrary','loadMaterialFromLibrary','materialBrushColor','materialBrushRadius','materialBrushOpacity','toggleMaterialPaint','undoMaterialPaint','exportMaterialTexture','materialStudioStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['cartographyMaterialStudio','materialTarget','materialPreset','materialColor','materialResolution','materialRoughness','materialMetallic','materialNormalStrength','createProceduralMaterial','materialLayerSelect','addMaterialLayer','toggleMaterialLayerVisibility','materialLayerOpacity','materialName','saveMaterialToLibrary','materialLibrarySelect','refreshMaterialLibrary','loadMaterialFromLibrary','materialBrushColor','materialBrushRadius','materialBrushOpacity','toggleMaterialPaint','undoMaterialPaint','exportMaterialTexture','materialStudioStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-material-authoring\.mjs\?v=2-material-library/);
  assert.match(html,/createProceduralMaterial\(B,scene/);
- assert.match(html,/paintTextureAtUV\(authoredTexture,uv/);
+ assert.match(html,/createMaterialLayerStack\(B,scene,created\.texture\)/);
+ assert.match(html,/paintTextureAtUV\(paintTarget,uv/);
+ assert.match(html,/authoredLayerStack\?\.serialize/);
  assert.match(html,/saveWorldForgeMaterial\(/);
  assert.match(html,/listWorldForgeMaterials\(/);
  assert.match(html,/getWorldForgeMaterial\(/);
@@ -261,7 +263,7 @@ test('cartographer shares procedural PBR authoring and UV paint tools with the b
 
 test('cartographer project embeds and restores authored terrain material textures',()=>{
  assert.match(html,/terrainMaterial:authoredMaterialTarget==='terrain'&&authoredTexture/);
- assert.match(html,/textureDataUrl:exportTextureDataUrl\(authoredTexture\)/);
+ assert.match(html,/textureDataUrl:exportTextureDataUrl\(authoredTexture\),layers:authoredLayerStack\?\.serialize/);
  assert.match(html,/createMaterialFromDataUrl\(B,scene,data\.terrainMaterial\)/);
  assert.match(html,/applyMaterialToMeshes\(B,\[terrain\],restored\.material\)/);
  assert.match(html,/authoredMaterialTarget='terrain'/);

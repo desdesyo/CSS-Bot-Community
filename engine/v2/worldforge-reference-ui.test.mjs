@@ -64,13 +64,15 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
 });
 
 test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
- for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','modelMaterialNormalStrength','createModelMaterial','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','modelMaterialNormalStrength','createModelMaterial','modelMaterialLayerSelect','addModelMaterialLayer','toggleModelMaterialLayerVisibility','modelMaterialLayerOpacity','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-material-authoring\.mjs\?v=2-material-library/);
  assert.match(html,/createProceduralMaterial\(B,scene/);
  assert.match(html,/applyMaterialToMeshes\(B,meshes,result\.material\)/);
- assert.match(html,/paintTextureAtUV\(currentModelTexture,uv/);
- assert.match(html,/captureTexturePixels\(currentModelTexture\)/);
- assert.match(html,/restoreTexturePixels\(currentModelTexture,snapshot\)/);
+ assert.match(html,/createMaterialLayerStack\(B,scene,result\.texture\)/);
+ assert.match(html,/paintTextureAtUV\(paintTarget,uv/);
+ assert.match(html,/currentModelLayerStack\?\.serialize/);
+ assert.match(html,/captureTexturePixels\(activeLayer\?\.texture\|\|currentModelTexture\)/);
+ assert.match(html,/restoreTexturePixels\(layer\?\.texture\|\|currentModelTexture/);
  assert.match(html,/exportTextureDataUrl\(currentModelTexture\)/);
  assert.match(html,/saveWorldForgeMaterial\(/);
  assert.match(html,/listWorldForgeMaterials\(/);
