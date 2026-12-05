@@ -33,5 +33,5 @@ test('map width scales mountain, gorge and collector corridor proportionally',()
 
 test('height controls preserve the requested mountain and gorge amplitudes',()=>{
   assert.ok(getPoisonRiverBlueprintHeight(330,500,{mountainHeight:180})>150);
-  assert.ok(getPoisonRiverBlueprintHeight(-330,-500,{gorgeDepth:180})<-150);
+  assert.ok(getPoisonRiverBlueprintHeight(-330,-500,{gorgeDepth:-180})<-150);
 });
