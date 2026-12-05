@@ -238,21 +238,23 @@ function addBuilding(B,scene,prefix,cx,cz,base,kind,mats){
 export function auditPoisonRiverGeometry(scene){
  const names=scene.meshes.map(m=>m.name);
  const terrainMesh=scene.getMeshByName("PR authored sculpted forest terrain");
- const terrain={visible:!!terrainMesh&&terrainMesh.isVisible&&terrainMesh.isEnabled()&&terrainMesh.getTotalVertices()>=16000,vertexCount:terrainMesh?.getTotalVertices?.()||0,backFaceCulling:terrainMesh?.material?.backFaceCulling??null};
+ const terrain={visible:!!terrainMesh&&terrainMesh.isVisible&&terrainMesh.isEnabled()&&terrainMesh.getTotalVertices()>=16000,vertexCount:terrainMesh?.getTotalVertices?.()||0,uvCount:terrainMesh?.getVerticesData?.("uv")?.length||0,textured:!!terrainMesh?.material?.albedoTexture,backFaceCulling:terrainMesh?.material?.backFaceCulling??null};terrain.visible=terrain.visible&&terrain.uvCount>=terrain.vertexCount*2&&terrain.textured;
  const waterMesh=scene.meshes.find(m=>m.name==="PR winding toxic emerald river surface");
  const waterColor=waterMesh?.material?.albedoColor;
  const water={toxicGreen:!!waterColor&&waterColor.g>waterColor.r*1.12&&waterColor.g>waterColor.b*1.12,
-  color:waterColor?[Number(waterColor.r.toFixed(3)),Number(waterColor.g.toFixed(3)),Number(waterColor.b.toFixed(3))]:null};
+  uvCount:waterMesh?.getVerticesData?.("uv")?.length||0,textured:!!waterMesh?.material?.albedoTexture,
+  color:waterColor?[Number(waterColor.r.toFixed(3)),Number(waterColor.g.toFixed(3)),Number(waterColor.b.toFixed(3))]:null};water.textured=water.textured&&water.uvCount>=waterMesh.getTotalVertices()*2;
  const skyMesh=scene.getMeshByName("PR City V3 sunset sky atmosphere");
  const skyTexture=skyMesh?.material?.emissiveTexture?.name||null;
  const clear=scene.clearColor;
- const cityV3Atmosphere=!!skyMesh&&skyTexture==="PR City V3 sunset equirectangular atmosphere"&&!!skyMesh.material?.diffuseTexture&&skyMesh.infiniteDistance&&skyMesh.alwaysSelectAsActiveMesh;
+ const cityV3Atmosphere=!!skyMesh&&skyTexture==="PR City V3 sunset equirectangular atmosphere"&&!!skyMesh.material?.diffuseTexture&&skyMesh.infiniteDistance&&skyMesh.alwaysSelectAsActiveMesh&&skyMesh.material.disableLighting===true&&skyMesh.material.fogEnabled===false&&skyMesh.material.disableDepthWrite===true;
  const sky={passed:cityV3Atmosphere,cityV3Atmosphere,texture:skyTexture,clearColor:clear?[Number(clear.r.toFixed(3)),Number(clear.g.toFixed(3)),Number(clear.b.toFixed(3))]:null};
- const forest={modeler:"WorldForge",treeCount:scene.metadata?.poisonRiverTreeCount||0,treeStyle:scene.metadata?.poisonRiverForestStyle||null};
- forest.shrubCount=scene.metadata?.poisonRiverShrubCount||0;forest.passed=forest.treeCount===POISON_RIVER_SPEC.forestTreeCount&&forest.treeStyle==="layered-conifer-boughs"&&forest.shrubCount>=60;
+ const boughMesh=scene.getMeshByName("PR WorldForge authored conifer bough mesh");
+ const forest={modeler:"WorldForge",treeCount:scene.metadata?.poisonRiverTreeCount||0,treeStyle:scene.metadata?.poisonRiverForestStyle||null,boughGeometry:!!boughMesh,boughInstanceCount:boughMesh?.thinInstanceCount||0};
+ forest.shrubCount=scene.metadata?.poisonRiverShrubCount||0;forest.passed=forest.treeCount===POISON_RIVER_SPEC.forestTreeCount&&forest.treeStyle==="layered-conifer-boughs"&&forest.shrubCount>=60&&!!boughMesh&&boughMesh.isVisible&&forest.boughInstanceCount===forest.treeCount;
  const errors=[];
- if(!terrain.visible)errors.push("authored terrain surface is not visible or has too few vertices");
- if(!water.toxicGreen)errors.push("river material is not toxic emerald green");
+ if(!terrain.visible)errors.push("authored terrain surface is not visible, textured or UV-mapped");
+ if(!water.toxicGreen||!water.textured)errors.push("river material is not toxic emerald green with a mapped flow texture");
  if(!sky.cityV3Atmosphere)errors.push("City V3 equirectangular sky is not active");
  if(!forest.passed)errors.push("WorldForge layered conifer forest is not active");
  return{valid:errors.length===0,meshCount:names.filter(n=>n.startsWith("PR ")).length,terrain,water,sky,forest,errors};
