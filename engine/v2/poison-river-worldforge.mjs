@@ -86,10 +86,20 @@ export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){const pr
 function mat(B,scene,name,color,rough=.88,metal=0,alpha=1){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;m.alpha=alpha;if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}return m;}
 function meshFrom(B,scene,name,positions,indices,material,uvs=null){const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;if(uvs)vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(m,true);m.material=material;m.checkCollisions=true;m.isPickable=true;return m;}
 function terrainMesh(B,scene,material){
- const n=128,span=176,step=span/(n-1),pos=[],uv=[],idx=[];
- for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){const x=-88+ix*step,z=-88+iz*step;pos.push(x,terrainHeight(x,z),z);uv.push(ix/(n-1)*14,iz/(n-1)*14);}
+ const n=160,span=176,step=span/(n-1),pos=[],uv=[],idx=[],colors=[];
+ for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
+  const x=-88+ix*step,z=-88+iz*step,y=terrainHeight(x,z),slope=samplePoisonRiverTerrainSlope(x,z,step);
+  pos.push(x,y,z);uv.push(ix/(n-1)*14,iz/(n-1)*14);
+  const rock=Math.max(smooth((y-7)/16)*.94,smooth((slope-.22)/.62)*.96);
+  const grass=[.58,.76,.40],stone=[.82,.81,.76];
+  colors.push(lerp(grass[0],stone[0],rock),lerp(grass[1],stone[1],rock),lerp(grass[2],stone[2],rock),1);
+ }
  for(let iz=0;iz<n-1;iz++)for(let ix=0;ix<n-1;ix++){const a=iz*n+ix,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
- const m=meshFrom(B,scene,"PR authored sculpted forest terrain",pos,idx,material,uv);material.backFaceCulling=false;material.twoSidedLighting=true;material.emissiveColor=new B.Color3(.045,.075,.025);m.alwaysSelectAsActiveMesh=true;m.computeWorldMatrix(true);m.refreshBoundingInfo();m.metadata={worldForge:{kind:"single-west-east-mountain-spine-with-three-level-zero-crossings",resolution:n,source:"new-blueprint-native-sculpt",doubleSided:true},receivesShadows:true};return m;
+ const m=meshFrom(B,scene,"PR authored sculpted forest terrain",pos,idx,material,uv);
+ m.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);material.useVertexColors=true;
+ material.backFaceCulling=false;material.twoSidedLighting=true;material.emissiveColor=new B.Color3(.012,.016,.01);
+ m.alwaysSelectAsActiveMesh=true;m.computeWorldMatrix(true);m.refreshBoundingInfo();
+ m.metadata={worldForge:{kind:"single-west-east-mountain-spine-with-three-level-zero-crossings",resolution:n,source:"new-blueprint-native-sculpt",doubleSided:true,vertexPaint:"summer-grass-lowlands-and-exposed-grey-rock-on-steep-high-mountain"},receivesShadows:true};return m;
 }
 function addBox(B,scene,name,x,y,z,w,h,d,material,collide=true){const m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=collide;m.isPickable=true;return m;}
 function addCylinder(B,scene,name,x,y,z,diameter,height,material,segments=16){const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:segments},scene);m.position.set(x,y,z);m.material=material;m.checkCollisions=true;return m;}
@@ -302,7 +312,7 @@ export function auditPoisonRiverGeometry(scene){
  const water={toxicYellow:!!waterColor&&waterColor.r>waterColor.b*1.8&&waterColor.g>waterColor.b*1.8&&waterColor.r>waterColor.g*.98,
   uvCount:waterMesh?.getVerticesData?.("uv")?.length||0,textured:!!waterMesh?.material?.albedoTexture,
   color:waterColor?[Number(waterColor.r.toFixed(3)),Number(waterColor.g.toFixed(3)),Number(waterColor.b.toFixed(3))]:null,reflectionReady:!!waterMesh?.material?.reflectionTexture,reflectionType:waterMesh?.material?.reflectionTexture?.getClassName?.()||null};water.textured=water.textured&&water.uvCount>=waterMesh.getTotalVertices()*2;
- const skyMesh=scene.getMeshByName("PR City V3 sunset sky atmosphere");
+ const skyMesh=scene.getMeshByName("PR overcast sky");
  const skyTexture=skyMesh?.material?.emissiveTexture?.name||null;
  const clear=scene.clearColor;
  const cityV3Atmosphere=!!skyMesh&&skyTexture==="PR City V3 sunset equirectangular atmosphere"&&!!skyMesh.material?.diffuseTexture&&skyMesh.infiniteDistance&&skyMesh.alwaysSelectAsActiveMesh&&skyMesh.material.disableLighting===true&&skyMesh.material.fogEnabled===false&&skyMesh.material.disableDepthWrite===true;
@@ -366,7 +376,7 @@ export function buildPoisonRiverTerrainIteration(B,scene,mobile=false,blueprintI
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
- const ctx=soilTexture.getContext(),img=ctx.createImageData(512,512);let s=0x3a91f2;for(let i=0;i<img.data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s>>>24)/255,v=clamp(.48+n*.28,0,1);img.data[i]=Math.round(34+v*39);img.data[i+1]=Math.round(67+v*66);img.data[i+2]=Math.round(29+v*34);img.data[i+3]=255;}ctx.putImageData(img,0,0);soilTexture.update(false);soilTexture.wrapU=soilTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;soilTexture.uScale=soilTexture.vScale=14;
+ const ctx=soilTexture.getContext(),img=ctx.createImageData(512,512);let s=0x3a91f2;for(let i=0;i<img.data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s>>>24)/255,v=clamp(.48+n*.28,0,1);img.data[i]=Math.round(65+v*34);img.data[i+1]=Math.round(61+v*29);img.data[i+2]=Math.round(51+v*26);img.data[i+3]=255;}ctx.putImageData(img,0,0);soilTexture.update(false);soilTexture.wrapU=soilTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;soilTexture.uScale=soilTexture.vScale=14;
 }
  const waterTexture=new B.DynamicTexture("PR toxic yellow water texture",{width:512,height:512},scene,false);{
  const ctx=waterTexture.getContext();ctx.fillStyle="#625a22";ctx.fillRect(0,0,512,512);
@@ -383,29 +393,29 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  interior:mat(B,scene,"PR interior floor","#343b3d"),ceiling:mat(B,scene,"PR ceiling","#6a7474"),partition:mat(B,scene,"PR interior partitions","#596366"),equipment:mat(B,scene,"PR laboratory equipment","#78918d",.35,.25),server:mat(B,scene,"PR server rack","#202a31",.4,.6),lamp:mat(B,scene,"PR cold lamps","#d9e7cf",.2,0,.95),
  rust:mat(B,scene,"PR rusted metal","#754b35"),yellow:mat(B,scene,"PR safety yellow","#d7b63d"),lab:mat(B,scene,"PR lab marker","#64a8a0")
  };
- mats.terrain.albedoTexture=soilTexture;mats.terrain.roughness=.96;mats.water.albedoTexture=waterTexture;mats.water.roughness=.22;mats.water.metallic=.08;mats.water.emissiveColor=new B.Color3(.075,.062,.012);
- const sky=B.MeshBuilder.CreateSphere("PR City V3 sunset sky atmosphere",{diameter:420,segments:32},scene);
- const skyTexture=new B.DynamicTexture("PR City V3 sunset equirectangular atmosphere",{width:1024,height:512},scene,false);
+ mats.terrain.albedoTexture=soilTexture;mats.terrain.roughness=.96;mats.water.albedoTexture=waterTexture;mats.water.roughness=.22;mats.water.metallic=.08;mats.water.emissiveColor=new B.Color3(.24,.20,.035);mats.water.albedoColor=new B.Color3(.96,.88,.20);
+ const sky=B.MeshBuilder.CreateSphere("PR overcast sky",{diameter:420,segments:32},scene);
+ const skyTexture=new B.DynamicTexture("PR overcast equirectangular atmosphere",{width:1024,height:512},scene,false);
  const skyContext=skyTexture.getContext();
  const skyGradient=skyContext.createLinearGradient(0,0,0,512);
- [[0,"#111b34"],[.18,"#222b49"],[.34,"#51405a"],[.44,"#9b5654"],[.50,"#e18c5e"],[.56,"#a45a55"],[.68,"#59405a"],[.82,"#2b304d"],[1,"#111b34"]].forEach(([stop,color])=>skyGradient.addColorStop(stop,color));
+ [[0,"#52616d"],[.18,"#687984"],[.34,"#8d9ba2"],[.44,"#aeb9bd"],[.50,"#c3c9c7"],[.56,"#b5c0c2"],[.68,"#89989f"],[.82,"#667680"],[1,"#52616d"]].forEach(([stop,color])=>skyGradient.addColorStop(stop,color));
  skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,1024,512);
  const sunsetHalo=skyContext.createRadialGradient(512,258,8,512,258,172);
- sunsetHalo.addColorStop(0,"rgba(255,205,145,.96)");sunsetHalo.addColorStop(.16,"rgba(255,157,103,.72)");
- sunsetHalo.addColorStop(.48,"rgba(239,117,91,.22)");sunsetHalo.addColorStop(1,"rgba(239,117,91,0)");
+ sunsetHalo.addColorStop(0,"rgba(235,241,242,.10)");sunsetHalo.addColorStop(.16,"rgba(218,228,232,.08)");
+ sunsetHalo.addColorStop(.48,"rgba(198,211,217,.035)");sunsetHalo.addColorStop(1,"rgba(198,211,217,0)");
  skyContext.fillStyle=sunsetHalo;skyContext.fillRect(330,76,364,364);
  const sunGlow=skyContext.createRadialGradient(512,258,2,512,258,38);
- sunGlow.addColorStop(0,"rgba(255,232,190,.98)");sunGlow.addColorStop(.62,"rgba(255,187,133,.88)");
- sunGlow.addColorStop(1,"rgba(255,151,105,0)");
+ sunGlow.addColorStop(0,"rgba(238,243,244,.035)");sunGlow.addColorStop(.62,"rgba(225,233,235,.02)");
+ sunGlow.addColorStop(1,"rgba(225,233,235,0)");
  skyContext.fillStyle=sunGlow;skyContext.beginPath();skyContext.arc(512,258,40,0,Math.PI*2);skyContext.fill();
  skyTexture.update(false);skyTexture.wrapU=B.Texture.CLAMP_ADDRESSMODE;skyTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;skyTexture.gammaSpace=true;
- const skyMat=new B.StandardMaterial("PR City V3 sunset sky material",scene);
+ const skyMat=new B.StandardMaterial("PR overcast sky material",scene);
  skyMat.diffuseColor=new B.Color3(1,1,1);skyMat.emissiveColor=new B.Color3(1,1,1);
  skyMat.diffuseTexture=skyTexture;skyMat.emissiveTexture=skyTexture;skyMat.disableLighting=true;skyMat.backFaceCulling=false;skyMat.fogEnabled=false;skyMat.disableDepthWrite=true;skyMat.useAlphaFromDiffuseTexture=false;skyMat.useVertexColors=false;skyMat.specularColor=new B.Color3(0,0,0);
  sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
  const followCamera=()=>{const active=scene.activeCamera;if(active)sky.position.copyFrom(active.position);};
  scene.onBeforeRenderObservable.add(followCamera);followCamera();
- scene.clearColor=B.Color4.FromHexString("#111b34ff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString("#657c72");scene.fogEnabled=true;
+ scene.clearColor=B.Color4.FromHexString("#7f9098ff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString("#87969b");scene.fogEnabled=true;
  const ground=terrainMesh(B,scene,mats.terrain);ground.checkCollisions=false;ground.isPickable=false;
  // river gorge banks: raised rough escarpment ribs following both sides of the water
  for(let i=0;i<30;i++){const t=(i+.5)/30,p=riverCenter(t),f=riverFrame(t);
@@ -467,7 +477,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // 280 authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],branchMatrices=[],crownMatrices=[],keepouts=[[-45,-70,18],[45,70,18],[-35,42,22],[35,-42,24],[-58,0,14],[58,0,14],[0,0,12]];
- for(let i=0;i<10000&&treeCount<POISON_RIVER_SPEC.forestTreeCount;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<8.5)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(distanceToSegment(x,z,-45,-70,35,-42)<7||distanceToSegment(x,z,45,70,-35,42)<7)continue;const scale=.72+rand()*.7,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);branchMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
+ for(let i=0;i<10000&&treeCount<POISON_RIVER_SPEC.forestTreeCount;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<8.5)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(distanceToSegment(x,z,-45,-70,35,-42)<7||distanceToSegment(x,z,45,70,-35,42)<7)continue;const scale=.62+rand()*.5,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);branchMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
  if(treeCount!==POISON_RIVER_SPEC.forestTreeCount)throw new Error("WorldForge Poison River forest placement failed: "+treeCount+"/"+POISON_RIVER_SPEC.forestTreeCount+" trees after 10000 deterministic placement attempts");
  templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.branches.thinInstanceSetBuffer("matrix",new Float32Array(branchMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.leavesDark.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.branches.isVisible=true;templates.leaves.isVisible=true;templates.leavesDark.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.branches.metadata={worldForge:{kind:"instanced-bark-boughs",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-layered-conifer-needle-tiers",count:treeCount}};templates.leavesDark.metadata={worldForge:{kind:"instanced-layered-conifer-dark-needle-tiers",count:treeCount}};
  // Natural understory: three overlapping smooth foliage lobes per instanced bush cluster.
@@ -490,7 +500,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
  for(const s of [{team:"T",x:-45,z:-70},{team:"CT",x:45,z:70}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
  const meshes=scene.meshes.slice(start);const activeSky=scene.getMeshByName("PR City V3 sunset sky atmosphere");for(const mesh of meshes)if(mesh!==activeSky)mesh.renderingGroupId=1;if(shadowGen){for(const m of meshes){if(m.name.includes("tree")||m.name.includes("needle")||m.name.includes("escarpment")||m.name.includes("laboratory")||m.name.includes("server"))shadowGen.addShadowCaster(m);m.receiveShadows=true;}}
- scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverShrubCount=shrubCount;scene.metadata.poisonRiverGrassCount=grassCount;scene.metadata.poisonRiverForestStyle="layered-conifer-boughs";scene.metadata.poisonRiverBlueprint={axes:{X:"width",Y:"length",Z:"height"},quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},mountain:"west-east ridge: left gorge, low MID saddle, high right tunnel",river:"north-south toxic yellow",crossings:{leftBridgeHeight:0,midContainersHeight:0,rightTunnelFloor:0},sky:"City V3 equirectangular atmosphere",forest:"layered conifer boughs",rootRotationDegrees:0,awpLanes:["T-to-A","CT-to-B"],awpTreeClearanceMeters:14,source:"logs/IMG_20261205_193101.jpg",sourceMode:"latest user blueprint transcribed into the runtime heightfield"};
+ scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverShrubCount=shrubCount;scene.metadata.poisonRiverGrassCount=grassCount;scene.metadata.poisonRiverForestStyle="layered-conifer-boughs";scene.metadata.poisonRiverBlueprint={axes:{X:"width",Y:"length",Z:"height"},quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},mountain:"west-east ridge: left gorge, low MID saddle, high right tunnel",river:"north-south toxic yellow",crossings:{leftBridgeHeight:0,midContainersHeight:0,rightTunnelFloor:0},sky:"overcast neutral clouded atmosphere",forest:"layered conifer boughs",rootRotationDegrees:0,awpLanes:["T-to-A","CT-to-B"],awpTreeClearanceMeters:14,source:"logs/IMG_20261205_193101.jpg",sourceMode:"latest user blueprint transcribed into the runtime heightfield"};
  const waterReflectionMesh=scene.getMeshByName("PR winding toxic yellow river surface");
   if(waterReflectionMesh){const reflection=new B.MirrorTexture("PR live river surface reflection",{ratio:mobile?.125:.25},scene,true);reflection.mirrorPlane=new B.Plane(0,-1,0,-1.2);reflection.level=mobile?.16:.28;reflection.refreshRate=2;reflection.renderList=scene.meshes.filter(mesh=>mesh!==waterReflectionMesh&&mesh.isEnabled()&&mesh.name!=="PR live river surface reflection");mats.water.reflectionTexture=reflection;mats.water.reflectivityColor=new B.Color3(.42,.36,.12);mats.water.useReflectionFresnelFromSpecular=true;waterReflectionMesh.metadata={...(waterReflectionMesh.metadata||{}),worldForge:{...(waterReflectionMesh.metadata?.worldForge||{}),kind:"animated-toxic-water-with-live-planar-reflection",reflectionReady:true,reflectionResolution:mobile?"1/8":"1/4",refreshRate:2}};}
  const result=validatePoisonRiverLayout(scene);
