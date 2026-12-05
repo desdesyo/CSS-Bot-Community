@@ -60,7 +60,7 @@ test('Poison River visual acceptance requires toxic-emerald water, the City V3 s
   assert.match(mapSource,/PR City V3 sunset equirectangular atmosphere/);
   assert.match(mapSource,/forestStyle:"layered-conifer-boughs"/);
   assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
-  assert.match(mapSource,/PR WorldForge irregular foliage bough cluster/);
+  assert.match(mapSource,/PR WorldForge authored conifer bough mesh/);\n  assert.match(mapSource,/PR WorldForge conifer needle spray/);\n  assert.doesNotMatch(mapSource,/CreateSphere\\("PR WorldForge irregular foliage bough cluster"/);
   assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
 });
 
