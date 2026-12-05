@@ -56,7 +56,7 @@ test('terrain is continuous and traversable instead of millimetre-hash pits',()=
 test('four fixed container platforms form five safe jumps',()=>{
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
- const start=poisonRiverChannelToWorld(-7.5,-.5),end=poisonRiverChannelToWorld(7.5,.5);
+ const start=poisonRiverChannelToWorld(-8.5,-1.0),end=poisonRiverChannelToWorld(8.5,1.0);
  for(const point of [start,end]){
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(point.x,point.z)-samplePoisonRiverHeight(point.x,point.z))<.001);
   assert.equal(isPoisonRiverWalkableAt(point.x,point.z),true);
@@ -66,8 +66,10 @@ test('four fixed container platforms form five safe jumps',()=>{
  assert.notDeepEqual(POISON_RIVER_JUMP_LINKS[4][0],POISON_RIVER_JUMP_LINKS[4][1]);
  for(const [index,pad] of POISON_RIVER_JUMP_PLATFORMS.entries()){
   const channel=poisonRiverLocalToChannel(pad.x,pad.z);
-  assert.ok(Math.abs(channel.cross-([-4.5,-1.5,1.5,4.5][index]))<.15);
+  assert.ok(Math.abs(channel.cross-([-5.4,-1.8,1.8,5.4][index]))<.15);
   assert.ok(Math.abs(samplePoisonRiverWalkHeight(pad.x,pad.z)-.55)<.001);
+  assert.equal(pad.halfWidth,1.3);
+  if(index>0)assert.ok(Math.hypot(pad.x-POISON_RIVER_JUMP_PLATFORMS[index-1].x,pad.z-POISON_RIVER_JUMP_PLATFORMS[index-1].z)>2.6,"containers must have real jump gaps");
   assert.equal(isPoisonRiverWalkableAt(pad.x,pad.z),true);
   assert.equal(isPoisonRiverWaterAt(pad.x,pad.z,.55),false);
  }
