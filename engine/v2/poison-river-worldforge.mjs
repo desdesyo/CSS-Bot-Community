@@ -62,14 +62,9 @@ export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
 export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,Math.min(2,Number(step)||.5)),dx=(terrainHeight(x+h,z)-terrainHeight(x-h,z))/(2*h),dz=(terrainHeight(x,z+h)-terrainHeight(x,z-h))/(2*h);return Math.hypot(dx,dz);}
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.55&&Math.abs(z-p.z)<=1.55)return .55;
- const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),cross=(x-p.x)*f.nx+(z-p.z)*f.nz;
- if(Math.abs(ch.along-.19)<.035&&Math.abs(cross)<=11)return 5.8;
- if(Math.abs(ch.along-.19)<.055&&Math.abs(cross)<=22)return 5.8+(Math.abs(cross)-11)*.1;
- if(Math.abs(ch.along-.82)<.055){
-  const tangentOffset=(x-p.x)*f.nx-(z-p.z)*f.nz;
-  if(Math.abs(tangentOffset)<=4.6&&Math.abs(cross)<=11)return 5.8;
-  if(Math.abs(tangentOffset)<=4.6&&Math.abs(cross)<=22)return 5.8+(Math.abs(cross)-11)*.1;
- }
+ const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),dx=x-p.x,dz=z-p.z,cross=dx*f.nx+dz*f.nz,tangentOffset=dx*f.nz-dz*f.nx,side=Math.abs(cross);
+ if(Math.abs(ch.along-.19)<.055&&Math.abs(tangentOffset)<=4.6){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
+ if(Math.abs(ch.along-.82)<.055){const tubeOffset=Math.min(Math.abs(tangentOffset-2.25),Math.abs(tangentOffset+2.25));if(tubeOffset<=1.8){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}}
  return null;
 }
 export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??terrainHeight(x,z);}
@@ -77,7 +72,7 @@ export function samplePoisonRiverLocalWalkHeight(x,z){return samplePoisonRiverWa
 export function isPoisonRiverChannelAt(x,z){return channelDistance(x,z).distance<7.4;}
 export function isPoisonRiverWaterAt(x,z,footY=-1.2){return isPoisonRiverChannelAt(x,z)&&crossingSurface(x,z)===null&&footY<-.2;}
 export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;return crossingSurface(x,z)!==null||!isPoisonRiverChannelAt(x,z);}
-export function isPoisonRiverCollectorAt(x,z){const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),tangentOffset=(x-p.x)*f.nx-(z-p.z)*f.nz;return ch.along>.78&&ch.along<.86&&Math.abs(tangentOffset)<=4.6&&Math.abs(ch.distance)<11;}
+export function isPoisonRiverCollectorAt(x,z){const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),tangentOffset=(x-p.x)*f.nz-(z-p.z)*f.nx,tubeOffset=Math.min(Math.abs(tangentOffset-2.25),Math.abs(tangentOffset+2.25));return ch.along>.78&&ch.along<.86&&tubeOffset<=1.8&&Math.abs(ch.distance)<11;}
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-5.4,-1.8,1.8,5.4].map((cross,i)=>{const p=poisonRiverChannelToLocal(cross,i%2?.7:-.7);return Object.freeze({id:"container-"+(i+1),x:p.x,z:p.z,top:0.55,halfWidth:1.3,halfDepth:1.3,crossingOrder:i+1});}));
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
 export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const start=poisonRiverChannelToLocal(-8.5,-1.0),end=poisonRiverChannelToLocal(8.5,1.0);const a=i===0?start:POISON_RIVER_JUMP_PLATFORMS[i-1],b=i===4?end:POISON_RIVER_JUMP_PLATFORMS[i];return Object.freeze([a,b]);}));
@@ -85,7 +80,7 @@ export function poisonRiverLocalToWorld(x,z){return{x,z};}
 export function poisonRiverWorldToLocal(x,z){return{x,z};}
 export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t);return{x:p.x+f.nx*cross,z:p.z+f.nz*cross};}
 export function poisonRiverLocalToChannel(x,z){const ch=channelDistance(x,z);const p=riverCenter(ch.along),f=riverFrame(ch.along);return{cross:(x-p.x)*f.nx+(z-p.z)*f.nz,along:ch.along*164-82};}
-export function poisonRiverChannelToWorld(cross,along){return poisonRiverChannelToLocal(cross,along);}
+export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const p=poisonRiverChannelToLocal(cross,along),f=riverFrame(clamp((along+82)/164,0,1));return{x:p.x+f.nz*tangentOffset,z:p.z-f.nx*tangentOffset};}
 export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){const previous=Math.max(0,Number(elapsedSeconds)||0),next=previous+Math.max(0,Number(deltaSeconds)||0),previousSecond=Math.floor(previous+1e-9),second=Math.floor(next+1e-9),ticks=Math.max(0,second-previousSecond),damage=ticks===0?0:second===1?12:second===2?16:second===3?20:second===4?24:28;return{elapsedSeconds:next,second,ticks,damage,dead:second>=5};}
 function mat(B,scene,name,color,rough=.88,metal=0,alpha=1){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;m.alpha=alpha;if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}return m;}
 function meshFrom(B,scene,name,positions,indices,material,uvs=null){const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;if(uvs)vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(m,true);m.material=material;m.checkCollisions=true;m.isPickable=true;return m;}
@@ -107,6 +102,11 @@ function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,i
   indices.push(os,osj,is,osj,isj,is);indices.push(oe,ie,oej,oej,ie,iej);
  }
  const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-collector",innerRadius,outerRadius,length}};return mesh;
+}
+function addCrossingRamp(B,scene,name,p,f,side,tangentOffset,width,material){
+ const tangentX=f.nz,tangentZ=-f.nx,inner=11,outer=23,half=width*.5,positions=[],uvs=[];
+ for(const [cross,edge] of [[inner,0],[outer,1]])for(const sideOffset of [-half,half]){const x=p.x+f.nx*side*cross+tangentX*(tangentOffset+sideOffset),z=p.z+f.nz*side*cross+tangentZ*(tangentOffset+sideOffset),y=edge?terrainHeight(x,z):5.8;positions.push(x,y,z);uvs.push(edge,sideOffset/width+.5);}
+ const mesh=meshFrom(B,scene,name,positions,[0,2,1,1,2,3],material,uvs);mesh.checkCollisions=false;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"walkable-crossing-ramp",side,tangentOffset,width,innerCross:inner,outerCross:outer,walkHeightSource:"crossingSurface"}};return mesh;
 }
 function buildNeedleSprayGeometry(center,dx,dz,phase=0){
  const positions=[],indices=[],sx=-dz,sz=dx;
