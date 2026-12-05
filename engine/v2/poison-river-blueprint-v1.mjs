@@ -35,12 +35,13 @@ function terrainHeight(x,z,mountainHeight=300,gorgeDepth=-300,width=1000){
  const mountain=mountainHeight*east*midFade*longitudinal;
  // Keep MID as a broad, calm platform; the river is a narrow recessed channel within it.
  const midPlatformFade=smooth(Math.abs(x)/110);
- const undulation=(2.2*Math.sin(x*.021+z*.009)+1.4*Math.cos(x*.014-z*.012))*midPlatformFade;
+ const tunnelFade=Math.exp(-Math.pow(z/28,4));
+ const undulation=(2.2*Math.sin(x*.021+z*.009)+1.4*Math.cos(x*.014-z*.012))*midPlatformFade*(1-tunnelFade);
  // A super-Gaussian channel gives the water a recessed bed while keeping both banks above it.
  const riverCut=-18*Math.exp(-Math.pow(x/9,4));
  // Carve a level-zero corridor through the east massif for the dry concrete tunnel.
  // The corridor follows X through the ridge and is roofed by the authored arched collector.
- const tunnelCut=mountain*Math.exp(-Math.pow(z/28,4));
+ const tunnelCut=mountain*tunnelFade;
  return gorge+mountain+undulation+riverCut-tunnelCut;
 }
 function addMesh(B,scene,name,positions,indices,mat,uvs){
