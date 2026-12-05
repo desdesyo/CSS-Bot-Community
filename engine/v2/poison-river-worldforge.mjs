@@ -45,9 +45,6 @@ function terrainHeight(x,z){
  const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z-49)*(z-49))/620));
  const saddle=-.75*Math.exp(-(((x+2)*(x+2))/900+((z-2)*(z-2))/700));
  let h=rolling+detail+channel+innerBank+leftRidge+rightRidge+outerFoothills+northKnoll+southKnoll+saddle;
- const centralAlong=1-smooth((Math.abs(along-.5)-.035)/.055);
- const centralCross=smooth((side-1)/5)*(1-smooth((side-8)/2));
- h=lerp(h,.55+(side-6)*.12,centralAlong*centralCross);
  const collectorAlong=1-smooth((Math.abs(along-.82)-.055)/.035);
  const collectorCross=1-smooth((Math.abs(cross)-2)/4);
  const collectorBank=smooth((side-2)/10)*(1-smooth((side-22)/10));
@@ -66,7 +63,6 @@ export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,M
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.65&&Math.abs(z-p.z)<=1.65)return .55;
  const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),cross=(x-p.x)*f.nx+(z-p.z)*f.nz;
- if(Math.abs(ch.along-.5)<.045&&Math.abs(cross)>6&&Math.abs(cross)<=16)return .55+(Math.abs(cross)-6)*.3;
  if(Math.abs(ch.along-.19)<.035&&Math.abs(cross)<=11)return 5.8;
  if(Math.abs(ch.along-.19)<.055&&Math.abs(cross)<=22)return 5.8+(Math.abs(cross)-11)*.1;
  if(Math.abs(ch.along-.82)<.055){
@@ -419,7 +415,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverShrubCount=shrubCount;scene.metadata.poisonRiverGrassCount=grassCount;scene.metadata.poisonRiverForestStyle="layered-conifer-boughs";scene.metadata.poisonRiverBlueprint={quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},river:"winding southwest-to-northeast toxic emerald",sky:"City V3 equirectangular atmosphere",forest:"layered conifer boughs",rootRotationDegrees:0,source:"WorldForge native authored rebuild"};
  const result=validatePoisonRiverLayout(scene);
  const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,52.48);
- const jumpApproaches=[poisonRiverChannelToWorld(-7.5,-.5),poisonRiverChannelToWorld(7.5,.5)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-5.8)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-1.0)<.1);
+ const jumpApproaches=[poisonRiverChannelToWorld(-7.5,-.5),poisonRiverChannelToWorld(7.5,.5)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-5.8)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-samplePoisonRiverHeight(p.x,p.z))<.001&&isPoisonRiverWalkableAt(p.x,p.z));
  const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
  return{...result,mapId:"poison-river",mapVersion:35,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
