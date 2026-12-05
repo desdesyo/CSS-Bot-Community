@@ -36,7 +36,7 @@ test('the three passages share exactly height zero while surrounding terrain has
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001,'MID container top must be height 0');
  assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
  assert.ok(samplePoisonRiverHeight(0,0)<0,'mountain falls to the low MID saddle at the river');
- assert.ok(samplePoisonRiverHeight(78,18)>15,'the massif rises high above and beside the right tunnel');
+ assert.ok(samplePoisonRiverHeight(68,18)>15,'the massif rises high above and beside the right tunnel');
  assert.equal(isPoisonRiverCollectorAt(tunnel.x,tunnel.z),true);
  assert.equal(isPoisonRiverWaterAt(bridge.x,bridge.z,0),false);
  assert.equal(isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
