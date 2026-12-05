@@ -3088,6 +3088,94 @@
       ],
       "updatedAt": "2026-12-05T10:30:00+07:00",
       "verification": "Map version 25 visual changes and blocking checks committed; awaiting browser artifacts."
+    },
+    {
+      "id": "WF-SCULPT-FLATTEN-FALLOFF-001",
+      "category": "testing/worldforge/unified-sculpting",
+      "fingerprint": "worldforge:flatten-brush-test-ignores-smooth-falloff",
+      "title": "Unified sculpting flatten test incorrectly expects full flattening across the entire brush radius",
+      "signature": [
+        "flatten projects points onto the brush plane",
+        "assert.ok(m.positions.every((value,index)=>index%3!==1||Math.abs(value-1)<1e-8))",
+        "worldforge-unified-editing.test.mjs:70"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The flatten brush intentionally uses a smooth radial falloff, so vertices near the edge of the brush move only partway toward the target plane. The new test incorrectly expected every vertex inside the radius to land exactly on the plane.",
+      "diagnosis": "The production operation computes a smoothstep weight from distance/radius and applies that weight to the signed plane distance. This is expected sculpt-brush behavior, not a geometry-editing defect.",
+      "safeNextSteps": [
+        "Assert that every affected vertex moves closer to the target plane, not that all vertices reach it in one stroke",
+        "Keep the smooth radial falloff and verify the center reaches the plane at full influence",
+        "Rerun the shared editing tests and the full WorldForge Pipeline"
+      ],
+      "doNotDo": [
+        "Do not remove smooth falloff to satisfy the test",
+        "Do not loosen the test so much that flatten no longer has a measurable effect"
+      ],
+      "sources": [
+        "engine/v2/worldforge-unified-editing.mjs",
+        "engine/v2/worldforge-unified-editing.test.mjs"
+      ],
+      "validation": "The exact flatten regression must pass while preserving smoothstep falloff and the other sculpt modes.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0
+    },
+    {
+      "id": "PUBLISH-WORKFLOW-IDENTITY-MISMATCH-001",
+      "category": "ci/release-contract",
+      "fingerprint": "worldforge:canonical-engine-publisher-file-contains-poison-river-visualizer",
+      "title": "Modeler acceptance contract cannot find the canonical SOLO Engine publisher workflow",
+      "signature": [
+        "pre-deploy modeler acceptance block must remain present",
+        "Accept the universal WorldForge reference modeler on mobile",
+        "name: Publish Poison River map visualizer"
+      ],
+      "severity": "critical",
+      "status": "observed-unresolved",
+      "rootCause": "The contract test reads .github/workflows/publish-solo-engine-v2.yml as the canonical SOLO Engine Pages publisher, but the current file is named 'Publish Poison River map visualizer' and contains only the Poison River visualizer build/deploy jobs. The expected pre-deploy modeler acceptance steps are absent, and the workflow directory has no separate current production SOLO Engine publisher.",
+      "diagnosis": "WorldForge native modeler geometry tests run 47548980125 failed at tools/worldforge-modeler-acceptance-contract.test.mjs:58. The same failure repeated in run 47550100945. Direct inspection confirms that the file referenced by the contract is a map-visualizer workflow rather than the required engine publisher.",
+      "safeNextSteps": [
+        "Inspect Git history for the last valid Publish SOLO Engine V2 workflow",
+        "Restore the canonical game/modeler Pages publisher at publish-solo-engine-v2.yml",
+        "Move the Poison River-only visualizer workflow to its own clearly named workflow file",
+        "Keep pre-deploy and post-deploy modeler acceptance as blocking release gates",
+        "Rerun the exact contract test and verify the Pages deployment against one exact source SHA"
+      ],
+      "doNotDo": [
+        "Do not delete or weaken the modeler acceptance contract test",
+        "Do not add placeholder acceptance steps to the Poison River visualizer workflow",
+        "Do not treat a Poison River visualizer deployment as a SOLO Engine release"
+      ],
+      "sources": [
+        ".github/workflows/publish-solo-engine-v2.yml",
+        "tools/worldforge-modeler-acceptance-contract.test.mjs",
+        ".github/workflows"
+      ],
+      "validation": "The contract test must find the real engine publisher and both pre-deploy and live modeler acceptance blocks; the canonical publisher must then build, deploy and verify the same source SHA.",
+      "occurrences": 2,
+      "attempts": 2,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47548980125,
+          "jobId": 145764039672,
+          "commit": "b9d4081c241b42273991f5241b4faec4b98d98fa",
+          "branch": "main",
+          "step": "Regression tests",
+          "error": "pre-deploy modeler acceptance block must remain present",
+          "conclusion": "failure"
+        },
+        {
+          "runId": 47550100945,
+          "jobId": 145767587515,
+          "commit": "bf7d96057b481b9e7bba211304ec38e939b6558d",
+          "branch": "main",
+          "step": "Verify native WorldForge geometry and six houses",
+          "error": "pre-deploy modeler acceptance block must remain present",
+          "conclusion": "failure"
+        }
+      ]
     }
   ]
 }

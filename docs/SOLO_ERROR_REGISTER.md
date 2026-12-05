@@ -1053,3 +1053,20 @@
 **Дополнение ERR-061 — обновлён контракт modeler acceptance**
 - Первый запуск после смены concurrency group выявил тест, который требовал два условия `if: always()` для независимых modeler smoke checks.
 - Контракт обновлён: оба независимых smoke checks должны продолжаться после обычной ошибки предыдущего шага, но обязаны останавливаться при отмене workflow через `!cancelled()`. Это сохраняет сбор диагностики и устраняет удержание очереди отменёнными сборками.
+
+
+### ERR-062 — 2026-12-06 — WorldForge shared sculpting flatten regression test overstates brush falloff
+
+**Статус:** исправлено в тесте; повторная проверка пройдена.
+
+- Run: [47548980134](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47548980134), job pipeline-tests (145764039473), commit b9d4081c241b42273991f5241b4faec4b98d98fa.
+- Тест требовал, чтобы все вершины внутри радиуса мгновенно оказались точно на плоскости. Реальная кисть корректно использует smoothstep falloff.
+- Исправлено ожидание: вершины должны приближаться к плоскости в соответствии с весом кисти. Полный WorldForge Pipeline прошёл 206/206 тестов.
+
+### ERR-063 — 2026-12-06 — Канонический Pages workflow не содержит контракт SOLO Engine publisher
+
+**Статус:** блокер подтверждён повторно; требует восстановления правильного release workflow.
+
+- Runs: [47548980125](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47548980125) и [47550100945](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47550100945).
+- Тест tools/worldforge-modeler-acceptance-contract.test.mjs:58 не находит pre-deploy acceptance в .github/workflows/publish-solo-engine-v2.yml.
+- Фактический workflow — Publish Poison River map visualizer. Не отключать контракт и не добавлять фиктивные шаги: восстановить издателя SOLO Engine и держать визуализатор Poison River отдельным workflow.
