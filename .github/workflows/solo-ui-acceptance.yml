@@ -13,6 +13,8 @@ on:
       - "!engine/v2/solo-ga-modeler.html"
       - "tools/ui-smoke.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
+      - "tools/poison-river-browser-smoke.test.mjs"
 
 permissions:
   contents: read
@@ -65,6 +67,12 @@ jobs:
 
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
+
+      - name: Test Poison River browser smoke and visual capture contracts
+        run: node --test tools/poison-river-browser-smoke.test.mjs
+
+      - name: Run Poison River live gameplay and crossing traversal smoke
+        run: node tools/poison-river-main-runtime-smoke.mjs
 
       - name: Capture diagonal Poison River geometry views
         if: always() && steps.serve.outcome == 'success'
