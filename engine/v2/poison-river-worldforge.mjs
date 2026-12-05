@@ -37,9 +37,6 @@ function terrainHeight(x,z){
  // Two offset ridge chains, a deeply cut river valley and rolling foothills.
  const rolling=.85*Math.sin(x*.026+z*.019)+.55*Math.cos(z*.031-x*.017);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.65+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.15;
- // Two offset ridge chains, a deeply cut river valley and rolling foothills.
- const rolling=.85*Math.sin(x*.026+z*.019)+.55*Math.cos(z*.031-x*.017);
- const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.65+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.15;
  const channel=-6.2*Math.exp(-Math.pow(cross/10.5,2));
  const innerBank=.4*Math.exp(-Math.pow((side-9.5)/7.0,2));
  const leftRidge=9.5*Math.exp(-Math.pow((cross+25)/15.0,2))*(.9+.1*Math.sin(along*.16));
@@ -48,7 +45,7 @@ function terrainHeight(x,z){
  const northKnoll=1.25*Math.exp(-(((x+49)*(x+49))/620+((z-8)*(z-8))/700));
  const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z+49)*(z+49))/620));
  const saddle=-.75*Math.exp(-(((x+2)*(x+2))/900+((z-2)*(z-2))/700));
- let h=rolling+detail+channel+innerBank+leftRidge+rightRidge+leftSummit+rightSummit+outerFoothills+northKnoll+southKnoll+saddle;
+ let h=rolling+detail+channel+innerBank+leftRidge+rightRidge+outerFoothills+northKnoll+southKnoll+saddle;
  const collectorAlong=1-smooth((Math.abs(along-.82)-.055)/.035);
  const collectorCross=1-smooth((Math.abs(cross)-2)/4);
  const collectorBank=smooth((side-2)/10)*(1-smooth((side-22)/10));
