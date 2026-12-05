@@ -60,15 +60,15 @@ test('WorldForge acceptance stays required in its own workflows without coupling
   assert.match(offline,/run: node tools\/worldforge-reference-smoke\.mjs/);
   assert.match(offline,/name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff/);
   assert.match(offline,/run: node tools\/worldforge-offline-cottage-smoke\.mjs/);
-  assert.doesNotMatch(offline,/continue-on-error:\\s*true/);
+  assert.doesNotMatch(offline,/continue-on-error:\s*true/);
   assert.match(uiAcceptance,/tools\/worldforge-modeler-acceptance-contract\.test\.mjs/);
   assert.match(uiAcceptance,/tools\/ui-smoke\.mjs/);
-  assert.doesNotMatch(uiAcceptance,/continue-on-error:\\s*true/);
+  assert.doesNotMatch(uiAcceptance,/continue-on-error:\s*true/);
   assert.match(poisonPublish,/name: Publish Poison River map visualizer/);
   assert.match(poisonPublish,/Poison River blueprint and authored map geometry tests/);
   assert.match(poisonPublish,/Verify the published Poison River visualizer/);
   assert.doesNotMatch(poisonPublish,/worldforge-reference|worldforge-modeler|cottage-build/i,'Poison River deployment must not run unrelated modeler checks');
-  assert.match(poisonPublish,/group:\\s*solo-engine-pages-v2\\s+cancel-in-progress:\\s*true/,'newer main commits must supersede stale Pages builds');
+  assert.match(poisonPublish,/group:\s*solo-engine-pages-v2\s+cancel-in-progress:\s*true/,'newer main commits must supersede stale Pages builds');
 });
 
 test('autocartographer diagnostic snapshot keeps route summary and path without duplicate keys',()=>{
