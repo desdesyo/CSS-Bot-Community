@@ -63,7 +63,7 @@ export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,M
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.55&&Math.abs(z-p.z)<=1.55)return .55;
  const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),dx=x-p.x,dz=z-p.z,cross=dx*f.nx+dz*f.nz,tangentOffset=dx*f.nz-dz*f.nx,side=Math.abs(cross);
- if(Math.abs(ch.along-.19)<.055&&Math.abs(tangentOffset)<=4.6){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
+ if(Math.abs(ch.along-.19)<.028&&Math.abs(tangentOffset)<=4.6){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
  const alongMeters=ch.along*164-82,collectorLaneDistance=Math.min(Math.abs(alongMeters-50.23),Math.abs(alongMeters-54.73));
  if(collectorLaneDistance<=1.8){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
  return null;
