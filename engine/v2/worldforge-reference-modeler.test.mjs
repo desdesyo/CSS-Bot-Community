@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resampleCatmullRom,buildSweepGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,decontaminateMaskEdges,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
+import {resampleCatmullRom,buildSweepGeometry,buildLatheGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,decontaminateMaskEdges,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 
 test('photo relief smoothing keeps the silhouette and produces a watertight closed shell',()=>{
  const width=7,height=7,alpha=new Uint8Array(width*height);alpha.fill(0);
@@ -297,4 +297,21 @@ test('silhouette RGB decontamination removes bright background fringe from the c
  const clean=decontaminateMaskEdges({width:w,height:h,data:rgba},alpha,w,h);
  assert.deepEqual([...clean.data.slice(0,3)],[25,35,45]);
  assert.deepEqual([...clean.data.slice((1*w+1)*4,(1*w+1)*4+3)],[25,35,45]);
+});
+
+test('parametric lathe creates a capped watertight rotational solid',()=>{
+ const profile=[{radius:.22,height:0},{radius:.25,height:.08},{radius:.18,height:.5},{radius:.12,height:.8},{radius:.16,height:.92}];
+ const g=buildLatheGeometry({profile,segments:32});
+ const audit=auditClosedTriangleGeometry(g.positions,g.indices);
+ assert.equal(g.segments,32);
+ assert.equal(g.triangleCount,2*32*profile.length);
+ assert.equal(audit.closed,true);
+ assert.equal(audit.boundaryEdges,0);
+ assert.equal(audit.nonManifoldEdges,0);
+});
+test('lathe rejects invalid, reversed or over-budget profiles',()=>{
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:0,height:0},{radius:1,height:1}]}),/positive/);
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:1},{radius:1,height:0}]}),/ascending/);
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0}]}),/2–64/);
+ assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:48,maxTriangles:10}),/budget/);
 });
