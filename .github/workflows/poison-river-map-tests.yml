@@ -29,4 +29,31 @@ jobs:
         with:
           node-version: 22
       - name: Test Poison River geometry, orientation, navigation and City V3 HUD
-        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
+      - name: Install browser runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Serve repository for Poison River browser acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/poison-river-server.log
+          exit 1
+      - name: Capture Poison River visual review angles
+        run: node tools/poison-river-preview-capture.mjs
+      - name: Run live Poison River gameplay, noclip and traversal smoke
+        run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Upload Poison River browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: poison-river-browser-evidence-${{ github.run_number }}
+          path: artifacts/poison-river-*/
+          if-no-files-found: warn
+          retention-days: 14
