@@ -74,6 +74,7 @@ test('material layer stack supports non-destructive paint layers, opacity, visib
  assert.equal(stack.toggleVisibility(detail.id),true);assert.equal(stack.getLayer(detail.id).visible,false);
  const composite=stack.compose();assert.ok(composite.ctx.calls.some(x=>x[0]==='drawImage'));
  const serialized=stack.serialize();assert.equal(serialized.length,3);assert.ok(serialized.every(x=>x.textureDataUrl.startsWith('data:image/')));
+ const reloaded=createMaterialLayerStack(B,{},new FakeDynamicTexture('reloaded',{width:128,height:128}),{createDefaultLayer:false});reloaded.addLayer('Restored',{id:'paint-1'});const fresh=reloaded.addLayer('New after reload');assert.notEqual(fresh.id,'paint-1','new layer IDs must not collide with IDs restored from the shared library');
 });
 
 test('texture snapshots restore pixel data and export as PNG',()=>{
