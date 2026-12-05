@@ -24,12 +24,20 @@ export const POISON_RIVER_SPEC=Object.freeze({
 const V=(x,y,z)=>({x,y,z});
 function riverCenter(t){const z=-82+164*clamp(t,0,1),x=8*Math.sin(t*Math.PI*2)+1.8*Math.sin(t*Math.PI*6);return{x,z};}
 function riverFrame(t){const a=riverCenter(Math.max(0,t-.002)),b=riverCenter(Math.min(1,t+.002));const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return{nx:dz/l,nz:-dx/l};}
-function channelDistance(x,z){const along=clamp((z+82)/164,0,1),p=riverCenter(along),f=riverFrame(along),cross=(x-p.x)*f.nx+(z-p.z)*f.nz;return{distance:Math.abs(cross),cross,along};}
+function projectToRiver(x,z){
+ let t=clamp((z+82)/164,0,1),p,f,tangentOffset=0;
+ for(let i=0;i<4;i++){p=riverCenter(t);f=riverFrame(t);tangentOffset=(x-p.x)*(-f.nz)+(z-p.z)*f.nx;t=clamp((p.z+tangentOffset+82)/164,0,1);}
+ p=riverCenter(t);f=riverFrame(t);
+ const dx=x-p.x,dz=z-p.z,cross=dx*f.nx+dz*f.nz;
+ tangentOffset=dx*(-f.nz)+dz*f.nx;
+ return{cross,along:p.z+tangentOffset,t,distance:Math.abs(cross)};
+}
+function channelDistance(x,z){return projectToRiver(x,z);}
 function distanceToSegment(x,z,ax,az,bx,bz){const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-(ax+dx*t),z-(az+dz*t));}
 function latticeNoise(ix,iz){let n=Math.imul(ix|0,374761393)+Math.imul(iz|0,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function smoothValueNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),tx=smooth(x-ix),tz=smooth(z-iz),a=lerp(latticeNoise(ix,iz),latticeNoise(ix+1,iz),tx),b=lerp(latticeNoise(ix,iz+1),latticeNoise(ix+1,iz+1),tx);return lerp(a,b,tz);}
 function terrainHeight(x,z){
- const t=clamp((z+82)/164,0,1),riverPoint=riverCenter(t),riverNormal=riverFrame(t),riverCross=(x-riverPoint.x)*riverNormal.nx+(z-riverPoint.z)*riverNormal.nz;
+ const riverCross=projectToRiver(x,z).cross;
  const rolling=.65*Math.sin(x*.027+z*.018)+.42*Math.cos(z*.034-x*.019);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.52+Math.sin(x*.13+Math.cos(z*.1))*Math.cos(z*.11-x*.06)*.12;
  const ridgeBand=Math.exp(-Math.pow(z/25,2));
@@ -71,9 +79,9 @@ export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
 export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const start=poisonRiverChannelToLocal(-8.5,-1.0),end=poisonRiverChannelToLocal(8.5,1.0);const a=i===0?start:POISON_RIVER_JUMP_PLATFORMS[i-1],b=i===4?end:POISON_RIVER_JUMP_PLATFORMS[i];return Object.freeze([a,b]);}));
 export function poisonRiverLocalToWorld(x,z){return{x,z};}
 export function poisonRiverWorldToLocal(x,z){return{x,z};}
-export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t);return{x:p.x+f.nx*cross-f.nz*0,z:p.z+f.nz*cross+f.nx*0};}
-export function poisonRiverLocalToChannel(x,z){const ch=channelDistance(x,z);return{cross:ch.cross,along:z};}
-export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t);return{x:p.x+f.nx*cross-f.nz*tangentOffset,z:p.z+f.nz*cross+f.nx*tangentOffset};}
+export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),tangentOffset=along-p.z;return{x:p.x+f.nx*cross-f.nz*tangentOffset,z:p.z+f.nz*cross+f.nx*tangentOffset};}
+export function poisonRiverLocalToChannel(x,z){const p=projectToRiver(x,z);return{cross:p.cross,along:p.along};}
+export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),offset=along-p.z+tangentOffset;return{x:p.x+f.nx*cross-f.nz*offset,z:p.z+f.nz*cross+f.nx*offset};}
 export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){const previous=Math.max(0,Number(elapsedSeconds)||0),next=previous+Math.max(0,Number(deltaSeconds)||0),previousSecond=Math.floor(previous+1e-9),second=Math.floor(next+1e-9),ticks=Math.max(0,second-previousSecond),damage=ticks===0?0:second===1?12:second===2?16:second===3?20:second===4?24:28;return{elapsedSeconds:next,second,ticks,damage,dead:second>=5};}
 function mat(B,scene,name,color,rough=.88,metal=0,alpha=1){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;m.alpha=alpha;if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}return m;}
 function meshFrom(B,scene,name,positions,indices,material,uvs=null){const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;if(uvs)vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(m,true);m.material=material;m.checkCollisions=true;m.isPickable=true;return m;}
