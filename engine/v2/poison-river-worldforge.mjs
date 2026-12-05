@@ -295,7 +295,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // river gorge banks: raised rough escarpment ribs following both sides of the water
  for(let i=0;i<30;i++){const t=(i+.5)/30,p=riverCenter(t),f=riverFrame(t);
   for(const side of [-1,1]){const x=p.x+f.nx*side*(10+(i%4)*2.4),z=p.z+f.nz*side*(10+(i%4)*2.4),y=terrainHeight(x,z);
-   if(Math.abs(t-.19)<.07||Math.abs(t-.82)<.07)continue;
+   if(Math.abs(t-.19)<.07||Math.abs(t-.5)<.09||Math.abs(t-.82)<.07)continue;
    const rock=B.MeshBuilder.CreateIcoSphere("PR natural river-bank boulder "+i+" "+side,{radius:1,subdivisions:1},scene);rock.position.set(x,y+.52,z);rock.scaling.set(1.15+(i%4)*.22,.58+(i%3)*.18,.82+(i%5)*.13);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*side);rock.material=mats.rock;rock.checkCollisions=true;
   }
  }
