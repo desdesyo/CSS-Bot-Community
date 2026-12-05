@@ -103,7 +103,9 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR City V3 sunset equirectangular atmosphere/);
  assert.match(source,/PR toxic emerald water texture/);
  assert.match(source,/PR winding toxic emerald river surface/);
- assert.match(source,/PR WorldForge authored conifer bough mesh/);\n assert.match(source,/PR WorldForge conifer needle spray/);\n assert.doesNotMatch(source,/CreateSphere\\("PR WorldForge irregular foliage bough cluster"/);
+ assert.match(source,/PR WorldForge authored conifer bough mesh/);
+ assert.match(source,/PR WorldForge conifer needle spray/);
+ assert.doesNotMatch(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
  assert.match(source,/dual-ridge-valley-heightfield/);
  assert.match(source,/material.backFaceCulling=false/);
  assert.match(source,/PR southern T to A packed-earth trail/);
@@ -115,8 +117,12 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR T explosive preparation table/);
  assert.match(source,/PR T base abandoned tactical body torso/);
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
- assert.match(source,/instanced-layered-conifer-needle-tiers/);\n assert.match(source,/vd\\.uvs=uvs/);\n assert.match(source,/function buildRiverBanks/);\n assert.match(source,/PR wet silt riverbank/);\n assert.match(source,/PR gravel shelf riverbank/);\n assert.match(source,/PR left bridge individually laid timber plank/);
- assert.match(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
+ assert.match(source,/instanced-layered-conifer-needle-tiers/);
+ assert.match(source,/vd\.uvs=uvs/);
+ assert.match(source,/function buildRiverBanks/);
+ assert.match(source,/PR wet silt riverbank/);
+ assert.match(source,/PR gravel shelf riverbank/);
+ assert.match(source,/PR left bridge individually laid timber plank/);
  assert.doesNotMatch(source,/CreateCylinder\("PR WorldForge tapered conifer crown tier"/);
  assert.match(source,/rampsPassed/);
  assert.match(source,/i<10000&&treeCount<POISON_RIVER_SPEC\.forestTreeCount/);
