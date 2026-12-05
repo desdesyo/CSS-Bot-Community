@@ -1472,6 +1472,7 @@ function refreshViewportAfterRotation(){
 }
 function endRound(won,reason='ROUND COMPLETE'){
   if(state.roundEnding)return;
+  if(state.cameraMode)toggleCameraMode(false);
   state.roundEnding=true;state.roundEndAt=performance.now()+5200;state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
   $('spectatorHud').hidden=true;$('weaponBar').style.display='none';
   const winnerTeam=won?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
