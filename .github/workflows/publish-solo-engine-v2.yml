@@ -11,6 +11,9 @@ on:
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
+      - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
+      - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/solo-ga-sign-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
       - "tools/worldforge-reference-assertions.mjs"
@@ -133,6 +136,9 @@ jobs:
 
       - name: Run WorldForge Poison River map tests
         run: node --test engine/v2/poison-river-map.test.mjs
+
+      - name: Test Poison River browser smoke and visual capture contracts
+        run: node --test tools/poison-river-browser-smoke.test.mjs
 
       - name: Validate rigged FPS arms asset
         run: node --test engine/v2/weapon-viewmodel.test.mjs
