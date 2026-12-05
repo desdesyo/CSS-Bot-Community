@@ -16,6 +16,7 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
+ assert.equal(POISON_RIVER_SPEC.skyStyle,'overcast-neutral-clouded-atmosphere');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.walkFloor),[0,0,0]);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.id),['left-bridge','mid-container-jump','right-mountain-tunnel']);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>[c.x,c.z]),[[-58,0],[0,0],[58,0]]);
@@ -114,6 +115,9 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/openFloor:true/);
  assert.match(source,/PR molded plastic crossing container/);
  assert.match(source,/PR toxic yellow water/);
+ assert.match(source,/PR overcast equirectangular atmosphere/);
+ assert.match(source,/summer-grass-lowlands-and-exposed-grey-rock-on-steep-high-mountain/);
+ assert.match(source,/\[68,62,16\].*\[76,52,12\].*\[-79,-82,12\]/);
  assert.doesNotMatch(source,/southwest-to-northeast/);
  assert.doesNotMatch(source,/diagonal-central-mountain-massif/);
  assert.doesNotMatch(source,/dual-ridge-valley-heightfield/);
