@@ -271,8 +271,8 @@ function buildBots() {
   const roster=POISON_RIVER_MODE?poisonRoster(state.playerTeam):createTeamRoster(state.playerTeam);
   for(const [id,team,x,z] of roster){
     const faction=team==='ally'?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
-    const routeSet=faction==='T'?tRoutes:ctRoutes;
-    makeBot(id,team,x,z,routeSet[(id-1)%routeSet.length]);
+    const routeSet=faction==='T'?tRoutes:ctRoutes,route=routeSet[(id-1)%routeSet.length],spawnRoute=POISON_RIVER_MODE?[[x,z],...route.slice(1)]:route;
+    makeBot(id,team,x,z,spawnRoute);
   }
   // All allied bots remain ordinary combatants; no developer/observer bot role exists.
 }
