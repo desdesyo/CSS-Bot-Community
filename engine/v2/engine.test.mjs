@@ -1587,7 +1587,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r43/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r44/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1597,8 +1597,8 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:POISON_RIVER_MODE\?\(z>0\?'T':'CT'\):\(z<0\?'T':'CT'\)/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
- assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r43/);
- assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r43/);
+ assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r44/);
+ assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r44/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
@@ -1765,7 +1765,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261205-poison-river-rebuild-r43/);
+  assert.match(html, /engine\.js\?v=20261205-poison-river-rebuild-r44/);
 });
 
 
@@ -1888,9 +1888,9 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
 
 test('Poison River keeps CT and B on the north bank while T and A stay on the south bank',async()=>{
  const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:70},CT:{x:45,z:-70}});
- assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,-42]);
- assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,42]);
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,42]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,-42]);
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x+POISON_RIVER_SPEC.spawnAnchors.T.z>0&&POISON_RIVER_SPEC.objectives.A.x+POISON_RIVER_SPEC.objectives.A.z>0);
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x+POISON_RIVER_SPEC.spawnAnchors.CT.z<0&&POISON_RIVER_SPEC.objectives.B.x+POISON_RIVER_SPEC.objectives.B.z<0);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
