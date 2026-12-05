@@ -10,24 +10,24 @@ const SQ=Math.SQRT1_2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:35,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
+ id:"poison-river",version:36,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
- objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:-42,elevation:-3,side:"north-west"})}),
+ objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:-42,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:42,elevation:-3,side:"north-west"})}),
  river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-emerald"}),
  skyStyle:"city-v3-equirectangular-atmosphere",forestStyle:"layered-conifer-boughs",
  crossings:Object.freeze([{id:"left-bridge",type:"bridge",walkFloor:5.8},{id:"dry-concrete-collector",type:"dry-concrete-collector",walkFloor:5.8},{id:"mid-container-jump",type:"four-container-jump"}]),
- spawnAnchors:Object.freeze({T:Object.freeze({x:-45,z:70}),CT:Object.freeze({x:45,z:-70})}),
+ spawnAnchors:Object.freeze({T:Object.freeze({x:-45,z:-70}),CT:Object.freeze({x:45,z:70})}),
  tacticalLanes:Object.freeze({long:Object.freeze([{id:"T-to-B",from:"T",to:"B",crossing:"left-bridge"},{id:"CT-to-A",from:"CT",to:"A",crossing:"dry-concrete-collector"}]),short:Object.freeze([{id:"T-to-A",from:"T",to:"A"},{id:"CT-to-B",from:"CT",to:"B"}]),mid:Object.freeze({id:"four-containers-five-jumps",cubeCount:4,jumpCount:5,bypassAllowed:false})}),
  forestTreeCount:280
 });
 const V=(x,y,z)=>({x,y,z});
 function riverCenter(t){ // t=0 southwest, t=1 northeast; authored meander, not a straight strip
- const x=-82+164*t, z=82-164*t;
+ const x=-82+164*t, z=-82+164*t;
  const bend=Math.sin(t*Math.PI*1.6)*3.4+Math.sin(t*Math.PI*3.2)*.75;
- return {x:x+bend*SQ,z:z+bend*SQ};
+ return {x:x+bend*SQ,z:z-bend*SQ};
 }
 function riverFrame(t){const a=riverCenter(Math.max(0,t-.002)),b=riverCenter(Math.min(1,t+.002));let dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return {nx:-dz/l,nz:dx/l};}
-function channelDistance(x,z){const along=clamp((x-z+164)/328,0,1),p=riverCenter(along);return{distance:Math.hypot(x-p.x,z-p.z),along};}
+function channelDistance(x,z){const along=clamp((x+z+164)/328,0,1),p=riverCenter(along);return{distance:Math.hypot(x-p.x,z-p.z),along};}
 function latticeNoise(ix,iz){let n=Math.imul(ix|0,374761393)+Math.imul(iz|0,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function smoothValueNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),tx=smooth(x-ix),tz=smooth(z-iz),a=lerp(latticeNoise(ix,iz),latticeNoise(ix+1,iz),tx),b=lerp(latticeNoise(ix,iz+1),latticeNoise(ix+1,iz+1),tx);return lerp(a,b,tz);}
 function terrainHeight(x,z){
@@ -41,19 +41,19 @@ function terrainHeight(x,z){
  const leftRidge=9.5*Math.exp(-Math.pow((cross+25)/15.0,2))*(.9+.1*Math.sin(along*.16));
  const rightRidge=9.0*Math.exp(-Math.pow((cross-26)/15.5,2))*(.9+.1*Math.cos(along*.13));
  const outerFoothills=2.5*Math.exp(-Math.pow((side-47)/25,2));
- const northKnoll=1.25*Math.exp(-(((x+49)*(x+49))/620+((z+8)*(z+8))/700));
- const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z-49)*(z-49))/620));
+ const northKnoll=1.25*Math.exp(-(((x+49)*(x+49))/620+((z-8)*(z-8))/700));
+ const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z+49)*(z+49))/620));
  const saddle=-.75*Math.exp(-(((x+2)*(x+2))/900+((z-2)*(z-2))/700));
  let h=rolling+detail+channel+innerBank+leftRidge+rightRidge+outerFoothills+northKnoll+southKnoll+saddle;
  const collectorAlong=1-smooth((Math.abs(along-.82)-.055)/.035);
  const collectorCross=1-smooth((Math.abs(cross)-2)/4);
  const collectorBank=smooth((side-2)/10)*(1-smooth((side-22)/10));
  h=lerp(h,5.8+(side-11)*.1,collectorAlong*collectorCross*collectorBank);
- for(const [sx,sz,target] of [[-45,70,1.2595150118328555],[45,-70,-.8879556865017936]]){
+ for(const [sx,sz,target] of [[-45,-70,1.2595150118328555],[45,70,-.8879556865017936]]){
   const edge=Math.max(Math.abs(x-sx)/30,Math.abs(z-sz)/28),weight=1-smooth((edge-.42)/.58);
   h=lerp(h,target,weight);
  }
- const aEdge=Math.max(Math.abs(x-35)/36,Math.abs(z-42)/32),bEdge=Math.max(Math.abs(x+35)/36,Math.abs(z+42)/32);
+ const aEdge=Math.max(Math.abs(x-35)/36,Math.abs(z+42)/32),bEdge=Math.max(Math.abs(x+35)/36,Math.abs(z-42)/32);
  const aPad=1-smooth((aEdge-.45)/.8),bPad=1-smooth((bEdge-.45)/.8);
  h=lerp(h,8.0,aPad);h=lerp(h,-3.0,bPad);
  return h;
@@ -339,8 +339,8 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   }
  }
  const riverSurface=buildWater(B,scene,mats.water);buildRiverBanks(B,scene,mats.wetBank,mats.gravelBank);
- addTrail(B,scene,"PR southern T to A packed-earth trail",[-68,22],[-15,36],[35,42],mats.path);
- addTrail(B,scene,"PR northern CT to B packed-earth trail",[68,-22],[14,-34],[-35,-42],mats.path);
+ addTrail(B,scene,"PR southern T to A packed-earth trail",[-68,-22],[-15,-36],[35,-42],mats.path);
+ addTrail(B,scene,"PR northern CT to B packed-earth trail",[68,22],[14,34],[-35,42],mats.path);
  let riverFlow=0;scene.onBeforeRenderObservable.add(()=>{riverFlow+=Math.max(0,scene.getEngine().getDeltaTime())*.000018;waterTexture.uOffset=riverFlow%1;waterTexture.vOffset=(riverFlow*2.7)%1;});
  riverSurface.metadata={...(riverSurface.metadata||{}),worldForge:{kind:"animated-toxic-emerald-water",reflectionReady:!!scene.environmentTexture,flowTexture:true}};
  // Three distinct crossings: left timber/steel bridge, right dry twin-barrel culvert, central four plastic containers.
@@ -367,33 +367,33 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  }
  for(let i=0;i<4;i++){const p=POISON_RIVER_JUMP_PLATFORMS[i];const c=addBox(B,scene,"PR molded plastic crossing container "+(i+1),p.x,.15,p.z,2.6,.8,2.6,i%2?mats.lab:mats.yellow);c.rotation.y=(i%2?-.18:.18);for(let side of [-1,1])addBox(B,scene,"PR container molded rib "+i+" "+side,p.x+side*1.05,.2,p.z,.08,.65,2.4,mats.steel,false);}
  // A elevated laboratory SE, B recessed server compound NW
- addBuilding(B,scene,"PR A laboratory",35,42,terrainHeight(35,42), "lab",mats);
- addBuilding(B,scene,"PR B server room",-35,-42,terrainHeight(-35,-42),"server",mats);
+ addBuilding(B,scene,"PR A laboratory",35,-42,terrainHeight(35,-42), "lab",mats);
+ addBuilding(B,scene,"PR B server room",-35,42,terrainHeight(-35,42),"server",mats);
  // CT forward operating base: SWAT transport, two patrol cars, shields, crates and briefing board.
- const ctX=68,ctZ=-62,ctY=terrainHeight(ctX,ctZ);
+ const ctX=68,ctZ=62,ctY=terrainHeight(ctX,ctZ);
  addTacticalVehicle(B,scene,"PR CT SWAT armored transport van",ctX,ctY,ctZ,"van",mats);
- addTacticalVehicle(B,scene,"PR CT marked patrol sedan west",28,terrainHeight(28,-80),-80,"police",mats);
- addTacticalVehicle(B,scene,"PR CT marked patrol sedan east",77,terrainHeight(77,-80),-80,"police",mats);
- for(let i=0;i<5;i++)addBox(B,scene,"PR CT field crate "+i,45+(i%3)*8,ctY+.65,-53+Math.floor(i/3)*4,1.5,1.3,1.4,mats.concrete);
- for(let i=0;i<3;i++){const shield=addBox(B,scene,"PR CT ballistic shield "+i,43+i*2.3,ctY+1.05,-58,.78,1.7,.18,mats.shield);shield.rotation.y=-.08+i*.08;addBox(B,scene,"PR CT shield viewport "+i,43+i*2.3,ctY+1.42,-57.89,.36,.18,.035,mats.glass,false);}
- addOperationBoard(B,scene,76,ctY,-52,mats);
- for(let i=0;i<4;i++)addBox(B,scene,"PR CT perimeter barrier "+i,82,ctY+1,-82+i*4,.55,2,1.1,mats.steel);
+ addTacticalVehicle(B,scene,"PR CT marked patrol sedan west",28,terrainHeight(28,80),80,"police",mats);
+ addTacticalVehicle(B,scene,"PR CT marked patrol sedan east",77,terrainHeight(77,80),80,"police",mats);
+ for(let i=0;i<5;i++)addBox(B,scene,"PR CT field crate "+i,45+(i%3)*8,ctY+.65,53+Math.floor(i/3)*4,1.5,1.3,1.4,mats.concrete);
+ for(let i=0;i<3;i++){const shield=addBox(B,scene,"PR CT ballistic shield "+i,43+i*2.3,ctY+1.05,58,.78,1.7,.18,mats.shield);shield.rotation.y=-.08+i*.08;addBox(B,scene,"PR CT shield viewport "+i,43+i*2.3,ctY+1.42,57.89,.36,.18,.035,mats.glass,false);}
+ addOperationBoard(B,scene,76,ctY,52,mats);
+ for(let i=0;i<4;i++)addBox(B,scene,"PR CT perimeter barrier "+i,82,ctY+1,82-i*4,.55,2,1.1,mats.steel);
  // T staging area: damaged pickup, abandoned kit, a body and a device-preparation table.
- const tX=-45,tZ=70,tY=terrainHeight(tX,tZ);
- addTacticalVehicle(B,scene,"PR T damaged technical pickup",-68,terrainHeight(-68,72),72,"pickup",mats);
- for(let i=0;i<5;i++)addBox(B,scene,"PR T discarded field crate "+i,-82+(i%3)*6,terrainHeight(-82+(i%3)*6,63)+.55,62+Math.floor(i/3)*5,1.4,1.1,1.3,i%2?mats.rust:mats.concrete);
- addFieldRifle(B,scene,"PR T abandoned rifle west",-77,terrainHeight(-77,82)+.22,82,mats);
- addFieldRifle(B,scene,"PR T abandoned rifle east",-57,terrainHeight(-57,57)+.22,57,mats);
- addTFieldBody(B,scene,-30,terrainHeight(-30,80),80,mats);
- addBox(B,scene,"PR T explosive preparation table",-79,terrainHeight(-79,82)+1.15,82,3.2,.22,1.8,mats.wood);
- for(const side of [-1,1])for(const end of [-1,1])addBox(B,scene,"PR T table leg "+side+" "+end,-79+side*1.35,terrainHeight(-79,82)+.55,82+end*.68,.14,1.1,.14,mats.wood);
- addBox(B,scene,"PR T explosive device casing",-79,terrainHeight(-79,82)+1.42,82,.68,.42,.42,mats.explosive);
- addCylinder(B,scene,"PR T device timer",-79,terrainHeight(-79,82)+1.68,82,.2,.12,mats.yellow,16);
- for(let i=0;i<3;i++){const note=addBox(B,scene,"PR T preparation note "+i,-81+i*1.8,terrainHeight(-79,82)+1.29,83.1,.65,.025,.5,mats.paper,false);note.rotation.y=(i-1)*.16;}
+ const tX=-45,tZ=-70,tY=terrainHeight(tX,tZ);
+ addTacticalVehicle(B,scene,"PR T damaged technical pickup",-68,terrainHeight(-68,-72),-72,"pickup",mats);
+ for(let i=0;i<5;i++)addBox(B,scene,"PR T discarded field crate "+i,-82+(i%3)*6,terrainHeight(-82+(i%3)*6,-63)+.55,-62-Math.floor(i/3)*5,1.4,1.1,1.3,i%2?mats.rust:mats.concrete);
+ addFieldRifle(B,scene,"PR T abandoned rifle west",-77,terrainHeight(-77,-82)+.22,-82,mats);
+ addFieldRifle(B,scene,"PR T abandoned rifle east",-57,terrainHeight(-57,-57)+.22,-57,mats);
+ addTFieldBody(B,scene,-30,terrainHeight(-30,-80),-80,mats);
+ addBox(B,scene,"PR T explosive preparation table",-79,terrainHeight(-79,-82)+1.15,-82,3.2,.22,1.8,mats.wood);
+ for(const side of [-1,1])for(const end of [-1,1])addBox(B,scene,"PR T table leg "+side+" "+end,-79+side*1.35,terrainHeight(-79,-82)+.55,-82+end*.68,.14,1.1,.14,mats.wood);
+ addBox(B,scene,"PR T explosive device casing",-79,terrainHeight(-79,-82)+1.42,-82,.68,.42,.42,mats.explosive);
+ addCylinder(B,scene,"PR T device timer",-79,terrainHeight(-79,-82)+1.68,-82,.2,.12,mats.yellow,16);
+ for(let i=0;i<3;i++){const note=addBox(B,scene,"PR T preparation note "+i,-81+i*1.8,terrainHeight(-79,-82)+1.29,-83.1,.65,.025,.5,mats.paper,false);note.rotation.y=(i-1)*.16;}
 
  // 280 authored conifer models in irregular woodland clusters, preserving lanes and objective compounds.
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],branchMatrices=[],crownMatrices=[],keepouts=[[-45,70,18],[45,-70,18],[-35,-42,22],[35,42,24],[riverCenter(.19).x,riverCenter(.19).z,14],[riverCenter(.82).x,riverCenter(.82).z,14],[0,0,12]];
+ const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],branchMatrices=[],crownMatrices=[],keepouts=[[-45,-70,18],[45,70,18],[-35,42,22],[35,-42,24],[riverCenter(.19).x,riverCenter(.19).z,14],[riverCenter(.82).x,riverCenter(.82).z,14],[0,0,12]];
  for(let i=0;i<10000&&treeCount<POISON_RIVER_SPEC.forestTreeCount;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<8.5)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;const scale=.72+rand()*.7,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);branchMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
  if(treeCount!==POISON_RIVER_SPEC.forestTreeCount)throw new Error("WorldForge Poison River forest placement failed: "+treeCount+"/"+POISON_RIVER_SPEC.forestTreeCount+" trees after 10000 deterministic placement attempts");
  templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.branches.thinInstanceSetBuffer("matrix",new Float32Array(branchMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.leavesDark.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.branches.isVisible=true;templates.leaves.isVisible=true;templates.leavesDark.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.branches.metadata={worldForge:{kind:"instanced-bark-boughs",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-layered-conifer-needle-tiers",count:treeCount}};templates.leavesDark.metadata={worldForge:{kind:"instanced-layered-conifer-dark-needle-tiers",count:treeCount}};
@@ -403,7 +403,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  for(let i=0;i<5200&&shrubCount<90;i++){
   const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);
   if(ch.distance<12.5||keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r+3))continue;
-  if(Math.hypot(x+45,z-70)<13||Math.hypot(x-45,z+70)<13)continue;
+  if(Math.hypot(x+45,z+70)<13||Math.hypot(x-45,z-70)<13)continue;
   const scale=.72+rand()*.62,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0);
   const offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
   for(let k=0;k<3;k++){const off=new B.Vector3(offsets[k][0]*scale,offsets[k][1]*scale,offsets[k][2]*scale);off.rotateByQuaternionToRef(q,off);const pos=new B.Vector3(x+off.x,y+off.y,z+off.z),sc=new B.Vector3(scale*(k===0?1:.72),scale*(k===0?.62:.5),scale*(k===0?.92:.7)),matrix=B.Matrix.Compose(sc,q,pos);shrubMatrices[k].push(...matrix.m);}
@@ -411,7 +411,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  }
  shrubTemplates.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer("matrix",new Float32Array(shrubMatrices[k]),16,true);mesh.isVisible=true;mesh.metadata={worldForge:{kind:"instanced-understory-shrub-lobes",clusters:shrubCount}};});
  const grassTemplate=createGrassTemplate(B,scene,mats.grass),grassMatrices=[];let grassCount=0;
- for(let i=0;i<18000&&grassCount<2400;i++){const x=-85+rand()*170,z=-85+rand()*170,ch=channelDistance(x,z);if(ch.distance<11.5||keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r+2))continue;if(Math.hypot(x+45,z-70)<15||Math.hypot(x-45,z+70)<15)continue;const scale=.62+rand()*.62,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y+.025,z),matrix=B.Matrix.Compose(v,q,p);grassMatrices.push(...matrix.m);grassCount++;}
+ for(let i=0;i<18000&&grassCount<2400;i++){const x=-85+rand()*170,z=-85+rand()*170,ch=channelDistance(x,z);if(ch.distance<11.5||keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r+2))continue;if(Math.hypot(x+45,z+70)<15||Math.hypot(x-45,z-70)<15)continue;const scale=.62+rand()*.62,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y+.025,z),matrix=B.Matrix.Compose(v,q,p);grassMatrices.push(...matrix.m);grassCount++;}
  if(grassCount<1800)throw new Error("WorldForge summer grass placement failed: "+grassCount+"/1800 clumps");
  grassTemplate.thinInstanceSetBuffer("matrix",new Float32Array(grassMatrices),16,true);grassTemplate.isVisible=true;grassTemplate.metadata={worldForge:{kind:"instanced-summer-grass-clumps",count:grassCount}};
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
