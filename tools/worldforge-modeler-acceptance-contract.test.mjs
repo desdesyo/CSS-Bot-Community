@@ -48,7 +48,7 @@ test('required modeler acceptance steps block the Pages release',()=>{
   const buildBlock=publish.slice(buildStart,buildEnd);
   assert.doesNotMatch(buildBlock,/continue-on-error:\s*true/);
   assert.match(buildBlock,/id: worldforge_reference_acceptance/);
-  assert.match(buildBlock,/steps\.worldforge_reference_acceptance\.outcome\s*!=\s*'skipped'/);
+  assert.equal((buildBlock.match(/if:\s*always\(\)/g)||[]).length,2,'both independent modeler checks must run even after an earlier smoke failure');
   const liveStart=publish.indexOf('      - name: Verify the deployed Pages viewer, not only the build copy');
   const liveEnd=publish.indexOf('      - name: Verify the published universal WorldForge reference modeler on mobile',liveStart);
   assert.ok(liveStart>=0&&liveEnd>liveStart,'post-deploy modeler verification must remain present');

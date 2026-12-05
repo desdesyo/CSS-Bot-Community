@@ -205,13 +205,14 @@ jobs:
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Accept the universal WorldForge reference modeler on mobile
+        if: always()
         id: worldforge_reference_acceptance
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=diamond-fork
         run: node tools/worldforge-reference-smoke.mjs
 
       - name: Accept the dedicated SOLO GA 3D modeler
-        if: ${{ always() && steps.worldforge_reference_acceptance.outcome != 'skipped' }}
+        if: always()
         env:
           SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
         run: node tools/solo-ga-sign-smoke.mjs
