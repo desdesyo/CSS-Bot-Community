@@ -44,6 +44,7 @@ import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_P
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
+let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
 async function getWorldForgeLearningStore(){if(!worldForgeLearningStorePromise)worldForgeLearningStorePromise=createWorldForgeLearningStore();return worldForgeLearningStorePromise;}
 async function refreshWorldForgeLearningPanel(){
  try{
@@ -62,8 +63,7 @@ function attachWorldForgeLearningBrief(modelId,root){
  const selector=$('learningModelId');if([...selector.options].some(option=>option.value===modelId))selector.value=modelId;
  window.__WORLDFORGE_ACTIVE_LEARNING_BRIEF__=brief;
  window.__WORLDFORGE_GET_LEARNING_BRIEF__=(task='',requestedClass=objectClass)=>buildWorldForgeLearningBrief({modelId,task,objectClass:requestedClass,feedback:worldForgeFeedbackCache});
- let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
-refreshWorldForgeLearningPanel();
+ refreshWorldForgeLearningPanel();
 }
 $('learningModelId').addEventListener('change',refreshWorldForgeLearningPanel);
 $('learningCategory').addEventListener('change',refreshWorldForgeLearningPanel);
