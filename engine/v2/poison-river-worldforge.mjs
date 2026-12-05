@@ -412,7 +412,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  let riverFlow=0;scene.onBeforeRenderObservable.add(()=>{riverFlow+=Math.max(0,scene.getEngine().getDeltaTime())*.000018;waterTexture.uOffset=riverFlow%1;waterTexture.vOffset=(riverFlow*2.7)%1;});
  riverSurface.metadata={...(riverSurface.metadata||{}),worldForge:{kind:"animated-toxic-yellow-water",reflectionReady:!!scene.environmentTexture,flowTexture:true}};
  // Three passages on one dividing line: left bridge over a gorge, four-container MID, right tunnel through the high massif.
- {const p=poisonRiverChannelToWorld(-58,0),y=0;
+ {const p={x:-58,z:0},y=0;
   for(let i=-7;i<=7;i++){const z=p.z+i*1.45,plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,p.x,y-.11,z,7.35,.22,1.34,mats.wood);plank.checkCollisions=false;}
   for(const side of [-1,1]){addBox(B,scene,"PR bridge longitudinal steel girder "+side,p.x+side*3.25,y-.38,p.z,.34,.58,22.2,mats.steel);
    for(let i=-4;i<=4;i++)addBox(B,scene,"PR bridge timber guardrail post "+side+" "+i,p.x+side*3.62,y+.72,p.z+i*2.65,.18,1.48,.22,mats.wood);
@@ -421,7 +421,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
   for(let i=-2;i<=2;i++)addBox(B,scene,"PR bridge under-deck cross bearer "+i,p.x,y-.58,p.z+i*4.1,7.5,.32,.42,mats.steel);
   for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,side,7.8,mats.concrete);
  }
- {const p=poisonRiverChannelToWorld(58,0),y=2.15;
+ {const p={x:58,z:0},y=2.15;
   const tube=addHollowTunnelTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
   const tunnelFloor=addBox(B,scene,"PR right mountain tunnel continuous walk floor",p.x,-.12,p.z,3.35,.24,22,mats.concrete);tunnelFloor.checkCollisions=false;
   for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowTunnelTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=true;collar.isPickable=false;
@@ -486,7 +486,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const waterReflectionMesh=scene.getMeshByName("PR winding toxic yellow river surface");
   if(waterReflectionMesh){const reflection=new B.MirrorTexture("PR live river surface reflection",{ratio:mobile?.125:.25},scene,true);reflection.mirrorPlane=new B.Plane(0,-1,0,-1.2);reflection.level=mobile?.16:.28;reflection.refreshRate=2;reflection.renderList=scene.meshes.filter(mesh=>mesh!==waterReflectionMesh&&mesh.isEnabled()&&mesh.name!=="PR live river surface reflection");mats.water.reflectionTexture=reflection;mats.water.reflectivityColor=new B.Color3(.42,.36,.12);mats.water.useReflectionFresnelFromSpecular=true;waterReflectionMesh.metadata={...(waterReflectionMesh.metadata||{}),worldForge:{...(waterReflectionMesh.metadata?.worldForge||{}),kind:"animated-toxic-water-with-live-planar-reflection",reflectionReady:true,reflectionResolution:mobile?"1/8":"1/4",refreshRate:2}};}
  const result=validatePoisonRiverLayout(scene);
- const bridgeCheck=poisonRiverChannelToWorld(-58,0),collectorCheck=poisonRiverChannelToWorld(58,0);
+ const bridgeCheck={x:-58,z:0},collectorCheck={x:58,z:0};
  const jumpApproaches=[poisonRiverChannelToWorld(-8.5,-1.0),poisonRiverChannelToWorld(8.5,1.0)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-samplePoisonRiverHeight(p.x,p.z))<.001&&isPoisonRiverWalkableAt(p.x,p.z));
   const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
  const crossingAudit={bridgeFloor:samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z),midContainerFloors:POISON_RIVER_JUMP_PLATFORMS.map(p=>samplePoisonRiverWalkHeight(p.x,p.z)),tunnelFloor:samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z),allLevelZero:Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02};
