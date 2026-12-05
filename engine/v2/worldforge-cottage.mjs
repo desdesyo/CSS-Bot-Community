@@ -108,7 +108,7 @@ function addGutter(parts,x,z,length,axis="z") {
   for(let i=0;i<3;i++)addPart(parts,"Gutter bracket","metal",[x,5.86,z-length*.4+i*length*.4],[.22,.055,.055],"0","rainwater-system");
 }
 
-export function buildCottageGeometry({quality="high"}={}) {
+export function buildCottageGeometry({quality="high",variant="modern"}={}) {
   const parts=[];
   // Footprint and foundation datum: main volume 8.8 × 9.8 m, garage 5.2 × 6.8 m.
   addPart(parts,"Reinforced concrete foundation · main","concrete",[-1.4,.10,0],[9.0,.42,9.8],"0","foundation");
@@ -247,6 +247,41 @@ export function buildCottageGeometry({quality="high"}={}) {
   if(quality==="high"){
     for(let i=0;i<4;i++)addPart(parts,"Roof snow-guard bracket","metal",[-4.9+i*2.35,6.95,-4.96],[.12,.28,.10],"0","roof-safety");
   }
+
+  const styles = {
+    modern:{scale:[1,1,1],colors:{plaster:[0.82,0.77,0.66],sage:[0.39,0.49,0.40],roof:[0.105,0.13,0.16]}},
+    nordic:{scale:[1.04,1.08,1.02],colors:{plaster:[0.88,0.86,0.78],sage:[0.25,0.34,0.31],roof:[0.075,0.10,0.13],wood:[0.31,0.22,0.15]}},
+    mediterranean:{scale:[1.08,.96,.94],colors:{plaster:[0.88,0.69,0.49],sage:[0.78,0.72,0.57],roof:[0.43,0.16,0.095],roofEdge:[0.25,0.09,0.055]}},
+    alpine:{scale:[.96,1.18,1.08],colors:{plaster:[0.70,0.64,0.52],sage:[0.34,0.28,0.20],roof:[0.12,0.15,0.17],wood:[0.27,0.14,0.075]}},
+    contemporary:{scale:[1.12,.94,1.04],colors:{plaster:[0.78,0.81,0.82],sage:[0.20,0.27,0.31],roof:[0.055,0.065,0.075]}},
+    brick:{scale:[1.02,1.02,.98],colors:{plaster:[0.53,0.25,0.18],sage:[0.68,0.57,0.43],roof:[0.12,0.13,0.15]}}
+  };
+  const style=styles[variant]||styles.modern, scale=style.scale;
+  for(const part of parts){
+    part.position=part.position.map((v,i)=>v*scale[i]);
+    for(let i=0;i<part.geometry.positions.length;i+=3){
+      part.geometry.positions[i]*=scale[0];part.geometry.positions[i+1]*=scale[1];part.geometry.positions[i+2]*=scale[2];
+    }
+    if(style.colors[part.material])part.variantColor=style.colors[part.material];
+  }
+  if(variant==="nordic"){
+    for(let i=0;i<7;i++)addPart(parts,"Nordic timber screen","wood",[-5.45+i*.38,4.72,-4.94],[.075,2.45,.12],"0","timber-screen");
+    addPart(parts,"Nordic chimney","stone",[-4.85,7.35,3.2],[.72,2.15,.72],"0","chimney");
+  }else if(variant==="mediterranean"){
+    for(const x of [-4.9,-3.9,-2.9,-1.9,-.9,.1,1.1,2.1])addPart(parts,"Mediterranean arcade column","stone",[x,1.72,-5.05],[.20,2.55,.20],"0","arcade-column");
+    addPart(parts,"Mediterranean terrace","concrete",[-1,.18,-6],[7.4,.22,2.2],"0","terrace");
+  }else if(variant==="alpine"){
+    for(const z of [-3.8,-2.7,-1.6,-.5,.6,1.7,2.8,3.9])addPart(parts,"Alpine timber beam","wood",[-5.95,4.55,z],[.16,2.25,.16],"0","timber-beam");
+    addPart(parts,"Alpine chimney","stone",[2.1,7.5,2.8],[.78,2.4,.78],"0","chimney");
+    addPart(parts,"Alpine porch roof","wood",[-1.5,3.65,-5.8],[5.8,.22,1.9],"0","porch-roof");
+  }else if(variant==="contemporary"){
+    addPart(parts,"Contemporary sunshade","metal",[-1.4,6.18,-5.15],[8.9,.16,.7],"0","sunshade");
+    addPart(parts,"Contemporary terrace","concrete",[-1,.18,-6.15],[8.2,.22,2.4],"0","terrace");
+    for(const x of [-5.4,-3.6,-1.8,0,1.8])addPart(parts,"Contemporary facade fin","metal",[x,4.75,-4.98],[.09,2.55,.16],"0","facade-fin");
+  }else if(variant==="brick"){
+    for(const y of [1,1.55,2.1,2.65,4,4.55,5.1,5.65])addPart(parts,"Classic brick string course","woodLight",[-1.4,y,-4.97],[8.65,.045,.08],"0","brick-course");
+    addPart(parts,"Classic chimney","stone",[-4.8,7.25,3.1],[.72,2,.72],"0","chimney");
+  }
   const triangleCount=parts.reduce((n,p)=>n+p.geometry.triangleCount,0);
   const audits=parts.map(part=>inspectTriangleGeometry(part.geometry.positions,part.geometry.indices,{expectedClosed:true}));
   const invalid=audits.map((audit,i)=>({name:parts[i].name,audit})).filter(item=>!item.audit.valid||!item.audit.closed);
@@ -254,15 +289,16 @@ export function buildCottageGeometry({quality="high"}={}) {
   return {kind:"generated-model",name:"SOLO · Modern two-storey cottage with garage",provider:"worldforge-native-parametric-architecture",providerIndependent:true,method:"parametric-architectural-mesh-authoring",partCount:parts.length,triangleCount,materials:Object.keys(MATERIALS),meshes:parts,invalidParts:0,allPartsClosed:true};
 }
 
-export function createCottageModel(BABYLON,scene,{parts=null}={}) {
+export function createCottageModel(BABYLON,scene,{parts=null,variant="modern"}={}) {
   if(!BABYLON?.Mesh||!BABYLON?.VertexData||!scene)throw new TypeError("Babylon.js scene and mesh support are required.");
-  const model=parts?.length?{meshes:parts}:buildCottageGeometry();
+  const model=parts?.length?{meshes:parts}:buildCottageGeometry({variant});
   const root=new BABYLON.TransformNode("SOLO Cottage · WorldForge authored",scene);
   root.metadata={worldForge:{kind:"architectural-asset",modelId:"cottage",method:"parametric-architectural-mesh-authoring",partCount:model.meshes.length,triangleCount:model.meshes.reduce((n,p)=>n+p.geometry.triangleCount,0),expectedBounds:[15.5,8.1,15.5],requiredFeatures:["two-storey-main-volume","attached-single-car-garage","real-window-recesses","sectional-garage-door","pitched-standing-seam-roof","balcony","rainwater-system","entry-canopy","site-paving"],features:["two-storey-main-volume","attached-single-car-garage","real-window-recesses","sectional-garage-door","pitched-standing-seam-roof","balcony","rainwater-system","entry-canopy","site-paving"]}};
   const materials=new Map();
   for(const [key,spec] of Object.entries(MATERIALS)){
     const mat=new BABYLON.PBRMaterial("Cottage · "+key,scene);
-    mat.albedoColor=new BABYLON.Color3(...spec.color);mat.roughness=spec.roughness;mat.metallic=spec.metallic||0;
+    const variantColor=model.meshes.find(part=>part.material===key&&part.variantColor)?.variantColor;
+    mat.albedoColor=new BABYLON.Color3(...(variantColor||spec.color));mat.roughness=spec.roughness;mat.metallic=spec.metallic||0;
     if(spec.alpha!==undefined){mat.alpha=spec.alpha;mat.transparencyMode=BABYLON.PBRMaterial.PBRMATERIAL_ALPHABLEND;mat.backFaceCulling=false;}
     if(spec.emissive)mat.emissiveColor=new BABYLON.Color3(...spec.emissive);
     materials.set(key,mat);
