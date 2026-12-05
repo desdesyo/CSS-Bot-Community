@@ -10,20 +10,22 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,35);
+ assert.equal(POISON_RIVER_SPEC.version,36);
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-emerald');
  assert.equal(POISON_RIVER_SPEC.skyStyle,'city-v3-equirectangular-atmosphere');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.slice(0,2).map(c=>c.walkFloor),[5.8,5.8]);
  assert.equal(POISON_RIVER_SPEC.forestStyle,'layered-conifer-boughs');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:70},CT:{x:45,z:-70}});
- assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,-42]);
- assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,42]);
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,42]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,-42]);
  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.spawnAnchors.T.z>0,'T must be lower-left');
  assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.spawnAnchors.CT.z<0,'CT must be upper-right');
- assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x+POISON_RIVER_SPEC.spawnAnchors.T.z>0&&POISON_RIVER_SPEC.objectives.A.x+POISON_RIVER_SPEC.objectives.A.z>0,'T and A must share the southern bank');
- assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x+POISON_RIVER_SPEC.spawnAnchors.CT.z<0&&POISON_RIVER_SPEC.objectives.B.x+POISON_RIVER_SPEC.objectives.B.z<0,'CT and B must share the northern bank');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.z<0&&POISON_RIVER_SPEC.objectives.A.z<0,'T and A must be below Z=0');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.z-POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.objectives.A.z-POISON_RIVER_SPEC.objectives.A.x<0,'T and A must share the southeast bank');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z>0&&POISON_RIVER_SPEC.objectives.B.z>0,'CT and B must be above Z=0');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z-POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.objectives.B.z-POISON_RIVER_SPEC.objectives.B.x>0,'CT and B must share the northwest bank');
  assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.long.map(x=>[x.from,x.to]),[['T','B'],['CT','A']]);
  assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.short.map(x=>[x.from,x.to]),[['T','A'],['CT','B']]);
  assert.equal(POISON_RIVER_SPEC.crossings.length,3);
@@ -116,6 +118,7 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/instanced-summer-grass-clumps/);
  assert.match(source,/PR dry collector concrete portal collar/);
  assert.match(source,/new B\.MirrorTexture/);
+ assert.match(source,/const along=clamp\(\(x\+z\+164\)\/328/);
  assert.match(source,/reflectionReady/);
  assert.doesNotMatch(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
  assert.match(source,/dual-ridge-valley-heightfield/);
