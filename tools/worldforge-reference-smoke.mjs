@@ -75,6 +75,16 @@ try{
    assert.ok(house.meshCount>0&&house.partCount>0&&house.triangleCount>0,'house variant must build non-empty authored geometry: '+JSON.stringify({id:item.id,house}));
    await page.screenshot({path:'artifacts/worldforge-reference-audit/'+item.id+'.png'});
  }
+ await page.locator('#drawerContent').evaluate(el=>el.scrollTop=el.scrollHeight);
+ await page.locator('#latheProfile').fill(JSON.stringify([{radius:.22,height:0},{radius:.25,height:.08},{radius:.18,height:.5},{radius:.12,height:.8},{radius:.16,height:.92}]));
+ await page.locator('#buildLathe').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.objects?.some(mesh=>mesh.metadata?.worldForge?.kind==='parametric-lathe'),undefined,{timeout:10000});
+ const lathe=await page.evaluate(()=>{const mesh=window.__WORLDFORGE_REFERENCE__?.objects?.find(item=>item.metadata?.worldForge?.kind==='parametric-lathe');return{kind:mesh?.metadata?.worldForge?.kind,closed:mesh?.metadata?.worldForge?.expectedClosed,vertices:mesh?.getTotalVertices?.()||0,triangles:(mesh?.getTotalIndices?.()||0)/3};});
+ assert.equal(lathe.kind,'parametric-lathe','native lathe geometry must be created in the live mobile modeler');
+ assert.equal(lathe.closed,true,'lathe metadata must declare a closed authored solid');
+ assert.ok(lathe.vertices>0&&lathe.triangles>0,'lathe must contain real render geometry');
+ await waitForModelMetrics(page,'parametric lathe');
+ await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-parametric-lathe.png'});
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
  await page.locator('[data-model="ak74"]').click();
