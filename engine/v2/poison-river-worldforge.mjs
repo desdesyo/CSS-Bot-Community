@@ -57,7 +57,7 @@ function terrainHeight(x,z){
   h=lerp(h,target,weight);
  }
  const aEdge=Math.max(Math.abs(x-35)/36,Math.abs(z-42)/32),bEdge=Math.max(Math.abs(x+35)/36,Math.abs(z+42)/32);
- const aPad=1-smooth((aEdge-.62)/.36),bPad=1-smooth((bEdge-.62)/.36);
+ const aPad=1-smooth((aEdge-.45)/.8),bPad=1-smooth((bEdge-.45)/.8);
  h=lerp(h,8.0,aPad);h=lerp(h,-3.0,bPad);
  return h;
 }
