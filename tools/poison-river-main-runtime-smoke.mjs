@@ -60,6 +60,22 @@ try{
   if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==360)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
   await clickStart(page);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
+  const cameraButton=page.locator('#cameraModeQuick');
+  await cameraButton.waitFor({state:'visible',timeout:10000});
+  await cameraButton.click();
+  const cameraBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  if(cameraBefore.camera.mode!=='noclip')throw new Error('Free camera did not activate: '+JSON.stringify(cameraBefore.camera));
+  await page.keyboard.down('w');await page.keyboard.down('Space');
+  await page.waitForTimeout(320);
+  await page.keyboard.up('w');await page.keyboard.up('Space');
+  const cameraDuring=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  const cameraTravel=Math.hypot(cameraDuring.camera.x-cameraBefore.camera.x,cameraDuring.camera.z-cameraBefore.camera.z);
+  const cameraRise=cameraDuring.camera.y-cameraBefore.camera.y;
+  if(cameraDuring.camera.mode!=='noclip'||cameraTravel<1||cameraRise<.7)throw new Error('Noclip did not move freely in horizontal and vertical axes: '+JSON.stringify({cameraBefore:cameraBefore.camera,cameraDuring:cameraDuring.camera,cameraTravel,cameraRise}));
+  await cameraButton.click();
+  const cameraAfter=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  if(cameraAfter.camera.mode!=='player')throw new Error('Free camera did not return to player collision mode: '+JSON.stringify(cameraAfter.camera));
+  const noclipAcceptance={passed:true,cameraTravel:+cameraTravel.toFixed(2),cameraRise:+cameraRise.toFixed(2),returnedToPlayerMode:cameraAfter.camera.mode==='player'};
   const jumpTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testJumpTraversal());
   // Advance in bounded chunks and poll the live bot after each chunk. A fixed 12-second
   // budget could stop just after the final take-off, even though the traversal is active.
@@ -83,9 +99,9 @@ try{
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
-  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,jumpTest,simulatedSteps,jumpTraversal,collectorTest,collectorSteps,collectorTraversal,after,errors:pageErrors};
+  const report={createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,noclipAcceptance,jumpTest,simulatedSteps,jumpTraversal,collectorTest,collectorSteps,collectorTraversal,after,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,simulatedSteps,jumpTraversal,collectorSteps,collectorTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,noclipAcceptance,simulatedSteps,jumpTraversal,collectorSteps,collectorTraversal,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
