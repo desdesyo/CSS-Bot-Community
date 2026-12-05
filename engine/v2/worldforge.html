@@ -438,6 +438,7 @@ function paintMaterialAtEvent(event){
  paintTextureAtUV(authoredTexture,uv,{color:$('materialBrushColor').value,radius:Number($('materialBrushRadius').value),opacity:Number($('materialBrushOpacity').value),softness:.72});
  $('materialStudioStatus').textContent='Текстура изменена · UV '+uv.x.toFixed(3)+', '+uv.y.toFixed(3)+' · отмена: '+materialPaintHistory.length;
 }
+$('materialTarget').addEventListener('change',()=>{if(materialPaintEnabled)setMaterialPaintEnabled(false);$('materialStudioStatus').textContent='Цель изменена. Создай или загрузи материал для новой цели.';});
 $('materialPreset').addEventListener('change',()=>{const p=WORLDFORGE_MATERIAL_PRESETS[$('materialPreset').value];if(p){$('materialColor').value=p.baseColor;$('materialRoughness').value=p.roughness;$('materialMetallic').value=p.metallic;$('materialNormalStrength').value=p.normalStrength;$('materialName').value=p.label;}});
 $('createProceduralMaterial').onclick=()=>{
  try{
