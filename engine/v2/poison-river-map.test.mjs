@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,32);
+ assert.equal(POISON_RIVER_SPEC.version,33);
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-emerald');
  assert.equal(POISON_RIVER_SPEC.skyStyle,'city-v3-equirectangular-atmosphere');
@@ -103,7 +103,7 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR City V3 sunset equirectangular atmosphere/);
  assert.match(source,/PR toxic emerald water texture/);
  assert.match(source,/PR winding toxic emerald river surface/);
- assert.match(source,/PR WorldForge irregular foliage bough cluster/);
+ assert.match(source,/PR WorldForge authored conifer bough mesh/);\n assert.match(source,/PR WorldForge conifer needle spray/);\n assert.doesNotMatch(source,/CreateSphere\\("PR WorldForge irregular foliage bough cluster"/);
  assert.match(source,/dual-ridge-valley-heightfield/);
  assert.match(source,/material.backFaceCulling=false/);
  assert.match(source,/PR southern T to A packed-earth trail/);
@@ -115,7 +115,7 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR T explosive preparation table/);
  assert.match(source,/PR T base abandoned tactical body torso/);
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
- assert.match(source,/instanced-layered-conifer-needle-tiers/);
+ assert.match(source,/instanced-layered-conifer-needle-tiers/);\n assert.match(source,/vd\\.uvs=uvs/);\n assert.match(source,/function buildRiverBanks/);\n assert.match(source,/PR wet silt riverbank/);\n assert.match(source,/PR gravel shelf riverbank/);\n assert.match(source,/PR left bridge individually laid timber plank/);
  assert.match(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
  assert.doesNotMatch(source,/CreateCylinder\("PR WorldForge tapered conifer crown tier"/);
  assert.match(source,/rampsPassed/);
