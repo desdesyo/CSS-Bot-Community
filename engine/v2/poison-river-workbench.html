@@ -51,7 +51,7 @@ try{
  const wrapAngle=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));pinchState=null;});
  canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const previous=pointers.get(e.pointerId),current=point(e);pointers.set(e.pointerId,current);
-  if(pointers.size===1){const scale=view.radius/Math.max(260,canvas.clientHeight)*1.35;view.target.x-=(current.x-previous.x)*scale;view.target.y+=(current.y-previous.y)*scale;syncCamera();}
+  if(pointers.size===1){const scale=view.radius/Math.max(260,canvas.clientHeight)*1.35;view.target.x-=(current.x-previous.x)*scale;view.target.y-=(current.y-previous.y)*scale;syncCamera();}
   else if(pointers.size>=2){const pair=[...pointers.values()].slice(0,2),dist=distance(pair[0],pair[1]),ang=angle(pair[0],pair[1]);
    if(pinchState){view.azimuth-=wrapAngle(ang-pinchState.angle);if(dist>1)view.radius=Math.max(80,Math.min(3600,view.radius*pinchState.distance/dist));}
    pinchState={distance:dist,angle:ang};syncCamera();
@@ -61,7 +61,7 @@ try{
  canvas.addEventListener('pointerup',releasePointer);canvas.addEventListener('pointercancel',releasePointer);canvas.addEventListener('lostpointercapture',releasePointer);
  canvas.addEventListener('wheel',e=>{e.preventDefault();view.radius=Math.max(80,Math.min(3600,view.radius*Math.exp(e.deltaY*.001)));syncCamera();},{passive:false});
 
- const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.62;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
+ const hemi=new BABYLON.HemisphericLight('PR ambient',new BABYLON.Vector3(0,0,1),scene);hemi.intensity=.62;hemi.groundColor=new BABYLON.Color3(.13,.18,.16);
  const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,.2,-1),scene);sun.position=new BABYLON.Vector3(450,-800,900);sun.intensity=.92;
  const shadows=new BABYLON.ShadowGenerator(mobile?256:768,sun);shadows.useBlurExponentialShadowMap=!mobile;if(!mobile)shadows.blurKernel=10;else shadows.bias=.0008;
  const refs=await getLatestUserBlueprintReferences().catch(()=>[]);window.__POISON_RIVER_BLUEPRINTS__=refs;
@@ -72,7 +72,7 @@ try{
  document.getElementById('orbit').onclick=()=>{view.orbit=!view.orbit;document.getElementById('orbit').textContent=view.orbit?'СТОП ОРБИТА':'ОРБИТА'};
  document.getElementById('fit').onclick=()=>{view.target.set(0,0,0);view.radius=2550;view.azimuth=-Math.PI/2;view.elevation=.62;syncCamera()};
  hill.onclick=()=>{view.target.set(443,-204,0);view.radius=1050;view.azimuth=-Math.PI/2;view.elevation=.72;syncCamera()};
- ()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
+ wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
  stats.textContent='1000 × 2000 м · Z ±300 м · мешей: '+result.meshCount+' · деревьев: '+result.forests.authoredTrees;
  audit.textContent='ИТЕРАЦИЯ 1/10 · '+(result.valid?'СОЗДАНА':'НУЖНА ПРОВЕРКА')+'\\nЧЕРТЁЖ: logs/IMG_20261205_193101.jpg\\nГОРА: СЛЕВА УЩЕЛЬЕ → MID НИЗИНА → СПРАВА ВЫСОКИЙ МАССИВ\\nПРОХОДЫ: МОСТ / 4 КУБА / ТОННЕЛЬ · ВСЕ Z=0\\nРЕЛЬЕФ: '+result.geometry.terrain.resolution+'×'+result.geometry.terrain.resolution+' вершин\\nЛЕС: '+result.forests.authoredTrees+' ИНСТАНСИРОВАННЫХ ДЕРЕВЬЕВ\\nРЕКА: С СЕВЕРА НА ЮГ · ЖЁЛТАЯ ТОКСИЧНАЯ ВОДА';
  engine.runRenderLoop(()=>{if(view.orbit){view.azimuth-=engine.getDeltaTime()*.00012;syncCamera()}scene.render()});window.addEventListener('resize',()=>engine.resize());
