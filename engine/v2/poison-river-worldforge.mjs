@@ -36,7 +36,7 @@ function terrainHeight(x,z){
  const bridgeGorge=-13.5*Math.exp(-Math.pow((x+58)/17,2))*Math.exp(-Math.pow(z/13.5,2));
  const midShoulder=6.5*Math.exp(-Math.pow(x/25,2))*ridgeBand;
  const tunnelMassif=48*Math.exp(-Math.pow((x-78)/24,2))*ridgeBand;
- const riverCut=-12.5*Math.exp(-Math.pow((x-riverX)/8.2,2));
+ const riverCut=-12.5*Math.exp(-Math.pow((x-riverX)/10.5,2));
  const outerFoot=2.1*Math.exp(-Math.pow((Math.abs(x)-79)/17,2))*ridgeBand;
  let h=1.05+rolling+detail+bridgeGorge+midShoulder+tunnelMassif+riverCut+outerFoot;
  const tunnelOpening=Math.exp(-Math.pow((x-58)/3.35,4))*(1-smooth((Math.abs(z)-11)/39));
@@ -56,10 +56,7 @@ function crossingSurface(x,z){
   if(Math.abs(z)<=11)return 0;
   return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/12));
  }
- if(Math.abs(x-58)<=4.2&&Math.abs(z)<=50){
-  if(Math.abs(z)<=11)return 0;
-  return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/39));
- }
+ if(Math.abs(x-58)<=4.2&&Math.abs(z)<=50)return terrainHeight(x,z);
  return null;
 }
 export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??terrainHeight(x,z);}
@@ -103,7 +100,7 @@ function addNorthSouthCrossingRamp(B,scene,name,p,side,width,material,outerDista
  const half=width*.5,inner=11,segments=24,positions=[],indices=[],uvs=[];
  for(let i=0;i<=segments;i++){
   const t=i/segments,offset=side*(inner+(outerDistance-inner)*t),z=p.z+offset;
-  const y=t===0?0:lerp(0,terrainHeight(p.x,z),smooth((Math.abs(offset)-inner)/(outerDistance-inner)));
+  const y=outerDistance>=50?terrainHeight(p.x,z):(t===0?0:lerp(0,terrainHeight(p.x,z),smooth((Math.abs(offset)-inner)/(outerDistance-inner)));
   for(const x of [p.x-half,p.x+half]){positions.push(x,y,z);uvs.push(t,x===p.x-half?0:1);}
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
