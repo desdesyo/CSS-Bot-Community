@@ -31,7 +31,7 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
 });
 
 test('the three passages share exactly height zero while surrounding terrain has the authored profile',()=>{
- const bridge=poisonRiverChannelToWorld(-58,0),tunnel=poisonRiverChannelToWorld(58,0);
+ const bridge={x:-58,z:0},tunnel={x:58,z:0};
  for(const p of [bridge,tunnel])assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.02,'solid passage floor must be height 0');
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001,'MID container top must be height 0');
  assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
