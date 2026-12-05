@@ -244,10 +244,14 @@ test('UV bake quality report exposes texel density and reversible source-state p
 
 
 test('cartographer shares procedural PBR authoring and UV paint tools with the blue modeler',()=>{
- for(const id of ['cartographyMaterialStudio','materialTarget','materialPreset','materialColor','materialResolution','materialRoughness','materialMetallic','createProceduralMaterial','materialBrushColor','materialBrushRadius','materialBrushOpacity','toggleMaterialPaint','undoMaterialPaint','exportMaterialTexture','materialStudioStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['cartographyMaterialStudio','materialTarget','materialPreset','materialColor','materialResolution','materialRoughness','materialMetallic','createProceduralMaterial','materialName','saveMaterialToLibrary','materialLibrarySelect','refreshMaterialLibrary','loadMaterialFromLibrary','materialBrushColor','materialBrushRadius','materialBrushOpacity','toggleMaterialPaint','undoMaterialPaint','exportMaterialTexture','materialStudioStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-material-authoring\.mjs\?v=1-procedural-materials/);
  assert.match(html,/createProceduralMaterial\(B,scene/);
  assert.match(html,/paintTextureAtUV\(authoredTexture,uv/);
+ assert.match(html,/saveWorldForgeMaterial\(/);
+ assert.match(html,/listWorldForgeMaterials\(/);
+ assert.match(html,/getWorldForgeMaterial\(/);
+ assert.match(html,/createMaterialFromDataUrl\(/);
  assert.match(html,/materialTarget.*terrain/);
  assert.match(html,/camera\.detachControl\(\$\('view'\)\)/);
  assert.doesNotMatch(html,/camera\.detachControl\(canvas\)/);
