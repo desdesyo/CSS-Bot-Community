@@ -90,6 +90,39 @@ export function buildExtrudedPolygonGeometry({points,depth=.12,maxTriangles=1200
   if(indices.length/3>maxTriangles)throw new RangeError('Geometry exceeds triangle budget.');
   return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,outline:poly};
 }
+/** Build a closed rotational solid from a measured radius/height profile. */
+export function buildLatheGeometry({profile,segments=48,maxTriangles=24000}={}) {
+ if(!Array.isArray(profile)||profile.length<2||profile.length>64)throw new TypeError('Lathe profile must contain 2–64 radius/height stations.');
+ if(!profile.every(p=>p&&finite(p.radius)&&p.radius>0&&finite(p.height)))throw new TypeError('Lathe profile requires positive finite radii and finite heights.');
+ for(let i=1;i<profile.length;i++)if(profile[i].height<=profile[i-1].height)throw new RangeError('Lathe profile heights must be strictly ascending.');
+ const sides=Math.max(8,Math.min(96,Math.floor(segments)));
+ const triangleCount=2*sides*profile.length;
+ if(!finite(maxTriangles)||maxTriangles<triangleCount)throw new RangeError('Lathe geometry exceeds triangle budget.');
+ const positions=[],uvs=[],indices=[];
+ for(let ring=0;ring<profile.length;ring++){
+  const p=profile[ring];
+  for(let j=0;j<sides;j++){
+   const a=j/sides*Math.PI*2;
+   positions.push(Math.cos(a)*p.radius,p.height,Math.sin(a)*p.radius);
+   uvs.push(j/sides,ring/(profile.length-1));
+  }
+ }
+ for(let ring=0;ring<profile.length-1;ring++)for(let j=0;j<sides;j++){
+  const next=(j+1)%sides,a=ring*sides+j,b=(ring+1)*sides+j,c=ring*sides+next,d=(ring+1)*sides+next;
+  indices.push(a,b,c,c,b,d);
+ }
+ const bottom=positions.length/3;positions.push(0,profile[0].height,0);uvs.push(.5,0);
+ const top=positions.length/3;positions.push(0,profile.at(-1).height,0);uvs.push(.5,1);
+ for(let j=0;j<sides;j++){const next=(j+1)%sides;indices.push(bottom,next,j);const a=(profile.length-1)*sides+j,b=(profile.length-1)*sides+next;indices.push(top,a,b);}
+ return {positions,uvs,indices,vertexCount:positions.length/3,triangleCount:indices.length/3,profile:profile.map(p=>({...p})),segments:sides};
+}
+export function createLatheMesh(BABYLON,scene,options){
+ const data=buildLatheGeometry(options),mesh=new BABYLON.Mesh(options.name||'WorldForge lathe',scene),vd=new BABYLON.VertexData();
+ vd.positions=data.positions;vd.indices=data.indices;vd.uvs=data.uvs;vd.normals=[];
+ BABYLON.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(mesh,true);
+ mesh.metadata={worldForge:{kind:'parametric-lathe',vertexCount:data.vertexCount,triangleCount:data.triangleCount,profile:data.profile,segments:data.segments,expectedClosed:true}};
+ return {mesh,geometry:data};
+}
 export function createSweepMesh(BABYLON,scene,options){
   const data=buildSweepGeometry(options),mesh=new BABYLON.Mesh(options.name||'Reference sweep',scene),vd=new BABYLON.VertexData();
   vd.positions=data.positions;vd.indices=data.indices;vd.normals=data.normals;vd.uvs=data.uvs;vd.applyToMesh(mesh,true);
