@@ -64,7 +64,7 @@ function crossingSurface(x,z){
   if(Math.abs(z)<=23)return 0;
   return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-23)/12));
  }
- if(Math.abs(x-58)<=2.5&&Math.abs(z)<=50){if(Math.abs(z)<=11)return 0;return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/39));}
+ if(Math.abs(x-58)<=2.5&&Math.abs(z)<=100){if(Math.abs(z)<=11)return 0;return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/89));}
  return null;
 }
 export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??terrainHeight(x,z);}
@@ -446,7 +446,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
    for(const side of [-1,1])addBox(B,scene,"PR dry mountain tunnel portal wing pier "+end+" "+side,ex+side*2.85,2.2,ez,.75,4.4,.85,mats.concrete);
    addBox(B,scene,"PR dry mountain tunnel portal headwall lintel "+end,ex,4.5,ez,6.4,.8,1.0,mats.concrete);
   }
-  for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR tunnel approach ramp "+side,p,side,3.6,mats.concrete,50);
+  for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR tunnel approach ramp "+side,p,side,3.6,mats.concrete,100);
  }
  for(let i=0;i<4;i++){const p=POISON_RIVER_JUMP_PLATFORMS[i];const c=addBox(B,scene,"PR molded plastic crossing container "+(i+1),p.x,-.4,p.z,2.6,.8,2.6,i%2?mats.lab:mats.yellow);c.rotation.y=(i%2?-.18:.18);for(let side of [-1,1])addBox(B,scene,"PR container molded rib "+i+" "+side,p.x+side*1.05,-.38,p.z,.08,.65,2.4,mats.steel,false);}
  // A elevated laboratory SE, B recessed server compound NW
