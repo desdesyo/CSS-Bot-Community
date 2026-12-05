@@ -33,7 +33,7 @@ function smoothValueNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),tx=smooth
 function terrainHeight(x,z){
  const ch=channelDistance(x,z),d=ch.distance;
  const ridge=5.0*Math.exp(-Math.pow((d-13)/12,2));
- const valley=-2.2*Math.exp(-Math.pow(d/10.5,2));
+ const valley=-4.2*Math.exp(-Math.pow(d/10.5,2));
  const broad=1.0*Math.sin(x*.028+z*.018)+.65*Math.cos(z*.032-x*.016);
  // Continuous low-frequency noise: never hash raw world coordinates. The old
  // per-millimetre hash introduced vertical discontinuities that launched actors.
@@ -53,6 +53,12 @@ function terrainHeight(x,z){
  const collectorBank=smooth((Math.abs(cross)-2)/10)*(1-smooth((Math.abs(cross)-22)/10));
  const collectorWeight=collectorAlong*collectorAcross*collectorBank;
  h=lerp(h,.48+(Math.abs(cross)-11)*.3,collectorWeight);
+ // Broad, level team spawn pads with long blended shoulders. Both spawn anchors
+ // are centered on the flat interior, not on the steep edge of an arbitrary hill.
+ for(const [sx,sz,target] of [[20,54,1.2595150118328555],[18,-62,-.8879556865017936]]){
+  const edge=Math.max(Math.abs(x-sx)/22,Math.abs(z-sz)/20),weight=1-smooth((edge-.48)/.52);
+  h=lerp(h,target,weight);
+ }
  // Flat, buildable compound pads with a sculpted perimeter transition.
  const aEdge=Math.max(Math.abs(x-58)/36,Math.abs(z-60)/32),bEdge=Math.max(Math.abs(x+38)/36,Math.abs(z+42)/32);
  const aPad=1-smooth((aEdge-.62)/.36),bPad=1-smooth((bEdge-.62)/.36);
