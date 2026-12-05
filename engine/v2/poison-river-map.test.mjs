@@ -10,7 +10,7 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,27);
+ assert.equal(POISON_RIVER_SPEC.version,28);
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-emerald');
  assert.equal(POISON_RIVER_SPEC.skyStyle,'city-v3-equirectangular-atmosphere');
  assert.equal(POISON_RIVER_SPEC.forestStyle,'layered-conifer-boughs');
@@ -106,6 +106,12 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/material.backFaceCulling=false/);
  assert.match(source,/PR southern T to A packed-earth trail/);
  assert.match(source,/PR WorldForge understory shrub lobe/);
+ assert.match(source,/PR CT SWAT armored transport van/);
+ assert.match(source,/PR CT marked patrol sedan west/);
+ assert.match(source,/PR CT ballistic shield/);
+ assert.match(source,/PR CT operation map board/);
+ assert.match(source,/PR T explosive preparation table/);
+ assert.match(source,/PR T abandoned tactical body torso/);
  assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
  assert.match(source,/instanced-layered-conifer-needle-tiers/);
  assert.match(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
