@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 
 const root=new URL('../',import.meta.url);
 const referencePage=readFileSync(new URL('engine/v2/worldforge-reference.html',root),'utf8');
@@ -43,6 +43,7 @@ test('universal modeler exposes native parametric lathe and does not depend on B
   const nativeWorkflow=readFileSync(new URL('.github/workflows/worldforge-cottage-build.yml',root),'utf8');
   assert.match(nativeWorkflow,/node --test/);
   assert.doesNotMatch(nativeWorkflow,/blender -b|import bpy/i);
+  assert.equal(existsSync(new URL('tools/worldforge-build-cottage.py',root)),false,'obsolete Blender cottage builder must not remain in the repository');
 });
 test('autocartographer smoke does not bypass the user-approved Poison River blueprint requirement',()=>{
   assert.match(cartographerSmoke,/Training map: river, forest, bridge, laboratory A and server B/);

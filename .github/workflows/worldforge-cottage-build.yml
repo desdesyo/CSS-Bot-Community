@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: worldforge-native-modeler-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   native-worldforge:
     runs-on: ubuntu-latest
@@ -26,5 +30,4 @@ jobs:
       - name: Verify native WorldForge geometry and six houses
         run: node --test engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-cottage.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
       - name: Reject legacy Blender cottage pipeline
-        run: |
-          ! grep -n -E 'blender -b|import bpy' .github/workflows/worldforge-cottage-build.yml
+        run: test ! -e tools/worldforge-build-cottage.py

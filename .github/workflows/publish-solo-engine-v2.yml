@@ -10,6 +10,7 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
+      - ".github/workflows/worldforge-cottage-build.yml"
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
@@ -20,8 +21,6 @@ on:
       - "tools/worldforge-reference-smoke.mjs"
       - "tools/solo-ga-sign-smoke.mjs"
       - "engine/v2/worldforge-cottage.test.mjs"
-      - "tools/solo-ga-sign-smoke.mjs"
-      - "tools/worldforge-reference-smoke.mjs"
       - "tools/worldforge-reference-assertions.mjs"
       - "tools/worldforge-reference-assertions.test.mjs"
       - "tools/error-intelligence/**"
