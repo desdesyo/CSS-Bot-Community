@@ -82,8 +82,8 @@ jobs:
       - name: Test Poison River, audit and modeler release contracts
         run: node --test tools/poison-river-browser-smoke.test.mjs tools/solo-map-photo-audit-contract.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
 
-      - name: Test all six WorldForge cottage variants
-        run: node --test engine/v2/worldforge-cottage.test.mjs
+      - name: Test native WorldForge geometry and all six cottage variants
+        run: node --test engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-cottage.test.mjs
 
       - name: Verify engine entry points and syntax
         run: |
@@ -124,6 +124,7 @@ jobs:
           node --check engine/v2/worldforge-tarrhun-bottle.mjs
           node --check engine/v2/worldforge-agent-orchestrator.mjs
           node --check engine/v2/worldforge-offline-agent.mjs
+          node --check engine/v2/worldforge-reference-modeler.mjs
           node --check engine/v2/worldforge-cat-figurine.mjs
           node --check tools/worldforge-offline-cat-smoke.mjs
           node --check tools/worldforge-reference-assertions.mjs
