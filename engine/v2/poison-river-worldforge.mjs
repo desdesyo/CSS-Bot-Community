@@ -288,6 +288,46 @@ export function auditPoisonRiverGeometry(scene){
 }
 
 export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed: "+JSON.stringify({errors:a.errors,water:a.water,sky:a.sky,forest:a.forest}));return{...a,layoutVersion:35,blueprintNative:true};}
+
+/** Terrain-only iteration 01: 0-600m gorge on the left, 600-1000m rising mountain on the right. */
+export function samplePoisonRiverTerrainIterationHeight(x,z){
+ const ridgeLine=70+7*Math.sin(z*.027)+3.5*Math.sin(z*.071+1.2);
+ const gorge=-7.2+1.0*Math.sin(z*.035)+.65*Math.sin(z*.083)
+  +10.5*Math.exp(-Math.pow((x+76+3*Math.sin(z*.022))/10.5,2))
+  +13.5*Math.exp(-Math.pow((x+7+4*Math.sin(z*.019+1.4))/12.5,2));
+ const t=smooth((x-17.6)/70.4);
+ const mountain=1.5+38*Math.pow(t,1.28)
+  +7.5*Math.exp(-Math.pow((x-ridgeLine)/15.5,2))
+  +3.2*Math.exp(-Math.pow((x-(ridgeLine-19-4*Math.sin(z*.031)))/9.5,2));
+ const blend=smooth((x-9)/15);
+ const broad=lerp(gorge,mountain,blend);
+ const ravines=-2.2*Math.exp(-Math.pow((x-(48+8*Math.sin(z*.021)))/5.2,2));
+ const detail=(smoothValueNoise(x*.045,z*.045)-.5)*2.2+(smoothValueNoise(x*.105+31,z*.105-17)-.5)*.85;
+ return broad+ravines+1.1*Math.sin(z*.047+x*.013)+.55*Math.cos(z*.091-x*.027)+detail;
+}
+export function samplePoisonRiverTerrainIterationSlope(x,z,step=.5){
+ const h=Math.max(.1,Math.min(2,Number(step)||.5));
+ return Math.hypot((samplePoisonRiverTerrainIterationHeight(x+h,z)-samplePoisonRiverTerrainIterationHeight(x-h,z))/(2*h),(samplePoisonRiverTerrainIterationHeight(x,z+h)-samplePoisonRiverTerrainIterationHeight(x,z-h))/(2*h));
+}
+export function buildPoisonRiverTerrainIteration(B,scene,mobile=false){
+ const start=scene.meshes.length,n=160,step=176/(n-1),positions=[],indices=[],uv=[];
+ const soil=mat(B,scene,"PR iteration summer terrain","#66734b",.98);soil.backFaceCulling=false;soil.twoSidedLighting=true;
+ for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){const x=-88+ix*step,z=-88+iz*step;positions.push(x,samplePoisonRiverTerrainIterationHeight(x,z),z);uv.push(ix/(n-1)*12,iz/(n-1)*12);}
+ for(let iz=0;iz<n-1;iz++)for(let ix=0;ix<n-1;ix++){const a=iz*n+ix,b=a+1,c=a+n,d=c+1;indices.push(a,c,b,b,c,d);}
+ const ground=meshFrom(B,scene,"PR ITERATION 01 continuous gorge and mountain massif",positions,indices,soil,uv);
+ ground.metadata={worldForge:{kind:"continuous-gorge-to-mountain-heightfield",resolution:n,planningWidthMeters:1000,gorgeRangeMeters:[0,600],mountainRangeMeters:[600,1000],river:false}};
+ const mats={bark:mat(B,scene,"PR iteration pine bark","#49382b"),foliage:mat(B,scene,"PR iteration summer pine","#4f783d"),foliageDark:mat(B,scene,"PR iteration dark pine","#315c32")};
+ const templates=createTreeTemplates(B,scene,mats);
+ let state=0x71a4c39;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+ const matrices=[];let count=0;
+ for(let i=0;i<7000&&count<220;i++){const x=-84+rand()*168,z=-84+rand()*168,y=samplePoisonRiverTerrainIterationHeight(x,z);if(samplePoisonRiverTerrainIterationSlope(x,z)>1.05||y>43)continue;if(x>-17&&x<29&&rand()<.48)continue;const scale=.78+rand()*.48,q=B.Quaternion.RotationYawPitchRoll(rand()*Math.PI*2,0,0),p=new B.Vector3(x,y,z),v=new B.Vector3(scale,scale,scale);matrices.push(...B.Matrix.Compose(v,q,p).m);count++;}
+ const matrix=new Float32Array(matrices);
+ for(const mesh of [templates.trunk,templates.branches,templates.leaves,templates.leavesDark]){mesh.thinInstanceSetBuffer("matrix",matrix,16,true);mesh.isVisible=true;mesh.metadata={worldForge:{kind:"instanced-authored-conifer",count}};}
+ scene.clearColor=new B.Color4(.48,.62,.72,1);scene.fogEnabled=true;scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.00022:.00015;scene.fogColor=new B.Color3(.55,.66,.69);
+ scene.metadata=scene.metadata||{};scene.metadata.poisonRiverTerrainIteration={iteration:1,planningWidthMeters:1000,gorgeMeters:"0-600",mountainMeters:"600-1000",river:false,trees:count,terrainResolution:n};
+ return{valid:count>=180,mapId:"poison-river-terrain-iteration-01",iteration:1,meshCount:scene.meshes.length-start,terrain:{resolution:n,vertexCount:positions.length/3},forest:{trees:count},zones:{gorge:[0,600],mountain:[600,1000]},river:false,objectives:false};
+}
+
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
