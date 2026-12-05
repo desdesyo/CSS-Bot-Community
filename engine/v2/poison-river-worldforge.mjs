@@ -38,8 +38,8 @@ function terrainHeight(x,z){
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.95+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.22;
  const channel=-5.05*Math.exp(-Math.pow(cross/7.8,2));
  const innerBank=1.35*Math.exp(-Math.pow((side-9.5)/4.6,2));
- const leftRidge=5.7*Math.exp(-Math.pow((cross+25)/12.2,2)*(.82+.18*Math.sin(along*10.5));
- const rightRidge=5.4*Math.exp(-Math.pow((cross-26)/13.0,2)*(.84+.16*Math.cos(along*8.7));
+ const leftRidge=5.7*Math.exp(-Math.pow((cross+25)/12.2,2))*(.82+.18*Math.sin(along*10.5));
+ const rightRidge=5.4*Math.exp(-Math.pow((cross-26)/13.0,2))*(.84+.16*Math.cos(along*8.7));
  const outerFoothills=1.7*Math.exp(-Math.pow((side-47)/22,2));
  const northKnoll=1.25*Math.exp(-(((x+49)*(x+49))/620+((z+8)*(z+8))/700));
  const southKnoll=1.45*Math.exp(-(((x-47)*(x-47))/700+((z-49)*(z-49))/620));
