@@ -58,9 +58,10 @@ test('required modeler acceptance steps block the Pages release',()=>{
 });
 
 test('autocartographer diagnostic snapshot keeps route summary and path without duplicate keys',()=>{
-  const start=worldforgePage.indexOf('window.__WORLDFORGE_AUTOCARTOGRAPHY__={schemaVersion:plan.schemaVersion');
-  const end=worldforgePage.indexOf(';',start);
-  assert.ok(start>=0&&end>start,'autocartographer route snapshot must be present');
+  const start=worldforgePage.indexOf('window.__WORLDFORGE_AUTOCARTOGRAPHY__={');
+  const schema=worldforgePage.indexOf('schemaVersion:plan.schemaVersion',start);
+  const end=worldforgePage.indexOf(';',schema);
+  assert.ok(start>=0&&schema>start&&end>schema,'autocartographer route snapshot must be present');
   const snapshot=worldforgePage.slice(start,end);
   assert.equal((snapshot.match(/routes:/g)||[]).length,1,'route summary and path must share one routes property');
   assert.match(snapshot,/attackerToDefender:\{found:plan\.routes\.attackerToDefender\.found,length:plan\.routes\.attackerToDefender\.length,path:plan\.routes\.attackerToDefender\.path\}/);
