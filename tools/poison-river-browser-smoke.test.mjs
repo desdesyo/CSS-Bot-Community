@@ -18,6 +18,10 @@ test('Poison River and UI audits use a verified real Playwright START click',()=
   assert.match(runtimeSmoke,/gameplay\?\.started===true/);
   assert.match(runtimeSmoke,/testJumpTraversal/);
   assert.match(runtimeSmoke,/testCollectorTraversal/);
+  assert.match(runtimeSmoke,/testBridgeTraversal/);
+  assert.match(runtimeSmoke,/testPlayerToxicWater/);
+  assert.match(runtimeSmoke,/damageSequence/);
+  assert.match(runtimeSmoke,/playerMovementAcceptance/);
   assert.doesNotMatch(runtimeSmoke,/startButton\.click\(|page\.locator\('#start'\)\.click\(\)|addInitScript|requestPointerLock|dispatchEvent\(|\.evaluate\(el\s*=>\s*el\.click\(\)/);
   assert.match(uiSmoke,/async function clickStart\(page\)/);
   assert.match(uiSmoke,/await page\.mouse\.click\(hit\.rect\.left\+hit\.rect\.width\/2,hit\.rect\.top\+hit\.rect\.height\/2\)/);
@@ -38,6 +42,9 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.doesNotMatch(previewCapture,/pngDataUrl\.match\(/);
   assert.doesNotMatch(previewCapture,/page\.screenshot\(/);
   assert.match(previewCapture,/captures\.push\(\{label:view\.label/);
+  assert.match(previewCapture,/requiredViews:30/);
+  assert.match(previewCapture,/pending-human-review/);
+  assert.match(previewCapture,/30-laboratory-interior/);
 });
 
 test('Poison River UI audit validates authored geometry subchecks and ground-relative spawn height',()=>{
@@ -62,6 +69,9 @@ test('Poison River visual acceptance requires toxic-emerald water, the City V3 s
   assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
   assert.match(mapSource,/PR WorldForge authored conifer bough mesh/);
   assert.match(mapSource,/PR WorldForge dense pine needle spray/);
+  assert.match(mapSource,/function createGrassTemplate/);
+  assert.match(mapSource,/instanced-summer-grass-clumps/);
+  assert.match(mapSource,/PR dry collector concrete portal collar/);
   assert.doesNotMatch(mapSource,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
   assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
 });
