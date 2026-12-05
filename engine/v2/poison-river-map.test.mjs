@@ -115,6 +115,8 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR WorldForge authored summer grass tuft/);
  assert.match(source,/instanced-summer-grass-clumps/);
  assert.match(source,/PR dry collector concrete portal collar/);
+ assert.match(source,/new B\.MirrorTexture/);
+ assert.match(source,/reflectionReady/);
  assert.doesNotMatch(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
  assert.match(source,/dual-ridge-valley-heightfield/);
  assert.match(source,/material.backFaceCulling=false/);
