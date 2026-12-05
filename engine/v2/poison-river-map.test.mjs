@@ -10,18 +10,20 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,33);
+ assert.equal(POISON_RIVER_SPEC.version,35);
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-emerald');
  assert.equal(POISON_RIVER_SPEC.skyStyle,'city-v3-equirectangular-atmosphere');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.slice(0,2).map(c=>c.walkFloor),[5.8,5.8]);
  assert.equal(POISON_RIVER_SPEC.forestStyle,'layered-conifer-boughs');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-68,z:22},CT:{x:68,z:-22}});
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:70},CT:{x:45,z:-70}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,-42]);
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,42]);
  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.spawnAnchors.T.z>0,'T must be lower-left');
  assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.spawnAnchors.CT.z<0,'CT must be upper-right');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x+POISON_RIVER_SPEC.spawnAnchors.T.z>0&&POISON_RIVER_SPEC.objectives.A.x+POISON_RIVER_SPEC.objectives.A.z>0,'T and A must share the southern bank');
+ assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x+POISON_RIVER_SPEC.spawnAnchors.CT.z<0&&POISON_RIVER_SPEC.objectives.B.x+POISON_RIVER_SPEC.objectives.B.z<0,'CT and B must share the northern bank');
  assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.long.map(x=>[x.from,x.to]),[['T','B'],['CT','A']]);
  assert.deepEqual(POISON_RIVER_SPEC.tacticalLanes.short.map(x=>[x.from,x.to]),[['T','A'],['CT','B']]);
  assert.equal(POISON_RIVER_SPEC.crossings.length,3);
@@ -47,8 +49,8 @@ test('terrain is continuous and traversable instead of millimetre-hash pits',()=
  }
  assert.ok(maximumSlope<1.15,'terrain grade should remain below a near-vertical climb: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
  assert.ok(maximumStep<.35,'25cm movement must not hit a vertical height discontinuity: '+maximumStep);
- assert.ok(samplePoisonRiverTerrainSlope(-68,22)<.05,'T spawn must be a broad flat pad');
- assert.ok(samplePoisonRiverTerrainSlope(68,-22)<.05,'CT spawn must be a broad flat pad');
+ assert.ok(samplePoisonRiverTerrainSlope(-45,70)<.05,'T spawn must be a broad flat pad');
+ assert.ok(samplePoisonRiverTerrainSlope(45,-70)<.05,'CT spawn must be a broad flat pad');
 });
 
 test('four fixed container platforms form five safe jumps',()=>{
@@ -104,7 +106,11 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/PR toxic emerald water texture/);
  assert.match(source,/PR winding toxic emerald river surface/);
  assert.match(source,/PR WorldForge authored conifer bough mesh/);
- assert.match(source,/PR WorldForge conifer needle spray/);
+ assert.match(source,/PR WorldForge dense pine needle spray/);
+ assert.match(source,/function createGrassTemplate/);
+ assert.match(source,/PR WorldForge authored summer grass tuft/);
+ assert.match(source,/instanced-summer-grass-clumps/);
+ assert.match(source,/PR dry collector concrete portal collar/);
  assert.doesNotMatch(source,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
  assert.match(source,/dual-ridge-valley-heightfield/);
  assert.match(source,/material.backFaceCulling=false/);
