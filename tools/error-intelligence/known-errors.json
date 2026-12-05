@@ -2499,6 +2499,46 @@
         }
       ],
       "validation": "The exact Poison River smoke must complete a real Playwright click, observe gameplay.started=true, and pass both live traversal assertions on the corrected commit. Pointer-lock behavior remains a separate acceptance gate."
+    },
+    {
+      "id": "PR-WORKBENCH-CANVAS-CAPTURE-001",
+      "category": "testing/poison-river/visual-capture",
+      "fingerprint": "poison-river:workbench-page-screenshot-times-out-after-fonts-loaded",
+      "title": "Poison River workbench preview capture times out in Playwright page compositor",
+      "signature": [
+        "page.screenshot: Timeout 60000ms exceeded",
+        "waiting for fonts to load"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": null,
+      "diagnosis": "The workbench preview initialized and reached the screenshot loop, but Playwright page.screenshot timed out after reporting that fonts had loaded. This does not establish a map geometry or browser-page failure. The workbench used a WebGL canvas with preserveDrawingBuffer=false, while the capture attempted a full page compositor screenshot for each camera view. The compositor/preserve-buffer interaction is the working hypothesis.",
+      "safeNextSteps": [
+        "Enable preserveDrawingBuffer only in the standalone workbench preview, not the playable game renderer.",
+        "Capture the rendered #view WebGL canvas with canvas.toDataURL('image/png') after an animation frame, validate the PNG signature and file size, and retain the existing geometry/browser-error gates.",
+        "Inspect all generated views and report any canvas export failure explicitly."
+      ],
+      "doNotDo": [
+        "Do not mark visual acceptance passed when no image files were produced.",
+        "Do not remove the nine required camera views or the geometry validity assertion.",
+        "Do not change the playable game's rendering options to solve a workbench-only capture problem."
+      ],
+      "sources": [
+        "engine/v2/poison-river-workbench.html",
+        "tools/poison-river-preview-capture.mjs",
+        "https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL"
+      ],
+      "observedCases": [
+        {
+          "runId": 47422742681,
+          "jobId": 145357883425,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47422742681/job/145357883425",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "step": "Capture Poison River map overview and objective views",
+          "error": "page.screenshot timed out after 60000ms; Playwright log stated fonts loaded."
+        }
+      ],
+      "validation": "The workbench capture must generate and validate all nine PNG camera views, with no browser page errors and a valid map audit."
     }
   ]
 }
