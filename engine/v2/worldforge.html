@@ -190,7 +190,7 @@ $("saveProject").onclick=async()=>{try{const data=await buildProjectFile(),blob=
 $("loadProject").onclick=()=>$("projectFile").click();
 $("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{
  const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||![1,2].includes(data.version)||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");
- assetRecords=Array.isArray(data.assets)?data.assets:assetRecords;placements=Array.isArray(data.placements)?data.placements:placements;window.__WORLDFORGE_AUTOCARTOGRAPHY__=data.autonomousPlan||null;for(const root of [...scene.transformNodes,...scene.meshes].filter(node=>node.metadata?.worldForgeAssetRoot===true))root.dispose(false,true);activeAsset=null;activeMeshes=[];
+ assetRecords=Array.isArray(data.assets)?data.assets:assetRecords;placements=Array.isArray(data.placements)?data.placements:placements;window.__WORLDFORGE_AUTOCARTOGRAPHY__=data.autonomousPlan||null;if(materialPaintEnabled)setMaterialPaintEnabled(false);$('materialTarget').value='selected';for(const root of [...scene.transformNodes,...scene.meshes].filter(node=>node.metadata?.worldForgeAssetRoot===true))root.dispose(false,true);activeAsset=null;activeMeshes=[];
  if(data.terrain&&Array.isArray(data.terrainSamples)){terrainConfig=data.terrain;terrainSamples=data.terrainSamples;rebuildTerrainMesh();}authoredMaterial=null;authoredTexture=null;authoredMaterialTarget='selected';if(data.terrainMaterial?.textureDataUrl&&terrain){const restored=await createMaterialFromDataUrl(B,scene,data.terrainMaterial);applyMaterialToMeshes(B,[terrain],restored.material);authoredMaterial=restored.material;authoredTexture=restored.texture;authoredMaterialTarget='terrain';$('materialTarget').value='terrain';$('materialName').value=data.terrainMaterial.name||'Восстановленный материал';if(data.terrainMaterial.metadata?.preset&&WORLDFORGE_MATERIAL_PRESETS[data.terrainMaterial.metadata.preset])$('materialPreset').value=data.terrainMaterial.metadata.preset;$('materialStudioStatus').textContent='Материал ландшафта восстановлен из проекта.';}
  if(data.sky?.preset){if(skyAssembly?.root)skyAssembly.root.dispose(false,true);skyAssembly=createAtmosphericSky(B,scene,{preset:data.sky.preset,diameter:data.sky.diameter||1600,segments:data.sky.segments||32});skyConfig=data.sky;}
  for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
@@ -420,6 +420,7 @@ function getMaterialPaintMeshes(){
 }
 function finishMaterialPaintStroke(){if(!materialPaintStroke)return;materialPaintHistory.push(materialPaintStroke);if(materialPaintHistory.length>24)materialPaintHistory.shift();materialPaintStroke=null;materialPaintPointerId=null;}
 function setMaterialPaintEnabled(enabled){
+ if(enabled&&$('materialTarget').value!==authoredMaterialTarget){$('materialStudioStatus').textContent='Сначала нанеси или загрузи материал для выбранной цели.';return;}
  if(enabled&&!authoredTexture){$('materialStudioStatus').textContent='Сначала создай процедурный материал.';return;}
  if(enabled&&!getMaterialPaintMeshes().length){$('materialStudioStatus').textContent=$('materialTarget').value==='terrain'?'Сначала создай рельеф.':'Сначала выбери или импортируй модель.';return;}
  if(enabled&&sculptMode){sculptMode=false;$('toggleSculpt').textContent='ВКЛЮЧИТЬ КИСТЬ ФОРМЫ';$('toggleSculpt').style.borderColor='#526d73';}
@@ -430,7 +431,7 @@ function setMaterialPaintEnabled(enabled){
  $('materialStudioStatus').textContent=materialPaintEnabled?'Рисование активно. Проводи кистью по выбранной модели или ландшафту.':'Рисование выключено. Управление камерой восстановлено.';
 }
 function paintMaterialAtEvent(event){
- if(!authoredTexture)return;
+ if(!authoredTexture||$('materialTarget').value!==authoredMaterialTarget)return;
  const meshes=getMaterialPaintMeshes(),rect=$('view').getBoundingClientRect(),sx=engine.getRenderWidth()/Math.max(1,rect.width),sy=engine.getRenderHeight()/Math.max(1,rect.height),set=new Set(meshes);
  const pick=scene.pick((event.clientX-rect.left)*sx,(event.clientY-rect.top)*sy,mesh=>set.has(mesh));
  const uv=getPickUV(pick);if(!uv){$('materialStudioStatus').textContent='Участок не имеет доступных UV-координат.';return;}
