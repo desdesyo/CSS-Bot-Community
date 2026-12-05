@@ -43,7 +43,7 @@ async function clickStart(page){
   await page.mouse.click(startHit.rect.left+startHit.rect.width/2,startHit.rect.top+startHit.rect.height/2);
 }
 try{
-  const url='http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&qa=1';
+  const url=process.env.SOLO_POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&qa=1';
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>{
     const ready=!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__;
