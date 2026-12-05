@@ -5,7 +5,7 @@ import {
  POISON_RIVER_SPEC,POISON_RIVER_JUMP_PLATFORMS,POISON_RIVER_JUMP_LINKS,
  isPoisonRiverWalkableAt,isPoisonRiverWaterAt,isPoisonRiverChannelAt,
  isPoisonRiverCollectorAt,poisonRiverChannelToWorld,
- samplePoisonRiverHeight,samplePoisonRiverWalkHeight,advancePoisonRiverExposure,poisonRiverLocalToChannel
+ samplePoisonRiverHeight,samplePoisonRiverWalkHeight,samplePoisonRiverTerrainSlope,advancePoisonRiverExposure,poisonRiverLocalToChannel
 } from './poison-river-worldforge.mjs';
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
@@ -33,6 +33,18 @@ test('sculpted terrain places A high, B low and the diagonal channel between ban
  assert.equal(isPoisonRiverChannelAt(river.x,river.z),true);
  assert.equal(isPoisonRiverWaterAt(river.x,river.z,-1),true);
  assert.ok(samplePoisonRiverWalkHeight(river.x,river.z)<-.2);
+});
+
+test('terrain is continuous and traversable instead of millimetre-hash pits',()=>{
+ let maximumSlope=0,maximumStep=0;
+ for(let x=-82;x<=82;x+=2)for(let z=-82;z<=82;z+=2){
+  maximumSlope=Math.max(maximumSlope,samplePoisonRiverTerrainSlope(x,z,.5));
+  maximumStep=Math.max(maximumStep,Math.abs(samplePoisonRiverHeight(x+.25,z)-samplePoisonRiverHeight(x,z)));
+ }
+ assert.ok(maximumSlope<1.15,'terrain grade should remain below a near-vertical climb: '+maximumSlope);
+ assert.ok(maximumStep<.35,'25cm movement must not hit a vertical height discontinuity: '+maximumStep);
+ assert.ok(samplePoisonRiverTerrainSlope(20,54)<.05,'T spawn must be a broad flat pad');
+ assert.ok(samplePoisonRiverTerrainSlope(18,-62)<.05,'CT spawn must be a broad flat pad');
 });
 
 test('four fixed container platforms form five safe jumps',()=>{
