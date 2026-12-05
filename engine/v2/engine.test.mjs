@@ -1598,7 +1598,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r44/);
- assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r44/);
+ assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r45/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
