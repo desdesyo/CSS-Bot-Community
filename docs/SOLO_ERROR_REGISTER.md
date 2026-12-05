@@ -1096,3 +1096,13 @@
 - Playwright нашёл `#modelMaterialPreset`, но элемент оставался невидимым: основной drawer был открыт, вложенный `details#modelMaterialPanel` — нет.
 - Исправление: открыть summary панели материалов и дождаться видимости контролов перед выбором preset. Не использовать force-click и не раскрывать все инструменты по умолчанию.
 - Закрытие: повторный mobile smoke должен создать gravel PBR, выполнить UV paint и завершиться без browser errors.
+
+
+### ERR-066 — 2026-12-06 — UI tests ожидают старую версию модуля материалов
+
+**Статус:** причина подтверждена; тестовые ожидания обновляются.
+
+- Run: [47551900972](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47551900972), job pipeline-tests (145773277106), commit 74079893c9dd251064c436806fe729b26e2accee.
+- 215 тестов прошли; два UI-теста ожидали `worldforge-material-authoring.mjs?v=1-procedural-materials`, тогда как обе мастерские уже используют `?v=2-material-library`.
+- Исправление: обновить версии в обоих UI-тестах и проверять наличие общих кнопок сохранения/загрузки материалов.
+- Закрытие: повторный полный WorldForge Pipeline и браузерный тест IndexedDB save/load.

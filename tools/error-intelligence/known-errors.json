@@ -3251,6 +3251,41 @@
       "occurrences": 1,
       "attempts": 1,
       "successfulResolutions": 0
+    },
+    {
+      "id": "WORLDFORGE-MATERIAL-IMPORT-VERSION-001",
+      "category": "testing/worldforge/material-authoring",
+      "fingerprint": "worldforge:material-authoring-ui-test-expects-stale-module-query-version",
+      "title": "Modeler and cartographer material UI tests still expect the old procedural material module query version",
+      "signature": [
+        "worldforge-material-authoring.mjs?v=1-procedural-materials",
+        "Input did not match the regular expression",
+        "worldforge-reference-ui.test.mjs",
+        "worldforge-editor-ui.test.mjs"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The shared material module import was intentionally cache-busted from ?v=1-procedural-materials to ?v=2-material-library when the IndexedDB library APIs were added. The two static UI tests still asserted the old query version.",
+      "diagnosis": "WorldForge Pipeline run 47551900972 failed two UI assertions (reference modeler and cartographer) while the other 215 tests passed. Both pages import the new v2 module path; the UI test regexes were stale.",
+      "safeNextSteps": [
+        "Update both UI test expectations to ?v=2-material-library",
+        "Assert the new shared-library controls and save/load functions are present in both tools",
+        "Rerun the WorldForge Pipeline and browser material-library smoke"
+      ],
+      "doNotDo": [
+        "Do not revert the module version query to the old cached URL",
+        "Do not remove the shared library controls or tests"
+      ],
+      "sources": [
+        "engine/v2/worldforge-reference.html",
+        "engine/v2/worldforge.html",
+        "engine/v2/worldforge-reference-ui.test.mjs",
+        "engine/v2/worldforge-editor-ui.test.mjs"
+      ],
+      "validation": "All 217+ WorldForge Pipeline tests pass and the mobile browser smoke saves and reloads a material from the shared IndexedDB library.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0
     }
   ]
 }
