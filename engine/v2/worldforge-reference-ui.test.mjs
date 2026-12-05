@@ -25,6 +25,9 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/id="modelMenu"/);
  assert.match(html,/data-model="ballpoint-pen"/);
  assert.match(html,/data-model="mp5a3-r4"/);
+ assert.match(html,/data-model="ak74"/);
+ assert.match(html,/worldforge-ak74\.mjs\?v=20261205-full-volume-r2/);
+ assert.match(html,/modelId==='ak74'\?\.68/);
  assert.match(html,/data-model="diamond-fork"/);
  assert.match(html,/createDiamondForkMeshes/);
  assert.match(html,/createMP5A3R4Meshes/);
@@ -206,4 +209,15 @@ test('legacy training-reference GLBs cannot be overwritten by ordinary pushes',(
  assert.match(workflow,/allow_reference_overwrite/);
  assert.match(workflow,/github\.event_name == 'workflow_dispatch'/);
  assert.doesNotMatch(workflow,/engine\/v2\/worldforge-reference\.html/);
+});
+
+const ak74=readFileSync(new URL('./worldforge-ak74.mjs',import.meta.url),'utf8');
+test('AK-74 menu opens the rebuilt full-volume model at inspection scale',()=>{
+ assert.match(html,/data-model="ak74"/);
+ assert.match(html,/openModel\(startupModel\)/);
+ assert.match(ak74,/solo-ak74-exterior-r2/);
+ assert.match(ak74,/roundedBox\("receiver lower shell"/);
+ assert.match(ak74,/sweptOval\("fixed wooden stock"/);
+ assert.match(ak74,/sweptOval\("curved magazine shell"/);
+ assert.match(ak74,/Close both ends/);
 });
