@@ -1070,3 +1070,14 @@
 - Runs: [47548980125](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47548980125) и [47550100945](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47550100945).
 - Тест tools/worldforge-modeler-acceptance-contract.test.mjs:58 не находит pre-deploy acceptance в .github/workflows/publish-solo-engine-v2.yml.
 - Фактический workflow — Publish Poison River map visualizer. Не отключать контракт и не добавлять фиктивные шаги: восстановить издателя SOLO Engine и держать визуализатор Poison River отдельным workflow.
+
+
+### ERR-064 — 2026-12-06 — Cartographer material studio referenced an undefined viewport variable
+
+**Статус:** причина подтверждена; исправление внесено, ожидает повторного браузерного прогона.
+
+- Run: [47550100986](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47550100986), job offline-cat (145767615277), commit bf7d96057b481b9e7bba211304ec38e939b6558d.
+- Browser log: `cartographer: canvas is not defined`; cottage smoke timed out after browser initialization failed.
+- В worldforge.html viewport доступен через $('view'), глобальной переменной canvas нет. Новый material studio использовал canvas в обработчике pointer events.
+- Исправление: использовать $('view') во всех новых обработчиках и координатных вычислениях; не скрывать ошибку и не увеличивать timeout.
+- Закрытие: повторный WorldForge Offline Assets Smoke с пустым browserErrors, затем полный WorldForge Pipeline.

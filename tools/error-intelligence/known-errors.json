@@ -3176,6 +3176,40 @@
           "conclusion": "failure"
         }
       ]
+    },
+    {
+      "id": "WORLDFORGE-MATERIAL-STUDIO-CANVAS-001",
+      "category": "runtime/worldforge/material-authoring",
+      "fingerprint": "worldforge:cartographer-material-paint-references-undefined-canvas",
+      "title": "Cartographer material studio references an undefined canvas variable during initialization",
+      "signature": [
+        "cartographer: canvas is not defined",
+        "rect=canvas.getBoundingClientRect()",
+        "canvas.addEventListener('pointerdown'"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The cartographer page initializes its Babylon canvas inline through $('view') and does not declare a top-level variable named canvas. The new shared material studio referenced canvas directly when registering pointer handlers and calculating pick coordinates, causing a ReferenceError during module initialization.",
+      "diagnosis": "The offline browser smoke logged 'cartographer: canvas is not defined' and then timed out waiting for the cottage flow. Direct source inspection confirms there is no top-level canvas binding in worldforge.html; the page consistently retrieves the viewport through $('view').",
+      "safeNextSteps": [
+        "Use $('view') consistently for the material paint viewport and pointer event handlers",
+        "Run the mobile WorldForge offline smoke and verify the cartographer page initializes without browser errors",
+        "Run the WorldForge Pipeline and the material authoring unit tests"
+      ],
+      "doNotDo": [
+        "Do not add a second canvas element",
+        "Do not suppress the page error or increase the smoke timeout",
+        "Do not remove the material paint workflow"
+      ],
+      "sources": [
+        "engine/v2/worldforge.html",
+        "engine/v2/worldforge-material-authoring.mjs",
+        "tools/worldforge-offline-cottage-smoke.mjs"
+      ],
+      "validation": "The offline cartographer browser smoke must complete its 14-view cottage flow with browserErrors empty, and the shared material tests must pass.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0
     }
   ]
 }
