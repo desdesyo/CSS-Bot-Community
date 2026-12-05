@@ -367,10 +367,10 @@ async function auditPoisonRiverRuntime(){
     const probeContext=probe.getContext('2d',{willReadFrequently:true});if(skyData)probeContext.drawImage(skyImage,0,0);
     const skySample=skyData?[...probeContext.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data].slice(0,3):null;
     const geometryPassed=stats?.mapId==='poison-river'&&
-      stats?.mapVersion===32&&
+      stats?.mapVersion===37&&
       stats?.runtimeIntegrated===true&&
       geometry.ramps?.passed===true&&
-      geometry.water?.toxicGreen===true&&
+      geometry.water?.toxicYellow===true&&
       geometry.sky?.passed===true&&
       geometry.sky?.cityV3Atmosphere===true&&
       geometry.terrain?.sculpted===true&&geometry.terrain?.visible===true&&
@@ -399,7 +399,7 @@ async function auditPoisonRiverRuntime(){
    const p=window.__POISON_RIVER_PREVIEW__;
    return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR City V3 sunset sky atmosphere')};
   });
-  if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky||!preview.geometry?.water?.toxicGreen||!preview.geometry?.sky?.cityV3Atmosphere||preview.geometry?.forest?.treeStyle!=='layered-conifer-boughs'||preview.geometry?.terrain?.visible!==true)throw new Error('Standalone Poison River workbench failed visual geometry review: '+JSON.stringify(preview));
+  if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky||!preview.geometry?.water?.toxicYellow||!preview.geometry?.sky?.cityV3Atmosphere||preview.geometry?.forest?.treeStyle!=='layered-conifer-boughs'||preview.geometry?.terrain?.visible!==true)throw new Error('Standalone Poison River workbench failed visual geometry review: '+JSON.stringify(preview));
   await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
   await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.25;c.radius=62;c.target.set(-20,1,20);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
   await page.waitForTimeout(500);
