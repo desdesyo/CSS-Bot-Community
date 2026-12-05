@@ -10,10 +10,11 @@ const SQ=Math.SQRT1_2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
- id:"poison-river",version:24,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
+ id:"poison-river",version:25,orientation:"blueprint-native-diagonal-sw-ne",mapRotationDegrees:0,
  bounds:Object.freeze({width:176,depth:176}),
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:58,z:60,elevation:8,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-38,z:-42,elevation:-3,side:"north-west"})}),
- river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world"}),
+ river:Object.freeze({axis:"southwest-northeast",width:10,length:170,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-yellow"}),
+ skyStyle:"overcast-clouds",forestStyle:"layered-conifer-boughs",
  crossings:Object.freeze([{id:"left-bridge",type:"bridge"},{id:"dry-concrete-collector",type:"dry-concrete-collector"},{id:"mid-container-jump",type:"four-container-jump"}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:20,z:54}),CT:Object.freeze({x:18,z:-62})}),
  tacticalLanes:Object.freeze({long:Object.freeze([{id:"T-to-B",from:"T",to:"B",crossing:"left-bridge"},{id:"CT-to-A",from:"CT",to:"A",crossing:"dry-concrete-collector"}]),short:Object.freeze([{id:"T-to-A",from:"T",to:"A"},{id:"CT-to-B",from:"CT",to:"B"}]),mid:Object.freeze({id:"four-containers-five-jumps",cubeCount:4,jumpCount:5,bypassAllowed:false})}),
@@ -99,25 +100,32 @@ function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,i
  const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-collector",innerRadius,outerRadius,length}};return mesh;
 }
 function createTreeTemplates(B,scene,mats){
- const trunkGeo=buildSweepGeometry({points:[{x:0,y:0,z:0},{x:-.06,y:2.2,z:.04},{x:.05,y:4.5,z:-.03},{x:.12,y:6.8,z:0}],radius:.34,radialSegments:9,curveSegments:5,maxTriangles:1800});
- const trunk=meshFrom(B,scene,"PR WorldForge swept conifer trunk",trunkGeo.positions,trunkGeo.indices,mats.bark);trunk.isVisible=false;trunk.checkCollisions=false;
- const branches=[],canopies=[];
- for(let k=0;k<7;k++){const h=1.5+k*.67,rad=2.5-k*.27;for(let s=0;s<4;s++){const a=s*Math.PI/2+k*.61,dx=Math.cos(a),dz=Math.sin(a);
-  const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.115,radialSegments:5,curveSegments:4,maxTriangles:160});
-  const branch=meshFrom(B,scene,"PR WorldForge modelled swept bough",branchGeo.positions,branchGeo.indices,mats.bark);branch.checkCollisions=false;branches.push(branch);
-  const crown=B.MeshBuilder.CreateSphere("PR WorldForge needle cluster template",{diameter:1,segments:5},scene);crown.scaling.set(rad*.72,1.1,rad*.72);crown.position.set(dx*rad*.55,h+.45,dz*rad*.55);crown.material=(k+s)%3===0?mats.foliageDark:mats.foliage;canopies.push(crown);
- }}
- const top=B.MeshBuilder.CreateSphere("PR WorldForge crown apex template",{diameter:1,segments:6},scene);top.scaling.set(1.15,3.1,1.15);top.position.y=7.5;top.material=mats.foliageDark;canopies.push(top);
- for(const m of [trunk,...branches,...canopies])m.computeWorldMatrix(true);
- const branchMesh=B.Mesh.MergeMeshes(branches,true,true,undefined,false,true);branchMesh.name="PR WorldForge merged modelled conifer boughs";branchMesh.material=mats.bark;branchMesh.isVisible=false;branchMesh.checkCollisions=false;
- const leaves=B.Mesh.MergeMeshes(canopies,true,true,undefined,false,true);leaves.name="PR WorldForge merged conifer crown template";leaves.material=mats.foliage;leaves.isVisible=false;leaves.checkCollisions=false;
- return {trunk,branches:branchMesh,leaves};
+ const trunkGeo=buildSweepGeometry({points:[{x:0,y:0,z:0},{x:-.06,y:2.2,z:.04},{x:.05,y:4.5,z:-.03},{x:.12,y:6.8,z:0}],radius:.34,radialSegments:10,curveSegments:5,maxTriangles:2000});
+ const trunk=meshFrom(B,scene,"PR WorldForge tree trunk",trunkGeo.positions,trunkGeo.indices,mats.bark);trunk.isVisible=false;trunk.checkCollisions=false;
+ const branches=[],canopies=[],canopiesDark=[];
+ for(let k=0;k<8;k++){
+  const h=1.25+k*.68,rad=3.25-k*.36;
+  for(let s=0;s<6;s++){
+   const a=s*Math.PI/3+k*.41,dx=Math.cos(a),dz=Math.sin(a);
+   const branchGeo=buildSweepGeometry({points:[{x:0,y:h-.55,z:0},{x:dx*rad*.42,y:h+.18,z:dz*rad*.42},{x:dx*rad,y:h-.25,z:dz*rad}],radius:.105,radialSegments:6,curveSegments:4,maxTriangles:180});
+   const branch=meshFrom(B,scene,"PR WorldForge modelled tree bough branch",branchGeo.positions,branchGeo.indices,mats.bark);branch.checkCollisions=false;branches.push(branch);
+  }
+  const crown=B.MeshBuilder.CreateCylinder("PR WorldForge tapered conifer crown tier",{height:2.55,diameterTop:.04,diameterBottom:rad*2.05,tessellation:14},scene);
+  crown.position.set(0,h+.55,0);crown.rotation.y=k*.37;crown.scaling.x=.94+(k%3)*.035;crown.scaling.z=1.02-(k%2)*.055;crown.material=k%2?mats.foliageDark:mats.foliage;
+  (k%2?canopiesDark:canopies).push(crown);
+ }
+ const top=B.MeshBuilder.CreateCylinder("PR WorldForge tapered conifer apex",{height:2.65,diameterTop:.02,diameterBottom:1.35,tessellation:14},scene);top.position.y=7.65;top.material=mats.foliageDark;canopiesDark.push(top);
+ for(const m of [trunk,...branches,...canopies,...canopiesDark])m.computeWorldMatrix(true);
+ const branchMesh=B.Mesh.MergeMeshes(branches,true,true,undefined,false,true);branchMesh.name="PR WorldForge tree bough mesh";branchMesh.material=mats.bark;branchMesh.isVisible=false;branchMesh.checkCollisions=false;
+ const leaves=B.Mesh.MergeMeshes(canopies,true,true,undefined,false,true);leaves.name="PR WorldForge tree needle tiers";leaves.material=mats.foliage;leaves.isVisible=false;leaves.checkCollisions=false;
+ const leavesDark=B.Mesh.MergeMeshes(canopiesDark,true,true,undefined,false,true);leavesDark.name="PR WorldForge tree dark needle tiers";leavesDark.material=mats.foliageDark;leavesDark.isVisible=false;leavesDark.checkCollisions=false;
+ return {trunk,branches:branchMesh,leaves,leavesDark};
 }
 
 function buildWater(B,scene,waterMat){
  const pos=[],idx=[],uv=[],steps=240;
  for(let i=0;i<=steps;i++){const t=i/steps,p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){pos.push(p.x+f.nx*side*5.1,-1.15+Math.sin(t*30)*.045,p.z+f.nz*side*5.1);uv.push(side*.5+.5,t*18);if(i<steps){const a=i*2,b=a+1,c=a+2,d=a+3;idx.push(a,c,b,b,c,d);}}}
- const m=meshFrom(B,scene,"PR winding toxic green river surface",pos,idx,waterMat);m.checkCollisions=false;m.isPickable=false;m.metadata={worldForge:{kind:"spline-ribbon-water",centerlineSamples:steps,width:10}};return m;
+ const m=meshFrom(B,scene,"PR winding toxic yellow river surface",pos,idx,waterMat);m.checkCollisions=false;m.isPickable=false;m.metadata={worldForge:{kind:"spline-ribbon-water",centerlineSamples:steps,width:10}};return m;
 }
 function addBuilding(B,scene,prefix,cx,cz,base,kind,mats){
  const lab=kind==="lab",w=lab?25:23,d=lab?19:18,h=lab?9:7;
@@ -135,18 +143,42 @@ function addBuilding(B,scene,prefix,cx,cz,base,kind,mats){
  for(let i=0;i<10;i++){const x=cx-w*.42+(i%5)*w*.21,z=cz+(i<5?-d*.25:d*.25);addBox(B,scene,prefix+" ceiling light "+i,x,base+h-.62,z,1.4,.08,.24,mats.lamp,false);}
  for(let i=0;i<3;i++)addBox(B,scene,prefix+" external ventilation "+i,cx-w*.25+i*w*.25,base+h+.75,cz-d*.58,2.0,.8,1.2,mats.steel);
 }
-export function auditPoisonRiverGeometry(scene){const names=scene.meshes.map(m=>m.name);return{valid:names.some(n=>n==="PR authored sculpted forest terrain")&&names.some(n=>n==="PR winding toxic green river surface"),meshCount:names.filter(n=>n.startsWith("PR ")).length,errors:[]};}
+export function auditPoisonRiverGeometry(scene){
+ const names=scene.meshes.map(m=>m.name);
+ const terrain=names.includes("PR authored sculpted forest terrain");
+ const waterMesh=scene.meshes.find(m=>m.name==="PR winding toxic yellow river surface");
+ const waterColor=waterMesh?.material?.albedoColor;
+ const water={toxicYellow:!!waterColor&&waterColor.r>.55&&waterColor.g>.45&&waterColor.b<.35,
+  color:waterColor?[Number(waterColor.r.toFixed(3)),Number(waterColor.g.toFixed(3)),Number(waterColor.b.toFixed(3))]:null};
+ const skyMesh=scene.getMeshByName("PR overcast sky");
+ const skyTexture=skyMesh?.material?.emissiveTexture?.name||null;
+ const clear=scene.clearColor;
+ const overcast=!!skyMesh&&skyTexture==="PR overcast cloud texture"&&!!clear&&clear.r<.55&&clear.g<.60&&clear.b<.65&&Math.abs(clear.r-clear.b)<.12;
+ const sky={passed:overcast,overcast,texture:skyTexture,clearColor:clear?[Number(clear.r.toFixed(3)),Number(clear.g.toFixed(3)),Number(clear.b.toFixed(3))]:null};
+ const forest={modeler:"WorldForge",treeCount:scene.metadata?.poisonRiverTreeCount||0,treeStyle:scene.metadata?.poisonRiverForestStyle||null};
+ forest.passed=forest.treeCount===360&&forest.treeStyle==="layered-conifer-boughs";
+ const errors=[];
+ if(!terrain)errors.push("authored terrain missing");
+ if(!water.toxicYellow)errors.push("river material is not toxic yellow");
+ if(!sky.overcast)errors.push("overcast cloud sky is not active");
+ if(!forest.passed)errors.push("WorldForge layered conifer forest is not active");
+ return{valid:errors.length===0,meshCount:names.filter(n=>n.startsWith("PR ")).length,water,sky,forest,errors};
+}
+
 export function validatePoisonRiverLayout(scene){const a=auditPoisonRiverGeometry(scene);if(!a.valid)throw new Error("WorldForge Poison River geometry audit failed");return{...a,layoutVersion:24,blueprintNative:true};}
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const start=scene.meshes.length;
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
  const ctx=soilTexture.getContext(),img=ctx.createImageData(512,512);let s=0x3a91f2;for(let i=0;i<img.data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s>>>24)/255,v=clamp(.48+n*.28,0,1);img.data[i]=Math.round(48+v*43);img.data[i+1]=Math.round(52+v*49);img.data[i+2]=Math.round(39+v*34);img.data[i+3]=255;}ctx.putImageData(img,0,0);soilTexture.update(false);soilTexture.wrapU=soilTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;soilTexture.uScale=soilTexture.vScale=8;
 }
- const waterTexture=new B.DynamicTexture("PR green toxic water texture",{width:512,height:512},scene,false);{
- const ctx=waterTexture.getContext();ctx.fillStyle="#286b42";ctx.fillRect(0,0,512,512);for(let i=0;i<240;i++){const y=(i*37)%512;ctx.strokeStyle=i%3===0?"rgba(164,205,122,.24)":"rgba(13,54,42,.22)";ctx.lineWidth=i%7===0?3:1;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=512;x+=16)ctx.lineTo(x,y+Math.sin(x*.027+i)*4);ctx.stroke();}waterTexture.update(false);waterTexture.wrapU=waterTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;waterTexture.uScale=2;waterTexture.vScale=18;
+ const waterTexture=new B.DynamicTexture("PR toxic yellow water texture",{width:512,height:512},scene,false);{
+ const ctx=waterTexture.getContext();ctx.fillStyle="#c5b32e";ctx.fillRect(0,0,512,512);
+ for(let i=0;i<240;i++){const y=(i*37)%512;ctx.strokeStyle=i%3===0?"rgba(245,228,116,.38)":"rgba(72,61,17,.25)";ctx.lineWidth=i%7===0?3:1;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=512;x+=16)ctx.lineTo(x,y+Math.sin(x*.027+i)*4);ctx.stroke();}
+ for(let i=0;i<180;i++){const x=(i*97)%512,y=(i*53)%512;ctx.fillStyle=i%2?"rgba(229,211,83,.13)":"rgba(77,66,20,.10)";ctx.beginPath();ctx.ellipse(x,y,8+(i%9)*2,3+(i%5),0,0,Math.PI*2);ctx.fill();}
+ waterTexture.update(false);waterTexture.wrapU=waterTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;waterTexture.uScale=2;waterTexture.vScale=18;
 }
  const mats={
- terrain:mat(B,scene,"PR wet forest soil","#4b5147"),water:mat(B,scene,"PR toxic green water","#3e9b54",.18,.12,.88),
+ terrain:mat(B,scene,"PR wet forest soil","#4b5147"),water:mat(B,scene,"PR toxic yellow water","#d0bf3a",.2,.08,.94),
  bark:mat(B,scene,"PR bark","#49382b"),foliage:mat(B,scene,"PR pine foliage","#294b35"),foliageDark:mat(B,scene,"PR deep pine foliage","#183626"),
  concrete:mat(B,scene,"PR weathered concrete","#777b77"),steel:mat(B,scene,"PR dark steel","#303b42",.48,.55),glass:mat(B,scene,"PR blue glass","#83aeb1",.15,.2,.68),
  labWall:mat(B,scene,"PR lab composite","#aeb8b3"),serverWall:mat(B,scene,"PR server cladding","#505e62"),roof:mat(B,scene,"PR industrial roof","#263238",.65,.3),
@@ -154,8 +186,15 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  rust:mat(B,scene,"PR rusted metal","#754b35"),yellow:mat(B,scene,"PR safety yellow","#d7b63d"),lab:mat(B,scene,"PR lab marker","#64a8a0")
  };
  mats.terrain.albedoTexture=soilTexture;mats.terrain.roughness=.96;mats.water.albedoTexture=waterTexture;mats.water.roughness=.22;
- const sky=B.MeshBuilder.CreateSphere("PR overcast sky",{diameter:420,segments:24},scene);const skyMat=new B.StandardMaterial("PR overcast blue grey sky",scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=B.Color3.FromHexString("#71808a");skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;
- scene.clearColor=B.Color4.FromHexString("#71808aff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0014:.001;scene.fogColor=B.Color3.FromHexString("#748087");scene.fogEnabled=true;
+ const skyTexture=new B.DynamicTexture("PR overcast cloud texture",{width:1024,height:512},scene,false);{
+  const ctx=skyTexture.getContext(),gradient=ctx.createLinearGradient(0,0,0,512);gradient.addColorStop(0,"#626b70");gradient.addColorStop(.58,"#889195");gradient.addColorStop(1,"#b5bbb7");ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512);
+  let cloudSeed=0x6d2b79;const cloudRand=()=>{cloudSeed=(Math.imul(cloudSeed,1664525)+1013904223)>>>0;return cloudSeed/4294967296;};
+  for(let i=0;i<1600;i++){const x=cloudRand()*1024,y=35+cloudRand()*390,rx=18+cloudRand()*95,ry=4+cloudRand()*18;ctx.fillStyle=i%4===0?"rgba(235,238,234,.10)":"rgba(54,63,68,.045)";ctx.beginPath();ctx.ellipse(x,y,rx,ry,cloudRand()*.16,0,Math.PI*2);ctx.fill();}
+  for(let i=0;i<72;i++){const y=50+(i*53)%390;ctx.strokeStyle="rgba(220,225,222,.07)";ctx.lineWidth=2+(i%4);ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(260,y-8,700,y+9,1024,y-3);ctx.stroke();}
+  skyTexture.update(false);skyTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;skyTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+ }
+ const sky=B.MeshBuilder.CreateSphere("PR overcast sky",{diameter:420,segments:24},scene);const skyMat=new B.StandardMaterial("PR overcast cloud sky material",scene);skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveTexture=skyTexture;skyMat.emissiveColor=new B.Color3(1,1,1);skyMat.diffuseColor=new B.Color3(0,0,0);skyMat.specularColor=new B.Color3(0,0,0);skyMat.disableDepthWrite=true;sky.material=skyMat;sky.infiniteDistance=true;sky.isPickable=false;sky.checkCollisions=false;
+ scene.clearColor=B.Color4.FromHexString("#6c7478ff");scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0014:.001;scene.fogColor=B.Color3.FromHexString("#747d80");scene.fogEnabled=true;
  const ground=terrainMesh(B,scene,mats.terrain);ground.checkCollisions=false;ground.isPickable=false;
  // river gorge banks: raised rough escarpment ribs following both sides of the water
  for(let i=0;i<84;i++){const t=(i+.5)/84;if(Math.abs(t-.19)<.07||Math.abs(t-.5)<.09||Math.abs(t-.82)<.07)continue;const p=riverCenter(t),f=riverFrame(t);for(const side of [-1,1]){const x=p.x+f.nx*side*9.1,z=p.z+f.nz*side*9.1,y=terrainHeight(x,z);const rock=B.MeshBuilder.CreatePolyhedron("PR fractured river escarpment "+i+" "+side,{type:1,size:1.9+(i%4)*.35},scene);rock.position.set(x,y+.65,z);rock.scaling.set(1.6,1.1,1.25);rock.rotation.set((i%5)*.08,(i*1.7)%6,.13*(side));rock.material=mats.concrete;rock.checkCollisions=true;}}
@@ -173,14 +212,14 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  let treeCount=0;const seed=0x51f15e;let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],branchMatrices=[],crownMatrices=[],keepouts=[[20,54,18],[18,-62,18],[-38,-42,22],[58,60,24],[riverCenter(.19).x,riverCenter(.19).z,14],[riverCenter(.82).x,riverCenter(.82).z,14],[0,0,12]];
  for(let i=0;i<560&&treeCount<360;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<8.5)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;const scale=.72+rand()*.7,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);branchMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
- templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.branches.thinInstanceSetBuffer("matrix",new Float32Array(branchMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.branches.isVisible=true;templates.leaves.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.branches.metadata={worldForge:{kind:"instanced-bark-boughs",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-merged-authored-conifer-crowns",count:treeCount}};
+ templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.branches.thinInstanceSetBuffer("matrix",new Float32Array(branchMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.leavesDark.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.branches.isVisible=true;templates.leaves.isVisible=true;templates.leavesDark.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.branches.metadata={worldForge:{kind:"instanced-bark-boughs",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-layered-conifer-needle-tiers",count:treeCount}};templates.leavesDark.metadata={worldForge:{kind:"instanced-layered-conifer-dark-needle-tiers",count:treeCount}};
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
  for(const s of [{team:"T",x:20,z:54},{team:"CT",x:18,z:-62}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
  const meshes=scene.meshes.slice(start);if(shadowGen){for(const m of meshes){if(m.name.includes("tree")||m.name.includes("needle")||m.name.includes("escarpment")||m.name.includes("laboratory")||m.name.includes("server"))shadowGen.addShadowCaster(m);m.receiveShadows=true;}}
- scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverBlueprint={quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},river:"winding southwest-to-northeast",rootRotationDegrees:0,source:"WorldForge native authored rebuild"};
+ scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverForestStyle="layered-conifer-boughs";scene.metadata.poisonRiverBlueprint={quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},river:"winding southwest-to-northeast toxic yellow",sky:"overcast clouds",forest:"layered conifer boughs",rootRotationDegrees:0,source:"WorldForge native authored rebuild"};
  const result=validatePoisonRiverLayout(scene);
  const bridgeCheck=poisonRiverChannelToWorld(0,-50.84),collectorCheck=poisonRiverChannelToWorld(0,52.48);
  const jumpApproaches=[poisonRiverChannelToWorld(-7.5,-.5),poisonRiverChannelToWorld(7.5,.5)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z)-5.8)<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z)-.48)<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-.55)<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-1.0)<.1);
- const skyPassed=!!scene.getMeshByName("PR overcast sky");
- return{...result,mapId:"poison-river",mapVersion:24,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},sky:{passed:skyPassed},terrain:{resolution:104,sculpted:true},forest:{treeCount,modeler:"WorldForge",instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.overcast;
+ return{...result,mapId:"poison-river",mapVersion:25,forests:{authoredTrees:treeCount,instanced:true},geometry:{ramps:{passed:rampsPassed},water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:104,sculpted:true},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","dry-concrete-collector","mid-container-jump"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }

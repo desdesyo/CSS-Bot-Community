@@ -7,7 +7,7 @@
 <div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Кнопка ГОРНЫЙ МАССИВ фокусирует камеру на диагональном рельефе. Это геометрический просмотр; игровую проверку запускайте в основной игре.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-worldforge.mjs?v=worldforge-blueprint-r35';
+import { buildPoisonRiverMap, validatePoisonRiverLayout } from './poison-river-worldforge.mjs?v=worldforge-blueprint-r36';
 import { publishUserBlueprintReference, getLatestUserBlueprintReferences } from './worldforge-bridge.mjs?v=7';
 const BABYLON=window.BABYLON;
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
@@ -34,7 +34,7 @@ try{
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
  stats.textContent='Объектов: '+result.meshCount+' · валидация: '+(result.valid?'OK':'FAIL');
  const g=result.geometry;
- audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · прямые координаты · поворот 0°\\nРУСЛО: извилистая диагональ SW→NE · WorldForge\\nРЕЛЬЕФ: авторский heightfield '+g.terrain.resolution+'×'+g.terrain.resolution+' · A выше B\\nЛЕС: '+g.forest.treeCount+' деревьев · swept-модели · инстансирование\\nПЕРЕПРАВЫ: мост · двойной сухой коллектор · 4 контейнера / 5 прыжков · '+(g.ramps.passed?'OK':'ОШИБКА')+'\\nНЕБО: пасмурный купол · '+(g.sky.passed?'OK':'ОШИБКА')+'\\nОБЪЕКТЫ: лаборатория A · серверная B';
+ audit.textContent='ГЕОМЕТРИЯ: '+(result.valid?'OK':'ПРОВЕРКА НЕ ПРОЙДЕНА')+' · прямые координаты · поворот 0°\\nРУСЛО: извилистая диагональ SW→NE · токсично-жёлтая вода · '+(g.water.toxicYellow?'OK':'ОШИБКА')+'\\nРЕЛЬЕФ: авторский heightfield '+g.terrain.resolution+'×'+g.terrain.resolution+' · A выше B\\nЛЕС: '+g.forest.treeCount+' деревьев · '+g.forest.treeStyle+' · инстансирование\\nПЕРЕПРАВЫ: мост · двойной сухой коллектор · 4 контейнера / 5 прыжков · '+(g.ramps.passed?'OK':'ОШИБКА')+'\\nНЕБО: облачная пасмурная текстура · '+(g.sky.passed?'OK':'ОШИБКА')+'\\nОБЪЕКТЫ: лаборатория A · серверная B';
  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
  window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result,validate:()=>validatePoisonRiverLayout(scene)};
 }catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}

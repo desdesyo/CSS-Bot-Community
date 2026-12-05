@@ -959,3 +959,15 @@
 **Исправление:** единое поле `routes` хранит `found`, `length` и `path`; `routeAudit` строится непосредственно из локального плана. Добавлен регрессионный тест против повторного ключа.
 
 **Статус:** FIX APPLIED / AWAITING DESKTOP AND MOBILE CARTOGRAPHER SMOKE. Record: `WORLDFORGE-CARTOGRAPHY-ROUTE-SNAPSHOT-DUPLICATE-001`.
+
+### ERR-059 — Poison River: water, sky and forest visuals diverge from the authored brief (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47471831212](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212), visual artifact `poison-river-preview/02-overview.png` and `poison-river-runtime/poison-river-runtime-failure.png`.
+
+**Наблюдение:** preview showed a dark green/near-black river, a flat blue-grey/blue sky and spherical low-detail canopy clusters. The authored brief requires toxic-yellow water, an overcast cloud sky and a natural layered conifer forest.
+
+**Причина:** source explicitly used green water texture/material, a flat blue-grey sky without a cloud texture, and sphere-based needle clusters. Existing geometry checks only counted meshes and sky presence, so the visual mismatch passed.
+
+**Исправление:** map version 25 changes the water to toxic yellow, adds a procedural overcast cloud texture and replaces sphere crowns with layered conifer bough tiers. The geometry audit now validates these visual properties; the runtime UI audit checks water, sky and forest style.
+
+**Статус:** FIX APPLIED / AWAITING 9-VIEW VISUAL AND RUNTIME VERIFICATION. Record: `PR-VISUAL-TOXIC-WATER-OVERCAST-FOREST-001`.

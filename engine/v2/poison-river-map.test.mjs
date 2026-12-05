@@ -10,7 +10,10 @@ import {
 
 test('Poison River is authored directly in the user drawing coordinate frame',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,24);
+ assert.equal(POISON_RIVER_SPEC.version,25);
+ assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
+ assert.equal(POISON_RIVER_SPEC.skyStyle,'overcast-clouds');
+ assert.equal(POISON_RIVER_SPEC.forestStyle,'layered-conifer-boughs');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:20,z:54},CT:{x:18,z:-62}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-38,-42]);
@@ -77,6 +80,12 @@ test('forest trunks and boughs are authored through the native WorldForge modele
  assert.match(source,/ground.checkCollisions=false/);
  assert.match(source,/Math.abs\(t-\.5\)<\.09/);
  assert.match(source,/PR overcast sky/);
+ assert.match(source,/PR overcast cloud texture/);
+ assert.match(source,/PR toxic yellow water texture/);
+ assert.match(source,/PR winding toxic yellow river surface/);
+ assert.match(source,/PR WorldForge tapered conifer crown tier/);
+ assert.doesNotMatch(source,/PR WorldForge needle cluster template/);
+ assert.match(source,/instanced-layered-conifer-needle-tiers/);
  assert.match(source,/rampsPassed/);
  assert.match(source,/instanced-authored-conifer-trunks/);
  assert.match(source,/instanced-bark-boughs/);

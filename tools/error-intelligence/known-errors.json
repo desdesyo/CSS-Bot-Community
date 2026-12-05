@@ -3037,6 +3037,57 @@
       ],
       "updatedAt": "2026-12-05T10:20:00+07:00",
       "verification": "Snapshot key fixed and regression test added; awaiting browser smoke."
+    },
+    {
+      "id": "PR-VISUAL-TOXIC-WATER-OVERCAST-FOREST-001",
+      "category": "map/visual-acceptance",
+      "fingerprint": "poison-river:green-water-blue-sky-sphere-canopy-visual-mismatch",
+      "title": "Poison River visual materials and forest silhouette diverge from the master brief",
+      "signature": [
+        "river albedo is green or near-black",
+        "sky is flat blue/blue-grey without overcast cloud texture",
+        "forest uses sphere canopy clusters"
+      ],
+      "severity": "critical",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "Poison River source used a green water texture/material, a flat blue-grey sky without cloud texture and sphere-based canopy clusters. Prior audits checked geometry counts and sky presence but not visual properties.",
+      "diagnosis": "Run 47471831212 preview and runtime images showed the river dark green/black, blue sky and spherical low-detail tree crowns despite geometry checks passing.",
+      "safeNextSteps": [
+        "Require water material to pass the toxic-yellow color range check",
+        "Require the overcast cloud texture and neutral grey clear color",
+        "Require the WorldForge layered-conifer-boughs forest style and inspect all nine preview views",
+        "Keep the runtime sky pixel check and the geometry flags blocking"
+      ],
+      "doNotDo": [
+        "Do not accept mesh counts as visual acceptance",
+        "Do not revert to green water or sphere canopy placeholders",
+        "Do not mark the map publishable before visual screenshots are inspected"
+      ],
+      "sources": [
+        "engine/v2/poison-river-worldforge.mjs",
+        "engine/v2/poison-river-map.test.mjs",
+        "engine/v2/poison-river-workbench.html",
+        "tools/ui-smoke.mjs",
+        "tools/poison-river-preview-capture.mjs"
+      ],
+      "validation": "Map version 25 must pass map unit tests, visual geometry flags, runtime sky pixel check and the 9-view preview artifact.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47471831212,
+          "jobId": 145521991413,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47471831212/job/145521991413",
+          "commit": "3c115e7ca26af31c15302c51996ce44c94173fb4",
+          "branch": "main",
+          "step": "Capture Poison River map overview and objective views",
+          "error": "02-overview showed dark green/black water and low-detail sphere canopy trees; runtime screenshot showed blue sky.",
+          "conclusion": "visual-failure"
+        }
+      ],
+      "updatedAt": "2026-12-05T10:30:00+07:00",
+      "verification": "Map version 25 visual changes and blocking checks committed; awaiting browser artifacts."
     }
   ]
 }

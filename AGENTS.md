@@ -154,3 +154,4 @@ These rules govern every automated or assistant-driven change in this repository
 - Run learning acceptance together with geometry/material/14-view QA. Include the learning report in batch evidence and export metadata.
 - Preserve accepted colours/materials/shape traits while fixing defects. Keep scale contracts explicit; do not infer target dimensions where none are specified.
 - Record feedback in IndexedDB for the active browser and promote durable lessons to the versioned GitHub knowledge base. Do not claim neural weight training; this is a persistent rule/evidence layer.
+- Poison River visual acceptance is blocking: inspect the generated nine-view preview and require toxic-yellow water, a grey overcast cloud sky and layered conifer boughs. Geometry counts and metadata alone do not replace image inspection.

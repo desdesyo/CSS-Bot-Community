@@ -50,3 +50,13 @@ test('Poison River UI audit validates authored geometry subchecks and ground-rel
 test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
   assert.match(engineSource,/if\(Math\.hypot\(goal\.x-bot\.root\.position\.x,goal\.z-bot\.root\.position\.z\)<\.55&&bot\.jumpOffset<=0\)bot\.navIndex\+\+/);
 });
+
+test('Poison River visual acceptance requires toxic-yellow water, overcast clouds and authored conifer boughs',()=>{
+  const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
+  assert.match(mapSource,/waterColor:"toxic-yellow"/);
+  assert.match(mapSource,/PR toxic yellow water texture/);
+  assert.match(mapSource,/PR overcast cloud texture/);
+  assert.match(mapSource,/forestStyle:"layered-conifer-boughs"/);
+  assert.match(mapSource,/PR WorldForge tapered conifer crown tier/);
+  assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
+});

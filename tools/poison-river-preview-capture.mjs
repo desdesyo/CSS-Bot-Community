@@ -16,6 +16,8 @@ try{
  await page.waitForTimeout(1800);
  const initial=await page.evaluate(()=>({
   valid:window.__POISON_RIVER_PREVIEW__.result.valid,
+  mapId:window.__POISON_RIVER_PREVIEW__.result.mapId,
+  mapVersion:window.__POISON_RIVER_PREVIEW__.result.mapVersion,
   missing:window.__POISON_RIVER_PREVIEW__.result.missing,
   geometry:window.__POISON_RIVER_PREVIEW__.result.geometry,
   meshCount:window.__POISON_RIVER_PREVIEW__.result.meshCount,
@@ -49,7 +51,7 @@ try{
   await fs.writeFile(file,png);
   captures.push({label:view.label,path:file,bytes:png.length,camera:view});
  }
- const report={schema:'poison-river-visual-review-v1',createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured':'needs-review'};
+ const report={schema:'poison-river-visual-review-v2',visualAcceptance:{water:initial.geometry?.water,sky:initial.geometry?.sky,forest:initial.geometry?.forest},createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured':'needs-review'};
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  if(!initial.valid)throw new Error('Poison River geometry validator did not pass: '+JSON.stringify(initial));
