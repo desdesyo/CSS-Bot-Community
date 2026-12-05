@@ -1602,7 +1602,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(workbench,/logs\\/IMG_20261204_215920\\.jpg/);
  assert.match(workbench,/renderBlueprintReferences/);
  assert.match(workbench,/getLatestUserBlueprintReferences/);
- assert.match(workbench,/terrain iteration 02/i);
+ assert.match(workbench,/iteration=02/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
