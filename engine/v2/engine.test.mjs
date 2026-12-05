@@ -1594,7 +1594,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/classifyBotHitZone/);
  assert.match(engine,/isBotMeshDescendant/);
  assert.match(engine,/updateAimAssist\(dt\)/);
- assert.match(engine,/faction:POISON_RIVER_MODE\?\(z>0\?'T':'CT'\):\(z<0\?'T':'CT'\)/);
+ assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r44/);
@@ -1792,7 +1792,7 @@ test('T and CT receive different site sectors and allied bot IDs map to stable r
 
 test('completed ingress routes transition both factions to role-specific site patrols', async () => {
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
-  assert.match(engine,/role:getBotTacticalRole\(POISON_RIVER_MODE\?\(z>0\?'T':'CT'\):\(z<0\?'T':'CT'\),id\)/);
+  assert.match(engine,/role:getBotTacticalRole\(z<0\?'T':'CT',id\)/);
   assert.match(engine,/bot\.waypoints=createSiteHoldRoute\(bot\.faction,bot\.id,ACTIVE_BOMB_SITE\)/);
   assert.match(engine,/phase:'site-hold',role:bot\.role,anchor:bot\.waypoints\[0\]/);
   assert.doesNotMatch(engine,/bot\.waypoints=\[\[-4,20\],\[-4,26\],\[4,26\],\[4,20\]\]/);
