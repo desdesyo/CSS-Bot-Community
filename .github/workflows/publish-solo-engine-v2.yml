@@ -127,7 +127,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: poison-river-live-gameplay-${{ github.run_number }}
           path: artifacts/poison-river-runtime/
