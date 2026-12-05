@@ -23,12 +23,13 @@ function material(B,scene,name,color,roughness=.9,alpha=1){
  if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}
  return m;
 }
-function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300){
+function terrainHeight(x,z,mountainHeight=300,gorgeDepth=300,width=1000){
+ const sx=width/1000;
  // A west-side gorge descends to -300 m; an east-side massif rises to +300 m.
  // Both profiles taper smoothly toward the central MID saddle.
- const west= Math.exp(-Math.pow((x+330)/145,2));
- const east= Math.exp(-Math.pow((x-330)/145,2));
- const midFade=smooth(Math.abs(x)/115);
+ const west= Math.exp(-Math.pow((x+330*sx)/(145*sx),2));
+ const east= Math.exp(-Math.pow((x-330*sx)/(145*sx),2));
+ const midFade=smooth(Math.abs(x)/(115*sx));
  const longitudinal=0.94+0.06*Math.cos(z/1000*Math.PI);
  const gorge=-gorgeDepth*west*midFade*longitudinal;
  const mountain=mountainHeight*east*midFade*longitudinal;
@@ -44,7 +45,7 @@ function addMesh(B,scene,name,positions,indices,mat,uvs){
 function terrain(B,scene,mat,width,length,mountainHeight,gorgeDepth){
  const nx=101,nz=201,positions=[],indices=[],uvs=[],colors=[];
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  const x=-width/2+width*i/(nx-1),z=-length/2+length*j/(nz-1),h=terrainHeight(x,z,mountainHeight,gorgeDepth);
+  const x=-width/2+width*i/(nx-1),z=-length/2+length*j/(nz-1),h=terrainHeight(x,z,mountainHeight,gorgeDepth,width);
   positions.push(x,h,z);uvs.push(i/(nx-1)*18,j/(nz-1)*36);
   const steep=Math.min(1,Math.max(0,(Math.abs(h)-18)/100));
   const grass=[.25,.36,.17],rock=[.39,.40,.36],t=steep;
@@ -70,35 +71,36 @@ function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth){
  const bankPositions=[],bankIndices=[],bankUvs=[];
  for(let i=0;i<=segments;i++){
   const z=-length/2+length*i/segments;
-  for(const x of [-23,-15,15,23]){bankPositions.push(x,terrainHeight(x,z,mountainHeight,gorgeDepth)+.25,z);bankUvs.push(x/8,i/segments*24);}
+  for(const x of [-23,-15,15,23]){bankPositions.push(x,terrainHeight(x,z,mountainHeight,gorgeDepth,1000)+.25,z);bankUvs.push(x/8,i/segments*24);}
   if(i<segments)for(let s=0;s<3;s++){const a=i*4+s,b=a+1,c=a+4,d=c+1;bankIndices.push(a,c,b,b,c,d);}
  }
  const banks=addMesh(B,scene,"PR / layered gravel and silt river banks",bankPositions,bankIndices,bankMat,bankUvs);
  banks.checkCollisions=false;banks.isPickable=false;return{water,banks};
 }
-function crossings(B,scene,materials){
+function crossings(B,scene,materials,width){
+ const sx=width/1000;
  // All three routes share the same world-Y deck height: exactly Z=0 in author coordinates.
- const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330,-1.5,0,150,3,12,materials.concrete);
+ const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330*sx,-1.5,0,150*sx,3,12,materials.concrete);
  for(const side of [-1,1]){
-  box(B,scene,"PR / bridge abutment "+side,-330+side*72,-7,0,7,14,18,materials.stone);
-  for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",-330+p*22,-150,0,4,300,4,materials.concrete);
+  box(B,scene,"PR / bridge abutment "+side,(-330+side*72)*sx,-7,0,7*sx,14,18,materials.stone);
+  for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",(-330+p*22)*sx,-150,0,4*sx,300,4,materials.concrete);
  }
  const cubes=[];
  for(let i=0;i<4;i++){
-  const x=-9+i*6,z=(i%2===0?-1.25:1.25);
+  const x=(-9+i*6)*sx,z=(i%2===0?-1.25:1.25);
   const c=box(B,scene,"PR / toxic water crossing cube "+(i+1),x,-1.2,z,5.2,2.4,5.2,materials.cube);
   c.metadata.poisonRiver={kind:"water-crossing-cube",order:i+1,topElevation:0};cubes.push(c);
  }
  // Dry collector: a real arched concrete shell and a walkable flat floor, aligned to the same Z=0 datum.
- const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330,-.6,0,120,1.2,12,materials.concrete);
+ const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330*sx,-.6,0,120*sx,1.2,12,materials.concrete);
  for(const side of [-1,1]){
-  box(B,scene,"PR / collector sidewall "+side,330,4,side*6,120,8,1.6,materials.concrete);
+  box(B,scene,"PR / collector sidewall "+side,330*sx,4,side*6,120*sx,8,1.6,materials.concrete);
  }
  const roof=B.MeshBuilder.CreateCylinder("PR / arched collector roof",{diameter:14,height:70,tessellation:32,arc:.5},scene);
- roof.rotation.z=Math.PI/2;roof.position.set(330,4,0);roof.material=materials.concrete;roof.checkCollisions=true;roof.isPickable=true;
+ roof.rotation.z=Math.PI/2;roof.position.set(330*sx,4,0);roof.material=materials.concrete;roof.checkCollisions=true;roof.isPickable=true;
  roof.metadata={poisonRiver:{kind:"dry-collector-arched-roof",walkDatum:0}};
  for(const [x,label] of [[-330,"T / bridge approach"],[0,"MID / four cube water crossing"],[330,"collector / mountain approach"]]){
-  const marker=box(B,scene,"PR / Z0 crossing marker "+label,x,.1,0,2.2,.18,2.2,materials.marker);marker.isPickable=false;marker.checkCollisions=false;
+  const marker=box(B,scene,"PR / Z0 crossing marker "+label,x*sx,.1,0,2.2,.18,2.2,materials.marker);marker.isPickable=false;marker.checkCollisions=false;
  }
  return{bridgeDeck,cubes,collectorFloor,collectorRoof:roof};
 }
@@ -112,7 +114,7 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
  const meshes=[];
  meshes.push(terrain(B,scene,terrainMat,width,length,mountainHeight,gorgeDepth));
  const waterParts=river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth);meshes.push(waterParts.water,waterParts.banks);
- const crossingParts=crossings(B,scene,{concrete,stone,cube,marker});meshes.push(crossingParts.bridgeDeck,crossingParts.collectorFloor,crossingParts.collectorRoof,...crossingParts.cubes);
+ const crossingParts=crossings(B,scene,{concrete,stone,cube,marker},width);meshes.push(crossingParts.bridgeDeck,crossingParts.collectorFloor,crossingParts.collectorRoof,...crossingParts.cubes);
  const sx=width/1000,sy=length/2000;
  const anchors=[
   {id:"T",x:-45*sx,z:-70*sy,elevation:-10,color:"#b95b43"},
