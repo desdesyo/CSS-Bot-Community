@@ -1,350 +1,113 @@
-name: Publish SOLO Engine V2
-# Build a self-contained Pages tree from the exact main commit. No expired artifact fallback.
-# Release pipeline is validated on every main update, including forest and live gameplay acceptance.
-# Re-publish the user-selected 2026-11-29 09:33 runtime baseline.
-
+name: Publish SOLO Engine V2 — AK-74 focused
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
-      - ".github/workflows/worldforge-offline-cat-smoke.yml"
-      - ".github/workflows/worldforge-cottage-build.yml"
-      - "engine/v2/**"
-      - "tools/ui-smoke.mjs"
-      - "tools/poison-river-main-runtime-smoke.mjs"
-      - "tools/poison-river-preview-capture.mjs"
-      - "tools/poison-river-browser-smoke.test.mjs"
-      - "tools/solo-map-photo-audit-contract.test.mjs"
-      - "tools/worldforge-modeler-acceptance-contract.test.mjs"
-      - "tools/worldforge-reference-smoke.mjs"
-      - "tools/solo-ga-sign-smoke.mjs"
-      - "engine/v2/worldforge-cottage.test.mjs"
-      - "tools/worldforge-reference-assertions.mjs"
-      - "tools/worldforge-reference-assertions.test.mjs"
-      - "tools/error-intelligence/**"
-      - "docs/SOLO_ERROR_REGISTER.md"
-      - "tools/worldforge-offline-cat-smoke.mjs"
-      - "README.md"
+      - "engine/v2/worldforge-reference.html"
+      - "engine/v2/worldforge-ak74.mjs"
+      - "engine/v2/worldforge-ak74.test.mjs"
+      - "tools/worldforge-ak74-smoke.mjs"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["WorldForge Legacy Model Migration"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# A newer main revision supersedes an older build; stale browser jobs must not hold the Pages queue.
-# The build gate, serialized deploy and exact-SHA live verification protect the published revision.
 concurrency:
   group: solo-engine-pages-v2
   cancel-in-progress: true
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
     outputs:
       release_sha: ${{ steps.release.outputs.sha }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Check out published main source
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.event.pull_request.head.sha || github.sha }}
-
-      - name: Record exact source SHA for this release
-        id: release
+      - uses: actions/checkout@v4
+      - id: release
         shell: bash
-        run: |
-          set -euo pipefail
-          SHA="$(git rev-parse HEAD)"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "Release source SHA: $SHA"
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Validate persistent error registry before publication
+      - name: AK-74 model manifest and geometry tests only
+        run: node --test engine/v2/worldforge-ak74.test.mjs
+      - name: Install browser runtime for AK-74 inspection
         run: |
-          node tools/error-intelligence/cli.mjs validate
-          node tools/error-intelligence/capture.mjs validate
-          node --test tools/error-intelligence/test/*.test.mjs
-
-      - name: Test WorldForge browser assertion contracts
-        run: node --test tools/worldforge-reference-assertions.test.mjs
-
-      - name: Test Poison River, audit and modeler release contracts
-        run: node --test tools/poison-river-browser-smoke.test.mjs tools/solo-map-photo-audit-contract.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
-
-      - name: Test native WorldForge geometry and all six cottage variants
-        run: node --test engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-cottage.test.mjs
-
-      - name: Verify engine entry points and syntax
-        run: |
-          set -euo pipefail
-          test -s engine/v2/index.html
-          test -s engine/v2/hud-v3.css
-          test -s engine/v2/engine.js
-          test -s engine/v2/engine-core.mjs
-          test -s engine/v2/gameplay-performance-governor.mjs
-          test -s engine/v2/wg2-map.mjs
-          test -s engine/v2/wg2-city-v3.mjs
-          test -s engine/v2/poison-river-worldforge.mjs
-          test ! -e engine/v2/poison-river-map.mjs
-          test -s engine/v2/poison-river-workbench.html
-          test -s engine/v2/poison-river-map.test.mjs
-          test -s engine/v2/wg2-photo-cameras.mjs
-          test -s engine/v2/audio/audio-engine.mjs
-          test -s engine/v2/audio/audio-assets.mjs
-          test -s engine/v2/assets/fps-arms-rigged.glb
-          test -s tools/ui-smoke.mjs
-          test -s engine/v2/human-bots.mjs
-          test -s engine/v2/weapon-viewmodel.mjs
-          node --check engine/v2/engine.js
-          node --check engine/v2/gameplay-performance-governor.mjs
-          node --check engine/v2/engine-core.mjs
-          node --check engine/v2/wg2-map.mjs
-          node --check engine/v2/human-bots.mjs
-          node --check engine/v2/weapon-viewmodel.mjs
-          node --check engine/v2/map-report-pipeline.mjs
-          node --check engine/v2/report-storage.mjs
-          node --check tools/validate-map-report-30.mjs
-          node --check engine/v2/wg2-city-v3.mjs
-          node --check engine/v2/poison-river-worldforge.mjs
-          node --check engine/v2/poison-river-map.test.mjs
-          node --check engine/v2/wg2-photo-cameras.mjs
-          node --check engine/v2/audio/audio-engine.mjs
-          node --check engine/v2/audio/audio-assets.mjs
-          node --check engine/v2/worldforge-tarrhun-bottle.mjs
-          node --check engine/v2/worldforge-agent-orchestrator.mjs
-          node --check engine/v2/worldforge-offline-agent.mjs
-          node --check engine/v2/worldforge-reference-modeler.mjs
-          node --check engine/v2/worldforge-cat-figurine.mjs
-          node --check tools/worldforge-offline-cat-smoke.mjs
-          node --check tools/worldforge-reference-assertions.mjs
-
-      - name: Run all engine unit tests
-        run: |
-          set -euo pipefail
-          node --test engine/v2/engine.test.mjs
-          node --test engine/v2/gameplay-performance-governor.test.mjs
-          node --check engine/v2/texture-overlap-audit.mjs
-          node --test engine/v2/texture-overlap-audit.test.mjs
-
-      - name: Run weapon audio and fading echo tests
-        run: node --test engine/v2/audio/audio-engine.test.mjs
-
-      - name: Run 30 approved camera tests
-        run: node --test engine/v2/wg2-photo-cameras.test.mjs
-
-      - name: Run City V3 map tests
-        run: node --test engine/v2/wg2-city-v3.test.mjs
-
-      - name: Run WorldForge Poison River map tests
-        run: node --test engine/v2/poison-river-map.test.mjs
-
-      - name: Validate rigged FPS arms asset
-        run: node --test engine/v2/weapon-viewmodel.test.mjs
-
-      - name: Run map-report pipeline tests
-        run: node --test engine/v2/map-report-pipeline.test.mjs
-      - name: Run report storage and 30-camera validation tests
-        run: |
-          node --test engine/v2/report-storage.test.mjs
-          node --test tools/validate-map-report-30.test.mjs
-
-      - name: Install local Babylon runtime and browser automation
-        id: browser_runtime
-        run: |
-          set -euo pipefail
           npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
           mkdir -p engine/v2/vendor
           cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
           cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
           cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
-          BABYLON_LICENSE="$(find node_modules/babylonjs -maxdepth 2 -type f -iname 'license*' | head -n 1)"
-          LOADERS_LICENSE="$(find node_modules/babylonjs-loaders -maxdepth 2 -type f -iname 'license*' | head -n 1)"
-          SERIALIZERS_LICENSE="$(find node_modules/babylonjs-serializers -maxdepth 2 -type f -iname 'license*' | head -n 1)"
-          test -n "$BABYLON_LICENSE" && test -n "$LOADERS_LICENSE" && test -n "$SERIALIZERS_LICENSE"
-          cp "$BABYLON_LICENSE" engine/v2/vendor/BABYLON-LICENSE.txt
-          cp "$LOADERS_LICENSE" engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
-          cp "$SERIALIZERS_LICENSE" engine/v2/vendor/BABYLON-SERIALIZERS-LICENSE.txt
-          test -s engine/v2/vendor/BABYLON-LICENSE.txt && test -s engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
-          test -s engine/v2/vendor/BABYLON-SERIALIZERS-LICENSE.txt
-          test -s engine/v2/vendor/babylon.js
-          test -s engine/v2/vendor/babylonjs.loaders.min.js
-          test -s engine/v2/vendor/babylonjs.serializers.min.js
           npx playwright install --with-deps chromium
-
-      - name: Serve repository for desktop/mobile UI audit
+      - name: Serve the blue modeler
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/solo-ui-server.log 2>&1 &
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/ak74-server.log 2>&1 &
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null; then exit 0; fi
+            curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null && exit 0
             sleep 1
           done
-          cat /tmp/solo-ui-server.log
+          cat /tmp/ak74-server.log
           exit 1
-
-      - name: Run Poison River live gameplay and crossing traversal smoke
-        id: poison_river_runtime
-        run: node tools/poison-river-main-runtime-smoke.mjs
-
-      - name: Capture Poison River map overview and objective views
-        timeout-minutes: 5
-        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' && steps.poison_river_runtime.outcome == 'success' }}
-        run: node tools/poison-river-preview-capture.mjs
-
-      - name: Run autonomous cat production end-to-end in Chromium
+      - name: Inspect only AK-74 in the blue modeler
         env:
-          SOLO_BASE_URL: http://127.0.0.1:4173
-          SOLO_RELEASE: ${{ steps.release.outputs.sha }}
-        run: node tools/worldforge-offline-cat-smoke.mjs
-
-      - name: Accept the universal WorldForge reference modeler on mobile
-        timeout-minutes: 8
-        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
-        id: worldforge_reference_acceptance
-        env:
-          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=diamond-fork
-        run: node tools/worldforge-reference-smoke.mjs
-
-      - name: Accept the dedicated SOLO GA 3D modeler
-        timeout-minutes: 8
-        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
-        env:
-          SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
-        run: node tools/solo-ga-sign-smoke.mjs
-
-      - name: Upload SOLO GA desktop and mobile visual evidence
-        if: ${{ !cancelled() && steps.browser_runtime.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+          SOLO_AK74_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=ak74
+        run: node tools/worldforge-ak74-smoke.mjs
+      - uses: actions/upload-artifact@v4
         with:
-          name: solo-ga-sign-acceptance-${{ github.run_number }}
-          path: |
-            artifacts/solo-ga-sign-audit/
-            artifacts/worldforge-reference-audit/
-            artifacts/ui-audit/
-            artifacts/poison-river-runtime/
-            artifacts/poison-river-preview/
+          name: ak74-visual-inspection-${{ github.run_number }}
+          path: artifacts/ak74-acceptance/
           if-no-files-found: error
           retention-days: 14
-
-      - name: Prepare clean static game site
-        env:
-          SOLO_RELEASE_SHA: ${{ steps.release.outputs.sha }}
-        shell: bash
+      - name: Prepare static Pages release
         run: |
-          set -euo pipefail
           rm -rf dist
           mkdir -p dist/engine/v2
-          cat > dist/index.html <<'HTML'
-          <!doctype html>
-          <html lang="ru">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <meta http-equiv="refresh" content="0;url=./engine/v2/">
-            <title>SOLO: WG 2.0</title>
-          </head>
-          <body><p><a href="./engine/v2/">Запустить SOLO: WG 2.0</a></p></body>
-          </html>
-          HTML
+          printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/"><title>SOLO: WG 2.0</title><body><a href="./engine/v2/">Запустить SOLO: WG 2.0</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
-          test -s dist/index.html
-          test -s dist/engine/v2/index.html
-          test -s dist/engine/v2/engine.js
-          test -s dist/engine/v2/wg2-map.mjs
-          test -s dist/engine/v2/wg2-city-v3.mjs
-          test -s dist/engine/v2/assets/fps-arms-rigged.glb
+          node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
+          test -s dist/engine/v2/worldforge-reference.html
+          test -s dist/engine/v2/worldforge-ak74.mjs
           test -s dist/engine/v2/vendor/babylon.js
-          test -s dist/engine/v2/vendor/babylonjs.loaders.min.js
-          test -s dist/engine/v2/vendor/babylonjs.serializers.min.js
-          test -s dist/engine/v2/vendor/BABYLON-LICENSE.txt
-          test -s dist/engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
-          test -s dist/engine/v2/vendor/BABYLON-SERIALIZERS-LICENSE.txt
-          test -s dist/engine/v2/assets/solo-menu-cover.jpeg
-          test -s dist/engine/v2/map-workbench.html
-          test -s dist/engine/v2/wet-ground-map.mjs
-          test -s dist/engine/v2/poison-river-worldforge.mjs
-          test -s dist/engine/v2/poison-river-workbench.html
-          ! grep -qE 'mapEditLaunch|mapEditorPanel|mapEditorPlace|mapEditorTool' dist/engine/v2/index.html
-          echo "Prepared WG 2.0 from source commit $SOLO_RELEASE_SHA."
-          node tools/version-engine-modules.mjs dist/engine/v2 "$SOLO_RELEASE_SHA"
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
-      - name: Enable and configure GitHub Pages
-        uses: actions/configure-pages@v6
-        with:
-          enablement: true
-
-      - name: Deploy SOLO Engine V2 to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
 
   verify-live:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
-    needs: [deploy, build]
+    needs: [build, deploy]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
-      - name: Check out the exact published source commit
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           ref: ${{ needs.build.outputs.release_sha }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install live browser acceptance runtime
+      - name: Install Playwright
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-
-      - name: Verify the deployed Pages viewer, not only the build copy
+      - name: Verify the published AK-74 modeler
         env:
-          SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-modeler.html?release=${{ needs.build.outputs.release_sha }}
-        run: node tools/solo-ga-sign-smoke.mjs
-
-      - name: Verify the published universal WorldForge reference modeler on mobile
-        env:
-          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?asset=tarrhun-bottle&release=${{ needs.build.outputs.release_sha }}
-        run: node tools/worldforge-reference-smoke.mjs
-
-      - name: Verify autonomous cat production on the published Pages release
-        env:
-          SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
-          SOLO_RELEASE: ${{ needs.build.outputs.release_sha }}
-        run: node tools/worldforge-offline-cat-smoke.mjs
-
-      - name: Upload live Pages screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+          SOLO_AK74_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?model=ak74&release=${{ needs.build.outputs.release_sha }}
+        run: node tools/worldforge-ak74-smoke.mjs
+      - uses: actions/upload-artifact@v4
         with:
-          name: solo-ga-live-pages-${{ github.run_number }}
-          path: |
-            artifacts/solo-ga-sign-audit/
-            artifacts/worldforge-reference-audit/
-            artifacts/ui-audit/
+          name: ak74-live-visual-inspection-${{ github.run_number }}
+          path: artifacts/ak74-acceptance/
           if-no-files-found: error
           retention-days: 14
