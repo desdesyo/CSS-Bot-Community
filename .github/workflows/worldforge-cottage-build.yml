@@ -1,46 +1,30 @@
-name: WorldForge Cottage Build
+name: WorldForge native modeler geometry tests
+
 on:
   push:
     branches: [main]
     paths:
-      - 'tools/worldforge-build-cottage.py'
+      - 'engine/v2/worldforge-reference-modeler.mjs'
+      - 'engine/v2/worldforge-reference-modeler.test.mjs'
+      - 'engine/v2/worldforge-cottage.mjs'
+      - 'engine/v2/worldforge-cottage.test.mjs'
+      - 'engine/v2/worldforge-reference.html'
       - '.github/workflows/worldforge-cottage-build.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  build-cottage:
+  native-worldforge:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender
-          blender --version
-      - name: Generate model and six inspection renders
-        run: |
-          mkdir -p build/worldforge-cottage
-          COTTAGE_OUT=build/worldforge-cottage blender -b -t 2 --python tools/worldforge-build-cottage.py
-      - name: Verify deliverables
-        run: |
-          test -s build/worldforge-cottage/cottage-two-storey-attached-garage.glb
-          test -s build/worldforge-cottage/manifest.txt
-          test "$(find build/worldforge-cottage -maxdepth 1 -name '*.png' | wc -l)" -eq 6
-          python3 - <<'PY'
-          import os, struct
-          p='build/worldforge-cottage/cottage-two-storey-attached-garage.glb'
-          b=open(p,'rb').read()
-          assert b[:4] == b'glTF' and struct.unpack('<I',b[4:8])[0] == 2
-          assert struct.unpack('<I',b[8:12])[0] == len(b)
-          print('GLB binary header and length validated:',len(b),'bytes')
-          for f in sorted(os.listdir('build/worldforge-cottage')):
-              print(f,os.path.getsize('build/worldforge-cottage/'+f),'bytes')
-          PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: worldforge-cottage-two-storey-garage
-          path: build/worldforge-cottage/
-          if-no-files-found: error
-          retention-days: 30
+          node-version: 22
+      - name: Verify native WorldForge geometry and six houses
+        run: node --test engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-cottage.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
+      - name: Reject legacy Blender cottage pipeline
+        run: |
+          ! grep -R -n -E 'blender -b|import bpy' .github/workflows/worldforge-cottage-build.yml tools/worldforge-build-cottage.py
