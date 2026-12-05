@@ -127,7 +127,7 @@ function createTreeTemplates(B,scene,mats){
   crown.position.set(Math.sin(k*.73)*.28,h+.34,Math.cos(k*.61)*.22);crown.rotation.y=k*.37;crown.scaling.set(rad*1.22,.92,rad*1.08);crown.material=k%2?mats.foliageDark:mats.foliage;
   (k%2?canopiesDark:canopies).push(crown);
  }
- const top=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage apex",{segments:14,diameter:2},scene);top.position.set(.05,6.95,-.04);top.scaling.set(.74,1.05,.72);top.material=mats.foliageDark;canopiesDark.push(top);
+ const top=B.MeshBuilder.CreateSphere("PR WorldForge irregular foliage apex",{segments:10,diameter:2},scene);top.position.set(.05,6.95,-.04);top.scaling.set(.74,1.05,.72);top.material=mats.foliageDark;canopiesDark.push(top);
  for(const m of [trunk,...branches,...canopies,...canopiesDark])m.computeWorldMatrix(true);
  const branchMesh=B.Mesh.MergeMeshes(branches,true,true,undefined,false,true);branchMesh.name="PR WorldForge tree bough mesh";branchMesh.material=mats.bark;branchMesh.isVisible=false;branchMesh.checkCollisions=false;
  const leaves=B.Mesh.MergeMeshes(canopies,true,true,undefined,false,true);leaves.name="PR WorldForge tree needle tiers";leaves.material=mats.foliage;leaves.isVisible=false;leaves.checkCollisions=false;
