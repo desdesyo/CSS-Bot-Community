@@ -11,8 +11,26 @@ const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 
 async function clickStart(page){
+  try{
+    await page.waitForFunction(()=>{
+      const overlay=document.querySelector('#overlay'),button=document.querySelector('#start');
+      if(!overlay||!button||overlay.dataset.engineState!=='ready'||button.disabled)return false;
+      const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+      return rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden';
+    },null,{timeout:60000});
+  }catch(error){
+    const state=await page.evaluate(()=>{
+      const overlay=document.querySelector('#overlay'),button=document.querySelector('#start');
+      const rect=button?.getBoundingClientRect(),style=button?getComputedStyle(button):null;
+      return{engineState:overlay?.dataset.engineState||null,overlayClass:overlay?.className||null,
+        loadState:document.querySelector('#loadState')?.textContent||null,
+        startExists:!!button,startDisabled:button?.disabled??null,
+        startDisplay:style?.display||null,startVisibility:style?.visibility||null,
+        startRect:rect?{width:rect.width,height:rect.height}:null};
+    }).catch(()=>null);
+    throw new Error('START menu did not reach ready state: '+JSON.stringify(state)+'; '+String(error?.message||error));
+  }
   const startButton=page.locator('#start');
-  await startButton.waitFor({state:'visible',timeout:10000});
   const startHit=await startButton.evaluate(el=>{
     const r=el.getBoundingClientRect(),style=getComputedStyle(el);
     const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
