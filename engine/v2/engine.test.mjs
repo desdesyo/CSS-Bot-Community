@@ -1599,7 +1599,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/dry concrete collector/);
  assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r44/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r45/);
- assert.match(workbench,/logs\\/IMG_20261204_215920\\.jpg/);
+ assert.ok(workbench.includes('logs/IMG_20261204_215920.jpg'));
  assert.match(workbench,/renderBlueprintReferences/);
  assert.match(workbench,/getLatestUserBlueprintReferences/);
  assert.match(workbench,/iteration=02/);
