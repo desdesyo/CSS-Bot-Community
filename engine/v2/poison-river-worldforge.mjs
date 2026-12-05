@@ -47,7 +47,7 @@ function terrainHeight(x,z){
  const riverCut=-12.5*Math.exp(-Math.pow(riverCross/10.5,2));
  const outerFoot=2.1*Math.exp(-Math.pow((Math.abs(x)-79)/17,2))*ridgeBand;
  let h=1.05+rolling+detail+bridgeGorge+midShoulder+tunnelMassif+riverCut+outerFoot;
- const tunnelOpening=Math.exp(-Math.pow((x-58)/3.35,4))*(1-smooth((Math.abs(z)-11)/39));
+ const tunnelOpening=Math.exp(-Math.pow((x-58)/3.35,4))*(1-smooth((Math.abs(z)-11)/89));
  h=lerp(h,0,tunnelOpening);
  for(const [sx,sz,target] of [[-45,-70,-10],[45,70,10]]){
   const edge=Math.max(Math.abs(x-sx)/30,Math.abs(z-sz)/28),weight=1-smooth((edge-.42)/.58);h=lerp(h,target,weight);
