@@ -35,6 +35,15 @@ test('cottage generator returns distinct, auditable variant metadata',()=>{
   assert.match(referenceSmoke,/house\.variant,item\.variant/);
 });
 
+test('universal modeler exposes native parametric lathe and does not depend on Blender',()=>{
+  assert.match(referencePage,/createLatheMesh/);
+  assert.match(referencePage,/id="latheProfile"/);
+  assert.match(referencePage,/id="buildLathe"/);
+  assert.match(referencePage,/ПАРАМЕТРИЧЕСКАЯ ГЕОМЕТРИЯ/);
+  const nativeWorkflow=readFileSync(new URL('../.github/workflows/worldforge-cottage-build.yml',root),'utf8');
+  assert.match(nativeWorkflow,/node --test/);
+  assert.doesNotMatch(nativeWorkflow,/blender -b|import bpy/i);
+});
 test('autocartographer smoke does not bypass the user-approved Poison River blueprint requirement',()=>{
   assert.match(cartographerSmoke,/Training map: river, forest, bridge, laboratory A and server B/);
   assert.match(cartographerSmoke,/АВТОПОСТРОЕНИЕ ОСТАНОВЛЕНО/);
