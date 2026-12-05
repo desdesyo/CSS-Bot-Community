@@ -2205,14 +2205,14 @@ async function boot() {
     scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
-    scene.imageProcessingConfiguration.exposure=mobile?1.02:.94;scene.imageProcessingConfiguration.contrast=1.16;
+    scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
     const sunsetCurves=new B.ColorCurves();
     sunsetCurves.globalHue=20;sunsetCurves.globalDensity=8;sunsetCurves.globalSaturation=8;sunsetCurves.globalExposure=0;
     sunsetCurves.highlightsHue=28;sunsetCurves.highlightsDensity=34;sunsetCurves.highlightsSaturation=22;sunsetCurves.highlightsExposure=8;
     sunsetCurves.midtonesHue=24;sunsetCurves.midtonesDensity=10;sunsetCurves.midtonesSaturation=8;sunsetCurves.midtonesExposure=0;
     sunsetCurves.shadowsHue=220;sunsetCurves.shadowsDensity=22;sunsetCurves.shadowsSaturation=18;sunsetCurves.shadowsExposure=-4;
-    scene.imageProcessingConfiguration.colorCurves=sunsetCurves;scene.imageProcessingConfiguration.colorCurvesEnabled=true;
-    scene.imageProcessingConfiguration.vignetteEnabled=true;scene.imageProcessingConfiguration.vignetteWeight=.16;scene.imageProcessingConfiguration.vignetteColor=new B.Color4(.015,.02,.055,0);
+    scene.imageProcessingConfiguration.colorCurves=sunsetCurves;scene.imageProcessingConfiguration.colorCurvesEnabled=!POISON_RIVER_MODE;
+    scene.imageProcessingConfiguration.vignetteEnabled=!POISON_RIVER_MODE;scene.imageProcessingConfiguration.vignetteWeight=.16;scene.imageProcessingConfiguration.vignetteColor=new B.Color4(.015,.02,.055,0);
     scene.environmentIntensity=.92;
     // Real image-based lighting supplies physically plausible highlights to wet stone,
     // glazing and metal while the hand-authored sky remains the visible atmosphere.
@@ -2258,9 +2258,9 @@ async function boot() {
 
     // The map owns the textured skybox. A second giant solid sphere caused the
     // false black-ceiling look and competed with the horizon gradient.
-    const hemi=new B.HemisphericLight(POISON_RIVER_MODE?'overcast sky fill':'warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=POISON_RIVER_MODE?.92:.78;hemi.diffuse=POISON_RIVER_MODE?new B.Color3(.62,.68,.7):new B.Color3(.55,.43,.46);hemi.groundColor=POISON_RIVER_MODE?new B.Color3(.18,.21,.22):new B.Color3(.12,.12,.19);
-    const sun=new B.DirectionalLight(POISON_RIVER_MODE?'diffuse overcast key':'low orange setting sun',new B.Vector3(0,-.24,-.65),scene);sun.position=new B.Vector3(0,18,32);sun.diffuse=POISON_RIVER_MODE?new B.Color3(.7,.75,.77):new B.Color3(1,.43,.19);sun.intensity=POISON_RIVER_MODE?.46:1.12;
-    const cityFill=new B.DirectionalLight(POISON_RIVER_MODE?'overcast cloud bounce':'distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=POISON_RIVER_MODE?new B.Color3(.34,.4,.43):new B.Color3(.24,.32,.49);cityFill.intensity=POISON_RIVER_MODE?.2:.22;
+    const hemi=new B.HemisphericLight(POISON_RIVER_MODE?'summer forest ambient':'warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=POISON_RIVER_MODE?1.02:.78;hemi.diffuse=POISON_RIVER_MODE?new B.Color3(.78,.86,.75):new B.Color3(.55,.43,.46);hemi.groundColor=POISON_RIVER_MODE?new B.Color3(.22,.30,.18):new B.Color3(.12,.12,.19);
+    const sun=new B.DirectionalLight(POISON_RIVER_MODE?'summer sunlight':'low orange setting sun',new B.Vector3(-.35,-.82,.3),scene);sun.position=new B.Vector3(-32,68,-24);sun.diffuse=POISON_RIVER_MODE?new B.Color3(1,.94,.78):new B.Color3(1,.43,.19);sun.intensity=POISON_RIVER_MODE?.92:1.12;
+    const cityFill=new B.DirectionalLight(POISON_RIVER_MODE?'summer blue-sky bounce':'distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=POISON_RIVER_MODE?new B.Color3(.40,.56,.68):new B.Color3(.24,.32,.49);cityFill.intensity=POISON_RIVER_MODE?.30:.22;
     shadowGen=new B.ShadowGenerator(mobile?512:2048,sun);shadowGen.useBlurExponentialShadowMap=!mobile;shadowGen.usePercentageCloserFiltering=!mobile;shadowGen.blurKernel=22;shadowGen.bias=.0003;shadowGen.normalBias=mobile?.02:.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
