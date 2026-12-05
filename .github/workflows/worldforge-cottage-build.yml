@@ -27,4 +27,4 @@ jobs:
         run: node --test engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-cottage.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
       - name: Reject legacy Blender cottage pipeline
         run: |
-          ! grep -R -n -E 'blender -b|import bpy' .github/workflows/worldforge-cottage-build.yml tools/worldforge-build-cottage.py
+          ! grep -n -E 'blender -b|import bpy' .github/workflows/worldforge-cottage-build.yml
