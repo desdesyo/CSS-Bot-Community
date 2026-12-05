@@ -180,13 +180,15 @@ function runMaterialLibraryRequest(db,mode,operation){
   transaction.onabort=()=>reject(transaction.error||new Error('WorldForge material library transaction aborted.'));
  });
 }
-export async function saveWorldForgeMaterial({id=null,name,metadata={},textureDataUrl},{indexedDBImpl=globalThis.indexedDB}={}){
+export async function saveWorldForgeMaterial({id=null,name,metadata={},textureDataUrl,layers=[]},{indexedDBImpl=globalThis.indexedDB}={}){
  if(!String(name||'').trim()||typeof textureDataUrl!=='string'||!textureDataUrl.startsWith('data:image/'))throw new TypeError('A material name and image data URL are required.');
- const now=new Date().toISOString(),record={id:id||globalThis.crypto?.randomUUID?.()||'wf-material-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:String(name).trim(),metadata:{...metadata},textureDataUrl,createdAt:now,updatedAt:now};
+ if(!Array.isArray(layers))throw new TypeError('Material layers must be an array.');
+ const normalizedLayers=layers.map(layer=>{if(typeof layer.textureDataUrl!=='string'||!layer.textureDataUrl.startsWith('data:image/'))throw new TypeError('Every material layer must contain an image data URL.');return {id:String(layer.id||''),name:String(layer.name||'Layer'),opacity:clamp(Number(layer.opacity??1),0,1),visible:layer.visible!==false,locked:!!layer.locked,textureDataUrl:layer.textureDataUrl};});
+ const now=new Date().toISOString(),record={id:id||globalThis.crypto?.randomUUID?.()||'wf-material-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:String(name).trim(),metadata:{...metadata},textureDataUrl,layers:normalizedLayers,createdAt:now,updatedAt:now};
  const db=await openMaterialLibrary(indexedDBImpl);try{await runMaterialLibraryRequest(db,'readwrite',store=>store.put(record));return record;}finally{db.close?.();}
 }
 export async function listWorldForgeMaterials({indexedDBImpl=globalThis.indexedDB}={}){
- const db=await openMaterialLibrary(indexedDBImpl);try{const records=await runMaterialLibraryRequest(db,'readonly',store=>store.getAll());return (records||[]).map(({textureDataUrl,...summary})=>summary).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));}finally{db.close?.();}
+ const db=await openMaterialLibrary(indexedDBImpl);try{const records=await runMaterialLibraryRequest(db,'readonly',store=>store.getAll());return (records||[]).map(({textureDataUrl,layers,...summary})=>summary).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));}finally{db.close?.();}
 }
 export async function getWorldForgeMaterial(id,{indexedDBImpl=globalThis.indexedDB}={}){
  if(!id)throw new TypeError('A material library ID is required.');
@@ -196,13 +198,51 @@ export async function deleteWorldForgeMaterial(id,{indexedDBImpl=globalThis.inde
  if(!id)throw new TypeError('A material library ID is required.');
  const db=await openMaterialLibrary(indexedDBImpl);try{await runMaterialLibraryRequest(db,'readwrite',store=>store.delete(id));return true;}finally{db.close?.();}
 }
+export function createMaterialLayerStack(B,scene,baseTexture,{createDefaultLayer=true,defaultLayerName='Рисование 1'}={}){
+ if(!baseTexture)throw new TypeError('A base texture is required for a material layer stack.');
+ const size=baseTexture.getSize(),width=size.width,height=size.height;
+ const compositeTexture=new B.DynamicTexture('WorldForge · Composite',{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+ compositeTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;compositeTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;compositeTexture.anisotropicFilteringLevel=4;
+ const layers=[{id:'base',name:'Основа',texture:baseTexture,opacity:1,visible:true,locked:true}];
+ let activeLayerId=null,sequence=1;
+ function addLayer(name='Новый слой',options={}){
+  const texture=options.texture||new B.DynamicTexture('WorldForge · '+name,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  if(!options.texture){const ctx=texture.getContext();ctx.clearRect(0,0,width,height);texture.update(false);}
+  const layer={id:options.id||'paint-'+sequence++,name,texture,opacity:clamp(Number(options.opacity??1),0,1),visible:options.visible!==false,locked:false};
+  layers.push(layer);activeLayerId=layer.id;compose();return layer;
+ }
+ function getLayer(id){return layers.find(layer=>layer.id===id)||null;}
+ function getActiveLayer(){return getLayer(activeLayerId);}
+ function setActiveLayer(id){const layer=getLayer(id);if(!layer||layer.locked)return false;activeLayerId=id;return true;}
+ function setOpacity(id,opacity){const layer=getLayer(id);if(!layer||layer.locked||!finite(opacity))return false;layer.opacity=clamp(opacity,0,1);compose();return true;}
+ function setVisibility(id,visible){const layer=getLayer(id);if(!layer||layer.locked)return false;layer.visible=!!visible;compose();return true;}
+ function toggleVisibility(id){const layer=getLayer(id);return layer?setVisibility(id,!layer.visible):false;}
+ function compose(){
+  const ctx=compositeTexture.getContext();ctx.clearRect(0,0,width,height);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(baseTexture.getContext().canvas,0,0,width,height);
+  for(const layer of layers.slice(1)){if(!layer.visible||layer.opacity<=0)continue;ctx.globalAlpha=layer.opacity;ctx.globalCompositeOperation='source-over';ctx.drawImage(layer.texture.getContext().canvas,0,0,width,height);}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';compositeTexture.update(false);return compositeTexture;
+ }
+ function serialize(){return layers.map(layer=>({id:layer.id,name:layer.name,opacity:layer.opacity,visible:layer.visible,locked:layer.locked,textureDataUrl:exportTextureDataUrl(layer.texture)}));}
+ if(createDefaultLayer)addLayer(defaultLayerName);
+ else compose();
+ return {layers,addLayer,getLayer,getLayers:()=>layers,getActiveLayer,setActiveLayer,setOpacity,setVisibility,toggleVisibility,compose,getCompositeTexture:()=>compositeTexture,serialize};
+}
+async function createDynamicTextureFromDataUrl(B,scene,dataUrl,width,height,name){
+ const image=new Image();image.src=dataUrl;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
+ const texture=new B.DynamicTexture(name,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE),ctx=texture.getContext();ctx.clearRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;texture.update(false);return texture;
+}
 export async function createMaterialFromDataUrl(B,scene,record){
  if(!record?.textureDataUrl)throw new TypeError('Saved material has no texture image.');
- const image=new Image();image.src=record.textureDataUrl;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
- const metadata=record.metadata||{},width=Number(metadata.width)||image.naturalWidth||512,height=Number(metadata.height)||image.naturalHeight||512;
- const texture=new B.DynamicTexture((record.name||'WorldForge material')+' · Albedo',{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
- const ctx=texture.getContext();ctx.clearRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);texture.update(false);
- const normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:Number(metadata.normalStrength??.7),name:(record.name||'WorldForge material')+' · Normal'});const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
- material.metadata={...(material.metadata||{}),worldForgeMaterial:{...metadata,libraryId:record.id||null,libraryName:record.name||'Saved material'}};
- return {material,texture,normalTexture,metadata:material.metadata.worldForgeMaterial};
+ const metadata=record.metadata||{},baseRecord=record.layers?.find(layer=>layer.id==='base'),baseUrl=baseRecord?.textureDataUrl||record.textureDataUrl;
+ const image=new Image();image.src=baseUrl;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
+ const width=Number(metadata.width)||image.naturalWidth||512,height=Number(metadata.height)||image.naturalHeight||512;
+ const baseTexture=await createDynamicTextureFromDataUrl(B,scene,baseUrl,width,height,(record.name||'WorldForge material')+' · Base');
+ const layerStack=createMaterialLayerStack(B,scene,baseTexture,{createDefaultLayer:false});
+ const overlays=(record.layers||[]).filter(layer=>layer.id!=='base');
+ if(overlays.length){for(const layer of overlays){const layerTexture=await createDynamicTextureFromDataUrl(B,scene,layer.textureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name);layerStack.addLayer(layer.name,{id:layer.id,texture:layerTexture,opacity:layer.opacity,visible:layer.visible});}}
+ else layerStack.addLayer('Рисование 1');
+ const texture=layerStack.compose(),normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:Number(metadata.normalStrength??.7),name:(record.name||'WorldForge material')+' · Normal'});
+ const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
+ material.metadata={...(material.metadata||{}),worldForgeMaterial:{...metadata,layerCount:layerStack.layers.length,libraryId:record.id||null,libraryName:record.name||'Saved material'}};
+ return {material,texture,baseTexture,normalTexture,layerStack,metadata:material.metadata.worldForgeMaterial};
 }
