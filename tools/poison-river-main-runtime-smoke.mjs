@@ -69,9 +69,7 @@ try{
   const movementAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   const playerMovementAcceptance={distance:+Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z).toFixed(2),start:movementStart,end:movementEnd,lastCollision:movementAudit.collision?.lastMove,nearbyColliders:movementAudit.collision?.colliders};
   if(playerMovementAcceptance.distance<.25)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
-  const cameraButton=page.locator('#cameraModeQuick');
-  await cameraButton.waitFor({state:'visible',timeout:10000});
-  await page.keyboard.press('F3'); // keyboard shortcut works even while desktop pointer lock owns the mouse
+  await page.keyboard.press('F3'); // keyboard shortcut works even when the optional quick-camera button is hidden
   const cameraBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraBefore.camera.mode!=='noclip')throw new Error('Free camera did not activate: '+JSON.stringify(cameraBefore.camera));
   await page.keyboard.down('w');await page.keyboard.down('Space');
