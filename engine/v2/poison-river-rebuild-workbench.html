@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Poison River — новая геометрия</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111916;color:#e5e9df;font:13px system-ui}canvas{width:100%;height:100%;display:block;touch-action:none}#bar{position:fixed;z-index:4;top:10px;left:10px;right:10px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;pointer-events:none}#bar>*{pointer-events:auto}button,#stats{background:#17231eeb;color:#e5e9df;border:1px solid #71806d;border-radius:7px;padding:8px 11px;font:inherit}#title{font-weight:800;letter-spacing:1px;color:#d8c58e;background:#17231eeb;padding:9px;border-radius:7px}#stats{margin-left:auto;font:11px ui-monospace,monospace}#audit{position:fixed;bottom:10px;left:10px;z-index:4;background:#101a16eF;border:1px solid #71806d;border-radius:8px;padding:10px;max-width:min(480px,calc(100vw - 20px));font:11px/1.55 ui-monospace,monospace;white-space:pre-line}#help{position:fixed;right:10px;bottom:10px;z-index:4;background:#101a16eF;padding:9px;border-radius:8px;color:#bfcbbd;font-size:10px}#error{display:none;position:fixed;top:60px;left:10px;right:10px;background:#451f1f;padding:12px;white-space:pre-wrap}
+</style></head><body>
+<canvas id="view"></canvas><div id="bar"><span id="title">POISON RIVER / CLEAN REBUILD R1</span><button id="top">СВЕРХУ</button><button id="orbit">ОРБИТА</button><button id="fit">ВСЯ КАРТА</button><span id="stats">Загрузка…</span></div>
+<div id="audit">Сборка новой геометрии…</div><div id="help">Вращение: касание/мышь · масштаб: щипок/колесо · панорама: два пальца</div><div id="error"></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script type="module">
+import {buildPoisonRiverRebuild,auditPoisonRiverRebuild,samplePoisonRiverRebuildHeight,POISON_RIVER_REBUILD_SPEC} from './poison-river-rebuild.mjs?v=clean-r1';
+const B=window.BABYLON,canvas=document.getElementById('view'),err=document.getElementById('error');
+try{
+ const mobile=matchMedia('(pointer:coarse)').matches||/Android|Mobile/i.test(navigator.userAgent);
+ const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});
+ const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.16,.21,.22,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0007;scene.fogColor=new B.Color3(.16,.21,.22);
+ const camera=new B.ArcRotateCamera('PRR camera',-Math.PI/2,1.05,165,new B.Vector3(0,1,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=14;camera.upperRadiusLimit=230;camera.wheelDeltaPercentage=.012;scene.activeCamera=camera;
+ const hemi=new B.HemisphericLight('PRR sky light',new B.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new B.Color3(.18,.2,.16);
+ const sun=new B.DirectionalLight('PRR sunset',new B.Vector3(-.5,-1,.35),scene);sun.position.set(50,100,-40);sun.intensity=1.05;
+ const built=buildPoisonRiverRebuild(B,scene,mobile),auditResult=auditPoisonRiverRebuild(scene);
+ const sky=B.MeshBuilder.CreateSphere('PRR overcast sky',{diameter:600,segments:16},scene);sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
+ const skyMat=new B.StandardMaterial('PRR sky material',scene);skyMat.disableLighting=true;skyMat.backFaceCulling=false;skyMat.emissiveColor=new B.Color3(.22,.29,.31);sky.material=skyMat;
+ document.getElementById('stats').textContent='Объектов: '+built.meshCount+' · деревьев: '+built.treeCount;
+ const names=['CT — верхний правый берег','B — верхний левый берег','T — нижняя база','A — лаборатория на возвышенности','Река: запад—восток','Мост: принят','Сухой бетонный коллектор: отдельный маршрут','Центральная переправа: 4 низких контейнера','Подводный тоннель: отсутствует'];
+ document.getElementById('audit').textContent=names.join('\n')+'\nПроверка структуры: '+(auditResult.valid?'OK':'неполная')+' · уклон рельефа визуально проверяется вручную';
+ document.getElementById('top').onclick=()=>{camera.alpha=-Math.PI/2;camera.beta=.035;camera.radius=170;camera.target.set(0,0,0)};
+ document.getElementById('fit').onclick=()=>{camera.alpha=-Math.PI/2;camera.beta=1.05;camera.radius=165;camera.target.set(0,1,0)};
+ document.getElementById('orbit').onclick=()=>{camera.useAutoRotationBehavior=!camera.useAutoRotationBehavior;if(camera.useAutoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.12;camera.autoRotationBehavior.idleRotationWaitTime=0;camera.autoRotationBehavior.idleRotationSpinupTime=0}};
+ engine.runRenderLoop(()=>scene.render());addEventListener('resize',()=>engine.resize());
+ window.__POISON_RIVER_REBUILD__={scene,camera,built,audit:auditResult,samplePoisonRiverRebuildHeight,spec:POISON_RIVER_REBUILD_SPEC};
+}catch(e){err.style.display='block';err.textContent=e.stack||String(e);console.error(e)}
+</script></body></html>
