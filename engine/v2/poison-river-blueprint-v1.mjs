@@ -113,8 +113,21 @@ export function buildPoisonRiverBlueprintMap(B,scene,options={}){
  meshes.push(terrain(B,scene,terrainMat,width,length,mountainHeight,gorgeDepth));
  const waterParts=river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth);meshes.push(waterParts.water,waterParts.banks);
  const crossingParts=crossings(B,scene,{concrete,stone,cube,marker});meshes.push(crossingParts.bridgeDeck,crossingParts.collectorFloor,crossingParts.collectorRoof,...crossingParts.cubes);
+ const sx=width/1000,sy=length/2000;
+ const anchors=[
+  {id:"T",x:-45*sx,z:-70*sy,elevation:-10,color:"#b95b43"},
+  {id:"CT",x:45*sx,z:70*sy,elevation:10,color:"#4d82bd"},
+  {id:"A",x:35*sx,z:-42*sy,elevation:10,color:"#d1a94f"},
+  {id:"B",x:-35*sx,z:42*sy,elevation:-10,color:"#70a66c"}
+ ];
+ for(const a of anchors){
+  const markerMat=material(B,scene,"PR anchor "+a.id,a.color,.58);
+  const m=box(B,scene,"PR / "+a.id+" authored anchor",a.x,a.elevation+1,a.z,18,2,18,markerMat);
+  m.metadata.poisonRiver={kind:a.id==="T"||a.id==="CT"?"spawn":"objective",id:a.id,planX:a.x,planY:a.z,elevation:a.elevation};
+  meshes.push(m);
+ }
  scene.metadata=scene.metadata||{};
  scene.metadata.poisonRiverBlueprint={...POISON_RIVER_LAYOUT,width,length,mountainHeight,gorgeDepth,terrainResolution:"101 x 201",terrainSampleBounds:{xMin:-width/2,xMax:width/2,yMin:-300,yMax:300,zMin:-length/2,zMax:length/2},crossingElevation:0,allCrossingsSameDatum:true};
- return{valid:true,name:"Poison River",width,length,meshCount:meshes.length,meshes,terrainResolution:"101x201",crossingElevation:0,allCrossingsSameDatum:true,source:"blueprint-scale-v1"};
+ return{valid:true,name:"Poison River",width,length,meshCount:meshes.length,meshes,terrainResolution:"101x201",crossingElevation:0,allCrossingsSameDatum:true,anchors:[{id:"T",x:-45*width/1000,y:-10,z:-70*length/2000},{id:"CT",x:45*width/1000,y:10,z:70*length/2000},{id:"A",x:35*width/1000,y:10,z:-42*length/2000},{id:"B",x:-35*width/1000,y:-10,z:42*length/2000}],source:"blueprint-scale-v1"};
 }
 export function getPoisonRiverBlueprintHeight(x,y){return terrainHeight(x,y);}
