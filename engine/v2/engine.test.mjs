@@ -1369,7 +1369,9 @@ test('HUD v3 keeps the map report controls in the field tools panel', async () =
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick','cameraModeQuick'\]/);
+ assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
+ assert.match(engine,/const cameraMode=\$\('cameraModeQuick'\);if\(cameraMode\)tools\.append\(cameraMode\)/);
+ assert.match(html,/id="cameraModeQuick"/);
  assert.match(html, /engine\.js\?v=[^'"]+/);
 });
 
