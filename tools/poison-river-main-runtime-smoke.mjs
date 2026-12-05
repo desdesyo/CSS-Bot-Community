@@ -62,8 +62,7 @@ try{
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
   const cameraButton=page.locator('#cameraModeQuick');
   await cameraButton.waitFor({state:'visible',timeout:10000});
-  await page.keyboard.press('Escape'); // release desktop pointer lock so the real HUD button receives the click
-  await cameraButton.click();
+  await page.keyboard.press('F3'); // keyboard shortcut works even while desktop pointer lock owns the mouse
   const cameraBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraBefore.camera.mode!=='noclip')throw new Error('Free camera did not activate: '+JSON.stringify(cameraBefore.camera));
   await page.keyboard.down('w');await page.keyboard.down('Space');
@@ -73,7 +72,7 @@ try{
   const cameraTravel=Math.hypot(cameraDuring.camera.x-cameraBefore.camera.x,cameraDuring.camera.z-cameraBefore.camera.z);
   const cameraRise=cameraDuring.camera.y-cameraBefore.camera.y;
   if(cameraDuring.camera.mode!=='noclip'||cameraTravel<1||cameraRise<.7)throw new Error('Noclip did not move freely in horizontal and vertical axes: '+JSON.stringify({cameraBefore:cameraBefore.camera,cameraDuring:cameraDuring.camera,cameraTravel,cameraRise}));
-  await cameraButton.click();
+  await page.keyboard.press('F3');
   const cameraAfter=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraAfter.camera.mode!=='player')throw new Error('Free camera did not return to player collision mode: '+JSON.stringify(cameraAfter.camera));
   const noclipAcceptance={passed:true,cameraTravel:+cameraTravel.toFixed(2),cameraRise:+cameraRise.toFixed(2),returnedToPlayerMode:cameraAfter.camera.mode==='player'};
