@@ -104,7 +104,7 @@ function addNorthSouthCrossingRamp(B,scene,name,p,side,width,material,outerDista
   for(const x of [p.x-half,p.x+half]){positions.push(x,y,z);uvs.push(t,x===p.x-half?0:1);}
   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
- const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);mesh.checkCollisions=true;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"north-south-crossing-ramp",side,width,innerHeight:0,outerDistance,walkHeightSource:"crossingSurface"}};return mesh;
+ const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);mesh.checkCollisions=false;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"north-south-crossing-ramp",side,width,innerHeight:0,outerDistance,walkHeightSource:"crossingSurface"}};return mesh;
 }
 function buildNeedleSprayGeometry(center,dx,dz,phase=0){
  const positions=[],indices=[],sx=-dz,sz=dx;
@@ -386,7 +386,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  riverSurface.metadata={...(riverSurface.metadata||{}),worldForge:{kind:"animated-toxic-yellow-water",reflectionReady:!!scene.environmentTexture,flowTexture:true}};
  // Three passages on one dividing line: left bridge over a gorge, four-container MID, right tunnel through the high massif.
  {const p=poisonRiverChannelToWorld(-58,0),y=0;
-  for(let i=-7;i<=7;i++){const z=p.z+i*1.45,plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,p.x,y,z,7.35,.22,1.34,mats.wood);plank.checkCollisions=true;}
+  for(let i=-7;i<=7;i++){const z=p.z+i*1.45,plank=addBox(B,scene,"PR left bridge individually laid timber plank "+i,p.x,y,z,7.35,.22,1.34,mats.wood);plank.checkCollisions=false;}
   for(const side of [-1,1]){addBox(B,scene,"PR bridge longitudinal steel girder "+side,p.x+side*3.25,y-.38,p.z,.34,.58,22.2,mats.steel);
    for(let i=-4;i<=4;i++)addBox(B,scene,"PR bridge timber guardrail post "+side+" "+i,p.x+side*3.62,y+.72,p.z+i*2.65,.18,1.48,.22,mats.wood);
    addBox(B,scene,"PR bridge continuous timber handrail "+side,p.x+side*3.62,y+1.42,p.z,.24,.24,22.3,mats.wood);
@@ -396,7 +396,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  }
  {const p=poisonRiverChannelToWorld(58,0),y=2.15;
   const tube=addHollowTunnelTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=true;tube.isPickable=false;
-  const tunnelFloor=addBox(B,scene,"PR right mountain tunnel continuous walk floor",p.x,-.12,p.z,3.35,.24,22,mats.concrete);tunnelFloor.checkCollisions=true;
+  const tunnelFloor=addBox(B,scene,"PR right mountain tunnel continuous walk floor",p.x,-.12,p.z,3.35,.24,22,mats.concrete);tunnelFloor.checkCollisions=false;
   for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowTunnelTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=true;collar.isPickable=false;
    for(const side of [-1,1])addBox(B,scene,"PR dry mountain tunnel portal wing pier "+end+" "+side,ex+side*2.85,2.2,ez,.75,4.4,.85,mats.concrete);
    addBox(B,scene,"PR dry mountain tunnel portal headwall lintel "+end,ex,4.5,ez,6.4,.8,1.0,mats.concrete);
