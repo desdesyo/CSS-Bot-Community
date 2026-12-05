@@ -1086,3 +1086,13 @@
 **Дополнение ERR-063 — уточнение причины по истории workflow**
 - История Git подтверждает, что commit `db8535e26f2a851a225268e0a70d47439be0a438` намеренно ограничил `publish-solo-engine-v2.yml` визуализатором Poison River. Это не повод возвращать в него чужие шаги. Устаревшим оказался сам контрактный тест: он продолжал требовать modeler acceptance в map-only publisher.
 - Исправление: перенести требование mobile modeler acceptance в `worldforge-offline-cat-smoke.yml`, где запускается отдельный browser smoke модельера; Poison River publisher оставить отдельным.
+
+
+### ERR-065 — 2026-12-06 — Mobile material smoke не раскрыл вложенную панель материалов
+
+**Статус:** причина подтверждена; исправление сценария внесено, ожидает повторного браузерного прогона.
+
+- Run: [47550685035](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47550685035), job offline-cat (145769433829), commit baccae9d617dbab49954be9ccd5e5a7d60eca17b.
+- Playwright нашёл `#modelMaterialPreset`, но элемент оставался невидимым: основной drawer был открыт, вложенный `details#modelMaterialPanel` — нет.
+- Исправление: открыть summary панели материалов и дождаться видимости контролов перед выбором preset. Не использовать force-click и не раскрывать все инструменты по умолчанию.
+- Закрытие: повторный mobile smoke должен создать gravel PBR, выполнить UV paint и завершиться без browser errors.

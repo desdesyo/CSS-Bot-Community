@@ -3218,6 +3218,39 @@
       "occurrences": 1,
       "attempts": 1,
       "successfulResolutions": 0
+    },
+    {
+      "id": "WORLDFORGE-MATERIAL-SMOKE-DETAILS-001",
+      "category": "testing/worldforge/material-authoring",
+      "fingerprint": "worldforge:material-smoke-select-hidden-inside-collapsed-details",
+      "title": "Mobile material authoring smoke does not expand the material studio details panel before selecting a preset",
+      "signature": [
+        "locator.selectOption: Timeout 30000ms exceeded",
+        "waiting for locator('#modelMaterialPreset')",
+        "element is not visible"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The mobile modeler browser smoke expanded the main drawer but did not expand the nested <details id=modelMaterialPanel>. The material controls were correctly hidden until their own summary was opened, so Playwright could locate the select but could not interact with it.",
+      "diagnosis": "WorldForge Offline Assets Smoke run 47550685035 failed at the new material step. The failure is a missing UI interaction in the smoke script, not an application runtime error; the details panel is intentionally collapsed by default.",
+      "safeNextSteps": [
+        "Click #modelMaterialPanel summary after expanding the main drawer",
+        "Wait for #modelMaterialPreset to become visible before selecting the preset",
+        "Rerun the mobile reference smoke and verify material creation, UV painting, paint-mode toggle and no browser errors"
+      ],
+      "doNotDo": [
+        "Do not remove the nested details panel or expose all controls by default",
+        "Do not use force:true to bypass visibility checks",
+        "Do not weaken the browser smoke"
+      ],
+      "sources": [
+        "tools/worldforge-reference-smoke.mjs",
+        "engine/v2/worldforge-reference.html"
+      ],
+      "validation": "The offline smoke must create a gravel PBR material and perform a UV paint operation on the model with no browser errors.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0
     }
   ]
 }
