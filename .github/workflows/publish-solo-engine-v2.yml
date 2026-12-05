@@ -10,6 +10,7 @@ on:
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/poison-river-map.test.mjs"
       - "engine/v2/engine.js"
+      - "engine/v2/engine.test.mjs"
       - "tools/worldforge-ak74-smoke.mjs"
   workflow_dispatch:
 
