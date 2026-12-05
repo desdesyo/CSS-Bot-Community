@@ -128,7 +128,19 @@ export function createAK74Model(B, scene) {
     for (let i = 0; i < stations.length - 1; i++) for (let j = 0; j < sides; j++) {
       const a = i * sides + j, b = i * sides + (j + 1) % sides;
       const c = (i + 1) * sides + j, d = (i + 1) * sides + (j + 1) % sides;
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c);
+    }
+    // Close both ends so the swept stock/grip/magazine are watertight shells.
+    const startCenter = positions.length / 3;
+    positions.push(stations[0][0], stations[0][1], stations[0][2]); uvs.push(0, .5);
+    const endCenter = positions.length / 3;
+    const last = stations[stations.length - 1];
+    positions.push(last[0], last[1], last[2]); uvs.push(1, .5);
+    const endOffset = (stations.length - 1) * sides;
+    for (let j = 0; j < sides; j++) {
+      const next = (j + 1) % sides;
+      indices.push(startCenter, next, j);
+      indices.push(endCenter, endOffset + j, endOffset + next);
     }
     const mesh = new B.Mesh(name, scene), vd = new B.VertexData();
     vd.positions = positions; vd.indices = indices; vd.uvs = uvs; vd.normals = [];
