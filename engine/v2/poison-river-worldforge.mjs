@@ -34,10 +34,10 @@ function terrainHeight(x,z){
  const ch=channelDistance(x,z),center=riverCenter(ch.along),frame=riverFrame(ch.along);
  const cross=(x-center.x)*frame.nx+(z-center.z)*frame.nz,side=Math.abs(cross),along=ch.along;
  // Two offset ridge chains, a deeply cut river valley and rolling foothills.
- const rolling=1.05*Math.sin(x*.026+z*.019)+.72*Math.cos(z*.031-x*.017);
- const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.95+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.22;
- const channel=-5.05*Math.exp(-Math.pow(cross/7.8,2));
- const innerBank=1.35*Math.exp(-Math.pow((side-9.5)/4.6,2));
+ const rolling=.85*Math.sin(x*.026+z*.019)+.55*Math.cos(z*.031-x*.017);
+ const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.65+Math.sin(x*.14+Math.cos(z*.11))*Math.cos(z*.12-x*.07)*.15;
+ const channel=-6.2*Math.exp(-Math.pow(cross/10.5,2));
+ const innerBank=.4*Math.exp(-Math.pow((side-9.5)/7.0,2));
  const leftRidge=9.5*Math.exp(-Math.pow((cross+25)/15.0,2))*(.9+.1*Math.sin(along*.16));
  const rightRidge=9.0*Math.exp(-Math.pow((cross-26)/15.5,2))*(.9+.1*Math.cos(along*.13));
  const outerFoothills=2.5*Math.exp(-Math.pow((side-47)/25,2));
@@ -406,7 +406,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  }
  shrubTemplates.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer("matrix",new Float32Array(shrubMatrices[k]),16,true);mesh.isVisible=true;mesh.metadata={worldForge:{kind:"instanced-understory-shrub-lobes",clusters:shrubCount}};});
  const grassTemplate=createGrassTemplate(B,scene,mats.grass),grassMatrices=[];let grassCount=0;
- for(let i=0;i<18000&&grassCount<2400;i++){const x=-85+rand()*170,z=-85+rand()*170,ch=channelDistance(x,z);if(ch.distance<11.5||keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r+2))continue;if(Math.hypot(x+68,z-22)<15||Math.hypot(x-68,z+22)<15)continue;const scale=.62+rand()*.62,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y+.025,z),matrix=B.Matrix.Compose(v,q,p);grassMatrices.push(...matrix.m);grassCount++;}
+ for(let i=0;i<18000&&grassCount<2400;i++){const x=-85+rand()*170,z=-85+rand()*170,ch=channelDistance(x,z);if(ch.distance<11.5||keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r+2))continue;if(Math.hypot(x+45,z-70)<15||Math.hypot(x-45,z+70)<15)continue;const scale=.62+rand()*.62,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y+.025,z),matrix=B.Matrix.Compose(v,q,p);grassMatrices.push(...matrix.m);grassCount++;}
  if(grassCount<1800)throw new Error("WorldForge summer grass placement failed: "+grassCount+"/1800 clumps");
  grassTemplate.thinInstanceSetBuffer("matrix",new Float32Array(grassMatrices),16,true);grassTemplate.isVisible=true;grassTemplate.metadata={worldForge:{kind:"instanced-summer-grass-clumps",count:grassCount}};
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
