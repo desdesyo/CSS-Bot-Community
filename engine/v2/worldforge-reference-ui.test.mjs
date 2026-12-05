@@ -26,7 +26,7 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/data-model="ballpoint-pen"/);
  assert.match(html,/data-model="mp5a3-r4"/);
  assert.match(html,/data-model="ak74"/);
- assert.match(html,/worldforge-ak74\.mjs\?v=20261205-full-volume-r2/);
+ assert.match(html,/worldforge-ak74\.mjs\?v=20261205-solid-stock-opaque-r3/);
  assert.match(html,/modelId==='ak74'\?1\.65/);
  assert.match(html,/data-model="diamond-fork"/);
  assert.match(html,/createDiamondForkMeshes/);
