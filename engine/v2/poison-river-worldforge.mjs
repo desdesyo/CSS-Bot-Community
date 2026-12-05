@@ -35,11 +35,11 @@ function terrainHeight(x,z){
  const ridgeBand=Math.exp(-Math.pow(z/25,2));
  const bridgeGorge=-13.5*Math.exp(-Math.pow((x+58)/17,2))*Math.exp(-Math.pow(z/13.5,2));
  const midShoulder=6.5*Math.exp(-Math.pow(x/25,2))*ridgeBand;
- const tunnelMassif=36*Math.exp(-Math.pow((x-58)/21,2))*ridgeBand;
+ const tunnelMassif=48*Math.exp(-Math.pow((x-78)/24,2))*ridgeBand;
  const riverCut=-12.5*Math.exp(-Math.pow((x-riverX)/8.2,2));
  const outerFoot=2.1*Math.exp(-Math.pow((Math.abs(x)-79)/17,2))*ridgeBand;
  let h=1.05+rolling+detail+bridgeGorge+midShoulder+tunnelMassif+riverCut+outerFoot;
- const tunnelOpening=Math.exp(-Math.pow((x-58)/3.35,4))*(1-smooth((Math.abs(z)-12)/5));
+ const tunnelOpening=Math.exp(-Math.pow((x-58)/3.35,4))*(1-smooth((Math.abs(z)-11)/39));
  h=lerp(h,0,tunnelOpening);
  for(const [sx,sz,target] of [[-45,-70,1.2595150118328555],[45,70,-.8879556865017936]]){
   const edge=Math.max(Math.abs(x-sx)/30,Math.abs(z-sz)/28),weight=1-smooth((edge-.42)/.58);h=lerp(h,target,weight);
@@ -51,10 +51,14 @@ function terrainHeight(x,z){
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
 export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,Math.min(2,Number(step)||.5)),dx=(terrainHeight(x+h,z)-terrainHeight(x-h,z))/(2*h),dz=(terrainHeight(x,z+h)-terrainHeight(x,z-h))/(2*h);return Math.hypot(dx,dz);}
 function crossingSurface(x,z){
- for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.55&&Math.abs(z-p.z)<=1.55)return 0;
- for(const centerX of [-58,58])if(Math.abs(x-centerX)<=4.2&&Math.abs(z)<=23){
+ for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.3&&Math.abs(z-p.z)<=1.3)return 0;
+ if(Math.abs(x+58)<=4.2&&Math.abs(z)<=23){
   if(Math.abs(z)<=11)return 0;
   return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/12));
+ }
+ if(Math.abs(x-58)<=4.2&&Math.abs(z)<=50){
+  if(Math.abs(z)<=11)return 0;
+  return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/39));
  }
  return null;
 }
@@ -62,8 +66,9 @@ export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??te
 export function samplePoisonRiverLocalWalkHeight(x,z){return samplePoisonRiverWalkHeight(x,z);}
 export function isPoisonRiverChannelAt(x,z){return channelDistance(x,z).distance<7.4;}
 export function isPoisonRiverWaterAt(x,z,footY=-1.2){return isPoisonRiverChannelAt(x,z)&&crossingSurface(x,z)===null&&footY<-.2;}
-export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;return crossingSurface(x,z)!==null||!isPoisonRiverChannelAt(x,z);}
-export function isPoisonRiverCollectorAt(x,z){return Math.abs(x-58)<=2.2&&Math.abs(z)<=11;}
+export function isPoisonRiverWalkableAt(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;if(crossingSurface(x,z)!==null)return true;if(isPoisonRiverChannelAt(x,z))return false;return samplePoisonRiverTerrainSlope(x,z)<=1.15;}
+export function isPoisonRiverTunnelAt(x,z){return Math.abs(x-58)<=2.2&&Math.abs(z)<=11;}
+export const isPoisonRiverCollectorAt=isPoisonRiverTunnelAt;
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-5.4,-1.8,1.8,5.4].map((cross,i)=>{const p=poisonRiverChannelToLocal(cross,i%2?.7:-.7);return Object.freeze({id:"container-"+(i+1),x:p.x,z:p.z,top:0,halfWidth:1.3,halfDepth:1.3,crossingOrder:i+1});}));
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
 export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const start=poisonRiverChannelToLocal(-8.5,-1.0),end=poisonRiverChannelToLocal(8.5,1.0);const a=i===0?start:POISON_RIVER_JUMP_PLATFORMS[i-1],b=i===4?end:POISON_RIVER_JUMP_PLATFORMS[i];return Object.freeze([a,b]);}));
@@ -94,12 +99,15 @@ function addHollowCollectorTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,i
  }
  const mesh=meshFrom(B,scene,name,positions,indices,material);mesh.metadata={worldForge:{kind:"hollow-open-ended-concrete-collector",innerRadius,outerRadius,length}};return mesh;
 }
-function addNorthSouthCrossingRamp(B,scene,name,p,side,width,material){
- const half=width*.5,zInner=side*11,zOuter=side*23,positions=[],uvs=[];
- for(const [offset,edge] of [[zInner,0],[zOuter,1]])for(const x of [p.x-half,p.x+half]){
-  positions.push(x,edge?terrainHeight(x,p.z+offset):0,p.z+offset);uvs.push(edge,x===p.x-half?0:1);
+function addNorthSouthCrossingRamp(B,scene,name,p,side,width,material,outerDistance=23){
+ const half=width*.5,inner=11,segments=24,positions=[],indices=[],uvs=[];
+ for(let i=0;i<=segments;i++){
+  const t=i/segments,offset=side*(inner+(outerDistance-inner)*t),z=p.z+offset;
+  const y=t===0?0:lerp(0,terrainHeight(p.x,z),smooth((Math.abs(offset)-inner)/(outerDistance-inner)));
+  for(const x of [p.x-half,p.x+half]){positions.push(x,y,z);uvs.push(t,x===p.x-half?0:1);}
+  if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
  }
- const mesh=meshFrom(B,scene,name,positions,[0,2,1,1,2,3],material,uvs);mesh.checkCollisions=true;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"north-south-crossing-ramp",side,width,innerHeight:0,walkHeightSource:"crossingSurface"}};return mesh;
+ const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);mesh.checkCollisions=true;mesh.isPickable=false;mesh.material.backFaceCulling=false;mesh.metadata={worldForge:{kind:"north-south-crossing-ramp",side,width,innerHeight:0,outerDistance,walkHeightSource:"crossingSurface"}};return mesh;
 }
 function addCrossingRamp(B,scene,name,p,f,side,tangentOffset,width,material){
  const tangentX=f.nz,tangentZ=-f.nx,inner=11,outer=23,half=width*.5,positions=[],uvs=[];
@@ -401,7 +409,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
    for(const side of [-1,1])addBox(B,scene,"PR dry mountain tunnel portal wing pier "+end+" "+side,ex+side*2.85,2.2,ez,.75,4.4,.85,mats.concrete);
    addBox(B,scene,"PR dry mountain tunnel portal headwall lintel "+end,ex,4.5,ez,6.4,.8,1.0,mats.concrete);
   }
-  for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR tunnel approach ramp "+side,p,side,3.6,mats.concrete);
+  for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR tunnel approach ramp "+side,p,side,3.6,mats.concrete,50);
  }
  for(let i=0;i<4;i++){const p=POISON_RIVER_JUMP_PLATFORMS[i];const c=addBox(B,scene,"PR molded plastic crossing container "+(i+1),p.x,-.4,p.z,2.6,.8,2.6,i%2?mats.lab:mats.yellow);c.rotation.y=(i%2?-.18:.18);for(let side of [-1,1])addBox(B,scene,"PR container molded rib "+i+" "+side,p.x+side*1.05,-.38,p.z,.08,.65,2.4,mats.steel,false);}
  // A elevated laboratory SE, B recessed server compound NW
