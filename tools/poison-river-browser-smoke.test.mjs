@@ -53,14 +53,14 @@ test('bots must finish the current jump and land before advancing to the next ri
   assert.match(engineSource,/if\(Math\.hypot\(goal\.x-bot\.root\.position\.x,goal\.z-bot\.root\.position\.z\)<\.55&&bot\.jumpOffset<=0\)bot\.navIndex\+\+/);
 });
 
-test('Poison River visual acceptance requires toxic-yellow water, overcast clouds and authored conifer boughs',()=>{
+test('Poison River visual acceptance requires toxic-emerald water, the City V3 sky and authored conifer boughs',()=>{
   const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
-  assert.match(mapSource,/waterColor:"toxic-yellow"/);
-  assert.match(mapSource,/PR toxic yellow water texture/);
-  assert.match(mapSource,/PR overcast cloud texture/);
+  assert.match(mapSource,/waterColor:"toxic-emerald"/);
+  assert.match(mapSource,/PR toxic emerald water texture/);
+  assert.match(mapSource,/PR City V3 sunset equirectangular atmosphere/);
   assert.match(mapSource,/forestStyle:"layered-conifer-boughs"/);
   assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
-  assert.match(mapSource,/PR WorldForge tapered conifer crown tier/);
+  assert.match(mapSource,/PR WorldForge irregular foliage bough cluster/);
   assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
 });
 
@@ -88,7 +88,7 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(engineSource,/camera\.position\.y=samplePoisonRiverWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
 });
 
-test('Poison River workbench smoke checks the authored overcast sky mesh by its real scene name',()=>{
-  assert.match(uiSmoke,/sky:!!p\.scene\.getMeshByName\('PR overcast sky'\)/);
+test('Poison River workbench smoke checks the City V3 camera-following sky mesh by its real scene name',()=>{
+  assert.match(uiSmoke,/sky:!!p\.scene\.getMeshByName\('PR City V3 sunset sky atmosphere'\)/);
   assert.doesNotMatch(uiSmoke,/getMeshByName\('PR workbench sky'\)/);
 });
