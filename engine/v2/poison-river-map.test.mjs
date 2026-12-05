@@ -107,6 +107,8 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/single-west-east-mountain-spine-with-three-level-zero-crossings/);
  assert.match(source,/PR left bridge individually laid timber plank/);
  assert.match(source,/PR right dry mountain tunnel/);
+ assert.match(source,/arched-concrete-mountain-tunnel/);
+ assert.match(source,/openFloor:true/);
  assert.match(source,/PR molded plastic crossing container/);
  assert.match(source,/PR toxic yellow water/);
  assert.doesNotMatch(source,/southwest-to-northeast/);
