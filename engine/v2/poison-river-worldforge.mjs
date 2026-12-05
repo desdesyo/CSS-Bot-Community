@@ -43,7 +43,7 @@ function terrainHeight(x,z){
  const ridgeBand=Math.exp(-Math.pow(z/25,2));
  const bridgeGorge=-13.5*Math.exp(-Math.pow((x+58)/17,2))*Math.exp(-Math.pow(z/13.5,2));
  const midShoulder=6.5*Math.exp(-Math.pow(x/25,2))*ridgeBand;
- const tunnelMassif=48*Math.exp(-Math.pow((x-78)/24,2))*ridgeBand;
+ const tunnelMassif=48*Math.exp(-Math.pow((x-68)/24,2))*ridgeBand;
  const riverCut=-12.5*Math.exp(-Math.pow(riverCross/10.5,2));
  const outerFoot=2.1*Math.exp(-Math.pow((Math.abs(x)-79)/17,2))*ridgeBand;
  let h=1.05+rolling+detail+bridgeGorge+midShoulder+tunnelMassif+riverCut+outerFoot;
@@ -498,6 +498,6 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const jumpApproaches=[poisonRiverChannelToWorld(-8.5,-1.0),poisonRiverChannelToWorld(8.5,1.0)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-samplePoisonRiverHeight(p.x,p.z))<.001&&isPoisonRiverWalkableAt(p.x,p.z));
   const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
  const crossingAudit={bridgeFloor:samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z),midContainerFloors:POISON_RIVER_JUMP_PLATFORMS.map(p=>samplePoisonRiverWalkHeight(p.x,p.z)),tunnelFloor:samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z),allLevelZero:Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02};
- const mountainProfile={leftGorge:samplePoisonRiverHeight(-58,0),midSaddle:samplePoisonRiverHeight(0,0),rightMassif:samplePoisonRiverHeight(78,18)};
+ const mountainProfile={leftGorge:samplePoisonRiverHeight(-58,0),midSaddle:samplePoisonRiverHeight(0,0),rightMassif:samplePoisonRiverHeight(68,18)};
  return{...result,mapId:"poison-river",mapVersion:37,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},crossings:crossingAudit,mountainProfile,water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","mid-container-jump","right-mountain-tunnel"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
