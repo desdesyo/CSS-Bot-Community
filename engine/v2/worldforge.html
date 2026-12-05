@@ -30,7 +30,7 @@
 <button id="createWaterRibbon" class="wide">СОЗДАТЬ ПОВЕРХНОСТЬ ВОДЫ</button>
 <h3>2E. БИОМ И НАВИГАЦИЯ</h3><label>Количество экземпляров выбранного авторского меша</label><input id="biomeCount" type="number" min="1" max="500" value="80"><button id="scatterAuthoredBiome" class="wide">РАЗМЕСТИТЬ ВЫБРАННУЮ МОДЕЛЬ ПО РЕЛЬЕФУ</button><button id="auditNavigationSurface" class="wide">ПРОВЕРИТЬ ПРОХОДИМОСТЬ И УКЛОНЫ</button><div id="cartographyStatus" class="status">Рельеф, структуры, биом и навигация пока не проверены.</div>
 
-<h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createPen" class="wide" style="background:#765c36;border-color:#c7a36c">СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ</button><button id="createMonitor" class="wide" style="background:#762d35;border-color:#c84b58;margin-top:5px">СОЗДАТЬ ИГРОВОЙ МОНИТОР 3D</button><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="createAK74" class="wide" style="margin-top:5px;background:#244c61;border-color:#5c9ab5">СОЗДАТЬ АК-74 · АВТОРСКАЯ 3D-МОДЕЛЬ</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
+<h3>2. ГОТОВЫЕ ИГРОВЫЕ ОБЪЕКТЫ</h3><button id="createPen" class="wide" style="background:#765c36;border-color:#c7a36c">СОЗДАТЬ РЕАЛИСТИЧНУЮ РУЧКУ</button><button id="createMonitor" class="wide" style="background:#762d35;border-color:#c84b58;margin-top:5px">СОЗДАТЬ ИГРОВОЙ МОНИТОР 3D</button><button id="createMP5" class="wide">СОЗДАТЬ MP5 — ПОЛУАВТОМАТИЧЕСКИЙ КАРАБИН</button><button id="exportGLB" class="wide" style="margin-top:6px">ЭКСПОРТИРОВАТЬ СЦЕНУ В GLB</button><p class="hint">MP5 — визуальная игровая модель в полуавтоматической конфигурации SAFE / SEMI. Это статический 3D-ассет без механики стрельбы.</p>
 <h3>3. АВТОНОМНЫЙ СОЗДАТЕЛЬ 3D ПО ФОТО</h3>
 <p class="hint">WorldForge сам ищет фотографии предмета в Wikimedia Commons, проверяет открытые лицензии, загружает первый подходящий ракурс, локально удаляет фон, извлекает контуры и строит 3D-геометрию. Для MP5 уже подготовлен поисковый запуск. Модель создаётся в браузере и экспортируется в GLB.</p>
 <button id="openPhotoCreator" class="wide" style="background:#765c36;border-color:#c7a36c">НАЙТИ MP5 В ИНТЕРНЕТЕ И СОЗДАТЬ 3D</button>
@@ -61,7 +61,6 @@
 <script src="./vendor/babylon.js"></script><script src="./vendor/babylonjs.loaders.min.js"></script><script src="./vendor/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createMP5GameProp } from './worldforge-weapon-presets.mjs?v=1';
-import { createAK74Model } from './worldforge-ak74.mjs?v=ak74-exterior-r1';
 import { createBallpointPen } from './worldforge-pen-model.mjs?v=solo-ga-pen-r2';
 import { createGamingMonitor } from './worldforge-gaming-monitor.mjs?v=1';
 import { createHeightfieldTerrain, createPBRMaterial, importAuthoredAsset, makeScatterPlacements, sampleHeightfieldHeight, scatterInstancedAsset, applySceneOptimization, createWorldForgeDocument } from './worldforge-pipeline.mjs?v=2';
@@ -241,21 +240,6 @@ $('analyzeRepresentation').onclick=()=>{try{const r=analyzeWorldForgeScene(scene
 $('optimizeRepresentation').onclick=()=>{try{if(representationOptimization)throw Error('Сначала восстанови предыдущую оптимизацию.');const r=mergeCompatibleStaticMeshes(B,scene);representationOptimization=r;reportRepresentation(analyzeWorldForgeScene(scene.meshes||[]));$('representationStatus').textContent+='\\n\\nОбъединено групп: '+r.mergedGroups+' · исходников скрыто, но сохранено: '+r.mergedSources+' · draw calls потенциально меньше на '+r.drawCallsReduced+'.';say('Безопасное объединение выполнено.')}catch(e){$('representationStatus').textContent='Оптимизация остановлена: '+e.message}};
 $('restoreRepresentation').onclick=()=>{if(!representationOptimization){$('representationStatus').textContent='Нет активной оптимизации.';return}const r=restoreWorldForgeOptimization(representationOptimization);representationOptimization=null;$('representationStatus').textContent='Исходные меши восстановлены: '+r.restored+'.';say('Исходные модели восстановлены.')};
 $('createMP5').onclick=()=>{try{const created=createMP5GameProp(B,scene);created.root.metadata={...(created.root.metadata||{}),worldForgeAssetRoot:true};activeAsset={asset:{id:'preset-mp5-semi-auto-'+(assetRecords.length+1),name:'MP5 Semi-Auto Carbine',url:'local://worldforge-generated/mp5-semi-auto.glb',source:'WorldForge procedural preset',author:'WorldForge',license:'CC0-1.0'},meshes:created.meshes,root:created.root};created.root.metadata.worldForgeAssetId=activeAsset.asset.id;activeMeshes=created.meshes;assetRecords.push(activeAsset.asset);chooseMesh(created.root);camera.target.copyFrom(created.root.position);camera.radius=5.2;say('Создан MP5: '+created.meshes.length+' узлов сборки. Режим визуальной модели: SAFE / SEMI.');}catch(e){say('Ошибка создания MP5: '+e.message)}};
-function createAK74Asset(){
- const existing=window.__SOLO_GA_AK74__;
- if(existing?.root&&!existing.root.isDisposed?.()){chooseMesh(existing.root);camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.12;camera.beta=1.18;camera.radius=1.55;say('АК-74 уже открыт в синем модельере · '+existing.meshes.length+' деталей.');return existing;}
- const created=createAK74Model(B,scene),root=created.root;
- root.metadata={...(root.metadata||{}),worldForgeAssetRoot:true};
- const asset={id:'solo-ak74-exterior-r1-'+(assetRecords.length+1),name:'АК-74 · авторская внешняя 3D-модель',url:'local://worldforge-generated/ak74-exterior-r1.glb',source:'WorldForge authored geometry',author:'SOLO GA',license:'User-authored'};
- root.metadata.worldForgeAssetId=asset.id;
- for(const mesh of created.meshes){mesh.metadata={...(mesh.metadata||{}),worldForgeAssetId:asset.id,worldForge:{...(mesh.metadata?.worldForge||{}),assemblyPart:true}};mesh.isPickable=true;mesh.checkCollisions=false;}
- activeAsset={asset,meshes:created.meshes,root};activeMeshes=created.meshes;assetRecords.push(asset);
- placements.push({assetId:asset.id,name:asset.name,x:0,y:0,z:0,rotationY:0,scale:1});
- chooseMesh(root);camera.lowerRadiusLimit=.65;camera.upperRadiusLimit=35;camera.setTarget(new B.Vector3(-.01,.105,0));camera.alpha=-Math.PI/2+.12;camera.beta=1.18;camera.radius=1.55;
- window.__SOLO_GA_AK74__={root,meshes:created.meshes,components:created.components,metadata:created.metadata};
- refreshObjectList();say('АК-74 создан в синем WorldForge: '+created.meshes.length+' деталей · '+created.metadata.triangleCount.toLocaleString('ru-RU')+' треугольников. Вращай, приближай, редактируй и экспортируй GLB.');return created;
-}
-$('createAK74').onclick=()=>{try{createAK74Asset()}catch(e){say('Ошибка создания АК-74: '+e.message)}};
 function createPenAsset(){
  if(window.__SOLO_GA_PEN__?.root&&!window.__SOLO_GA_PEN__.root.isDisposed?.()){const existing=window.__SOLO_GA_PEN__;chooseMesh(existing.root);camera.setTarget(B.Vector3.Zero());camera.radius=6.2;say('Ручка уже загружена · выбрана существующая модель.');return existing;}
  const created=createBallpointPen(B,scene);
@@ -580,7 +564,6 @@ $('performanceAudit').onclick=()=>{const state=performanceDirector.auditNow();re
 engine.runRenderLoop(()=>{scene.render();performanceDirector.update()});
 if(new URLSearchParams(location.search).has('worldforgeReceive'))setTimeout(()=>receiveBridgeAsset(),700);
 window.addEventListener('focus',()=>receiveBridgeAsset());
-if(new URLSearchParams(location.search).get('model')==='ak74'){try{createAK74Asset();$('brand').textContent='SOLO GA / WORLDFORGE · АК-74';}catch(e){say('Не удалось открыть АК-74: '+e.message)}}
 refreshObjectList();window.addEventListener('resize',()=>engine.resize());$('loading').hidden=true;
 window.__WORLDFORGE__={scene,camera,engine,get cartographyStructures(){return cartographyStructures},get activeAsset(){return activeAsset},get pendingBridgeAsset(){return pendingBridgeAsset},get assets(){return assetRecords},get terrain(){return terrain},get placements(){return placements},get metrics(){return applySceneOptimization(scene,{camera})},get selectedMesh(){return selectedMesh},selectMesh:chooseMesh,placeAssetAtPoint:async(x,y,z)=>{if(![x,y,z].every(Number.isFinite))throw new TypeError('Placement coordinates must be finite.');placementMode=false;return await (markPlacementPoint(new B.Vector3(x,y,z))||Promise.resolve(activeAsset))},saveProject:buildProjectFile};
 </script></body></html>
