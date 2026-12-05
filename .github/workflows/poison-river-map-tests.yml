@@ -11,6 +11,7 @@ on:
       - "docs/POISON_RIVER_GAMEPLAY_ACCEPTANCE.md"
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-preview-capture.mjs"
+      - "tools/poison-river-browser-smoke.test.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
       - ".github/workflows/publish-solo-engine-v2.yml"
   pull_request:
