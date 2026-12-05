@@ -7,6 +7,7 @@ const runtimeSmoke=readFileSync(new URL('tools/poison-river-main-runtime-smoke.m
 const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mjs',root),'utf8');
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
+const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
 
 test('Poison River and UI audits use a verified real Playwright START click',()=>{
   assert.match(runtimeSmoke,/async function clickStart\(page\)/);
@@ -44,4 +45,8 @@ test('Poison River UI audit validates authored geometry subchecks and ground-rel
   assert.match(uiSmoke,/geometry\.sky\?\.passed===true/);
   assert.doesNotMatch(uiSmoke,/live\.camera\.y<0/);
   assert.doesNotMatch(uiSmoke,/geometry\?\.passed===true/);
+});
+
+test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
+  assert.match(engineSource,/if\\(Math\\.hypot\\(goal\\.x-bot\\.root\\.position\\.x,goal\\.z-bot\\.root\\.position\\.z\\)<\\.55&&bot\\.jumpOffset<=0\\)bot\\.navIndex\\+\\+/);
 });
