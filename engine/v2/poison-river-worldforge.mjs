@@ -56,7 +56,7 @@ function crossingSurface(x,z){
   if(Math.abs(z)<=11)return 0;
   return lerp(0,terrainHeight(x,z),smooth((Math.abs(z)-11)/12));
  }
- if(Math.abs(x-58)<=4.2&&Math.abs(z)<=50)return terrainHeight(x,z);
+ if(Math.abs(x-58)<=1.9&&Math.abs(z)<=50)return terrainHeight(x,z);
  return null;
 }
 export function samplePoisonRiverWalkHeight(x,z){return crossingSurface(x,z)??terrainHeight(x,z);}
