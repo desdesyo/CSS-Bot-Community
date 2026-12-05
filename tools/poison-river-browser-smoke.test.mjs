@@ -30,7 +30,7 @@ test('Poison River and UI audits use a verified real Playwright START click',()=
 
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
   assert.match(workbench,/preserveDrawingBuffer:true/);
-  assert.match(previewCapture,/viewport:\{width:960,height:540\}/);
+  assert.match(previewCapture,/viewport:\{width:854,height:480\}/);
   assert.match(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
   assert.doesNotMatch(previewCapture,/scene\.render\(\)/);
   assert.match(previewCapture,/canvas=>canvas.toDataURL\('image\/png'\)/);
