@@ -2458,6 +2458,47 @@
         "tools/poison-river-preview-capture.mjs"
       ],
       "validation": "Verified only after the current-main PR's browser UI acceptance and diagonal preview capture pass."
+    },
+    {
+      "id": "PR-RUNTIME-START-POINTERLOCK-001",
+      "category": "testing/poison-river/browser-smoke",
+      "fingerprint": "poison-river:playwright-start-click-times-out-on-pointer-lock",
+      "title": "Poison River browser smoke times out while clicking START after runtime is ready",
+      "signature": [
+        "locator.click: Timeout 30000ms exceeded",
+        "waiting for locator('#start')"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": null,
+      "diagnosis": "The failed run reached a fully initialized Poison River runtime: mapMode=poison-river, 11 bots, sky present, rigged viewmodel loaded, 1026 meshes/435 active meshes, and no page errors. The START button was visible, enabled and stable, but Playwright's real click did not complete. start() requests pointer lock synchronously from the click handler; this is the leading browser-automation interaction hypothesis, not yet proven by the failed run. The failure artifact did not record elementFromPoint or click-event delivery.",
+      "safeNextSteps": [
+        "Keep a genuine Playwright user click on #start and record its actual hit target before the click.",
+        "In the headless traversal-only smoke, stub only the browser pointer-lock API before page load and assert that the start handler requested it; do not synthesize the button click or change production input behavior.",
+        "After the click, require gameplay.started=true and verify the 4-platform jump and dry-collector traversals.",
+        "Keep a separate real-browser UI acceptance for pointer-lock behavior; do not treat the traversal smoke as pointer-lock acceptance."
+      ],
+      "doNotDo": [
+        "Do not use DOM el.click()/dispatchEvent as a substitute for user input.",
+        "Do not force-click an obscured or disabled button.",
+        "Do not remove the start/gameplay assertion or weaken bot traversal checks."
+      ],
+      "sources": [
+        "engine/v2/engine.js",
+        "tools/poison-river-main-runtime-smoke.mjs",
+        "https://playwright.dev/docs/input"
+      ],
+      "observedCases": [
+        {
+          "runId": 47422742681,
+          "jobId": 145357883425,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47422742681/job/145357883425",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "step": "Run Poison River live gameplay and crossing traversal smoke",
+          "error": "locator.click timed out after resolving #start as visible, enabled and stable; the failure artifact showed gameplay.started=false and pageErrors=[]; 11 bots and the Poison River scene were loaded."
+        }
+      ],
+      "validation": "The exact Poison River smoke must complete a real Playwright click, observe gameplay.started=true, and pass both live traversal assertions on the corrected commit. Pointer-lock behavior remains a separate acceptance gate."
     }
   ]
 }
