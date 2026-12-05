@@ -9,7 +9,12 @@ const lines=workflow.split(/\r?\n/);
 const startLine=lines.findIndex(line=>line.includes('for file in'));
 const endLine=lines.findIndex((line,index)=>index>startLine&&line.includes('; do'));
 const paths=startLine>=0&&endLine>startLine
-  ?lines.slice(startLine+1,endLine).map(line=>{let value=line.trim();if(value.endsWith('\\'))value=value.slice(0,-1);return value;}).filter(Boolean)
+  ?lines.slice(startLine+1,endLine+1).map(line=>{
+    let value=line.trim();
+    if(value.endsWith('; do'))value=value.slice(0,-4).trim();
+    if(value.endsWith('\\'))value=value.slice(0,-1);
+    return value;
+  }).filter(Boolean)
   :[];
 
 test('browser audit syntax-check manifest references the current Poison River module',()=>{
