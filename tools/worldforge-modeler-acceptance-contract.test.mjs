@@ -52,19 +52,23 @@ test('autocartographer smoke does not bypass the user-approved Poison River blue
   assert.doesNotMatch(cartographerSmoke,/Poison River: токсичная река/);
 });
 
-test('required modeler acceptance steps block the Pages release',()=>{
-  const buildStart=publish.indexOf('      - name: Accept the universal WorldForge reference modeler on mobile');
-  const buildEnd=publish.indexOf('      - name: Upload SOLO GA desktop and mobile visual evidence',buildStart);
-  assert.ok(buildStart>=0&&buildEnd>buildStart,'pre-deploy modeler acceptance block must remain present');
-  const buildBlock=publish.slice(buildStart,buildEnd);
-  assert.doesNotMatch(buildBlock,/continue-on-error:\s*true/);
-  assert.match(publish,/group:\s*solo-engine-pages-v2\s+cancel-in-progress:\s*true/,'newer main commits must supersede stale Pages builds');
-  assert.match(buildBlock,/id: worldforge_reference_acceptance/);
-  assert.equal((buildBlock.match(/if:\s*\\?\$\{\\?\{\s*!cancelled\(\)\s*&&\s*steps\.browser_runtime\.outcome == 'success'/g)||[]).length,2,'both independent modeler checks must continue after ordinary failures but stop on cancellation');
-  const liveStart=publish.indexOf('      - name: Verify the deployed Pages viewer, not only the build copy');
-  const liveEnd=publish.indexOf('      - name: Verify the published universal WorldForge reference modeler on mobile',liveStart);
-  assert.ok(liveStart>=0&&liveEnd>liveStart,'post-deploy modeler verification must remain present');
-  assert.doesNotMatch(publish.slice(liveStart,liveEnd),/continue-on-error:\s*true/);
+test('WorldForge acceptance stays required in its own workflows without coupling to Poison River Pages deployment',()=>{
+  const offline=readFileSync(new URL('.github/workflows/worldforge-offline-cat-smoke.yml',root),'utf8');
+  const uiAcceptance=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
+  const poisonPublish=publish;
+  assert.match(offline,/name: Verify blue modeler material creation and UV painting on mobile/);
+  assert.match(offline,/run: node tools\/worldforge-reference-smoke\.mjs/);
+  assert.match(offline,/name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff/);
+  assert.match(offline,/run: node tools\/worldforge-offline-cottage-smoke\.mjs/);
+  assert.doesNotMatch(offline,/continue-on-error:\\s*true/);
+  assert.match(uiAcceptance,/tools\/worldforge-modeler-acceptance-contract\.test\.mjs/);
+  assert.match(uiAcceptance,/tools\/ui-smoke\.mjs/);
+  assert.doesNotMatch(uiAcceptance,/continue-on-error:\\s*true/);
+  assert.match(poisonPublish,/name: Publish Poison River map visualizer/);
+  assert.match(poisonPublish,/Poison River blueprint and authored map geometry tests/);
+  assert.match(poisonPublish,/Verify the published Poison River visualizer/);
+  assert.doesNotMatch(poisonPublish,/worldforge-reference|worldforge-modeler|cottage-build/i,'Poison River deployment must not run unrelated modeler checks');
+  assert.match(poisonPublish,/group:\\s*solo-engine-pages-v2\\s+cancel-in-progress:\\s*true/,'newer main commits must supersede stale Pages builds');
 });
 
 test('autocartographer diagnostic snapshot keeps route summary and path without duplicate keys',()=>{
