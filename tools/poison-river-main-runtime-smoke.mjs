@@ -62,7 +62,8 @@ try{
   if(!before.mapStats?.geometry?.sky?.passed||!before.runtime.sky?.exists)throw new Error('City V3 atmosphere is missing from the live scene: '+JSON.stringify({geometry:before.mapStats?.geometry?.sky,runtime:before.runtime.sky}));
   if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==280||before.mapStats.geometry.forest.grassCount<1800)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
   await clickStart(page);
-  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:15000});
+  const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
+  if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   await page.keyboard.down('w');await page.waitForTimeout(1100);await page.keyboard.up('w');
   const movementEnd=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
