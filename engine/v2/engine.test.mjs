@@ -1908,6 +1908,7 @@ test('Poison River matches the 5 Dec author drawing axes: CT/B above Z=0 and T/A
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\]/);
  assert.match(engine,/poisonSlots\(playerTeam\)\.slice\(1,6\)/);
+ assert.match(engine,/spawnRoute=POISON_RIVER_MODE\?\[\[x,z\],\.\.\.route\.slice\(1\)\]:route/);
  assert.match(engine,/getSelectedMapSpawn\(state\.playerTeam\)/);
 });
 
