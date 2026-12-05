@@ -159,6 +159,7 @@ jobs:
           node --test tools/validate-map-report-30.test.mjs
 
       - name: Install local Babylon runtime and browser automation
+        id: browser_runtime
         run: |
           set -euo pipefail
           npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
@@ -195,7 +196,7 @@ jobs:
 
       - name: Capture Poison River map overview and objective views
         timeout-minutes: 5
-        if: always()
+        if: always() && steps.browser_runtime.outcome == 'success'
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Run autonomous cat production end-to-end in Chromium
@@ -205,7 +206,7 @@ jobs:
         run: node tools/worldforge-offline-cat-smoke.mjs
 
       - name: Accept the universal WorldForge reference modeler on mobile
-        if: always()
+        if: always() && steps.browser_runtime.outcome == 'success'
         id: worldforge_reference_acceptance
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=diamond-fork
@@ -218,7 +219,7 @@ jobs:
         run: node tools/solo-ga-sign-smoke.mjs
 
       - name: Upload SOLO GA desktop and mobile visual evidence
-        if: always()
+        if: always() && steps.browser_runtime.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: solo-ga-sign-acceptance-${{ github.run_number }}
