@@ -28,13 +28,16 @@ function riverCenter(t){ // t=0 southwest, t=1 northeast; authored meander, not 
 }
 function riverFrame(t){const a=riverCenter(Math.max(0,t-.002)),b=riverCenter(Math.min(1,t+.002));let dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return {nx:-dz/l,nz:dx/l};}
 function channelDistance(x,z){const along=clamp((x-z+164)/328,0,1),p=riverCenter(along);return{distance:Math.hypot(x-p.x,z-p.z),along};}
-function hash(x,z){let n=Math.imul(Math.floor(x*127.1),Math.floor(z*311.7));n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295;}
+function latticeNoise(ix,iz){let n=Math.imul(ix|0,374761393)+Math.imul(iz|0,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+function smoothValueNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),tx=smooth(x-ix),tz=smooth(z-iz),a=lerp(latticeNoise(ix,iz),latticeNoise(ix+1,iz),tx),b=lerp(latticeNoise(ix,iz+1),latticeNoise(ix+1,iz+1),tx);return lerp(a,b,tz);}
 function terrainHeight(x,z){
  const ch=channelDistance(x,z),d=ch.distance;
- const ridge=7.8*Math.exp(-Math.pow((d-13)/8,2));
- const valley=-4.2*Math.exp(-Math.pow(d/7.5,2));
- const broad=1.6*Math.sin(x*.035+z*.021)+1.1*Math.cos(z*.047-x*.018);
- const rough=(Math.sin(x*.19+Math.cos(z*.11))*Math.cos(z*.17-x*.07)*.8)+(hash(x,z)-.5)*.75;
+ const ridge=5.0*Math.exp(-Math.pow((d-13)/12,2));
+ const valley=-2.2*Math.exp(-Math.pow(d/10.5,2));
+ const broad=1.0*Math.sin(x*.028+z*.018)+.65*Math.cos(z*.032-x*.016);
+ // Continuous low-frequency noise: never hash raw world coordinates. The old
+ // per-millimetre hash introduced vertical discontinuities that launched actors.
+ const rough=Math.sin(x*.09+Math.cos(z*.055))*Math.cos(z*.08-x*.045)*.32+(smoothValueNoise(x*.12,z*.12)-.5)*.48;
  const southEast=2.4*smooth((x+10)/90)*smooth((z+10)/90);
  const northWest=-1.4*smooth((-x+5)/80)*smooth((-z+5)/80);
  let h=broad+rough+ridge+valley+southEast+northWest;
@@ -44,12 +47,13 @@ function terrainHeight(x,z){
  const collectorTangent=(x-centerline.x)*normal.nx-(z-centerline.z)*normal.nz;
  if(Math.abs(ch.along-.82)<.055&&Math.abs(collectorTangent)<4.6&&Math.abs(cross)>11&&Math.abs(cross)<22)h=.48+(Math.abs(cross)-11)*.3;
  // Flat, buildable compound pads with a sculpted perimeter transition.
- const aEdge=Math.max(Math.abs(x-58)/18,Math.abs(z-60)/15),bEdge=Math.max(Math.abs(x+38)/18,Math.abs(z+42)/15);
- const aPad=1-smooth((aEdge-.82)/.18),bPad=1-smooth((bEdge-.82)/.18);
+ const aEdge=Math.max(Math.abs(x-58)/36,Math.abs(z-60)/32),bEdge=Math.max(Math.abs(x+38)/36,Math.abs(z+42)/32);
+ const aPad=1-smooth((aEdge-.62)/.36),bPad=1-smooth((bEdge-.62)/.36);
  h=lerp(h,8.0,aPad);h=lerp(h,-3.0,bPad);
  return h;
 }
 export function samplePoisonRiverHeight(x,z){return terrainHeight(x,z);}
+export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,Math.min(2,Number(step)||.5)),dx=(terrainHeight(x+h,z)-terrainHeight(x-h,z))/(2*h),dz=(terrainHeight(x,z+h)-terrainHeight(x,z-h))/(2*h);return Math.hypot(dx,dz);}
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.65&&Math.abs(z-p.z)<=1.65)return .55;
  const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),cross=(x-p.x)*f.nx+(z-p.z)*f.nz;
