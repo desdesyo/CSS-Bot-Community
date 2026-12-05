@@ -397,7 +397,7 @@ async function auditPoisonRiverRuntime(){
   await page.waitForTimeout(300);
   const preview=await page.evaluate(()=>{
    const p=window.__POISON_RIVER_PREVIEW__;
-   return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR workbench sky')};
+   return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR overcast sky')};
   });
   if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky||!preview.geometry?.water?.toxicYellow||!preview.geometry?.sky?.overcast||preview.geometry?.forest?.treeStyle!=='layered-conifer-boughs')throw new Error('Standalone Poison River workbench failed visual geometry review: '+JSON.stringify(preview));
   await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
