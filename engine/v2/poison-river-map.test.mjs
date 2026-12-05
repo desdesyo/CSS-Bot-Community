@@ -55,7 +55,7 @@ test('terrain is continuous and traversable instead of millimetre-hash pits',()=
  assert.ok(samplePoisonRiverTerrainSlope(45,70)<.05,'CT spawn must be a broad flat pad');
 });
 
-test('terrain iteration 02 follows the user drawing with two diagonal mountain ridges around the river gorge',()=>{
+test('terrain iteration 02 follows the user drawing with two diagonal mountain ridges around the river gorge',async()=>{
  const sample=(along,cross)=>{const x=(along+cross)*Math.SQRT1_2,z=(along-cross)*Math.SQRT1_2;return samplePoisonRiverTerrainIterationHeight(x,z);};
  const river=sample(0,0),ridgeA=sample(-34,-23),ridgeB=sample(13,23);
  assert.ok(ridgeA>river+15,'first mountain ridge must visibly rise above the river gorge');
