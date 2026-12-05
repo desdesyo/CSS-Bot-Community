@@ -192,11 +192,12 @@ jobs:
           exit 1
 
       - name: Run Poison River live gameplay and crossing traversal smoke
+        id: poison_river_runtime
         run: node tools/poison-river-main-runtime-smoke.mjs
 
       - name: Capture Poison River map overview and objective views
         timeout-minutes: 5
-        if: always() && steps.browser_runtime.outcome == 'success'
+        if: always() && steps.browser_runtime.outcome == 'success' && steps.poison_river_runtime.outcome == 'success'
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Run autonomous cat production end-to-end in Chromium
@@ -213,7 +214,7 @@ jobs:
         run: node tools/worldforge-reference-smoke.mjs
 
       - name: Accept the dedicated SOLO GA 3D modeler
-        if: always()
+        if: always() && steps.browser_runtime.outcome == 'success'
         env:
           SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
         run: node tools/solo-ga-sign-smoke.mjs

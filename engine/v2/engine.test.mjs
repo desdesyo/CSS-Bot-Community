@@ -1585,7 +1585,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const index=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r35/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r36/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1595,7 +1595,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:POISON_RIVER_MODE\?\(z>0\?'T':'CT'\):\(z<0\?'T':'CT'\)/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/dry concrete collector/);
- assert.match(index,/engine\.js\?v=20261205-poison-river-worldforge-r34/);
+ assert.match(index,/engine\.js\?v=20261205-poison-river-worldforge-r35/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=worldforge-blueprint-r35/);
 });
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
