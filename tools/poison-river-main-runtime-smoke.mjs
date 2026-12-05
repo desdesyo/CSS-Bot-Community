@@ -66,7 +66,8 @@ try{
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   await page.keyboard.down('w');await page.waitForTimeout(650);await page.keyboard.up('w');
   const movementEnd=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
-  const playerMovementAcceptance={distance:+Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z).toFixed(2),start:movementStart,end:movementEnd};
+  const movementAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  const playerMovementAcceptance={distance:+Math.hypot(movementEnd.x-movementStart.x,movementEnd.z-movementStart.z).toFixed(2),start:movementStart,end:movementEnd,lastCollision:movementAudit.collision?.lastMove,nearbyColliders:movementAudit.collision?.colliders};
   if(playerMovementAcceptance.distance<.25)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
   const cameraButton=page.locator('#cameraModeQuick');
   await cameraButton.waitFor({state:'visible',timeout:10000});
