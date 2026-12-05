@@ -1539,7 +1539,8 @@ test('9mm pistol viewmodel has a detailed service frame, ejection port, grip tex
 });
 test('camera position and heading markers are visible only while the manual camera panel is open', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){\n    for(let index=0;index<manualCameraSlots.length');
+ const start=engine.indexOf('if(window.__SOLO_CAMERA_PANEL_OPEN__){
+    for(let index=0;index<manualCameraSlots.length');
  const end=engine.indexOf('  const x=px(camera.position.x)',start);
  assert.ok(start>=0&&end>start);
  const markers=engine.slice(start,end);
@@ -1886,13 +1887,15 @@ test('Poison River QA browser hook can exercise a live bot across the central ju
  assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
 });
 
-test('Poison River keeps CT and B on the north bank while T and A stay on the south bank',async()=>{
+test('Poison River matches the 4 Dec author drawing: CT/B above Z=0 and T/A below Z=0',async()=>{
  const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
  assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70},CT:{x:45,z:70}});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,42]);
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,-42]);
-  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x+POISON_RIVER_SPEC.spawnAnchors.T.z>0&&POISON_RIVER_SPEC.objectives.A.x+POISON_RIVER_SPEC.objectives.A.z>0);
-  assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.x+POISON_RIVER_SPEC.spawnAnchors.CT.z<0&&POISON_RIVER_SPEC.objectives.B.x+POISON_RIVER_SPEC.objectives.B.z<0);
+  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.z<0&&POISON_RIVER_SPEC.objectives.A.z<0);
+  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.z-POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.objectives.A.z-POISON_RIVER_SPEC.objectives.A.x<0);
+  assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z>0&&POISON_RIVER_SPEC.objectives.B.z>0);
+  assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z-POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.objectives.B.z-POISON_RIVER_SPEC.objectives.B.x>0);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\]/);
@@ -1903,7 +1906,8 @@ test('Poison River keeps CT and B on the north bank while T and A stay on the so
 test('Poison River runtime imports the authored jump-link graph used by navigation initialization',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const {POISON_RIVER_JUMP_LINKS,POISON_RIVER_JUMP_PLATFORMS}=await import('./poison-river-worldforge.mjs');
- const mapImport=engine.split('\n').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
+ const mapImport=engine.split('
+').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
  assert.ok(mapImport?.includes('POISON_RIVER_JUMP_LINKS'),'runtime must import the jump-link graph from the WorldForge Poison River map module');
  assert.match(engine,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
