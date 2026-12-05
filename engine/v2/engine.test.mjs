@@ -1920,7 +1920,7 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
  assert.ok(mapImport?.includes('isPoisonRiverWalkableAt'),'runtime must import the Poison River walkability predicate');
  assert.match(engine,/return !POISON_RIVER_MODE\|\|isPoisonRiverWalkableAt\(x,z\)/);
-  assert.match(engine,/isPoisonRiverCollectorAt\(startX,startZ\)/);
+  assert.match(engine,/isPoisonRiverTunnelAt\(startX,startZ\)/);
  assert.equal(typeof (await import('./poison-river-worldforge.mjs')).isPoisonRiverWalkableAt,'function');
 });
 
