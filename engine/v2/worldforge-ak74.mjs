@@ -59,14 +59,14 @@ export function createAK74Model(B,scene){
   const mesh=new B.Mesh(name,scene),data=new B.VertexData();data.positions=positions;data.indices=indices;data.uvs=uvs;data.normals=[];B.VertexData.ComputeNormals(positions,indices,data.normals);data.applyToMesh(mesh,true);return attach(mesh,name,materials[material]);
  };
  // Main silhouette is oriented along X: muzzle left, stock right; Y is vertical.
- // Receiver and cover are closed, overlapping exterior shells rather than see-through sheets.
- box("receiver lower shell",[-.015,.125,0],[.285,.112,.064],"steel");
- box("receiver upper shell",[-.015,.190,0],[.292,.035,.067],"steel");
- box("receiver dust cover",[-.008,.218,0],[.265,.018,.066],"darkSteel");
- box("rear cover lip",[.125,.207,0],[.018,.028,.071],"steel");
- box("ejection-port dark recess",[.030,.174,.0345],[.088,.026,.002],"recess");
- box("ejection-port cover",[.030,.187,.036],[.082,.006,.003],"steel");
- for(const z of [-.035,.035]){
+ // Receiver: angular, closed side profile instead of a plain rectangular radio-like box.
+ profile("receiver lower shell",[[-.158,.105],[-.145,.180],[-.116,.202],[.082,.202],[.132,.174],[.128,.112],[.094,.092],[-.104,.092]],.070,"steel");
+ profile("receiver upper cover",[[-.142,.190],[-.124,.222],[-.092,.231],[.091,.231],[.126,.211],[.126,.190]],.073,"darkSteel");
+ box("rear cover lip",[.124,.202,0],[.014,.035,.076],"steel");
+ box("ejection-port dark recess",[.030,.165,.0365],[.091,.023,.002],"recess");
+ box("ejection-port cover",[.030,.180,.038],[.084,.006,.0025],"steel");
+ // Raised external side features make the receiver read as a firearm silhouette, not a plain appliance.
+ for(const z of [-.038,.038]){
   for(const x of [-.125,-.075,.075,.115])cyl("receiver external pin "+x+" "+z,[x,.137,z],.005,.003,"darkSteel","z",20);
   cyl("selector pivot "+z,[.073,.112,z],.009,.003,"steel","z",24);
   box("selector lever "+z,[.060,.126,z],[.035,.005,.003],"darkSteel");
