@@ -27,7 +27,7 @@
 import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261204-profile-rings";
 import {uploadReportFile} from "./map-report-pipeline.mjs?v=20261203-worldforge-shot-upload-v2";
 import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261204-rounded-stock";
-import {createAK74Model} from "./worldforge-ak74.mjs?v=20261205-exterior-silhouette-r3";
+import {createAK74Model} from "./worldforge-ak74.mjs?v=20261205-full-volume-r2";
 import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261204-curved-tines";
 import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-readable-label-2048";
 import {createGamingMonitor} from "./worldforge-gaming-monitor.mjs?v=20261204-curved-screen-geometry";
@@ -211,7 +211,7 @@ let openedPen=null,activeModelRoot=null,activeModelId=null,mp5Model=null,ak74Mod
 function clearActiveModel(){if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;ak74Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;cottageModel=null;activeModelId=null;}
 function openModel(modelId,{catGeometry=null}={}){
  if(activeModelId===modelId&&activeModelRoot&&!activeModelRoot.isDisposed?.()){
-  camera.setTarget(modelId==='ballpoint-pen'?B.Vector3.Zero():modelId==='gaming-monitor'?new B.Vector3(0,-.42,0):modelId==='cat-figurine'?new B.Vector3(0,1.42,0):modelId.startsWith('cottage')?new B.Vector3(1.2,3.8,0):modelId==='car-wheel'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=modelId==='gaming-monitor'?Math.PI/2-.22:-Math.PI/2+.18;camera.beta=modelId==='gaming-monitor'?1.16:1.12;camera.radius=modelId==='ballpoint-pen'?4.8:modelId==='diamond-fork'?5.0:modelId==='tarrhun-bottle'?3.8:modelId==='gaming-monitor'?8.4:modelId==='car-wheel'?4.2:modelId==='cat-figurine'?4.8:modelId.startsWith('cottage')?18:1.25;applyAdaptiveBackground(activeModelRoot);stopInspectionTour();setInspectionView(0);return;
+  camera.setTarget(modelId==='ballpoint-pen'?B.Vector3.Zero():modelId==='gaming-monitor'?new B.Vector3(0,-.42,0):modelId==='cat-figurine'?new B.Vector3(0,1.42,0):modelId.startsWith('cottage')?new B.Vector3(1.2,3.8,0):modelId==='car-wheel'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=modelId==='gaming-monitor'?Math.PI/2-.22:-Math.PI/2+.18;camera.beta=modelId==='gaming-monitor'?1.16:1.12;camera.radius=modelId==='ballpoint-pen'?4.8:modelId==='ak74'?.68:modelId==='diamond-fork'?5.0:modelId==='tarrhun-bottle'?3.8:modelId==='gaming-monitor'?8.4:modelId==='car-wheel'?4.2:modelId==='cat-figurine'?4.8:modelId.startsWith('cottage')?18:1.25;applyAdaptiveBackground(activeModelRoot);stopInspectionTour();setInspectionView(0);return;
  }
  clearActiveModel();
  if(modelId==='ballpoint-pen'){
@@ -225,10 +225,10 @@ function openModel(modelId,{catGeometry=null}={}){
   $('assetLibraryStatus').textContent='Открыта модель: MP5A3 R4 · '+mp5Model.meshes.length+' авторских деталей';
   status.textContent='MP5A3 R4 открыта для осмотра. Это визуальная модель по четырёхракурсному референсу; вращай и приближай для проверки.';
  }else if(modelId==='ak74'){
-  ak74Model=createAK74Model(B,scene);activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=.82;
+  ak74Model=createAK74Model(B,scene);activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=.68;
   setModelMetrics(ak74Model);
   $('assetLibraryStatus').textContent='Открыта авторская модель АК-74 · '+ak74Model.components.length+' внешних компонентов';
-  status.textContent='АК-74 создан автономно локальной геометрией. Это нефункциональный игровой prop; проверь силуэт, стыки, отражения и все 14 ракурсов. Финальная художественная приёмка ещё не пройдена.';
+  status.textContent='АК-74 R2: объёмный корпус, полноценные деревянные детали и изогнутые объёмные приклад/магазин. Это нефункциональный игровой prop; осмотри все стороны и 14 ракурсов. Художественная приёмка ещё не пройдена.';
  }else if(modelId==='diamond-fork'){
   diamondForkModel=createDiamondForkMeshes(B,scene);activeModelRoot=diamondForkModel.root;camera.setTarget(new B.Vector3(0,-.02,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=5.0;
   setModelMetrics(diamondForkModel);
