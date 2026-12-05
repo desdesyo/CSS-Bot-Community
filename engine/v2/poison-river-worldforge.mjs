@@ -63,7 +63,7 @@ export function samplePoisonRiverTerrainSlope(x,z,step=.5){const h=Math.max(.1,M
 function crossingSurface(x,z){
  for(const p of POISON_RIVER_JUMP_PLATFORMS)if(Math.abs(x-p.x)<=1.55&&Math.abs(z-p.z)<=1.55)return .55;
  const ch=channelDistance(x,z),p=riverCenter(ch.along),f=riverFrame(ch.along),dx=x-p.x,dz=z-p.z,cross=dx*f.nx+dz*f.nz,tangentOffset=dx*f.nz-dz*f.nx,side=Math.abs(cross);
- if(Math.abs(ch.along-.19)<.028&&Math.abs(tangentOffset)<=4.6){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
+ if(Math.abs(ch.along-.19)<.023&&Math.abs(tangentOffset)<=3.7){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
  const alongMeters=ch.along*164-82,collectorLaneDistance=Math.min(Math.abs(alongMeters-50.23),Math.abs(alongMeters-54.73));
  if(collectorLaneDistance<=1.8){if(side<=11)return 5.8;if(side<=23)return lerp(5.8,terrainHeight(x,z),smooth((side-11)/12));}
  return null;
@@ -352,7 +352,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
    const rx=p.x+tx*side*3.62,rz=p.z+tz*side*3.62;const rail=addBox(B,scene,"PR bridge continuous timber handrail "+side,rx,y+1.42,rz,.24,.24,22.3,mats.wood);rail.rotation.y=angle;
   }
   for(let i=-2;i<=2;i++){const offset=i*4.1,x=p.x+f.nx*offset,z=p.z+f.nz*offset;const beam=addBox(B,scene,"PR bridge under-deck cross bearer "+i,x,y-.58,z,7.5,.32,.42,mats.steel);beam.rotation.y=angle;}
-  for(const side of [-1,1])addCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,f,side,0,9.2,mats.concrete);
+  for(const side of [-1,1])addCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,f,side,0,7.8,mats.concrete);
  }
  {const baseAlong=52.48,y=7.52;
   for(const tubeSide of [-1,1]){
