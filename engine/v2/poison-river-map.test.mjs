@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import {
  POISON_RIVER_SPEC,POISON_RIVER_JUMP_PLATFORMS,POISON_RIVER_JUMP_LINKS,
  isPoisonRiverWalkableAt,isPoisonRiverWaterAt,isPoisonRiverChannelAt,
- isPoisonRiverCollectorAt,poisonRiverChannelToWorld,
+ isPoisonRiverTunnelAt,poisonRiverChannelToWorld,
  samplePoisonRiverHeight,samplePoisonRiverWalkHeight,samplePoisonRiverTerrainSlope,
  samplePoisonRiverTerrainIterationHeight,advancePoisonRiverExposure,poisonRiverLocalToChannel
 } from './poison-river-worldforge.mjs';
@@ -37,7 +37,7 @@ test('the three passages share exactly height zero while surrounding terrain has
  assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
  assert.ok(samplePoisonRiverHeight(0,0)<0,'mountain falls to the low MID saddle at the river');
  assert.ok(samplePoisonRiverHeight(68,18)>15,'the massif rises high above and beside the right tunnel');
- assert.equal(isPoisonRiverCollectorAt(tunnel.x,tunnel.z),true);
+ assert.equal(isPoisonRiverTunnelAt(tunnel.x,tunnel.z),true);
  assert.equal(isPoisonRiverWaterAt(bridge.x,bridge.z,0),false);
  assert.equal(isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
 });
@@ -66,7 +66,7 @@ test('the left bridge and right dry mountain tunnel have independent level-zero 
   assert.ok(samplePoisonRiverWalkHeight(p.x,p.z)>=Math.min(0,samplePoisonRiverHeight(p.x,p.z))-.02);
   assert.equal(isPoisonRiverWaterAt(p.x,p.z,samplePoisonRiverWalkHeight(p.x,p.z)),false);
  }
- const tunnel=poisonRiverChannelToWorld(58,0);
+ const tunnel={x:58,z:0};
  assert.equal(isPoisonRiverCollectorAt(tunnel.x,tunnel.z),true);
 });
 
