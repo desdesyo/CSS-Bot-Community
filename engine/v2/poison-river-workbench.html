@@ -7,7 +7,7 @@
 <aside id="referencePanel"><img id="referenceImage" src="../../logs/IMG_20261205_193101.jpg" alt="Авторский чертёж Poison River"/><div id="referenceCaption">ИСТОЧНИК ПЛАНИРОВКИ: logs/IMG_20261205_193101.jpg</div></aside><div id="help">ЛКМ/касание — вращение · колесо/щипок — приближение · ПКМ/два пальца — панорама. Итерация 1/10: единый горный хребет слева направо; мост слева над ущельем, четыре химических куба MID по центру, сухой тоннель справа. Все три прохода на высоте 0. Река идёт вдоль оси Y, не по диагонали.</div><div id="audit">Проверка геометрии…</div><div id="loading">Загрузка Poison River…</div><div id="error"></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-import { buildPoisonRiverTerrainIteration } from './poison-river-worldforge.mjs?v=blueprint-iteration-01&iteration=01';
+import { buildPoisonRiverMap } from './poison-river-worldforge.mjs?v=blueprint-iteration-01&iteration=01';
 import { publishUserBlueprintReference, getLatestUserBlueprintReferences } from './worldforge-bridge.mjs?v=7';
 const BABYLON=window.BABYLON;
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
@@ -43,16 +43,16 @@ try{
  const sun=new BABYLON.DirectionalLight('PR key light',new BABYLON.Vector3(-.4,-1,.28),scene);sun.position=new BABYLON.Vector3(45,80,-35);sun.intensity=.92;
  const shadows=new BABYLON.ShadowGenerator(mobile?512:1024,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=mobile?8:14;
  const refs=await getLatestUserBlueprintReferences().catch(()=>[]);window.__POISON_RIVER_BLUEPRINTS__=refs;const blueprintInfo=renderBlueprintReferences(refs);
- const result=buildPoisonRiverTerrainIteration(BABYLON,scene,mobile,blueprintInfo);
+ const result=buildPoisonRiverMap(BABYLON,scene,mobile,shadows);
  loading.hidden=true;
  const wire=document.getElementById('wire'),hill=document.getElementById('hill');let wireMode=false,topMode=false;
  document.getElementById('top').onclick=()=>{topMode=!topMode;camera.alpha=-Math.PI/2;camera.beta=topMode?.02:1.08;camera.radius=topMode?155:145;camera.target.set(0,0,0);document.getElementById('top').textContent=topMode?'ПЕРСПЕКТИВА':'ВИД СВЕРХУ'};
  document.getElementById('orbit').onclick=()=>{camera.useAutoRotationBehavior=!camera.useAutoRotationBehavior;if(camera.useAutoRotationBehavior){camera.autoRotationBehavior.idleRotationSpeed=.12;camera.autoRotationBehavior.idleRotationWaitTime=0;camera.autoRotationBehavior.idleRotationSpinupTime=0}document.getElementById('orbit').textContent=camera.useAutoRotationBehavior?'СТОП ОРБИТА':'ОРБИТА'};
  document.getElementById('fit').onclick=()=>{camera.target.set(0,0,0);camera.radius=145;camera.alpha=-Math.PI/2;camera.beta=1.08};
- hill.onclick=()=>{camera.target.set(16,23,-16);camera.radius=78;camera.alpha=-Math.PI/2;camera.beta=1.25};
+ hill.onclick=()=>{camera.target.set(78,18,0);camera.radius=78;camera.alpha=-Math.PI/2;camera.beta=1.25};
  wire.onclick=()=>{wireMode=!wireMode;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wireMode});wire.textContent=wireMode?'ОБЫЧНЫЙ ВИД':'КАРКАС'};
- stats.textContent='Итерация 1/10 · мешей: '+result.meshCount+' · деревьев: '+result.forest.trees;
- audit.textContent='ИТЕРАЦИЯ 1/10 · '+(result.valid?'СОЗДАНА':'НУЖНА ПРОВЕРКА')+'\\nЧЕРТЁЖ: '+result.blueprint.source+'\\nГОРА: СЛЕВА УЩЕЛЬЕ → MID НИЗИНА → СПРАВА ВЫСОКИЙ МАССИВ\\nПРОХОДЫ: МОСТ / 4 КУБА / ТОННЕЛЬ · ВСЕ Z=0\\nРЕЛЬЕФ: '+result.terrain.resolution+'×'+result.terrain.resolution+' вершин\\nЛЕС: '+result.forest.trees+' ИНСТАНСИРОВАННЫХ ДЕРЕВЬЕВ\\nРЕКА: С СЕВЕРА НА ЮГ · ЖЁЛТАЯ ТОКСИЧНАЯ ВОДА';
+ stats.textContent='Итерация 1/10 · мешей: '+result.meshCount+' · деревьев: '+result.forests.authoredTrees;
+ audit.textContent='ИТЕРАЦИЯ 1/10 · '+(result.valid?'СОЗДАНА':'НУЖНА ПРОВЕРКА')+'\\nЧЕРТЁЖ: logs/IMG_20261205_193101.jpg\\nГОРА: СЛЕВА УЩЕЛЬЕ → MID НИЗИНА → СПРАВА ВЫСОКИЙ МАССИВ\\nПРОХОДЫ: МОСТ / 4 КУБА / ТОННЕЛЬ · ВСЕ Z=0\\nРЕЛЬЕФ: '+result.geometry.terrain.resolution+'×'+result.geometry.terrain.resolution+' вершин\\nЛЕС: '+result.forests.authoredTrees+' ИНСТАНСИРОВАННЫХ ДЕРЕВЬЕВ\\nРЕКА: С СЕВЕРА НА ЮГ · ЖЁЛТАЯ ТОКСИЧНАЯ ВОДА';
  engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
  window.__POISON_RIVER_PREVIEW__={engine,scene,camera,result};
 }catch(error){loading.hidden=true;errorBox.style.display='block';errorBox.textContent='Ошибка визуализатора: '+(error?.stack||error);console.error(error)}
