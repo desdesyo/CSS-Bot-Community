@@ -12,6 +12,14 @@ on:
       - "!engine/v2/WORLDFORGE_*"
       - "!engine/v2/solo-ga-modeler.html"
       - "tools/ui-smoke.mjs"
+      - "engine/v2/worldforge-cottage.test.mjs"
+      - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
+      - "tools/poison-river-browser-smoke.test.mjs"
+      - "tools/solo-map-photo-audit-contract.test.mjs"
+      - "tools/worldforge-modeler-acceptance-contract.test.mjs"
+      - "tools/worldforge-reference-smoke.mjs"
+      - "tools/solo-ga-sign-smoke.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
 
 permissions:
@@ -62,6 +70,9 @@ jobs:
           done
           cat /tmp/solo-ui-server.log
           exit 1
+
+      - name: Test browser, audit and modeler release contracts
+        run: node --test tools/poison-river-browser-smoke.test.mjs tools/solo-map-photo-audit-contract.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs engine/v2/worldforge-cottage.test.mjs
 
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs

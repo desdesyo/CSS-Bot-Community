@@ -59,8 +59,24 @@ try{
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
  const selectableModels=await page.locator('#modelMenu [data-model]').evaluateAll(nodes=>nodes.map(node=>node.dataset.model));
- assert.equal(selectableModels.length,12,'all twelve authored and migrated models must remain selectable');
- for(const modelId of ['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign']) assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
+ const requiredModels=['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','cottage','cottage-nordic','cottage-mediterranean','cottage-alpine','cottage-contemporary','cottage-brick','legacy-solo-cottage','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign'];
+ assert.ok(selectableModels.length>=requiredModels.length,'model picker must contain every required authored and migrated model: '+JSON.stringify(selectableModels));
+ assert.equal(new Set(selectableModels).size,selectableModels.length,'model picker must not contain duplicate model IDs');
+ for(const modelId of requiredModels)assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
+ const cottageVariants=[{id:'cottage',variant:'modern'},{id:'cottage-nordic',variant:'nordic'},{id:'cottage-mediterranean',variant:'mediterranean'},{id:'cottage-alpine',variant:'alpine'},{id:'cottage-contemporary',variant:'contemporary'},{id:'cottage-brick',variant:'brick'}];
+ for(let index=0;index<cottageVariants.length;index++){
+   if(index>0){await page.locator('#openPen').click();await page.locator('#modelMenu.open').waitFor();}
+   const item=cottageVariants[index];
+   await page.locator('#modelMenu [data-model="'+item.id+'"]').click();
+   await page.waitForFunction(expected=>window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForge?.variant===expected,item.variant,{timeout:15000});
+   await waitForModelMetrics(page,'Cottage '+item.id,15000);
+   const house=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot;return{variant:root?.metadata?.worldForge?.variant,meshCount:root?.getChildMeshes?.(false)?.length||0,partCount:root?.metadata?.worldForge?.partCount||0,triangleCount:root?.metadata?.worldForge?.triangleCount||0};});
+   assert.equal(house.variant,item.variant,'wrong house style loaded for '+item.id);
+   assert.ok(house.meshCount>0&&house.partCount>0&&house.triangleCount>0,'house variant must build non-empty authored geometry: '+JSON.stringify({id:item.id,house}));
+   await page.screenshot({path:'artifacts/worldforge-reference-audit/'+item.id+'.png'});
+ }
+ await page.locator('#openPen').click();
+ await page.locator('#modelMenu.open').waitFor();
  await page.locator('[data-model="ak74"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('авторская модель АК-74'),undefined,{timeout:15000});
  await waitForModelMetrics(page,'AK-74');

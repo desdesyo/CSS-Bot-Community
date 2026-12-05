@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const root=new URL('../',import.meta.url);
+const referencePage=readFileSync(new URL('engine/v2/worldforge-reference.html',root),'utf8');
+const cottage=readFileSync(new URL('engine/v2/worldforge-cottage.mjs',root),'utf8');
+const referenceSmoke=readFileSync(new URL('tools/worldforge-reference-smoke.mjs',root),'utf8');
+const cartographerSmoke=readFileSync(new URL('tools/solo-ga-sign-smoke.mjs',root),'utf8');
+const publish=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
+
+const houses=[
+  {id:'cottage',variant:'modern'},
+  {id:'cottage-nordic',variant:'nordic'},
+  {id:'cottage-mediterranean',variant:'mediterranean'},
+  {id:'cottage-alpine',variant:'alpine'},
+  {id:'cottage-contemporary',variant:'contemporary'},
+  {id:'cottage-brick',variant:'brick'}
+];
+
+test('all six authored cottage variants are selectable and loaded by the browser acceptance test',()=>{
+  for(const house of houses){
+    assert.ok(referencePage.includes('data-model="'+house.id+'"'),'model menu missing '+house.id);
+    assert.ok(referenceSmoke.includes("id:'"+house.id+"'")&&referenceSmoke.includes("variant:'"+house.variant+"'"),'browser smoke missing actual load check for '+house.id);
+  }
+  assert.match(cottage,/buildCottageGeometry\(\{variant\}\)/);
+  assert.match(cottage,/variant:model\.variant\|\|variant/);
+  assert.match(referenceSmoke,/activeModelRoot\?\.metadata\?\.worldForge\?\.variant/);
+});
+
+test('cottage generator returns distinct, auditable variant metadata',()=>{
+  assert.match(cottage,/return \{kind:"generated-model",variant,/);
+  assert.match(cottage,/variant:model\.variant\|\|variant/);
+  assert.match(referenceSmoke,/house\.variant,item\.variant/);
+});
+
+test('autocartographer smoke does not bypass the user-approved Poison River blueprint requirement',()=>{
+  assert.match(cartographerSmoke,/Training map: river, forest, bridge, laboratory A and server B/);
+  assert.match(cartographerSmoke,/АВТОПОСТРОЕНИЕ ОСТАНОВЛЕНО/);
+  assert.match(cartographerSmoke,/navConnected/);
+  assert.doesNotMatch(cartographerSmoke,/Poison River: токсичная река/);
+});
+
+test('required modeler acceptance steps block the Pages release',()=>{
+  const buildStart=publish.indexOf('      - name: Accept the universal WorldForge reference modeler on mobile');
+  const buildEnd=publish.indexOf('      - name: Upload SOLO GA desktop and mobile visual evidence',buildStart);
+  assert.ok(buildStart>=0&&buildEnd>buildStart,'pre-deploy modeler acceptance block must remain present');
+  const buildBlock=publish.slice(buildStart,buildEnd);
+  assert.doesNotMatch(buildBlock,/continue-on-error:\s*true/);
+  assert.match(buildBlock,/id: worldforge_reference_acceptance/);
+  assert.match(buildBlock,/steps\.worldforge_reference_acceptance\.outcome\s*!=\s*'skipped'/);
+  const liveStart=publish.indexOf('      - name: Verify the deployed Pages viewer, not only the build copy');
+  const liveEnd=publish.indexOf('      - name: Verify the published universal WorldForge reference modeler on mobile',liveStart);
+  assert.ok(liveStart>=0&&liveEnd>liveStart,'post-deploy modeler verification must remain present');
+  assert.doesNotMatch(publish.slice(liveStart,liveEnd),/continue-on-error:\s*true/);
+});

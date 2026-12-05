@@ -286,14 +286,14 @@ export function buildCottageGeometry({quality="high",variant="modern"}={}) {
   const audits=parts.map(part=>inspectTriangleGeometry(part.geometry.positions,part.geometry.indices,{expectedClosed:true}));
   const invalid=audits.map((audit,i)=>({name:parts[i].name,audit})).filter(item=>!item.audit.valid||!item.audit.closed);
   if(invalid.length)throw new Error("Cottage geometry failed topology checks: "+invalid.map(item=>item.name).join(", "));
-  return {kind:"generated-model",name:"SOLO · Modern two-storey cottage with garage",provider:"worldforge-native-parametric-architecture",providerIndependent:true,method:"parametric-architectural-mesh-authoring",partCount:parts.length,triangleCount,materials:Object.keys(MATERIALS),meshes:parts,invalidParts:0,allPartsClosed:true};
+  return {kind:"generated-model",variant,name:"SOLO · "+variant+" two-storey cottage with garage",provider:"worldforge-native-parametric-architecture",providerIndependent:true,method:"parametric-architectural-mesh-authoring",partCount:parts.length,triangleCount,materials:Object.keys(MATERIALS),meshes:parts,invalidParts:0,allPartsClosed:true};
 }
 
 export function createCottageModel(BABYLON,scene,{parts=null,variant="modern"}={}) {
   if(!BABYLON?.Mesh||!BABYLON?.VertexData||!scene)throw new TypeError("Babylon.js scene and mesh support are required.");
   const model=parts?.length?{meshes:parts}:buildCottageGeometry({variant});
   const root=new BABYLON.TransformNode("SOLO Cottage · WorldForge authored",scene);
-  root.metadata={worldForge:{kind:"architectural-asset",modelId:"cottage",method:"parametric-architectural-mesh-authoring",partCount:model.meshes.length,triangleCount:model.meshes.reduce((n,p)=>n+p.geometry.triangleCount,0),expectedBounds:[15.5,8.1,15.5],requiredFeatures:["two-storey-main-volume","attached-single-car-garage","real-window-recesses","sectional-garage-door","pitched-standing-seam-roof","balcony","rainwater-system","entry-canopy","site-paving"],features:["two-storey-main-volume","attached-single-car-garage","real-window-recesses","sectional-garage-door","pitched-standing-seam-roof","balcony","rainwater-system","entry-canopy","site-paving"]}};
+  root.metadata={worldForge:{kind:"architectural-asset",modelId:"cottage",variant:model.variant||variant,method:"parametric-architectural-mesh-authoring",partCount:model.meshes.length,triangleCount:model.meshes.reduce((n,p)=>n+p.geometry.triangleCount,0),expectedBounds:[15.5,8.1,15.5],requiredFeatures:["two-storey-main-volume","attached-single-car-garage","real-window-recesses","sectional-garage-door","pitched-standing-seam-roof","balcony","rainwater-system","entry-canopy","site-paving"],features:["two-storey-main-volume","attached-single-car-garage","real-window-recesses","sectional-garage-door","pitched-standing-seam-roof","balcony","rainwater-system","entry-canopy","site-paving"]}};
   const materials=new Map();
   for(const [key,spec] of Object.entries(MATERIALS)){
     const mat=new BABYLON.PBRMaterial("Cottage · "+key,scene);

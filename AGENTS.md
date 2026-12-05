@@ -71,6 +71,8 @@ These rules govern every automated or assistant-driven change in this repository
 - cancel-in-progress: false preserves an active run, but GitHub concurrency retains only one pending run per group; a newer pending run can replace an older one. Check active/pending run IDs and SHAs before every push, then confirm the surviving run targets current main.
 - A workflow commit made with GITHUB_TOKEN does not automatically trigger ordinary push workflows. Generated assets require a trusted workflow_run follow-up (or explicit dispatch) that checks out latest main. Never assume a bot commit triggered downstream QA or publishing.
 - A release must carry one exact source SHA through build, artifact, deploy and live verification. Record the actual checked-out SHA as a job output and use it for module versioning and post-deploy checks. A stale queued run is not current publication.
+- Required pre-deploy acceptance for the game, WorldForge modeler, map runtime and export pipeline is a blocking release gate. Never use `continue-on-error: true` on a required acceptance step; use `if: always()` only for later independent diagnostics while preserving the failed job, and keep artifact/deploy steps gated on success.
+- Any shell manifest that enumerates runtime modules must have a regression test that parses the actual manifest, includes the final command line, and verifies every referenced file exists and is non-empty.
 - Do not repeatedly rerun unchanged jobs. Resolve the root cause or gate first; replace obsolete pending runs with a run on latest main and verify its exact SHA.
 
 ## 5. GitHub screenshot and binary-image retrieval — mandatory

@@ -838,3 +838,112 @@
 **Регрессионная защита:** обязательный runtime bootstrap в SOLO UI Acceptance должен дойти до `engineState=ready`; отдельно должен запускаться диагональный Workbench и захватывать виды.
 
 **Статус:** FIX COMMITTED IN PR #280 / AWAITING BROWSER VERIFICATION.
+
+
+### ERR-048 — Poison River: Playwright START click intermittently times out (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47468328836](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836), job [145510540462](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462).
+
+**Причина:** в headless Chromium иногда зависает обработка Pointer Lock после настоящего клика по START. Повторный main-прогон прошёл без shim, поэтому это не доказанный дефект игрового старта, а нестабильность браузерного теста.
+
+**Исправление:** реальный Playwright click сохранён; изолирован только Pointer Lock API в тестовом контексте. Проверяются реальная точка попадания клика и ровно один запрос блокировки.
+
+**Статус:** FIX APPLIED / AWAITING EXACT RUNTIME SMOKE. Record: `PR-RUNTIME-START-POINTERLOCK-001`.
+
+### ERR-049 — Poison River Workbench: зависание page.screenshot на WebGL (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47468328836](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836), job [145510540462](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462).
+
+**Точная ошибка:** `page.screenshot: Timeout 60000ms exceeded` при захвате ракурса WebGL-карты.
+
+**Исправление:** только в отдельном Workbench включён `preserveDrawingBuffer`; кадры сохраняются напрямую через canvas `toDataURL('image/png')` с проверкой PNG signature и размера. Игровой движок это изменение не затрагивает.
+
+**Статус:** FIX APPLIED / AWAITING NINE-VIEW CAPTURE. Record: `PR-WORKBENCH-CANVAS-CAPTURE-001`.
+
+### ERR-050 — SOLO browser audit: устаревший путь Poison River runtime (2026-12-05)
+
+**Источник:** [SOLO browser interface audit run 47468344392](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344392), job [145510713130](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344392/job/145510713130).
+
+**Точная ошибка:** `test -s engine/v2/poison-river-map.mjs` завершился до `node --check`.
+
+**Причина:** карта уже использовала `poison-river-worldforge.mjs`, а audit manifest ссылался на удалённый файл. Это была ошибка списка файлов, не синтаксиса JavaScript.
+
+**Исправление:** путь заменён; добавлен тест, который извлекает shell-manifest, проверяет все 18 путей и наличие файлов.
+
+**Статус:** FIX APPLIED / AWAITING AUDIT RERUN. Record: `SOLO-AUDIT-RUNTIME-MODULE-MANIFEST-001`.
+
+### ERR-051 — Poison River UI audit: неверный контракт геометрии и абсолютная высота Y (2026-12-05)
+
+**Источник:** [SOLO UI Acceptance run 47468360673](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673), job [145510734944](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944).
+
+**Наблюдение:** игра была запущена, карта Poison River выбрана, боты выключены, 784 mesh в сцене, page errors отсутствовали. Камера CT находилась на отрицательной мировой высоте, допустимой для низменного рельефа.
+
+**Причина:** audit ожидал несуществующее `geometry.passed` и требовал положительный абсолютный Y вместо проверки высоты над землёй.
+
+**Исправление:** проверяются реальные `geometry.ramps.passed`, `geometry.sky.passed`, terrain/forest metadata и clearance относительно `samplePoisonRiverWalkHeight`.
+
+**Статус:** FIX APPLIED / AWAITING BROWSER ACCEPTANCE. Record: `PR-UI-AUDIT-GEOMETRY-CONTRACT-001`.
+
+### ERR-052 — Poison River Workbench: ошибка регулярного выражения PNG data URL (2026-12-05)
+
+**Источник:** [SOLO UI Acceptance run 47468360673](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673), job [145510734944](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944).
+
+**Точная ошибка:** `SyntaxError: Invalid regular expression flags`.
+
+**Причина:** слеш в regex literal был экранирован дважды, и `png` интерпретировался как флаги.
+
+**Исправление:** проверка префикса `data:image/png;base64,` через `startsWith`, затем декодирование только проверенного суффикса.
+
+**Статус:** FIX APPLIED / AWAITING NINE-VIEW CAPTURE. Record: `PR-PREVIEW-PNG-DATAURL-REGEX-001`.
+
+### ERR-053 — CSSBC Agent Orchestrator: внешний Pi provider/harness HTTP 502 (2026-12-05)
+
+**Источники:** [run 47441982866](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47441982866), [run 47450221523](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47450221523), [run 47460330821](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47460330821).
+
+**Наблюдение:** три scheduled запуска исчерпали по три попытки; Pi harness возвращал timeout, model_error, aborted или unanswered. Ошибка возникала до tool calls и не связана с игрой или Pages.
+
+**Действие:** зарегистрировано как внешняя зависимость. Точная причина не доказана; задачи сохраняются в очереди/review, без ложного статуса «исправлено».
+
+**Статус:** EXTERNAL DEPENDENCY / UNRESOLVED. Record: `CSSBC-AGENT-PI-PROVIDER-502-001`.
+
+### ERR-054 — SOLO browser audit: тест manifest неверно разбирал последнюю shell-строку (2026-12-05)
+
+**Источник:** [SOLO UI Acceptance run 47469549249](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47469549249), job [145514536854](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47469549249/job/145514536854).
+
+**Точная ошибка:** регрессионный тест видел 17 путей вместо 18 и сохранял пробелы после удаления обратного слеша.
+
+**Причина:** парсер не включал строку с `; do` и не обрезал пробелы повторно.
+
+**Исправление:** включается завершающая строка, удаляются `; do` и символ продолжения, затем снова выполняется trim.
+
+**Статус:** FIX APPLIED / AWAITING AUDIT RERUN. Record: `SOLO-AUDIT-MANIFEST-PARSER-001`.
+
+### ERR-055 — WorldForge: устаревшее ожидание 12 моделей вместо 19 (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336), jobs [145511493329](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329) и [145513720573](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145513720573).
+
+**Наблюдение:** в опубликованном меню было 19 доступных моделей, включая шесть вариантов коттеджа. Smoke test требовал ровно 12.
+
+**Исправление:** проверяется набор обязательных ID, отсутствие дублей и реальная загрузка каждого из шести вариантов с проверкой variant metadata и геометрии.
+
+**Статус:** FIX APPLIED / AWAITING LOCAL AND LIVE MODEL QA. Record: `WORLDFORGE-REFERENCE-CATALOG-COUNT-001`.
+
+### ERR-056 — SOLO GA smoke: Poison River запускался без утверждённого чертежа (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336), job [145511493329](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329).
+
+**Причина:** общий smoke отправлял Poison River brief без пользовательского утверждённого blueprint. Картограф корректно остановил публикацию; тест ждал только успех и скрывал сообщение об отказе 30 секунд.
+
+**Исправление:** общий smoke использует generic Training map, ждёт либо успешный nav audit, либо явный текст отказа. Строгий blueprint gate Poison River не ослабляется.
+
+**Статус:** FIX APPLIED / AWAITING EXACT CARTOGRAPHER SMOKE. Record: `SOLO-GA-SMOKE-BLUEPRINT-PRECONDITION-001`.
+
+### ERR-057 — Pages deploy не блокировался ошибками обязательной modeler acceptance (2026-12-05)
+
+**Источник:** [Publish SOLO Engine V2 run 47468344336](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336), job [145511493329](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329).
+
+**Причина:** два pre-deploy acceptance шага и live SOLO GA verification имели `continue-on-error: true`. Ошибки не останавливали build, артефакт и deploy; затем `verify-live` падал уже после публикации.
+
+**Исправление:** обязательные modeler acceptance теперь блокируют build; второй независимый smoke запускается через `if: always()`, но сохраняет failed job. Artifact и deploy зависят от успешного build.
+
+**Статус:** FIX APPLIED / AWAITING FULL BUILD → DEPLOY → LIVE VERIFY. Record: `PUBLISH-MODELER-ACCEPTANCE-NONBLOCKING-001`.

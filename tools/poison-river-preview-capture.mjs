@@ -42,10 +42,14 @@ try{
    window.__POISON_RIVER_PREVIEW__.scene.render();
   },view);
   await page.waitForTimeout(250);
-  const rect=await page.locator('#view').evaluate(el=>{const r=el.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}});
   const file=path.join(out,view.label+'.png');
-  await page.screenshot({path:file,clip:rect,animations:'disabled',timeout:60000});
-  captures.push({label:view.label,path:file,bytes:(await fs.stat(file)).size,camera:view});
+  const pngDataUrl=await page.locator('#view').evaluate(canvas=>canvas.toDataURL('image/png'));
+  const prefix='data:image/png;base64,';
+  if(!pngDataUrl.startsWith(prefix))throw new Error('Workbench canvas did not return a PNG data URL for '+view.label);
+  const png=Buffer.from(pngDataUrl.slice(prefix.length),'base64');
+  if(png.length<4096||png[0]!==137||png[1]!==80||png[2]!==78||png[3]!==71)throw new Error('Invalid or empty PNG canvas capture for '+view.label+': '+png.length+' bytes');
+  await fs.writeFile(file,png);
+  captures.push({label:view.label,path:file,bytes:png.length,camera:view});
  }
  const report={schema:'poison-river-visual-review-v1',createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured':'needs-review'};
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));

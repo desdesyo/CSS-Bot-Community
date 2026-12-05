@@ -6,6 +6,7 @@ on:
     paths:
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
+      - "tools/solo-map-photo-audit-contract.test.mjs"
       - "tools/poison-river-preview-capture.mjs"
       - ".github/workflows/solo-map-photo-audit.yml"
   workflow_dispatch:
@@ -47,6 +48,8 @@ jobs:
           test -s engine/v2/vendor/babylonjs.loaders.min.js
           test -s engine/v2/vendor/babylonjs.serializers.min.js
           npx playwright install --with-deps chromium
+      - name: Validate browser audit runtime-module manifest
+        run: node --test tools/solo-map-photo-audit-contract.test.mjs
       - name: Syntax-check every runtime module imported by the game engine
         shell: bash
         run: |
@@ -69,7 +72,7 @@ jobs:
             engine/v2/map-report-pipeline.mjs \
             engine/v2/wg2-map.mjs \
             engine/v2/wg2-city-v3.mjs \
-            engine/v2/poison-river-map.mjs; do
+            engine/v2/poison-river-worldforge.mjs; do
             test -s "$file"
             node --check "$file"
           done

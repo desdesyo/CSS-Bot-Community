@@ -2458,6 +2458,506 @@
         "tools/poison-river-preview-capture.mjs"
       ],
       "validation": "Verified only after the current-main PR's browser UI acceptance and diagonal preview capture pass."
+    },
+    {
+      "id": "PR-RUNTIME-START-POINTERLOCK-001",
+      "category": "testing/poison-river/browser-runtime",
+      "fingerprint": "poison-river:playwright-start-click-times-out-on-pointer-lock",
+      "title": "Headless Chromium intermittently times out on the real Poison River START click",
+      "signature": [
+        "locator.click: Timeout 30000ms exceeded",
+        "waiting for scheduled navigations to finish",
+        "#start"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": null,
+      "diagnosis": "The failure is intermittent: one main run passed the same gameplay traversal smoke without the shim. The test now keeps the real Playwright click and isolates only the browser Pointer Lock API, while checking the actual hit target and exactly one lock request.",
+      "safeNextSteps": [
+        "Keep the Playwright click real and verify its elementFromPoint hit target",
+        "Stub requestPointerLock only in the headless test context",
+        "Assert gameplay.started and both traversal routes after the click"
+      ],
+      "doNotDo": [
+        "Do not replace the click with DOM click() or dispatchEvent",
+        "Do not modify production pointer-lock behavior to satisfy headless Chromium",
+        "Do not remove gameplay or traversal assertions"
+      ],
+      "sources": [
+        "tools/poison-river-main-runtime-smoke.mjs",
+        "tools/poison-river-browser-smoke.test.mjs"
+      ],
+      "validation": "Exact traversal smoke must pass with a genuine click and the pointer-lock test hook must record exactly one request.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468328836,
+          "jobId": 145510540462,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462",
+          "commit": "435077d97242f7b9dd60934b423f45cc6e6f9ad6",
+          "branch": "main",
+          "step": "Run Poison River live gameplay and crossing traversal smoke",
+          "error": "locator.click timed out while clicking #start; later main run passed without the proposed shim."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Fix committed to main; awaiting exact runtime smoke."
+    },
+    {
+      "id": "PR-WORKBENCH-CANVAS-CAPTURE-001",
+      "category": "testing/poison-river/visual-capture",
+      "fingerprint": "poison-river:workbench-page-screenshot-times-out-after-fonts-loaded",
+      "title": "Playwright page compositor intermittently times out on the Poison River WebGL workbench",
+      "signature": [
+        "page.screenshot: Timeout 60000ms exceeded",
+        "Capture Poison River map overview and objective views",
+        "fonts loaded"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": null,
+      "diagnosis": "The workbench loaded, but page.screenshot intermittently timed out in Chromium's compositor. The capture now reads the preserved WebGL canvas directly, validates the PNG signature and size, and writes each view without the page screenshot path.",
+      "safeNextSteps": [
+        "Keep preserveDrawingBuffer enabled only on the standalone workbench engine",
+        "Export the actual canvas through toDataURL('image/png')",
+        "Validate the PNG signature and retain all nine view assertions"
+      ],
+      "doNotDo": [
+        "Do not enable preserveDrawingBuffer in the published game runtime",
+        "Do not accept empty or non-PNG capture files",
+        "Do not mark visual review complete without all nine views"
+      ],
+      "sources": [
+        "engine/v2/poison-river-workbench.html",
+        "tools/poison-river-preview-capture.mjs",
+        "tools/poison-river-browser-smoke.test.mjs"
+      ],
+      "validation": "All nine views must be written as valid PNGs and the workbench geometry validator must pass.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468328836,
+          "jobId": 145510540462,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468328836/job/145510540462",
+          "commit": "435077d97242f7b9dd60934b423f45cc6e6f9ad6",
+          "branch": "main",
+          "step": "Capture Poison River map overview and objective views",
+          "error": "page.screenshot timed out after 60 seconds on the WebGL workbench."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Fix committed to main; awaiting nine-view capture."
+    },
+    {
+      "id": "SOLO-AUDIT-RUNTIME-MODULE-MANIFEST-001",
+      "category": "ci/solo-browser-audit",
+      "fingerprint": "solo-browser-audit:stale-poison-river-runtime-module-path",
+      "title": "SOLO browser audit checks a retired Poison River runtime module path",
+      "signature": [
+        "test -s engine/v2/poison-river-map.mjs",
+        "engine/v2/poison-river-map.mjs; do",
+        "Syntax-check every runtime module imported by the game engine"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The current runtime is engine/v2/poison-river-worldforge.mjs, but the audit manifest still listed engine/v2/poison-river-map.mjs. With set -e, test -s failed before node --check ran.",
+      "diagnosis": "This was a stale/missing path, not a JavaScript syntax error.",
+      "safeNextSteps": [
+        "Use poison-river-worldforge.mjs in the manifest",
+        "Run the manifest regression test before syntax checks",
+        "Keep every runtime module check"
+      ],
+      "doNotDo": [
+        "Do not recreate the retired module shim",
+        "Do not mislabel test -s as a JS syntax error",
+        "Do not remove syntax checks"
+      ],
+      "sources": [
+        ".github/workflows/solo-map-photo-audit.yml",
+        "engine/v2/poison-river-worldforge.mjs",
+        "tools/solo-map-photo-audit-contract.test.mjs"
+      ],
+      "validation": "Manifest contract and all runtime syntax checks must pass.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468344392,
+          "jobId": 145510713130,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344392/job/145510713130",
+          "commit": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Syntax-check every runtime module imported by the game engine",
+          "error": "test -s engine/v2/poison-river-map.mjs failed before node --check."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Fix committed to main; awaiting audit rerun."
+    },
+    {
+      "id": "PR-UI-AUDIT-GEOMETRY-CONTRACT-001",
+      "category": "testing/poison-river/browser-acceptance",
+      "fingerprint": "poison-river:ui-audit-uses-generic-geometry-passed-and-absolute-y",
+      "title": "Poison River UI audit expected a non-existent geometry.passed field and positive absolute Y",
+      "signature": [
+        "geometryPassed:false",
+        "camera.y<0",
+        "geometry.passed",
+        "Poison River failed to start a bot-free playable session"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The map builder exposes nested ramp/sky checks and terrain/forest metadata, not geometry.passed. The audit also treated valid below-sea-level terrain as an out-of-bounds spawn.",
+      "diagnosis": "The game had started bot-free with 784 meshes and no page errors; the camera was at Y=-0.841 above lowland terrain.",
+      "safeNextSteps": [
+        "Validate map ID/version/runtime integration and nested geometry checks",
+        "Compare camera height with samplePoisonRiverWalkHeight",
+        "Keep bot-free start and map bounds checks"
+      ],
+      "doNotDo": [
+        "Do not force all terrain above Y=0",
+        "Do not add a fake geometry.passed property",
+        "Do not remove gameplay assertions"
+      ],
+      "sources": [
+        "tools/ui-smoke.mjs",
+        "engine/v2/poison-river-worldforge.mjs",
+        "tools/poison-river-browser-smoke.test.mjs"
+      ],
+      "validation": "UI audit must pass actual map geometry checks and positive spawn clearance above sampled ground.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468360673,
+          "jobId": 145510734944,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944",
+          "commit": "25673f8c13f525c63d1431dd7c47e6c712b9d666",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "Started bot-free session rejected with geometryPassed=false and camera.y=-0.841."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Fix committed to main; awaiting browser UI audit."
+    },
+    {
+      "id": "PR-PREVIEW-PNG-DATAURL-REGEX-001",
+      "category": "testing/poison-river/visual-capture",
+      "fingerprint": "poison-river:double-escaped-slash-in-png-dataurl-regex",
+      "title": "Poison River preview capture used a malformed PNG data URL regex",
+      "signature": [
+        "SyntaxError: Invalid regular expression flags",
+        "pngDataUrl.match",
+        "data:image\\\\/png;base64"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The slash in the regex literal was double-escaped; the slash ended the regex and the following png text was parsed as invalid flags.",
+      "diagnosis": "This defect was introduced in the attempted direct-canvas capture path and prevented any view from being written.",
+      "safeNextSteps": [
+        "Validate the literal data:image/png;base64, prefix with startsWith",
+        "Decode only the verified suffix",
+        "Keep PNG signature and size checks"
+      ],
+      "doNotDo": [
+        "Do not accept non-PNG data",
+        "Do not remove PNG signature validation",
+        "Do not claim all views captured without all nine files"
+      ],
+      "sources": [
+        "tools/poison-river-preview-capture.mjs",
+        "tools/poison-river-browser-smoke.test.mjs"
+      ],
+      "validation": "Static capture contract and all nine live PNG captures must pass.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468360673,
+          "jobId": 145510734944,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468360673/job/145510734944",
+          "commit": "25673f8c13f525c63d1431dd7c47e6c712b9d666",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "step": "Capture diagonal Poison River geometry views",
+          "error": "SyntaxError: Invalid regular expression flags while matching PNG data URL."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Prefix validation committed to main; awaiting live capture."
+    },
+    {
+      "id": "CSSBC-AGENT-PI-PROVIDER-502-001",
+      "category": "ci/agent-orchestration/external-provider",
+      "fingerprint": "cssbc-agent:pi-tool-capable-providers-unanswered-http-502",
+      "title": "CSSBC Agent Orchestrator exhausts retries when configured Pi providers fail",
+      "signature": [
+        "Agent API request exhausted retries for role=repair (HTTP 502)",
+        "SOLO_PI_PROVIDER_TIMEOUT",
+        "SOLO_PI_PROVIDER_UNANSWERED"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": null,
+      "diagnosis": "Three scheduled runs exhausted three attempts. The Pi harness reported Cloudflare timeouts/model errors and Google unanswered/aborted responses. This is an external inference/harness failure, not a game build or Pages error; public status snapshots do not prove a global outage.",
+      "safeNextSteps": [
+        "Keep the affected task queued/review-needed and retry after provider recovery",
+        "Capture provider/model/reason for each attempt",
+        "Check exact Pi harness and endpoint status before changing configuration"
+      ],
+      "doNotDo": [
+        "Do not change game code for a Pi provider 502",
+        "Do not claim a repair when no tool calls executed",
+        "Do not silently turn the external failure green"
+      ],
+      "sources": [
+        ".github/workflows/agent-orchestrator.yml",
+        "https://developers.cloudflare.com/workers-ai/configuration/pi-ai/",
+        "https://modelstatus.dev/providers/cloudflare",
+        "https://github.com/dthinkr/openrouter-uptime"
+      ],
+      "validation": "A later run must complete a tool-capable response or clearly retain the task without claiming a repair.",
+      "occurrences": 3,
+      "attempts": 9,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47441982866,
+          "jobId": 145421780496,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47441982866/job/145421780496",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "branch": "main",
+          "step": "Agent 2 — Implementer executes the plan",
+          "error": "Three retries; Cloudflare GLM model_error/unanswered."
+        },
+        {
+          "runId": 47450221523,
+          "jobId": 145449798761,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47450221523/job/145449798761",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "branch": "main",
+          "step": "Agent 1 — Orchestrator plans and delegates",
+          "error": "Three retries; Cloudflare GLM model_error/unanswered."
+        },
+        {
+          "runId": 47460330821,
+          "jobId": 145484010908,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47460330821/job/145484010908",
+          "commit": "db9c960564a922c46e38392497859490950afd6e",
+          "branch": "main",
+          "step": "One bounded repair cycle after tester rejection",
+          "error": "Three retries; Cloudflare timeout and Google aborted/unanswered."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Unresolved external dependency; no repository code fix claimed."
+    },
+    {
+      "id": "SOLO-AUDIT-MANIFEST-PARSER-001",
+      "category": "ci/solo-browser-audit/test",
+      "fingerprint": "solo-browser-audit:manifest-parser-keeps-shell-continuation-whitespace",
+      "title": "SOLO browser audit manifest regression test mis-parsed the final shell entry",
+      "signature": [
+        "runtime module manifest unexpectedly lost coverage",
+        "missing runtime module: engine/v2/gameplay-performance-governor.mjs ",
+        "paths.length>=18"
+      ],
+      "severity": "medium",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The first parser excluded the final '; do' line and did not trim after removing the shell continuation backslash.",
+      "diagnosis": "A direct reproduction produced 17 entries instead of 18 and path strings ending in whitespace; the workflow manifest itself was correct.",
+      "safeNextSteps": [
+        "Include the final '; do' line",
+        "Strip '; do' and the continuation backslash, then trim again",
+        "Verify all entries exist and are non-empty"
+      ],
+      "doNotDo": [
+        "Do not lower the expected manifest count",
+        "Do not skip file existence checks",
+        "Do not call this a runtime syntax error"
+      ],
+      "sources": [
+        "tools/solo-map-photo-audit-contract.test.mjs",
+        ".github/workflows/solo-map-photo-audit.yml"
+      ],
+      "validation": "The test must parse all 18 entries, include the current module and verify every file.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47469549249,
+          "jobId": 145514536854,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47469549249/job/145514536854",
+          "commit": "8c33dabb306981c772c30a342431a1f60908f5b5",
+          "branch": "fix/poison-river-browser-smoke-20261205",
+          "step": "Test Poison River browser smoke and audit contracts",
+          "error": "Manifest parser returned 17 paths and retained trailing spaces."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Parser corrected and committed to main; awaiting audit rerun."
+    },
+    {
+      "id": "WORLDFORGE-REFERENCE-CATALOG-COUNT-001",
+      "category": "testing/worldforge/modeler-catalog",
+      "fingerprint": "worldforge-reference:smoke-expects-12-but-live-menu-has-19",
+      "title": "WorldForge modeler smoke rejected the expanded 19-model catalog",
+      "signature": [
+        "all twelve authored and migrated models must remain selectable",
+        "actual: 19",
+        "expected: 12"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The browser smoke hard-coded a catalog size of 12. The live modeler now contains 19 selectable entries, including six cottage variants and the legacy SOLO cottage asset.",
+      "diagnosis": "The live menu count was 19; the source menu contains six cottage IDs: cottage, cottage-nordic, cottage-mediterranean, cottage-alpine, cottage-contemporary and cottage-brick.",
+      "safeNextSteps": [
+        "Assert the required model IDs as a set rather than a fixed total",
+        "Load each of the six cottage variants and verify the active root's variant metadata and non-empty geometry",
+        "Keep duplicate-ID detection"
+      ],
+      "doNotDo": [
+        "Do not delete seven valid catalog entries to satisfy the old count",
+        "Do not lower coverage to 12",
+        "Do not call the modeler broken when the assertion is stale"
+      ],
+      "sources": [
+        "tools/worldforge-reference-smoke.mjs",
+        "engine/v2/worldforge-reference.html",
+        "engine/v2/worldforge-cottage.mjs",
+        "engine/v2/worldforge-cottage.test.mjs"
+      ],
+      "validation": "Local and live Pages smoke must find all required IDs and successfully load all six distinct house variants.",
+      "occurrences": 2,
+      "attempts": 2,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468344336,
+          "jobId": 145511493329,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329",
+          "commit": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Accept the universal WorldForge reference modeler on mobile",
+          "error": "Expected 12 selectable models; the live model menu contained 19."
+        },
+        {
+          "runId": 47468344336,
+          "jobId": 145513720573,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145513720573",
+          "commit": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Verify the published universal WorldForge reference modeler on mobile",
+          "error": "Expected 12 selectable models; the published menu contained 19."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Catalog assertion and six-variant runtime checks committed to main; awaiting blocking build and live smoke."
+    },
+    {
+      "id": "SOLO-GA-SMOKE-BLUEPRINT-PRECONDITION-001",
+      "category": "testing/worldforge/cartographer",
+      "fingerprint": "solo-ga-smoke:poison-river-plan-without-user-approved-blueprint",
+      "title": "SOLO GA smoke requested Poison River cartography without the required approved drawing",
+      "signature": [
+        "waitForFunction: Timeout 30000ms exceeded",
+        "__WORLDFORGE_NAV_AUDIT__",
+        "Poison River cartography requires an approved user blueprint"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The smoke submitted a Poison River brief without an approved user drawing. publishCartographyPlan correctly enforces the user's blueprint as the highest-priority source, rejected the plan and never published the navigation audit. The smoke waited only for success and hid the actual rejection for 30 seconds.",
+      "diagnosis": "This is a test precondition error, not a reason to weaken the Poison River blueprint guard. The generic cartographer smoke should use a generic training map; the real Poison River path must continue requiring the user's approved drawings.",
+      "safeNextSteps": [
+        "Use a generic training-map brief for the autonomous cartographer smoke",
+        "Wait for either a published navigation audit or the explicit rejection status and report the latter immediately",
+        "Keep the approved-blueprint requirement for Poison River"
+      ],
+      "doNotDo": [
+        "Do not allow Poison River generation without the user's approved blueprint",
+        "Do not silently attach a fabricated or inferred blueprint",
+        "Do not wait 30 seconds without capturing the UI's failure status"
+      ],
+      "sources": [
+        "tools/solo-ga-sign-smoke.mjs",
+        "engine/v2/worldforge.html",
+        "engine/v2/worldforge-bridge.mjs",
+        "engine/v2/poison-river-blueprint-contract.mjs"
+      ],
+      "validation": "Generic training map smoke must publish a connected route; Poison River blueprint contract tests must continue rejecting unapproved plans.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468344336,
+          "jobId": 145511493329,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329",
+          "commit": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Accept the dedicated SOLO GA 3D modeler",
+          "error": "Smoke waited 30 seconds for a published navigation audit after submitting Poison River without an approved drawing."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Generic-map fixture and fast-failure status check committed to main; awaiting exact smoke."
+    },
+    {
+      "id": "PUBLISH-MODELER-ACCEPTANCE-NONBLOCKING-001",
+      "category": "ci/release-gate",
+      "fingerprint": "publish-solo-engine-v2:modeler-acceptance-continue-on-error-allows-deploy",
+      "title": "Pages build deployed despite failed required modeler acceptance",
+      "signature": [
+        "continue-on-error: true",
+        "Accept the universal WorldForge reference modeler on mobile",
+        "Accept the dedicated SOLO GA 3D modeler",
+        "Verify the published universal WorldForge reference modeler on mobile"
+      ],
+      "severity": "critical",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The publish workflow marked pre-deploy WorldForge and SOLO GA acceptance steps continue-on-error, so their failures did not fail the build job or prevent artifact upload/deploy. The post-deploy live verification then failed on the same modeler assertions.",
+      "diagnosis": "Run 47468344336 deployed SHA 9503a592 despite failed modeler acceptance steps because the build steps were non-blocking. The live verify job exposed the stale catalog assertion and the blueprint-precondition test failure.",
+      "safeNextSteps": [
+        "Remove continue-on-error from required pre-deploy modeler acceptance",
+        "Use if: always() only for the second independent diagnostic so both failures are visible while the job remains failed",
+        "Keep Pages artifact preparation and deploy dependent on successful build"
+      ],
+      "doNotDo": [
+        "Do not let required acceptance failures produce a green build",
+        "Do not upload or deploy a release after failed required acceptance",
+        "Do not hide post-deploy modeler failures as warnings"
+      ],
+      "sources": [
+        ".github/workflows/publish-solo-engine-v2.yml",
+        "tools/worldforge-reference-smoke.mjs",
+        "tools/solo-ga-sign-smoke.mjs"
+      ],
+      "validation": "A deliberately failing modeler acceptance must fail the build and prevent Pages deploy; a passing build must then pass live verification on the exact source SHA.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47468344336,
+          "jobId": 145511493329,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47468344336/job/145511493329",
+          "headSha": "9503a5922ef6d481698dd5e108a79a0e87c86e82",
+          "branch": "main",
+          "step": "Accept the universal WorldForge reference modeler on mobile / Accept the dedicated SOLO GA 3D modeler",
+          "error": "Both acceptance steps failed but continue-on-error allowed build, artifact upload and Pages deploy to proceed; live verification then failed."
+        }
+      ],
+      "updatedAt": "2026-12-05T10:00:00+07:00",
+      "verification": "Required acceptance steps are now blocking in main workflow; awaiting end-to-end build/deploy proof."
     }
   ]
 }

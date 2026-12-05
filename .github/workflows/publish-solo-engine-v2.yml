@@ -11,6 +11,14 @@ on:
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
       - "engine/v2/**"
       - "tools/ui-smoke.mjs"
+      - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
+      - "tools/poison-river-browser-smoke.test.mjs"
+      - "tools/solo-map-photo-audit-contract.test.mjs"
+      - "tools/worldforge-modeler-acceptance-contract.test.mjs"
+      - "tools/worldforge-reference-smoke.mjs"
+      - "tools/solo-ga-sign-smoke.mjs"
+      - "engine/v2/worldforge-cottage.test.mjs"
       - "tools/solo-ga-sign-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
       - "tools/worldforge-reference-assertions.mjs"
@@ -70,6 +78,12 @@ jobs:
 
       - name: Test WorldForge browser assertion contracts
         run: node --test tools/worldforge-reference-assertions.test.mjs
+
+      - name: Test Poison River, audit and modeler release contracts
+        run: node --test tools/poison-river-browser-smoke.test.mjs tools/solo-map-photo-audit-contract.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
+
+      - name: Test all six WorldForge cottage variants
+        run: node --test engine/v2/worldforge-cottage.test.mjs
 
       - name: Verify engine entry points and syntax
         run: |
@@ -189,17 +203,14 @@ jobs:
           SOLO_RELEASE: ${{ steps.release.outputs.sha }}
         run: node tools/worldforge-offline-cat-smoke.mjs
 
-      # Keep the Pages release available while this independent HUD/pointer-lock audit is diagnosed.
-      # The failure remains visible in the step outcome and uploaded audit artifact.
       - name: Accept the universal WorldForge reference modeler on mobile
-        continue-on-error: true
+        id: worldforge_reference_acceptance
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=diamond-fork
         run: node tools/worldforge-reference-smoke.mjs
 
-      # Keep the separate game-map navigation audit visible without blocking the WorldForge Pages release.
       - name: Accept the dedicated SOLO GA 3D modeler
-        continue-on-error: true
+        if: ${{ always() && steps.worldforge_reference_acceptance.outcome != 'skipped' }}
         env:
           SOLO_GA_SIGN_URL: http://127.0.0.1:4173/engine/v2/solo-ga-modeler.html
         run: node tools/solo-ga-sign-smoke.mjs
@@ -303,9 +314,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      # This separate GA/game-map audit remains visible but is not a gate for the WorldForge cat release.
       - name: Verify the deployed Pages viewer, not only the build copy
-        continue-on-error: true
         env:
           SOLO_GA_SIGN_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/solo-ga-modeler.html?release=${{ needs.build.outputs.release_sha }}
         run: node tools/solo-ga-sign-smoke.mjs
