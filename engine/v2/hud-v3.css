@@ -273,3 +273,8 @@ html,body{isolation:isolate}
 
 /* The menu/loading/pause overlay must cover every gameplay HUD layer. */
 #overlay{z-index:100000!important}
+
+/* Free noclip camera is a permanent gameplay tool, not hidden in the diagnostics drawer. */
+#hudV3Tools{grid-template-columns:42px 30px 58px!important}
+#hudV3Tools #cameraModeQuick{grid-column:1!important;grid-row:2!important;width:42px!important;height:24px!important;min-height:24px!important;padding:0!important;font:900 9px/1 system-ui!important;letter-spacing:.2px!important;border-color:#c28d57!important;color:#ffe0b2!important;background:#17252beF!important}
+#hudV3Tools #cameraModeQuick[aria-pressed=true]{border-color:#8fe0b0!important;color:#baffce!important;background:#123c2b!important;box-shadow:0 0 10px #65d68a55}
