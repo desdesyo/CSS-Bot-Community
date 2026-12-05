@@ -50,7 +50,7 @@ test('required modeler acceptance steps block the Pages release',()=>{
   assert.doesNotMatch(buildBlock,/continue-on-error:\s*true/);
   assert.match(publish,/group:\s*solo-engine-pages-v2\s+cancel-in-progress:\s*true/,'newer main commits must supersede stale Pages builds');
   assert.match(buildBlock,/id: worldforge_reference_acceptance/);
-  assert.equal((buildBlock.match(/if:\s*always\(\)/g)||[]).length,2,'both independent modeler checks must run even after an earlier smoke failure');
+  assert.equal((buildBlock.match(/if:\s*\\?\$\{\\?\{\s*!cancelled\(\)\s*&&\s*steps\.browser_runtime\.outcome == 'success'/g)||[]).length,2,'both independent modeler checks must continue after ordinary failures but stop on cancellation');
   const liveStart=publish.indexOf('      - name: Verify the deployed Pages viewer, not only the build copy');
   const liveEnd=publish.indexOf('      - name: Verify the published universal WorldForge reference modeler on mobile',liveStart);
   assert.ok(liveStart>=0&&liveEnd>liveStart,'post-deploy modeler verification must remain present');
