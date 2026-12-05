@@ -606,7 +606,7 @@ function updateBotMotion(dt) {
     let goal=null;
     if(bot.navPath?.length&&bot.navIndex<bot.navPath.length){
       goal=bot.navPath[bot.navIndex];
-      if(Math.hypot(goal.x-bot.root.position.x,goal.z-bot.root.position.z)<.55)bot.navIndex++;
+      if(Math.hypot(goal.x-bot.root.position.x,goal.z-bot.root.position.z)<.55&&bot.jumpOffset<=0)bot.navIndex++;
       if(bot.navIndex>=bot.navPath.length){if(bot.jumpOffset>0){bot.navIndex=bot.navPath.length-1;goal=bot.navPath[bot.navIndex];}else{bot.navPath=[];bot.navGoal=null;bot.repathAt=0;goal=null;}}
     }
     if(!goal&&bot.combatState==='patrol'){
