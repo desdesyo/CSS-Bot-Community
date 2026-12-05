@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
 
 class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
 class FakeContext{
@@ -34,8 +34,8 @@ test('material catalog includes natural, worn, architectural and artistic surfac
 test('procedural materials create editable PBR albedo textures with deterministic metadata',()=>{
  const a=createProceduralMaterial(B,{}, {preset:'gravel',width:128,height:128,seed:7});
  const b=createProceduralMaterial(B,{}, {preset:'gravel',width:128,height:128,seed:7});
- assert.equal(a.material.albedoTexture,a.texture);assert.equal(a.material.roughness,.92);assert.equal(a.material.metallic,0);
- assert.equal(a.metadata.seed,7);assert.equal(a.metadata.preset,'gravel');assert.equal(a.texture.updates,1);
+ assert.equal(a.material.albedoTexture,a.texture);assert.ok(a.material.bumpTexture,'PBR material must include a generated normal map');assert.equal(a.material.bumpTexture,a.normalTexture);assert.equal(a.material.roughness,.92);assert.equal(a.material.metallic,0);
+ assert.equal(a.metadata.seed,7);assert.equal(a.metadata.preset,'gravel');assert.equal(a.metadata.normalStrength,1.25);assert.equal(a.texture.updates,1);
  assert.ok(a.texture.ctx.calls.some(x=>x[0]==='fillRect'));assert.ok(b.texture.ctx.calls.length>0);
 });
 
@@ -84,4 +84,10 @@ test('shared IndexedDB material library saves, lists, loads and deletes material
 
 test('shared material library rejects records without a valid image data URL',async()=>{
  await assert.rejects(()=>saveWorldForgeMaterial({name:'broken',metadata:{},textureDataUrl:'not-an-image'},{indexedDBImpl:new FakeIndexedDB()}),/image data URL/);
+});
+
+
+test('procedural normal maps wrap and update their PBR texture',()=>{
+ const albedo=new FakeDynamicTexture('albedo',{width:128,height:128});const normal=createProceduralNormalTexture(B,{},albedo,{strength:.9});
+ assert.equal(normal.width,128);assert.equal(normal.height,128);assert.equal(normal.wrapU,1);assert.equal(normal.wrapV,1);assert.equal(normal.updates,1);
 });

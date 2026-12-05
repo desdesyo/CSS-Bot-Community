@@ -169,7 +169,7 @@ try{
  await page.waitForFunction(()=>{const el=document.querySelector('#modelMaterialPreset');return !!el&&!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);});
  await page.locator('#modelMaterialPreset').selectOption('gravel');
  await page.locator('#createModelMaterial').click();
- await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPreset==='gravel'&&window.__WORLDFORGE_REFERENCE__?.materialTextureReady,undefined,{timeout:10000});
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.materialPreset==='gravel'&&window.__WORLDFORGE_REFERENCE__?.materialTextureReady&&window.__WORLDFORGE_REFERENCE__?.materialNormalMapReady,undefined,{timeout:10000});
  const materialPaint=await page.evaluate(()=>window.__WORLDFORGE_REFERENCE__.paintAtUV({x:.5,y:.5}));
  assert.ok(materialPaint.radius>0,'procedural material must accept a real UV paint operation');
  await page.locator('#modelMaterialName').fill('QA shared gravel');

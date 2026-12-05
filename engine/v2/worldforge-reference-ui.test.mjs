@@ -64,7 +64,7 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
 });
 
 test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
- for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','createModelMaterial','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','modelMaterialNormalStrength','createModelMaterial','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-material-authoring\.mjs\?v=2-material-library/);
  assert.match(html,/createProceduralMaterial\(B,scene/);
  assert.match(html,/applyMaterialToMeshes\(B,meshes,result\.material\)/);
@@ -77,6 +77,7 @@ test('blue modeler exposes procedural PBR material creation, UV painting, undo a
  assert.match(html,/getWorldForgeMaterial\(/);
  assert.match(html,/createMaterialFromDataUrl\(/);
  assert.match(html,/get materialTextureReady\(\){return !!currentModelTexture}/);
+ assert.match(html,/get materialNormalMapReady\(\){return !!currentModelMaterial\?\.bumpTexture}/);
  assert.match(html,/paintAtUV\(uv\){if\(!currentModelTexture\)/);
 });
 

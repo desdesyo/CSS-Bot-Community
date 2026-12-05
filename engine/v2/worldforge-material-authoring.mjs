@@ -3,17 +3,17 @@ const finite=Number.isFinite;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 
 export const WORLDFORGE_MATERIAL_PRESETS=Object.freeze({
-  forest:{label:'Лесная поляна',baseColor:'#40552d',roughness:.94,metallic:0,pattern:'forest-clearing'},
-  grass:{label:'Трава',baseColor:'#405b2d',roughness:.96,metallic:0,pattern:'grass'},
-  gravel:{label:'Щебень',baseColor:'#746d5c',roughness:.92,metallic:0,pattern:'gravel'},
-  wornTrail:{label:'Старая грунтовая тропа',baseColor:'#6b5439',roughness:.96,metallic:0,pattern:'trail'},
-  stone:{label:'Камень',baseColor:'#747a79',roughness:.88,metallic:0,pattern:'stone'},
-  concrete:{label:'Состаренный бетон',baseColor:'#777b79',roughness:.91,metallic:0,pattern:'concrete'},
-  asphalt:{label:'Старый асфальт',baseColor:'#3a4043',roughness:.88,metallic:0,pattern:'asphalt'},
-  wetCobblestone:{label:'Мокрая брусчатка',baseColor:'#354451',roughness:.2,metallic:.08,pattern:'wet-cobblestone'},
-  velvet:{label:'Бархат',baseColor:'#633b55',roughness:.78,metallic:0,pattern:'velvet'},
-  obsidian:{label:'Обсидиан',baseColor:'#171d2c',roughness:.16,metallic:.22,pattern:'obsidian'},
-  custom:{label:'Собственный материал',baseColor:'#8a806f',roughness:.72,metallic:0,pattern:'custom'}
+  forest:{label:'Лесная поляна',baseColor:'#40552d',roughness:.94,metallic:0,pattern:'forest-clearing',normalStrength:.45},
+  grass:{label:'Трава',baseColor:'#405b2d',roughness:.96,metallic:0,pattern:'grass',normalStrength:.35},
+  gravel:{label:'Щебень',baseColor:'#746d5c',roughness:.92,metallic:0,pattern:'gravel',normalStrength:1.25},
+  wornTrail:{label:'Старая грунтовая тропа',baseColor:'#6b5439',roughness:.96,metallic:0,pattern:'trail',normalStrength:.9},
+  stone:{label:'Камень',baseColor:'#747a79',roughness:.88,metallic:0,pattern:'stone',normalStrength:1.1},
+  concrete:{label:'Состаренный бетон',baseColor:'#777b79',roughness:.91,metallic:0,pattern:'concrete',normalStrength:.65},
+  asphalt:{label:'Старый асфальт',baseColor:'#3a4043',roughness:.88,metallic:0,pattern:'asphalt',normalStrength:.55},
+  wetCobblestone:{label:'Мокрая брусчатка',baseColor:'#354451',roughness:.2,metallic:.08,pattern:'wet-cobblestone',normalStrength:.85},
+  velvet:{label:'Бархат',baseColor:'#633b55',roughness:.78,metallic:0,pattern:'velvet',normalStrength:.12},
+  obsidian:{label:'Обсидиан',baseColor:'#171d2c',roughness:.16,metallic:.22,pattern:'obsidian',normalStrength:.7},
+  custom:{label:'Собственный материал',baseColor:'#8a806f',roughness:.72,metallic:0,pattern:'custom',normalStrength:.7}
 });
 
 function seededRandom(seed){let state=(Number(seed)||1)>>>0;return()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -86,11 +86,12 @@ function blendSeamEdges(ctx,width,height,band=24){
  ctx.putImageData(image,0,0);return true;
 }
 
-export function createProceduralMaterial(B,scene,{preset='custom',name='',baseColor=null,roughness=null,metallic=null,width=512,height=512,seed=17,detail=1,seamless=true}={}){
+export function createProceduralMaterial(B,scene,{preset='custom',name='',baseColor=null,roughness=null,metallic=null,normalStrength=null,width=512,height=512,seed=17,detail=1,seamless=true}={}){
  const spec=WORLDFORGE_MATERIAL_PRESETS[preset];
  if(!spec)throw new RangeError('Unknown WorldForge material preset: '+preset);
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<128||height<128||width>2048||height>2048)throw new RangeError('Material texture size must be an integer from 128 to 2048 pixels.');
  if(!finite(detail)||detail<.1||detail>3)throw new RangeError('Material detail must be between 0.1 and 3.');
+ const normalAmount=normalStrength??spec.normalStrength??.7;if(!finite(normalAmount)||normalAmount<0||normalAmount>3)throw new RangeError('Normal strength must be between 0 and 3.');
  const color=baseColor||spec.baseColor,rgb=parseHex(color),textureName=(name||spec.label)+' · Albedo';
  const texture=new B.DynamicTexture(textureName,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
  texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
@@ -98,12 +99,22 @@ export function createProceduralMaterial(B,scene,{preset='custom',name='',baseCo
  drawPattern(ctx,{pattern:spec.pattern,base:rgb,width,height,random:seededRandom(seed),detail});
  if(seamless)blendSeamEdges(ctx,width,height);
  texture.update(false);
+ const normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:normalAmount,name:(name||spec.label)+' · Normal'});
  const material=new B.PBRMaterial(name||'WorldForge · '+spec.label,scene);
- material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);
+ material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;
  material.roughness=clamp(roughness??spec.roughness,0,1);material.metallic=clamp(metallic??spec.metallic,0,1);
  material.useAlphaFromAlbedoTexture=false;
- material.metadata={...(material.metadata||{}),worldForgeMaterial:{preset,baseColor:color,roughness:material.roughness,metallic:material.metallic,width,height,seed,detail,seamless,authoringVersion:1}};
- return {material,texture,metadata:material.metadata.worldForgeMaterial};
+ material.metadata={...(material.metadata||{}),worldForgeMaterial:{preset,baseColor:color,roughness:material.roughness,metallic:material.metallic,width,height,seed,detail,seamless,normalStrength:normalAmount,authoringVersion:1}};
+ return {material,texture,normalTexture,metadata:material.metadata.worldForgeMaterial};
+}
+
+export function createProceduralNormalTexture(B,scene,albedoTexture,{strength=.7,name='WorldForge · Normal'}={}){
+ if(!albedoTexture||!finite(strength)||strength<0||strength>3)throw new TypeError('Invalid normal-map source or strength.');
+ const source=albedoTexture.getContext(),size=albedoTexture.getSize(),width=size.width,height=size.height,image=source.getImageData(0,0,width,height),pixels=image.data;
+ const luminance=(x,y)=>{x=(x+width)%width;y=(y+height)%height;const i=(y*width+x)*4;return (pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;};
+ const normalTexture=new B.DynamicTexture(name,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE),ctx=normalTexture.getContext(),normalImage=ctx.getImageData(0,0,width,height),out=normalImage.data;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*4,nx=(luminance(x-1,y)-luminance(x+1,y))*strength,ny=(luminance(x,y+1)-luminance(x,y-1))*strength,nz=1,len=Math.hypot(nx,ny,nz)||1;out[i]=Math.round((nx/len*.5+.5)*255);out[i+1]=Math.round((ny/len*.5+.5)*255);out[i+2]=Math.round((nz/len*.5+.5)*255);out[i+3]=255;}
+ ctx.putImageData(normalImage,0,0);normalTexture.wrapU=B.Texture.WRAP_ADDRESSMODE;normalTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;normalTexture.anisotropicFilteringLevel=4;normalTexture.update(false);return normalTexture;
 }
 
 export function ensureMeshUVs(B,mesh){
@@ -191,7 +202,7 @@ export async function createMaterialFromDataUrl(B,scene,record){
  const metadata=record.metadata||{},width=Number(metadata.width)||image.naturalWidth||512,height=Number(metadata.height)||image.naturalHeight||512;
  const texture=new B.DynamicTexture((record.name||'WorldForge material')+' · Albedo',{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
  const ctx=texture.getContext();ctx.clearRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);texture.update(false);
- const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
+ const normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:Number(metadata.normalStrength??.7),name:(record.name||'WorldForge material')+' · Normal'});const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
  material.metadata={...(material.metadata||{}),worldForgeMaterial:{...metadata,libraryId:record.id||null,libraryName:record.name||'Saved material'}};
- return {material,texture,metadata:material.metadata.worldForgeMaterial};
+ return {material,texture,normalTexture,metadata:material.metadata.worldForgeMaterial};
 }
