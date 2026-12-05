@@ -1905,8 +1905,7 @@ test('Poison River matches the 4 Dec author drawing: CT/B above Z=0 and T/A belo
 test('Poison River runtime imports the authored jump-link graph used by navigation initialization',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const {POISON_RIVER_JUMP_LINKS,POISON_RIVER_JUMP_PLATFORMS}=await import('./poison-river-worldforge.mjs');
- const mapImport=engine.split('
-').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
+ const mapImport=engine.split('\\n').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
  assert.ok(mapImport?.includes('POISON_RIVER_JUMP_LINKS'),'runtime must import the jump-link graph from the WorldForge Poison River map module');
  assert.match(engine,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
