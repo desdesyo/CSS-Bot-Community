@@ -144,36 +144,58 @@ export function buildNavigationSurface({minX,maxX,minZ,maxZ,cellSize=1.5,groundH
   return {kind:'solo-nav-surface-v1',minX,minZ,maxX,maxZ,width,height,cellSize,walkable,cost,walkableCount,blockedCount:width*height-walkableCount};
 }
 
-export function scatterAuthoredBiome({sourceMesh=null,sourceMeshes=null,count=100,density=1,bounds,seed=1,sampleHeight=()=>0,sampleSlope=null,maxSlopeDegrees=32,excludeZones=[],scaleRange=[.82,1.18],minSpacing=0,distribution='uniform',clusterCount=6,clusterRadius=8,manualPlacements=[]}={}) {
+export const NATURAL_SCATTER_PROFILES=Object.freeze({
+ grass:{distribution:'clustered',scaleRange:[.55,1.25],maxSlopeDegrees:48,minSpacing:.35,clusterRadius:4},
+ 'forest-litter':{distribution:'clustered',scaleRange:[.65,1.3],maxSlopeDegrees:42,minSpacing:.12,clusterRadius:3},
+ stone:{distribution:'clustered',scaleRange:[.65,1.85],maxSlopeDegrees:62,minSpacing:1.4,clusterRadius:5},
+ root:{distribution:'edge',scaleRange:[.7,1.45],maxSlopeDegrees:52,minSpacing:.65,clusterRadius:5},
+ branch:{distribution:'clustered',scaleRange:[.6,1.5],maxSlopeDegrees:58,minSpacing:.45,clusterRadius:4},
+ moss:{distribution:'clustered',scaleRange:[.45,1.5],maxSlopeDegrees:25,minSpacing:.18,clusterRadius:3},
+ lichen:{distribution:'clustered',scaleRange:[.4,1.15],maxSlopeDegrees:72,minSpacing:.08,clusterRadius:2},
+ 'small-vegetation':{distribution:'clustered',scaleRange:[.5,1.3],maxSlopeDegrees:38,minSpacing:.5,clusterRadius:4},
+ erosion:{distribution:'edge',scaleRange:[.8,1.2],maxSlopeDegrees:82,minSpacing:2,clusterRadius:8},
+ trail:{distribution:'edge',scaleRange:[.8,1.2],maxSlopeDegrees:22,minSpacing:2.2,clusterRadius:10},
+ rubble:{distribution:'clustered',scaleRange:[.5,1.65],maxSlopeDegrees:62,minSpacing:.55,clusterRadius:4},
+ other:{distribution:'uniform',scaleRange:[.82,1.18],maxSlopeDegrees:32,minSpacing:0,clusterRadius:8}
+});
+
+export function scatterAuthoredBiome({sourceMesh=null,sourceMeshes=null,count=100,density=1,bounds,seed=1,sampleHeight=()=>0,sampleSlope=null,maxSlopeDegrees=90,excludeZones=[],scaleRange=[.82,1.18],minSpacing=0,distribution='category',clusterCount=6,clusterRadius=8,manualPlacements=[],categoryProfiles=NATURAL_SCATTER_PROFILES}={}) {
   const sources=Array.isArray(sourceMeshes)?sourceMeshes:(sourceMesh?[sourceMesh]:[]);
   if(!sources.length||sources.some(mesh=>!mesh?.createInstance))throw new TypeError('Biome scatter requires authored instancable source meshes; procedural placeholders are not accepted.');
   if(!Number.isInteger(count)||count<0||!finite(density)||density<=0||count*density>5000||!bounds||![bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ].every(finite)||bounds.maxX<=bounds.minX||bounds.maxZ<=bounds.minZ)throw new RangeError('Invalid biome scatter bounds or density.');
   if(!Array.isArray(scaleRange)||scaleRange.length!==2||!scaleRange.every(finite)||scaleRange[0]<=0||scaleRange[1]<scaleRange[0]||!finite(minSpacing)||minSpacing<0||!finite(maxSlopeDegrees)||maxSlopeDegrees<0||maxSlopeDegrees>90)throw new RangeError('Invalid biome scale, spacing or slope controls.');
-  if(!['uniform','clustered','edge'].includes(distribution)||!Number.isInteger(clusterCount)||clusterCount<1||!finite(clusterRadius)||clusterRadius<=0||!Array.isArray(manualPlacements))throw new TypeError('Invalid biome distribution settings.');
-  const random=seededRandom(seed),out=[],targetCount=Math.round(count*density),maxSlope=Math.tan(maxSlopeDegrees*Math.PI/180);
-  const clusters=Array.from({length:clusterCount},()=>({x:bounds.minX+random()*(bounds.maxX-bounds.minX),z:bounds.minZ+random()*(bounds.maxZ-bounds.minZ)}));
+  if(!['category','uniform','clustered','edge'].includes(distribution)||!Number.isInteger(clusterCount)||clusterCount<1||!finite(clusterRadius)||clusterRadius<=0||!Array.isArray(manualPlacements))throw new TypeError('Invalid biome distribution settings.');
+  const random=seededRandom(seed),out=[],targetCount=Math.round(count*density),clustersByCategory=new Map();
   const inside=(x,z)=>x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ;
   const excluded=(x,z)=>excludeZones.some(r=>Math.hypot(x-r.x,z-r.z)<r.radius);
-  const separated=(x,z)=>minSpacing===0||out.every(p=>Math.hypot(x-p.x,z-p.z)>=minSpacing);
-  const sample=(x,z)=>{const y=sampleHeight(x,z),slope=sampleSlope?sampleSlope(x,z):Math.atan(Math.hypot(sampleHeight(x+.5,z)-sampleHeight(x-.5,z),sampleHeight(x,z+.5)-sampleHeight(x,z-.5))*1)*180/Math.PI;return {y,slope};};
-  for(let i=0,attempts=0;i<targetCount&&attempts<targetCount*32+64;attempts++){
+  const sample=(x,z)=>{const y=sampleHeight(x,z),slope=sampleSlope?sampleSlope(x,z):Math.atan(Math.hypot(sampleHeight(x+.5,z)-sampleHeight(x-.5,z),sampleHeight(x,z+.5)-sampleHeight(x,z-.5)))*180/Math.PI;return {y,slope};};
+  const profileFor=index=>{const category=sources[index].metadata?.worldForgeCategory||sources[index].metadata?.naturalCategory||'other';return {category,...(categoryProfiles[category]||categoryProfiles.other||{})};};
+  for(let i=0,attempts=0;i<targetCount&&attempts<targetCount*48+96;attempts++){
+    const sourceIndex=Math.floor(random()*sources.length),profile=profileFor(sourceIndex);
+    const placementDistribution=distribution==='category'?(profile.distribution||'uniform'):distribution;
+    const placementScaleRange=distribution==='category'&&profile.scaleRange?profile.scaleRange:scaleRange;
+    const placementSpacing=distribution==='category'&&finite(profile.minSpacing)?profile.minSpacing:minSpacing;
+    const placementClusterRadius=distribution==='category'&&finite(profile.clusterRadius)?profile.clusterRadius:clusterRadius;
+    const placementMaxSlope=distribution==='category'&&finite(profile.maxSlopeDegrees)?Math.min(maxSlopeDegrees,profile.maxSlopeDegrees):maxSlopeDegrees;
     let x,z,clusterId=null;
-    if(distribution==='clustered'){
-      clusterId=Math.floor(random()*clusters.length);const center=clusters[clusterId],angle=random()*Math.PI*2,radius=Math.sqrt(-2*Math.log(Math.max(1e-8,random())))*clusterRadius*.45;x=center.x+Math.cos(angle)*radius;z=center.z+Math.sin(angle)*radius;
-    }else if(distribution==='edge'){
+    if(placementDistribution==='clustered'){
+      if(!clustersByCategory.has(profile.category))clustersByCategory.set(profile.category,Array.from({length:clusterCount},()=>({x:bounds.minX+random()*(bounds.maxX-bounds.minX),z:bounds.minZ+random()*(bounds.maxZ-bounds.minZ)})));
+      const clusters=clustersByCategory.get(profile.category);clusterId=Math.floor(random()*clusters.length);const center=clusters[clusterId],angle=random()*Math.PI*2,radius=Math.sqrt(-2*Math.log(Math.max(1e-8,random())))*placementClusterRadius*.45;x=center.x+Math.cos(angle)*radius;z=center.z+Math.sin(angle)*radius;
+    }else if(placementDistribution==='edge'){
       const edge=Math.floor(random()*4),t=random();x=edge===0?bounds.minX:edge===1?bounds.maxX:bounds.minX+t*(bounds.maxX-bounds.minX);z=edge===2?bounds.minZ:edge===3?bounds.maxZ:bounds.minZ+t*(bounds.maxZ-bounds.minZ);
     }else{x=bounds.minX+random()*(bounds.maxX-bounds.minX);z=bounds.minZ+random()*(bounds.maxZ-bounds.minZ);}
-    if(!inside(x,z)||excluded(x,z)||!separated(x,z))continue;
-    const {y,slope}=sample(x,z);if(!finite(y)||!finite(slope)||slope>maxSlopeDegrees)continue;
-    const sourceIndex=Math.floor(random()*sources.length);
-    out.push({x,y,z,rotationY:random()*Math.PI*2,scale:scaleRange[0]+random()*(scaleRange[1]-scaleRange[0]),sourceIndex,variationSeed:Math.floor(random()*0x7fffffff),clusterId,distribution,manual:false});i++;
+    if(!inside(x,z)||excluded(x,z))continue;
+    if(placementSpacing>0&&out.some(p=>p.category===profile.category&&Math.hypot(x-p.x,z-p.z)<placementSpacing))continue;
+    const {y,slope}=sample(x,z);if(!finite(y)||!finite(slope)||slope>placementMaxSlope)continue;
+    out.push({x,y,z,rotationY:random()*Math.PI*2,scale:placementScaleRange[0]+random()*(placementScaleRange[1]-placementScaleRange[0]),sourceIndex,category:profile.category,variationSeed:Math.floor(random()*0x7fffffff),clusterId,distribution:placementDistribution,manual:false});i++;
   }
   for(const item of manualPlacements){
     if(!item||!finite(item.x)||!finite(item.z)||!inside(item.x,item.z))throw new RangeError('Manual biome placement must be inside the terrain bounds.');
     if(excluded(item.x,item.z)&&item.force!==true)throw new Error('Manual biome placement intersects an exclusion zone; set force=true only for an intentional override.');
     const {y}=sample(item.x,item.z),sourceIndex=Number.isInteger(item.sourceIndex)?item.sourceIndex:0;
     if(sourceIndex<0||sourceIndex>=sources.length)throw new RangeError('Manual biome placement sourceIndex is out of range.');
-    out.push({x:item.x,y:finite(item.y)?item.y:y,z:item.z,rotationY:finite(item.rotationY)?item.rotationY:0,scale:finite(item.scale)?item.scale:scaleRange[0],sourceIndex,variationSeed:Math.floor(random()*0x7fffffff),clusterId:null,distribution:'manual',manual:true});
+    const profile=profileFor(sourceIndex),manualScale=finite(item.scale)?item.scale:(profile.scaleRange?.[0]??scaleRange[0]);
+    out.push({x:item.x,y:finite(item.y)?item.y:y,z:item.z,rotationY:finite(item.rotationY)?item.rotationY:0,scale:manualScale,sourceIndex,category:profile.category,variationSeed:Math.floor(random()*0x7fffffff),clusterId:null,distribution:'manual',manual:true});
   }
   return out;
 }
