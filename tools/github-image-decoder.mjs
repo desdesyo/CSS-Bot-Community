@@ -18,7 +18,7 @@ export function isJpeg(bytes) {
     bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
 }
 
-function isCanonicalBase64(value) {
+function base64Value(code) {\n  if (code >= 65 && code <= 90) return code - 65;\n  if (code >= 97 && code <= 122) return code - 71;\n  if (code >= 48 && code <= 57) return code + 4;\n  if (code === 43) return 62;\n  if (code === 47) return 63;\n  return -1;\n}\n\nfunction isCanonicalBase64(value) {
   if (!value || value.length % 4 !== 0) return false;
   const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0;
   const dataLength = value.length - padding;
