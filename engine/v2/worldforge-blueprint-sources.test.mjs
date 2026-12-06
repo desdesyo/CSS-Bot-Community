@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
-import { registerBlueprintSource, linkBlueprintSource } from './worldforge-blueprint-sources.mjs';
+import { registerBlueprintSource, linkBlueprintSource, addBlueprintParameterCandidate, reconcileBlueprintParameter, resolveBlueprintConflict, getBlueprintSourceAudit } from './worldforge-blueprint-sources.mjs';
 
 const fixture = () => createWorldForgeBlueprint({
   id: 'source-fixture',
@@ -39,4 +39,71 @@ test('provenance links require an explicit entity and parameter; no automatic co
   const linked = linkBlueprintSource(doc, { sourceId: 'd1', entityId: 'bridge', parameter: 'position' });
   assert.deepEqual(linked.entities[0].parameterSources.position, ['d1']);
   assert.throws(() => linkBlueprintSource(doc, { sourceId: 'd1', entityId: 'missing', parameter: 'position' }), /Unknown Blueprint entity/);
+});
+
+test('parameter candidates retain source evidence and are not applied before reconciliation', () => {
+  const baseDoc = fixture();
+  const drawing = registerBlueprintSource(baseDoc, { id:'drawing', type:'drawing', name:'Plan', referenceId:'ref-1' });
+  const annotated = registerBlueprintSource(drawing, { id:'annotation', type:'drawing_annotation', name:'Dimension', description:'Bridge deck is 12m', relatedSourceId:'drawing' });
+  const withCandidate = addBlueprintParameterCandidate(annotated, {
+    sourceId:'annotation', entityId:'bridge', parameter:'properties.deckWidth', value:12,
+    confidence:.98, sourceRegion:'page 1 / callout B', note:'Explicit dimension label'
+  });
+  assert.equal(withCandidate.entities[0].properties?.deckWidth, undefined);
+  assert.equal(withCandidate.entities[0].parameterCandidates['properties.deckWidth'][0].sourceRegion, 'page 1 / callout B');
+  assert.equal(getBlueprintSourceAudit(withCandidate).mappings.some(item => item.candidateCount === 1), true);
+});
+
+test('drawing outranks annotation and ordinary clarification; explicit user override is recorded', () => {
+  let doc = registerBlueprintSource(fixture(), { id:'drawing', type:'drawing', name:'Plan', referenceId:'ref-1' });
+  doc = registerBlueprintSource(doc, { id:'annotation', type:'drawing_annotation', name:'Note', description:'Text on plan', relatedSourceId:'drawing' });
+  doc = registerBlueprintSource(doc, { id:'clarification', type:'user_clarification', name:'Clarification', description:'I meant 14m' });
+  doc = registerBlueprintSource(doc, { id:'override', type:'user_clarification', name:'Explicit override', description:'Replace prior value', explicitOverride:true });
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'drawing',entityId:'bridge',parameter:'properties.deckWidth',value:10});
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'annotation',entityId:'bridge',parameter:'properties.deckWidth',value:11});
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'clarification',entityId:'bridge',parameter:'properties.deckWidth',value:14});
+  let result = reconcileBlueprintParameter(doc,{entityId:'bridge',parameter:'properties.deckWidth'});
+  assert.equal(result.status,'resolved');
+  assert.equal(result.value,10);
+  doc = addBlueprintParameterCandidate(result.blueprint,{sourceId:'override',entityId:'bridge',parameter:'properties.deckWidth',value:14});
+  result = reconcileBlueprintParameter(doc,{entityId:'bridge',parameter:'properties.deckWidth'});
+  assert.equal(result.status,'resolved');
+  assert.equal(result.value,14);
+  assert.deepEqual(result.sourceIds,['override']);
+  assert.equal(result.blueprint.entities[0].parameterHistory.length,2);
+});
+
+test('equal-priority drawing disagreement creates a blocking conflict without guessing', () => {
+  let doc = registerBlueprintSource(fixture(), { id:'drawing-a', type:'drawing', name:'Sheet A', referenceId:'ref-a' });
+  doc = registerBlueprintSource(doc, { id:'drawing-b', type:'drawing', name:'Sheet B', referenceId:'ref-b' });
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'drawing-a',entityId:'bridge',parameter:'position.x',value:10});
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'drawing-b',entityId:'bridge',parameter:'position.x',value:12});
+  const result = reconcileBlueprintParameter(doc,{entityId:'bridge',parameter:'position.x'});
+  assert.equal(result.status,'conflict');
+  assert.equal(result.blueprint.entities[0].position.x,0);
+  assert.equal(result.blueprint.conflicts[0].status,'open');
+  assert.equal(getBlueprintSourceAudit(result.blueprint).openConflicts.length,1);
+});
+
+test('human conflict resolution requires a selected candidate and decision note and preserves history', () => {
+  let doc = registerBlueprintSource(fixture(), { id:'drawing-a', type:'drawing', name:'Sheet A', referenceId:'ref-a' });
+  doc = registerBlueprintSource(doc, { id:'drawing-b', type:'drawing', name:'Sheet B', referenceId:'ref-b' });
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'drawing-a',entityId:'bridge',parameter:'position.x',value:10,candidateId:'candidate-a'});
+  doc = addBlueprintParameterCandidate(doc,{sourceId:'drawing-b',entityId:'bridge',parameter:'position.x',value:12,candidateId:'candidate-b'});
+  const conflict = reconcileBlueprintParameter(doc,{entityId:'bridge',parameter:'position.x'});
+  assert.throws(()=>resolveBlueprintConflict(conflict.blueprint,{conflictId:conflict.conflict.id,selectedCandidateId:'candidate-a'}),/decision note/);
+  const resolved = resolveBlueprintConflict(conflict.blueprint,{conflictId:conflict.conflict.id,selectedCandidateId:'candidate-b',decisionNote:'Пользователь подтвердил лист B'});
+  assert.equal(resolved.entities[0].position.x,12);
+  assert.deepEqual(resolved.entities[0].parameterSources['position.x'],['drawing-b']);
+  assert.equal(resolved.entities[0].parameterHistory[0].reason,'human-resolved-source-conflict');
+  assert.equal(resolved.conflicts[0].status,'resolved');
+});
+
+test('parameter evidence rejects unknown sources, invalid confidence and unsafe paths', () => {
+  const doc = fixture();
+  assert.throws(()=>addBlueprintParameterCandidate(doc,{sourceId:'missing',entityId:'bridge',parameter:'position.x',value:1}),/Unknown Blueprint source/);
+  const withSource = registerBlueprintSource(doc,{id:'drawing',type:'drawing',name:'Plan',referenceId:'ref'});
+  assert.throws(()=>addBlueprintParameterCandidate(withSource,{sourceId:'drawing',entityId:'bridge',parameter:'__proto__.polluted',value:true}),/safe dotted/);
+  assert.throws(()=>addBlueprintParameterCandidate(withSource,{sourceId:'drawing',entityId:'bridge',parameter:'position.x',value:1,confidence:2}),/between 0 and 1/);
+  assert.throws(()=>registerBlueprintSource(withSource,{id:'note',type:'drawing_annotation',name:'Note',description:'annotation',relatedSourceId:'missing'}),/Unknown Blueprint source/);
 });
