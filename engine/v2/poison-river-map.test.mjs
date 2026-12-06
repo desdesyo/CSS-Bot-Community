@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
- POISON_RIVER_SPEC,POISON_RIVER_JUMP_PLATFORMS,POISON_RIVER_JUMP_LINKS,
+ POISON_RIVER_SPEC,POISON_RIVER_JUMP_PLATFORMS,POISON_RIVER_JUMP_LINKS,findPoisonRiverJumpPadAt,
  isPoisonRiverWalkableAt,isPoisonRiverWaterAt,isPoisonRiverChannelAt,
  isPoisonRiverTunnelAt,poisonRiverChannelToWorld,
  samplePoisonRiverHeight,samplePoisonRiverWalkHeight,samplePoisonRiverTerrainSlope,
