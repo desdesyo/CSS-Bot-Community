@@ -296,7 +296,7 @@ test('Blueprint source registry distinguishes drawings, annotations and clarific
  assert.match(html,/addBlueprintParameterCandidate/);
  assert.match(html,/reconcileBlueprintParameter/);
  assert.match(html,/resolveBlueprintConflict/);
- assert.match(html,/worldforge-blueprint-sources\\.mjs\\?v=2-parameter-reconciliation/);
+ assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
 
 test('Blueprint drawing digitizer exposes three-point calibration and explicit manual tracing',()=>{
