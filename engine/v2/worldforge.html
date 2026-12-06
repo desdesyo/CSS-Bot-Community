@@ -181,9 +181,14 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
     added++;
     window.__WORLDFORGE_BLUEPRINT__=doc;
    }
+   if(drawing.role==='map-plan-grid'){
+    const gridSource=doc.sources.find(source=>source.sourceRef?.contentSha===drawing.contentSha);
+    if(gridSource)gridSource.sourceRef.gridCalibrationCandidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,origin:'top-left',midRow:35,confidence:0.85,confirmed:false,note:'Предварительный подсчёт клеток по фото; MID и подписи осей используются как контрольные ориентиры.'};
+   }
   }
   window.__WORLDFORGE_BLUEPRINT__=doc;
   selectedBlueprintReference=selectedPlan;
+  $('blueprintGridColumns').value='35';$('blueprintGridRows').value='70';$('blueprintGridWidth').value='1000';$('blueprintGridLength').value='2000';
   await refreshReferenceShelf();
   $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
