@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
-import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint } from './worldforge-blueprint-drawing.mjs';
+import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint } from './worldforge-blueprint-drawing.mjs';
 
 const base=()=>createWorldForgeBlueprint({id:'drawing-test',sources:[{id:'plan',type:'drawing',name:'Plan',sourceRef:{referenceId:'image-1'}}],entities:[]});
 const controls=[
@@ -50,4 +50,26 @@ test('four-point projective calibration removes photographed page perspective',(
 test('projective calibration rejects degenerate four-point control sets',()=>{
  const points=[{x:0,y:0},{x:1,y:0},{x:2,y:0},{x:3,y:0}].map(pixel=>({pixel,world:{x:pixel.x,y:pixel.y}}));
  assert.throws(()=>calibrateBlueprintDrawing(base(),{sourceId:'plan',controlPoints:points}),/degenerate|collinear/);
+});
+
+
+test('grid calibration maps a 35 by 70 notebook plan to 1000 by 2000 author metres',()=>{
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:0,row:70}}),{x:0,y:0,z:0});
+ assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:35,row:0}}),{x:1000,y:2000,z:0});
+ assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:17.5,row:35},z:12}),{x:500,y:1000,z:12});
+});
+test('grid tracing preserves cell coordinates and drawing provenance',()=>{
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const traced=traceBlueprintDrawingGridPoint(calibrated,{sourceId:'plan',gridPoint:{column:14,row:35},z:0,entityId:'collector-mid',kind:'collector-control-point',name:'Collector at MID'});
+ assert.deepEqual(traced.entities[0].position,{x:400,y:1000,z:0});
+ assert.deepEqual(traced.entities[0].parameterSources.position,['plan']);
+ assert.deepEqual(traced.entities[0].properties.digitizedFrom,{sourceId:'plan',gridPoint:{column:14,row:35},method:'manual-grid-trace'});
+});
+test('grid calibration rejects invalid dimensions, missing sources and out-of-bounds cells',()=>{
+ assert.throws(()=>calibrateBlueprintDrawingGrid(base(),{sourceId:'missing',columns:35,rows:70,worldWidth:1000,worldLength:2000}),/registered drawing/);
+ assert.throws(()=>calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:0,rows:70,worldWidth:1000,worldLength:2000}),/positive integer/);
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ assert.throws(()=>drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:36,row:2}}),/outside/);
+ assert.throws(()=>drawingGridToAuthorPosition(base(),{sourceId:'plan',gridPoint:{column:1,row:2}}),/no confirmed grid calibration/);
 });
