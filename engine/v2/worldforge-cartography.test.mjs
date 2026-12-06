@@ -97,3 +97,21 @@ test('biome scatter rejects unsupported distribution and unsafe manual exclusion
  assert.throws(()=>scatterAuthoredBiome({sourceMesh:source,count:2,bounds,distribution:'randomized'}),/distribution/);
  assert.throws(()=>scatterAuthoredBiome({sourceMesh:source,count:2,bounds,excludeZones:[{x:5,z:5,radius:2}],manualPlacements:[{x:5,z:5}]}),/exclusion zone/);
 });
+
+
+test('biome category profiles vary density placement rules by authored nature type',()=>{
+ const sources=[
+  {createInstance(){},metadata:{worldForgeCategory:'stone'}},
+  {createInstance(){},metadata:{worldForgeCategory:'moss'}}
+ ];
+ const profiles={
+  stone:{distribution:'uniform',scaleRange:[1.5,1.6],maxSlopeDegrees:60,minSpacing:0},
+  moss:{distribution:'clustered',scaleRange:[.3,.4],maxSlopeDegrees:10,minSpacing:0,clusterRadius:2},
+  other:{distribution:'uniform',scaleRange:[1,1],maxSlopeDegrees:90,minSpacing:0}
+ };
+ const placements=scatterAuthoredBiome({sourceMeshes:sources,count:100,seed:17,bounds:{minX:0,maxX:30,minZ:0,maxZ:30},sampleHeight:()=>0,sampleSlope:()=>5,distribution:'category',categoryProfiles:profiles});
+ const stones=placements.filter(p=>p.category==='stone'),moss=placements.filter(p=>p.category==='moss');
+ assert.ok(stones.length>0&&moss.length>0);
+ assert.ok(stones.every(p=>p.scale>=1.5&&p.scale<=1.6&&p.distribution==='uniform'));
+ assert.ok(moss.every(p=>p.scale>=.3&&p.scale<=.4&&p.distribution==='clustered'));
+});
