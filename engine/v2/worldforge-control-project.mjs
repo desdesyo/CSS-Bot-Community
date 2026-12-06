@@ -36,7 +36,7 @@ export function createWorldForgeControlProject({seed=20261206,terrainSegments=64
   {x:-39,z:23,sourceIndex:sourceIndex.stone,scale:1.9,rotationY:.35},
   {x:-34,z:27,sourceIndex:sourceIndex.rubble,scale:1.6,rotationY:1.1},
   {x:18,z:-35,sourceIndex:sourceIndex.root,scale:1.3,rotationY:.7},
-  {x:34,z:30,sourceIndex:sourceIndex.moss,scale:1.5,rotationY:0}
+  {x:44,z:45,sourceIndex:sourceIndex.moss,scale:1.5,rotationY:0}
  ]});
  const trail=buildNaturalAssetGeometry('trail',{seed:seed+700,size:1,points:[[-53,0,-42],[-34,0,-27],[-12,0,-12],[12,0,5],[27,0,23],[52,0,38]],width:2.4,depth:.045,segments:36,across:8,sampleHeight:heightAt});
  const erosion=buildNaturalAssetGeometry('erosion',{seed:seed+701,size:1,points:[[-7,0,-55],[-3,0,-30],[0,0,-4],[5,0,22],[8,0,54]],width:5.2,depth:1.35,segments:40,across:10,sampleHeight:heightAt});
