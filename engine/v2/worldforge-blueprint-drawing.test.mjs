@@ -138,3 +138,14 @@ test('grid boundary tracing validates open corridors, duplicate vertices and zer
   sourceId:'plan',entityId:'short-open',closed:false,gridPoints:[{column:1,row:1}]
  }),/at least two/);
 });
+
+
+test('grid boundary tracing rejects self-intersections and repeated non-adjacent vertices',()=>{
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'bow-tie',gridPoints:[{column:1,row:1},{column:8,row:8},{column:1,row:8},{column:8,row:1},{column:9,row:2}]
+ }),/self-intersects/);
+ assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'repeated',gridPoints:[{column:1,row:1},{column:8,row:1},{column:8,row:8},{column:1,row:1},{column:2,row:2}]
+ }),/repeated non-consecutive/);
+});
