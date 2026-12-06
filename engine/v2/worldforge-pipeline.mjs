@@ -139,11 +139,17 @@ export function scatterInstancedAsset(sourceMesh, placements, { name = 'WorldFor
     const p = placements[i];
     if (![p.x, p.y, p.z].every(finite)) throw new TypeError('Placement ' + i + ' has invalid coordinates.');
     const instance = sourceMesh.createInstance(name + ' #' + i);
-    instance.position.set(p.x, p.y, p.z);
-    if (p.rotationY !== undefined) instance.rotation.y = p.rotationY;
-    const scale = p.scale ?? 1;
-    if (Array.isArray(scale)) instance.scaling.set(...scale);
-    else instance.scaling.set(scale, scale, scale);
+    const localPosition=sourceMesh.position||{x:0,y:0,z:0},localRotation=sourceMesh.rotation||{x:0,y:0,z:0},localScale=sourceMesh.scaling||{x:1,y:1,z:1};
+    instance.parent=null;
+    instance.position.set(p.x+localPosition.x,p.y+localPosition.y,p.z+localPosition.z);
+    if(sourceMesh.rotationQuaternion){
+      const q=sourceMesh.rotationQuaternion,yaw=Number(p.rotationY)||0,s=Math.sin(yaw/2),c=Math.cos(yaw/2),Yaw=q.constructor;
+      const yawQ=new Yaw(0,s,0,c);
+      instance.rotationQuaternion=yawQ.multiply(q);
+    }else instance.rotation.set(localRotation.x,localRotation.y+(Number(p.rotationY)||0),localRotation.z);
+    const scale=p.scale??1;
+    if(Array.isArray(scale))instance.scaling.set(localScale.x*scale[0],localScale.y*scale[1],localScale.z*scale[2]);
+    else instance.scaling.set(localScale.x*scale,localScale.y*scale,localScale.z*scale);
     instance.isPickable = false;
     instance.alwaysSelectAsActiveMesh = false;
     if (lodMesh && instance.addLODLevel) instance.addLODLevel(lodDistance, lodMesh);
