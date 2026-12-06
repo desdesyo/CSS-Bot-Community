@@ -109,6 +109,44 @@ async function refreshReferenceShelf(){
   }
  }catch(e){count.textContent='Библиотека фото: '+e.message}
 }
+function registerKnownMapClarifications(document){
+ let next=document;
+ const geometrySourceId='user-map-geometry-clarifications';
+ const riverSourceId='user-river-axis-override';
+ if(!next.sources.some(source=>source.id===geometrySourceId)){
+  next=registerBlueprintSource(next,{id:geometrySourceId,type:'user_clarification',name:'Числовые параметры карты из прямых уточнений пользователя',description:'Пользователь прямо задал: ширина X=1000 м; длина Y=2000 м; гора до Z=+300 м с плавным снижением к MID; ущелье до Z=-300 м с плавным подъёмом к MID; T=-10 м; CT=+10 м; A=+10 м; B=-10 м; мост, MID и тоннель — отдельные проходы на Z=0.'});
+ }
+ if(!next.sources.some(source=>source.id===riverSourceId)){
+  next=registerBlueprintSource(next,{id:riverSourceId,type:'user_clarification',name:'Последнее уточнение направления русла',description:'Последнее прямое уточнение пользователя: река проходит поперёк ширины карты по X через MID; переправы пересекают русло по Y. Это явная корректировка прежней ошибочной интерпретации.',explicitOverride:true});
+ }
+ const records=[
+  {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.width',value:1000,sourceId:geometrySourceId},
+  {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.length',value:2000,sourceId:geometrySourceId},
+  {entityId:'mountain-profile',kind:'terrain-profile',parameter:'properties.peakElevationZ',value:300,sourceId:geometrySourceId},
+  {entityId:'gorge-profile',kind:'terrain-profile',parameter:'properties.lowestElevationZ',value:-300,sourceId:geometrySourceId},
+  {entityId:'spawn-T',kind:'spawn',parameter:'properties.elevationZ',value:-10,sourceId:geometrySourceId},
+  {entityId:'spawn-CT',kind:'spawn',parameter:'properties.elevationZ',value:10,sourceId:geometrySourceId},
+  {entityId:'zone-A',kind:'objective-zone',parameter:'properties.elevationZ',value:10,sourceId:geometrySourceId},
+  {entityId:'zone-B',kind:'objective-zone',parameter:'properties.elevationZ',value:-10,sourceId:geometrySourceId},
+  {entityId:'passage-bridge',kind:'crossing',parameter:'properties.elevationZ',value:0,sourceId:geometrySourceId},
+  {entityId:'passage-MID',kind:'crossing',parameter:'properties.elevationZ',value:0,sourceId:geometrySourceId},
+  {entityId:'passage-tunnel',kind:'crossing',parameter:'properties.elevationZ',value:0,sourceId:geometrySourceId},
+  {entityId:'river-centerline',kind:'waterway',parameter:'properties.axis',value:'X',sourceId:riverSourceId},
+  {entityId:'river-centerline',kind:'waterway',parameter:'properties.crossingAxis',value:'Y',sourceId:riverSourceId}
+ ];
+ for(const record of records){
+  if(!next.entities.some(entity=>entity.id===record.entityId)){
+   next.entities.push({id:record.entityId,kind:record.kind,locked:false,properties:{}});
+  }
+  const entity=next.entities.find(item=>item.id===record.entityId);
+  const existing=entity.parameterCandidates?.[record.parameter]||[];
+  const candidateId='candidate:'+record.sourceId+':'+record.entityId+':'+record.parameter;
+  if(!existing.some(candidate=>candidate.id===candidateId)){
+   next=addBlueprintParameterCandidate(next,{sourceId:record.sourceId,entityId:record.entityId,parameter:record.parameter,value:record.value,candidateId,confidence:1,sourceRegion:'Прямое текстовое уточнение пользователя',note:'Точное значение из ранее заданного ТЗ; не извлечено из пикселей.'});
+  }
+ }
+ return validateWorldForgeBlueprint(next);
+}
 const canonicalBlueprintDrawings=[
  {path:'logs/IMG_20261204_215920.jpg',fileName:'IMG_20261204_215920.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'fc8994ddaf73b0ccda08a312bec8a9e3c14c0d46',role:'cross-section',description:'Дополнительная схема переправ и рельефа от 2026-12-04. Используется как отдельный вспомогательный чертёж для понимания моста, русла, горы, MID и тоннеля; это не масштабный план XY, координаты по пикселям не извлекать.'},
  {path:'logs/IMG_20261205_193101.jpg',fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'map-plan',description:'Основной план карты от 2026-12-05. На листе обозначены X=ширина, Y=длина, Z=высота; B/CT сверху, T/A снизу, MID в центре. Точные XY и высоты объектов не назначать по пикселям без подтверждённой калибровки.'}
@@ -117,6 +155,8 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
  try{
   let doc=window.__WORLDFORGE_BLUEPRINT__;
   if(!doc)doc=createWorldForgeBlueprint({id:'user-drawing-blueprint-'+Date.now(),name:'Blueprint по комплекту пользовательских чертежей',status:'draft',metadata:{origin:'user-supplied-drawing-set',sourceRepository:'desdesyo/CSS-Bot-Community'}});
+  doc=registerKnownMapClarifications(doc);
+  window.__WORLDFORGE_BLUEPRINT__=doc;
   let selectedPlan=null,added=0;
   for(const drawing of canonicalBlueprintDrawings){
    const url='https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/'+drawing.path;
@@ -138,7 +178,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
   await refreshReferenceShelf();
   $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
-  $('blueprintSourceStatus').textContent='Комплект обработан: 2 чертежа в библиотеке; новых источников Blueprint: '+added+'. Основной план выбран для XY-калибровки, дополнительная схема зарегистрирована отдельно.';
+  $('blueprintSourceStatus').textContent='Комплект обработан: 2 чертежа в библиотеке; новых источников Blueprint: '+added+'. Известные размеры, высоты, уровни проходов и направление русла записаны как пользовательские кандидаты и не применены автоматически. Основной план выбран для XY-калибровки.';
   refreshBlueprintSourceList();
  }catch(error){$('referenceCount').textContent='Не удалось импортировать комплект чертежей: '+error.message}
 };
