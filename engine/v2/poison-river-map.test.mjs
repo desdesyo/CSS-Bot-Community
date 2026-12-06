@@ -16,7 +16,7 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:1000,length:2000,height:600,units:'meters'});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.elevation,POISON_RIVER_SPEC.objectives.B.elevation],[10,-10]);
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
- assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
+ assert.equal(POISON_RIVER_SPEC.river.axis,'east-west');
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
  assert.equal(POISON_RIVER_SPEC.skyStyle,'overcast-neutral-clouded-atmosphere');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.walkFloor),[0,0,0]);
@@ -49,9 +49,9 @@ test('the three passages share exactly height zero while surrounding terrain has
  assert.equal(isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
 });
 
-test('the toxic river follows the north-south axis and is crossed only at the four MID containers',()=>{
- for(const z of [-55,0,55])assert.equal(isPoisonRiverChannelAt(0,z),true);
- assert.equal(isPoisonRiverChannelAt(35,0),false);
+test('the toxic river follows the east-west axis between the upper and lower map halves',()=>{
+ for(const x of [-55,0,55])assert.equal(isPoisonRiverChannelAt(x,0),true);
+ assert.equal(isPoisonRiverChannelAt(0,35),false);
  assert.equal(isPoisonRiverWaterAt(0,0,-1),true);
  assert.equal(isPoisonRiverWaterAt(0,0,0),false);
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
