@@ -67,7 +67,7 @@ export function registerBlueprintSource(document, source) {
       fileName: source.fileName || null,
       registeredAt: source.registeredAt || null,
       relatedSourceId: source.relatedSourceId || null,
-      pageIndex: Number.isInteger(source.pageIndex) && source.pageIndex >= 0 ? source.pageIndex : null
+      pageIndex: Number.isInteger(source.pageIndex) && source.pageIndex >= 0 ? source.pageIndex : null,\n      repositoryUrl: source.repositoryUrl || null,\n      contentSha: source.contentSha || null
     },
     explicitOverride: source.type === 'user_clarification' && source.explicitOverride === true
   });
