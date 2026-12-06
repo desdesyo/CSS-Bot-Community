@@ -174,10 +174,11 @@ export function traceBlueprintDrawingGridBoundary(document,{
   if(!point||!finite(point.column)||!finite(point.row))throw new TypeError('Every boundary vertex needs finite column and row coordinates.');
   return {column:point.column,row:point.row};
  });
- if(new Set(points.map(point=>point.column+':'+point.row)).size!==points.length){
-  if(closed&&points.length>minimum&&points[0].column===points.at(-1).column&&points[0].row===points.at(-1).row)points.pop();
-  if(new Set(points.map(point=>point.column+':'+point.row)).size!==points.length)throw new Error('Boundary contains repeated non-consecutive vertices.');
+ for(let i=1;i<points.length;i++){
+  if(points[i].column===points[i-1].column&&points[i].row===points[i-1].row)throw new Error('Boundary contains consecutive duplicate vertices.');
  }
+ if(closed&&points.length>minimum&&points[0].column===points.at(-1).column&&points[0].row===points.at(-1).row)points.pop();
+ if(new Set(points.map(point=>point.column+':'+point.row)).size!==points.length)throw new Error('Boundary contains repeated non-consecutive vertices.');
  if(points.length<minimum)throw new RangeError('Boundary has too few distinct vertices.');
  const vertices=points.map(gridPoint=>drawingGridToAuthorPosition(document,{sourceId,gridPoint,z}));
  const segmentCount=closed?points.length:points.length-1;
