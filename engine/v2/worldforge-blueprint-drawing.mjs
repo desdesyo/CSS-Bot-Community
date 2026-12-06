@@ -85,3 +85,44 @@ export function traceBlueprintDrawingPoint(document,{sourceId,pixel,z=0,entityId
  next.entities.push({id:entityId,kind,position,locked:true,parameterSources:{position:[sourceId]},properties:{name:name||entityId,digitizedFrom:{sourceId,pixel:clone(pixel),method:'manual-image-trace'}}});
  return validateWorldForgeBlueprint(next);
 }
+
+
+/** Calibrates a photographed notebook drawing from its declared square-grid dimensions. */
+export function calibrateBlueprintDrawingGrid(document,{sourceId,columns,rows,worldWidth,worldLength}={}) {
+ validateWorldForgeBlueprint(document);
+ const source=document.sources.find(item=>item.id===sourceId);
+ if(!source||source.type!=='drawing')throw new Error('Grid calibration requires a registered drawing source.');
+ if(!Number.isInteger(columns)||columns<1||!Number.isInteger(rows)||rows<1||
+    !finite(worldWidth)||worldWidth<=0||!finite(worldLength)||worldLength<=0) {
+  throw new TypeError('Grid calibration requires positive integer rows/columns and positive world dimensions.');
+ }
+ const next=clone(document),target=next.sources.find(item=>item.id===sourceId);
+ target.sourceRef={...(target.sourceRef||{}),calibration:{
+  kind:'grid-2d-v1',grid:{columns,rows,worldWidth,worldLength,origin:'top-left',rowDirection:'down'},
+  confirmed:true
+ }};
+ return validateWorldForgeBlueprint(next);
+}
+
+/** Converts notebook grid intersections to author XY; row zero is the top edge. */
+export function drawingGridToAuthorPosition(document,{sourceId,gridPoint,z=0}={}) {
+ validateWorldForgeBlueprint(document);
+ const source=document.sources.find(item=>item.id===sourceId),cal=source?.sourceRef?.calibration;
+ if(!cal?.confirmed||cal.kind!=='grid-2d-v1')throw new Error('Drawing source has no confirmed grid calibration.');
+ const {columns,rows,worldWidth,worldLength}=cal.grid||{};
+ if(!gridPoint||!finite(gridPoint.column)||!finite(gridPoint.row)||!finite(z))throw new TypeError('Grid coordinates and elevation must be finite.');
+ if(gridPoint.column<0||gridPoint.column>columns||gridPoint.row<0||gridPoint.row>rows)throw new RangeError('Grid point lies outside the calibrated drawing bounds.');
+ return {x:gridPoint.column/columns*worldWidth,y:(rows-gridPoint.row)/rows*worldLength,z};
+}
+
+/** Stores a grid-traced point with explicit drawing provenance and its original cell coordinates. */
+export function traceBlueprintDrawingGridPoint(document,{sourceId,gridPoint,z=0,entityId,kind='control-point',name=null}={}) {
+ const position=drawingGridToAuthorPosition(document,{sourceId,gridPoint,z});
+ if(typeof entityId!=='string'||!entityId.trim())throw new TypeError('A unique entityId is required.');
+ const next=clone(document);
+ if(next.entities.some(entity=>entity.id===entityId))throw new Error('Blueprint entity already exists: '+entityId);
+ next.entities.push({id:entityId,kind,position,locked:true,parameterSources:{position:[sourceId]},properties:{
+  name:name||entityId,digitizedFrom:{sourceId,gridPoint:clone(gridPoint),method:'manual-grid-trace'}
+ }});
+ return validateWorldForgeBlueprint(next);
+}
