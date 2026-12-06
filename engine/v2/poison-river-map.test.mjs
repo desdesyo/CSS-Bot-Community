@@ -136,7 +136,7 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/PR toxic yellow water/);
  assert.match(source,/PR overcast equirectangular atmosphere/);
  assert.match(source,/mostly-flat forest floor/);
- assert.match(source,/small earth berm/);
+ assert.match(source,/small local earth berm/);
  assert.match(source,/PR breached south perimeter gate leaf/);
  assert.doesNotMatch(source,/southwest-to-northeast/);
  assert.doesNotMatch(source,/diagonal-central-mountain-massif/);
