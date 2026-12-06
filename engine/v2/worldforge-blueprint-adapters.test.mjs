@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs';
-import { cartographyPlanToBlueprint, auditBlueprintCoordinateRoundTrip } from './worldforge-blueprint-adapters.mjs';
+import { cartographyPlanToBlueprint, auditBlueprintCoordinateRoundTrip, sceneDocumentToBlueprint } from './worldforge-blueprint-adapters.mjs';
 
 const makePlan = () => buildAutonomousCartographyPlan('Poison River: toxic river, bridge, laboratory A and server B, collector, roads', {
   width: 120, depth: 160, cellSize: 4, maxSlopeDegrees: 50
@@ -48,4 +48,22 @@ test('canonical authoring coordinates round-trip through Babylon axis permutatio
   ]);
   assert.equal(audit.passed, true);
   assert.equal(audit.maxError, 0);
+});
+
+test('legacy scene document adapts Babylon placements to author XYZ without inventing drawing provenance', () => {
+  const legacy = {
+    format: 'solo-worldforge-scene', version: 1, name: 'Legacy scene',
+    assets: [{ id: 'tree', name: 'Tree' }],
+    placements: [{ assetId: 'tree', x: 12, y: 7, z: -34 }]
+  };
+  const { blueprint } = sceneDocumentToBlueprint(legacy, { id: 'scene-draft' });
+  assert.deepEqual(blueprint.entities[0].position, { x: 12, y: -34, z: 7 });
+  assert.equal(blueprint.sources[0].type, 'generator_proposal');
+  assert.equal(blueprint.metadata.generatedProposal, true);
+  assert.equal(blueprint.entities[0].properties.assetId, 'tree');
+});
+
+test('scene document adapter rejects malformed or non-finite placement coordinates', () => {
+  assert.throws(() => sceneDocumentToBlueprint({ format: 'wrong', assets: [], placements: [] }), /valid legacy/);
+  assert.throws(() => sceneDocumentToBlueprint({ format: 'solo-worldforge-scene', assets: [], placements: [{ x: 1, y: NaN, z: 3 }] }), /finite Babylon XYZ/);
 });
