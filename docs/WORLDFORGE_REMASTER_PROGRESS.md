@@ -605,3 +605,10 @@ RuntimePackage publish/load path реализован, но production-инте�
 - Найдена фактическая логическая причина в `isPoisonRiverWalkableAt()`: точка внутри river channel отклонялась безусловно, даже когда `crossingSurface()` возвращал действующий настил моста или сухой пол тоннеля. Поэтому бот физически останавливался на корректной переправе из-за классификации поверхности как непроходимой.
 - Исправлено условие: channel блокирует поверхность только при `crossingSurface() === null`; мост и тоннель остаются walkable. Добавлены проверки walkability по всей длине моста и тоннеля, включая ранее проблемную координату z=-4.1. Коммиты `a48cc86` и `7212d64`.
 - WorldForge Pipeline run #630 на промежуточной ревизии завершился success. Pages/Runtime run после этого логического исправления и расширенные bridge/tunnel assertions ещё ожидают результата; до него живое прохождение бота не засчитывается.
+
+
+## ТЗ ULTIMATE — этап 2: устранён неверный параметр генератора травы (2026-12-07)
+
+- Диагностика Offline Assets Smoke #630 выявила точную причину провала GLB handoff: UI передавал `segments:24` в `buildGrassTuftGeometry()`, где допустим диапазон 2–12. Обработчик кнопки перехватывал `Grass tuft parameters are invalid`, поэтому корневой меш не создавался.
+- Исправлено в `worldforge-reference.html`: для `grass` и `small-vegetation` передаётся `segments:8`; остальным категориям сохраняется `segments:24`. Добавлен UI regression assertion в `worldforge-reference-ui.test.mjs`.
+- Сборки WorldForge Pipeline и native modeler tests запущены; Offline Assets Smoke #632 ожидает старта. Успех GLB round-trip ещё не подтверждён.
