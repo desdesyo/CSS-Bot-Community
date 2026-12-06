@@ -328,7 +328,15 @@ test('Blueprint drawing digitizer exposes affine/projective calibration and expl
  assert.match(html,/traceBlueprintDrawingPoint\(doc/);
  assert.match(html,/data-cal-point="3"/);
  assert.match(html,/projective-калибровки/);
- assert.match(html,/Три известные точки задают affine-калибровку/);
+ assert.match(html,/верхний левый угол карты/);
+ assert.match(html,/верхний правый угол карты/);
+ assert.match(html,/нижний левый угол карты/);
+ assert.match(html,/нижний правый угол карты/);
+ assert.match(html,/world:\{x:1000,y:0\}/);
+ assert.match(html,/world:\{x:0,y:2000\}/);
+ assert.match(html,/world:\{x:1000,y:2000\}/);
+ assert.match(html,/const count=4/);
+ assert.match(html,/необходимо отметить все четыре угла карты/);
  assert.match(html,/data-cal-point="3"/);
  assert.match(html,/projective-калибровки/);
  assert.match(html,/Никакие координаты не угадываются/);
