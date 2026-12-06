@@ -60,8 +60,8 @@ test('instanced authored assets detach from source placement root and preserve l
  const result=scatterInstancedAsset(source,[{x:10,y:0,z:20,rotationY:1,scale:.5}]);
  assert.equal(result.length,1);
  assert.equal(result[0].parent,null);
- assert.deepEqual(result[0].position,{x:11,y:2,z:23});
+ assert.deepEqual([result[0].position.x,result[0].position.y,result[0].position.z],[11,2,23]);
  assert.ok(Math.abs(result[0].rotation.y-1.2)<1e-9);
- assert.deepEqual(result[0].scaling,{x:1,y:1.5,z:2});
+ assert.deepEqual([result[0].scaling.x,result[0].scaling.y,result[0].scaling.z],[1,1.5,2]);
  assert.equal(source.parent,sourceRoot);
 });
