@@ -114,7 +114,7 @@ function registerKnownMapClarifications(document){
  const geometrySourceId='user-map-geometry-clarifications';
  const riverSourceId='user-river-axis-override';
  if(!next.sources.some(source=>source.id===geometrySourceId)){
-  next=registerBlueprintSource(next,{id:geometrySourceId,type:'user_clarification',name:'Числовые параметры карты из прямых уточнений пользователя',description:'Пользователь прямо задал: ширина X=1000 м; длина Y=2000 м; гора до Z=+300 м с плавным снижением к MID; ущелье до Z=-300 м с плавным подъёмом к MID; T=-10 м; CT=+10 м; A=+10 м; B=-10 м; мост, MID и тоннель — отдельные проходы на Z=0.'});
+  next=registerBlueprintSource(next,{id:geometrySourceId,type:'user_clarification',name:'Числовые параметры карты из прямых уточнений пользователя',description:'Пользователь прямо задал систему координат: X=0..1000 м, Y=0..2000 м, Z=-300..+300 м; линия MID проходит поперёк карты по X при Y=1000 м и разделяет диапазоны Y=0..1000 м и Y=1000..2000 м. Также заданы гора до Z=+300 м с плавным снижением к MID; ущелье до Z=-300 м с плавным подъёмом к MID; T=-10 м; CT=+10 м; A=+10 м; B=-10 м; мост, MID и тоннель — отдельные проходы на Z=0.'});
  }
  if(!next.sources.some(source=>source.id===riverSourceId)){
   next=registerBlueprintSource(next,{id:riverSourceId,type:'user_clarification',name:'Последнее уточнение направления русла',description:'Последнее прямое уточнение пользователя: река проходит поперёк ширины карты по X через MID; переправы пересекают русло по Y. Это явная корректировка прежней ошибочной интерпретации.',explicitOverride:true});
@@ -122,6 +122,14 @@ function registerKnownMapClarifications(document){
  const records=[
   {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.width',value:1000,sourceId:geometrySourceId},
   {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.length',value:2000,sourceId:geometrySourceId},
+  {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.xMin',value:0,sourceId:geometrySourceId},
+  {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.xMax',value:1000,sourceId:geometrySourceId},
+  {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.yMin',value:0,sourceId:geometrySourceId},
+  {entityId:'map-envelope',kind:'map-envelope',parameter:'properties.yMax',value:2000,sourceId:geometrySourceId},
+  {entityId:'mid-line',kind:'reference-line',parameter:'properties.axis',value:'Y',sourceId:geometrySourceId},
+  {entityId:'mid-line',kind:'reference-line',parameter:'properties.coordinateY',value:1000,sourceId:geometrySourceId},
+  {entityId:'mid-line',kind:'reference-line',parameter:'properties.startX',value:0,sourceId:geometrySourceId},
+  {entityId:'mid-line',kind:'reference-line',parameter:'properties.endX',value:1000,sourceId:geometrySourceId},
   {entityId:'mountain-profile',kind:'terrain-profile',parameter:'properties.peakElevationZ',value:300,sourceId:geometrySourceId},
   {entityId:'gorge-profile',kind:'terrain-profile',parameter:'properties.lowestElevationZ',value:-300,sourceId:geometrySourceId},
   {entityId:'spawn-T',kind:'spawn',parameter:'properties.elevationZ',value:-10,sourceId:geometrySourceId},
