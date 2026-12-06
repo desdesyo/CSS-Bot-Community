@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 const html=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+const materialAuthoring=readFileSync(new URL('./worldforge-material-authoring.mjs',import.meta.url),'utf8');
 const diamond=readFileSync(new URL('./worldforge-diamond-fork.mjs',import.meta.url),'utf8');
 test('reference UI exposes automatic photo-to-3D action',()=>{
  assert.match(html,/id="autoCreate"/);
@@ -71,7 +72,7 @@ test('blue modeler exposes procedural PBR material creation, UV painting, undo a
  assert.match(html,/createMaterialLayerStack\(B,scene,result\.texture\)/);
  assert.match(html,/paintTextureAtUV\(activeLayer\?\.texture\|\|currentModelTexture,uv/);
  assert.match(html,/paintMaterialMaskAtUV\(currentModelLayerStack,uv/);
- assert.match(html,/maskTextureDataUrl:layer\.maskTexture/);
+ assert.match(materialAuthoring,/maskTextureDataUrl:layer\.maskTexture\?exportTextureDataUrl\(layer\.maskTexture\):null/);
  assert.match(html,/currentModelLayerStack\?\.serialize/);
  assert.match(html,/captureTexturePixels\(activeLayer\?\.texture\|\|currentModelTexture\)/);
  assert.match(html,/restoreTexturePixels\(layer\?\.texture\|\|currentModelTexture/);
