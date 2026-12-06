@@ -90,6 +90,8 @@ jobs:
         run: node tools/worldforge-control-project-smoke.mjs
 
       - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
+        env:
+          SOLO_BASE_URL: http://127.0.0.1:4173
         run: node tools/worldforge-natural-handoff-smoke.mjs
 
       - name: Verify blue modeler material creation and UV painting on mobile
