@@ -159,7 +159,7 @@ $('blueprintDrawingPreview').onclick=event=>{
   drawingPickMode=null;
  }
 };
-$('armBlueprintTrace').onclick=()=>{if(!$('blueprintDrawingPreview').src){$('blueprintDigitizerStatus').textContent='Сначала открой чертёж.';return}drawingPickMode='trace';$('blueprintDrawingMode').textContent='Режим оцифровки: коснись изображения в точке объекта.'};
+$('armBlueprintTrace').onclick=()=>{if(!drawingPreviewUrl){$('blueprintDigitizerStatus').textContent='Сначала открой чертёж.';return}drawingPickMode='trace';$('blueprintDrawingMode').textContent='Режим оцифровки: коснись изображения в точке объекта.'};
 $('calibrateBlueprintDrawing').onclick=()=>{
  try{
   const doc=window.__WORLDFORGE_BLUEPRINT__,source=doc?.sources?.find(item=>item.type==='drawing'&&item.sourceRef?.referenceId===selectedBlueprintReference?.id);
