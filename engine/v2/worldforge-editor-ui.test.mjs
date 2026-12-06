@@ -303,7 +303,7 @@ test('Blueprint drawing digitizer exposes three-point calibration and explicit m
  for(const id of ['openBlueprintDrawing','blueprintDrawingPreview','blueprintCalibrationFields','calibrateBlueprintDrawing','armBlueprintTrace','blueprintTraceId','blueprintTraceKind','blueprintTraceZ','commitBlueprintTrace','blueprintDigitizerStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/calibrateBlueprintDrawing\(doc/);
  assert.match(html,/traceBlueprintDrawingPoint\(doc/);
- assert.match(html,/три известные точки/);
+ assert.match(html,/Три известные точки задают affine-калибровку/);\n assert.match(html,/data-cal-point="3"/);\n assert.match(html,/projective-калибровки/);
  assert.match(html,/Никакие координаты не угадываются/);
 });
 
