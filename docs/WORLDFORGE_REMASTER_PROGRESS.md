@@ -422,3 +422,14 @@ CI run `47617718399` выявил несовпадение одного стар
 - WorldForge Pipeline run `47634507778` на HEAD `49956383`: **201/201 passed, 0 failed**.
 
 Этап 1 всё ещё draft: координатная рамка и MID сохранены, но реальные контуры B/CT/T/A, коридоров, горы и русел по клеткам ещё не оцифрованы. Ни один provisional trace не считается production geometry.
+
+
+## ТЗ ULTIMATE — публикация RuntimePackage и загрузка в SOLO по запросу (2026-12-06)
+
+- WorldForge export теперь сохраняет одобренный RuntimePackage в IndexedDB через `publishGeneratedAsset`, помечает `category=runtime-package`, `kind=worldforge-runtime-package`, `mapId`, format/version и записывает ID в map-specific localStorage key.
+- В `engine.js` добавлен opt-in preview по `?map=<id>&wfRuntime=1`. Без query flag WorldForge runtime adapter вообще не загружается: импорт ленивый, чтобы не добавлять обычному мобильному запуску лишние модули и работу.
+- `worldforge-runtime-game-bridge.mjs` проверяет metadata и совпадение карты, читает package из IndexedDB, вызывает Babylon consumer, регистрирует тени и возвращает QA summary. Ошибка overlay не ломает обычный запуск игры.
+- Это пока visual overlay preview поверх штатной карты: navigation grid, player/bot collision и игровые spawn/round rules не заменяются пакетом. Production replacement не включён.
+- SOLO runtime bridge tests: run `47634974121`, **3/3 passed**. WorldForge editor pipeline: run `47634799249`, **32/32 passed**. Runtime overlay browser workflow `47634957348` на момент записи проверяет live game runtime и traversals; результат ещё не подтверждён.
+
+RuntimePackage publish/load path реализован, но production-интеграция не завершена: нужен утверждённый Blueprint с точной геометрией, затем nav/collision adapter и мобильный визуальный QA пакета. Текущий Blueprint остаётся draft, поэтому реальный Poison River package ещё нельзя безопасно опубликовать.
