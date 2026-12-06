@@ -4,7 +4,6 @@ const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mo
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
-import { instantiateWorldForgeRuntimePackage } from './worldforge-runtime-adapter.mjs?v=runtime-consumer-1';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
 import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
@@ -2205,6 +2204,7 @@ async function loadWorldForgeRuntimeOverlay(B,scene){
   const record=await getGeneratedAssetById(id);
   if(!record?.blob)throw new Error('Опубликованный Runtime Package не найден в IndexedDB.');
   if(record.metadata?.category!=='runtime-package'||record.metadata?.mapId!==MAP_SELECTION)throw new Error('Runtime Package category/mapId не совпадает с выбранной картой.');
+  const {instantiateWorldForgeRuntimePackage}=await import('./worldforge-runtime-adapter.mjs?v=runtime-consumer-1');
   const pkg=JSON.parse(await record.blob.text()),loaded=await instantiateWorldForgeRuntimePackage(B,scene,pkg,{strict:true});
   for(const mesh of loaded.meshes)shadowGen?.addShadowCaster?.(mesh,true);
   window.__SOLO_WORLDFORGE_RUNTIME__=loaded;window.__SOLO_WORLDFORGE_RUNTIME_ERROR__=null;
