@@ -150,6 +150,14 @@ export function traceBlueprintDrawingGridPoint(document,{sourceId,gridPoint,z=0,
 }
 
 
+function gridSegmentsIntersect(a,b,c,d,epsilon=1e-10){
+ const orient=(p,q,r)=>(q.column-p.column)*(r.row-p.row)-(q.row-p.row)*(r.column-p.column);
+ const onSegment=(p,q,r)=>Math.min(p.column,r.column)-epsilon<=q.column&&q.column<=Math.max(p.column,r.column)+epsilon&&Math.min(p.row,r.row)-epsilon<=q.row&&q.row<=Math.max(p.row,r.row)+epsilon;
+ const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);
+ if(((o1>epsilon&&o2< -epsilon)||(o1< -epsilon&&o2>epsilon))&&((o3>epsilon&&o4< -epsilon)||(o3< -epsilon&&o4>epsilon)))return true;
+ return Math.abs(o1)<=epsilon&&onSegment(a,c,b)||Math.abs(o2)<=epsilon&&onSegment(a,d,b)||Math.abs(o3)<=epsilon&&onSegment(c,a,d)||Math.abs(o4)<=epsilon&&onSegment(c,b,d);
+}
+
 /** Stores an explicitly traced grid polyline/polygon without inventing its semantic bounds. */
 export function traceBlueprintDrawingGridBoundary(document,{
  sourceId,gridPoints,z=0,entityId,kind='unclassified-boundary',name=null,closed=true
@@ -166,12 +174,21 @@ export function traceBlueprintDrawingGridBoundary(document,{
   if(!point||!finite(point.column)||!finite(point.row))throw new TypeError('Every boundary vertex needs finite column and row coordinates.');
   return {column:point.column,row:point.row};
  });
- for(let i=1;i<points.length;i++){
-  if(points[i].column===points[i-1].column&&points[i].row===points[i-1].row)throw new Error('Boundary contains consecutive duplicate vertices.');
+ if(new Set(points.map(point=>point.column+':'+point.row)).size!==points.length){
+  if(closed&&points.length>minimum&&points[0].column===points.at(-1).column&&points[0].row===points.at(-1).row)points.pop();
+  if(new Set(points.map(point=>point.column+':'+point.row)).size!==points.length)throw new Error('Boundary contains repeated non-consecutive vertices.');
  }
- if(closed&&points[0].column===points.at(-1).column&&points[0].row===points.at(-1).row)points.pop();
  if(points.length<minimum)throw new RangeError('Boundary has too few distinct vertices.');
  const vertices=points.map(gridPoint=>drawingGridToAuthorPosition(document,{sourceId,gridPoint,z}));
+ const segmentCount=closed?points.length:points.length-1;
+ for(let i=0;i<segmentCount;i++){
+  const a=points[i],b=points[(i+1)%points.length];
+  for(let j=i+1;j<segmentCount;j++){
+   if(j===i+1||(closed&&i===0&&j===segmentCount-1))continue;
+   const c=points[j],d=points[(j+1)%points.length];
+   if(gridSegmentsIntersect(a,b,c,d))throw new Error('Boundary self-intersects or touches a non-adjacent segment.');
+  }
+ }
  if(closed){
   let twiceArea=0;
   for(let i=0;i<vertices.length;i++){
