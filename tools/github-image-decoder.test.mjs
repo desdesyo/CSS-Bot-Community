@@ -14,7 +14,7 @@ test('validates complete JPEG markers',()=>{
 test('decodes GitHub Base64 blob without UTF-8 conversion',()=>{
   assert.deepEqual(decodeGitHubBlobContent({encoding:'base64',content:jpeg.toString('base64')}),jpeg);
 });
-test('rejects wrong encoding, malformed/noncanonical Base64 and corrupt JPEG',()=>{
+test('decodes multi-megabyte JPEG Base64 without regex stack overflow',()=>{\n  const large=Buffer.alloc(2*1024*1024,0x41);\n  large[0]=0xff;large[1]=0xd8;large[2]=0xff;large[large.length-2]=0xff;large[large.length-1]=0xd9;\n  assert.deepEqual(decodeGitHubBlobContent({encoding:'base64',content:large.toString('base64')}),large);\n});\ntest('rejects wrong encoding, malformed/noncanonical Base64 and corrupt JPEG',()=>{
   assert.throws(()=>decodeGitHubBlobContent({encoding:'utf-8',content:'hello'}),/Base64/);
   assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'%%%'}),/Base64/);
   assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'Zh=='}),/canonical/);
