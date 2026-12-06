@@ -15,17 +15,17 @@
 <div id="help">РЕЖИМ ПРОСМОТРА: перетаскивание — вращение камеры; два пальца — вращение и масштаб; прокрутка — масштаб. Объекты карты не перемещаются от касаний.</div><div id="audit">Проверка координат…</div>
 </div></section><div id="error"></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script type="module">
-import {buildPoisonRiverBlueprintMap} from './poison-river-blueprint-v1.mjs?v=2';
+import {buildPoisonRiverMap} from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r54';
 const B=window.BABYLON,canvas=document.getElementById('view'),errorBox=document.getElementById('error'),stats=document.getElementById('stats'),audit=document.getElementById('audit');
 if(!B?.Engine)throw new Error('Babylon.js не загрузился');
 const mobile=matchMedia('(pointer:coarse)').matches;
-const engine=new B.Engine(canvas,!mobile,{preserveDrawingBuffer:false,stencil:false,antialias:!mobile});engine.setHardwareScalingLevel(mobile?1.35:1);
+const engine=new B.Engine(canvas,!mobile,{preserveDrawingBuffer:true,stencil:false,antialias:!mobile});engine.setHardwareScalingLevel(mobile?1.35:1);
 const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.49,.57,.61,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.00018;scene.fogColor=new B.Color3(.49,.57,.61);
 const camera=new B.ArcRotateCamera('PR camera',-Math.PI/2,1.12,2550,new B.Vector3(0,0,0),scene);camera.lowerRadiusLimit=80;camera.upperRadiusLimit=6000;camera.panningSensibility=55;camera.wheelDeltaPercentage=.012;camera.attachControl(canvas,true);camera.inputs.clear();
 const hemi=new B.HemisphericLight('PR sky light',new B.Vector3(0,1,0),scene);hemi.intensity=.86;
 const sun=new B.DirectionalLight('PR sun',new B.Vector3(-.5,-1,.25),scene);sun.position=new B.Vector3(500,900,-600);sun.intensity=1.15;
 let map,wire=false,dimensions={width:1000,length:2000,height:300,depth:300};
-function rebuild(){for(const m of [...scene.meshes])m.dispose(false,true);scene.metadata={};map=buildPoisonRiverBlueprintMap(B,scene,{width:dimensions.width,length:dimensions.length,mountainHeight:dimensions.height,gorgeDepth:-dimensions.depth});stats.textContent=map.width+' × '+map.length+' м · '+map.meshCount+' мешей';audit.textContent='ПЛАН: X ±'+map.width/2+' м · Y ±'+map.length/2+' м\nРЕЛЬЕФ: гора +'+dimensions.height+' м / ущелье −'+dimensions.depth+' м\nMID: центральная площадка и русло реки\nПЕРЕХОДЫ: мост / 4 куба / сухой коллектор\nОТМЕТКА ВСЕХ ПЕРЕХОДОВ: Z = 0\nСЕТКА РЕЛЬЕФА: '+map.terrainResolution+' · источник: единый blueprint module';}
+function rebuild(){for(const m of [...scene.meshes])m.dispose(false,true);scene.metadata={};map=buildPoisonRiverMap(B,scene,mobile,null,{width:dimensions.width,length:dimensions.length});stats.textContent=map.width+' × '+map.length+' м · '+map.meshCount+' мешей';audit.textContent='ЕДИНЫЙ ИСТОЧНИК: WorldForge runtime\nПЛАН: X ±'+map.width/2+' м · Z ±'+map.length/2+' м\nВЕРТИКАЛЬ: Y, гора +300 м / ущелье −300 м\nMID: центральное русло реки\nПЕРЕХОДЫ: мост / 4 куба / сухой коллектор\nОТМЕТКА ВСЕХ ПРОХОДОВ: Y = 0';}
 rebuild();
 const pointerMap=new Map();let pinch=null;
 const p=e=>({x:e.clientX,y:e.clientY}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -41,5 +41,5 @@ document.getElementById('reset').onclick=()=>{camera.alpha=-Math.PI/2;camera.bet
 document.getElementById('wire').onclick=e=>{wire=!wire;scene.meshes.forEach(m=>{if(m.material)m.material.wireframe=wire;});e.currentTarget.classList.toggle('active',wire);};
 for(const [id,key,label] of [['width','width','wval'],['length','length','lval'],['height','height','hval'],['depth','depth','gval']])document.getElementById(id).addEventListener('input',e=>{dimensions[key]=Number(e.target.value);document.getElementById(label).textContent=(key==='height'?'+':key==='depth'?'−':'')+dimensions[key]+' м';if(key==='width'||key==='length'){} });
 for(const id of ['width','length','height','depth'])document.getElementById(id).addEventListener('change',()=>{dimensions.width=Number(document.getElementById('width').value);dimensions.length=Number(document.getElementById('length').value);dimensions.height=Number(document.getElementById('height').value);dimensions.depth=Number(document.getElementById('depth').value);rebuild();});
-engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());window.__POISON_RIVER_WORKBENCH__={engine,scene,camera,get map(){return map},get selected(){return selected}};
+engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());window.__POISON_RIVER_WORKBENCH__={engine,scene,camera,get map(){return map}};window.__POISON_RIVER_PREVIEW__={engine,scene,camera,get result(){return map}};
 </script></body></html>
