@@ -64,6 +64,8 @@ test('grid candidate is verified against all printed 500 m ticks and MID',()=>{
  const checkpoints=[{row:17.5,worldY:1500},{row:35,worldY:1000},{row:52.5,worldY:500},{row:70,worldY:0}];
  const result=verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints});
  assert.equal(result.valid,true);
+ assert.equal(result.kind,'grid-2d-v1');
+ assert.equal(result.midRow,35);
  assert.equal(result.checkpoints.length,4);
  assert.throws(()=>verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints:[...checkpoints.slice(0,3),{row:69,worldY:0}]}),/checkpoint mismatch/);
  assert.throws(()=>verifyBlueprintDrawingGridCandidate(candidate,{...candidate,midRow:34.5,checkpoints}),/half-length row/);
