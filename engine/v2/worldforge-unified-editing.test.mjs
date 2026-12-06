@@ -82,9 +82,9 @@ test('topology audit distinguishes a closed tetrahedron from an open surface',()
 });
 
 test('sculpt brush rejects a deformation that flips or collapses a triangle',()=>{
-  const m=meshFixture([0,0,0,1,0,0,0,0,1],[0,1,2],[0,1,0,0,1,0,0,1,0]);
+  const m=meshFixture([0,0,0,.000001,0,0,0,0,.1],[0,1,2],[0,1,0,0,1,0,0,1,0]);
   const before=m.positions.slice();
-  const result=applySurfaceBrush(B,[m],{x:0,y:0,z:0},{radius:4,strength:100,mode:'lower'});
+  const result=applySurfaceBrush(B,[m],{x:0,y:0,z:0},{radius:2,strength:1,mode:'flatten',planeNormal:{x:1,y:0,z:0}});
   assert.deepEqual(m.positions,before);
   assert.equal(result.snapshots.length,0);
   assert.equal(result.rejectedMeshes,1);
