@@ -306,6 +306,10 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/blueprintGridColumns'\)\.value='35'/);
  assert.match(html,/role:'cross-section'/);
  assert.match(html,/function registerKnownMapClarifications/);
+ assert.match(html,/function registerGridSketchCandidates/);
+ for(const id of ['zone-B','spawn-CT','spawn-T','zone-A','passage-bridge','passage-MID','passage-tunnel','streams-northwest','residential-mass','mountain-ridge-east','west-gorge-bank'])assert.match(html,new RegExp("id:'"+id+"'"));
+ assert.match(html,/properties\.gridPosition/);
+ assert.match(html,/не записывается в runtime position/);
  assert.match(html,/properties\.width',value:1000/);
  assert.match(html,/properties\.length',value:2000/);
  assert.match(html,/properties\.xMin',value:0/);
