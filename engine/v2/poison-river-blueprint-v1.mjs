@@ -64,7 +64,7 @@ function river(B,scene,waterMat,bankMat,length,mountainHeight,gorgeDepth,width){
 }function crossings(B,scene,materials,width){
  const sx=width/1000;
  const bridgeDeck=box(B,scene,"PR / bridge deck Z0",-330*sx,-1.5,0,12,3,150,materials.concrete);
- for(const side of [-1,1]){box(B,scene,"PR / bridge abutment "+side,-330*sx,-3,side*68,18,6,12,materials.stone);for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",-330*sx,-150,p*22,4,300,4,materials.concrete);}
+ for(const side of [-1,1]){box(B,scene,"PR / bridge abutment "+side,-330*sx,-3,side*68,18,6,12,materials.stone);for(let p=-2;p<=2;p++)box(B,scene,"PR / bridge support pier",-330*sx,-8,p*22,4,12,4,materials.concrete);}
  const cubes=[];for(let i=0;i<4;i++){const z=-13+i*8.7,x=(i%2===0?-2.2:2.2);const c=box(B,scene,"PR / toxic water crossing cube "+(i+1),x,-1.2,z,5.2,2.4,5.2,materials.cube);c.metadata.poisonRiver={kind:"water-crossing-cube",order:i+1,topElevation:0};cubes.push(c);}
  const collectorFloor=box(B,scene,"PR / dry concrete collector floor",330*sx,-.6,0,12,1.2,150,materials.concrete);
  for(const side of [-1,1])box(B,scene,"PR / collector sidewall "+side,330*sx,4,side*6,12,8,1.6,materials.concrete);
