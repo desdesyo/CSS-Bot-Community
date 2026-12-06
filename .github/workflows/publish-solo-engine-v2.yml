@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/poison-river-worldforge.mjs"
+      - "engine/v2/engine.js"
       - "engine/v2/poison-river-map.test.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-contract.test.mjs"
@@ -38,8 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Poison River blueprint and authored map geometry tests
-        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/poison-river-blueprint-v1.test.mjs
+      - name: Poison River geometry, runtime handoff and regression tests
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs
       - name: Install browser for the Poison River visualizer only
         run: |
           npm install --no-save playwright
@@ -53,8 +54,10 @@ jobs:
           done
           cat /tmp/poison-river-visualizer.log
           exit 1
-      - name: Open and inspect Poison River in its visualizer
+      - name: Open and inspect the shared WorldForge map in its visualizer
         run: node tools/poison-river-workbench-smoke.mjs
+      - name: Verify live game runtime, actor alignment and all three traversals
+        run: node tools/poison-river-main-runtime-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
