@@ -172,6 +172,19 @@ function reconcileRecordedBlueprintCandidates(document){
  }
  return validateWorldForgeBlueprint(next);
 }
+function registerGridSketchBoundaryCandidates(document,sourceId){
+ let next=document;
+ const candidates=[
+  {candidateId:'map-coordinate-frame',kind:'coordinate-frame',name:'Map XY frame 1000×2000',gridPoints:[{column:0,row:0},{column:35,row:0},{column:35,row:70},{column:0,row:70}],closed:true,confidence:.85,note:'Кандидат границ координатной сетки 35×70 по размерам карты 1000×2000 м; это рамка XY, не утверждённый край рельефа.'},
+  {candidateId:'midline-reference',kind:'reference-axis',name:'MID Y=1000 м / Z=0',gridPoints:[{column:0,row:35},{column:35,row:35}],closed:false,confidence:.85,note:'MID Y=1000 м, Z=0 подтверждён пользователем; строка 35 вычислена из предварительной сетки 70 строк. Ось без ширины и без автоматического river-boundary.'}
+ ];
+ for(const candidate of candidates){
+  const source=next.sources.find(item=>item.id===sourceId),saved=source?.sourceRef?.gridBoundaryCandidates||[];
+  if(saved.some(item=>item.candidateId===candidate.candidateId))continue;
+  next=registerBlueprintGridBoundaryCandidate(next,{sourceId,...candidate});
+ }
+ return validateWorldForgeBlueprint(next);
+}
 function registerGridSketchCandidates(document,sourceId){
  let next=document;
  const landmarks=[
@@ -239,6 +252,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
      const calibratedSource=doc.sources.find(source=>source.id===gridSource.id);
      calibratedSource.sourceRef.gridCalibrationCandidate={...candidate,confirmed:false,verification:{method:'internal-grid-arithmetic-only',checkpoints:verification.checkpoints,independentImageMeasurement:false,note:'Проверена только согласованность размеров 35×70, отметок 500/1000/1500/2000 м и MID. Пиксельные границы сетки и положения объектов по изображению независимо не измерены.'}};
      doc=registerGridSketchCandidates(doc,gridSource.id);
+     doc=registerGridSketchBoundaryCandidates(doc,gridSource.id);
     }
    }
   }
