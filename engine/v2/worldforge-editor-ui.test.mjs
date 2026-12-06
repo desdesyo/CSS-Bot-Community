@@ -374,7 +374,7 @@ test('Blueprint drawing digitizer exposes affine/projective calibration and expl
 test('WorldForge exposes manual Blueprint approval, deterministic scene assembly and runtime export',()=>{
  for(const id of ['approveWorldForgeBlueprint','assembleWorldForgeScene','exportWorldForgeRuntime','worldForgeAssemblyStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/cartographyPlanToArtifacts\(plan,blueprintResult\.blueprint\)/);
- assert.match(html,/createWorldForgeRuntimePackage\(scene\)/);
+ assert.match(html,/createWorldForgeRuntimePackage\(assembled\)/);
 });
 
 test('QA-approved modeler GLB placement is recorded as a Blueprint model artifact with source provenance',()=>{
