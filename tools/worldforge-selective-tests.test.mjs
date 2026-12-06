@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { selectWorldForgeTests } from './worldforge-selective-tests.mjs';
+
+test('Blueprint changes select only Blueprint and dependent editor checks', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-blueprint.mjs']);
+  assert.deepEqual(plan.tests, [
+    'engine/v2/worldforge-blueprint-adapters.test.mjs',
+    'engine/v2/worldforge-blueprint-drawing.test.mjs',
+    'engine/v2/worldforge-blueprint-sources.test.mjs',
+    'engine/v2/worldforge-blueprint.test.mjs',
+    'engine/v2/worldforge-editor-ui.test.mjs'
+  ].sort());
+  assert.equal(plan.fullSuite, false);
+  assert.deepEqual(plan.syntax, ['engine/v2/worldforge-blueprint.mjs']);
+});
+
+test('A workflow change selects the full WorldForge regression suite', () => {
+  const plan = selectWorldForgeTests(['.github/workflows/worldforge-pipeline.yml']);
+  assert.equal(plan.fullSuite, true);
+  assert.ok(plan.tests.includes('engine/v2/worldforge-blueprint.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-gaming-monitor.test.mjs'));
+});
+
+test('A standalone test change runs that test without unrelated suites', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-scene-assembler.test.mjs']);
+  assert.deepEqual(plan.tests, ['engine/v2/worldforge-scene-assembler.test.mjs']);
+  assert.equal(plan.fullSuite, false);
+});
