@@ -294,3 +294,11 @@ test('Blueprint source registry distinguishes drawings, annotations and clarific
  assert.match(html,/Параметры и координаты не привязаны автоматически/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=1/);
 });
+
+test('Blueprint drawing digitizer exposes three-point calibration and explicit manual tracing',()=>{
+ for(const id of ['openBlueprintDrawing','blueprintDrawingPreview','blueprintCalibrationFields','calibrateBlueprintDrawing','armBlueprintTrace','blueprintTraceId','blueprintTraceKind','blueprintTraceZ','commitBlueprintTrace','blueprintDigitizerStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/calibrateBlueprintDrawing\(doc/);
+ assert.match(html,/traceBlueprintDrawingPoint\(doc/);
+ assert.match(html,/три известные точки/);
+ assert.match(html,/Никакие координаты не угадываются/);
+});
