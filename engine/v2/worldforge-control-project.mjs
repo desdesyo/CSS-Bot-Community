@@ -54,6 +54,13 @@ export function createWorldForgeControlProject({seed=20261206,terrainSegments=64
  };
  const geometryIssues=assets.map(asset=>inspectGeometry(asset.category,asset.geometry)).filter(Boolean);
  const pathGeometryIssues=[inspectGeometry('trail',trail),inspectGeometry('erosion',erosion)].filter(Boolean);
- const qa={passed:minSample<-12&&maxSample>15&&placements.length>=180&&geometryIssues.length===0&&pathGeometryIssues.length===0,geometry:{assetIssues:geometryIssues,pathIssues:pathGeometryIssues},terrain:{width,depth,segmentsX,segmentsZ,minHeight:minSample,maxHeight:maxSample,vertices:heights.length},assets:{count:assets.length,categories:CATEGORIES,geometryIssues},scatter:{placements:placements.length,categoryCounts,excludedZones:exclusionZones.length},paths:{trailTriangles:trail.topology.triangleCount,erosionTriangles:erosion.topology.triangleCount}};
+ const geometrySet=[...assets.map(asset=>asset.geometry),trail,erosion];
+ const prototypeVertices=geometrySet.reduce((sum,g)=>sum+g.positions.length/3,0);
+ const prototypeTriangles=geometrySet.reduce((sum,g)=>sum+g.indices.length/3,0);
+ const estimatedUploadBytes=geometrySet.reduce((sum,g)=>sum+(g.positions.length+g.normals.length+g.uvs.length+g.indices.length)*4,0);
+ const estimatedDrawCalls=1+assets.length+2;
+ const mobileBudget={maxPrototypeVertices:30000,maxPrototypeTriangles:30000,maxEstimatedDrawCalls:16,maxInstances:600};
+ const performance={prototypeVertices,prototypeTriangles,estimatedUploadBytes,estimatedDrawCalls,instancedPlacements:placements.length,mobileBudget,withinBudget:prototypeVertices<=mobileBudget.maxPrototypeVertices&&prototypeTriangles<=mobileBudget.maxPrototypeTriangles&&estimatedDrawCalls<=mobileBudget.maxEstimatedDrawCalls&&placements.length<=mobileBudget.maxInstances};
+ const qa={passed:minSample<-12&&maxSample>15&&placements.length>=180&&geometryIssues.length===0&&pathGeometryIssues.length===0&&performance.withinBudget,geometry:{assetIssues:geometryIssues,pathIssues:pathGeometryIssues},terrain:{width,depth,segmentsX,segmentsZ,minHeight:minSample,maxHeight:maxSample,vertices:heights.length},assets:{count:assets.length,categories:CATEGORIES,geometryIssues},scatter:{placements:placements.length,categoryCounts,excludedZones:exclusionZones.length},paths:{trailTriangles:trail.topology.triangleCount,erosionTriangles:erosion.topology.triangleCount},performance};
  return {kind:'worldforge-control-project',version:1,id:'worldforge-control-ridge-ravine-glade',name:'Ridge · ravine · forest glade',seed,terrain:{width,depth,segmentsX,segmentsZ,minHeight,maxHeight,heights},assets,placements,paths:{trail,erosion},materials:[...new Set(Object.values(MATERIALS)),'wornTrail'],bounds,exclusionZones,qa,sampleHeight:heightAt,sampleSlope};
 }
