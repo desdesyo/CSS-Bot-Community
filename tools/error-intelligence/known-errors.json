@@ -3461,12 +3461,12 @@
       ],
       "severity": "high",
       "status": "fix-applied-awaiting-runtime-rerun",
-      "rootCause": "Unresolved. The first hypothesis that the bridge corridor was omitted from the runtime grid is incomplete: 94 cells were opened and A* returned a path, but the bot still stopped at the river center. Additional diagnostics now expose the path endpoint, bridge-cell walkability and nearby collision boxes.",
+      "rootCause": "Unresolved. A* returns a complete three-node route to z=32, all 11 sampled bridge cells are walkable, and no nearby static colliders appear in the base collision list. The bot still stops at z≈-4.18, loses its path and records one stuck recovery. The remaining suspect is the runtime move/collision resolver or bot navigation-state reset; the next run captures its exact move vector and spatial-index colliders.",
       "diagnosis": "Live runtime QA run 47693798927, job 146225605111. The authored bridge surface is walkable, and the runtime navigation override opened 94 bridge cells; A* returned a three-node path, but the bot still stopped at x=-57.61,z=-4.18 with zero remaining waypoints, one path failure, no collision-block flag and no completion. This proves the initial corridor-only override was insufficient. The next run now reports the path endpoint, sampled grid cells and nearby collision boxes to isolate whether the path is partial or movement is blocked.",
       "safeNextSteps": [
-        "Inspect A* pathEnd and gridSamples on the next runtime run",
-        "Inspect nearbyColliders at the bridge center and remove only a verified blocking collider or correct the walkability/path endpoint",
-        "Keep the corridor override limited to the documented clear bridge/tunnel footprints and cells passing isPoisonRiverWalkableAt"
+        "Inspect lastMoveAudit, nearbyIndexColliders and collisionIndex bounds on the next runtime run",
+        "If moveWithAabbCollisions reports blockedBy, remove only the verified blocking collider or correct its bounds",
+        "If movement is accepted but nav state resets, correct the bridge traversal bot state without bypassing A*"
       ],
       "doNotDo": [
         "Do not mark the entire river as walkable",
@@ -3479,9 +3479,9 @@
         "engine/v2/poison-river-worldforge.mjs",
         "tools/poison-river-main-runtime-smoke.mjs"
       ],
-      "validation": "Live runtime smoke must show the path endpoint at z≈32, all sampled bridge cells walkable, and the bot completing the crossing with zero path failures and no blocked flag.",
+      "validation": "Live runtime smoke must show the bot reaching z≈32 with zero path failures and no blocked flag; diagnostics must confirm movement remains walkable along the complete bridge.",
       "occurrences": 1,
-      "attempts": 2,
+      "attempts": 3,
       "successfulResolutions": 0,
       "observedCases": [
         {
@@ -3499,6 +3499,37 @@
             "finished": false
           },
           "stagnantBatches": 2
+        },
+        {
+          "runId": 47695475392,
+          "jobId": 146227768838,
+          "headSha": "544c7949a4833ca51affb1d7185197038294f6ec",
+          "conclusion": "failure",
+          "bridgeTest": {
+            "pathLength": 3,
+            "pathStart": {
+              "x": -57.5,
+              "z": -31
+            },
+            "pathEnd": {
+              "x": -58,
+              "z": 32
+            },
+            "bridgeOpenedCells": 94,
+            "allGridSamplesWalkable": true,
+            "nearbyColliders": []
+          },
+          "bridgeTraversal": {
+            "x": -57.60956097392308,
+            "z": -4.1764433228822755,
+            "remainingWaypoints": 0,
+            "navIndex": 1,
+            "navPathLength": 0,
+            "pathFailures": 1,
+            "blocked": false,
+            "finished": false
+          },
+          "diagnosis": "A* path reaches the target and sampled navigation cells are walkable; no nearby static colliders appear in the base collision list. The bot still stops at z≈-4.18. Next run logs the exact move vector, resolved position, blockedBy list, walkability result and spatial-index colliders to distinguish a movement collision from a navigation-state reset."
         }
       ]
     }
