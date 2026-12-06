@@ -42,3 +42,14 @@ test('Reference-store changes select safe import and editor checks', () => {
   assert.ok(plan.tests.includes('engine/v2/worldforge-reference-store.test.mjs'));
   assert.ok(plan.tests.includes('engine/v2/worldforge-editor-ui.test.mjs'));
 });
+
+
+test('natural asset and runtime bridge changes select their regression suites',()=>{
+ const runtime=selectWorldForgeTests(['engine/v2/worldforge-runtime-game-bridge.mjs']);
+ assert.ok(runtime.tests.includes('engine/v2/worldforge-runtime-game-bridge.test.mjs'));
+ assert.ok(runtime.tests.includes('engine/v2/worldforge-runtime-adapter.test.mjs'));
+ const natural=selectWorldForgeTests(['engine/v2/worldforge-natural-assets.mjs']);
+ assert.ok(natural.tests.includes('engine/v2/worldforge-natural-assets.test.mjs'));
+ const reference=selectWorldForgeTests(['engine/v2/worldforge-reference.html']);
+ assert.ok(reference.tests.includes('engine/v2/worldforge-reference-ui.test.mjs'));
+});
