@@ -58,3 +58,16 @@ test('model artifacts embed authored GLB bytes and refuse runtime readiness with
  assert.equal(missing.validation.passed,false);
  assert.match(missing.validation.issues.join(' '),/runtime-binary-missing/);
 });
+
+test('natural model artifacts preserve category, generator metadata and Blueprint provenance across author handoff',()=>{
+ const b=blueprint(),entity=b.entities[0],bounds={min:{x:-1,y:-.2,z:-1},max:{x:1,y:1.4,z:1}};
+ const record={id:'authored-grass-01',name:'Curved grass tuft',binaryBase64:'R0xGQg==',mimeType:'model/gltf-binary',byteLength:4,metadata:{category:'grass',worldForgeNaturalAssetVersion:1,seed:71,source:'curved-cupped-ribbon-blades',author:'WorldForge Reference Modeler',license:'User-authored'},validation:{passed:true,issues:[]}};
+ const artifact=modelRecordToArtifact(record,{entityId:entity.id,blueprint:b,bounds,sourceIds:['drawing-source','natural-authoring-session']});
+ assert.equal(artifact.payload.category,'grass');
+ assert.deepEqual(artifact.payload.assetMetadata,record.metadata);
+ assert.equal(artifact.payload.author,'WorldForge Reference Modeler');
+ assert.equal(artifact.payload.license,'User-authored');
+ assert.deepEqual(artifact.sourceIds,['drawing-source','natural-authoring-session']);
+ assert.deepEqual(artifact.dependencies,[entity.id]);
+ assert.equal(artifact.payload.binaryBase64,'R0xGQg==');
+});
