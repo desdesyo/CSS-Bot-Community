@@ -339,6 +339,10 @@ test('Blueprint drawing digitizer exposes affine/projective calibration and expl
  for(const id of ['openBlueprintDrawing','blueprintDrawingPreview','blueprintCalibrationFields','calibrateBlueprintDrawing','armBlueprintTrace','blueprintTraceId','blueprintTraceKind','blueprintTraceZ','commitBlueprintTrace','blueprintDigitizerStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/calibrateBlueprintDrawing\(doc/);
  assert.match(html,/traceBlueprintDrawingPoint\(doc/);
+ assert.match(html,/traceBlueprintDrawingGridBoundary/);
+ for(const id of ['addBlueprintBoundaryVertex','undoBlueprintBoundaryVertex','commitBlueprintBoundary','blueprintBoundaryClosed','blueprintBoundaryVertices'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/blueprintBoundaryVertices\.push\(point\)/);
+ assert.match(html,/ширина не выводилась/);
  assert.match(html,/data-cal-point="3"/);
  assert.match(html,/projective-калибровки/);
  assert.match(html,/верхний левый угол карты/);
