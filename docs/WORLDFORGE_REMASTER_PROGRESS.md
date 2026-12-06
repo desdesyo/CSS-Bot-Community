@@ -544,3 +544,23 @@ RuntimePackage publish/load path реализован, но production-инте�
 - WorldForge Pipeline run `47645234717` (#1790) и Offline Assets Smoke run `47645246983` (#616) запущены на новых изменениях; итоговая приёмка не засчитывается до их завершения и проверки evidence artifact.
 
 Следующее действие этапа 2: разобрать результат мобильного browser smoke; затем проверить передачу именно природного ассета из модельера в картограф с сохранением category, геометрии и provenance. Фактический FPS на Redmi 12 не подменяется headless Chromium замером.
+
+
+## ТЗ ULTIMATE — этап 2: сохранение категории и provenance при передаче природного GLB (2026-12-06)
+
+- Исправлен реальный разрыв адаптера: картограф при получении GLB ранее переносил category в root/mesh metadata, но не передавал полный `record.metadata` в `modelRecordToArtifact()`. Теперь передаётся весь metadata object; artifact сохраняет его как `payload.assetMetadata`, а author/license берутся также из metadata при отсутствии верхнеуровневых полей.
+- Добавлены adapter и editor UI regression assertions на сохранение category, natural generator version/seed/source, author, license и Blueprint source provenance.
+- Добавлен `tools/worldforge-natural-handoff-smoke.mjs`: он создаёт травяной ассет в модельере, выполняет QA/GLB передачу, открывает картограф и проверяет сохранение category=grass и импортированной геометрии.
+- Offline Assets Smoke workflow запускает новый handoff smoke; cache-busting обновлён для natural asset generator, control-project viewer и author adapter modules.
+
+Коммиты:
+- `9c5537020cfef16049cf2ad1022b69afbe43e9f8` — сохранение полного metadata в ModelArtifact.
+- `f6a3dd7cd8c0f360fe800e35ddf7184c96d3acee` — adapter test для природной категории и provenance.
+- `727efed9e764c2535adad0e42b57e408a1b61c02` — передача metadata из cartographer UI.
+- `9e71a3033f8f5d8ef0145c08adfb7c36d0abe2c9` — UI regression assertion.
+- `fec3b9b9a374d5959eb104086c7f4f756c937bf6` — первый handoff smoke.
+- `ca59881ec60244b9dd1042c78a74f30fc901c017` — включение handoff smoke в Offline Assets workflow.
+- `bd9ef89dbe05378ea85b506aaf16cc26503d4184`, `5a684abcacb5f1a1fed09a36fbc798897845c731`, `df0d6c7783f3d0cfa2e07207570d32f598d77acc` — cache-busting authoring modules.
+- `d4647e3dec4b7b38abde904c60d8434a24df8528` — открытие панели модельера в smoke перед выбором природной категории.
+
+Промежуточные проверки: WorldForge Pipeline #1794 и #1795 завершились success; native modeler geometry tests #38 — success. Новые pipeline/Offline Assets runs после последнего smoke исправления ожидают завершения. Этап 2 остаётся открытым до успешного end-to-end smoke и просмотра его визуального evidence; FPS на физическом Redmi 12 всё ещё требует реального устройства.
