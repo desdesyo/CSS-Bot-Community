@@ -191,3 +191,5 @@ test('boundary candidate promotion rejects a different confirmed grid and preser
  assert.equal(promoted.sources[0].sourceRef.gridBoundaryCandidates[0].status,'promoted');
  assert.ok(promoted.sources[0].sourceRef.gridBoundaryCandidates[0].promotedAt);
 });
+
+// Regression coverage: calibration changes must never silently remap saved grid traces.
