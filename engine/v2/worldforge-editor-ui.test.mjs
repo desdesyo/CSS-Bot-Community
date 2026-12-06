@@ -305,6 +305,14 @@ test('Blueprint source registry imports the complete two-sheet user drawing set'
  assert.match(html,/function registerKnownMapClarifications/);
  assert.match(html,/properties\.width',value:1000/);
  assert.match(html,/properties\.length',value:2000/);
+ assert.match(html,/properties\.xMin',value:0/);
+ assert.match(html,/properties\.xMax',value:1000/);
+ assert.match(html,/properties\.yMin',value:0/);
+ assert.match(html,/properties\.yMax',value:2000/);
+ assert.match(html,/entityId:'mid-line'/);
+ assert.match(html,/coordinateY',value:1000/);
+ assert.match(html,/startX',value:0/);
+ assert.match(html,/endX',value:1000/);
  assert.match(html,/peakElevationZ',value:300/);
  assert.match(html,/lowestElevationZ',value:-300/);
  assert.match(html,/user-river-axis-override/);
