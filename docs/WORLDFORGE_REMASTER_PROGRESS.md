@@ -533,3 +533,14 @@ RuntimePackage publish/load path реализован, но production-инте�
 - `cacc7cd9e4fa4df1571e63ac8816d325b4569861` — тесты силуэтов травы и листьев.
 
 Статус при записи: изменения находятся в main; GitHub Actions для последнего commit ожидает проверки. Этап 2 ещё не объявляется завершённым: требуются успешные regression/visual workflows и фактический FPS-профиль контрольной сцены на мобильном устройстве. Для полного критерия взаимной специализации отдельно остаётся подтвердить end-to-end передачу природного ассета между модельером и картографом без потери категории, геометрии и provenance.
+
+
+## ТЗ ULTIMATE — этап 2: автоматизированный мобильный визуальный smoke контрольного ландшафта (2026-12-06)
+
+- Добавлен `tools/worldforge-control-project-smoke.mjs`: Playwright открывает Babylon control landscape в мобильном viewport 390×844, ждёт фактической отрисовки и live FPS telemetry, проверяет девять природных категорий, geometry QA и mobile geometry budget, сохраняет screenshot и JSON evidence.
+- `.github/workflows/worldforge-offline-cat-smoke.yml` теперь запускает этот smoke перед существующими mobile material/UV и GLB handoff проверками; артефакты попадают в общий UI audit artifact.
+- Commit `98cd8925b4ade0f4a4596b80af3f33e2428a419c` — mobile control-project smoke.
+- Commit `9af725eae24facf33a29ad8340961ab625b33f06` — подключение smoke к Offline Assets workflow и path filters.
+- WorldForge Pipeline run `47645234717` (#1790) и Offline Assets Smoke run `47645246983` (#616) запущены на новых изменениях; итоговая приёмка не засчитывается до их завершения и проверки evidence artifact.
+
+Следующее действие этапа 2: разобрать результат мобильного browser smoke; затем проверить передачу именно природного ассета из модельера в картограф с сохранением category, геометрии и provenance. Фактический FPS на Redmi 12 не подменяется headless Chromium замером.
