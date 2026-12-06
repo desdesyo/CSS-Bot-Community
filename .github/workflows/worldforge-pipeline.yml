@@ -41,6 +41,8 @@ jobs:
           node --check engine/v2/worldforge-scene-assembler.test.mjs
           node --check engine/v2/worldforge-runtime-adapter.mjs
           node --check engine/v2/worldforge-runtime-adapter.test.mjs
+          node --check engine/v2/worldforge-author-adapters.mjs
+          node --check engine/v2/worldforge-author-adapters.test.mjs
           node --check engine/v2/worldforge-blueprint-drawing.mjs
           node --check engine/v2/worldforge-blueprint-drawing.test.mjs
           node --check engine/v2/worldforge-artifact-contracts.mjs
