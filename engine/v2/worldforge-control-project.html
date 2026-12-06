@@ -45,7 +45,8 @@ async function build(){
  const erosion=meshFromGeometry('Control erosion channel',project.paths.erosion,'erosion',makeMaterial('wornTrail',702));
  trail.isPickable=false;erosion.isPickable=false;
  window.__WORLDFORGE_CONTROL_PROJECT__=project;window.__WORLDFORGE_CONTROL_QA__=project.qa;window.__WORLDFORGE_CONTROL_SCENE__=scene;
- stats.textContent='Рельеф '+project.terrain.width+'×'+project.terrain.depth+' м · высота '+project.qa.terrain.minHeight.toFixed(1)+'…'+project.qa.terrain.maxHeight.toFixed(1)+' м\n'+project.qa.scatter.placements+' расстановок · '+instanceCount+' instances · '+project.assets.length+' авторских категорий';
+ const perf=project.qa.performance;
+ stats.textContent='Рельеф '+project.terrain.width+'×'+project.terrain.depth+' м · '+project.qa.terrain.minHeight.toFixed(1)+'…'+project.qa.terrain.maxHeight.toFixed(1)+' м\n'+project.qa.scatter.placements+' instances · '+project.assets.length+' категорий\nГеометрия: '+perf.prototypeVertices.toLocaleString('ru-RU')+' вершин / '+perf.prototypeTriangles.toLocaleString('ru-RU')+' треугольников · '+(perf.estimatedUploadBytes/1048576).toFixed(2)+' MiB\nОценка draw calls: '+perf.estimatedDrawCalls+' / '+perf.mobileBudget.maxEstimatedDrawCalls+' · лимит экземпляров '+perf.mobileBudget.maxInstances;
  state.textContent=project.qa.passed?'Контроль проекта пройден · рельеф / природные формы / тропа / эрозия':'Контроль проекта требует проверки';
  state.className=project.qa.passed?'':'error';
  resetCamera();
@@ -54,5 +55,15 @@ document.getElementById('resetCamera').addEventListener('click',resetCamera);
 document.getElementById('fullscreen').addEventListener('click',()=>{const el=document.documentElement;if(!document.fullscreenElement)el.requestFullscreen?.();else document.exitFullscreen?.();});
 window.addEventListener('resize',()=>engine.resize());
 try{await build();}catch(error){state.textContent='Ошибка контрольного проекта: '+error.message;state.className='error';console.error(error);}
-engine.runRenderLoop(()=>scene.render());
+let telemetryAt=0;
+engine.runRenderLoop(()=>{
+ scene.render();
+ const now=performance.now();
+ if(now-telemetryAt>750&&window.__WORLDFORGE_CONTROL_PROJECT__){
+  const project=window.__WORLDFORGE_CONTROL_PROJECT__,perf=project.qa.performance;
+  const fps=engine.getFps(),active=scene.getActiveMeshes().length,vertices=scene.getTotalVertices(),scale=engine.getHardwareScalingLevel();
+  stats.textContent='Рельеф '+project.terrain.width+'×'+project.terrain.depth+' м · '+project.qa.terrain.minHeight.toFixed(1)+'…'+project.qa.terrain.maxHeight.toFixed(1)+' м\\n'+perf.instancedPlacements+' instances · '+project.assets.length+' категорий\\nГеометрия: '+perf.prototypeVertices.toLocaleString('ru-RU')+' вершин / '+perf.prototypeTriangles.toLocaleString('ru-RU')+' треугольников · '+(perf.estimatedUploadBytes/1048576).toFixed(2)+' MiB\\nFPS: '+fps.toFixed(1)+' · активных мешей: '+active+' · вершин сцены: '+vertices.toLocaleString('ru-RU')+'\\nDraw calls (оценка): '+perf.estimatedDrawCalls+' / '+perf.mobileBudget.maxEstimatedDrawCalls+' · hardware scale: '+scale.toFixed(2);
+  telemetryAt=now;
+ }
+});
 </script></body></html>
