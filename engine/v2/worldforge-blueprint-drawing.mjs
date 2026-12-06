@@ -87,6 +87,22 @@ export function traceBlueprintDrawingPoint(document,{sourceId,pixel,z=0,entityId
 }
 
 
+/** Converts a clicked drawing pixel directly to notebook grid coordinates using the confirmed image calibration. */
+export function drawingPixelToGridPosition(document,{sourceId,pixel,columns,rows,worldWidth,worldLength}={}) {
+ if(!Number.isInteger(columns)||columns<1||!Number.isInteger(rows)||rows<1||
+    !finite(worldWidth)||worldWidth<=0||!finite(worldLength)||worldLength<=0) {
+  throw new TypeError('Pixel-to-grid conversion requires positive grid and world dimensions.');
+ }
+ const world=drawingPixelToAuthorPosition(document,{sourceId,pixel});
+ const epsilon=1e-6;
+ const column=world.x/worldWidth*columns;
+ const row=rows-world.y/worldLength*rows;
+ if(column< -epsilon||column>columns+epsilon||row< -epsilon||row>rows+epsilon) {
+  throw new RangeError('Clicked pixel maps outside the calibrated map frame.');
+ }
+ return {column:Math.max(0,Math.min(columns,column)),row:Math.max(0,Math.min(rows,row))};
+}
+
 /** Calibrates a photographed notebook drawing from its declared square-grid dimensions. */
 export function calibrateBlueprintDrawingGrid(document,{sourceId,columns,rows,worldWidth,worldLength,confirmed=false}={}) {
  validateWorldForgeBlueprint(document);
