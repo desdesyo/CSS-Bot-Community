@@ -29,14 +29,14 @@ test('Poison River and UI audits use a verified real Playwright START click',()=
 });
 
 test('the workbench and live game consume the same WorldForge geometry in Babylon world axes',()=>{
-  assert.match(workbench,/import \\{buildPoisonRiverMap\\} from '\.\/poison-river-worldforge/);
-  assert.doesNotMatch(workbench,/poison-river-blueprint-v1/);
-  assert.match(mapSource,/worldRoot\\.rotation\\.set\\(0,0,0\\)/);
-  assert.match(mapSource,/worldRoot\\.scaling\\.set\\(mapWidth\\/176,1,mapLength\\/176\\)/);
-  assert.match(engineSource,/camera\\.parent=mapRoot/);
-  assert.match(engineSource,/bot\\.root\\.parent=mapRoot/);
-  assert.match(engineSource,/minimumWorld\\.x\\/sx/);
-  assert.match(engineSource,/minimumWorld\\.z\\/sz/);
+  assert.ok(workbench.includes("import {buildPoisonRiverMap} from './poison-river-worldforge"));
+  assert.ok(!workbench.includes('poison-river-blueprint-v1'));
+  assert.ok(mapSource.includes('worldRoot.rotation.set(0,0,0)'));
+  assert.ok(mapSource.includes('worldRoot.scaling.set(mapWidth/176,1,mapLength/176)'));
+  assert.ok(engineSource.includes('camera.parent=mapRoot'));
+  assert.ok(engineSource.includes('bot.root.parent=mapRoot'));
+  assert.ok(engineSource.includes('minimumWorld.x/sx'));
+  assert.ok(engineSource.includes('minimumWorld.z/sz'));
 });
 
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
