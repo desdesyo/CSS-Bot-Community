@@ -327,7 +327,7 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/properties\.crossingAxis',value:'Y'/);
  assert.match(html,/confirmed:false/);
  assert.match(html,/verifyBlueprintDrawingGridCandidate/);
- assert.match(html,/calibratedSource\\.sourceRef\\.gridCalibrationCandidate=\\{\\.\\.\\.candidate,confirmed:false/);
+ assert.match(html,/calibratedSource\.sourceRef\.gridCalibrationCandidate=\{\.\.\.candidate,confirmed:false/);
  assert.match(html,/independentImageMeasurement:false/);
  assert.match(html,/printed-axis-ticks-and-midpoint-consistency/);
  assert.match(html,/reconcileRecordedBlueprintCandidates\(doc\)/);
