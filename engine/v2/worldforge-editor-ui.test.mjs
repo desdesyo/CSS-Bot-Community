@@ -336,6 +336,7 @@ test('Blueprint drawing digitizer exposes affine/projective calibration and expl
  assert.match(html,/world:\{x:0,y:2000\}/);
  assert.match(html,/world:\{x:1000,y:2000\}/);
  assert.match(html,/const count=4/);
+ assert.match(html,/projective-калибровки перспективного фото основного плана/);
  assert.match(html,/необходимо отметить все четыре угла карты/);
  assert.match(html,/data-cal-point="3"/);
  assert.match(html,/projective-калибровки/);
