@@ -262,3 +262,15 @@ test('AK-74 menu opens the rebuilt full-volume model at inspection scale',()=>{
  assert.match(ak74,/sweptOval\("curved magazine shell"/);
  assert.match(ak74,/Close both ends/);
 });
+
+
+test('modeler exposes authored natural geometry generation for cartographer categories',()=>{
+ assert.match(html,/worldforge-natural-assets\.mjs\?v=1/);
+ assert.match(html,/id="modelAssetCategory"/);
+ assert.match(html,/id="naturalAssetSeed"/);
+ assert.match(html,/id="naturalAssetSize"/);
+ assert.match(html,/id="generateNaturalAsset"/);
+ assert.match(html,/function generateNaturalAsset\(\)/);
+ assert.match(html,/createNaturalAssetMesh\(B,scene,category/);
+ assert.match(html,/worldForgeNaturalAssetSize/);
+});
