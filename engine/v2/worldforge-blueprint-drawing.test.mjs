@@ -32,3 +32,22 @@ test('manual trace rejects duplicate ids and uncalibrated drawings',()=>{
  const one=traceBlueprintDrawingPoint(doc,{sourceId:'plan',pixel:{x:1,y:2},entityId:'p'});
  assert.throws(()=>traceBlueprintDrawingPoint(one,{sourceId:'plan',pixel:{x:2,y:3},entityId:'p'}),/already exists/);
 });
+
+test('four-point projective calibration removes photographed page perspective',()=>{
+ const h=[2,.1,10,.2,3,20,.001,.002];
+ const map=(u,v)=>({x:(h[0]*u+h[1]*v+h[2])/(h[6]*u+h[7]*v+1),y:(h[3]*u+h[4]*v+h[5])/(h[6]*u+h[7]*v+1)});
+ const pixels=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+ const controls=pixels.map(pixel=>({pixel,world:map(pixel.x,pixel.y)}));
+ const calibrated=calibrateBlueprintDrawing(base(),{sourceId:'plan',controlPoints:controls});
+ assert.equal(calibrated.sources[0].sourceRef.calibration.kind,'projective-2d-v1');
+ const actual=drawingPixelToAuthorPosition(calibrated,{sourceId:'plan',pixel:{x:37,y:64},z:5});
+ const expected=map(37,64);
+ assert.ok(Math.abs(actual.x-expected.x)<1e-8);
+ assert.ok(Math.abs(actual.y-expected.y)<1e-8);
+ assert.equal(actual.z,5);
+});
+
+test('projective calibration rejects degenerate four-point control sets',()=>{
+ const points=[{x:0,y:0},{x:1,y:0},{x:2,y:0},{x:3,y:0}].map(pixel=>({pixel,world:{x:pixel.x,y:pixel.y}}));
+ assert.throws(()=>calibrateBlueprintDrawing(base(),{sourceId:'plan',controlPoints:points}),/degenerate|collinear/);
+});
