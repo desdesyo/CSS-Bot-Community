@@ -3,25 +3,28 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const TESTS = {
-  blueprint: ['engine/v2/worldforge-blueprint.test.mjs','engine/v2/worldforge-blueprint-adapters.test.mjs','engine/v2/worldforge-blueprint-sources.test.mjs','engine/v2/worldforge-blueprint-drawing.test.mjs'],
-  contracts: ['engine/v2/worldforge-artifact-contracts.test.mjs'],
-  authorAdapters: ['engine/v2/worldforge-author-adapters.test.mjs'],
-  assembly: ['engine/v2/worldforge-scene-assembler.test.mjs'],
-  runtime: ['engine/v2/worldforge-runtime-adapter.test.mjs'],
-  qa: ['engine/v2/worldforge-remaster-qa.test.mjs'],
-  cartography: ['engine/v2/worldforge-cartography.test.mjs','engine/v2/worldforge-pipeline.test.mjs'],
-  editor: ['engine/v2/worldforge-editor-ui.test.mjs'],
-  reference: ['engine/v2/worldforge-reference-modeler.test.mjs','engine/v2/worldforge-reference-ui.test.mjs','engine/v2/worldforge-reference-critic.test.mjs','engine/v2/worldforge-reference-search.test.mjs'],
-  assets: ['engine/v2/worldforge-project-assets.test.mjs','engine/v2/worldforge-runtime-assets.test.mjs'],
-  materials: ['engine/v2/worldforge-material-authoring.test.mjs'],
-  unified: ['engine/v2/worldforge-unified-editing.test.mjs'],
-  performance: ['engine/v2/worldforge-performance-director.test.mjs'],
-  quality: ['engine/v2/worldforge-quality-gate.test.mjs','engine/v2/worldforge-learning-system.test.mjs'],
-  offline: ['engine/v2/worldforge-offline-agent.test.mjs','engine/v2/worldforge-cat-figurine.test.mjs'],
-  models: ['engine/v2/worldforge-visual-hull.test.mjs','engine/v2/worldforge-pen-model.test.mjs','engine/v2/worldforge-diamond-fork.test.mjs','engine/v2/worldforge-tarrhun-bottle.test.mjs','engine/v2/worldforge-mp5a3-r4.test.mjs','engine/v2/worldforge-ak74.test.mjs','engine/v2/worldforge-car-wheel.test.mjs']
-};
+const FULL_TESTS = [
+'worldforge-blueprint.test.mjs','worldforge-blueprint-drawing.test.mjs','worldforge-artifact-contracts.test.mjs','worldforge-scene-assembler.test.mjs','worldforge-runtime-adapter.test.mjs','worldforge-blueprint-sources.test.mjs','worldforge-blueprint-adapters.test.mjs','worldforge-author-adapters.test.mjs','worldforge-remaster-qa.test.mjs','worldforge-uv-baker.test.mjs','worldforge-weapon-presets.test.mjs','worldforge-editor-ui.test.mjs','worldforge-pipeline.test.mjs','worldforge-cartography.test.mjs','worldforge-unified-editing.test.mjs','worldforge-material-authoring.test.mjs','worldforge-performance-director.test.mjs','worldforge-quality-gate.test.mjs','worldforge-learning-system.test.mjs','worldforge-reference-modeler.test.mjs','worldforge-offline-agent.test.mjs','worldforge-cat-figurine.test.mjs','worldforge-reference-search.test.mjs','worldforge-reference-ui.test.mjs','worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-reference-critic.test.mjs','worldforge-car-wheel.test.mjs','worldforge-project-assets.test.mjs','worldforge-gaming-monitor.test.mjs'
+].map(name => 'engine/v2/' + name);
 
+const GROUPS = {
+  blueprint: ['worldforge-blueprint.test.mjs','worldforge-blueprint-adapters.test.mjs','worldforge-blueprint-sources.test.mjs','worldforge-blueprint-drawing.test.mjs'],
+  contracts: ['worldforge-artifact-contracts.test.mjs'],
+  authorAdapters: ['worldforge-author-adapters.test.mjs'],
+  assembly: ['worldforge-scene-assembler.test.mjs'],
+  runtime: ['worldforge-runtime-adapter.test.mjs'],
+  qa: ['worldforge-remaster-qa.test.mjs'],
+  cartography: ['worldforge-cartography.test.mjs','worldforge-pipeline.test.mjs'],
+  editor: ['worldforge-editor-ui.test.mjs'],
+  reference: ['worldforge-reference-modeler.test.mjs','worldforge-reference-ui.test.mjs','worldforge-reference-critic.test.mjs','worldforge-reference-search.test.mjs'],
+  assets: ['worldforge-project-assets.test.mjs'],
+  materials: ['worldforge-material-authoring.test.mjs','worldforge-uv-baker.test.mjs'],
+  unified: ['worldforge-unified-editing.test.mjs'],
+  performance: ['worldforge-performance-director.test.mjs'],
+  quality: ['worldforge-quality-gate.test.mjs','worldforge-learning-system.test.mjs'],
+  offline: ['worldforge-offline-agent.test.mjs','worldforge-cat-figurine.test.mjs'],
+  models: ['worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-car-wheel.test.mjs','worldforge-gaming-monitor.test.mjs']
+};
 const RULES = [
   [/worldforge-blueprint(?:-drawing|-sources|-adapters)?(?:\.test)?\.mjs$/, ['blueprint','editor']],
   [/worldforge-artifact-contracts/, ['contracts','authorAdapters','assembly']],
@@ -37,15 +40,15 @@ const RULES = [
   [/worldforge-performance-director/, ['performance','editor']],
   [/worldforge-(?:quality-gate|learning-system)/, ['quality','editor']],
   [/worldforge-offline-agent|worldforge-cat-figurine/, ['offline']],
-  [/worldforge-(?:pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull)/, ['models']],
+  [/worldforge-(?:pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull|gaming-monitor)/, ['models']],
   [/worldforge\.html$/, ['editor','cartography','reference','assets','materials','unified','performance','quality']],
   [/worldforge-pipeline\.mjs$/, ['cartography','editor']]
 ];
 
-export function selectWorldForgeTests(paths) {
+export function selectWorldForgeTests(paths, { forceFull = false } = {}) {
   const selected = new Set();
   const syntax = new Set();
-  let fullSuite = false;
+  let fullSuite = forceFull;
   for (const raw of paths) {
     const path = String(raw).replaceAll('\\','/');
     if (path.startsWith('.github/workflows/')) { fullSuite = true; continue; }
@@ -53,43 +56,45 @@ export function selectWorldForgeTests(paths) {
     if (/^tools\/worldforge-/.test(path)) { fullSuite = true; continue; }
     if (path.endsWith('.test.mjs')) { selected.add(path); continue; }
     for (const [pattern, groups] of RULES) if (pattern.test(path)) {
-      for (const group of groups) for (const test of TESTS[group] || []) selected.add(test);
+      for (const group of groups) for (const name of GROUPS[group] || []) selected.add('engine/v2/' + name);
     }
   }
-  if (fullSuite) for (const tests of Object.values(TESTS)) for (const test of tests) selected.add(test);
+  if (fullSuite) for (const path of FULL_TESTS) selected.add(path);
   return { tests: [...selected].filter(existsSync).sort(), syntax: [...syntax].filter(existsSync).sort(), fullSuite };
 }
 
 function changedPaths() {
   const event = process.env.GITHUB_EVENT_NAME;
   const head = process.env.GITHUB_SHA || 'HEAD';
+  if (event === 'workflow_dispatch') return [];
   let base;
   if (event === 'pull_request') {
     const branch = process.env.GITHUB_BASE_REF;
     if (!branch) throw new Error('GITHUB_BASE_REF is required for pull_request.');
-    base = \`origin/\${branch}\`;
+    base = 'origin/' + branch;
   } else {
     const before = process.env.GITHUB_EVENT_BEFORE;
-    base = before && !/^0+$/.test(before) ? before : \`\${head}^\`;
+    base = before && !/^0+$/.test(before) ? before : head + '^';
   }
   try {
-    return execFileSync('git', ['diff','--name-only',\`\${base}...\${head}\`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
+    return execFileSync('git', ['diff','--name-only',base + '...' + head], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
   } catch (error) {
     if (event === 'push' && base.endsWith('^')) {
-      return execFileSync('git', ['diff','--name-only',\`\${head}^\${'.'}\${head}\`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
+      return execFileSync('git', ['diff','--name-only',head + '^..' + head], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
     }
     throw error;
   }
 }
 
 async function run() {
+  const event = process.env.GITHUB_EVENT_NAME;
   const paths = changedPaths();
-  const plan = selectWorldForgeTests(paths);
+  const plan = selectWorldForgeTests(paths, { forceFull: event === 'workflow_dispatch' });
   console.log('Changed paths:', paths.length ? paths.join(', ') : '(none)');
   console.log('Selected syntax checks:', plan.syntax.length);
   console.log('Selected regression tests:', plan.tests.length);
-  console.log('Full suite:', plan.fullSuite ? 'yes (workflow/tooling change)' : 'no');
-  if (!paths.length) { console.log('No changed paths; nothing to validate.'); return; }
+  console.log('Full suite:', plan.fullSuite ? 'yes (workflow/tooling/manual dispatch)' : 'no');
+  if (!paths.length && !plan.fullSuite) { console.log('No changed paths; nothing to validate.'); return; }
   if (plan.syntax.length) execFileSync('node', ['--check', ...plan.syntax], { stdio: 'inherit' });
   if (plan.tests.length) execFileSync('node', ['--test', ...plan.tests], { stdio: 'inherit' });
 }
