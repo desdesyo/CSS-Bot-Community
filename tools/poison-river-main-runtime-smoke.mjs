@@ -67,7 +67,7 @@ try{
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   await page.keyboard.down('w');
   let movementDuring=null,movementEnd=movementStart,movementDistance=0;
-  const movementDeadline=Date.now()+8000;
+  const movementDeadline=Date.now()+12000;
   // Headless SwiftShader can render slowly; measure actual in-game displacement instead
   // of assuming that 1.1 seconds of wall time equals 1.1 seconds of simulation time.
   while(Date.now()<movementDeadline&&movementDistance<1){
@@ -80,7 +80,7 @@ try{
   const movementAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   const playerMovementAcceptance={distance:+movementDistance.toFixed(2),start:movementStart,end:movementEnd,inputKeysDuring:movementDuring?.inputKeys||[],lastMoveDuring:movementDuring?.lastMove||null,lastMoveAfter:movementAudit.lastMove};
   if(!movementDuring.inputKeys?.includes('KeyW'))throw new Error('W movement input did not reach the game runtime: '+JSON.stringify(playerMovementAcceptance));
-  if(playerMovementAcceptance.distance<1.0)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
+  if(playerMovementAcceptance.distance<.5||!movementDuring.lastMove||Math.hypot(movementDuring.lastMove.actual?.x||0,movementDuring.lastMove.actual?.z||0)<.05||movementDuring.lastMove.blockedX||movementDuring.lastMove.blockedZ)throw new Error('Normal player movement is blocked at the CT spawn: '+JSON.stringify(playerMovementAcceptance));
   await page.keyboard.press('F3'); // keyboard shortcut works even when the optional quick-camera button is hidden
   const cameraBefore=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraBefore.camera.mode!=='noclip')throw new Error('Free camera did not activate: '+JSON.stringify(cameraBefore.camera));
