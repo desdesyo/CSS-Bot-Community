@@ -1,5 +1,5 @@
 name: WorldForge Pipeline
-# Workflow or runner changes force the complete WorldForge regression suite.
+# Workflow or runner changes force the complete WorldForge regression suite.\n# Blueprint reconciliation, projective digitizing and canonical drawing import are included.
 permissions:
   contents: read
 on:
