@@ -25,7 +25,7 @@ const camera=new B.ArcRotateCamera('PR camera',-Math.PI/2,1.12,2550,new B.Vector
 const hemi=new B.HemisphericLight('PR sky light',new B.Vector3(0,1,0),scene);hemi.intensity=.86;
 const sun=new B.DirectionalLight('PR sun',new B.Vector3(-.5,-1,.25),scene);sun.position=new B.Vector3(500,900,-600);sun.intensity=1.15;
 let map,wire=false,dimensions={width:1000,length:2000,height:300,depth:300};
-function rebuild(){for(const m of [...scene.meshes])m.dispose(false,true);scene.metadata={};map=buildPoisonRiverMap(B,scene,mobile,null,{width:dimensions.width,length:dimensions.length});stats.textContent=map.width+' × '+map.length+' м · '+map.meshCount+' мешей';audit.textContent='ЕДИНЫЙ ИСТОЧНИК: WorldForge runtime\nПЛАН: X ±'+map.width/2+' м · Z ±'+map.length/2+' м\nВЕРТИКАЛЬ: Y, гора +300 м / ущелье −300 м\nMID: центральное русло реки\nПЕРЕХОДЫ: мост / 4 куба / сухой коллектор\nОТМЕТКА ВСЕХ ПРОХОДОВ: Y = 0';}
+function rebuild(){for(const m of [...scene.meshes])m.dispose(false,true);scene.metadata={};map=buildPoisonRiverMap(B,scene,mobile,null,{width:dimensions.width,length:dimensions.length,mountainHeight:dimensions.height,gorgeDepth:-dimensions.depth});stats.textContent=map.width+' × '+map.length+' м · '+map.meshCount+' мешей';audit.textContent='ЕДИНЫЙ ИСТОЧНИК: WorldForge runtime\nПЛАН: X ±'+map.width/2+' м · Z ±'+map.length/2+' м\nВЕРТИКАЛЬ: Y, гора +300 м / ущелье −300 м\nMID: центральное русло реки\nПЕРЕХОДЫ: мост / 4 куба / сухой коллектор\nОТМЕТКА ВСЕХ ПРОХОДОВ: Y = 0';}
 rebuild();
 const pointerMap=new Map();let pinch=null;
 const p=e=>({x:e.clientX,y:e.clientY}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
