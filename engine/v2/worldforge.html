@@ -109,30 +109,38 @@ async function refreshReferenceShelf(){
   }
  }catch(e){count.textContent='Библиотека фото: '+e.message}
 }
+const canonicalBlueprintDrawings=[
+ {fileName:'IMG_20261204_215920.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'fc8994ddaf73b0ccda08a312bec8a9e3c14c0d46',role:'cross-section',description:'Дополнительная схема переправ и рельефа от 2026-12-04. Используется как отдельный вспомогательный чертёж для понимания моста, русла, горы, MID и тоннеля; это не масштабный план XY, координаты по пикселям не извлекать.'},
+ {fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'map-plan',description:'Основной план карты от 2026-12-05. На листе обозначены X=ширина, Y=длина, Z=высота; B/CT сверху, T/A снизу, MID в центре. Точные XY и высоты объектов не назначать по пикселям без подтверждённой калибровки.'}
+];
 $('importCanonicalBlueprintDrawing').onclick=async()=>{
  try{
-  const url='https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/logs/IMG_20261205_193101.jpg';
-  const ref=await importWorldForgeReferenceFromUrl(url,{name:'IMG_20261205_193101.jpg'});
-  selectedBlueprintReference=ref;
-  await refreshReferenceShelf();
-  $('blueprintSelectedReference').textContent='Выбрано: '+ref.name+' · '+ref.id;
   let doc=window.__WORLDFORGE_BLUEPRINT__;
-  if(!doc)doc=createWorldForgeBlueprint({id:'user-drawing-blueprint-'+Date.now(),name:'Blueprint по пользовательским чертежам',status:'draft',metadata:{origin:'user-supplied-drawing',sourceRepository:'desdesyo/CSS-Bot-Community'}});
-  const existing=doc.sources.find(source=>source.sourceRef?.referenceId===ref.id);
-  if(existing){window.__WORLDFORGE_BLUEPRINT__=doc;$('blueprintSourceStatus').textContent='Этот чертёж уже зарегистрирован в Blueprint.';}
-  else{
-   const sourceId='repo-drawing-'+ref.id;
-   window.__WORLDFORGE_BLUEPRINT__=registerBlueprintSource(doc,{
-    id:sourceId,type:'drawing',name:ref.name,referenceId:ref.id,fileName:ref.name,
-    description:'Пользовательский чертёж из logs/IMG_20261205_193101.jpg; требуется калибровка и явная оцифровка параметров.',
-    repositoryUrl:url,contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',
-    registeredAt:new Date().toISOString()
-   });
-   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=ref.name;
-   $('blueprintSourceStatus').textContent='Чертёж импортирован и зарегистрирован с GitHub revision SHA. Создай калибровку и внеси контрольные параметры.';
+  if(!doc)doc=createWorldForgeBlueprint({id:'user-drawing-blueprint-'+Date.now(),name:'Blueprint по комплекту пользовательских чертежей',status:'draft',metadata:{origin:'user-supplied-drawing-set',sourceRepository:'desdesyo/CSS-Bot-Community'}});
+  let selectedPlan=null,added=0;
+  for(const drawing of canonicalBlueprintDrawings){
+   const url='https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/logs/'+drawing.fileName;
+   const ref=await importWorldForgeReferenceFromUrl(url,{name:drawing.fileName});
+   if(drawing.role==='map-plan')selectedPlan=ref;
+   const existing=doc.sources.find(source=>source.sourceRef?.referenceId===ref.id||source.sourceRef?.contentSha===drawing.contentSha);
+   if(!existing){
+    doc=registerBlueprintSource(doc,{
+     id:drawing.sourceIdPrefix+ref.id,type:'drawing',name:drawing.fileName,
+     referenceId:ref.id,fileName:drawing.fileName,description:drawing.description,
+     repositoryUrl:url,contentSha:drawing.contentSha,registeredAt:new Date().toISOString()
+    });
+    added++;
+    window.__WORLDFORGE_BLUEPRINT__=doc;
+   }
   }
+  window.__WORLDFORGE_BLUEPRINT__=doc;
+  selectedBlueprintReference=selectedPlan;
+  await refreshReferenceShelf();
+  $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
+  $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
+  $('blueprintSourceStatus').textContent='Комплект обработан: 2 чертежа в библиотеке; новых источников Blueprint: '+added+'. Основной план выбран для XY-калибровки, дополнительная схема зарегистрирована отдельно.';
   refreshBlueprintSourceList();
- }catch(error){$('referenceCount').textContent='Не удалось импортировать чертёж: '+error.message}
+ }catch(error){$('referenceCount').textContent='Не удалось импортировать комплект чертежей: '+error.message}
 };
 $('addReference').onclick=()=>$('referenceFiles').click();
 $('referenceFiles').onchange=async()=>{const files=$('referenceFiles').files;if(!files?.length)return;try{const added=await saveWorldForgeReferences(files);$('referenceCount').textContent='Добавлено фото: '+added.length;await refreshReferenceShelf()}catch(e){$('referenceCount').textContent='Не удалось добавить фото: '+e.message}finally{$('referenceFiles').value=''}};
