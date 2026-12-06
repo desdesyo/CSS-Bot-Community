@@ -2204,9 +2204,10 @@ async function loadWorldForgeRuntimeOverlay(B,scene){
   const record=await getGeneratedAssetById(id);
   if(!record?.blob)throw new Error('Опубликованный Runtime Package не найден в IndexedDB.');
   if(record.metadata?.category!=='runtime-package'||record.metadata?.mapId!==MAP_SELECTION)throw new Error('Runtime Package category/mapId не совпадает с выбранной картой.');
-  const {instantiateWorldForgeRuntimePackage}=await import('./worldforge-runtime-adapter.mjs?v=runtime-consumer-1');
-  const pkg=JSON.parse(await record.blob.text()),loaded=await instantiateWorldForgeRuntimePackage(B,scene,pkg,{strict:true});
-  for(const mesh of loaded.meshes)shadowGen?.addShadowCaster?.(mesh,true);
+  const [{loadPublishedWorldForgeRuntimeOverlay},{instantiateWorldForgeRuntimePackage}]=await Promise.all([import('./worldforge-runtime-game-bridge.mjs?v=1'),import('./worldforge-runtime-adapter.mjs?v=runtime-consumer-1')]);
+  const result=await loadPublishedWorldForgeRuntimeOverlay({BABYLON:B,scene,mapId:MAP_SELECTION,packageId:id,getGeneratedAssetById,instantiateWorldForgeRuntimePackage,shadowGenerator:shadowGen});
+  if(!result.loaded)return null;
+  const loaded=result.runtime;
   window.__SOLO_WORLDFORGE_RUNTIME__=loaded;window.__SOLO_WORLDFORGE_RUNTIME_ERROR__=null;
   gameLogEvent('worldforge-runtime-overlay-loaded',{mapId:MAP_SELECTION,qa:loaded.qa});
   return loaded;
