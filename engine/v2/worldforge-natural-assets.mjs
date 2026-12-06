@@ -84,21 +84,22 @@ export function buildErosionOrTrailGeometry({seed=1,points=[[-5,0,0],[0,0,0],[5,
  const positions=[],indices=[],lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][2]-points[i-1][2]));const total=lengths.at(-1)||1;
  const samplePath=t=>{const d=t*total;let i=0;while(i<lengths.length-2&&lengths[i+1]<d)i++;const f=(d-lengths[i])/(lengths[i+1]-lengths[i]||1);return points[i].map((v,k)=>v+(points[i+1][k]-v)*f);};
  for(let i=0;i<=segments;i++){const t=i/segments,p=samplePath(t),before=samplePath(Math.max(0,t-.002)),after=samplePath(Math.min(1,t+.002)),tangent=norm([after[0]-before[0],0,after[2]-before[2]]),side=[-tangent[2],0,tangent[0]];
-  for(let j=0;j<=across;j++){const u=j/across*2-1,edge=Math.abs(u),x=p[0]+side[0]*u*width/2,z=p[2]+side[2]*u*width/2,profile=trail?.08+.92*Math.pow(edge,2):.15+.85*Math.pow(edge,1.6),y=sampleHeight(x,z)-depth*profile+(trail?0:Math.sin((t*13+seed)*Math.PI)*.012);positions.push(x,y,z);}
+  for(let j=0;j<=across;j++){const u=j/across*2-1,edge=Math.abs(u),x=p[0]+side[0]*u*width/2,z=p[2]+side[2]*u*width/2,profile=trail ? .08+.92*Math.pow(edge,2) : .15+.85*Math.pow(edge,1.6),y=sampleHeight(x,z)-depth*profile+(trail?0:Math.sin((t*13+seed)*Math.PI)*.012);positions.push(x,y,z);}
  }
  for(let i=0;i<segments;i++)for(let j=0;j<across;j++){const a=i*(across+1)+j,b=a+1,c=b+across+1,d=a+across+1;indices.push(a,b,c,a,c,d);}
  return finishGeometry(positions,indices,{category:trail?'trail':'erosion',expectedComponents:1,source:'sampled-terrain-corridor'});
 }
+const withCategory=(geometry,category)=>({...geometry,category});
 export function buildNaturalAssetGeometry(category,options={}){
  switch(category){
   case 'stone':return buildIrregularStoneGeometry(options);
-  case 'root':return buildTaperedTubeGeometry({...options,points:options.points||[[0,.03,0],[.22,.04,.25],[.48,.02,.42],[.78,.03,.68],[1,.015,.8]],radius:options.radius||.16,taper:options.taper??.68});
-  case 'branch':return buildTaperedTubeGeometry({...options,points:options.points||[[0,0,0],[.12,.18,.08],[.32,.4,-.04],[.52,.68,.1],[.72,1,.02]],radius:options.radius||.09,taper:options.taper??.82});
+  case 'root':return withCategory(buildTaperedTubeGeometry({...options,points:options.points||[[0,.03,0],[.22,.04,.25],[.48,.02,.42],[.78,.03,.68],[1,.015,.8]],radius:options.radius||.16,taper:options.taper??.68}),category);
+  case 'branch':return withCategory(buildTaperedTubeGeometry({...options,points:options.points||[[0,0,0],[.12,.18,.08],[.32,.4,-.04],[.52,.68,.1],[.72,1,.02]],radius:options.radius||.09,taper:options.taper??.82}),category);
   case 'grass':return buildGrassTuftGeometry(options);
   case 'forest-litter':return buildForestLitterGeometry(options);
-  case 'moss':return buildNaturalPatchGeometry({...options,radius:options.radius||.8,roughness:options.roughness??.045});
-  case 'lichen':return buildNaturalPatchGeometry({...options,radius:options.radius||.42,roughness:options.roughness??.025,segments:options.segments||20});
-  case 'small-vegetation':return buildGrassTuftGeometry({...options,blades:options.blades||22,height:options.height||1.1,width:options.width||.075,spread:options.spread||.42});
+  case 'moss':return withCategory(buildNaturalPatchGeometry({...options,radius:options.radius||.8,roughness:options.roughness??.045}),category);
+  case 'lichen':return withCategory(buildNaturalPatchGeometry({...options,radius:options.radius||.42,roughness:options.roughness??.025,segments:options.segments||20}),category);
+  case 'small-vegetation':return withCategory(buildGrassTuftGeometry({...options,blades:options.blades||22,height:options.height||1.1,width:options.width||.075,spread:options.spread||.42}),category);
   case 'erosion':return buildErosionOrTrailGeometry({...options,trail:false});
   case 'trail':return buildErosionOrTrailGeometry({...options,trail:true,depth:options.depth??.035});
   case 'rubble':return buildIrregularStoneGeometry({...options,detail:options.detail??3,roughness:options.roughness??.36,aspect:options.aspect||[1.35,.7,1.1]});
