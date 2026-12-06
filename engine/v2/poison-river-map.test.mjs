@@ -39,6 +39,8 @@ test('the three passages share exactly height zero while surrounding terrain has
  const bridge={x:-58,z:0},tunnel={x:58,z:0};
  for(const p of [bridge,tunnel])assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.02,'solid passage floor must be height 0');
  for(const z of [-23,-18,0,18,23])assert.ok(Math.abs(samplePoisonRiverWalkHeight(-58,z))<.001,'the entire timber bridge deck must remain at height zero');
+ for(const z of [-23,-18,-9.2,-4.1,0,4.1,9.2,18,23])assert.equal(isPoisonRiverWalkableAt(-58,z),true,'the solid bridge deck must remain walkable across its full length');
+ for(const z of [-11,-8,-4,0,4,8,11])assert.equal(isPoisonRiverWalkableAt(58,z),true,'the dry tunnel floor must remain walkable through its full length');
  for(const z of [-32,32])assert.equal(isPoisonRiverWalkableAt(-58,z),true,'stone approach ramps must be walkable');
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001,'MID container top must be height 0');
  assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
