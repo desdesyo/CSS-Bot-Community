@@ -20,3 +20,31 @@ test('transparent crystal is recognized as reflective PBR material and requires 
 test('material repair calibrates crystal reflections without overexposing its transparency',()=>{const material={name:'Diamond · clear optical crystal',alpha:.34,metallic:.025,roughness:.045,environmentIntensity:1.25};const report=repairWorldForgeMaterials([{material}],{environmentIntensity:1.15});assert.equal(material.environmentIntensity,.95);assert.equal(material.alpha,.42);assert.equal(report.materials,1);});
 test('glass is made less see-through while its environment reflection is restrained',()=>{const material={name:'Bottle · transparent emerald glass',alpha:.31,metallic:.04,roughness:.075,environmentIntensity:1};repairWorldForgeMaterials([{material}],{environmentIntensity:1.15});assert.equal(material.alpha,.44);assert.equal(material.environmentIntensity,.78);});
 test('opaque polished metal keeps strong environment reflections',()=>{const material={name:'Wheel · forged graphite alloy',alpha:1,metallic:.88,roughness:.27,environmentIntensity:.2};repairWorldForgeMaterials([{material}],{environmentIntensity:1.15});assert.equal(material.environmentIntensity,1.15);assert.equal(material.alpha,1);});
+
+
+test('triangle geometry quality gate detects non-coplanar and coplanar self intersections',()=>{
+ const crossing=inspectTriangleGeometry(
+  [0,0,0, 2,0,0, 0,2,0, 1,-1,-1, 1,2,1, 1,2,-1],
+  [0,1,2, 3,4,5]
+ );
+ assert.equal(crossing.selfIntersectionCount,1);
+ assert.equal(crossing.valid,false);
+ assert.match(crossing.warnings.join(' '),/self-intersecting/);
+ const coplanar=inspectTriangleGeometry(
+  [0,0,0, 3,0,0, 0,3,0, 1,-1,0, 3,2,0, -1,2,0],
+  [0,1,2, 3,4,5]
+ );
+ assert.equal(coplanar.selfIntersectionCount,1);
+});
+test('triangle geometry quality gate ignores adjacent faces and reports incomplete bounded audits',()=>{
+ const adjacent=inspectTriangleGeometry([0,0,0,1,0,0,0,1,0,1,1,0],[0,1,2,1,3,2]);
+ assert.equal(adjacent.selfIntersectionCount,0);
+ assert.equal(adjacent.selfIntersectionAuditComplete,true);
+ const many=inspectTriangleGeometry(
+  [0,0,0,2,0,0,0,2,0, 1,-1,-1,1,2,1,1,2,-1],
+  [0,1,2,3,4,5],
+  {maxSelfIntersectionPairs:0}
+ );
+ assert.equal(many.selfIntersectionAuditComplete,false);
+ assert.equal(many.valid,false);
+});
