@@ -5,7 +5,7 @@
 </style></head><body>
 <canvas id="view"></canvas><div id="bar"><span id="brand">SOLO GA / WORLDFORGE · МОДЕЛЕР</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="captureScreenshot" title="Сохранить текущий вид сцены в PNG">СКРИНШОТ</button><button id="soloGASign" title="Показать и вращать 3D-вывеску SOLO GA">SOLO GA · ВЫВЕСКА</button><button id="capture20">20 РАКУРСОВ</button><button id="addReference">＋ РЕФЕРЕНС</button><input id="referenceFiles" type="file" accept="image/*" multiple hidden><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
 <aside id="panel" class="panel">
-<h3>ФОТО-РЕФЕРЕНСЫ</h3><div id="referenceCount" class="status">Локальная библиотека пуста.</div><div id="referenceShelf"></div><h3>0. СВЯЗКА МОДЕЛЬЕР ↔ КАРТОГРАФ</h3>
+<h3>ФОТО-РЕФЕРЕНСЫ</h3><div id="referenceCount" class="status">Локальная библиотека пуста.</div><div id="referenceShelf"></div><details id="blueprintSourcePanel" style="margin:6px 0;padding:7px;border:1px solid #526d73;border-radius:7px"><summary style="cursor:pointer;color:#d9bd89;font-weight:700">ИСТОЧНИКИ ЧЕРТЕЖЕЙ → BLUEPRINT</summary><p class="hint">Выбери фото в библиотеке и явно назначь ему тип. Пояснения и уточнения добавляются отдельно. Связь с координатой или объектом создаётся только при ручном указании ID объекта и параметра.</p><div id="blueprintSelectedReference" class="status">Фото не выбрано.</div><label>Тип источника</label><select id="blueprintSourceType" class="wide"><option value="drawing">Пользовательский чертёж (нужно выбрать фото)</option><option value="drawing_annotation">Пояснение к чертежу</option><option value="user_clarification">Устное / текстовое уточнение</option></select><label>Название источника</label><input id="blueprintSourceName" type="text" class="wide" placeholder="Например: План моста, лист 2"><label>Пояснение / точный текст пользователя</label><textarea id="blueprintSourceDescription" class="wide" rows="2" style="width:100%;resize:vertical;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:7px;font:inherit" placeholder="Размеры, обозначения или дословное уточнение"></textarea><label><input id="blueprintExplicitOverride" type="checkbox"> Это явное изменение ранее заданного значения</label><label>Привязка к объекту (необязательно)</label><input id="blueprintEntityId" type="text" class="wide" placeholder="ID сущности Blueprint"><label>Параметр (необязательно)</label><input id="blueprintParameter" type="text" class="wide" placeholder="Например: position, bounds, height"><button id="registerBlueprintSource" class="wide">ЗАРЕГИСТРИРОВАТЬ ИСТОЧНИК</button><div id="blueprintSourceStatus" class="status">Источники появятся после регистрации.</div><div id="blueprintSourceList" class="status"></div></details><h3>0. СВЯЗКА МОДЕЛЬЕР ↔ КАРТОГРАФ</h3>
 <p class="hint">Модель из Reference Modeler поступает сюда автоматически. Нажми «Указать точку», затем коснись нужного места на карте. Картограф подгонит высоту по поверхности и разместит модель.</p>
 <button id="setPlacementPoint" class="wide" style="background:#765c36;border-color:#c7a36c">УКАЗАТЬ ТОЧКУ РАЗМЕЩЕНИЯ</button>
 <div id="bridgeStatus" class="status">Ожидание модели от модельера. Точку можно указать заранее.</div>
@@ -76,6 +76,7 @@ import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeRefere
 import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomousCartographyPlan, repairAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs?v=3';
 import { cartographyPlanToBlueprint } from './worldforge-blueprint-adapters.mjs?v=1';
 import { validateWorldForgeBlueprint } from './worldforge-blueprint.mjs?v=1';
+import { registerBlueprintSource, linkBlueprintSource } from './worldforge-blueprint-sources.mjs?v=1';
 window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 let selectedMesh=null;const editHistory=[];
@@ -91,14 +92,14 @@ let terrain=null,activeAsset=null,lodAsset=null,activeMeshes=[],assetRecords=[],
 let placementMode=false,placementPoint=null,pendingBridgeAsset=null,targetMarker=null;
 const bridgeStatus=$('bridgeStatus');
 
-let referenceObjectUrls=[];
+let referenceObjectUrls=[],selectedBlueprintReference=null;
 async function refreshReferenceShelf(){
  const shelf=$('referenceShelf'),count=$('referenceCount');referenceObjectUrls.forEach(URL.revokeObjectURL);referenceObjectUrls=[];shelf.replaceChildren();
  try{
   const refs=await listWorldForgeReferences();count.textContent=refs.length+' фото сохранено на этом устройстве · доступно модельеру и Multi-View';
   for(const ref of refs){
    const tile=document.createElement('div');tile.className='refTile';const img=document.createElement('img');img.alt=ref.name;img.src=URL.createObjectURL(ref.blob);referenceObjectUrls.push(img.src);
-   const name=document.createElement('small');name.textContent=ref.name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Удалить референс';remove.onclick=async()=>{await deleteWorldForgeReference(ref.id);refreshReferenceShelf()};
+   const name=document.createElement('small');name.textContent=ref.name;tile.style.cursor='pointer';tile.title='Выбрать как источник чертежа';tile.style.borderColor=selectedBlueprintReference?.id===ref.id?'#d9bd89':'#40575d';tile.onclick=()=>{selectedBlueprintReference=ref;$('blueprintSelectedReference').textContent='Выбрано: '+ref.name+' · '+ref.id;refreshReferenceShelf()};const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Удалить референс';remove.onclick=async()=>{await deleteWorldForgeReference(ref.id);refreshReferenceShelf()};
    tile.append(img,name,remove);shelf.append(tile);
   }
  }catch(e){count.textContent='Библиотека фото: '+e.message}
@@ -106,6 +107,26 @@ async function refreshReferenceShelf(){
 $('addReference').onclick=()=>$('referenceFiles').click();
 $('referenceFiles').onchange=async()=>{const files=$('referenceFiles').files;if(!files?.length)return;try{const added=await saveWorldForgeReferences(files);$('referenceCount').textContent='Добавлено фото: '+added.length;await refreshReferenceShelf()}catch(e){$('referenceCount').textContent='Не удалось добавить фото: '+e.message}finally{$('referenceFiles').value=''}};
 refreshReferenceShelf();
+
+function refreshBlueprintSourceList(){
+ const list=$('blueprintSourceList'),doc=window.__WORLDFORGE_BLUEPRINT__;
+ list.textContent=doc?.sources?.length?doc.sources.map(s=>s.type+' · '+s.name+' · '+s.id).join('\\n'):'В Blueprint пока нет зарегистрированных источников.';
+}
+$('registerBlueprintSource').onclick=()=>{
+ try{
+  const type=$('blueprintSourceType').value,name=$('blueprintSourceName').value.trim(),description=$('blueprintSourceDescription').value.trim();
+  if(!window.__WORLDFORGE_BLUEPRINT__)throw Error('Сначала создай или загрузи Blueprint (например, запусти картографа).');
+  if(!name)throw Error('Укажи название источника.');
+  if(type==='drawing'&&!selectedBlueprintReference)throw Error('Для типа «чертёж» сначала выбери конкретное фото в библиотеке.');
+  const id='user-source-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));
+  const next=registerBlueprintSource(window.__WORLDFORGE_BLUEPRINT__,{id,type,name,description,referenceId:type==='drawing'?selectedBlueprintReference.id:null,fileName:type==='drawing'?selectedBlueprintReference.name:null,registeredAt:new Date().toISOString(),explicitOverride:$('blueprintExplicitOverride').checked});
+  const entityId=$('blueprintEntityId').value.trim(),parameter=$('blueprintParameter').value.trim();
+  window.__WORLDFORGE_BLUEPRINT__=entityId&&parameter?linkBlueprintSource(next,{sourceId:id,entityId,parameter}):next;
+  refreshBlueprintSourceList();
+  $('blueprintSourceStatus').textContent='Источник зарегистрирован. '+(entityId&&parameter?'Привязка добавлена к '+entityId+'.':'Параметры и координаты не привязаны автоматически.');
+ }catch(e){$('blueprintSourceStatus').textContent='Не зарегистрировано: '+e.message}
+};
+refreshBlueprintSourceList();
 
 function bridgeMessage(message){bridgeStatus.textContent=message}
 function markPlacementPoint(point){placementPoint={x:point.x,y:point.y,z:point.z};if(targetMarker)targetMarker.dispose();const marker=B.MeshBuilder.CreateSphere('WorldForge placement target',{diameter:1.05,segments:16},scene);marker.position.copyFrom(point);marker.position.y+=.45;const mat=new B.StandardMaterial('WorldForge target marker material',scene);mat.emissiveColor=new B.Color3(.95,.62,.18);mat.diffuseColor=new B.Color3(.95,.62,.18);mat.alpha=.82;marker.material=mat;marker.isPickable=false;const stem=B.MeshBuilder.CreateCylinder('WorldForge target marker stem',{height:1.8,diameter:.045,tessellation:8},scene);stem.position.set(point.x,point.y+.9,point.z);stem.material=mat;stem.isPickable=false;targetMarker=new B.TransformNode('WorldForge target marker root',scene);marker.parent=targetMarker;stem.parent=targetMarker;bridgeMessage('Точка установлена: X '+point.x.toFixed(2)+' · Y '+point.y.toFixed(2)+' · Z '+point.z.toFixed(2)+(pendingBridgeAsset?'\\nМодель ожидает размещения…':'\\nОжидаю модель от модельера.'));return pendingBridgeAsset?placePendingBridgeAsset():null}
@@ -191,7 +212,7 @@ async function buildProjectFile(){
 $("saveProject").onclick=async()=>{try{const data=await buildProjectFile();if(window.__WORLDFORGE_BLUEPRINT__)data.blueprint=window.__WORLDFORGE_BLUEPRINT__;const blob=new Blob([JSON.stringify(data)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="worldforge-project.json";a.click();URL.revokeObjectURL(url);const mb=(blob.size/1048576).toFixed(2);say("Проект сохранён: "+data.transforms.length+" объектов · "+data.embeddedAssets.length+" встроенных GLB · "+mb+" МБ.")}catch(error){say("Сохранение остановлено: "+error.message)}};
 $("loadProject").onclick=()=>$("projectFile").click();
 $("projectFile").onchange=async()=>{const file=$("projectFile").files?.[0];if(!file)return;try{
- const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||![1,2].includes(data.version)||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");if(data.blueprint){window.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint(data.blueprint);}else{window.__WORLDFORGE_BLUEPRINT__=null;}
+ const data=JSON.parse(await file.text());if(data.format!=="worldforge-editor-project"||![1,2].includes(data.version)||!Array.isArray(data.transforms))throw Error("Неподдерживаемый формат проекта.");if(data.blueprint){window.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint(data.blueprint);refreshBlueprintSourceList();}else{window.__WORLDFORGE_BLUEPRINT__=null;refreshBlueprintSourceList();}
  assetRecords=Array.isArray(data.assets)?data.assets:assetRecords;placements=Array.isArray(data.placements)?data.placements:placements;window.__WORLDFORGE_AUTOCARTOGRAPHY__=data.autonomousPlan||null;if(materialPaintEnabled)setMaterialPaintEnabled(false);$('materialTarget').value='selected';for(const root of [...scene.transformNodes,...scene.meshes].filter(node=>node.metadata?.worldForgeAssetRoot===true))root.dispose(false,true);activeAsset=null;activeMeshes=[];
  if(data.terrain&&Array.isArray(data.terrainSamples)){terrainConfig=data.terrain;terrainSamples=data.terrainSamples;rebuildTerrainMesh();}authoredMaterial=null;authoredTexture=null;authoredLayerStack=null;authoredMaterialTarget='selected';if(data.terrainMaterial?.textureDataUrl&&terrain){const restored=await createMaterialFromDataUrl(B,scene,data.terrainMaterial);applyMaterialToMeshes(B,[terrain],restored.material);authoredMaterial=restored.material;authoredTexture=restored.texture;authoredLayerStack=restored.layerStack;authoredMaterialTarget='terrain';refreshCartographyMaterialLayers();$('materialTarget').value='terrain';$('materialName').value=data.terrainMaterial.name||'Восстановленный материал';if(data.terrainMaterial.metadata?.preset&&WORLDFORGE_MATERIAL_PRESETS[data.terrainMaterial.metadata.preset])$('materialPreset').value=data.terrainMaterial.metadata.preset;$('materialStudioStatus').textContent='Материал ландшафта восстановлен из проекта.';}
  if(data.sky?.preset){if(skyAssembly?.root)skyAssembly.root.dispose(false,true);skyAssembly=createAtmosphericSky(B,scene,{preset:data.sky.preset,diameter:data.sky.diameter||1600,segments:data.sky.segments||32});skyConfig=data.sky;}
@@ -316,7 +337,7 @@ function createAutonomousRoadMesh(road){
 $('runAutonomousCartographer').onclick=async()=>{
  const button=$('runAutonomousCartographer');button.disabled=true;
  try{
-  const briefText=$('autocartographerBrief').value;const runtimeProfile=/poison river|ядовит|токсичн/i.test(briefText)?{width:148,depth:176}:{};let plan=buildAutonomousCartographyPlan(briefText,runtimeProfile);let independentAudit=auditAutonomousCartographyPlan(plan);if(!independentAudit.passed){plan=repairAutonomousCartographyPlan(plan);independentAudit=auditAutonomousCartographyPlan(plan);}plan.qa={...independentAudit,repairAttempts:plan.qa.repairAttempts||0,repairs:plan.qa.repairs||[]};const blueprintResult=cartographyPlanToBlueprint(plan,{id:'worldforge-'+Date.now(),status:'draft'});window.__WORLDFORGE_BLUEPRINT__=blueprintResult.blueprint;
+  const briefText=$('autocartographerBrief').value;const runtimeProfile=/poison river|ядовит|токсичн/i.test(briefText)?{width:148,depth:176}:{};let plan=buildAutonomousCartographyPlan(briefText,runtimeProfile);let independentAudit=auditAutonomousCartographyPlan(plan);if(!independentAudit.passed){plan=repairAutonomousCartographyPlan(plan);independentAudit=auditAutonomousCartographyPlan(plan);}plan.qa={...independentAudit,repairAttempts:plan.qa.repairAttempts||0,repairs:plan.qa.repairs||[]};const blueprintResult=cartographyPlanToBlueprint(plan,{id:'worldforge-'+Date.now(),status:'draft'});window.__WORLDFORGE_BLUEPRINT__=blueprintResult.blueprint;refreshBlueprintSourceList();
   if(!plan.qa.passed)throw Error('Проект не прошёл QA после автоматического ремонта: '+plan.qa.issues.map(x=>x.message).join('; '));
   for(const root of cartographyRoots)root.dispose(false,true);cartographyRoots.length=0;cartographyStructures.length=0;
   if(terrain)terrain.dispose();
