@@ -74,8 +74,8 @@ test('blue modeler exposes procedural PBR material creation, UV painting, undo a
  assert.match(html,/paintMaterialMaskAtUV\(currentModelLayerStack,uv/);
  assert.match(materialAuthoring,/maskTextureDataUrl:layer\.maskTexture\?exportTextureDataUrl\(layer\.maskTexture\):null/);
  assert.match(html,/currentModelLayerStack\?\.serialize/);
- assert.match(html,/captureTexturePixels\(activeLayer\?\.texture\|\|currentModelTexture\)/);
- assert.match(html,/restoreTexturePixels\(layer\?\.texture\|\|currentModelTexture/);
+ assert.match(html,/captureTexturePixels\(paintTarget\|\|currentModelTexture\)/);
+ assert.match(html,/restoreTexturePixels\(paintTarget\|\|currentModelTexture/);
  assert.match(html,/exportTextureDataUrl\(currentModelTexture\)/);
  assert.match(html,/saveWorldForgeMaterial\(/);
  assert.match(html,/listWorldForgeMaterials\(/);
