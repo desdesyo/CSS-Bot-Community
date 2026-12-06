@@ -92,17 +92,17 @@ export function buildErosionOrTrailGeometry({seed=1,points=[[-5,0,0],[0,0,0],[5,
 const withCategory=(geometry,category)=>({...geometry,category});
 export function buildNaturalAssetGeometry(category,options={}){
  switch(category){
-  case 'stone':return buildIrregularStoneGeometry(options);
-  case 'root':return withCategory(buildTaperedTubeGeometry({...options,points:options.points||[[0,.03,0],[.22,.04,.25],[.48,.02,.42],[.78,.03,.68],[1,.015,.8]],radius:options.radius||.16,taper:options.taper??.68}),category);
-  case 'branch':return withCategory(buildTaperedTubeGeometry({...options,points:options.points||[[0,0,0],[.12,.18,.08],[.32,.4,-.04],[.52,.68,.1],[.72,1,.02]],radius:options.radius||.09,taper:options.taper??.82}),category);
-  case 'grass':return buildGrassTuftGeometry(options);
-  case 'forest-litter':return buildForestLitterGeometry(options);
-  case 'moss':return withCategory(buildNaturalPatchGeometry({...options,radius:options.radius||.8,roughness:options.roughness??.045}),category);
-  case 'lichen':return withCategory(buildNaturalPatchGeometry({...options,radius:options.radius||.42,roughness:options.roughness??.025,segments:options.segments||20}),category);
-  case 'small-vegetation':return withCategory(buildGrassTuftGeometry({...options,blades:options.blades||22,height:options.height||1.1,width:options.width||.075,spread:options.spread||.42}),category);
-  case 'erosion':return buildErosionOrTrailGeometry({...options,trail:false});
-  case 'trail':return buildErosionOrTrailGeometry({...options,trail:true,depth:options.depth??.035});
-  case 'rubble':return withCategory(buildIrregularStoneGeometry({...options,detail:options.detail??3,roughness:options.roughness??.36,aspect:options.aspect||[1.35,.7,1.1]}),category);
+  case 'stone':return buildIrregularStoneGeometry({...options,size:options.size||1});
+  case 'root':{const size=options.size||1,points=options.points||[[0,.03,0],[.22,.04,.25],[.48,.02,.42],[.78,.03,.68],[1,.015,.8]].map(p=>p.map(v=>v*size));return withCategory(buildTaperedTubeGeometry({...options,points,radius:options.radius||.16*size,taper:options.taper??.68}),category);}
+  case 'branch':{const size=options.size||1,points=options.points||[[0,0,0],[.12,.18,.08],[.32,.4,-.04],[.52,.68,.1],[.72,1,.02]].map(p=>p.map(v=>v*size));return withCategory(buildTaperedTubeGeometry({...options,points,radius:options.radius||.09*size,taper:options.taper??.82}),category);}
+  case 'grass':{const size=options.size||1;return buildGrassTuftGeometry({...options,height:options.height||.8*size,width:options.width||.055*size,spread:options.spread||.28*size});}
+  case 'forest-litter':return buildForestLitterGeometry({...options,size:options.size||1.5*(options.scale||1)});
+  case 'moss':return withCategory(buildNaturalPatchGeometry({...options,radius:options.radius||.8*(options.size||1),roughness:options.roughness??.045}),category);
+  case 'lichen':return withCategory(buildNaturalPatchGeometry({...options,radius:options.radius||.42*(options.size||1),roughness:options.roughness??.025,segments:options.segments||20}),category);
+  case 'small-vegetation':{const size=options.size||1;return withCategory(buildGrassTuftGeometry({...options,blades:options.blades||22,height:options.height||1.1*size,width:options.width||.075*size,spread:options.spread||.42*size}),category);}
+  case 'erosion':{const size=options.size||1,points=options.points||[[-5,0,0],[0,0,0],[5,0,0]].map(p=>p.map(v=>v*size));return buildErosionOrTrailGeometry({...options,points,width:options.width||1.5*size,depth:options.depth??.18*size,trail:false});}
+  case 'trail':{const size=options.size||1,points=options.points||[[-5,0,0],[0,0,0],[5,0,0]].map(p=>p.map(v=>v*size));return buildErosionOrTrailGeometry({...options,points,width:options.width||1.5*size,trail:true,depth:options.depth??.035*size});}
+  case 'rubble':return withCategory(buildIrregularStoneGeometry({...options,size:options.size||1,detail:options.detail??3,roughness:options.roughness??.36,aspect:options.aspect||[1.35,.7,1.1]}),category);
   default:throw new RangeError('Unsupported natural asset category: '+category);
  }
 }
