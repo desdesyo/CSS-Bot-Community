@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applySurfaceBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs';
+import {applySurfaceBrush,auditEditableMeshTopology,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs';
 
 class Vec3 {
   constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
@@ -70,4 +70,22 @@ test('flatten projects points onto the brush plane and invalid sculpt modes are 
   applySurfaceBrush(B,[m],{x:0,y:1,z:0},{radius:5,strength:1,mode:'flatten'});
   for(let index=1;index<m.positions.length;index+=3)assert.ok(Math.abs(m.positions[index]-1)<Math.abs(before[index]-1),'each affected vertex must move toward the flatten plane according to brush falloff');
   assert.throws(()=>applySurfaceBrush(B,[m],{x:0,y:0,z:0},{mode:'unknown'}),/Invalid sculpt brush/);
+});
+
+test('topology audit distinguishes a closed tetrahedron from an open surface',()=>{
+  const closed=meshFixture([0,0,0,1,0,0,0,1,0,0,0,1],[0,2,1,0,1,3,0,3,2,1,2,3],Array(12).fill(0));
+  const open=meshFixture([0,0,0,1,0,0,0,1,0],[0,1,2],Array(9).fill(0));
+  assert.equal(auditEditableMeshTopology(closed).watertight,true);
+  assert.equal(auditEditableMeshTopology(closed).boundaryEdges,0);
+  assert.equal(auditEditableMeshTopology(open).watertight,false);
+  assert.equal(auditEditableMeshTopology(open).boundaryEdges,3);
+});
+
+test('sculpt brush rejects a deformation that flips or collapses a triangle',()=>{
+  const m=meshFixture([0,0,0,1,0,0,0,0,1],[0,1,2],[0,1,0,0,1,0,0,1,0]);
+  const before=m.positions.slice();
+  const result=applySurfaceBrush(B,[m],{x:0,y:0,z:0},{radius:4,strength:100,mode:'lower'});
+  assert.deepEqual(m.positions,before);
+  assert.equal(result.snapshots.length,0);
+  assert.equal(result.rejectedMeshes,1);
 });

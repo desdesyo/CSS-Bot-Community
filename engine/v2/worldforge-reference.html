@@ -220,7 +220,7 @@ function sculptModelAtEvent(event){
  if(!pick?.hit||!pick.pickedPoint)return;
  const result=applySurfaceBrush(B,meshes,pick.pickedPoint,{radius:Number($('modelSculptRadius').value),strength:Number($('modelSculptStrength').value),mode:$('modelSculptMode').value});
  for(const snapshot of result.snapshots)if(!modelSculptStroke.has(snapshot.mesh))modelSculptStroke.set(snapshot.mesh,snapshot);
- if(result.changedVertices)$('modelSculptStatus').textContent='Изменено вершин: '+result.changedVertices.toLocaleString('ru-RU')+' · мешей: '+result.snapshots.length+' · режим: '+$('modelSculptMode').selectedOptions[0].textContent;
+ if(result.changedVertices||result.rejectedMeshes)$('modelSculptStatus').textContent='Изменено вершин: '+result.changedVertices.toLocaleString('ru-RU')+' · мешей: '+result.snapshots.length+(result.rejectedMeshes?' · отклонено опасных деформаций: '+result.rejectedMeshes:'')+' · режим: '+$('modelSculptMode').selectedOptions[0].textContent;
 }
 $('toggleModelSculpt').addEventListener('click',()=>setModelSculptEnabled(!modelSculptEnabled));
 $('undoModelSculpt').addEventListener('click',()=>{

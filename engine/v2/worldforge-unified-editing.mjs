@@ -22,6 +22,47 @@ function normalizeVector(v) {
   return v;
 }
 
+export function auditEditableMeshTopology(mesh,{areaEpsilon=1e-10}={}) {
+  if(!mesh||mesh.isDisposed?.()||!mesh.isVerticesDataPresent?.('position'))throw new TypeError('An editable mesh is required.');
+  const positions=mesh.getVerticesData('position')||[],indices=mesh.getIndices?.()||[];
+  const triangleIndices=indices.length?indices:Array.from({length:Math.floor(positions.length/9)*3},(_,i)=>i);
+  const edges=new Map();let invalidIndices=0,degenerateTriangles=0,nonFiniteVertices=0;
+  for(let i=0;i<positions.length;i++)if(!finite(positions[i]))nonFiniteVertices++;
+  for(let i=0;i+2<triangleIndices.length;i+=3){
+    const a=triangleIndices[i],b=triangleIndices[i+1],c=triangleIndices[i+2];
+    if(![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<positions.length/3)||a===b||b===c||c===a){invalidIndices++;continue;}
+    const ax=positions[a*3],ay=positions[a*3+1],az=positions[a*3+2],bx=positions[b*3],by=positions[b*3+1],bz=positions[b*3+2],cx=positions[c*3],cy=positions[c*3+1],cz=positions[c*3+2];
+    const abx=bx-ax,aby=by-ay,abz=bz-az,acx=cx-ax,acy=cy-ay,acz=cz-az;
+    const area2=(aby*acz-abz*acy)**2+(abz*acx-abx*acz)**2+(abx*acy-aby*acx)**2;
+    if(!finite(area2)||area2<=areaEpsilon)degenerateTriangles++;
+    for(const [from,to] of [[a,b],[b,c],[c,a]]){
+      const key=from<to?from+':'+to:to+':'+from,edge=edges.get(key)||{count:0,direction:0};
+      edge.count++;edge.direction+=from<to?1:-1;edges.set(key,edge);
+    }
+  }
+  let boundaryEdges=0,nonManifoldEdges=0,inconsistentEdges=0;
+  for(const edge of edges.values()){if(edge.count===1)boundaryEdges++;else if(edge.count>2)nonManifoldEdges++;if(edge.count===2&&edge.direction!==0)inconsistentEdges++;}
+  const triangleCount=Math.floor(triangleIndices.length/3);
+  return {vertices:positions.length/3,triangles:triangleCount,edges:edges.size,boundaryEdges,nonManifoldEdges,inconsistentEdges,degenerateTriangles,invalidIndices,nonFiniteVertices,watertight:triangleCount>0&&boundaryEdges===0&&nonManifoldEdges===0&&inconsistentEdges===0&&degenerateTriangles===0&&invalidIndices===0&&nonFiniteVertices===0};
+}
+
+function validateBrushDeformation(before,after,indices) {
+  if(after.some(value=>!finite(value)))return false;
+  if(!indices?.length)return true;
+  for(let i=0;i+2<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2],offset=[a*3,b*3,c*3];
+    if(!offset.every(index=>index>=0&&index+2<before.length))return false;
+    const cross=positions=>{
+      const ab=[positions[offset[1]]-positions[offset[0]],positions[offset[1]+1]-positions[offset[0]+1],positions[offset[1]+2]-positions[offset[0]+2]];
+      const ac=[positions[offset[2]]-positions[offset[0]],positions[offset[2]+1]-positions[offset[0]+1],positions[offset[2]+2]-positions[offset[0]+2]];
+      return [ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+    };
+    const oldNormal=cross(before),newNormal=cross(after),oldArea=Math.hypot(...oldNormal),newArea=Math.hypot(...newNormal);
+    if(oldArea>1e-8&&(newArea<=1e-8||oldNormal[0]*newNormal[0]+oldNormal[1]*newNormal[1]+oldNormal[2]*newNormal[2]<=0))return false;
+  }
+  return true;
+}
+
 export function applySurfaceBrush(B, meshes, point, {
   radius = 2, strength = .35, mode = 'raise', planeNormal = {x:0,y:1,z:0}
 } = {}) {
@@ -33,7 +74,7 @@ export function applySurfaceBrush(B, meshes, point, {
   }
   const plane = normalizeVector(new B.Vector3(planeNormal.x, planeNormal.y, planeNormal.z));
   const snapshots = [];
-  let changedVertices = 0;
+  let changedVertices = 0, rejectedMeshes = 0;
   for (const mesh of meshes) {
     if (!mesh || mesh.isDisposed?.() || !mesh.isVerticesDataPresent?.(B.VertexBuffer.PositionKind)) continue;
     mesh.computeWorldMatrix(true);
@@ -72,6 +113,7 @@ export function applySurfaceBrush(B, meshes, point, {
         neighbors[c].add(a); neighbors[c].add(b);
       }
     }
+    let meshChangedVertices=0;
     for (let i=0; i<worldVerts.length; i++) {
       const v=worldVerts[i], dx=v.x-point.x, dy=v.y-point.y, dz=v.z-point.z;
       const distance=Math.hypot(dx,dy,dz);
@@ -99,9 +141,11 @@ export function applySurfaceBrush(B, meshes, point, {
       if (Math.hypot(target.x-v.x,target.y-v.y,target.z-v.z)<1e-10) continue;
       const local=transform(target,inverse);
       updated[i*3]=local.x; updated[i*3+1]=local.y; updated[i*3+2]=local.z;
-      changedVertices++;
+      meshChangedVertices++;
     }
     if (updated.some((value,index)=>value!==original[index])) {
+      if(!validateBrushDeformation(original,updated,indices)){rejectedMeshes++;continue;}
+      changedVertices+=meshChangedVertices;
       snapshots.push({mesh,positions:original,normals:originalNormals});
       mesh.setVerticesData(B.VertexBuffer.PositionKind,updated,true,3);
       const normals=[]; B.VertexData.ComputeNormals(updated,indices,normals);
@@ -109,7 +153,7 @@ export function applySurfaceBrush(B, meshes, point, {
       mesh.refreshBoundingInfo(true);
     }
   }
-  return {snapshots,changedVertices};
+  return {snapshots,changedVertices,rejectedMeshes};
 }
 
 export function restoreSurfaceSnapshots(B, snapshots) {
