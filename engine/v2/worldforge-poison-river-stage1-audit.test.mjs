@@ -14,6 +14,7 @@ test('stage-one audit reports the real outstanding work without inventing bounda
   assert.equal(report.traces.required, 13);
   assert.equal(report.traces.completed, 0);
   assert.equal(report.traces.provisionalCandidateCount, 0);
+  assert.equal(report.traces.unmappedCandidateCount, 0);
   assert.equal(report.traces.provisionalLandmarkCenters, 9);
   assert.ok(report.traces.missing.some(item => item.role === 'main-river-north-bank'));
   assert.ok(report.conflicts.ids.includes('crossing-placement-vs-legacy-runtime'));
@@ -29,7 +30,10 @@ test('the 6 December drawing trace is visible as provisional candidate coverage,
   const doc = createPoisonRiverStage1TracedBlueprint();
   const report = auditPoisonRiverStage1Blueprint(doc);
   assert.equal(report.traces.completed, 0);
-  assert.equal(report.traces.provisionalCandidateCount, 9);
+  assert.equal(report.traces.provisionalCandidateCount, 16);
+  assert.equal(report.traces.unmappedCandidateCount, 7);
+  assert.ok(report.traces.unmappedCandidates.some(item => item.candidateId === 'upper-corridor-west-to-east-06-12'));
+  assert.ok(report.traces.unmappedCandidates.some(item => item.candidateId === 'streams-labelled-area-06-12'));
   assert.ok(report.traces.provisionalCandidateRoles.includes('zone-B-footprint'));
   assert.ok(report.traces.provisionalCandidateRoles.includes('spawn-CT-footprint'));
   assert.ok(report.traces.provisionalCandidateRoles.includes('crossing-west-bridge-footprint'));
