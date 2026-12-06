@@ -78,3 +78,22 @@ test('GLB geometry QA rejects empty, non-finite and over-budget assets while acc
  const heavy=makeMesh();heavy.getIndices=()=>Array(303).fill(0).map((_,i)=>i%8);heavy.getTotalIndices=()=>303;
  assert.equal(auditAuthoredAssetGeometry({meshes:[heavy],maxTriangles:20}).passed,false);
 });
+
+
+test('biome scatter supports deterministic clusters, scale variation, source variants and manual corrections',()=>{
+ const sources=[{createInstance(){}},{createInstance(){}}],bounds={minX:0,maxX:30,minZ:0,maxZ:30};
+ const options={sourceMeshes:sources,count:40,density:1,seed:77,bounds,sampleHeight:(x,z)=>Math.sin(x*.02)*.2,distribution:'clustered',clusterCount:4,clusterRadius:5,scaleRange:[.5,1.4],minSpacing:.65,manualPlacements:[{x:2,z:2,scale:1.1,sourceIndex:1}]};
+ const first=scatterAuthoredBiome(options),second=scatterAuthoredBiome(options);
+ assert.deepEqual(first,second);
+ assert.equal(first.at(-1).manual,true);
+ assert.equal(first.at(-1).sourceIndex,1);
+ assert.ok(first.every(p=>p.scale>=.5&&p.scale<=1.4));
+ assert.ok(first.some(p=>p.sourceIndex===0)&&first.some(p=>p.sourceIndex===1));
+ const manual=first.filter(p=>p.manual);
+ assert.equal(manual.length,1);
+});
+test('biome scatter rejects unsupported distribution and unsafe manual exclusion overrides',()=>{
+ const source={createInstance(){}},bounds={minX:0,maxX:10,minZ:0,maxZ:10};
+ assert.throws(()=>scatterAuthoredBiome({sourceMesh:source,count:2,bounds,distribution:'randomized'}),/distribution/);
+ assert.throws(()=>scatterAuthoredBiome({sourceMesh:source,count:2,bounds,excludeZones:[{x:5,z:5,radius:2}],manualPlacements:[{x:5,z:5}]}),/exclusion zone/);
+});
