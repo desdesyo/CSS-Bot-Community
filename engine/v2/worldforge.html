@@ -256,9 +256,9 @@ $('registerBlueprintSource').onclick=()=>{
 };
 refreshBlueprintSourceList();
 
-const calibrationPoints=[{pixel:null,world:{x:0,y:0}},{pixel:null,world:{x:0,y:0}},{pixel:null,world:{x:0,y:0}},{pixel:null,world:{x:0,y:0}}];
+const calibrationPoints=[{pixel:null,world:{x:0,y:0},label:'верхний левый угол карты'},{pixel:null,world:{x:1000,y:0},label:'верхний правый угол карты'},{pixel:null,world:{x:0,y:2000},label:'нижний левый угол карты'},{pixel:null,world:{x:1000,y:2000},label:'нижний правый угол карты'}];
 let activeCalibrationPoint=0,drawingPreviewUrl=null,drawingPickMode=null,drawingPixelPick=null;
-$('blueprintCalibrationFields').innerHTML=calibrationPoints.map((point,index)=>'<div class="grid" style="grid-template-columns:1fr 1fr 1fr"><label>Точка '+(index+1)+' X<input id="blueprintWorldX'+index+'" type="number" step="any" value="0"></label><label>Y<input id="blueprintWorldY'+index+'" type="number" step="any" value="0"></label><label>Пиксель<input id="blueprintPixel'+index+'" type="text" readonly value="не задан"></label></div>').join('');
+$('blueprintCalibrationFields').innerHTML=calibrationPoints.map((point,index)=>'<div class="grid" style="grid-template-columns:1fr 1fr 1fr"><label>Точка '+(index+1)+' · '+point.label+' · X<input id="blueprintWorldX'+index+'" type="number" step="any" value="'+point.world.x+'"></label><label>Y<input id="blueprintWorldY'+index+'" type="number" step="any" value="'+point.world.y+'"></label><label>Пиксель<input id="blueprintPixel'+index+'" type="text" readonly value="не задан"></label></div>').join('');
 document.querySelectorAll('[data-cal-point]').forEach(button=>button.onclick=()=>{activeCalibrationPoint=Number(button.dataset.calPoint);$('blueprintDrawingMode').textContent='Выбрана калибровочная точка '+(activeCalibrationPoint+1)+'. Коснись соответствующего места на чертеже.';drawingPickMode='calibration'});
 $('openBlueprintDrawing').onclick=()=>{
  try{
@@ -266,7 +266,7 @@ $('openBlueprintDrawing').onclick=()=>{
   if(drawingPreviewUrl)URL.revokeObjectURL(drawingPreviewUrl);
   drawingPreviewUrl=URL.createObjectURL(selectedBlueprintReference.blob);
   const preview=$('blueprintDrawingPreview');preview.src=drawingPreviewUrl;preview.style.display='block';
-  $('blueprintDrawingMode').textContent='Открыт: '+selectedBlueprintReference.name+'. Выбери точку 1, 2 или 3 и коснись её на изображении.';
+  $('blueprintDrawingMode').textContent='Открыт: '+selectedBlueprintReference.name+'. Последовательно отметь четыре угла карты; мировые X/Y уже заполнены по подтверждённой системе координат.';
   drawingPickMode='calibration';activeCalibrationPoint=0;
  }catch(e){$('blueprintDigitizerStatus').textContent=e.message}
 };
@@ -278,7 +278,7 @@ $('blueprintDrawingPreview').onclick=event=>{
   calibrationPoints[activeCalibrationPoint].pixel=pixel;
   calibrationPoints[activeCalibrationPoint].world={x:Number($('blueprintWorldX'+activeCalibrationPoint).value),y:Number($('blueprintWorldY'+activeCalibrationPoint).value)};
   $('blueprintPixel'+activeCalibrationPoint).value=pixel.x.toFixed(1)+', '+pixel.y.toFixed(1);
-  $('blueprintDrawingMode').textContent='Пиксельная точка '+(activeCalibrationPoint+1)+' сохранена. Введи её известные мировые X/Y и выбери следующую точку.';
+  $('blueprintDrawingMode').textContent='Пиксельная точка '+(activeCalibrationPoint+1)+' сохранена для «'+calibrationPoints[activeCalibrationPoint].label+'». Выбери следующую точку.';
   drawingPickMode=null;
  }else if(drawingPickMode==='trace'){
   drawingPixelPick=pixel;$('blueprintTracePixel').textContent='Выбрана точка изображения: px '+pixel.x.toFixed(1)+' · py '+pixel.y.toFixed(1);
@@ -291,11 +291,11 @@ $('calibrateBlueprintDrawing').onclick=()=>{
  try{
   const doc=window.__WORLDFORGE_BLUEPRINT__,source=doc?.sources?.find(item=>item.type==='drawing'&&item.sourceRef?.referenceId===selectedBlueprintReference?.id);
   if(!source)throw Error('Сначала зарегистрируй выбранное изображение как источник типа «чертёж».');
-  const count=calibrationPoints[3].pixel?4:3;
+  const count=4;
   const points=calibrationPoints.slice(0,count).map((point,index)=>({pixel:point.pixel,world:{x:Number($('blueprintWorldX'+index).value),y:Number($('blueprintWorldY'+index).value)}}));
-  if(points.some(point=>!point.pixel))throw Error('Нужно отметить три точки для affine или четыре для projective-калибровки.');
+  if(points.some(point=>!point.pixel))throw Error('Для перспективного фото основного плана необходимо отметить все четыре угла карты.');
   window.__WORLDFORGE_BLUEPRINT__=calibrateBlueprintDrawing(doc,{sourceId:source.id,controlPoints:points});
-  $('blueprintDigitizerStatus').textContent='Калибровка сохранена в Blueprint. Три контрольные точки определяют масштаб, поворот и направление осей.';
+  $('blueprintDigitizerStatus').textContent='Projective-калибровка по четырём подтверждённым углам сохранена в Blueprint.';
   refreshBlueprintSourceList();
  }catch(e){$('blueprintDigitizerStatus').textContent='Калибровка не выполнена: '+e.message}
 };
