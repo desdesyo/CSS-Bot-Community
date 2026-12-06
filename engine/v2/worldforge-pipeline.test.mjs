@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildHeightfieldGeometry, createWorldForgeDocument, makeScatterPlacements, sampleHeightfieldHeight,
-  seededRandom, validateAssetRecord, validateWorldForgeDocument
+  seededRandom, validateAssetRecord, validateWorldForgeDocument, scatterInstancedAsset
 } from './worldforge-pipeline.mjs';
 
 test('heightfield creates a complete indexed terrain grid with normals-ready geometry', () => {
@@ -49,4 +49,19 @@ test('height sampling bilinearly follows the authored heightmap and clamps at it
   assert.equal(sampleHeightfieldHeight({ x: -5, z: 5, ...cfg }), 20);
   assert.equal(sampleHeightfieldHeight({ x: 5, z: 5, ...cfg }), 0);
   assert.equal(sampleHeightfieldHeight({ x: 0, z: 0, ...cfg }), 10);
+});
+
+
+test('instanced authored assets detach from source placement root and preserve local mesh transforms',()=>{
+ const sourceRoot={position:{x:100,y:0,z:200}},instances=[];
+ const source={parent:sourceRoot,position:{x:1,y:2,z:3},rotation:{x:.1,y:.2,z:.3},scaling:{x:2,y:3,z:4},isVisible:true,isPickable:true,alwaysSelectAsActiveMesh:true,createInstance(name){
+  const instance={name,parent:sourceRoot,position:{set(x,y,z){Object.assign(this,{x,y,z})}},rotation:{set(x,y,z){Object.assign(this,{x,y,z})}},scaling:{set(x,y,z){Object.assign(this,{x,y,z})}}};instances.push(instance);return instance;
+ }};
+ const result=scatterInstancedAsset(source,[{x:10,y:0,z:20,rotationY:1,scale:.5}]);
+ assert.equal(result.length,1);
+ assert.equal(result[0].parent,null);
+ assert.deepEqual(result[0].position,{x:11,y:2,z:23});
+ assert.ok(Math.abs(result[0].rotation.y-1.2)<1e-9);
+ assert.deepEqual(result[0].scaling,{x:1,y:1.5,z:2});
+ assert.equal(source.parent,sourceRoot);
 });
