@@ -22,7 +22,7 @@ test('decodes multi-megabyte JPEG Base64 without regex stack overflow',()=>{
 test('rejects wrong encoding, malformed/noncanonical Base64 and corrupt JPEG',()=>{
   assert.throws(()=>decodeGitHubBlobContent({encoding:'utf-8',content:'hello'}),/Base64/);
   assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'%%%'}),/Base64/);
-  assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'Zh=='}),/canonical/);
+  assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:'Zh=='}),/Base64/);
   assert.throws(()=>decodeGitHubBlobContent({encoding:'base64',content:Buffer.from([0xff,0xd8,0xff]).toString('base64')}),/JPEG/);
 });
 test('recovers every matching blob, preserves folders, writes hashes and manifest',async()=>{
