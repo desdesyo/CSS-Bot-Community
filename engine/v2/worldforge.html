@@ -237,7 +237,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
      const verification=verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints});
      doc=calibrateBlueprintDrawingGrid(doc,{sourceId:gridSource.id,columns:candidate.columns,rows:candidate.rows,worldWidth:candidate.worldWidth,worldLength:candidate.worldLength});
      const calibratedSource=doc.sources.find(source=>source.id===gridSource.id);
-     calibratedSource.sourceRef.gridCalibrationCandidate={...candidate,confirmed:true,verification:{method:'printed-axis-ticks-and-midpoint-consistency',checkpoints:verification.checkpoints}};
+     calibratedSource.sourceRef.gridCalibrationCandidate={...candidate,confirmed:false,verification:{method:'internal-grid-arithmetic-only',checkpoints:verification.checkpoints,independentImageMeasurement:false,note:'Проверена только согласованность размеров 35×70, отметок 500/1000/1500/2000 м и MID. Пиксельные границы сетки и положения объектов по изображению независимо не измерены.'}};
      doc=registerGridSketchCandidates(doc,gridSource.id);
     }
    }
@@ -249,7 +249,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
   await refreshReferenceShelf();
   $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
-  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; сетка 35×70 проверена по отметкам 500/1000/1500/2000 м и MID, откалибрована. 11 координатных ориентиров и прямые уточнения перенесены в Blueprint с provenance; центры остаются приблизительными и не применяются к runtime position.';
+  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; сетка 35×70 предварительно откалибрована по заявленным размерам и отметкам 500/1000/1500/2000 м с MID. Это внутренняя арифметическая сверка, а не независимое измерение пикселей фотографии. 11 ориентиров записаны только как приблизительные кандидаты с provenance; они не утверждаются как точные координаты и не применяются к runtime position.';
   refreshBlueprintSourceList();
  }catch(error){$('referenceCount').textContent='Не удалось импортировать комплект чертежей: '+error.message}
 };
