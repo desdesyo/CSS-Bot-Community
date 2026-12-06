@@ -177,3 +177,17 @@ test('grid boundary candidate registration rejects out-of-grid and self-intersec
  assert.throws(()=>registerBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'outside',gridPoints:[{column:1,row:1},{column:40,row:1},{column:1,row:4}]}),/outside the registered grid/);
  assert.throws(()=>registerBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'crossing',gridPoints:[{column:1,row:1},{column:8,row:8},{column:1,row:8},{column:8,row:1},{column:9,row:2}]}),/self-intersects/);
 });
+
+
+test('boundary candidate promotion rejects a different confirmed grid and preserves candidate provenance',()=>{
+ let doc=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ doc=registerBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'north-bank',kind:'terrain-boundary',gridPoints:[{column:2,row:4},{column:8,row:4},{column:8,row:10},{column:2,row:10}],confidence:.83,note:'Traced against the 35x70 notebook grid.'});
+ const mismatched=calibrateBlueprintDrawingGrid(doc,{sourceId:'plan',columns:40,rows:80,worldWidth:1000,worldLength:2000,confirmed:true});
+ assert.throws(()=>promoteBlueprintGridBoundaryCandidate(mismatched,{sourceId:'plan',candidateId:'north-bank'}),/dimensions do not match/);
+ const confirmed=calibrateBlueprintDrawingGrid(doc,{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
+ const promoted=promoteBlueprintGridBoundaryCandidate(confirmed,{sourceId:'plan',candidateId:'north-bank'});
+ const trace=promoted.entities[0].properties.boundaryTrace;
+ assert.deepEqual(trace.candidateProvenance,{candidateId:'north-bank',confidence:.83,note:'Traced against the 35x70 notebook grid.',gridSpec:{columns:35,rows:70},createdAt:doc.sources[0].sourceRef.gridBoundaryCandidates[0].createdAt});
+ assert.equal(promoted.sources[0].sourceRef.gridBoundaryCandidates[0].status,'promoted');
+ assert.ok(promoted.sources[0].sourceRef.gridBoundaryCandidates[0].promotedAt);
+});
