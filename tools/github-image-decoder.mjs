@@ -38,7 +38,7 @@ export function decodeGitHubBlobContent(blob) {
   if (!blob || blob.encoding !== 'base64' || typeof blob.content !== 'string') {
     throw new Error('GitHub Blob API did not return Base64 content');
   }
-  const compact = blob.content.replace(/\\s+/g, '');
+  const compact = blob.content.replace(/\s+/g, '');
   if (!isCanonicalBase64(compact)) throw new Error('Malformed Base64 payload from GitHub');
   const padding = compact.endsWith('==') ? 2 : compact.endsWith('=') ? 1 : 0;
   const decodedLength = (compact.length / 4) * 3 - padding;
@@ -76,7 +76,7 @@ async function githubJson(url, token, fetchImpl, {attempts = 5} = {}) {
       await sleep(delay);
     } catch (error) {
       lastError = error;
-      if (/GitHub API \\d+/.test(String(error)) || attempt === attempts - 1) throw error;
+      if (/GitHub API \d+/.test(String(error)) || attempt === attempts - 1) throw error;
       await sleep(Math.min(500 * (2 ** attempt), 8000));
     }
   }
@@ -84,7 +84,7 @@ async function githubJson(url, token, fetchImpl, {attempts = 5} = {}) {
 }
 
 function safeRelativePath(sourcePath, prefix) {
-  const relative = sourcePath.slice(prefix.length).replace(/^\\/+/, '');
+  const relative = sourcePath.slice(prefix.length).replace(/^\/+/, '');
   const normalized = path.posix.normalize(relative);
   if (!relative || normalized === '.' || normalized.startsWith('../') ||
       path.posix.isAbsolute(normalized) || normalized.split('/').some(part => part === '..')) {
@@ -97,7 +97,7 @@ export async function decodeGitHubJpegs({
   repository, ref = 'main', prefix = 'logs/', outputDir = 'decoded-jpg',
   token = process.env.GITHUB_TOKEN, fetchImpl = fetch, concurrency = 3
 }) {
-  if (!repository || !/^[^/]+\\/[^/]+$/.test(repository)) {
+  if (!repository || !/^[^/]+\/[^/]+$/.test(repository)) {
     throw new Error('repository must be owner/name');
   }
   if (!prefix || prefix.startsWith('/') || prefix.split('/').includes('..')) {
@@ -107,7 +107,7 @@ export async function decodeGitHubJpegs({
   const tree = await githubJson(`${API}/repos/${repository}/git/trees/${encodeURIComponent(ref)}?recursive=1`, token, fetchImpl);
   if (tree.truncated) throw new Error('Git tree is truncated; no partial recovery was written');
   const candidates = (tree.tree || []).filter(entry =>
-    entry.type === 'blob' && entry.path.startsWith(prefix) && /\\.jpe?g$/i.test(entry.path)
+    entry.type === 'blob' && entry.path.startsWith(prefix) && /\.jpe?g$/i.test(entry.path)
   ).sort((a,b) => a.path.localeCompare(b.path));
   if (!candidates.length) throw new Error(`No JPG/JPEG files found under ${prefix}`);
 
@@ -141,7 +141,7 @@ export async function decodeGitHubJpegs({
     images: results
   };
   await mkdir(root,{recursive:true});
-  await writeFile(path.join(root,'manifest.json'),JSON.stringify(report,null,2)+'\\n');
+  await writeFile(path.join(root,'manifest.json'),JSON.stringify(report,null,2)+'\n');
   return report;
 }
 
