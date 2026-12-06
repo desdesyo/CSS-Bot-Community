@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applySurfaceBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs';
+import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs';
 
 class Vec3 {
   constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
@@ -70,4 +70,21 @@ test('flatten projects points onto the brush plane and invalid sculpt modes are 
   applySurfaceBrush(B,[m],{x:0,y:1,z:0},{radius:5,strength:1,mode:'flatten'});
   for(let index=1;index<m.positions.length;index+=3)assert.ok(Math.abs(m.positions[index]-1)<Math.abs(before[index]-1),'each affected vertex must move toward the flatten plane according to brush falloff');
   assert.throws(()=>applySurfaceBrush(B,[m],{x:0,y:0,z:0},{mode:'unknown'}),/Invalid sculpt brush/);
+});
+
+
+test('shared terrain height brush raises and lowers world-space relief and can be undone',()=>{
+  const original=[0,0,0,1,0,0,0,0,1],normals=[0,1,0,0,1,0,0,1,0];
+  const m=meshFixture(original,[0,1,2],normals);
+  const raised=applyTerrainHeightBrush(B,m,{x:0,y:0,z:0},{radius:3,strength:1,direction:1});
+  assert.ok(raised.changedVertices>0);
+  assert.ok(m.positions[1]>original[1]);
+  const afterRaise=m.positions.slice();
+  const lowered=applyTerrainHeightBrush(B,m,{x:0,y:0,z:0},{radius:3,strength:.5,direction:-1});
+  assert.ok(lowered.changedVertices>0);
+  assert.ok(m.positions[1]<afterRaise[1]);
+  restoreSurfaceSnapshots(B,raised.snapshots);
+  assert.deepEqual(m.positions,original);
+  assert.deepEqual(m.normals,normals);
+  assert.throws(()=>applyTerrainHeightBrush(B,m,{x:0,y:0,z:0},{direction:0}),/Invalid terrain brush/);
 });
