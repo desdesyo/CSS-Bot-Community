@@ -63,6 +63,7 @@
 - `engine/v2/worldforge-blueprint-drawing.mjs`: добавлены grid calibration, перевод координат клетки в author XY и trace с provenance.
 - `engine/v2/worldforge-blueprint-drawing.test.mjs`: проверка сетки 35×70 → 1000×2000, MID, границ и provenance.
 - `engine/v2/worldforge.html`: добавлен импорт нового листа из main и UI калибровки/оцифровки по клеткам.
+- При импорте нового листа автоматически сохраняются два provisional grid traces: `map-coordinate-frame` и `midline-reference`. Они не являются утверждённой геометрией и не создают runtime transforms.
 - Этот документ — реестр кандидатов и чтения источника; он не является утверждённым Blueprint.
 
 ## Проверка сетки в Blueprint
