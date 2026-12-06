@@ -110,8 +110,8 @@ async function refreshReferenceShelf(){
  }catch(e){count.textContent='Библиотека фото: '+e.message}
 }
 const canonicalBlueprintDrawings=[
- {fileName:'IMG_20261204_215920.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'fc8994ddaf73b0ccda08a312bec8a9e3c14c0d46',role:'cross-section',description:'Дополнительная схема переправ и рельефа от 2026-12-04. Используется как отдельный вспомогательный чертёж для понимания моста, русла, горы, MID и тоннеля; это не масштабный план XY, координаты по пикселям не извлекать.'},
- {fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'map-plan',description:'Основной план карты от 2026-12-05. На листе обозначены X=ширина, Y=длина, Z=высота; B/CT сверху, T/A снизу, MID в центре. Точные XY и высоты объектов не назначать по пикселям без подтверждённой калибровки.'}
+ {path:'logs/IMG_20261204_215920.jpg',fileName:'IMG_20261204_215920.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'fc8994ddaf73b0ccda08a312bec8a9e3c14c0d46',role:'cross-section',description:'Дополнительная схема переправ и рельефа от 2026-12-04. Используется как отдельный вспомогательный чертёж для понимания моста, русла, горы, MID и тоннеля; это не масштабный план XY, координаты по пикселям не извлекать.'},
+ {path:'logs/IMG_20261205_193101.jpg',fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'map-plan',description:'Основной план карты от 2026-12-05. На листе обозначены X=ширина, Y=длина, Z=высота; B/CT сверху, T/A снизу, MID в центре. Точные XY и высоты объектов не назначать по пикселям без подтверждённой калибровки.'}
 ];
 $('importCanonicalBlueprintDrawing').onclick=async()=>{
  try{
@@ -119,7 +119,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
   if(!doc)doc=createWorldForgeBlueprint({id:'user-drawing-blueprint-'+Date.now(),name:'Blueprint по комплекту пользовательских чертежей',status:'draft',metadata:{origin:'user-supplied-drawing-set',sourceRepository:'desdesyo/CSS-Bot-Community'}});
   let selectedPlan=null,added=0;
   for(const drawing of canonicalBlueprintDrawings){
-   const url='https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/logs/'+drawing.fileName;
+   const url='https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/'+drawing.path;
    const ref=await importWorldForgeReferenceFromUrl(url,{name:drawing.fileName});
    if(drawing.role==='map-plan')selectedPlan=ref;
    const existing=doc.sources.find(source=>source.sourceRef?.referenceId===ref.id||source.sourceRef?.contentSha===drawing.contentSha);
