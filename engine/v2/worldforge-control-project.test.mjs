@@ -32,3 +32,14 @@ test('control landscape generation is deterministic for identical seeds',()=>{
  assert.deepEqual(a.placements,b.placements);
  assert.deepEqual(a.qa,b.qa);
 });
+
+test('control project exposes a bounded mobile geometry and instancing budget',()=>{
+ const project=createWorldForgeControlProject({seed:20261206,terrainSegments:64,assetSeed:31});
+ const perf=project.qa.performance;
+ assert.equal(perf.withinBudget,true);
+ assert.ok(perf.prototypeVertices>0&&perf.prototypeVertices<=perf.mobileBudget.maxPrototypeVertices);
+ assert.ok(perf.prototypeTriangles>0&&perf.prototypeTriangles<=perf.mobileBudget.maxPrototypeTriangles);
+ assert.ok(perf.estimatedDrawCalls<=perf.mobileBudget.maxEstimatedDrawCalls);
+ assert.ok(perf.instancedPlacements<=perf.mobileBudget.maxInstances);
+ assert.ok(perf.estimatedUploadBytes>0);
+});
