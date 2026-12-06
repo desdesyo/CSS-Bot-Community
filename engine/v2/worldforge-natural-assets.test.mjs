@@ -51,3 +51,19 @@ test('Babylon adapter creates a selectable mesh and preserves category metadata'
  assert.equal(result.mesh.metadata.worldForgeGeneratedAsset,true);
  assert.equal(result.mesh.positions.length,result.geometry.positions.length);
 });
+
+test('grass blades and forest litter use refined cupped and individually curled silhouettes',()=>{
+ const grass=buildNaturalAssetGeometry('grass',{seed:71,blades:18,segments:7,size:1});
+ const litter=buildNaturalAssetGeometry('forest-litter',{seed:72,leafRidges:9,segments:10,size:1.6});
+ assert.equal(grass.source,'curved-cupped-ribbon-blades');
+ assert.equal(grass.expectedComponents,18);
+ assert.ok(grass.positions.length/3>18*8*2);
+ assert.equal(litter.source,'individual-curled-leaf-blades');
+ assert.equal(litter.expectedComponents,9);
+ assert.ok(litter.positions.length/3>9*10*4);
+ for(const geometry of [grass,litter]){
+  assert.equal(geometry.topology.degenerateFaces,0);
+  assert.equal(geometry.topology.nonManifoldEdges,0);
+  assert.ok(geometry.positions.every(Number.isFinite));
+ }
+});
