@@ -112,7 +112,7 @@ export function resolveBlueprintParameter(candidates) {
   if (!Array.isArray(candidates) || !candidates.length) throw new TypeError('At least one parameter candidate is required.');
   const normalized = candidates.map(candidate => {
     if (!plain(candidate) || !own(BLUEPRINT_SOURCE_PRIORITY, candidate.sourceType) || !own(candidate, 'value')) throw new TypeError('Each candidate requires a supported sourceType and value.');
-    return { ...candidate, priority: BLUEPRINT_SOURCE_PRIORITY[candidate.sourceType] };
+    return { ...candidate, priority: candidate.sourceType === 'user_clarification' && candidate.explicitOverride === true ? 600 : BLUEPRINT_SOURCE_PRIORITY[candidate.sourceType] };
   }).sort((a, b) => b.priority - a.priority);
   const highest = normalized[0].priority;
   const winners = normalized.filter(item => item.priority === highest);
