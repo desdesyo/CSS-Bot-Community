@@ -286,3 +286,11 @@ test('canonical Blueprint is integrated with cartography output and editor proje
  assert.match(html,/doc\.blueprint=window\.__WORLDFORGE_BLUEPRINT__/);
  assert.match(html,/window\.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint\(data\.blueprint\)/);
 });
+
+test('Blueprint source registry distinguishes drawings, annotations and clarifications without inferred geometry links',()=>{
+ for(const id of ['blueprintSourcePanel','blueprintSourceType','blueprintSourceName','blueprintSourceDescription','blueprintExplicitOverride','blueprintEntityId','blueprintParameter','registerBlueprintSource','blueprintSourceList'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/registerBlueprintSource\(window\.__WORLDFORGE_BLUEPRINT__/);
+ assert.match(html,/linkBlueprintSource\(next/);
+ assert.match(html,/Параметры и координаты не привязаны автоматически/);
+ assert.match(html,/worldforge-blueprint-sources\.mjs\?v=1/);
+});
