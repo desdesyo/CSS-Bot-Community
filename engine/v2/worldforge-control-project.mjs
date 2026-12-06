@@ -25,7 +25,7 @@ export function createWorldForgeControlProject({seed=20261206,terrainSegments=64
  }
  const assets=CATEGORIES.map((category,index)=>{
   const size={grass:.85,'forest-litter':1.4,stone:1.25,root:1.1,branch:.9,moss:1.35,lichen:.9,'small-vegetation':1.15,rubble:1.5}[category];
-  const geometry=buildNaturalAssetGeometry(category,{seed:assetSeed+index*97,size,detail:category==='rubble'?3:2,blades:category==='grass'?16:22,segments:24,across:8,sampleHeight:heightAt});
+  const geometry=buildNaturalAssetGeometry(category,{seed:assetSeed+index*97,size,detail:category==='rubble'?3:2,blades:category==='grass'?16:22,sampleHeight:heightAt});
   return {id:'control-'+category,category,materialPreset:MATERIALS[category],geometry};
  });
  const sourceMeshes=assets.map(asset=>({metadata:{worldForgeCategory:asset.category},createInstance(){return {name:asset.id};}}));
