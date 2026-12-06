@@ -456,3 +456,14 @@ RuntimePackage publish/load path реализован, но production-инте�
 - Изменения находятся в `main`; WorldForge Pipeline run `47635869498` на UI commit `e49d5e384ea9c1694ee5471f639712a7ea8dace5`: **202/202 passed, 0 failed**.
 
 Ограничение: это инструмент точной ручной трассировки по калиброванному изображению, а не автоматическое распознавание границ. Контуры B/CT/T/A, главного русла, горы, ущелья и проходов ещё не оцифрованы и не подтверждены; Blueprint остаётся draft, runtime-карта не менялась.
+
+
+## ТЗ ULTIMATE — встроенный генератор авторской природной геометрии (2026-12-06)
+
+- В модельер встроен `worldforge-natural-assets.mjs`: камни и валуны на деформированной икосфере, корни/ветки на коническом Catmull–Rom sweep, трава из криволинейных ribbon blades, листовой рельеф, мох/лишайник, малые растения, эрозионный канал и тропа.
+- Генератор создаёт настоящие mesh positions/indices/normals/UVs, bounds и topology audit; не использует cube/cylinder placeholders. Seed и размер доступны в UI. Камера автоматически кадрирует по bounds.
+- Созданный mesh получает natural category metadata, его можно скульптить, красить PBR, экспортировать в GLB и передавать картографу. Категория сохраняется в bridge, а multi-source scatter использует category-specific профили.
+- Natural geometry regression suite: **137 tests passed, 0 failed** на run `47635440899`; modeler geometry workflow прошёл на HEAD `76cd27fb`.
+- Исправлен stale acceptance-contract test для переименованного Poison River runtime step; модельер workflow после этого прошёл.
+
+Этап 2 теперь имеет не только scatter, но и встроенное авторство основных природных форм. Остаток этапа — визуальная проверка всех категорий на реальном рельефе, улучшение leaf/grass silhouettes и контроль производительности на мобильном устройстве.
