@@ -236,7 +236,7 @@ function generateNaturalAsset(){
  const material=createProceduralMaterial(B,scene,{preset:materialPreset,name:'WorldForge Natural · '+category,width:512,height:512,seed,detail:1.15,seamless:true});
  result.mesh.material=material.material;result.mesh.metadata.worldForgeNaturalAssetSize=size;
  activeModelRoot=root;activeModelId='natural-'+category+'-'+seed;
- camera.setTarget(B.Vector3.Zero());camera.alpha=-Math.PI/2+.22;camera.beta=1.08;camera.radius=Math.max(1.8,size*2.8);
+ const bounds=result.geometry.bounds,center=new B.Vector3((bounds.min[0]+bounds.max[0])/2,(bounds.min[1]+bounds.max[1])/2,(bounds.min[2]+bounds.max[2])/2),span=Math.max(bounds.max[0]-bounds.min[0],bounds.max[1]-bounds.min[1],bounds.max[2]-bounds.min[2]);camera.setTarget(center);camera.alpha=-Math.PI/2+.22;camera.beta=1.08;camera.radius=Math.max(1.8,span*2.4);
  applyAdaptiveBackground(root);setModelMetrics({root,meshes:[result.mesh],components:[result.mesh]});
  $('assetLibraryStatus').textContent='Создан авторский '+category+' · '+result.geometry.topology.triangleCount+' треугольников · '+result.geometry.topology.vertexCount+' вершин · seed '+seed+'.';
  $('modelSculptStatus').textContent='Геометрия создана. Можно скульптить, красить PBR и передать GLB картографу.';
