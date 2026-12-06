@@ -14,7 +14,7 @@ export const POISON_RIVER_SPEC=Object.freeze({
  id:"poison-river",version:39,orientation:"X-width-1000m_Y-length-2000m_Z-height",mapRotationDegrees:0,
  bounds:Object.freeze({width:1000,length:2000,height:600,units:"meters"}),
  objectives:Object.freeze({A:Object.freeze({name:"LABORATORY",x:35,z:-42,elevation:10,side:"south-east"}),B:Object.freeze({name:"SERVER ROOM",x:-35,z:42,elevation:-10,side:"north-west"})}),
- river:Object.freeze({axis:"north-south",width:10,length:164,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-yellow"}),
+ river:Object.freeze({axis:"east-west",width:10,length:164,depth:4.5,waterSurface:-1.2,riverBed:-5.2,channelFrame:"world",waterColor:"toxic-yellow"}),
  skyStyle:"overcast-neutral-clouded-atmosphere",forestStyle:"layered-conifer-boughs",
  crossings:Object.freeze([{id:"left-bridge",type:"bridge-over-gorge",x:-58,z:0,walkFloor:0,deckHalfLength:23,approachHalfLength:35},{id:"mid-container-jump",type:"four-chemical-containers",x:0,z:0,walkFloor:0},{id:"right-mountain-tunnel",type:"dry-mountain-tunnel",x:58,z:0,walkFloor:0}]),
  spawnAnchors:Object.freeze({T:Object.freeze({x:-45,z:-70,elevation:-10}),CT:Object.freeze({x:45,z:70,elevation:10})}),
@@ -24,15 +24,15 @@ export const POISON_RIVER_SPEC=Object.freeze({
  forestTreeCount:280
 });
 const V=(x,y,z)=>({x,y,z});
-function riverCenter(t){const z=-82+164*clamp(t,0,1),x=8*Math.sin(t*Math.PI*2)+1.8*Math.sin(t*Math.PI*6);return{x,z};}
+function riverCenter(t){const x=-82+164*clamp(t,0,1),z=8*Math.sin(t*Math.PI*2)+1.8*Math.sin(t*Math.PI*6);return{x,z};}
 function riverFrame(t){const a=riverCenter(Math.max(0,t-.002)),b=riverCenter(Math.min(1,t+.002));const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return{nx:dz/l,nz:-dx/l};}
 function projectToRiver(x,z){
- let t=clamp((z+82)/164,0,1),p,f,tangentOffset=0;
- for(let i=0;i<4;i++){p=riverCenter(t);f=riverFrame(t);tangentOffset=(x-p.x)*(-f.nz)+(z-p.z)*f.nx;t=clamp((p.z+tangentOffset+82)/164,0,1);}
+ let t=clamp((x+82)/164,0,1),p,f,tangentOffset=0;
+ for(let i=0;i<4;i++){p=riverCenter(t);f=riverFrame(t);tangentOffset=(x-p.x)*(-f.nz)+(z-p.z)*f.nx;t=clamp((p.x+tangentOffset+82)/164,0,1);}
  p=riverCenter(t);f=riverFrame(t);
  const dx=x-p.x,dz=z-p.z,cross=dx*f.nx+dz*f.nz;
  tangentOffset=dx*(-f.nz)+dz*f.nx;
- return{cross,along:p.z+tangentOffset,t,distance:Math.abs(cross)};
+ return{cross,along:p.x+tangentOffset,t,distance:Math.abs(cross)};
 }
 function channelDistance(x,z){return projectToRiver(x,z);}
 function distanceToSegment(x,z,ax,az,bx,bz){const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-(ax+dx*t),z-(az+dz*t));}
@@ -81,9 +81,9 @@ export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
 export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const start=poisonRiverChannelToLocal(-8.5,-1.0),end=poisonRiverChannelToLocal(8.5,1.0);const a=i===0?start:POISON_RIVER_JUMP_PLATFORMS[i-1],b=i===4?end:POISON_RIVER_JUMP_PLATFORMS[i];return Object.freeze([a,b]);}));
 export function poisonRiverLocalToWorld(x,z){return{x,z};}
 export function poisonRiverWorldToLocal(x,z){return{x,z};}
-export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),tangentOffset=along-p.z;return{x:p.x+f.nx*cross-f.nz*tangentOffset,z:p.z+f.nz*cross+f.nx*tangentOffset};}
+export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),tangentOffset=along-p.x;return{x:p.x+f.nx*cross-f.nz*tangentOffset,z:p.z+f.nz*cross+f.nx*tangentOffset};}
 export function poisonRiverLocalToChannel(x,z){const p=projectToRiver(x,z);return{cross:p.cross,along:p.along};}
-export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),offset=along-p.z+tangentOffset;return{x:p.x+f.nx*cross-f.nz*offset,z:p.z+f.nz*cross+f.nx*offset};}
+export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),offset=along-p.x+tangentOffset;return{x:p.x+f.nx*cross-f.nz*offset,z:p.z+f.nz*cross+f.nx*offset};}
 export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){const previous=Math.max(0,Number(elapsedSeconds)||0),next=previous+Math.max(0,Number(deltaSeconds)||0),previousSecond=Math.floor(previous+1e-9),second=Math.floor(next+1e-9),ticks=Math.max(0,second-previousSecond),damage=ticks===0?0:second===1?12:second===2?16:second===3?20:second===4?24:28;return{elapsedSeconds:next,second,ticks,damage,dead:second>=5};}
 function mat(B,scene,name,color,rough=.88,metal=0,alpha=1){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;m.alpha=alpha;if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}return m;}
 function meshFrom(B,scene,name,positions,indices,material,uvs=null){const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;if(uvs)vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(m,true);m.material=material;m.checkCollisions=true;m.isPickable=true;return m;}
@@ -355,7 +355,7 @@ export function buildPoisonRiverTerrainIteration(B,scene,mobile=false,blueprintI
  for(let iz=0;iz<n-1;iz++)for(let ix=0;ix<n-1;ix++){const a=iz*n+ix,b=a+1,c=a+n,d=c+1;indices.push(a,c,b,b,c,d);}
  const ground=meshFrom(B,scene,"PR ITERATION 01 west-east mountain profile",positions,indices,soil,uv);
  ground.setVerticesData(B.VertexBuffer.ColorKind,colors,true,4);
- ground.metadata={worldForge:{kind:"blueprint-x-width-y-length-z-height-three-passage-mountain",resolution:n,planningWidthMeters:176,mountainAxis:"west-east",riverAxis:"north-south",riverSurface:false,source:"logs/IMG_20261205_193101.jpg",crossingHeights:{bridge:0,mid:0,tunnel:0},mountainProfile:{bridge:"gorge-below-zero-deck",mid:"low-saddle",tunnel:"high-massif"},visibleRockVertexColors:true}};
+ ground.metadata={worldForge:{kind:"blueprint-x-width-y-length-z-height-three-passage-mountain",resolution:n,planningWidthMeters:176,mountainAxis:"west-east",riverAxis:"east-west",riverSurface:false,source:"logs/IMG_20261205_193101.jpg",crossingHeights:{bridge:0,mid:0,tunnel:0},mountainProfile:{bridge:"gorge-below-zero-deck",mid:"low-saddle",tunnel:"high-massif"},visibleRockVertexColors:true}};
  const mats={bark:mat(B,scene,"PR iteration pine bark","#49382b"),foliage:mat(B,scene,"PR iteration summer pine","#4f783d"),foliageDark:mat(B,scene,"PR iteration dark pine","#315c32")};
  const templates=createTreeTemplates(B,scene,mats);
  let state=0x71a4c39;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
@@ -371,8 +371,8 @@ export function buildPoisonRiverTerrainIteration(B,scene,mobile=false,blueprintI
  for(const mesh of [templates.trunk,templates.branches,templates.leaves,templates.leavesDark]){mesh.thinInstanceSetBuffer("matrix",matrix,16,true);mesh.isVisible=true;mesh.metadata={worldForge:{kind:"instanced-authored-conifer",count}};}
  scene.clearColor=new B.Color4(.48,.62,.72,1);scene.fogEnabled=true;scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.00022:.00015;scene.fogColor=new B.Color3(.55,.66,.69);
  scene.metadata=scene.metadata||{};
- scene.metadata.poisonRiverTerrainIteration={iteration:1,planningWidthMeters:176,mountainAxis:"west-east",riverAxis:"north-south",crossingHeights:{bridge:0,mid:0,tunnel:0},mountainRidges:1,riverSurface:false,trees:count,terrainResolution:n,blueprintSource:"logs/IMG_20261205_193101.jpg",blueprintReferenceCount:blueprintInfo.referenceCount||1};
- return{valid:count>=180,mapId:"poison-river-terrain-iteration-01",iteration:1,meshCount:scene.meshes.length-start,terrain:{resolution:n,vertexCount:positions.length/3},forest:{trees:count},mountain:{ridges:1,axis:"west-east",profile:"left-gorge-low-mid-high-right-tunnel",peakHeight:Math.max(...positions.filter((_,i)=>i%3===1))},river:{axis:"north-south",surface:false},crossings:{bridge:0,mid:0,tunnel:0},blueprint:{source:"logs/IMG_20261205_193101.jpg",referenceCount:blueprintInfo.referenceCount||1},objectives:false};
+ scene.metadata.poisonRiverTerrainIteration={iteration:1,planningWidthMeters:176,mountainAxis:"west-east",riverAxis:"east-west",crossingHeights:{bridge:0,mid:0,tunnel:0},mountainRidges:1,riverSurface:false,trees:count,terrainResolution:n,blueprintSource:"logs/IMG_20261205_193101.jpg",blueprintReferenceCount:blueprintInfo.referenceCount||1};
+ return{valid:count>=180,mapId:"poison-river-terrain-iteration-01",iteration:1,meshCount:scene.meshes.length-start,terrain:{resolution:n,vertexCount:positions.length/3},forest:{trees:count},mountain:{ridges:1,axis:"west-east",profile:"left-gorge-low-mid-high-right-tunnel",peakHeight:Math.max(...positions.filter((_,i)=>i%3===1))},river:{axis:"east-west",surface:false},crossings:{bridge:0,mid:0,tunnel:0},blueprint:{source:"logs/IMG_20261205_193101.jpg",referenceCount:blueprintInfo.referenceCount||1},objectives:false};
 }
 
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensions={}){
@@ -505,7 +505,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensio
  // Spawns are in their intended blueprint quadrants; no root rotation or mirroring.
  for(const s of [{team:"T",x:-45,z:-70},{team:"CT",x:45,z:70}])for(let i=0;i<5;i++){const x=s.x+(i%2?3:-3),z=s.z+Math.floor(i/2)*2-2,y=terrainHeight(x,z);const m=B.MeshBuilder.CreateCylinder("PR "+s.team+" spawn marker "+(i+1),{diameter:.65,height:.12,tessellation:12},scene);m.position.set(x,y+.12,z);m.material=mats.yellow;m.metadata={team:s.team,spawnIndex:i+1};}
  const meshes=scene.meshes.slice(start);const activeSky=scene.getMeshByName("PR overcast sky");for(const mesh of meshes)if(mesh!==activeSky)mesh.renderingGroupId=1;if(shadowGen){for(const m of meshes){if(m.name.includes("tree")||m.name.includes("needle")||m.name.includes("escarpment")||m.name.includes("laboratory")||m.name.includes("server"))shadowGen.addShadowCaster(m);m.receiveShadows=true;}}
- scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverShrubCount=shrubCount;scene.metadata.poisonRiverGrassCount=grassCount;scene.metadata.poisonRiverForestStyle="layered-conifer-boughs";scene.metadata.poisonRiverBlueprint={axes:{X:"width",Y:"length",Z:"height"},quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},mountain:"west-east ridge: left gorge, low MID saddle, high right tunnel",river:"north-south toxic yellow",crossings:{leftBridgeHeight:0,midContainersHeight:0,rightTunnelFloor:0},sky:"overcast neutral clouded atmosphere",forest:"layered conifer boughs with clear objective and staging sightlines",rootRotationDegrees:0,awpLanes:["T-to-A","CT-to-B"],awpTreeClearanceMeters:14,source:"logs/IMG_20261205_193101.jpg",sourceMode:"latest user blueprint transcribed into the runtime heightfield"};
+ scene.metadata=scene.metadata||{};scene.metadata.poisonRiver=POISON_RIVER_SPEC;scene.metadata.poisonRiverTreeCount=treeCount;scene.metadata.poisonRiverShrubCount=shrubCount;scene.metadata.poisonRiverGrassCount=grassCount;scene.metadata.poisonRiverForestStyle="layered-conifer-boughs";scene.metadata.poisonRiverBlueprint={axes:{X:"width",Y:"length",Z:"height"},quadrants:{B:"upper-left",CT:"upper-right",T:"lower-left",A:"lower-right"},mountain:"west-east ridge: left gorge, low MID saddle, high right tunnel",river:"east-west toxic yellow",crossings:{leftBridgeHeight:0,midContainersHeight:0,rightTunnelFloor:0},sky:"overcast neutral clouded atmosphere",forest:"layered conifer boughs with clear objective and staging sightlines",rootRotationDegrees:0,awpLanes:["T-to-A","CT-to-B"],awpTreeClearanceMeters:14,source:"logs/IMG_20261205_193101.jpg",sourceMode:"latest user blueprint transcribed into the runtime heightfield"};
  const waterReflectionMesh=scene.getMeshByName("PR winding toxic yellow river surface");
   if(waterReflectionMesh){const reflection=new B.MirrorTexture("PR live river surface reflection",{ratio:mobile?.125:.25},scene,true);reflection.mirrorPlane=new B.Plane(0,0,1,1.2);reflection.level=mobile?.16:.28;reflection.refreshRate=2;reflection.renderList=scene.meshes.filter(mesh=>mesh!==waterReflectionMesh&&mesh.isEnabled()&&mesh.name!=="PR live river surface reflection");mats.water.reflectionTexture=reflection;mats.water.reflectivityColor=new B.Color3(.42,.36,.12);mats.water.useReflectionFresnelFromSpecular=true;waterReflectionMesh.metadata={...(waterReflectionMesh.metadata||{}),worldForge:{...(waterReflectionMesh.metadata?.worldForge||{}),kind:"animated-toxic-water-with-live-planar-reflection",reflectionReady:true,reflectionResolution:mobile?"1/8":"1/4",refreshRate:2}};}
  const result=validatePoisonRiverLayout(scene);
