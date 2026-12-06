@@ -169,6 +169,18 @@ export function paintTextureAtUV(texture,uv,{color='#ffffff',radius=12,opacity=.
  return {x,y,radius:r,opacity,erase};
 }
 
+export function paintPbrChannelAtUV(texture,uv,{channel='roughness',value=.5,radius=12,opacity=.85,softness=.7}={}) {
+ const channelIndex={ao:0,roughness:1,metallic:2}[channel];
+ if(!texture||!uv||channelIndex===undefined||![uv.x,uv.y,value,radius,opacity,softness].every(finite)||value<0||value>1||radius<=0||opacity<0||opacity>1||softness<0||softness>1)throw new TypeError('Invalid PBR channel paint input.');
+ const size=texture.getSize(),width=size.width,height=size.height,ctx=texture.getContext(),image=ctx.getImageData(0,0,width,height),pixels=image.data,x=clamp(uv.x,0,1)*width,y=(1-clamp(uv.y,0,1))*height,r=Math.min(radius,Math.max(width,height)/2),target=Math.round(value*255),x0=Math.floor(x-r),x1=Math.ceil(x+r),y0=Math.floor(y-r),y1=Math.ceil(y+r);
+ for(let py=y0;py<=y1;py++)for(let px=x0;px<=x1;px++){
+  const dx=Math.min(Math.abs(px-x),width-Math.abs(px-x)),dy=Math.min(Math.abs(py-y),height-Math.abs(py-y)),distance=Math.hypot(dx,dy);if(distance>r)continue;
+  const t=1-distance/r,softT=softness>0?clamp(t/softness,0,1):1,falloff=softness===0?1:softT*softT*(3-2*softT),amount=clamp(opacity*falloff,0,1),index=(((py%height)+height)%height*width+((px%width)+width)%width)*4+channelIndex;
+  pixels[index]=Math.round(pixels[index]*(1-amount)+target*amount);
+ }
+ ctx.putImageData(image,0,0);texture.update(false);return {channel,value,radius:r,opacity};
+}
+
 export function paintMaterialMaskAtUV(layerStack,uv,{hide=true,radius=12,opacity=.85,softness=.7}={}){
  const layer=layerStack?.getActiveLayer?.(),mask=layerStack?.getActiveMaskTexture?.();if(!layer||!mask)throw new TypeError('Select a paint layer before editing its mask.');
  const result=paintTextureAtUV(mask,uv,{color:'#ffffff',radius,opacity,softness,erase:!!hide});layerStack.compose();return result;
@@ -197,15 +209,15 @@ function runMaterialLibraryRequest(db,mode,operation){
   transaction.onabort=()=>reject(transaction.error||new Error('WorldForge material library transaction aborted.'));
  });
 }
-export async function saveWorldForgeMaterial({id=null,name,metadata={},textureDataUrl,layers=[]},{indexedDBImpl=globalThis.indexedDB}={}){
+export async function saveWorldForgeMaterial({id=null,name,metadata={},textureDataUrl,ormTextureDataUrl=null,layers=[]},{indexedDBImpl=globalThis.indexedDB}={}){
  if(!String(name||'').trim()||typeof textureDataUrl!=='string'||!textureDataUrl.startsWith('data:image/'))throw new TypeError('A material name and image data URL are required.');
- if(!Array.isArray(layers))throw new TypeError('Material layers must be an array.');
+ if(ormTextureDataUrl!=null&&(typeof ormTextureDataUrl!=='string'||!ormTextureDataUrl.startsWith('data:image/')))throw new TypeError('PBR channel maps must contain an image data URL.');if(!Array.isArray(layers))throw new TypeError('Material layers must be an array.');
  const normalizedLayers=layers.map(layer=>{if(typeof layer.textureDataUrl!=='string'||!layer.textureDataUrl.startsWith('data:image/'))throw new TypeError('Every material layer must contain an image data URL.');if(layer.maskTextureDataUrl!=null&&(typeof layer.maskTextureDataUrl!=='string'||!layer.maskTextureDataUrl.startsWith('data:image/')))throw new TypeError('Material layer masks must contain an image data URL.');return {id:String(layer.id||''),name:String(layer.name||'Layer'),opacity:clamp(Number(layer.opacity??1),0,1),visible:layer.visible!==false,locked:!!layer.locked,maskEnabled:layer.maskEnabled!==false,textureDataUrl:layer.textureDataUrl,maskTextureDataUrl:layer.maskTextureDataUrl||null};});
- const now=new Date().toISOString(),record={id:id||globalThis.crypto?.randomUUID?.()||'wf-material-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:String(name).trim(),metadata:{...metadata},textureDataUrl,layers:normalizedLayers,createdAt:now,updatedAt:now};
+ const now=new Date().toISOString(),record={id:id||globalThis.crypto?.randomUUID?.()||'wf-material-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:String(name).trim(),metadata:{...metadata},textureDataUrl,ormTextureDataUrl:ormTextureDataUrl||null,layers:normalizedLayers,createdAt:now,updatedAt:now};
  const db=await openMaterialLibrary(indexedDBImpl);try{await runMaterialLibraryRequest(db,'readwrite',store=>store.put(record));return record;}finally{db.close?.();}
 }
 export async function listWorldForgeMaterials({indexedDBImpl=globalThis.indexedDB}={}){
- const db=await openMaterialLibrary(indexedDBImpl);try{const records=await runMaterialLibraryRequest(db,'readonly',store=>store.getAll());return (records||[]).map(({textureDataUrl,layers,...summary})=>summary).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));}finally{db.close?.();}
+ const db=await openMaterialLibrary(indexedDBImpl);try{const records=await runMaterialLibraryRequest(db,'readonly',store=>store.getAll());return (records||[]).map(({textureDataUrl,ormTextureDataUrl,layers,...summary})=>summary).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));}finally{db.close?.();}
 }
 export async function getWorldForgeMaterial(id,{indexedDBImpl=globalThis.indexedDB}={}){
  if(!id)throw new TypeError('A material library ID is required.');
@@ -262,7 +274,7 @@ export async function createMaterialFromDataUrl(B,scene,record){
  if(overlays.length){for(const layer of overlays){const layerTexture=await createDynamicTextureFromDataUrl(B,scene,layer.textureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name),maskTexture=layer.maskTextureDataUrl?await createDynamicTextureFromDataUrl(B,scene,layer.maskTextureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name+' Mask'):null;layerStack.addLayer(layer.name,{id:layer.id,texture:layerTexture,maskTexture,maskEnabled:layer.maskEnabled,opacity:layer.opacity,visible:layer.visible});}}
  else layerStack.addLayer('Рисование 1');
  const texture=layerStack.compose(),normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:Number(metadata.normalStrength??.7),name:(record.name||'WorldForge material')+' · Normal'});
- const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);const ormTexture=createProceduralOrmTexture(B,scene,{width,height,ambientOcclusion:clamp(Number(metadata.ambientOcclusion??1),0,1),roughness:material.roughness,metallic:material.metallic,name:(record.name||'WorldForge saved material')+' · ORM'});configureOrmMaterial(material,ormTexture);material.useAlphaFromAlbedoTexture=false;
+ const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);const ormTexture=record.ormTextureDataUrl?await createDynamicTextureFromDataUrl(B,scene,record.ormTextureDataUrl,width,height,(record.name||'WorldForge saved material')+' · ORM'):createProceduralOrmTexture(B,scene,{width,height,ambientOcclusion:clamp(Number(metadata.ambientOcclusion??1),0,1),roughness:material.roughness,metallic:material.metallic,name:(record.name||'WorldForge saved material')+' · ORM'});configureOrmMaterial(material,ormTexture);material.useAlphaFromAlbedoTexture=false;
  material.metadata={...(material.metadata||{}),worldForgeMaterial:{...metadata,layerCount:layerStack.layers.length,libraryId:record.id||null,libraryName:record.name||'Saved material'}};
  return {material,texture,baseTexture,normalTexture,ormTexture,layerStack,metadata:material.metadata.worldForgeMaterial};
 }

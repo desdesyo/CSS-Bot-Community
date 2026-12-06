@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintMaterialMaskAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintPbrChannelAtUV,paintMaterialMaskAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
 
 class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
 class FakeContext{
@@ -109,4 +109,13 @@ test('procedural ORM texture packs ambient occlusion, roughness and metallic int
  const orm=createProceduralOrmTexture(B,{}, {width:128,height:128,ambientOcclusion:.5,roughness:.75,metallic:.25});
  assert.equal(orm.width,128);assert.equal(orm.height,128);assert.equal(orm.updates,1);
  assert.deepEqual(Array.from(orm.ctx.data.slice(0,4)),[128,191,64,255]);
+});
+
+test('PBR channel brush edits only the selected packed ORM channel',()=>{
+ const texture=new FakeDynamicTexture('orm',{width:128,height:128});
+ texture.ctx.data.set([10,20,30,255],(64*128+64)*4);
+ const result=paintPbrChannelAtUV(texture,{x:.5,y:.5},{channel:'roughness',value:1,radius:8,opacity:1,softness:.7});
+ const pixel=Array.from(texture.ctx.data.slice((64*128+64)*4,(64*128+64)*4+4));
+ assert.equal(result.channel,'roughness');assert.deepEqual(pixel,[10,255,30,255]);
+ assert.throws(()=>paintPbrChannelAtUV(texture,{x:.5,y:.5},{channel:'emissive'}),/Invalid PBR channel/);
 });
