@@ -287,7 +287,7 @@ test('canonical Blueprint is integrated with cartography output and editor proje
  assert.match(html,/window\.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint\(data\.blueprint\)/);
 });
 
-test('Blueprint source registry distinguishes drawings, annotations and clarifications without inferred geometry links',()=>{
+test('Blueprint source registry imports the complete two-sheet user drawing set',()=>{
  for(const id of ['blueprintSourcePanel','blueprintSourceType','blueprintSourceName','blueprintSourceDescription','blueprintExplicitOverride','blueprintEntityId','blueprintParameter','registerBlueprintSource','blueprintSourceList'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/registerBlueprintSource\(window\.__WORLDFORGE_BLUEPRINT__/);
  assert.match(html,/linkBlueprintSource\(next/);
@@ -298,10 +298,13 @@ test('Blueprint source registry distinguishes drawings, annotations and clarific
  assert.match(html,/resolveBlueprintConflict/);
  assert.match(html,/id="importCanonicalBlueprintDrawing"/);
  assert.match(html,/importWorldForgeReferenceFromUrl/);
+ assert.ok(html.includes('logs/IMG_20261204_215920.jpg'));
  assert.ok(html.includes('logs/IMG_20261205_193101.jpg'));
+ assert.match(html,/role:'cross-section'/);
+ assert.match(html,/role:'map-plan'/);
+ assert.match(html,/Основной план выбран для XY-калибровки/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
-
 test('Blueprint drawing digitizer exposes affine/projective calibration and explicit manual tracing',()=>{
  for(const id of ['openBlueprintDrawing','blueprintDrawingPreview','blueprintCalibrationFields','calibrateBlueprintDrawing','armBlueprintTrace','blueprintTraceId','blueprintTraceKind','blueprintTraceZ','commitBlueprintTrace','blueprintDigitizerStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/calibrateBlueprintDrawing\(doc/);
