@@ -2339,7 +2339,10 @@ async function boot() {
             if(!state.started||!BOT_SYSTEM_ENABLED||MAP_EDIT_MODE)break;
             state.aiAccumulator+=dt;
             const aiTick=mobile?.32:.16;
-            if(state.aiAccumulator>=aiTick){state.aiAccumulator%=aiTick;updateBotAI();}
+            // QA traversal hooks inject a deterministic waypoint chain. Do not let the
+            // tactical planner replace that chain while the isolated bot is crossing.
+            const scriptedTraversal=state.bots.some(bot=>bot.jumpTestActive);
+            if(!scriptedTraversal&&state.aiAccumulator>=aiTick){state.aiAccumulator%=aiTick;updateBotAI();}
             updateBotMotion(dt);
             state.simTime+=dt;
             advanced++;
