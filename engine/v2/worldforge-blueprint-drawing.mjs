@@ -8,7 +8,6 @@ const solve3=(a,b,c)=>{
 };
 const affine=(pixels,world,key)=>{
  const rows=pixels.map(p=>[p.x,p.y,1]),det=solve3(rows[0],rows[1],rows[2]);
- const detX=solve3(rows.map((r,i)=>[world[i][key],r[1],r[2]]).map(r=>[r[0],r[1],r[2]]),rows[1],rows[2]);
  // Cramer solve with a compact 3x3 inverse.
  const inv=[
   [(rows[1][1]*rows[2][2]-rows[1][2]*rows[2][1])/det,(rows[0][2]*rows[2][1]-rows[0][1]*rows[2][2])/det,(rows[0][1]*rows[1][2]-rows[0][2]*rows[1][1])/det],
@@ -16,7 +15,7 @@ const affine=(pixels,world,key)=>{
   [(rows[1][0]*rows[2][1]-rows[1][1]*rows[2][0])/det,(rows[0][1]*rows[2][0]-rows[0][0]*rows[2][1])/det,(rows[0][0]*rows[1][1]-rows[0][1]*rows[1][0])/det]
  ];
  const coeff=inv.map(row=>row.reduce((sum,v,i)=>sum+v*world[i][key],0));
- if(!coeff.every(finite)||!finite(detX))throw new Error('Calibration is numerically unstable.');
+ if(!coeff.every(finite))throw new Error('Calibration is numerically unstable.');
  return coeff;
 };
 
