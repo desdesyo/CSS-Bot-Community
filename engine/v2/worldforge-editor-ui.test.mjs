@@ -302,6 +302,15 @@ test('Blueprint source registry imports the complete two-sheet user drawing set'
  assert.ok(html.includes('logs/IMG_20261205_193101.jpg'));
  assert.match(html,/role:'cross-section'/);
  assert.match(html,/role:'map-plan'/);
+ assert.match(html,/function registerKnownMapClarifications/);
+ assert.match(html,/properties\.width',value:1000/);
+ assert.match(html,/properties\.length',value:2000/);
+ assert.match(html,/peakElevationZ',value:300/);
+ assert.match(html,/lowestElevationZ',value:-300/);
+ assert.match(html,/user-river-axis-override/);
+ assert.match(html,/properties\.axis',value:'X'/);
+ assert.match(html,/properties\.crossingAxis',value:'Y'/);
+ assert.match(html,/не применены автоматически/);
  assert.match(html,/Основной план выбран для XY-калибровки/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
