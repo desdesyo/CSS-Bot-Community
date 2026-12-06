@@ -29,6 +29,29 @@ export async function saveWorldForgeReferences(files){
  }
  return added;
 }
+export function isAllowedWorldForgeDrawingUrl(value){
+ try{
+  const url=new URL(value);
+  return url.protocol==='https:'&&url.hostname==='raw.githubusercontent.com'&&
+   url.pathname.startsWith('/desdesyo/CSS-Bot-Community/main/logs/')&&
+   /\\.(png|jpe?g|webp)$/i.test(url.pathname);
+ }catch{return false}
+}
+export async function importWorldForgeReferenceFromUrl(url,{name=null}={}){
+ if(!isAllowedWorldForgeDrawingUrl(url))throw new TypeError('Разрешены только изображения из logs/ репозитория CSS-Bot-Community в ветке main.');
+ const filename=name||decodeURIComponent(new URL(url).pathname.split('/').pop());
+ const existing=await listWorldForgeReferences();
+ const duplicate=existing.find(record=>record.name===filename&&record.blob instanceof Blob);
+ if(duplicate)return duplicate;
+ const response=await fetch(url,{mode:'cors',cache:'no-cache'});
+ if(!response.ok)throw new Error('GitHub вернул HTTP '+response.status+' при загрузке чертежа.');
+ const blob=await response.blob();
+ if(!blob.type?.startsWith('image/')||blob.size<100)throw new Error('Загруженный файл не является корректным изображением.');
+ if(blob.size>15*1024*1024)throw new Error('Чертёж больше 15 МБ.');
+ const file=new File([blob],filename,{type:blob.type});
+ const [record]=await saveWorldForgeReferences([file]);
+ return record;
+}
 export async function deleteWorldForgeReference(id){
  return withStore('readwrite',store=>store.delete(id));
 }
