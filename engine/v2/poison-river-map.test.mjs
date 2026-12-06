@@ -127,3 +127,11 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.doesNotMatch(source,/diagonal-central-mountain-massif/);
  assert.doesNotMatch(source,/dual-ridge-valley-heightfield/);
 });
+
+
+test('jump pad detection matches the inner walkable footprint, not the decorative outer edge',()=>{
+ const pad=POISON_RIVER_JUMP_PLATFORMS[0];
+ assert.equal(findPoisonRiverJumpPadAt(pad.x+.9,pad.z),-1);
+ assert.equal(findPoisonRiverJumpPadAt(pad.x+.5,pad.z),0);
+ assert.equal(findPoisonRiverJumpPadAt(pad.x,pad.z),0);
+});
