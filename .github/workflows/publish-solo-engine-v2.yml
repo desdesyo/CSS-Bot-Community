@@ -11,7 +11,7 @@ on:
       - "engine/v2/poison-river-blueprint-contract.test.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
       - "engine/v2/poison-river-blueprint-v1.test.mjs"
-      - "engine/v2/poison-river-workbench.html"
+      - "engine/v2/poison-river-workbench.html"\n      - "engine/v2/poison-river-blueprint-viewer.html"\n      - "engine/v2/poison-river-stage1-author-geometry.mjs"\n      - "engine/v2/worldforge-poison-river-traces.mjs"\n      - "tools/poison-river-blueprint-viewer-smoke.mjs"
       - "engine/v2/worldforge-*"
       - "engine/v2/worldforge.html"
       - "engine/v2/worldforge-reference.html"
@@ -56,7 +56,7 @@ jobs:
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-visualizer.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null && exit 0
+            curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null && curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-blueprint-viewer.html >/dev/null && exit 0
             sleep 1
           done
           cat /tmp/poison-river-visualizer.log
@@ -82,7 +82,7 @@ jobs:
           printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/poison-river-workbench.html"><title>Poison River — Visualizer</title><body><a href="./engine/v2/poison-river-workbench.html">Открыть визуализатор Poison River</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
-          test -s dist/engine/v2/poison-river-workbench.html
+          test -s dist/engine/v2/poison-river-workbench.html\n          test -s dist/engine/v2/poison-river-blueprint-viewer.html\n          test -s dist/engine/v2/poison-river-stage1-author-geometry.mjs
           test -s dist/engine/v2/poison-river-worldforge.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
