@@ -32,7 +32,7 @@ export function createWorldForgeControlProject({seed=20261206,terrainSegments=64
  const sourceIndex=Object.fromEntries(CATEGORIES.map((category,index)=>[category,index]));
  const bounds={minX:-56,maxX:56,minZ:-56,maxZ:56};
  const exclusionZones=[{x:27,z:23,radius:14},{x:-45,z:-43,radius:8}];
- const placements=scatterAuthoredBiome({sourceMeshes,count:480,density:.82,bounds,seed,sampleHeight:heightAt,sampleSlope,maxSlopeDegrees:75,excludeZones,distribution:'category',clusterCount:8,clusterRadius:8,manualPlacements:[
+ const placements=scatterAuthoredBiome({sourceMeshes,count:480,density:.82,bounds,seed,sampleHeight:heightAt,sampleSlope,maxSlopeDegrees:75,excludeZones:exclusionZones,distribution:'category',clusterCount:8,clusterRadius:8,manualPlacements:[
   {x:-39,z:23,sourceIndex:sourceIndex.stone,scale:1.9,rotationY:.35},
   {x:-34,z:27,sourceIndex:sourceIndex.rubble,scale:1.6,rotationY:1.1},
   {x:18,z:-35,sourceIndex:sourceIndex.root,scale:1.3,rotationY:.7},
