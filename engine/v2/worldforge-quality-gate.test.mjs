@@ -48,3 +48,16 @@ test('triangle geometry quality gate ignores adjacent faces and reports incomple
  assert.equal(many.selfIntersectionAuditComplete,false);
  assert.equal(many.valid,false);
 });
+
+
+test('triangle geometry QA reports disconnected islands and isolated vertices',()=>{
+ const positions=[0,0,0,1,0,0,0,1,0, 5,0,0,6,0,0,5,1,0, 9,9,9];
+ const indices=[0,1,2,3,4,5];
+ const report=inspectTriangleGeometry(positions,indices);
+ assert.equal(report.connectedComponentCount,2);
+ assert.deepEqual(report.componentTriangleCounts,[1,1]);
+ assert.equal(report.isolatedVertexCount,1);
+ assert.equal(report.valid,true,'disconnected islands are reported but not universally forbidden');
+ const connectedRequired=inspectTriangleGeometry(positions,indices,{expectedConnected:true});
+ assert.equal(connectedRequired.valid,false);
+});
