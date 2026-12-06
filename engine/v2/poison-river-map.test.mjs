@@ -115,6 +115,7 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/poisonRiverWorldAxes/);
  assert.match(source,/single-west-east-mountain-spine-with-three-level-zero-crossings/);
  assert.match(source,/PR left bridge individually laid timber plank/);
+ assert.match(source,/PR bridge under-deck cross bearer .*mats\.steel,false\)/,'under-deck supports must not create 2D navigation blockers across the bridge deck');
  assert.match(source,/PR right dry mountain tunnel/);
  assert.match(source,/arched-concrete-mountain-tunnel/);
  assert.match(source,/openFloor:true/);
