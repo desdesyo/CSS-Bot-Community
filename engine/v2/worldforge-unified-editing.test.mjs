@@ -97,6 +97,8 @@ test('shared solidify operation adds controlled thickness and returns a watertig
  assert.equal(result.positions.length/3,8);
  assert.equal(result.indices.length/3,12);
  assert.equal(result.topology.watertight,true);
+ assert.equal(result.normals.length,result.positions.length);
+ assert.equal(result.uvs.length,result.positions.length/3*2);
  assert.equal(result.thickness,.2);
 });
 test('shared solidify operation rejects closed, non-manifold and degenerate surfaces',()=>{
@@ -120,7 +122,7 @@ test('Babylon solidify creates a separate selectable watertight mesh and preserv
  assert.equal(result.mesh.positions.length/3,8);
  assert.equal(result.mesh.indices.length/3,12);
  assert.equal(result.mesh.material,source.material);
- assert.equal(result.mesh.x,4);
+ assert.equal(result.mesh.position.x,4);
  assert.equal(result.geometry.topology.watertight,true);
  assert.equal(source.positions.length/3,4,'the original surface is not modified');
 });
