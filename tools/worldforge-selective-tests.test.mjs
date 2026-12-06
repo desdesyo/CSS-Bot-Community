@@ -27,3 +27,18 @@ test('A standalone test change runs that test without unrelated suites', () => {
   assert.deepEqual(plan.tests, ['engine/v2/worldforge-scene-assembler.test.mjs']);
   assert.equal(plan.fullSuite, false);
 });
+
+test('Blueprint source reconciliation changes select provenance and editor regression checks', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-blueprint-sources.mjs']);
+  assert.equal(plan.fullSuite, false);
+  assert.ok(plan.tests.includes('engine/v2/worldforge-blueprint-sources.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-blueprint-drawing.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-editor-ui.test.mjs'));
+});
+
+test('Reference-store changes select safe import and editor checks', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-reference-store.mjs']);
+  assert.equal(plan.fullSuite, false);
+  assert.ok(plan.tests.includes('engine/v2/worldforge-reference-store.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-editor-ui.test.mjs'));
+});
