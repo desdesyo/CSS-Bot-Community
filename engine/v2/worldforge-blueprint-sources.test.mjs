@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
+import { createWorldForgeBlueprint, getBlueprintBuildReadiness } from './worldforge-blueprint.mjs';
 import { registerBlueprintSource, linkBlueprintSource, addBlueprintParameterCandidate, reconcileBlueprintParameter, resolveBlueprintConflict, getBlueprintSourceAudit } from './worldforge-blueprint-sources.mjs';
 
 const fixture = () => createWorldForgeBlueprint({
@@ -83,6 +83,8 @@ test('equal-priority drawing disagreement creates a blocking conflict without gu
   assert.equal(result.blueprint.entities[0].position.x,0);
   assert.equal(result.blueprint.conflicts[0].status,'open');
   assert.equal(getBlueprintSourceAudit(result.blueprint).openConflicts.length,1);
+  const approved = { ...result.blueprint, status:'approved' };
+  assert.equal(getBlueprintBuildReadiness(approved).reason,'unresolved-blueprint-conflicts');
 });
 
 test('human conflict resolution requires a selected candidate and decision note and preserves history', () => {
