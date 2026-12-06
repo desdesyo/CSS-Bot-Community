@@ -9,6 +9,8 @@ export function createWorldForgeRuntimePackage(scene,{target='babylonjs',include
   validateAssembledWorldForgeScene(scene);
   const readiness=getBlueprintBuildReadiness(scene.blueprint);
   if(!readiness.ready)throw new Error('Runtime export blocked: '+readiness.reason);
+  const unvalidated=scene.artifacts.filter(artifact=>artifact.validation?.passed!==true);
+  if(unvalidated.length)throw new Error('Runtime export blocked: artifacts have not passed QA: '+unvalidated.map(artifact=>artifact.id+' ('+(artifact.validation?.issues||[]).join('; ')+')').join(' | '));
   const entities=scene.placements.map(placement=>({
     entityId:placement.entityId,kind:placement.kind,
     position:authorToWorldPosition(scene.blueprint,placement.position),
@@ -29,6 +31,7 @@ export function createWorldForgeRuntimePackage(scene,{target='babylonjs',include
 export function validateWorldForgeRuntimePackage(pkg) {
   if(!pkg||pkg.format!==WORLDFORGE_RUNTIME_PACKAGE_FORMAT||pkg.version!==WORLDFORGE_RUNTIME_PACKAGE_VERSION||pkg.coordinateSystem!=='babylon-world-xyz'||!Array.isArray(pkg.entities)||!Array.isArray(pkg.artifacts)||pkg.qa?.blueprintReady!==true||pkg.qa?.coordinateRoundTripPassed!==true)throw new TypeError('Invalid WorldForge runtime package.');
   if(pkg.blueprint)validateWorldForgeBlueprint(pkg.blueprint);
+  for(const artifact of pkg.artifacts){if(artifact?.validation?.passed!==true)throw new TypeError('Runtime package contains an artifact without passing QA: '+(artifact?.id||'unknown'));}
   for(const entity of pkg.entities)if(!entity.position||!['x','y','z'].every(k=>Number.isFinite(entity.position[k])))throw new TypeError('Runtime entity has invalid Babylon coordinates.');
   return pkg;
 }
