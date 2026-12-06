@@ -111,6 +111,7 @@ export function sceneDocumentToBlueprint(document, {
     throw new TypeError('A valid legacy WorldForge scene document is required.');
   }
   const sourceId = 'legacy-scene-document';
+  const coordinateTemplate = createWorldForgeBlueprint({ id: id + '-coordinate-template' });
   const entities = document.placements.map((placement, index) => {
     if (!placement || ![placement.x, placement.y, placement.z].every(finite)) {
       throw new TypeError('Scene placement ' + index + ' must contain finite Babylon XYZ coordinates.');
@@ -118,15 +119,7 @@ export function sceneDocumentToBlueprint(document, {
     return {
       id: makeId('scene-placement', index),
       kind: 'asset-placement',
-      position: worldToAuthorPosition({
-        coordinateSystem: {
-          name: 'author-xyz-to-babylon-xzy',
-          authorAxes: ['x', 'y', 'z'],
-          worldAxes: ['x', 'z', 'y'],
-          signs: [1, 1, 1],
-          origin: { x: 0, y: 0, z: 0 }
-        }
-      }, { x: placement.x, y: placement.y, z: placement.z }),
+      position: worldToAuthorPosition(coordinateTemplate, { x: placement.x, y: placement.y, z: placement.z }),
       locked: false,
       parameterSources: { position: [sourceId] },
       properties: { assetId: placement.assetId || placement.id || null, legacyPlacementIndex: index }
