@@ -265,7 +265,7 @@ test('AK-74 menu opens the rebuilt full-volume model at inspection scale',()=>{
 
 
 test('modeler exposes authored natural geometry generation for cartographer categories',()=>{
- assert.match(html,/worldforge-natural-assets\.mjs\?v=1/);
+ assert.match(html,/worldforge-natural-assets\.mjs\?v=2/);
  assert.match(html,/id="modelAssetCategory"/);
  assert.match(html,/id="naturalAssetSeed"/);
  assert.match(html,/id="naturalAssetSize"/);
