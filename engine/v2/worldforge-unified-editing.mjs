@@ -81,7 +81,27 @@ export function solidifyEditableSurface({positions,indices,thickness=.12,areaEps
  for(const edge of boundary){const a=edge.from,b=edge.to;outIndices.push(a,b+vertexCount,b,a,a+vertexCount,b+vertexCount);}
  const audit=auditEditableMeshTopology({isVerticesDataPresent:kind=>kind==='position',getVerticesData:()=>outPositions,getIndices:()=>outIndices});
  if(!audit.watertight)throw new Error('Solidify produced invalid topology: '+JSON.stringify(audit));
- return {positions:outPositions,indices:outIndices,vertexNormals,thickness,boundaryEdgeCount:boundary.length,topology:audit};
+ const normals=Array(outPositions.length).fill(0),uvs=[],minX=Math.min(...Array.from({length:vertexCount},(_,i)=>Number(positions[i*3]))),maxX=Math.max(...Array.from({length:vertexCount},(_,i)=>Number(positions[i*3]))),minZ=Math.min(...Array.from({length:vertexCount},(_,i)=>Number(positions[i*3+2]))),maxZ=Math.max(...Array.from({length:vertexCount},(_,i)=>Number(positions[i*3+2])));
+ for(let i=0;i<outIndices.length;i+=3){const ids=[outIndices[i],outIndices[i+1],outIndices[i+2]],point=id=>[outPositions[id*3],outPositions[id*3+1],outPositions[id*3+2]],pa=point(ids[0]),pb=point(ids[1]),pc=point(ids[2]),ab=pb.map((v,k)=>v-pa[k]),ac=pc.map((v,k)=>v-pa[k]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const id of ids)for(let k=0;k<3;k++)normals[id*3+k]+=n[k];}
+ for(let i=0;i<normals.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;normals[i]/=n;normals[i+1]/=n;normals[i+2]/=n;}
+ const width=maxX-minX||1,depth=maxZ-minZ||1;for(let i=0;i<outPositions.length;i+=3)uvs.push((outPositions[i]-minX)/width,(outPositions[i+2]-minZ)/depth);
+ return {positions:outPositions,indices:outIndices,normals,uvs,vertexNormals,thickness,boundaryEdgeCount:boundary.length,topology:audit,uvMapping:'planar-xz'};
+}
+
+export function createSolidifiedMesh(BABYLON,scene,sourceMesh,thickness,{name=null}={}){
+ if(!sourceMesh||sourceMesh.isDisposed?.()||sourceMesh.skeleton||sourceMesh.morphTargetManager||sourceMesh.isAnInstance||sourceMesh.hasThinInstances)throw new TypeError('Solidify requires a static, non-instanced editable mesh.');
+ if(sourceMesh.subMeshes?.length>1)throw new Error('Solidify one material submesh at a time; split the source mesh first.');
+ const positions=sourceMesh.getVerticesData?.(BABYLON.VertexBuffer?.PositionKind||'position'),indices=sourceMesh.getIndices?.();
+ const geometry=solidifyEditableSurface({positions,indices,thickness});
+ const mesh=new BABYLON.Mesh(name||('Solidified '+(sourceMesh.name||'surface')),scene),data=new BABYLON.VertexData();
+ data.positions=geometry.positions;data.indices=geometry.indices;data.normals=geometry.normals;data.uvs=geometry.uvs;data.applyToMesh(mesh,true);
+ mesh.parent=sourceMesh.parent||null;
+ const copyVector=(target,source)=>{if(target?.set)target.set(source?.x||0,source?.y||0,source?.z||0);};
+ copyVector(mesh.position,sourceMesh.position);copyVector(mesh.rotation,sourceMesh.rotation);copyVector(mesh.scaling,sourceMesh.scaling||{x:1,y:1,z:1});
+ mesh.material=sourceMesh.material||null;mesh.isPickable=true;mesh.checkCollisions=!!sourceMesh.checkCollisions;mesh.receiveShadows=!!sourceMesh.receiveShadows;
+ mesh.metadata={...(sourceMesh.metadata||{}),worldForgeSolidified:true,worldForgeSolidifyThickness:thickness,worldForgeSolidifySource:sourceMesh.name||null};
+ mesh.refreshBoundingInfo?.(true);mesh.computeWorldMatrix?.(true);
+ return {mesh,geometry};
 }
 
 function validateBrushDeformation(before,after,indices) {
