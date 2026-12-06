@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const FULL_TESTS = [
-'worldforge-blueprint.test.mjs','worldforge-blueprint-drawing.test.mjs','worldforge-artifact-contracts.test.mjs','worldforge-scene-assembler.test.mjs','worldforge-runtime-adapter.test.mjs','worldforge-blueprint-sources.test.mjs','worldforge-reference-store.test.mjs','worldforge-blueprint-adapters.test.mjs','worldforge-author-adapters.test.mjs','worldforge-remaster-qa.test.mjs','worldforge-uv-baker.test.mjs','worldforge-weapon-presets.test.mjs','worldforge-editor-ui.test.mjs','worldforge-pipeline.test.mjs','worldforge-cartography.test.mjs','worldforge-unified-editing.test.mjs','worldforge-material-authoring.test.mjs','worldforge-performance-director.test.mjs','worldforge-quality-gate.test.mjs','worldforge-learning-system.test.mjs','worldforge-reference-modeler.test.mjs','worldforge-offline-agent.test.mjs','worldforge-cat-figurine.test.mjs','worldforge-reference-search.test.mjs','worldforge-reference-ui.test.mjs','worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-reference-critic.test.mjs','worldforge-car-wheel.test.mjs','worldforge-project-assets.test.mjs','worldforge-gaming-monitor.test.mjs'
+'worldforge-blueprint.test.mjs','worldforge-blueprint-drawing.test.mjs','worldforge-artifact-contracts.test.mjs','worldforge-scene-assembler.test.mjs','worldforge-runtime-adapter.test.mjs','worldforge-runtime-game-bridge.test.mjs','worldforge-natural-assets.test.mjs','worldforge-blueprint-sources.test.mjs','worldforge-reference-store.test.mjs','worldforge-blueprint-adapters.test.mjs','worldforge-author-adapters.test.mjs','worldforge-remaster-qa.test.mjs','worldforge-uv-baker.test.mjs','worldforge-weapon-presets.test.mjs','worldforge-editor-ui.test.mjs','worldforge-pipeline.test.mjs','worldforge-cartography.test.mjs','worldforge-unified-editing.test.mjs','worldforge-material-authoring.test.mjs','worldforge-performance-director.test.mjs','worldforge-quality-gate.test.mjs','worldforge-learning-system.test.mjs','worldforge-reference-modeler.test.mjs','worldforge-offline-agent.test.mjs','worldforge-cat-figurine.test.mjs','worldforge-reference-search.test.mjs','worldforge-reference-ui.test.mjs','worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-reference-critic.test.mjs','worldforge-car-wheel.test.mjs','worldforge-project-assets.test.mjs','worldforge-gaming-monitor.test.mjs'
 ].map(name => 'engine/v2/' + name).concat(['tools/worldforge-selective-tests.test.mjs']);
 
 const GROUPS = {
@@ -12,7 +12,8 @@ const GROUPS = {
   contracts: ['worldforge-artifact-contracts.test.mjs'],
   authorAdapters: ['worldforge-author-adapters.test.mjs'],
   assembly: ['worldforge-scene-assembler.test.mjs'],
-  runtime: ['worldforge-runtime-adapter.test.mjs'],
+  runtime: ['worldforge-runtime-adapter.test.mjs','worldforge-runtime-game-bridge.test.mjs'],
+  natural: ['worldforge-natural-assets.test.mjs'],
   qa: ['worldforge-remaster-qa.test.mjs'],
   cartography: ['worldforge-cartography.test.mjs','worldforge-pipeline.test.mjs'],
   editor: ['worldforge-editor-ui.test.mjs'],
@@ -30,10 +31,11 @@ const RULES = [
   [/worldforge-artifact-contracts/, ['contracts','authorAdapters','assembly']],
   [/worldforge-author-adapters/, ['authorAdapters','assembly']],
   [/worldforge-scene-assembler/, ['assembly','runtime']],
-  [/worldforge-runtime-adapter/, ['runtime']],
+  [/worldforge-runtime-(?:adapter|game-bridge)/, ['runtime']],
+  [/worldforge-natural-assets/, ['natural','reference','editor','cartography']],
   [/worldforge-remaster-qa/, ['qa']],
   [/worldforge-cartography|worldforge-autonomous-cartographer/, ['cartography','editor','assets']],
-  [/worldforge-reference-(?:modeler|critic|search|store)|worldforge-.*model/, ['reference','models','editor']],
+  [/worldforge-reference(?:\.html|-(?:modeler|critic|search|store))|worldforge-.*model/, ['reference','models','editor']],
   [/worldforge-(?:project-assets|runtime-assets|bridge)/, ['assets','runtime','editor']],
   [/worldforge-(?:material-authoring|uv-baker)/, ['materials','editor']],
   [/worldforge-unified-editing/, ['unified','editor']],
