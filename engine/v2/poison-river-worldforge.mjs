@@ -37,17 +37,18 @@ function channelDistance(x,z){return projectToRiver(x,z);}
 function distanceToSegment(x,z,ax,az,bx,bz){const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-(ax+dx*t),z-(az+dz*t));}
 function latticeNoise(ix,iz){let n=Math.imul(ix|0,374761393)+Math.imul(iz|0,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function smoothValueNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),tx=smooth(x-ix),tz=smooth(z-iz),a=lerp(latticeNoise(ix,iz),latticeNoise(ix+1,iz),tx),b=lerp(latticeNoise(ix,iz+1),latticeNoise(ix+1,iz+1),tx);return lerp(a,b,tz);}
+let activeTerrain={laboratoryRise:2.5,tunnelBerm:4.2};
 function terrainHeight(x,z){
  const riverCross=projectToRiver(x,z).cross;
  const rolling=.22*Math.sin(x*.027+z*.018)+.16*Math.cos(z*.034-x*.019);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.18+Math.sin(x*.13+Math.cos(z*.1))*Math.cos(z*.11-x*.06)*.045;
  const riverCut=-2.65*Math.exp(-Math.pow(riverCross/9.5,2));
- const smallTunnelBerm=4.2*Math.exp(-Math.pow((x-58)/22,2))*Math.exp(-Math.pow(z/29,2));
+ const smallTunnelBerm=activeTerrain.tunnelBerm*Math.exp(-Math.pow((x-58)/22,2))*Math.exp(-Math.pow(z/29,2));
  let h=.34+rolling+detail+riverCut+smallTunnelBerm;
  const tunnelOpening=Math.exp(-Math.pow((x-58)/4.5,4))*(1-smooth((Math.abs(z)-11)/89));
  h=lerp(h,0,tunnelOpening);
  const labEdge=Math.max(Math.abs(x-35)/20,Math.abs(z+42)/18);
- h=lerp(h,2.5,1-smooth((labEdge-.62)/.38));
+ h=lerp(h,activeTerrain.laboratoryRise,1-smooth((labEdge-.62)/.38));
  const serverEdge=Math.max(Math.abs(x+35)/19,Math.abs(z-42)/17);
  h=lerp(h,.35,1-smooth((serverEdge-.62)/.38));
  for(const [sx,sz,target] of [[-45,-70,.2],[45,70,.35]]){
@@ -412,7 +413,7 @@ export function buildPoisonRiverTerrainIteration(B,scene,mobile=false,blueprintI
 
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensions={}){
  const start=scene.meshes.length;
- const mapWidth=clamp(Number(dimensions.width)||1000,500,1500),mapLength=clamp(Number(dimensions.length)||2000,1000,3000);activeRelief={mountainHeight:clamp(Number(dimensions.mountainHeight)||300,50,300),gorgeDepth:-clamp(Math.abs(Number(dimensions.gorgeDepth)||300),50,300)};
+ const mapWidth=clamp(Number(dimensions.width)||1000,500,1500),mapLength=clamp(Number(dimensions.length)||2000,1000,3000);activeTerrain={laboratoryRise:clamp(Number(dimensions.laboratoryRise)||2.5,1,3.5),tunnelBerm:clamp(Number(dimensions.tunnelBerm)||4.2,2,5.5)};
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
  const ctx=soilTexture.getContext(),img=ctx.createImageData(512,512);let s=0x3a91f2;for(let i=0;i<img.data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s>>>24)/255,v=clamp(.48+n*.28,0,1);img.data[i]=Math.round(65+v*34);img.data[i+1]=Math.round(61+v*29);img.data[i+2]=Math.round(51+v*26);img.data[i+3]=255;}ctx.putImageData(img,0,0);soilTexture.update(false);soilTexture.wrapU=soilTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;soilTexture.uScale=soilTexture.vScale=14;
 }
