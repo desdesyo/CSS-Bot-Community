@@ -42,7 +42,18 @@ export function createWorldForgeControlProject({seed=20261206,terrainSegments=64
  const erosion=buildNaturalAssetGeometry('erosion',{seed:seed+701,size:1,points:[[-7,0,-55],[-3,0,-30],[0,0,-4],[5,0,22],[8,0,54]],width:5.2,depth:1.35,segments:40,across:10,sampleHeight:heightAt});
  const categoryCounts=Object.fromEntries(CATEGORIES.map(category=>[category,placements.filter(p=>p.category===category).length]));
  const minSample=Math.min(...heights.map(h=>minHeight+h*(maxHeight-minHeight))),maxSample=Math.max(...heights.map(h=>minHeight+h*(maxHeight-minHeight)));
- const geometryIssues=assets.filter(asset=>asset.geometry.topology.degenerateFaces>0||asset.geometry.topology.nonManifoldEdges>0).map(asset=>asset.category);
- const qa={passed:minSample<-12&&maxSample>15&&placements.length>=180&&geometryIssues.length===0&&trail.topology.degenerateFaces===0&&erosion.topology.degenerateFaces===0,terrain:{width,depth,segmentsX,segmentsZ,minHeight:minSample,maxHeight:maxSample,vertices:heights.length},assets:{count:assets.length,categories:CATEGORIES,geometryIssues},scatter:{placements:placements.length,categoryCounts,excludedZones:exclusionZones.length},paths:{trailTriangles:trail.topology.triangleCount,erosionTriangles:erosion.topology.triangleCount}};
+ const inspectGeometry=(name,geometry)=>{
+  const issues=[],vertexCount=geometry.positions.length/3;
+  if(!vertexCount||geometry.positions.length%3!==0||geometry.normals.length!==geometry.positions.length||geometry.uvs.length!==vertexCount*2||!geometry.indices.length||geometry.indices.length%3!==0)issues.push('invalid-buffer-shape');
+  if(!geometry.positions.every(Number.isFinite)||!geometry.normals.every(Number.isFinite)||!geometry.uvs.every(Number.isFinite))issues.push('non-finite-buffer-value');
+  if(geometry.topology.degenerateFaces>0)issues.push('degenerate-faces');
+  if(geometry.topology.nonManifoldEdges>0)issues.push('non-manifold-edges');
+  if(geometry.topology.inconsistentEdges>0)issues.push('inconsistent-edge-winding');
+  if(!geometry.bounds||![...geometry.bounds.min,...geometry.bounds.max].every(Number.isFinite))issues.push('invalid-bounds');
+  return issues.length?{name,issues}:null;
+ };
+ const geometryIssues=assets.map(asset=>inspectGeometry(asset.category,asset.geometry)).filter(Boolean);
+ const pathGeometryIssues=[inspectGeometry('trail',trail),inspectGeometry('erosion',erosion)].filter(Boolean);
+ const qa={passed:minSample<-12&&maxSample>15&&placements.length>=180&&geometryIssues.length===0&&pathGeometryIssues.length===0,geometry:{assetIssues:geometryIssues,pathIssues:pathGeometryIssues},terrain:{width,depth,segmentsX,segmentsZ,minHeight:minSample,maxHeight:maxSample,vertices:heights.length},assets:{count:assets.length,categories:CATEGORIES,geometryIssues},scatter:{placements:placements.length,categoryCounts,excludedZones:exclusionZones.length},paths:{trailTriangles:trail.topology.triangleCount,erosionTriangles:erosion.topology.triangleCount}};
  return {kind:'worldforge-control-project',version:1,id:'worldforge-control-ridge-ravine-glade',name:'Ridge · ravine · forest glade',seed,terrain:{width,depth,segmentsX,segmentsZ,minHeight,maxHeight,heights},assets,placements,paths:{trail,erosion},materials:[...new Set(Object.values(MATERIALS)),'wornTrail'],bounds,exclusionZones,qa,sampleHeight:heightAt,sampleSlope};
 }
