@@ -1,0 +1,37 @@
+import { chromium } from "playwright";
+
+const base=process.env.SOLO_BASE_URL||"http://127.0.0.1:4173";
+const browser=await chromium.launch({headless:true,args:["--no-sandbox","--enable-webgl","--ignore-gpu-blocklist"]});
+const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+const errors=[];
+try{
+ const modeler=await context.newPage();
+ modeler.on("pageerror",error=>errors.push("modeler: "+error.message));
+ await modeler.goto(base+"/engine/v2/worldforge-reference.html",{waitUntil:"domcontentloaded",timeout:45000});
+ await modeler.waitForFunction(()=>Boolean(window.__WORLDFORGE_REFERENCE__?.scene),null,{timeout:30000});
+ await modeler.locator("#modelAssetCategory").selectOption("grass");
+ await modeler.locator("#naturalAssetSeed").fill("71");
+ await modeler.locator("#naturalAssetSize").fill("1");
+ await modeler.locator("#generateNaturalAsset").click();
+ await modeler.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory==="grass",null,{timeout:15000});
+ const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
+ if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler did not create a categorized natural asset: "+JSON.stringify(generated));
+ await modeler.locator("#sendToCartographer").click();
+ await modeler.waitForFunction(()=>document.querySelector("#sendToCartographer")?.textContent.includes("ПЕРЕДАНО КАРТОГРАФУ"),null,{timeout:90000});
+ const modelerReport=await modeler.locator("#status").innerText();
+ if(!modelerReport.includes("Модель передана картографу"))throw new Error("Modeler did not confirm GLB handoff: "+modelerReport);
+ const cartographer=await context.newPage();
+ cartographer.on("pageerror",error=>errors.push("cartographer: "+error.message));
+ await cartographer.goto(base+"/engine/v2/worldforge.html",{waitUntil:"domcontentloaded",timeout:45000});
+ await cartographer.waitForFunction(()=>Boolean(window.__WORLDFORGE__?.placeAssetAtPoint),null,{timeout:30000});
+ await cartographer.waitForFunction(()=>window.__WORLDFORGE__?.pendingBridgeAsset?.metadata?.category==="grass"&&(window.__WORLDFORGE__?.pendingBridgeAsset?.blob?.size||0)>0,null,{timeout:45000});
+ const received=await cartographer.evaluate(()=>({category:window.__WORLDFORGE__?.pendingBridgeAsset?.metadata?.category,bytes:window.__WORLDFORGE__?.pendingBridgeAsset?.blob?.size,source:window.__WORLDFORGE__?.pendingBridgeAsset?.metadata?.source}));
+ if(received.category!=="grass"||received.bytes<1000)throw new Error("Bridge lost natural asset category or GLB bytes: "+JSON.stringify(received));
+ await cartographer.evaluate(()=>window.__WORLDFORGE__.placeAssetAtPoint(0,0,0));
+ await cartographer.waitForFunction(()=>window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeCategory==="grass",null,{timeout:30000});
+ const placed=await cartographer.evaluate(()=>({category:window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeCategory,assetId:window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeAssetId,meshes:window.__WORLDFORGE__?.activeAsset?.meshes?.length||0,source:window.__WORLDFORGE__?.activeAsset?.root?.metadata?.worldForgeGeneratedAsset}));
+ if(placed.category!=="grass"||!placed.assetId||placed.meshes<1)throw new Error("Cartographer did not preserve the natural category on the placed model: "+JSON.stringify(placed));
+ if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
+ console.log(JSON.stringify({ok:true,generated,received,placed,modelerReport},null,2));
+}catch(error){console.error(error);if(errors.length)console.error("Browser errors:",errors);process.exitCode=1;}
+finally{await browser.close();}
