@@ -44,7 +44,7 @@
 - Проверить round-trip на реальных контрольных точках и параметрах карты.
 - Получить успешный GitHub Actions run для нового теста.
 
-Первый интеграционный CI run `47607193204` выявил две ошибки именно в regression assertions Blueprint (неверно проставленный explicitOverride в тесте и неверно ожидаемое смещение origin по переставленным осям). Оба теста исправлены в commit `85a5c4b1a04b1bee2a04cafc31debeeb5a56b323`. Повторный run `47607279406` запущен; на момент записи выполняется syntax-check, regression tests ещё не завершились. Успешный CI пока не заявляется.
+Первый интеграционный CI run `47607193204` выявил две ошибки в regression assertions Blueprint (explicitOverride и ожидаемое смещение origin по переставленным осям). Исправлено в commit `85a5c4b1a04b1bee2a04cafc31debeeb5a56b323`. Повторный GitHub Actions run `47607279406` завершился **success**: syntax checks пройдены, regression tests — **234/234 passed, 0 failed**.
 
 Этап 1 нельзя считать завершённым до выполнения всех пунктов выше.
 
