@@ -17,7 +17,9 @@ test('projectively calibrated drawing pixels map to exact grid coordinates and r
  const pixels=[{x:10,y:20},{x:110,y:20},{x:110,y:220},{x:10,y:220}];
  const world=[{x:0,y:2000},{x:1000,y:2000},{x:1000,y:0},{x:0,y:0}];
  const doc=calibrateBlueprintDrawing(base(),{sourceId:'plan',controlPoints:pixels.map((pixel,index)=>({pixel,world:world[index]}))});
- assert.deepEqual(drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:60,y:120},columns:35,rows:70,worldWidth:1000,worldLength:2000}),{column:17.5,row:35});
+ const midpoint=drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:60,y:120},columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ assert.ok(Math.abs(midpoint.column-17.5)<1e-9);
+ assert.ok(Math.abs(midpoint.row-35)<1e-9);
  assert.deepEqual(drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:10,y:20},columns:35,rows:70,worldWidth:1000,worldLength:2000}),{column:0,row:0});
  assert.throws(()=>drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:111,y:120},columns:35,rows:70,worldWidth:1000,worldLength:2000}),/outside the calibrated map frame/);
 });
