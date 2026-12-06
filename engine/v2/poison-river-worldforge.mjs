@@ -43,7 +43,7 @@ function terrainHeight(x,z){
  const rolling=.65*Math.sin(x*.027+z*.018)+.42*Math.cos(z*.034-x*.019);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.52+Math.sin(x*.13+Math.cos(z*.1))*Math.cos(z*.11-x*.06)*.12;
  const ridgeBand=Math.exp(-Math.pow(z/25,2));
- const bridgeGorge=activeRelief.gorgeDepth*Math.exp(-Math.pow((x+58)/45,2))*Math.exp(-Math.pow(z/13.5,2));
+ const bridgeGorge=activeRelief.gorgeDepth*Math.exp(-Math.pow((x+58)/22,2))*Math.exp(-Math.pow(z/13.5,2));
  const midShoulder=6.5*Math.exp(-Math.pow(x/25,2))*ridgeBand;
  const tunnelMassif=activeRelief.mountainHeight*Math.exp(-Math.pow((x-68)/24,2))*ridgeBand;
  const riverCut=-12.5*Math.exp(-Math.pow(riverCross/10.5,2));
