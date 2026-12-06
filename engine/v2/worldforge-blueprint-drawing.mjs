@@ -166,7 +166,7 @@ export function registerBlueprintGridBoundaryCandidate(document,{sourceId,candid
  if(!source||source.type!=='drawing')throw new Error('Boundary candidate requires a registered drawing source.');
  if(typeof candidateId!=='string'||!candidateId.trim())throw new TypeError('A stable boundary candidateId is required.');
  if(!Array.isArray(gridPoints)||typeof closed!=='boolean'||!finite(confidence)||confidence<0||confidence>1)throw new TypeError('Boundary candidate grid points, closure and confidence are invalid.');
- const grid=source.sourceRef?.gridCalibrationCandidate||source.sourceRef?.calibration;
+ const grid=source.sourceRef?.gridCalibrationCandidate||source.sourceRef?.calibration?.grid||source.sourceRef?.calibration;
  const columns=grid?.columns,rows=grid?.rows;
  if(!Number.isInteger(columns)||!Number.isInteger(rows)||columns<1||rows<1)throw new Error('Boundary candidate requires a registered grid-dimension candidate.');
  const minimum=closed?3:2,points=gridPoints.map(point=>{
