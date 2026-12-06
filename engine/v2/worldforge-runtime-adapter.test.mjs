@@ -47,7 +47,7 @@ test('Babylon runtime loader consumes embedded model bytes, heightfield and shar
  pkg.artifacts[0].metrics={segmentsX:1,segmentsZ:1};
  pkg.artifacts[0].bounds={min:{x:0,y:0,z:-2},max:{x:10,y:20,z:4}};
  pkg.artifacts[0].payload={heights:[0,.25,.5,1],minHeight:-2,maxHeight:4};
- pkg.artifacts.push({format:'solo-worldforge-artifact',version:1,id:'material-1',kind:'material',name:'Wet ground',sourceIds:['drawing'],units:'m',coordinateSystem:'author-xyz',bounds:{min:{x:0,y:0,z:0},max:{x:0,y:0,z:0}},pivot:{x:0,y:0,z:0},dependencies:[],metrics:{},validation:{passed:true,issues:[]},payload:{libraryRecordId:'wet',libraryVersion:1,metadata:{roughness:.4,metallic:.1},textureDataUrl:'data:image/png;base64,AA==',ormTextureDataUrl:null,layers:[{id:'base'}]}});
+ pkg.artifacts.push({format:'solo-worldforge-artifact',version:1,id:'material-1',kind:'material',name:'Wet ground',sourceIds:['drawing'],units:'m',coordinateSystem:'author-xyz',bounds:{min:{x:0,y:0,z:0},max:{x:0,y:0,z:0}},pivot:{x:0,y:0,z:0},dependencies:[],metrics:{},validation:{passed:true,issues:[]},payload:{libraryRecordId:'wet',libraryVersion:1,metadata:{roughness:.4,metallic:.1},textureDataUrl:'data:image/png;base64,AA==',ormTextureDataUrl:'data:image/png;base64,AA==',layers:[{id:'base'}]}});
  pkg.artifacts.push({format:'solo-worldforge-artifact',version:1,id:'model-1',kind:'model',name:'Authored model',sourceIds:['drawing'],units:'m',coordinateSystem:'author-xyz',bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}},pivot:{x:0,y:0,z:0},dependencies:['bridge'],metrics:{},validation:{passed:true,issues:[]},payload:{assetId:'asset-1',url:'local://asset',binaryBase64:'R0xGQg==',mimeType:'model/gltf-binary',byteLength:4}});
  pkg.entities[0].artifactId='model-1';
  class FakeMesh{constructor(name,sc){this.name=name;this.scene=sc;this.position={x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z}};this.metadata={};this.vertices=0;}getTotalVertices(){return this.vertices}}
@@ -61,5 +61,7 @@ test('Babylon runtime loader consumes embedded model bytes, heightfield and shar
  assert.equal(result.qa.artifactsLoaded,3);
  assert.equal(result.qa.meshCount,2);
  assert.equal(result.materials.size,1);
+ assert.equal([...result.materials.values()][0].useRoughnessFromMetallicTextureGreen,true);
+ assert.equal([...result.materials.values()][0].useMetallnessFromMetallicTextureBlue,true);
  assert.equal(result.roots[1].position.x,pkg.entities[0].position.x);
 });
