@@ -274,4 +274,6 @@ test('modeler exposes authored natural geometry generation for cartographer cate
  assert.match(html,/createNaturalAssetMesh\(B,scene,category/);
  assert.match(html,/worldForgeNaturalAssetSize/);
  assert.match(html,/camera\.radius=Math\.max\(1\.8,span\*2\.4\)/);
+ assert.match(html,/material\.material\.backFaceCulling=false/);
+ assert.match(html,/material\.material\.twoSidedLighting=true/);
 });
