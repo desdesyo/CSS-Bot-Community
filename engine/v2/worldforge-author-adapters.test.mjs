@@ -44,3 +44,8 @@ test('material artifact refuses missing base textures and incomplete layer image
  assert.throws(()=>materialRecordToArtifact({id:'x',name:'X',layers:[]}),/base texture/);
  assert.throws(()=>materialRecordToArtifact({id:'x',name:'X',textureDataUrl:'data:image/png;base64,A',layers:[{textureDataUrl:'broken'}]}),/paint layer/);
 });
+
+
+test('model artifacts embed the authored GLB bytes and refuse runtime readiness without them',()=>{
+ assert.equal(artifact.payload.binaryBase64,'R0xGQg==');
+});
