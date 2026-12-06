@@ -184,7 +184,7 @@ export function registerBlueprintGridBoundaryCandidate(document,{sourceId,candid
  if(closed){let area=0;for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a.column*b.row-b.column*a.row;}if(Math.abs(area)<1e-8)throw new Error('Boundary candidate must enclose a non-zero grid area.');}
  const next=clone(document),target=next.sources.find(item=>item.id===sourceId),candidates=target.sourceRef.gridBoundaryCandidates||[];
  if(candidates.some(item=>item.candidateId===candidateId))throw new Error('Boundary candidate already exists: '+candidateId);
- target.sourceRef.gridBoundaryCandidates=[...candidates,{candidateId,kind,name:name||candidateId,gridPoints:points,closed,confidence,status:'provisional',method:'manual-grid-cell-trace',note,createdAt:new Date().toISOString()}];
+ target.sourceRef.gridBoundaryCandidates=[...candidates,{candidateId,kind,name:name||candidateId,gridPoints:points,gridSpec:{columns,rows},closed,confidence,status:'provisional',method:'manual-grid-cell-trace',note,createdAt:new Date().toISOString()}];
  return validateWorldForgeBlueprint(next);
 }
 
@@ -192,10 +192,17 @@ export function registerBlueprintGridBoundaryCandidate(document,{sourceId,candid
 export function promoteBlueprintGridBoundaryCandidate(document,{sourceId,candidateId,entityId=candidateId,z=0}={}){
  const source=document.sources.find(item=>item.id===sourceId),candidate=source?.sourceRef?.gridBoundaryCandidates?.find(item=>item.candidateId===candidateId);
  if(!candidate)throw new Error('Saved grid boundary candidate was not found.');
- if(!source.sourceRef?.calibration?.confirmed)throw new Error('Boundary promotion requires explicitly confirmed drawing calibration.');
+ const calibration=source.sourceRef?.calibration;
+ if(!calibration?.confirmed||calibration.kind!=='grid-2d-v1')throw new Error('Boundary promotion requires explicitly confirmed grid calibration.');
+ const activeGrid=calibration.grid||{};
+ if(candidate.gridSpec&&(
+  candidate.gridSpec.columns!==activeGrid.columns||candidate.gridSpec.rows!==activeGrid.rows
+ ))throw new Error('Boundary candidate grid dimensions do not match the confirmed calibration; re-trace it on the active grid.');
  const next=traceBlueprintDrawingGridBoundary(document,{sourceId,entityId,kind:candidate.kind,name:candidate.name,gridPoints:candidate.gridPoints,z,closed:candidate.closed});
  const target=next.sources.find(item=>item.id===sourceId),saved=target.sourceRef.gridBoundaryCandidates.find(item=>item.candidateId===candidateId);
- saved.status='promoted';saved.promotedEntityId=entityId;
+ const entity=next.entities.find(item=>item.id===entityId);
+ entity.properties.boundaryTrace.candidateProvenance={candidateId,confidence:candidate.confidence,note:candidate.note,gridSpec:candidate.gridSpec||{columns:activeGrid.columns,rows:activeGrid.rows},createdAt:candidate.createdAt||null};
+ saved.status='promoted';saved.promotedEntityId=entityId;saved.promotedAt=new Date().toISOString();
  return validateWorldForgeBlueprint(next);
 }
 
