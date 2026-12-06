@@ -113,6 +113,10 @@ test('WorldForge cartographer exposes terrain profiles, layered materials, bridg
  assert.match(html,/buildArchCollectorGeometry/);
  assert.match(html,/buildNavigationSurface/);
  assert.match(html,/scatterAuthoredBiome/);
+ assert.match(html,/id="biomeSources" multiple/);
+ assert.match(html,/function getBiomeSourceAssets\(\)/);
+ assert.match(html,/parts\.length===1/);
+ assert.match(html,/sourceMeshes:sources\.map/);
  assert.match(html,/cartographyStructures,transforms/);
 });
 
