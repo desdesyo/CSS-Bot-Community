@@ -13,6 +13,12 @@ test('control landscape contains a high ridge, deep ravine, flat glade, authored
  assert.equal(project.paths.trail.topology.degenerateFaces,0);
  assert.equal(project.paths.erosion.topology.degenerateFaces,0);
  assert.equal(project.qa.passed,true);
+ assert.deepEqual(project.qa.geometry,{assetIssues:[],pathIssues:[]});
+ for(const asset of project.assets){
+  assert.equal(asset.geometry.positions.length,asset.geometry.normals.length,asset.category+' normals');
+  assert.equal(asset.geometry.uvs.length,asset.geometry.positions.length/3*2,asset.category+' UVs');
+  assert.ok(asset.geometry.indices.length>0,asset.category+' indices');
+ }
 });
 test('control landscape covers each scatter category and respects exclusion zones',()=>{
  const project=createWorldForgeControlProject({seed:41,terrainSegments:32,assetSeed:9});
