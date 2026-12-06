@@ -440,7 +440,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensio
    for(let i=-8;i<=8;i++)addBox(B,scene,"PR bridge timber guardrail post "+side+" "+i,p.x+side*3.62,y+.72,p.z+i*2.65,.18,1.48,.22,mats.wood);
    addBox(B,scene,"PR bridge continuous timber handrail "+side,p.x+side*3.62,y+1.42,p.z,.24,.24,46.3,mats.wood);
   }
-  for(let i=-2;i<=2;i++)addBox(B,scene,"PR bridge under-deck cross bearer "+i,p.x,y-.58,p.z+i*9.2,7.5,.32,.42,mats.steel);
+  for(let i=-2;i<=2;i++)addBox(B,scene,"PR bridge under-deck cross bearer "+i,p.x,y-.58,p.z+i*9.2,7.5,.32,.42,mats.steel,false);
   for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,side,7.8,mats.concrete,35,23);
  }
  {const p={x:58,z:0},y=2.15;
