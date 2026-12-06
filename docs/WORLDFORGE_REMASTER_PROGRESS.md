@@ -564,3 +564,14 @@ RuntimePackage publish/load path реализован, но production-инте�
 - `d4647e3dec4b7b38abde904c60d8434a24df8528` — открытие панели модельера в smoke перед выбором природной категории.
 
 Промежуточные проверки: WorldForge Pipeline #1794 и #1795 завершились success; native modeler geometry tests #38 — success. Новые pipeline/Offline Assets runs после последнего smoke исправления ожидают завершения. Этап 2 остаётся открытым до успешного end-to-end smoke и просмотра его визуального evidence; FPS на физическом Redmi 12 всё ещё требует реального устройства.
+
+
+## ТЗ ULTIMATE — проверка регрессий и публикация контрольного viewer (2026-12-06)
+
+- WorldForge Pipeline #1800 для исправления версии UI-модуля завершился **success, 24/24 tests passed, 0 failed**: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47645658420
+- Промежуточные Pipeline #1798/#1799 падали только на устаревшем assertion, ожидавшем `worldforge-natural-assets.mjs?v=1` после намеренного cache-bust до v2. Assertion исправлен в commit `8dc84d8717a579bda7d2c5e82e9911824f9efc47`; последующий #1800 прошёл.
+- Pages publisher расширен: изменения `worldforge-*`, главных HTML-редакторов и контрольного viewer теперь запускают публикацию main, а live verification после deploy открывает также WorldForge control landscape и сохраняет его screenshot/QA JSON.
+- Commit `888ce307bee2bc6a9fb17c7cb429452b6eace1e3` добавил path filters; commit `ac8ef0810cf28f521147c194b20ad4e85a9a1ce8` добавил live viewer check; commit `f4b21a2a9aace7c2e3ffd1a57776e14f184d7f8a` исправил YAML multiline artifact path после невалидного промежуточного commit.
+- Pages run #2493: Poison River geometry/runtime checks прошли; сборка продолжается. Offline Assets Smoke #624 ожидает запуска и должен проверить mobile control landscape + natural grass GLB handoff.
+
+Статус этапа 2: кодовые регрессии пройдены; сквозная визуальная/mobile smoke и опубликованный viewer ещё ожидают подтверждения. Этап 2 не объявляется завершённым до этих результатов.
