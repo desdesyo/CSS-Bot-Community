@@ -6,8 +6,7 @@ on:
   pull_request:
     paths:
       - 'engine/v2/worldforge*'
-      - 'tools/worldforge-offline-cat-smoke.mjs'
-      - 'tools/worldforge-modeler-acceptance-contract.test.mjs'
+      - 'tools/worldforge-*'
       - '.github/workflows/worldforge-pipeline.yml'
   push:
     branches:
@@ -18,90 +17,22 @@ on:
       - 'main'
     paths:
       - 'engine/v2/worldforge*'
+      - 'tools/worldforge-*'
       - '.github/workflows/worldforge-pipeline.yml'
 jobs:
   pipeline-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax checks
-        run: |
-          # HTML is validated by the browser-module regression tests below; Node --check does not accept .html files.
-          node --check engine/v2/worldforge-weapon-presets.mjs
-          node --check engine/v2/worldforge-pipeline.mjs
-          node --check engine/v2/worldforge-blueprint.mjs
-          node --check engine/v2/worldforge-blueprint-drawing.mjs
-          node --check engine/v2/worldforge-blueprint-drawing.test.mjs
-          node --check engine/v2/worldforge-artifact-contracts.mjs
-          node --check engine/v2/worldforge-artifact-contracts.test.mjs
-          node --check engine/v2/worldforge-scene-assembler.mjs
-          node --check engine/v2/worldforge-scene-assembler.test.mjs
-          node --check engine/v2/worldforge-runtime-adapter.mjs
-          node --check engine/v2/worldforge-runtime-adapter.test.mjs
-          node --check engine/v2/worldforge-author-adapters.mjs
-          node --check engine/v2/worldforge-author-adapters.test.mjs
-          node --check engine/v2/worldforge-remaster-qa.mjs
-          node --check engine/v2/worldforge-remaster-qa.test.mjs
-          node --check engine/v2/worldforge-blueprint-drawing.mjs
-          node --check engine/v2/worldforge-blueprint-drawing.test.mjs
-          node --check engine/v2/worldforge-artifact-contracts.mjs
-          node --check engine/v2/worldforge-artifact-contracts.test.mjs
-          node --check engine/v2/worldforge-scene-assembler.mjs
-          node --check engine/v2/worldforge-scene-assembler.test.mjs
-          node --check engine/v2/worldforge-runtime-adapter.mjs
-          node --check engine/v2/worldforge-runtime-adapter.test.mjs
-          node --check engine/v2/worldforge-blueprint-sources.mjs
-          node --check engine/v2/worldforge-blueprint-sources.test.mjs
-          node --check engine/v2/worldforge-blueprint.test.mjs
-          node --check engine/v2/worldforge-blueprint-adapters.mjs
-          node --check engine/v2/worldforge-blueprint-adapters.test.mjs
-          node --check engine/v2/worldforge-cartography.mjs
-          node --check engine/v2/worldforge-performance-director.mjs
-          node --check engine/v2/worldforge-bridge.mjs
-          node --check engine/v2/worldforge-project-assets.mjs
-          node --check engine/v2/worldforge-project-assets.test.mjs tools/worldforge-modeler-acceptance-contract.test.mjs
-          node --check engine/v2/worldforge-uv-baker.mjs
-          node --check engine/v2/worldforge-uv-baker.test.mjs
-          node --check engine/v2/worldforge-unified-editing.mjs
-          node --check engine/v2/worldforge-unified-editing.test.mjs
-          node --check engine/v2/worldforge-weapon-presets.test.mjs
-          node --check engine/v2/worldforge-editor-ui.test.mjs
-          node --check engine/v2/worldforge-pipeline.test.mjs
-          node --check engine/v2/worldforge-cartography.test.mjs
-          node --check engine/v2/worldforge-quality-gate.mjs
-          node --check engine/v2/worldforge-quality-gate.test.mjs
-          node --check engine/v2/worldforge-learning-system.mjs
-          node --check engine/v2/worldforge-learning-system.test.mjs
-          node --check engine/v2/worldforge-reference-modeler.mjs
-          node --check engine/v2/worldforge-offline-agent.mjs
-          node --check engine/v2/worldforge-offline-agent.test.mjs
-          node --check engine/v2/worldforge-cat-figurine.mjs
-          node --check engine/v2/worldforge-cat-figurine.test.mjs
-          node --check tools/worldforge-offline-cat-smoke.mjs
-          node --check engine/v2/worldforge-reference-search.mjs
-          node --check engine/v2/worldforge-reference-modeler.test.mjs
-          node --check engine/v2/worldforge-reference-ui.test.mjs
-          node --check engine/v2/worldforge-visual-hull.mjs
-          node --check engine/v2/worldforge-visual-hull.test.mjs
-          node --check engine/v2/worldforge-diamond-fork.mjs
-          node --check engine/v2/worldforge-diamond-fork.test.mjs
-          node --check engine/v2/worldforge-tarrhun-bottle.mjs
-          node --check engine/v2/worldforge-tarrhun-bottle.test.mjs
-          node --check engine/v2/worldforge-pen-model.mjs
-          node --check engine/v2/worldforge-mp5a3-r4.mjs
-          node --check engine/v2/worldforge-ak74.mjs
-          node --check engine/v2/worldforge-reference-critic.mjs
-          node --check engine/v2/worldforge-reference-critic.test.mjs
-          node --check engine/v2/worldforge-ak74.test.mjs
-          node --check engine/v2/worldforge-gaming-monitor.mjs
-          node --check engine/v2/worldforge-gaming-monitor.test.mjs
-          node --check engine/v2/worldforge-mp5a3-r4.test.mjs
-          node --check engine/v2/worldforge-car-wheel.mjs
-          node --check engine/v2/worldforge-car-wheel.test.mjs
-          node --check engine/v2/worldforge-pen-model.test.mjs
-          node --check engine/v2/worldforge-project-assets.test.mjs
-      - name: Regression tests
-        run: node --test engine/v2/worldforge-blueprint.test.mjs engine/v2/worldforge-blueprint-drawing.test.mjs engine/v2/worldforge-artifact-contracts.test.mjs engine/v2/worldforge-scene-assembler.test.mjs engine/v2/worldforge-runtime-adapter.test.mjs engine/v2/worldforge-blueprint-sources.test.mjs engine/v2/worldforge-blueprint-adapters.test.mjs engine/v2/worldforge-author-adapters.test.mjs engine/v2/worldforge-remaster-qa.test.mjs engine/v2/worldforge-uv-baker.test.mjs engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-unified-editing.test.mjs engine/v2/worldforge-material-authoring.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-learning-system.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs engine/v2/worldforge-cat-figurine.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs engine/v2/worldforge-diamond-fork.test.mjs engine/v2/worldforge-tarrhun-bottle.test.mjs engine/v2/worldforge-mp5a3-r4.test.mjs engine/v2/worldforge-ak74.test.mjs engine/v2/worldforge-reference-critic.test.mjs engine/v2/worldforge-car-wheel.test.mjs engine/v2/worldforge-project-assets.test.mjs
+      - name: Select and run affected WorldForge checks
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: node tools/worldforge-selective-tests.mjs
