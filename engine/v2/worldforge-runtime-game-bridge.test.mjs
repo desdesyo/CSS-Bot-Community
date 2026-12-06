@@ -4,7 +4,7 @@ import { loadPublishedWorldForgeRuntimeOverlay } from './worldforge-runtime-game
 
 test('SOLO runtime bridge loads a published map-matched package and registers its shadows',async()=>{
  const mesh={name:'runtime mesh'},calls=[];
- const record={blob:new Blob(['{"format":"test"}'],{type:'application/json'}),metadata:{category:'runtime-package',mapId:'poison-river'}};
+ const record={blob:new Blob(['{"format":"test"}'],{type:'application/json'}),metadata:{category:'runtime-package',kind:'worldforge-runtime-package',format:'solo-worldforge-runtime-package',version:1,mapId:'poison-river'}};
  const result=await loadPublishedWorldForgeRuntimeOverlay({BABYLON:{},scene:{},mapId:'poison-river',packageId:'pkg-1',getGeneratedAssetById:async id=>{calls.push(id);return record;},instantiateWorldForgeRuntimePackage:async(_B,_scene,pkg,options)=>{assert.equal(pkg.format,'test');assert.equal(options.strict,true);return {meshes:[mesh],qa:{complete:true,artifactsLoaded:2}};},shadowGenerator:{addShadowCaster:(value,includeChildren)=>calls.push([value,includeChildren])}});
  assert.equal(result.loaded,true);
  assert.equal(result.packageId,'pkg-1');
@@ -15,7 +15,7 @@ test('SOLO runtime bridge loads a published map-matched package and registers it
 test('SOLO runtime bridge refuses packages for a different map or category',async()=>{
  const blob=new Blob(['{}'],{type:'application/json'});
  const instantiate=async()=>({meshes:[],qa:{complete:true}});
- await assert.rejects(()=>loadPublishedWorldForgeRuntimeOverlay({mapId:'poison-river',packageId:'pkg',getGeneratedAssetById:async()=>({blob,metadata:{category:'runtime-package',mapId:'city-v3'}}),instantiateWorldForgeRuntimePackage:instantiate}),/does not match/);
+ await assert.rejects(()=>loadPublishedWorldForgeRuntimeOverlay({mapId:'poison-river',packageId:'pkg',getGeneratedAssetById:async()=>({blob,metadata:{category:'runtime-package',kind:'worldforge-runtime-package',format:'solo-worldforge-runtime-package',version:1,mapId:'city-v3'}}),instantiateWorldForgeRuntimePackage:instantiate}),/does not match/);
  await assert.rejects(()=>loadPublishedWorldForgeRuntimeOverlay({mapId:'poison-river',packageId:'pkg',getGeneratedAssetById:async()=>({blob,metadata:{category:'model',mapId:'poison-river'}}),instantiateWorldForgeRuntimePackage:instantiate}),/does not match/);
 });
 
