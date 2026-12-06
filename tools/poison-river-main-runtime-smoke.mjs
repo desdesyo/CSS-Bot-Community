@@ -120,7 +120,7 @@ try{
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
   const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
   const tunnelRun=await runTraversalBatches(page,'tunnelTraversalStatus'),tunnelTraversal=tunnelRun.status;
-  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the right mountain tunnel: '+JSON.stringify({tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,stagnantBatches:tunnelRun.stagnantBatches}));
+  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the right forest-berm tunnel: '+JSON.stringify({tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,stagnantBatches:tunnelRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
