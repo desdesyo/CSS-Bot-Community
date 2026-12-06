@@ -53,3 +53,9 @@ test('natural asset and runtime bridge changes select their regression suites',(
  const reference=selectWorldForgeTests(['engine/v2/worldforge-reference.html']);
  assert.ok(reference.tests.includes('engine/v2/worldforge-reference-ui.test.mjs'));
 });
+
+
+test('control project changes select the integrated landscape regression suite',()=>{
+ const control=selectWorldForgeTests(['engine/v2/worldforge-control-project.mjs']);
+ assert.ok(control.tests.includes('engine/v2/worldforge-control-project.test.mjs'));
+});
