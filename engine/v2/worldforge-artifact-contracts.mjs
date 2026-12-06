@@ -12,6 +12,7 @@ export function createWorldForgeArtifact({
   bounds, pivot = {x:0,y:0,z:0}, dependencies = [], metrics = {}, validation = {passed:false,issues:['not-validated']},
   payload = {}
 } = {}) {
+  if (!bounds) throw new TypeError('Artifact bounds must be finite ordered XYZ values.');
   const artifact = {format:'solo-worldforge-artifact',version:WORLDFORGE_ARTIFACT_VERSION,id,kind,name,sourceIds:[...sourceIds],units,coordinateSystem,bounds:clone(bounds),pivot:clone(pivot),dependencies:[...dependencies],metrics:clone(metrics),validation:clone(validation),payload:clone(payload)};
   return validateWorldForgeArtifact(artifact);
 }
