@@ -59,6 +59,12 @@ test('grid calibration maps a 35 by 70 notebook plan to 1000 by 2000 author metr
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:35,row:0}}),{x:1000,y:2000,z:0});
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:17.5,row:35},z:12}),{x:500,y:1000,z:12});
 });
+test('provisional grid calibration cannot be used to derive map coordinates',()=>{
+ const provisional=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:false});
+ assert.equal(provisional.sources[0].sourceRef.calibration.confirmed,false);
+ assert.equal(provisional.sources[0].sourceRef.calibration.status,'provisional');
+ assert.throws(()=>drawingGridToAuthorPosition(provisional,{sourceId:'plan',gridPoint:{column:14,row:35}}),/no confirmed grid calibration/);
+});
 test('grid candidate is verified against all printed 500 m ticks and MID',()=>{
  const candidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,midRow:35};
  const checkpoints=[{row:17.5,worldY:1500},{row:35,worldY:1000},{row:52.5,worldY:500},{row:70,worldY:0}];
