@@ -381,3 +381,21 @@ CI run `47617718399` выявил несовпадение одного стар
 - WorldForge Pipeline run `47633045888` на HEAD `b5a07619`: **21/21 passed, 0 failed**; run `47633041396` на предыдущем commit: **63/63 passed, 0 failed**. Runtime gate slice `47632957663` — success.
 
 Выполненные критерии подтверждают значительную часть этапов 1, 3 и 5, а также часть сквозной верификации этапа 6. Они не закрывают ULTIMATE целиком: Blueprint основного чертежа остаётся draft; точные границы зон/коридоров и геометрия контрольного ландшафтного проекта ещё не утверждены; полный SOLO runtime consumption пакета и контрольный проект модельера/картографа для скульптинга требуют отдельного доказательства. Неизвестные границы и материалы без визуальной приёмки не повышаются до production статуса.
+
+
+## ТЗ ULTIMATE — общая объёмная геометрия и Babylon runtime consumption (2026-12-06)
+
+- `worldforge-unified-editing.mjs`: добавлен `solidifyEditableSurface()` — контролируемое создание толщины для открытой manifold-поверхности. Проверяются finite XYZ, индексы, вырожденные грани, согласованность winding, non-manifold рёбра; выход обязан быть watertight. Добавлены normals и базовые planar UV.
+- Добавлен `createSolidifiedMesh()`: создаёт отдельную Babylon-копию с толщиной, сохраняет материал/трансформ/коллизии и не изменяет исходный меш. Кисти общего скульптинга и новая объёмная операция доступны из интерфейсов картографа и модельера; для solidify явно требуется статический меш с одним material submesh.
+- `worldforge-runtime-adapter.mjs`: добавлен `instantiateWorldForgeRuntimePackage()` — Babylon consumer для terrain heightfield, bridge layout, arch collector, PBR material/ORM и embedded GLB model artifacts. Strict mode отклоняет неизвестные типы вместо молчаливого пропуска. ORM channels подключаются к Babylon roughness/metallic/AO.
+- `modelRecordToArtifact()` теперь переносит binaryBase64, MIME type и byteLength из GLB Blob; UI handoff получает bytes из IndexedDB Blob. Runtime export блокирует model artifact, содержащий только `local://` ссылку без встроенных GLB bytes.
+- Collector artifact теперь сохраняет floorY и wallThickness для воспроизводимого runtime mesh generation.
+
+Проверки:
+- WorldForge Pipeline run `47633606630` на HEAD `922ab978`: **10/10 passed, 0 failed** — shared solidify, topology, normals, UV и сохранение исходного меша.
+- WorldForge Pipeline run `47633400216`: **6/6 passed, 0 failed** — runtime loader terrain/model/material smoke.
+- WorldForge Pipeline run `47633248285`: **5/5 passed, 0 failed** — обязательные embedded GLB bytes и runtime QA gate.
+- Полный Offline Assets Smoke run `47631434236` ранее завершился success: 12/12 catalog models × 14/14 views, native cottage GLB handoff, cat offline build, mobile PBR/UV painting. Этот run относится к более раннему SHA; новый runtime loader проверяется отдельными unit tests.
+- Промежуточный run `47633584309` упал на тестовом ожидании позиции fake mesh (проверялся не тот объект); тест исправлен в `922ab978`, последующий Pipeline прошёл.
+
+Статус: критерии общего геометрического ядра и Babylon package consumer существенно продвинуты, но этап 1 не закрыт без оцифровки и сверки границ исходного чертежа; этап 5 не закрыт без round-trip с фактическим SOLO runtime и профилирования полного пакета на мобильном бюджете. Этап 2 остаётся частичным: текущий biome scatter по-прежнему использует один выбранный authored source mesh и не покрывает всю требуемую категорийную природную мастерскую.
