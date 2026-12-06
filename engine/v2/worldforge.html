@@ -235,7 +235,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
      const candidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,origin:'top-left',midRow:35,confidence:0.85,confirmed:false,note:'Кандидат проверяется по четырём подписанным отметкам Y=500/1000/1500/2000 м и линии MID.'};
      const checkpoints=[{row:17.5,worldY:1500},{row:35,worldY:1000},{row:52.5,worldY:500},{row:70,worldY:0}];
      const verification=verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints});
-     doc=calibrateBlueprintDrawingGrid(doc,{sourceId:gridSource.id,columns:candidate.columns,rows:candidate.rows,worldWidth:candidate.worldWidth,worldLength:candidate.worldLength});
+     doc=calibrateBlueprintDrawingGrid(doc,{sourceId:gridSource.id,columns:candidate.columns,rows:candidate.rows,worldWidth:candidate.worldWidth,worldLength:candidate.worldLength,confirmed:false});
      const calibratedSource=doc.sources.find(source=>source.id===gridSource.id);
      calibratedSource.sourceRef.gridCalibrationCandidate={...candidate,confirmed:false,verification:{method:'internal-grid-arithmetic-only',checkpoints:verification.checkpoints,independentImageMeasurement:false,note:'Проверена только согласованность размеров 35×70, отметок 500/1000/1500/2000 м и MID. Пиксельные границы сетки и положения объектов по изображению независимо не измерены.'}};
      doc=registerGridSketchCandidates(doc,gridSource.id);
