@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
-import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, traceBlueprintDrawingGridBoundary, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
+import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, traceBlueprintDrawingGridBoundary, registerBlueprintGridBoundaryCandidate, promoteBlueprintGridBoundaryCandidate, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
 
 const base=()=>createWorldForgeBlueprint({id:'drawing-test',sources:[{id:'plan',type:'drawing',name:'Plan',sourceRef:{referenceId:'image-1'}}],entities:[]});
 const controls=[
