@@ -272,6 +272,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
  assert.match(html,/id="generateNaturalAsset"/);
  assert.match(html,/function generateNaturalAsset\(\)/);
  assert.match(html,/createNaturalAssetMesh\(B,scene,category/);
+ assert.match(html,/segments:\['grass','small-vegetation'\]\.includes\(category\)\?8:24/,'grass generators must receive their supported 2–12 segment range');
  assert.match(html,/worldForgeNaturalAssetSize/);
  assert.match(html,/camera\.radius=Math\.max\(1\.8,span\*2\.4\)/);
  assert.match(html,/material\.material\.backFaceCulling=false/);
