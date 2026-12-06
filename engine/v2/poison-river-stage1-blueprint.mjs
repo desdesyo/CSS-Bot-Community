@@ -68,8 +68,8 @@ export const POISON_RIVER_STAGE1_BLUEPRINT = createWorldForgeBlueprint({
       type: 'user_clarification',
       name: 'Прямые числовые уточнения пользователя от 06.12.2026',
       description: 'Подтверждённые размеры, высоты, ось главного русла и высоты трёх разных проходов.',
-      explicitOverride: false,
-      sourceRef: { role: 'direct-user-clarifications' }
+      explicitOverride: true,
+      sourceRef: { role: 'direct-user-clarifications', authority: 'explicit-user-override' }
     }
   ],
   entities: [
