@@ -18,7 +18,12 @@ try{
  await modeler.locator("#naturalAssetSeed").fill("71");
  await modeler.locator("#naturalAssetSize").fill("1");
  await modeler.locator("#generateNaturalAsset").click();
- await modeler.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory==="grass",null,{timeout:15000});
+ await modeler.waitForFunction(()=>!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,null,{timeout:15000}).catch(async error=>{
+  const state=await modeler.evaluate(()=>({category:document.querySelector("#modelAssetCategory")?.value,assetStatus:document.querySelector("#assetLibraryStatus")?.textContent,sculptStatus:document.querySelector("#modelSculptStatus")?.textContent,activeRoot:!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,drawer:document.querySelector("#toolDrawer")?.className}));
+  throw new Error("Natural asset generation did not create an active model: "+JSON.stringify(state)+"; "+error.message);
+ });
+ const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
+ if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler created an asset with incorrect metadata: "+JSON.stringify(generated));
  const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
  if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler did not create a categorized natural asset: "+JSON.stringify(generated));
  await modeler.locator("#sendToCartographer").click();
