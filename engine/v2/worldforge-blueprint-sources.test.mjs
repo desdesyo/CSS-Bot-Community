@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint, getBlueprintBuildReadiness } from './worldforge-blueprint.mjs';
-import { registerBlueprintSource, linkBlueprintSource, addBlueprintParameterCandidate, reconcileBlueprintParameter, resolveBlueprintConflict, getBlueprintSourceAudit } from './worldforge-blueprint-sources.mjs';
+import { registerBlueprintSource, linkBlueprintSource, addBlueprintParameterCandidate, reconcileBlueprintParameter, resolveBlueprintConflict, getBlueprintSourceAudit, resolveBlueprintParameter } from './worldforge-blueprint-sources.mjs';
 
 const fixture = () => createWorldForgeBlueprint({
   id: 'source-fixture',
@@ -108,4 +108,15 @@ test('parameter evidence rejects unknown sources, invalid confidence and unsafe 
   assert.throws(()=>addBlueprintParameterCandidate(withSource,{sourceId:'drawing',entityId:'bridge',parameter:'__proto__.polluted',value:true}),/safe dotted/);
   assert.throws(()=>addBlueprintParameterCandidate(withSource,{sourceId:'drawing',entityId:'bridge',parameter:'position.x',value:1,confidence:2}),/between 0 and 1/);
   assert.throws(()=>registerBlueprintSource(withSource,{id:'note',type:'drawing_annotation',name:'Note',description:'annotation',relatedSourceId:'missing'}),/Unknown Blueprint source/);
+});
+
+
+test('source module re-exports the canonical parameter resolver for cartographer consumers', () => {
+  const result = resolveBlueprintParameter([
+    { sourceType: 'drawing', sourceId: 'drawing-1', value: 10 },
+    { sourceType: 'user_clarification', sourceId: 'clarification-1', value: 12 }
+  ]);
+  assert.equal(result.status, 'resolved');
+  assert.equal(result.value, 10);
+  assert.deepEqual(result.sourceIds, ['drawing-1']);
 });
