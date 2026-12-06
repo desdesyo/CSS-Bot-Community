@@ -77,6 +77,13 @@ export function validateWorldForgeBlueprint(document) {
     if (source.sourceRef?.relatedSourceId && source.type !== 'drawing_annotation') throw new TypeError('Only drawing annotations may refer to a parent drawing.');
     sourceIds.add(source.id);
   }
+  for (const source of document.sources) {
+    const relatedId = source.sourceRef?.relatedSourceId;
+    if (relatedId && (!sourceIds.has(relatedId) || source.type !== 'drawing_annotation' ||
+        document.sources.find(item => item.id === relatedId)?.type !== 'drawing')) {
+      throw new TypeError('Drawing annotation references an unknown or non-drawing parent source.');
+    }
+  }
   const entityIds = new Set();
   for (const entity of document.entities) {
     if (!plain(entity) || typeof entity.id !== 'string' || !entity.id.trim() || entityIds.has(entity.id)) throw new TypeError('Every Blueprint entity needs a unique id.');
