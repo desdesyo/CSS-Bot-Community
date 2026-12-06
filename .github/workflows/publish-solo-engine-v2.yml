@@ -69,7 +69,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: poison-river-visualizer-${{ github.run_number }}
-          path: artifacts/poison-river-visualizer/
+          path: |\n            artifacts/poison-river-visualizer/\n            artifacts/ui-audit/worldforge-control-project-mobile.png\n            artifacts/ui-audit/worldforge-control-project-mobile-qa.json
           if-no-files-found: error
           retention-days: 14
       - name: Prepare static Pages release
@@ -117,6 +117,10 @@ jobs:
         env:
           SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-workbench.html?release=${{ needs.build.outputs.release_sha }}
         run: node tools/poison-river-workbench-smoke.mjs
+      - name: Verify the published WorldForge natural control landscape
+        env:
+          SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
+        run: node tools/worldforge-control-project-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
