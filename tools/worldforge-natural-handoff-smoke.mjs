@@ -24,8 +24,6 @@ try{
  });
  const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
  if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler created an asset with incorrect metadata: "+JSON.stringify(generated));
- const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
- if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler did not create a categorized natural asset: "+JSON.stringify(generated));
  await modeler.locator("#sendToCartographer").click();
  await modeler.waitForFunction(()=>document.querySelector("#sendToCartographer")?.textContent.includes("ПЕРЕДАНО КАРТОГРАФУ"),null,{timeout:90000});
  const modelerReport=await modeler.locator("#status").innerText();
