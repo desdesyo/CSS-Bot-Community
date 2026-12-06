@@ -50,6 +50,7 @@ test('model artifacts embed authored GLB bytes and refuse runtime readiness with
  const b=blueprint(),entity=b.entities[0],bounds={min:{x:-1,y:-2,z:0},max:{x:1,y:2,z:3}};
  const embedded=modelRecordToArtifact({id:'glb-bytes',name:'Authored mesh',binaryBase64:'R0xGQg==',mimeType:'model/gltf-binary',byteLength:4,validation:{passed:true,issues:[]}},{entityId:entity.id,blueprint:b,bounds});
  assert.equal(embedded.payload.binaryBase64,'R0xGQg==');
+ assert.equal(embedded.payload.category,'other');
  assert.equal(embedded.payload.byteLength,4);
  assert.equal(embedded.validation.passed,true);
  const missing=modelRecordToArtifact({id:'glb-missing',name:'Missing binary',validation:{passed:true,issues:[]}},{entityId:entity.id,blueprint:b,bounds});
