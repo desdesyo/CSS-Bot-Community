@@ -326,6 +326,10 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/properties\.axis',value:'X'/);
  assert.match(html,/properties\.crossingAxis',value:'Y'/);
  assert.match(html,/confirmed:false/);
+ assert.match(html,/verifyBlueprintDrawingGridCandidate/);
+ assert.match(html,/printed-axis-ticks-and-midpoint-consistency/);
+ assert.match(html,/reconcileRecordedBlueprintCandidates\(doc\)/);
+ assert.match(html,/11 координатных ориентиров и прямые уточнения перенесены в Blueprint/);
  assert.match(html,/Новый лист 06\.12 выбран основным/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
