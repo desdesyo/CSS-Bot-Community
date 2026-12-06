@@ -155,6 +155,37 @@ function registerKnownMapClarifications(document){
  }
  return validateWorldForgeBlueprint(next);
 }
+function registerGridSketchCandidates(document,sourceId){
+ let next=document;
+ const landmarks=[
+  {id:'zone-B',kind:'objective-zone',name:'B',cell:{column:6.5,row:4},confidence:.75,region:'Верхняя левая зона B'},
+  {id:'spawn-CT',kind:'spawn',name:'CT',cell:{column:33,row:3},confidence:.70,region:'Верхняя правая зона CT'},
+  {id:'spawn-T',kind:'spawn',name:'T',cell:{column:1.5,row:69},confidence:.75,region:'Нижняя левая зона T'},
+  {id:'zone-A',kind:'objective-zone',name:'A',cell:{column:16.5,row:63},confidence:.75,region:'Нижняя правая зона A'},
+  {id:'passage-bridge',kind:'crossing',name:'Западный мост',cell:{column:3,row:35},confidence:.70,region:'Западная переправа на MID'},
+  {id:'passage-MID',kind:'crossing',name:'Центральный проход MID',cell:{column:11,row:35},confidence:.55,region:'Центральная площадка на MID'},
+  {id:'passage-tunnel',kind:'crossing',name:'Восточный бетонный коллектор',cell:{column:20,row:35},confidence:.70,region:'Арочный коллектор на MID'},
+  {id:'streams-northwest',kind:'stream-network',name:'Ручьи',cell:{column:8,row:24},confidence:.55,region:'Подписанная область ручьёв северо-западнее MID'},
+  {id:'residential-mass',kind:'residential-area',name:'Жилой массив',cell:{column:15,row:44},confidence:.60,region:'Подписанный жилой массив южнее MID'},
+  {id:'mountain-ridge-east',kind:'mountain-ridge',name:'Восточный горный склон',cell:{column:29,row:28},confidence:.55,region:'Штрихованный склон справа от коллектора'},
+  {id:'west-gorge-bank',kind:'terrain-edge',name:'Западный крутой берег',cell:{column:2,row:43},confidence:.45,region:'Штриховка и крутой рельеф западнее MID'}
+ ];
+ for(const item of landmarks){
+  if(!next.entities.some(entity=>entity.id===item.id)){
+   next=JSON.parse(JSON.stringify(next));
+   next.entities.push({id:item.id,kind:item.kind,locked:false,properties:{name:item.name,gridDigitizationCandidate:true}});
+   next=validateWorldForgeBlueprint(next);
+  }
+  const entity=next.entities.find(value=>value.id===item.id);
+  const existing=entity.parameterCandidates?.['properties.gridPosition']||[];
+  const candidateId='candidate:'+sourceId+':'+item.id+':gridPosition';
+  if(!existing.some(candidate=>candidate.id===candidateId)){
+   const world={x:item.cell.column*1000/35,y:(70-item.cell.row)*2000/70};
+   next=addBlueprintParameterCandidate(next,{sourceId,entityId:item.id,parameter:'properties.gridPosition',value:{...world,cell:item.cell},candidateId,confidence:item.confidence,sourceRegion:item.region,note:'Предварительный центр по сетке 35×70; не является точной границей зоны и не записывается в runtime position.'});
+  }
+ }
+ return validateWorldForgeBlueprint(next);
+}
 const canonicalBlueprintDrawings=[
  {path:'logs/IMG_20261204_215920.jpg',fileName:'IMG_20261204_215920.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'fc8994ddaf73b0ccda08a312bec8a9e3c14c0d46',role:'cross-section',description:'Дополнительная схема переправ и рельефа от 2026-12-04. Используется как отдельный вспомогательный чертёж для понимания моста, русла, горы, MID и тоннеля; это не масштабный план XY, координаты по пикселям не извлекать.'},
  {path:'logs/IMG_20261205_193101.jpg',fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'reference-plan',description:'Предыдущий основной план карты от 2026-12-05. Сохраняется как отдельный источник для проверки общей топологии и сторон карты.'},
@@ -184,6 +215,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
    if(drawing.role==='map-plan-grid'){
     const gridSource=doc.sources.find(source=>source.sourceRef?.contentSha===drawing.contentSha);
     if(gridSource)gridSource.sourceRef.gridCalibrationCandidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,origin:'top-left',midRow:35,confidence:0.85,confirmed:false,note:'Предварительный подсчёт клеток по фото; MID и подписи осей используются как контрольные ориентиры.'};
+    if(gridSource)doc=registerGridSketchCandidates(doc,gridSource.id);
    }
   }
   window.__WORLDFORGE_BLUEPRINT__=doc;
