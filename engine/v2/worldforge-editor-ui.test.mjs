@@ -355,3 +355,13 @@ test('QA-approved modeler GLB placement is recorded as a Blueprint model artifac
  assert.match(html,/modeler-output-/);
  assert.match(html,/Требуется повторное утверждение Blueprint/);
 });
+
+
+test('WorldForge Blueprint digitizer supports four-corner photos and notebook grid tracing',()=>{
+ assert.match(html,/calibrateBlueprintDrawingGrid/);
+ assert.match(html,/drawingGridToAuthorPosition|traceBlueprintDrawingGridPoint/);
+ for(const id of ['blueprintGridColumns','blueprintGridRows','blueprintGridWidth','blueprintGridLength','calibrateBlueprintGrid','blueprintGridColumn','blueprintGridRow','commitBlueprintGridTrace'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/четырём углам/);
+ assert.match(html,/по клеткам/);
+ assert.doesNotMatch(html,/Сначала задай три известные точки/);
+});
