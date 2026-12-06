@@ -119,4 +119,10 @@ test('source module re-exports the canonical parameter resolver for cartographer
   assert.equal(result.status, 'resolved');
   assert.equal(result.value, 10);
   assert.deepEqual(result.sourceIds, ['drawing-1']);
+  const conflict = resolveBlueprintParameter([
+    { sourceType: 'drawing', sourceId: 'drawing-a', value: 10 },
+    { sourceType: 'drawing', sourceId: 'drawing-b', value: 12 }
+  ]);
+  assert.equal(conflict.status, 'conflict');
+  assert.deepEqual(conflict.candidates.map(candidate => candidate.sourceId), ['drawing-a', 'drawing-b']);
 });
