@@ -15,7 +15,7 @@ test('runtime adapter converts author XYZ to Babylon XYZ only at export boundary
 });
 test('runtime adapter blocks non-approved Blueprint before export',()=>{
  const s=scene();s.blueprint.status='draft';
- assert.throws(()=>createWorldForgeRuntimePackage(s),/not build-ready/);
+ assert.throws(()=>createWorldForgeRuntimePackage(s),/Runtime export blocked/);
 });
 test('runtime package validator rejects bad coordinates',()=>{
  const pkg=createWorldForgeRuntimePackage(scene());pkg.entities[0].position.y=Infinity;
