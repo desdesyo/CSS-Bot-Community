@@ -73,7 +73,7 @@ test('material layer stack supports non-destructive paint layers, opacity, visib
  assert.equal(stack.setOpacity(detail.id,.35),true);assert.equal(stack.getLayer(detail.id).opacity,.35);
  assert.equal(stack.toggleVisibility(detail.id),true);assert.equal(stack.getLayer(detail.id).visible,false);
  const composite=stack.compose();assert.ok(composite.ctx.calls.some(x=>x[0]==='drawImage'));
- const serialized=stack.serialize();assert.equal(serialized.length,3);assert.ok(serialized.every(x=>x.textureDataUrl.startsWith('data:image/')));assert.ok(serialized.every(x=>x.maskTextureDataUrl.startsWith('data:image/')));assert.ok(stack.getActiveMaskTexture());
+ const serialized=stack.serialize();assert.equal(serialized.length,3);assert.ok(serialized.every(x=>x.textureDataUrl.startsWith('data:image/')));assert.ok(serialized.filter(x=>!x.locked).every(x=>x.maskTextureDataUrl?.startsWith('data:image/')),'editable paint layers must serialize their masks; the locked base layer has no mask');assert.ok(stack.getActiveMaskTexture());
  const maskPaint=paintMaterialMaskAtUV(stack,{x:.5,y:.5},{hide:true,radius:8});assert.ok(maskPaint.radius>0);assert.equal(detail.maskEnabled,true);
  const reloaded=createMaterialLayerStack(B,{},new FakeDynamicTexture('reloaded',{width:128,height:128}),{createDefaultLayer:false});reloaded.addLayer('Restored',{id:'paint-1'});const fresh=reloaded.addLayer('New after reload');assert.notEqual(fresh.id,'paint-1','new layer IDs must not collide with IDs restored from the shared library');
 });
