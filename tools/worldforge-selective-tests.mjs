@@ -95,7 +95,8 @@ async function run() {
   console.log('Selected regression tests:', plan.tests.length);
   console.log('Full suite:', plan.fullSuite ? 'yes (workflow/tooling/manual dispatch)' : 'no');
   if (!paths.length && !plan.fullSuite) { console.log('No changed paths; nothing to validate.'); return; }
-  execFileSync('node', ['--check', process.argv[1]], { stdio: 'inherit' });\n  if (plan.syntax.length) execFileSync('node', ['--check', ...plan.syntax], { stdio: 'inherit' });
+  execFileSync('node', ['--check', process.argv[1]], { stdio: 'inherit' });
+  if (plan.syntax.length) execFileSync('node', ['--check', ...plan.syntax], { stdio: 'inherit' });
   if (plan.tests.length) execFileSync('node', ['--test', ...plan.tests], { stdio: 'inherit' });
 }
 
