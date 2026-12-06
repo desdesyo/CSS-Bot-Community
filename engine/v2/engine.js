@@ -2201,9 +2201,6 @@ async function loadWorldForgeRuntimeOverlay(B,scene){
  try{
   const key='solo_worldforge_runtime_package_'+MAP_SELECTION,id=localStorage.getItem(key);
   if(!id)throw new Error('Для карты '+MAP_SELECTION+' нет опубликованного WorldForge Runtime Package.');
-  const record=await getGeneratedAssetById(id);
-  if(!record?.blob)throw new Error('Опубликованный Runtime Package не найден в IndexedDB.');
-  if(record.metadata?.category!=='runtime-package'||record.metadata?.mapId!==MAP_SELECTION)throw new Error('Runtime Package category/mapId не совпадает с выбранной картой.');
   const [{loadPublishedWorldForgeRuntimeOverlay},{instantiateWorldForgeRuntimePackage}]=await Promise.all([import('./worldforge-runtime-game-bridge.mjs?v=1'),import('./worldforge-runtime-adapter.mjs?v=runtime-consumer-1')]);
   const result=await loadPublishedWorldForgeRuntimeOverlay({BABYLON:B,scene,mapId:MAP_SELECTION,packageId:id,getGeneratedAssetById,instantiateWorldForgeRuntimePackage,shadowGenerator:shadowGen});
   if(!result.loaded)return null;
