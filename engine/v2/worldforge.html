@@ -5,7 +5,7 @@
 </style></head><body>
 <canvas id="view"></canvas><div id="bar"><span id="brand">SOLO GA / WORLDFORGE · МОДЕЛЕР</span><span id="stats">Инициализация…</span><button id="fit">ОБЗОР</button><button id="captureScreenshot" title="Сохранить текущий вид сцены в PNG">СКРИНШОТ</button><button id="soloGASign" title="Показать и вращать 3D-вывеску SOLO GA">SOLO GA · ВЫВЕСКА</button><button id="capture20">20 РАКУРСОВ</button><button id="addReference">＋ РЕФЕРЕНС</button><input id="referenceFiles" type="file" accept="image/*" multiple hidden><button id="export">ЭКСПОРТ СЦЕНЫ</button></div>
 <aside id="panel" class="panel">
-<h3>ФОТО-РЕФЕРЕНСЫ</h3><div id="referenceCount" class="status">Локальная библиотека пуста.</div><div id="referenceShelf"></div><details id="blueprintSourcePanel" style="margin:6px 0;padding:7px;border:1px solid #526d73;border-radius:7px"><summary style="cursor:pointer;color:#d9bd89;font-weight:700">ИСТОЧНИКИ ЧЕРТЕЖЕЙ → BLUEPRINT</summary><p class="hint">Выбери фото в библиотеке и явно назначь ему тип. Пояснения и уточнения добавляются отдельно. Связь с координатой или объектом создаётся только при ручном указании ID объекта и параметра.</p><div id="blueprintSelectedReference" class="status">Фото не выбрано.</div><label>Тип источника</label><select id="blueprintSourceType" class="wide"><option value="drawing">Пользовательский чертёж (нужно выбрать фото)</option><option value="drawing_annotation">Пояснение к чертежу</option><option value="user_clarification">Устное / текстовое уточнение</option></select><label>Название источника</label><input id="blueprintSourceName" type="text" class="wide" placeholder="Например: План моста, лист 2"><label>Пояснение / точный текст пользователя</label><textarea id="blueprintSourceDescription" class="wide" rows="2" style="width:100%;resize:vertical;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:7px;font:inherit" placeholder="Размеры, обозначения или дословное уточнение"></textarea><label><input id="blueprintExplicitOverride" type="checkbox"> Это явное изменение ранее заданного значения</label><label>Привязка к объекту (необязательно)</label><input id="blueprintEntityId" type="text" class="wide" placeholder="ID сущности Blueprint"><label>Параметр (необязательно)</label><input id="blueprintParameter" type="text" class="wide" placeholder="Например: position, bounds, height"><button id="registerBlueprintSource" class="wide">ЗАРЕГИСТРИРОВАТЬ ИСТОЧНИК</button><div id="blueprintSourceStatus" class="status">Источники появятся после регистрации.</div><div id="blueprintSourceList" class="status"></div></details><h3>0. СВЯЗКА МОДЕЛЬЕР ↔ КАРТОГРАФ</h3>
+<h3>ФОТО-РЕФЕРЕНСЫ</h3><div id="referenceCount" class="status">Локальная библиотека пуста.</div><div id="referenceShelf"></div><details id="blueprintSourcePanel" style="margin:6px 0;padding:7px;border:1px solid #526d73;border-radius:7px"><summary style="cursor:pointer;color:#d9bd89;font-weight:700">ИСТОЧНИКИ ЧЕРТЕЖЕЙ → BLUEPRINT</summary><p class="hint">Выбери фото в библиотеке и явно назначь ему тип. Пояснения и уточнения добавляются отдельно. Связь с координатой или объектом создаётся только при ручном указании ID объекта и параметра.</p><div id="blueprintSelectedReference" class="status">Фото не выбрано.</div><label>Тип источника</label><select id="blueprintSourceType" class="wide"><option value="drawing">Пользовательский чертёж (нужно выбрать фото)</option><option value="drawing_annotation">Пояснение к чертежу</option><option value="user_clarification">Устное / текстовое уточнение</option></select><label>Название источника</label><input id="blueprintSourceName" type="text" class="wide" placeholder="Например: План моста, лист 2"><label>Пояснение / точный текст пользователя</label><textarea id="blueprintSourceDescription" class="wide" rows="2" style="width:100%;resize:vertical;background:#14252c;color:#e6eeee;border:1px solid #526d73;border-radius:7px;padding:7px;font:inherit" placeholder="Размеры, обозначения или дословное уточнение"></textarea><label><input id="blueprintExplicitOverride" type="checkbox"> Это явное изменение ранее заданного значения</label><label>Привязка к объекту (необязательно)</label><input id="blueprintEntityId" type="text" class="wide" placeholder="ID сущности Blueprint"><label>Параметр (необязательно)</label><input id="blueprintParameter" type="text" class="wide" placeholder="Например: position, bounds, height"><button id="registerBlueprintSource" class="wide">ЗАРЕГИСТРИРОВАТЬ ИСТОЧНИК</button><div id="blueprintSourceStatus" class="status">Источники появятся после регистрации.</div><div id="blueprintSourceList" class="status"></div><div style="border-top:1px solid #40575d;margin-top:8px;padding-top:7px"><b style="color:#d9bd89">ОЦИФРОВКА ЧЕРТЕЖА</b><p class="hint">Это не автоматическое распознавание. Сначала задай три известные точки на изображении и их реальные координаты. Затем отмечай точки объектов вручную. Никакие координаты не угадываются.</p><button id="openBlueprintDrawing" class="wide">ОТКРЫТЬ ВЫБРАННЫЙ ЧЕРТЁЖ</button><img id="blueprintDrawingPreview" alt="Выбранный чертёж для калибровки" style="display:none;width:100%;max-height:220px;object-fit:contain;background:#0a1217;margin-top:6px;border:1px solid #526d73;border-radius:5px"><div id="blueprintDrawingMode" class="status">Чертёж не открыт.</div><div class="grid" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-cal-point="0">ТОЧКА 1</button><button type="button" data-cal-point="1">ТОЧКА 2</button><button type="button" data-cal-point="2">ТОЧКА 3</button></div><div class="hint">Для каждой точки: выбери номер, коснись места на изображении, затем введи известные мировые X и Y.</div><div id="blueprintCalibrationFields"></div><button id="calibrateBlueprintDrawing" class="wide">ЗАФИКСИРОВАТЬ МАСШТАБ И ОСИ</button><label>ID новой сущности</label><input id="blueprintTraceId" type="text" class="wide" placeholder="Например: bridge-west-end"><label>Тип объекта</label><input id="blueprintTraceKind" type="text" class="wide" value="control-point"><label>Название / обозначение</label><input id="blueprintTraceName" type="text" class="wide" placeholder="Например: западный конец моста"><label>Высота Z (м)</label><input id="blueprintTraceZ" type="number" class="wide" value="0"><div id="blueprintTracePixel" class="status">Пиксельная точка не выбрана.</div><button id="armBlueprintTrace" class="wide">УКАЗАТЬ ТОЧКУ ОБЪЕКТА НА ЧЕРТЕЖЕ</button><button id="commitBlueprintTrace" class="wide">ДОБАВИТЬ ТОЧКУ В BLUEPRINT</button><div id="blueprintDigitizerStatus" class="status">После калибровки можно вручную оцифровывать контрольные точки, спавны, проходы и границы.</div></div></details><h3>0. СВЯЗКА МОДЕЛЬЕР ↔ КАРТОГРАФ</h3>
 <p class="hint">Модель из Reference Modeler поступает сюда автоматически. Нажми «Указать точку», затем коснись нужного места на карте. Картограф подгонит высоту по поверхности и разместит модель.</p>
 <button id="setPlacementPoint" class="wide" style="background:#765c36;border-color:#c7a36c">УКАЗАТЬ ТОЧКУ РАЗМЕЩЕНИЯ</button>
 <div id="bridgeStatus" class="status">Ожидание модели от модельера. Точку можно указать заранее.</div>
@@ -77,6 +77,7 @@ import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomou
 import { cartographyPlanToBlueprint } from './worldforge-blueprint-adapters.mjs?v=1';
 import { validateWorldForgeBlueprint } from './worldforge-blueprint.mjs?v=1';
 import { registerBlueprintSource, linkBlueprintSource } from './worldforge-blueprint-sources.mjs?v=1';
+import { calibrateBlueprintDrawing, traceBlueprintDrawingPoint } from './worldforge-blueprint-drawing.mjs?v=1';
 window.name='worldforge_cartographer';
 const B=window.BABYLON, $=id=>document.getElementById(id), status=$('status');
 let selectedMesh=null;const editHistory=[];
@@ -127,6 +128,61 @@ $('registerBlueprintSource').onclick=()=>{
  }catch(e){$('blueprintSourceStatus').textContent='Не зарегистрировано: '+e.message}
 };
 refreshBlueprintSourceList();
+
+const calibrationPoints=[{pixel:null,world:{x:0,y:0}},{pixel:null,world:{x:0,y:0}},{pixel:null,world:{x:0,y:0}}];
+let activeCalibrationPoint=0,drawingPreviewUrl=null,drawingPickMode=null,drawingPixelPick=null;
+$('blueprintCalibrationFields').innerHTML=calibrationPoints.map((point,index)=>'<div class="grid" style="grid-template-columns:1fr 1fr 1fr"><label>Точка '+(index+1)+' X<input id="blueprintWorldX'+index+'" type="number" step="any" value="0"></label><label>Y<input id="blueprintWorldY'+index+'" type="number" step="any" value="0"></label><label>Пиксель<input id="blueprintPixel'+index+'" type="text" readonly value="не задан"></label></div>').join('');
+document.querySelectorAll('[data-cal-point]').forEach(button=>button.onclick=()=>{activeCalibrationPoint=Number(button.dataset.calPoint);$('blueprintDrawingMode').textContent='Выбрана калибровочная точка '+(activeCalibrationPoint+1)+'. Коснись соответствующего места на чертеже.';drawingPickMode='calibration'});
+$('openBlueprintDrawing').onclick=()=>{
+ try{
+  if(!selectedBlueprintReference)throw Error('Сначала выбери изображение в библиотеке.');
+  if(drawingPreviewUrl)URL.revokeObjectURL(drawingPreviewUrl);
+  drawingPreviewUrl=URL.createObjectURL(selectedBlueprintReference.blob);
+  const preview=$('blueprintDrawingPreview');preview.src=drawingPreviewUrl;preview.style.display='block';
+  $('blueprintDrawingMode').textContent='Открыт: '+selectedBlueprintReference.name+'. Выбери точку 1, 2 или 3 и коснись её на изображении.';
+  drawingPickMode='calibration';activeCalibrationPoint=0;
+ }catch(e){$('blueprintDigitizerStatus').textContent=e.message}
+};
+$('blueprintDrawingPreview').onclick=event=>{
+ const image=event.currentTarget,rect=image.getBoundingClientRect();
+ if(!image.naturalWidth||!image.naturalHeight)return;
+ const pixel={x:(event.clientX-rect.left)*image.naturalWidth/rect.width,y:(event.clientY-rect.top)*image.naturalHeight/rect.height};
+ if(drawingPickMode==='calibration'){
+  calibrationPoints[activeCalibrationPoint].pixel=pixel;
+  calibrationPoints[activeCalibrationPoint].world={x:Number($('blueprintWorldX'+activeCalibrationPoint).value),y:Number($('blueprintWorldY'+activeCalibrationPoint).value)};
+  $('blueprintPixel'+activeCalibrationPoint).value=pixel.x.toFixed(1)+', '+pixel.y.toFixed(1);
+  $('blueprintDrawingMode').textContent='Пиксельная точка '+(activeCalibrationPoint+1)+' сохранена. Введи её известные мировые X/Y и выбери следующую точку.';
+  drawingPickMode=null;
+ }else if(drawingPickMode==='trace'){
+  drawingPixelPick=pixel;$('blueprintTracePixel').textContent='Выбрана точка изображения: px '+pixel.x.toFixed(1)+' · py '+pixel.y.toFixed(1);
+  $('blueprintDrawingMode').textContent='Пиксельная точка объекта выбрана. Заполни ID, тип и высоту, затем добавь её в Blueprint.';
+  drawingPickMode=null;
+ }
+};
+$('armBlueprintTrace').onclick=()=>{if(!$('blueprintDrawingPreview').src){$('blueprintDigitizerStatus').textContent='Сначала открой чертёж.';return}drawingPickMode='trace';$('blueprintDrawingMode').textContent='Режим оцифровки: коснись изображения в точке объекта.'};
+$('calibrateBlueprintDrawing').onclick=()=>{
+ try{
+  const doc=window.__WORLDFORGE_BLUEPRINT__,source=doc?.sources?.find(item=>item.type==='drawing'&&item.sourceRef?.referenceId===selectedBlueprintReference?.id);
+  if(!source)throw Error('Сначала зарегистрируй выбранное изображение как источник типа «чертёж».');
+  const points=calibrationPoints.map((point,index)=>({pixel:point.pixel,world:{x:Number($('blueprintWorldX'+index).value),y:Number($('blueprintWorldY'+index).value)}}));
+  if(points.some(point=>!point.pixel))throw Error('Нужно отметить все три точки на изображении.');
+  window.__WORLDFORGE_BLUEPRINT__=calibrateBlueprintDrawing(doc,{sourceId:source.id,controlPoints:points});
+  $('blueprintDigitizerStatus').textContent='Калибровка сохранена в Blueprint. Три контрольные точки определяют масштаб, поворот и направление осей.';
+  refreshBlueprintSourceList();
+ }catch(e){$('blueprintDigitizerStatus').textContent='Калибровка не выполнена: '+e.message}
+};
+$('commitBlueprintTrace').onclick=()=>{
+ try{
+  const doc=window.__WORLDFORGE_BLUEPRINT__,source=doc?.sources?.find(item=>item.type==='drawing'&&item.sourceRef?.referenceId===selectedBlueprintReference?.id);
+  if(!source)throw Error('Источник чертежа не зарегистрирован.');
+  if(!drawingPixelPick)throw Error('Сначала укажи точку на изображении.');
+  const entityId=$('blueprintTraceId').value.trim(),kind=$('blueprintTraceKind').value.trim(),name=$('blueprintTraceName').value.trim();
+  window.__WORLDFORGE_BLUEPRINT__=traceBlueprintDrawingPoint(doc,{sourceId:source.id,pixel:drawingPixelPick,z:Number($('blueprintTraceZ').value),entityId,kind,name:name||entityId});
+  drawingPixelPick=null;$('blueprintTracePixel').textContent='Точка добавлена.';
+  $('blueprintDigitizerStatus').textContent='Контрольная точка добавлена с provenance чертежа. Сущность: '+entityId+'.';
+  refreshBlueprintSourceList();
+ }catch(e){$('blueprintDigitizerStatus').textContent='Точка не добавлена: '+e.message}
+};
 
 function bridgeMessage(message){bridgeStatus.textContent=message}
 function markPlacementPoint(point){placementPoint={x:point.x,y:point.y,z:point.z};if(targetMarker)targetMarker.dispose();const marker=B.MeshBuilder.CreateSphere('WorldForge placement target',{diameter:1.05,segments:16},scene);marker.position.copyFrom(point);marker.position.y+=.45;const mat=new B.StandardMaterial('WorldForge target marker material',scene);mat.emissiveColor=new B.Color3(.95,.62,.18);mat.diffuseColor=new B.Color3(.95,.62,.18);mat.alpha=.82;marker.material=mat;marker.isPickable=false;const stem=B.MeshBuilder.CreateCylinder('WorldForge target marker stem',{height:1.8,diameter:.045,tessellation:8},scene);stem.position.set(point.x,point.y+.9,point.z);stem.material=mat;stem.isPickable=false;targetMarker=new B.TransformNode('WorldForge target marker root',scene);marker.parent=targetMarker;stem.parent=targetMarker;bridgeMessage('Точка установлена: X '+point.x.toFixed(2)+' · Y '+point.y.toFixed(2)+' · Z '+point.z.toFixed(2)+(pendingBridgeAsset?'\\nМодель ожидает размещения…':'\\nОжидаю модель от модельера.'));return pendingBridgeAsset?placePendingBridgeAsset():null}
