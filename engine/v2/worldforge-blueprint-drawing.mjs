@@ -104,6 +104,27 @@ export function calibrateBlueprintDrawingGrid(document,{sourceId,columns,rows,wo
  return validateWorldForgeBlueprint(next);
 }
 
+/** Verifies a notebook grid against its printed 500 m ticks and MID before it is promoted from candidate metadata. */
+export function verifyBlueprintDrawingGridCandidate(candidate,{columns,rows,worldWidth,worldLength,midRow,checkpoints=[]}={}) {
+ const values=[columns,rows,worldWidth,worldLength,midRow];
+ if(!candidate||!values.every(finite)||!Number.isInteger(columns)||!Number.isInteger(rows)||columns<1||rows<1||worldWidth<=0||worldLength<=0) {
+  throw new TypeError('Grid verification requires finite positive dimensions and a candidate.');
+ }
+ if(candidate.columns!==columns||candidate.rows!==rows||candidate.worldWidth!==worldWidth||candidate.worldLength!==worldLength) {
+  throw new Error('Grid candidate dimensions do not match the selected calibration.');
+ }
+ if(midRow!==rows/2||candidate.midRow!==midRow) throw new Error('Grid MID must coincide with the half-length row.');
+ const required=[{row:rows*.25,worldY:worldLength*.75,label:'Y=1500 m'},{row:rows*.5,worldY:worldLength*.5,label:'MID / Y=1000 m'},{row:rows*.75,worldY:worldLength*.25,label:'Y=500 m'},{row:rows,worldY:0,label:'Y=0 m'}];
+ if(!Array.isArray(checkpoints)||checkpoints.length!==required.length) throw new TypeError('All four printed Y-axis checkpoints are required.');
+ for(let i=0;i<required.length;i++){
+  const actual=checkpoints[i],expected=required[i];
+  if(!actual||!finite(actual.row)||!finite(actual.worldY)||Math.abs(actual.row-expected.row)>1e-9||Math.abs(actual.worldY-expected.worldY)>1e-9) {
+   throw new Error('Grid checkpoint mismatch at '+expected.label+'.');
+  }
+ }
+ return {valid:true,kind:'grid-2d-v1',columns,rows,worldWidth,worldLength,midRow,checkpoints:required};
+}
+
 /** Converts notebook grid intersections to author XY; row zero is the top edge. */
 export function drawingGridToAuthorPosition(document,{sourceId,gridPoint,z=0}={}) {
  validateWorldForgeBlueprint(document);
