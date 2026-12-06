@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applySurfaceBrush,auditEditableMeshTopology,collectEditableGeometry,restoreSurfaceSnapshots} from './worldforge-unified-editing.mjs';
+import {applySurfaceBrush,auditEditableMeshTopology,collectEditableGeometry,restoreSurfaceSnapshots,solidifyEditableSurface} from './worldforge-unified-editing.mjs';
 
 class Vec3 {
   constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
@@ -88,4 +88,20 @@ test('sculpt brush rejects a deformation that flips or collapses a triangle',()=
   assert.deepEqual(m.positions,before);
   assert.equal(result.snapshots.length,0);
   assert.equal(result.rejectedMeshes,1);
+});
+
+
+test('shared solidify operation adds controlled thickness and returns a watertight shell',()=>{
+ const result=solidifyEditableSurface({positions:[0,0,0,2,0,0,2,2,0,0,2,0],indices:[0,1,2,0,2,3],thickness:.2});
+ assert.equal(result.boundaryEdgeCount,4);
+ assert.equal(result.positions.length/3,8);
+ assert.equal(result.indices.length/3,12);
+ assert.equal(result.topology.watertight,true);
+ assert.equal(result.thickness,.2);
+});
+test('shared solidify operation rejects closed, non-manifold and degenerate surfaces',()=>{
+ const closed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,0,3,2,1,2,3]};
+ assert.throws(()=>solidifyEditableSurface({...closed,thickness:.2}),/open surface/);
+ assert.throws(()=>solidifyEditableSurface({positions:[0,0,0,1,0,0,0,1,0,1,1,0],indices:[0,1,2,1,2,3,0,1,3],thickness:.2}),/non-manifold|inconsistent/);
+ assert.throws(()=>solidifyEditableSurface({positions:[0,0,0,1,0,0,2,0,0],indices:[0,1,2],thickness:.2}),/degenerate/);
 });
