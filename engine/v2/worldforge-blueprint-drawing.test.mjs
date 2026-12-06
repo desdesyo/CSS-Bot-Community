@@ -54,13 +54,13 @@ test('projective calibration rejects degenerate four-point control sets',()=>{
 
 
 test('grid calibration maps a 35 by 70 notebook plan to 1000 by 2000 author metres',()=>{
- const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:0,row:70}}),{x:0,y:0,z:0});
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:35,row:0}}),{x:1000,y:2000,z:0});
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:17.5,row:35},z:12}),{x:500,y:1000,z:12});
 });
 test('provisional grid calibration cannot be used to derive map coordinates',()=>{
- const provisional=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:false});
+ const provisional=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
  assert.equal(provisional.sources[0].sourceRef.calibration.confirmed,false);
  assert.equal(provisional.sources[0].sourceRef.calibration.status,'provisional');
  assert.throws(()=>drawingGridToAuthorPosition(provisional,{sourceId:'plan',gridPoint:{column:14,row:35}}),/no confirmed grid calibration/);
@@ -78,7 +78,7 @@ test('grid candidate is verified against all printed 500 m ticks and MID',()=>{
 });
 
 test('grid tracing preserves cell coordinates and drawing provenance',()=>{
- const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  const traced=traceBlueprintDrawingGridPoint(calibrated,{sourceId:'plan',gridPoint:{column:14,row:35},z:0,entityId:'collector-mid',kind:'collector-control-point',name:'Collector at MID'});
  assert.deepEqual(traced.entities[0].position,{x:400,y:1000,z:0});
  assert.deepEqual(traced.entities[0].parameterSources.position,['plan']);
@@ -87,14 +87,14 @@ test('grid tracing preserves cell coordinates and drawing provenance',()=>{
 test('grid calibration rejects invalid dimensions, missing sources and out-of-bounds cells',()=>{
  assert.throws(()=>calibrateBlueprintDrawingGrid(base(),{sourceId:'missing',columns:35,rows:70,worldWidth:1000,worldLength:2000}),/registered drawing/);
  assert.throws(()=>calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:0,rows:70,worldWidth:1000,worldLength:2000}),/positive integer/);
- const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  assert.throws(()=>drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:36,row:2}}),/outside/);
  assert.throws(()=>drawingGridToAuthorPosition(base(),{sourceId:'plan',gridPoint:{column:1,row:2}}),/no confirmed grid calibration/);
 });
 
 
 test('grid boundary tracing stores exact vertices, closure and source provenance without inferring widths',()=>{
- const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  const traced=traceBlueprintDrawingGridBoundary(calibrated,{
   sourceId:'plan',entityId:'west-bank-boundary',kind:'terrain-boundary',
   gridPoints:[{column:2,row:20},{column:8,row:20},{column:8,row:30},{column:2,row:30},{column:2,row:20}],
@@ -122,7 +122,7 @@ test('grid boundary tracing stores exact vertices, closure and source provenance
 });
 
 test('grid boundary tracing validates open corridors, duplicate vertices and zero-area polygons',()=>{
- const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  const open=traceBlueprintDrawingGridBoundary(calibrated,{
   sourceId:'plan',entityId:'river-axis',closed:false,
   gridPoints:[{column:0,row:35},{column:35,row:35}]
@@ -141,11 +141,21 @@ test('grid boundary tracing validates open corridors, duplicate vertices and zer
 
 
 test('grid boundary tracing rejects self-intersections and repeated non-adjacent vertices',()=>{
- const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
   sourceId:'plan',entityId:'bow-tie',gridPoints:[{column:1,row:1},{column:8,row:8},{column:1,row:8},{column:8,row:1},{column:9,row:2}]
  }),/self-intersects/);
  assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
   sourceId:'plan',entityId:'repeated',gridPoints:[{column:1,row:1},{column:8,row:1},{column:8,row:8},{column:1,row:1},{column:2,row:2}]
  }),/repeated non-consecutive/);
+});
+
+
+test('grid calibration defaults to provisional and requires an explicit confirmation flag',()=>{
+ const provisional=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ assert.equal(provisional.sources[0].sourceRef.calibration.confirmed,false);
+ assert.equal(provisional.sources[0].sourceRef.calibration.status,'provisional');
+ assert.throws(()=>drawingGridToAuthorPosition(provisional,{sourceId:'plan',gridPoint:{column:10,row:10}}),/no confirmed grid calibration/);
+ const confirmed=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
+ assert.equal(confirmed.sources[0].sourceRef.calibration.confirmed,true);
 });
