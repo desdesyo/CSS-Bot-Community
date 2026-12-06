@@ -69,7 +69,10 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: poison-river-visualizer-${{ github.run_number }}
-          path: |\n            artifacts/poison-river-visualizer/\n            artifacts/ui-audit/worldforge-control-project-mobile.png\n            artifacts/ui-audit/worldforge-control-project-mobile-qa.json
+          path: |
+            artifacts/poison-river-visualizer/
+            artifacts/ui-audit/worldforge-control-project-mobile.png
+            artifacts/ui-audit/worldforge-control-project-mobile-qa.json
           if-no-files-found: error
           retention-days: 14
       - name: Prepare static Pages release
