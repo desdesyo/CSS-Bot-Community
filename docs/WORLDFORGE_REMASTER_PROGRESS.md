@@ -31,16 +31,20 @@
 
 - Добавлен `engine/v2/worldforge-blueprint.mjs`: Blueprint v1, источники и приоритеты, provenance параметров, конфликты, build-readiness, преобразование координат author XYZ ↔ Babylon XZY.
 - Добавлен `engine/v2/worldforge-blueprint.test.mjs`: проверки схемы, происхождения параметров, конфликтов, приоритетов источников и round-trip координат.
-- Workflow `worldforge-pipeline.yml` дополнен проверкой нового модуля и тестов.
+- Добавлен `engine/v2/worldforge-blueprint-adapters.mjs`: совместимое преобразование старого cartography plan в Blueprint v1 без удаления legacy-формата и без ложной маркировки сгенерированных координат как пользовательских чертежей.
+- Добавлен `engine/v2/worldforge-blueprint-adapters.test.mjs`: проверка преобразования плана, сохранения размеров/целей, provenance и координат.
+- `worldforge.html` создаёт черновой Blueprint после сборки картографа, сохраняет его в проект и scene export, а при загрузке проверяет документ через Blueprint validator.
+- `worldforge-editor-ui.test.mjs` проверяет интеграцию Blueprint с редактором и сохранением проекта.
+- Workflow `worldforge-pipeline.yml` запускает syntax checks и regression tests нового модуля и адаптера.
 
 ## Оставшаяся приёмка этапа 1
 
-- Подключить визуализатор чертежей к чтению/записи общего Blueprint.
+- Завершить подключение визуализатора чертежей к структурированным источникам/пояснениям и параметрам Blueprint. Текущая итерация подключила только cartography plan и persistence Blueprint.
 - Подключить существующий cartography plan и scene document через совместимые адаптеры, не удаляя старые форматы.
 - Проверить round-trip на реальных контрольных точках и параметрах карты.
 - Получить успешный GitHub Actions run для нового теста.
 
-На момент последней проверки GitHub Actions run для SHA `b6dc1405fb2fa5f05c8c6bac9e1604f52b31c8d5` не был получен через доступный список запусков; commit status вернул `pending` без опубликованных проверок. Поэтому успешный CI не заявляется.
+Первый интеграционный CI run `47607193204` выявил две ошибки именно в regression assertions Blueprint (неверно проставленный explicitOverride в тесте и неверно ожидаемое смещение origin по переставленным осям). Оба теста исправлены в commit `85a5c4b1a04b1bee2a04cafc31debeeb5a56b323`. Повторный run `47607279406` запущен; на момент записи выполняется syntax-check, regression tests ещё не завершились. Успешный CI пока не заявляется.
 
 Этап 1 нельзя считать завершённым до выполнения всех пунктов выше.
 
