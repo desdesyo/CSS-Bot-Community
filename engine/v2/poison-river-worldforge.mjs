@@ -374,8 +374,9 @@ export function buildPoisonRiverTerrainIteration(B,scene,mobile=false,blueprintI
  return{valid:count>=180,mapId:"poison-river-terrain-iteration-01",iteration:1,meshCount:scene.meshes.length-start,terrain:{resolution:n,vertexCount:positions.length/3},forest:{trees:count},mountain:{ridges:1,axis:"west-east",profile:"left-gorge-low-mid-high-right-tunnel",peakHeight:Math.max(...positions.filter((_,i)=>i%3===1))},river:{axis:"north-south",surface:false},crossings:{bridge:0,mid:0,tunnel:0},blueprint:{source:"logs/IMG_20261205_193101.jpg",referenceCount:blueprintInfo.referenceCount||1},objectives:false};
 }
 
-export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
+export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensions={}){
  const start=scene.meshes.length;
+ const mapWidth=clamp(Number(dimensions.width)||1000,500,1500),mapLength=clamp(Number(dimensions.length)||2000,1000,3000);
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
  const ctx=soilTexture.getContext(),img=ctx.createImageData(512,512);let s=0x3a91f2;for(let i=0;i<img.data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s>>>24)/255,v=clamp(.48+n*.28,0,1);img.data[i]=Math.round(65+v*34);img.data[i+1]=Math.round(61+v*29);img.data[i+2]=Math.round(51+v*26);img.data[i+3]=255;}ctx.putImageData(img,0,0);soilTexture.update(false);soilTexture.wrapU=soilTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;soilTexture.uScale=soilTexture.vScale=14;
 }
@@ -480,7 +481,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  const templates=createTreeTemplates(B,scene,mats),trunkMatrices=[],branchMatrices=[],crownMatrices=[],keepouts=[[-45,-70,18],[45,70,18],[-35,42,22],[35,-42,24],[-58,0,14],[58,0,14],[0,0,12],[68,62,16],[76,52,12],[-79,-82,12],[-68,-72,10]];
  for(let i=0;i<10000&&treeCount<POISON_RIVER_SPEC.forestTreeCount;i++){const x=-84+rand()*168,z=-84+rand()*168,ch=channelDistance(x,z);if(ch.distance<8.5)continue;if(keepouts.some(([kx,kz,r])=>Math.hypot(x-kx,z-kz)<r))continue;if(distanceToSegment(x,z,-45,-70,35,-42)<7||distanceToSegment(x,z,45,70,-35,42)<7)continue;const scale=.62+rand()*.5,y=terrainHeight(x,z),yaw=rand()*Math.PI*2,q=B.Quaternion.RotationYawPitchRoll(yaw,0,0),v=new B.Vector3(scale,scale,scale),p=new B.Vector3(x,y,z),matrix=B.Matrix.Compose(v,q,p);trunkMatrices.push(...matrix.m);branchMatrices.push(...matrix.m);crownMatrices.push(...matrix.m);treeCount++;}
  if(treeCount!==POISON_RIVER_SPEC.forestTreeCount)throw new Error("WorldForge Poison River forest placement failed: "+treeCount+"/"+POISON_RIVER_SPEC.forestTreeCount+" trees after 10000 deterministic placement attempts");
- const scaleInstanceAnchors=matrices=>{for(let i=0;i<matrices.length;i+=16){matrices[i+12]*=1000/176;matrices[i+14]*=2000/176;}};
+ const scaleInstanceAnchors=matrices=>{for(let i=0;i<matrices.length;i+=16){for(let k=0;k<3;k++)matrices[i+k]*=176/mapWidth;for(let k=8;k<11;k++)matrices[i+k]*=176/mapLength;}};
  scaleInstanceAnchors(trunkMatrices);scaleInstanceAnchors(branchMatrices);scaleInstanceAnchors(crownMatrices);
  templates.trunk.thinInstanceSetBuffer("matrix",new Float32Array(trunkMatrices),16,true);templates.branches.thinInstanceSetBuffer("matrix",new Float32Array(branchMatrices),16,true);templates.leaves.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.leavesDark.thinInstanceSetBuffer("matrix",new Float32Array(crownMatrices),16,true);templates.trunk.isVisible=true;templates.branches.isVisible=true;templates.leaves.isVisible=true;templates.leavesDark.isVisible=true;templates.trunk.metadata={worldForge:{kind:"instanced-authored-conifer-trunks",count:treeCount}};templates.branches.metadata={worldForge:{kind:"instanced-bark-boughs",count:treeCount}};templates.leaves.metadata={worldForge:{kind:"instanced-layered-conifer-needle-tiers",count:treeCount}};templates.leavesDark.metadata={worldForge:{kind:"instanced-layered-conifer-dark-needle-tiers",count:treeCount}};
  // Natural understory: three overlapping smooth foliage lobes per instanced bush cluster.
@@ -515,16 +516,17 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null){
  // Convert authored local X/Y(height)/Z(length) into blueprint world axes.
  // World X = 1000m width, world Y = 2000m length, world Z = elevation.
  // Terrain and water expand with the map; props retain their authored proportions.
- const worldRoot=new B.TransformNode("PR blueprint world axes X-width Y-length Z-height",scene);
- worldRoot.rotation.x=Math.PI/2;
- worldRoot.scaling.set(1000/176,2000/176,1);
+ const worldRoot=new B.TransformNode("PR blueprint world axes X-width Y-up Z-length",scene);
+ worldRoot.rotation.set(0,0,0);
+ worldRoot.scaling.set(mapWidth/176,1,mapLength/176);
  const stretchSurface=name=>/terrain|river|bank|ramp|trail|escarpment|gorge/i.test(name);
  for(const mesh of scene.meshes.slice(start)){
   if(mesh===activeSky||mesh.parent)continue;
   mesh.parent=worldRoot;
-  if(!stretchSurface(mesh.name))mesh.scaling.set(mesh.scaling.x*(176/1000),mesh.scaling.y,mesh.scaling.z*(176/2000));
+  if(!stretchSurface(mesh.name))mesh.scaling.set(mesh.scaling.x*(176/mapWidth),mesh.scaling.y,mesh.scaling.z*(176/mapLength));
  }
  worldRoot.computeWorldMatrix(true);
- scene.metadata.poisonRiverWorldAxes={X:"width",Y:"length",Z:"height",bounds:{width:1000,length:2000},mountainAndGorgeRelief:300,spawns:{T:{Z:-10},CT:{Z:10}},objectives:{A:{Z:10},B:{Z:-10}}};
- return{...result,mapId:"poison-river",mapVersion:39,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},crossings:crossingAudit,mountainProfile,water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","mid-container-jump","right-mountain-tunnel"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
+ scene.metadata.poisonRiverWorldRoot=worldRoot;
+ scene.metadata.poisonRiverWorldAxes={worldX:"width",worldY:"elevation",worldZ:"length",bounds:{width:mapWidth,length:mapLength},mountainAndGorgeRelief:300,spawns:{T:{elevation:-10},CT:{elevation:10}},objectives:{A:{elevation:10},B:{elevation:-10}},rootRotationDegrees:0};
+ return{...result,width:mapWidth,length:mapLength,mapId:"poison-river",mapVersion:40,forests:{authoredTrees:treeCount,instanced:true,grassClumps:grassCount},geometry:{ramps:{passed:rampsPassed},crossings:crossingAudit,mountainProfile,water:visualAudit.water,sky:visualAudit.sky,terrain:{resolution:128,sculpted:true,visible:visualAudit.terrain.visible,vertexCount:visualAudit.terrain.vertexCount},forest:{...visualAudit.forest,instanced:true}},crossings:["left-bridge","mid-container-jump","right-mountain-tunnel"],objectives:["A laboratory","B server room"],prototype:false,runtimeIntegrated:true};
 }
