@@ -3410,7 +3410,7 @@
       ],
       "validation": "The same geometry and browser-smoke workflow must pass on the corrected commit; then inspect the actual visualizer artifact and live gameplay runtime before any publication claim.",
       "occurrences": 1,
-      "attempts": 2,
+      "attempts": 3,
       "successfulResolutions": 0,
       "observedCases": [
         {
@@ -3434,6 +3434,16 @@
             "the WorldForge runtime is tied to the latest authored plan and has no diagonal mountain fallback"
           ],
           "diagnosis": "One remaining static assertion searched for 'small earth berm' while the source correctly described the local feature as 'small local earth berm'. No production geometry failure."
+        },
+        {
+          "runId": 47693427276,
+          "jobId": 146221337382,
+          "headSha": "4244063aa6980f633d4b7851bb8fe1ca4c3c95e5",
+          "conclusion": "failure",
+          "failedTests": [
+            "Verify live game runtime, actor alignment and all three traversals"
+          ],
+          "diagnosis": "The live browser page navigated or lost its execution context while taking the first runtime audit snapshot. The returned fence audit contained Babylon mesh instances; this was replaced with plain JSON-safe booleans/counts, and page crash/console diagnostics were added. The workbench visualizer and blueprint preview passed."
         }
       ]
     }

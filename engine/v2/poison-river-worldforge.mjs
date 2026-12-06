@@ -287,7 +287,7 @@ function addPerimeterFence(B,scene,mats){
  const wire=B.MeshBuilder.CreateLineSystem("PR perimeter continuous barbed wire",{lines:barbs},scene);wire.color=new B.Color3(.58,.61,.6);wire.isPickable=false;wire.checkCollisions=false;
  for(const h of [-1,1]){const leaf=addBox(B,scene,"PR breached south perimeter gate leaf "+h,h<0?-77:-64,.95,-86,7.5,1.9,.12,mats.fence,false);leaf.rotation.y=h*.58;}
  addBox(B,scene,"PR perimeter restricted-area sign",78,1.45,86,3.2,1,.12,mats.yellow,false);
- return{continuousSides:4,chainLinkMesh:net,barbedWireMesh:wire,gateOpeningWidth:15,postCount:scene.meshes.filter(m=>m.name.startsWith("PR perimeter fence steel post")).length};
+ return{continuousSides:4,chainLink:true,barbedWire:true,gateOpeningWidth:15,postCount:scene.meshes.filter(m=>m.name.startsWith("PR perimeter fence steel post")).length};
 }
 function addChemicalYard(B,scene,mats){
  const colors=[mats.lab,mats.yellow,mats.glass,mats.rust,mats.equipment,mats.lab],points=[[20,-57],[26,-58],[33,-58],[41,-57],[48,-54],[53,-49]];

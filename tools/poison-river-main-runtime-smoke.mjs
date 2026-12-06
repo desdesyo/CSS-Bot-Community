@@ -66,14 +66,14 @@ try{
   },null,{timeout:180000});
   const startup=await page.evaluate(()=>({ready:!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__,engineState:document.querySelector('#overlay')?.dataset.engineState||'',loadState:document.querySelector('#loadState')?.textContent||'',quality:document.querySelector('#quality')?.textContent||''}));
   if(!startup.ready)throw new Error('Poison River engine bootstrap failed: '+JSON.stringify(startup)+'; pageErrors='+pageErrors.join('\\n'));
-  const before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));
+  let before;try{before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));}catch(error){throw new Error('Runtime audit snapshot failed; pageErrors='+pageErrors.join(' | ')+'; cause='+String(error?.stack||error));}
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
   if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
   if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
   if(!before.mapStats?.geometry?.crossings?.allLevelZero||!before.mapStats?.geometry?.crossings?.bridgeDeckLevelZero||!before.mapStats?.geometry?.crossings?.bridgeApproachesWalkable)throw new Error('The bridge deck/approaches, four MID containers and right tunnel do not share the authored walkable geometry: '+JSON.stringify(before.mapStats?.geometry?.crossings));
   const terrain=before.mapStats?.geometry?.terrainProfile;if(!(terrain?.laboratoryRise>2&&terrain?.laboratoryRise<3&&terrain?.serverGround>0&&terrain?.serverGround<1&&terrain?.smallTunnelBerm>1&&terrain?.smallTunnelBerm<5))throw new Error('Poison River must use a mostly-flat forest floor, 2–3m lab rise and one small tunnel berm: '+JSON.stringify(terrain));
-  const fence=before.mapStats?.geometry?.perimeterFence;if(!(fence?.continuousSides===4&&fence?.barbedWireMesh&&fence?.chainLinkMesh&&fence?.gateOpeningWidth===15))throw new Error('Perimeter chain-link fence/barbed wire is missing: '+JSON.stringify(fence));
+  const fence=before.mapStats?.geometry?.perimeterFence;if(!(fence?.continuousSides===4&&fence?.barbedWire===true&&fence?.chainLink===true&&fence?.gateOpeningWidth===15))throw new Error('Perimeter chain-link fence/barbed wire is missing: '+JSON.stringify(fence));
   if(!before.mapStats?.geometry?.sky?.passed||!before.runtime.sky?.exists)throw new Error('City V3 atmosphere is missing from the live scene: '+JSON.stringify({geometry:before.mapStats?.geometry?.sky,runtime:before.runtime.sky}));
   if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==280||before.mapStats.geometry.forest.grassCount<1800)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
   await clickStart(page);
