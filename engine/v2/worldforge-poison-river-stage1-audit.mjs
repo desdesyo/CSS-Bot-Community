@@ -46,21 +46,19 @@ function traceForRole(document, requirement) {
 
 function provisionalCandidateCoverage(document, primary) {
   const candidates = primary?.sourceRef?.gridBoundaryCandidates || [];
-  const present = new Map(candidates.map(candidate => [candidate.candidateId, candidate]));
-  return Object.entries(DRAWING_CANDIDATE_ROLE_MAP)
-    .filter(([candidateId]) => present.has(candidateId))
-    .map(([candidateId, role]) => {
-      const candidate = present.get(candidateId);
-      return {
-        candidateId,
-        role,
-        kind: candidate.kind,
-        closed: candidate.closed,
-        confidence: candidate.confidence,
-        gridSpec: candidate.gridSpec,
-        status: candidate.status || 'provisional'
-      };
-    });
+  const roles = new Map(Object.entries(DRAWING_CANDIDATE_ROLE_MAP));
+  return candidates.map(candidate => ({
+    candidateId: candidate.candidateId,
+    role: roles.get(candidate.candidateId) || null,
+    kind: candidate.kind,
+    name: candidate.name,
+    closed: candidate.closed,
+    confidence: candidate.confidence,
+    gridPoints: candidate.gridPoints || null,
+    gridSpec: candidate.gridSpec,
+    status: candidate.status || 'provisional',
+    note: candidate.note || null
+  }));
 }
 
 /**
@@ -85,7 +83,8 @@ export function auditPoisonRiverStage1Blueprint(document) {
   const missing = POISON_RIVER_STAGE1_TRACE_REQUIREMENTS
     .filter(requirement => !completed.includes(requirement.role));
   const provisionalCandidates = provisionalCandidateCoverage(document, primary);
-  const candidateRoles = new Set(provisionalCandidates.map(item => item.role));
+  const candidateRoles = new Set(provisionalCandidates.map(item => item.role).filter(Boolean));
+  const unmappedCandidates = provisionalCandidates.filter(item => !item.role);
   const openConflicts = document.conflicts.filter(conflict => conflict.status === 'open');
   const provisionalCenters = document.entities.filter(entity =>
     entity.properties?.coordinateStatus === 'provisional-grid-derived-center'
@@ -124,6 +123,12 @@ export function auditPoisonRiverStage1Blueprint(document) {
       provisionalCandidates,
       provisionalCandidateCount: provisionalCandidates.length,
       provisionalCandidateRoles: [...candidateRoles],
+      unmappedCandidateCount: unmappedCandidates.length,
+      unmappedCandidates,
+      candidateKindCounts: provisionalCandidates.reduce((counts, item) => {
+        counts[item.kind] = (counts[item.kind] || 0) + 1;
+        return counts;
+      }, {}),
       promoted: promotedTraces,
       provisionalLandmarkCenters: provisionalCenters
     },
