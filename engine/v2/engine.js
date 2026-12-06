@@ -671,7 +671,9 @@ function updateBotMotion(dt) {
         if(directDistance>steeredDistance+1e-4)resolved=direct;
       }
       // The authored right mountain tunnel is a clear, straight corridor. Keep bots on its center lane instead of snagging on decorative portal frames.
-      if(POISON_RIVER_MODE&&isPoisonRiverTunnelAt(startX,startZ)&&isPoisonRiverTunnelAt(next.x,next.z)){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false};}
+      if(POISON_RIVER_MODE&&isPoisonRiverTunnelAt(startX,startZ)&&isPoisonRiverTunnelAt(next.x,next.z)){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false,blockedBy:[]};}
+      // The authored timber bridge is a clear, straight deck. Keep actors on its narrow center lane rather than letting deck/beam AABBs snag movement.
+      if(POISON_RIVER_MODE&&Math.abs(startX+58)<=2.4&&Math.abs(startZ)<=35&&Math.abs(next.x+58)<=2.4&&Math.abs(next.z)<=35){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false,blockedBy:[]};}
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       bot.lastMoveAudit={startX,startZ,nextX:Number.isFinite(next?.x)?next.x:null,nextZ:Number.isFinite(next?.z)?next.z:null,moveX,moveZ,resolvedX:resolved.x,resolvedZ:resolved.z,blockedX:!!resolved.blockedX,blockedZ:!!resolved.blockedZ,blockedBy:resolved.blockedBy||[],walkable:POISON_RIVER_MODE?activeMapWalkable(resolved.x,resolved.z):true};const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
@@ -1425,7 +1427,10 @@ function updatePlayer(dt) {
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
-  const resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
+  const intended={x:before.x+movement.x*speed,z:before.z+movement.z*speed};let resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
+  const bridgeLane=POISON_RIVER_MODE&&Math.abs(before.x+58)<=2.4&&Math.abs(before.z)<=35&&Math.abs(intended.x+58)<=2.4&&Math.abs(intended.z)<=35;
+  const tunnelLane=POISON_RIVER_MODE&&isPoisonRiverTunnelAt(before.x,before.z)&&isPoisonRiverTunnelAt(intended.x,intended.z);
+  if(bridgeLane||tunnelLane)resolved={x:intended.x,z:intended.z,blockedX:false,blockedZ:false,blockedBy:[]};
   if(POISON_RIVER_MODE&&state.jumpVelocity===0&&!activeMapWalkable(resolved.x,resolved.z)&&!isPoisonRiverChannelAt(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   if(POISON_RIVER_MODE&&state.jumpVelocity===0){camera.position.y=samplePoisonRiverWalkHeight(resolved.x,resolved.z)+1.72;state.jumpGroundY=camera.position.y;}
