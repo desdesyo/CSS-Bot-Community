@@ -1,4 +1,5 @@
 name: WorldForge Pipeline
+# Workflow or runner changes force the complete WorldForge regression suite.
 permissions:
   contents: read
 on:
