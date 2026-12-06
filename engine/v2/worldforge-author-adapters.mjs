@@ -51,3 +51,25 @@ export function modelRecordToArtifact(record,{entityId,blueprint,bounds,sourceId
  });
  return artifact;
 }
+
+
+/** Converts a saved shared-library PBR material into a versioned scene artifact without dropping paint layers. */
+export function materialRecordToArtifact(record,{sourceIds=[],dependencies=[],validation=null}={}){
+ if(!record||typeof record.id!=='string'||!record.id.trim()||typeof record.name!=='string'||!record.name.trim())throw new TypeError('A saved material library record with id and name is required.');
+ if(typeof record.textureDataUrl!=='string'||!record.textureDataUrl.startsWith('data:image/'))throw new TypeError('Material artifact requires its authored base texture.');
+ if(record.ormTextureDataUrl!=null&&(typeof record.ormTextureDataUrl!=='string'||!record.ormTextureDataUrl.startsWith('data:image/')))throw new TypeError('Material artifact ORM map must be an image data URL.');
+ if(!Array.isArray(record.layers)||!Array.isArray(sourceIds)||!Array.isArray(dependencies))throw new TypeError('Material layers, provenance and dependencies must be arrays.');
+ for(const layer of record.layers){
+  if(!layer||typeof layer.textureDataUrl!=='string'||!layer.textureDataUrl.startsWith('data:image/'))throw new TypeError('Every material paint layer must retain its texture data.');
+  if(layer.maskTextureDataUrl!=null&&(typeof layer.maskTextureDataUrl!=='string'||!layer.maskTextureDataUrl.startsWith('data:image/')))throw new TypeError('Material paint layer mask must be an image data URL.');
+ }
+ const metadata=clone(record.metadata||{});
+ const width=Number(metadata.width)||0,height=Number(metadata.height)||0;
+ return createWorldForgeArtifact({
+  id:'material-'+record.id,kind:'material',name:record.name,sourceIds,dependencies,
+  bounds:{min:{x:0,y:0,z:0},max:{x:0,y:0,z:0}},
+  metrics:{textureWidth:width,textureHeight:height,layerCount:record.layers.length,hasOrmMap:!!record.ormTextureDataUrl},
+  validation:validation||{passed:false,issues:['material-visual-qa-not-run']},
+  payload:{libraryRecordId:record.id,libraryVersion:Number.isInteger(record.version)&&record.version>0?record.version:1,metadata,textureDataUrl:record.textureDataUrl,ormTextureDataUrl:record.ormTextureDataUrl||null,layers:clone(record.layers),createdAt:record.createdAt||null,updatedAt:record.updatedAt||null}
+ });
+}
