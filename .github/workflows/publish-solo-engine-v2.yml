@@ -29,6 +29,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     outputs:
       release_sha: ${{ steps.release.outputs.sha }}
     steps:
