@@ -10,6 +10,7 @@ test('Blueprint changes select only Blueprint and dependent editor checks', () =
     'engine/v2/worldforge-blueprint-sources.test.mjs',
     'engine/v2/worldforge-blueprint.test.mjs',
     'engine/v2/worldforge-editor-ui.test.mjs',
+    'engine/v2/worldforge-poison-river-stage1-audit.test.mjs',
     'engine/v2/worldforge-poison-river-traces.test.mjs'
   ].sort());
   assert.equal(plan.fullSuite, false);
