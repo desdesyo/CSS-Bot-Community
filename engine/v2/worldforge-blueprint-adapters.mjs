@@ -5,7 +5,8 @@ import {
   createWorldForgeBlueprint,
   validateWorldForgeBlueprint,
   getBlueprintBuildReadiness,
-  roundTripBlueprintPosition
+  roundTripBlueprintPosition,
+  worldToAuthorPosition
 } from './worldforge-blueprint.mjs';
 
 const finite = Number.isFinite;
@@ -95,4 +96,55 @@ export function auditBlueprintCoordinateRoundTrip(document, positions = []) {
   validateWorldForgeBlueprint(document);
   const checks = positions.map(position => ({ position, ...roundTripBlueprintPosition(document, position) }));
   return { passed: checks.every(item => item.passed), checks, maxError: Math.max(0, ...checks.map(item => item.error)) };
+}
+
+/** Converts the legacy scene-export document without changing its original format.
+ * Scene positions are Babylon XYZ; Blueprint positions are author XYZ.
+ * Unattributed placements remain generator proposals until explicitly sourced by the user.
+ */
+export function sceneDocumentToBlueprint(document, {
+  id = 'worldforge-scene-document-draft',
+  name = document?.name || 'WorldForge scene document draft',
+  status = 'draft'
+} = {}) {
+  if (!document || document.format !== 'solo-worldforge-scene' || !Array.isArray(document.assets) || !Array.isArray(document.placements)) {
+    throw new TypeError('A valid legacy WorldForge scene document is required.');
+  }
+  const sourceId = 'legacy-scene-document';
+  const entities = document.placements.map((placement, index) => {
+    if (!placement || ![placement.x, placement.y, placement.z].every(finite)) {
+      throw new TypeError('Scene placement ' + index + ' must contain finite Babylon XYZ coordinates.');
+    }
+    return {
+      id: makeId('scene-placement', index),
+      kind: 'asset-placement',
+      position: worldToAuthorPosition({
+        coordinateSystem: {
+          name: 'author-xyz-to-babylon-xzy',
+          authorAxes: ['x', 'y', 'z'],
+          worldAxes: ['x', 'z', 'y'],
+          signs: [1, 1, 1],
+          origin: { x: 0, y: 0, z: 0 }
+        }
+      }, { x: placement.x, y: placement.y, z: placement.z }),
+      locked: false,
+      parameterSources: { position: [sourceId] },
+      properties: { assetId: placement.assetId || placement.id || null, legacyPlacementIndex: index }
+    };
+  });
+  const blueprint = createWorldForgeBlueprint({
+    id, name, status,
+    sources: [{ id: sourceId, type: 'generator_proposal', name: 'Legacy WorldForge scene document', description: 'Unattributed scene export; no user drawing provenance inferred.' }],
+    entities,
+    metadata: {
+      adapter: 'legacy-scene-document-v1',
+      legacyFormat: document.format,
+      legacyVersion: document.version,
+      assetCount: document.assets.length,
+      placementCount: document.placements.length,
+      notes: document.notes || '',
+      generatedProposal: true
+    }
+  });
+  return { blueprint, readiness: getBlueprintBuildReadiness(blueprint) };
 }
