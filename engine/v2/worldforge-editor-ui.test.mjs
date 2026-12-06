@@ -296,13 +296,18 @@ test('Blueprint source registry distinguishes drawings, annotations and clarific
  assert.match(html,/addBlueprintParameterCandidate/);
  assert.match(html,/reconcileBlueprintParameter/);
  assert.match(html,/resolveBlueprintConflict/);
+ assert.match(html,/id="importCanonicalBlueprintDrawing"/);
+ assert.match(html,/importWorldForgeReferenceFromUrl/);
+ assert.match(html,/logs\\/IMG_20261205_193101\\.jpg/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
 
-test('Blueprint drawing digitizer exposes three-point calibration and explicit manual tracing',()=>{
+test('Blueprint drawing digitizer exposes affine/projective calibration and explicit manual tracing',()=>{
  for(const id of ['openBlueprintDrawing','blueprintDrawingPreview','blueprintCalibrationFields','calibrateBlueprintDrawing','armBlueprintTrace','blueprintTraceId','blueprintTraceKind','blueprintTraceZ','commitBlueprintTrace','blueprintDigitizerStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/calibrateBlueprintDrawing\(doc/);
  assert.match(html,/traceBlueprintDrawingPoint\(doc/);
+ assert.match(html,/data-cal-point="3"/);
+ assert.match(html,/projective-калибровки/);
  assert.match(html,/Три известные точки задают affine-калибровку/);
  assert.match(html,/data-cal-point="3"/);
  assert.match(html,/projective-калибровки/);
