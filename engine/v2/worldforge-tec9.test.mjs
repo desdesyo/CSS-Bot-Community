@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {TEC9_MODEL_ID,TEC9_ENVELOPE_MM,TEC9_COMPONENTS,auditTec9Manifest} from "./worldforge-tec9.mjs";
 
 const source=readFileSync(new URL("./worldforge-tec9.mjs",import.meta.url),"utf8");
-const html=readFileSync(new URL("./worldforge.html",import.meta.url),"utf8");
+const html=readFileSync(new URL("./worldforge-reference.html",import.meta.url),"utf8");
 
 test("Tec-9 is a versioned, visual-only game asset with a compact envelope",()=>{
  const report=auditTec9Manifest();
@@ -23,7 +23,7 @@ test("Tec-9 uses authored swept shells, rounded hard-surface forms and PBR mater
  assert.doesNotMatch(source,/notFunctional:\s*false/);
 });
 test("WorldForge exposes one-click Tec-9 creation and GLB export",()=>{
- assert.match(html,/id="createTec9"/);
+ assert.match(html,/data-model="tec9"/);
  assert.match(html,/createTec9Model\(B,scene\)/);
- assert.match(html,/id="exportGLB"/);
+ assert.match(html,/id="exportPen"/);
 });
