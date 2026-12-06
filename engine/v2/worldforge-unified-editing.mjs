@@ -46,6 +46,44 @@ export function auditEditableMeshTopology(mesh,{areaEpsilon=1e-10}={}) {
   return {vertices:positions.length/3,triangles:triangleCount,edges:edges.size,boundaryEdges,nonManifoldEdges,inconsistentEdges,degenerateTriangles,invalidIndices,nonFiniteVertices,watertight:triangleCount>0&&boundaryEdges===0&&nonManifoldEdges===0&&inconsistentEdges===0&&degenerateTriangles===0&&invalidIndices===0&&nonFiniteVertices===0};
 }
 
+
+/** Turn an open manifold surface into a closed solid shell with explicit, symmetric thickness. */
+export function solidifyEditableSurface({positions,indices,thickness=.12,areaEpsilon=1e-10}={}){
+ if((!Array.isArray(positions)&&!ArrayBuffer.isView(positions))||positions.length<9||positions.length%3)throw new TypeError('Solidify requires a triangle surface with XYZ positions.');
+ if((!Array.isArray(indices)&&!ArrayBuffer.isView(indices))||!indices.length||indices.length%3)throw new TypeError('Solidify requires triangle indices.');
+ if(!finite(thickness)||thickness<=0)throw new RangeError('Solid thickness must be positive.');
+ const vertexCount=positions.length/3,edges=new Map(),faceNormals=[],vertexNormals=Array(positions.length).fill(0);
+ for(let i=0;i<positions.length;i++)if(!finite(Number(positions[i])))throw new TypeError('Surface positions must be finite.');
+ for(let i=0;i<indices.length;i+=3){
+  const a=Number(indices[i]),b=Number(indices[i+1]),c=Number(indices[i+2]);
+  if(![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)||a===b||b===c||c===a)throw new TypeError('Surface contains invalid triangle indices.');
+  const point=id=>[Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2])];
+  const pa=point(a),pb=point(b),pc=point(c),ab=pb.map((v,k)=>v-pa[k]),ac=pc.map((v,k)=>v-pa[k]);
+  const normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],length=Math.hypot(...normal);
+  if(!finite(length)||length*length<=areaEpsilon)throw new Error('Cannot solidify a degenerate surface face.');
+  const n=normal.map(v=>v/length);faceNormals.push(n);
+  for(const id of [a,b,c])for(let k=0;k<3;k++)vertexNormals[id*3+k]+=n[k];
+  for(const [from,to] of [[a,b],[b,c],[c,a]]){
+   const key=from<to?from+':'+to:to+':'+from,edge=edges.get(key)||{count:0,from,to};
+   edge.count++;if(edge.count===2&&edge.from===from&&edge.to===to)edge.orientationConflict=true;
+   edges.set(key,edge);
+  }
+ }
+ const boundary=[...edges.values()].filter(edge=>edge.count===1),nonManifold=[...edges.values()].filter(edge=>edge.count>2),conflicts=[...edges.values()].filter(edge=>edge.count===2&&edge.orientationConflict);
+ if(nonManifold.length)throw new Error('Cannot solidify a non-manifold surface.');
+ if(conflicts.length)throw new Error('Cannot solidify inconsistent face winding.');
+ if(!boundary.length)throw new Error('Solidify expects an open surface with boundary edges.');
+ for(let i=0;i<vertexNormals.length;i+=3){const n=Math.hypot(vertexNormals[i],vertexNormals[i+1],vertexNormals[i+2]);if(n<=1e-12)throw new Error('Surface contains an isolated or unreferenced vertex.');vertexNormals[i]/=n;vertexNormals[i+1]/=n;vertexNormals[i+2]/=n;}
+ const half=thickness/2,outPositions=new Array(positions.length*2);
+ for(let i=0;i<vertexCount;i++)for(let k=0;k<3;k++){const value=Number(positions[i*3+k]),offset=vertexNormals[i*3+k]*half;outPositions[i*3+k]=value+offset;outPositions[(i+vertexCount)*3+k]=value-offset;}
+ const outIndices=[];
+ for(let i=0;i<indices.length;i+=3){const a=Number(indices[i]),b=Number(indices[i+1]),c=Number(indices[i+2]);outIndices.push(a,b,c,c+vertexCount,b+vertexCount,a+vertexCount);}
+ for(const edge of boundary){const a=edge.from,b=edge.to;outIndices.push(a,b+vertexCount,b,a,a+vertexCount,b+vertexCount);}
+ const audit=auditEditableMeshTopology({isVerticesDataPresent:kind=>kind==='position',getVerticesData:()=>outPositions,getIndices:()=>outIndices});
+ if(!audit.watertight)throw new Error('Solidify produced invalid topology: '+JSON.stringify(audit));
+ return {positions:outPositions,indices:outIndices,vertexNormals,thickness,boundaryEdgeCount:boundary.length,topology:audit};
+}
+
 function validateBrushDeformation(before,after,indices) {
   if(after.some(value=>!finite(value)))return false;
   if(!indices?.length)return true;
