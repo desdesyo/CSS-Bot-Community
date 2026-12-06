@@ -371,3 +371,13 @@ CI run `47617718399` выявил несовпадение одного стар
 - Последующие Offline Assets Smoke runs на более новых SHA ожидают/получают отмену из-за общего concurrency group; завершение старого полного run ещё отслеживается.
 
 Этап 1 остаётся незакрытым: наличие оригинала подтверждено, но сетка и точные контуры не утверждены. Нельзя подменять независимую пиксельную проверку арифметической сверкой размеров или автоматически применять provisional landmarks к runtime.
+
+
+## ТЗ ULTIMATE — QA топологии, запрет экспорта без приёмки и сквозной offline smoke (2026-12-06)
+
+- `worldforge-quality-gate.mjs`: добавлен bounded triangle-triangle self-intersection audit (включая coplanar overlaps), отчёт по disconnected components и isolated vertices. При достижении лимита candidate pairs аудит явно помечается incomplete и геометрия не получает valid=true. Открытые границы, non-manifold edges, дубликаты и дефектные грани продолжают учитываться.
+- `worldforge-runtime-adapter.mjs`: runtime export и package validation отклоняют любой артефакт без `validation.passed === true`; сохранённые материалы с не проведённым visual QA не могут незаметно попасть в production package.
+- Offline Assets Smoke run `47631434236` завершился **success**. Mobile modeler material/UV painting — success; native cottage 14-view QA и GLB handoff — success; offline cat build — success; catalog batch QA — **12/12 моделей, каждая 14/14 ракурсов, environmentReady=true, без geometry/visual blockers**. Geometry scores: 91–100. QA evidence artifact `15980935548` содержит JSON и 14-view contact sheets.
+- WorldForge Pipeline run `47633045888` на HEAD `b5a07619`: **21/21 passed, 0 failed**; run `47633041396` на предыдущем commit: **63/63 passed, 0 failed**. Runtime gate slice `47632957663` — success.
+
+Выполненные критерии подтверждают значительную часть этапов 1, 3 и 5, а также часть сквозной верификации этапа 6. Они не закрывают ULTIMATE целиком: Blueprint основного чертежа остаётся draft; точные границы зон/коридоров и геометрия контрольного ландшафтного проекта ещё не утверждены; полный SOLO runtime consumption пакета и контрольный проект модельера/картографа для скульптинга требуют отдельного доказательства. Неизвестные границы и материалы без визуальной приёмки не повышаются до production статуса.
