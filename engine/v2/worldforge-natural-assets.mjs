@@ -47,10 +47,10 @@ export function buildTaperedTubeGeometry({points=[[0,0,0],[.15,.12,.22],[.4,.18,
  path.push(points.at(-1));
  const positions=[],indices=[],random=seededRandom(seed),rings=path.length;
  for(let i=0;i<rings;i++){
-  const tangent=norm(sub(path[Math.min(rings-1,i+1)],path[Math.max(0,i-1)])),up=Math.abs(dot(tangent,[0,1,0]))>.92?[1,0,0]:[0,1,0],u=norm(cross(tangent,up)),v=norm(cross(tangent,u)),t=i/(rings-1),r=radius*(1-t*taper)*(1+(random()-.5)*.08);
+  const tangent=norm(sub(path[Math.min(rings-1,i+1)],path[Math.max(0,i-1)])),up=Math.abs(dot(tangent,[0,1,0]))>.92?[1,0,0]:[0,1,0],u=norm(cross(tangent,up)),v=norm(cross(tangent,u)),t=i/(rings-1),r=radius*Math.max(.08,1-t*taper)*(1+(random()-.5)*.08);
   for(let j=0;j<radialSegments;j++){const a=j/radialSegments*Math.PI*2,offset=add(mul(u,Math.cos(a)*r),mul(v,Math.sin(a)*r)),p=add(path[i],offset);positions.push(...p);}
  }
- for(let i=0;i<rings-1;i++)for(let j=0;j<radialSegments;j++){const a=i*radialSegments+j,d=i*radialSegments+(j+1)%radialSegments,b=(i+1)*radialSegments+j,c=(i+1)*radialSegments+(j+1)%radialSegments;indices.push(a,b,c,a,c,d);}
+ for(let i=0;i<rings-1;i++)for(let j=0;j<radialSegments;j++){const a=i*radialSegments+j,d=i*radialSegments+(j+1)%radialSegments,b=(i+1)*radialSegments+j,c=(i+1)*radialSegments+(j+1)%radialSegments;indices.push(a,c,b,a,d,c);}
  const start=positions.length/3;positions.push(...path[0]);const end=positions.length/3;positions.push(...path.at(-1));
  for(let j=0;j<radialSegments;j++){const n=(j+1)%radialSegments;indices.push(start,n,j,end,(rings-1)*radialSegments+j,(rings-1)*radialSegments+n);}
  return finishGeometry(positions,indices,{category:'tube',expectedComponents:1,source:'catmull-rom-tapered-sweep'});
@@ -60,14 +60,14 @@ export function buildNaturalPatchGeometry({seed=1,radius=1,segments=24,rings=4,r
  const random=seededRandom(seed),positions=[center.x,sampleHeight(center.x,center.z)+heightOffset,center.z],indices=[];
  for(let ring=1;ring<=rings;ring++){const r=radius*ring/rings;for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2,noise=(random()-.5)*roughness*2,x=center.x+Math.cos(a)*r*(1+(random()-.5)*.1),z=center.z+Math.sin(a)*r*(1+(random()-.5)*.1),y=sampleHeight(x,z)+heightOffset+noise;positions.push(x,y,z);}}
  for(let j=0;j<segments;j++){const a=1+j,b=1+(j+1)%segments;indices.push(0,b,a);}
- for(let ring=0;ring<rings-1;ring++)for(let j=0;j<segments;j++){const a=1+ring*segments+j,b=1+ring*segments+(j+1)%segments,c=1+(ring+1)*segments+(j+1)%segments,d=1+(ring+1)*segments+j;indices.push(a,c,b,a,d,c);}
+ for(let ring=0;ring<rings-1;ring++)for(let j=0;j<segments;j++){const a=1+ring*segments+j,b=1+ring*segments+(j+1)%segments,c=1+(ring+1)*segments+(j+1)%segments,d=1+(ring+1)*segments+j;indices.push(a,b,c,a,c,d);}
  return finishGeometry(positions,indices,{category:'patch',expectedComponents:1,source:'conformal-radial-patch'});
 }
 export function buildGrassTuftGeometry({seed=1,blades=14,height=.8,width=.055,spread=.28,segments=5}={}){
  if(!Number.isInteger(blades)||blades<3||blades>64||!finite(height)||height<=0||!finite(width)||width<=0||!finite(spread)||spread<=0||!Number.isInteger(segments)||segments<2||segments>12)throw new RangeError('Grass tuft parameters are invalid.');
  const random=seededRandom(seed),positions=[],indices=[];
  for(let blade=0;blade<blades;blade++){const angle=random()*Math.PI*2,baseR=Math.sqrt(random())*spread*.25,dx=Math.cos(angle),dz=Math.sin(angle),sideX=-dz,sideZ=dx,h=height*(.55+random()*.75),lean=spread*(.35+random()*.9),w=width*(.55+random()*.8),start=positions.length/3;
-  for(let k=0;k<=segments;k++){const t=k/segments,centerX=dx*(baseR+lean*t*t)+Math.sin(t*Math.PI)*sideX*lean*.12,centerZ=dz*(baseR+lean*t*t)+Math.sin(t*Math.PI)*sideZ*lean*.12,centerY=h*(t-.16*t*t),half=w*(1-t)*(.75+.25*Math.sin(t*Math.PI));positions.push(centerX+sideX*half,centerY,centerZ+sideZ*half,centerX-sideX*half,centerY,centerZ-sideZ*half);}
+  for(let k=0;k<=segments;k++){const t=k/segments,centerX=dx*(baseR+lean*t*t)+Math.sin(t*Math.PI)*sideX*lean*.12,centerZ=dz*(baseR+lean*t*t)+Math.sin(t*Math.PI)*sideZ*lean*.12,centerY=h*(t-.16*t*t),half=w*(.05+.95*(1-t))*(.75+.25*Math.sin(t*Math.PI));positions.push(centerX+sideX*half,centerY,centerZ+sideZ*half,centerX-sideX*half,centerY,centerZ-sideZ*half);}
   for(let k=0;k<segments;k++){const a=start+k*2,b=a+1,c=a+3,d=a+2;indices.push(a,b,c,a,c,d);}
  }
  return finishGeometry(positions,indices,{category:'grass',expectedComponents:blades,source:'curved-ribbon-blades'});
@@ -102,7 +102,7 @@ export function buildNaturalAssetGeometry(category,options={}){
   case 'small-vegetation':return withCategory(buildGrassTuftGeometry({...options,blades:options.blades||22,height:options.height||1.1,width:options.width||.075,spread:options.spread||.42}),category);
   case 'erosion':return buildErosionOrTrailGeometry({...options,trail:false});
   case 'trail':return buildErosionOrTrailGeometry({...options,trail:true,depth:options.depth??.035});
-  case 'rubble':return buildIrregularStoneGeometry({...options,detail:options.detail??3,roughness:options.roughness??.36,aspect:options.aspect||[1.35,.7,1.1]});
+  case 'rubble':return withCategory(buildIrregularStoneGeometry({...options,detail:options.detail??3,roughness:options.roughness??.36,aspect:options.aspect||[1.35,.7,1.1]}),category);
   default:throw new RangeError('Unsupported natural asset category: '+category);
  }
 }
