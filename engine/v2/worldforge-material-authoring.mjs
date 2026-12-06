@@ -86,12 +86,12 @@ function blendSeamEdges(ctx,width,height,band=24){
  ctx.putImageData(image,0,0);return true;
 }
 
-export function createProceduralMaterial(B,scene,{preset='custom',name='',baseColor=null,roughness=null,metallic=null,normalStrength=null,width=512,height=512,seed=17,detail=1,seamless=true}={}){
+export function createProceduralMaterial(B,scene,{preset='custom',name='',baseColor=null,roughness=null,metallic=null,normalStrength=null,ambientOcclusion=1,width=512,height=512,seed=17,detail=1,seamless=true}={}){
  const spec=WORLDFORGE_MATERIAL_PRESETS[preset];
  if(!spec)throw new RangeError('Unknown WorldForge material preset: '+preset);
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<128||height<128||width>2048||height>2048)throw new RangeError('Material texture size must be an integer from 128 to 2048 pixels.');
  if(!finite(detail)||detail<.1||detail>3)throw new RangeError('Material detail must be between 0.1 and 3.');
- const normalAmount=normalStrength??spec.normalStrength??.7;if(!finite(normalAmount)||normalAmount<0||normalAmount>3)throw new RangeError('Normal strength must be between 0 and 3.');
+ const normalAmount=normalStrength??spec.normalStrength??.7;if(!finite(normalAmount)||normalAmount<0||normalAmount>3)throw new RangeError('Normal strength must be between 0 and 3.');if(!finite(ambientOcclusion)||ambientOcclusion<0||ambientOcclusion>1)throw new RangeError('Ambient occlusion must be between 0 and 1.');
  const color=baseColor||spec.baseColor,rgb=parseHex(color),textureName=(name||spec.label)+' · Albedo';
  const texture=new B.DynamicTexture(textureName,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE);
  texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;
@@ -102,10 +102,22 @@ export function createProceduralMaterial(B,scene,{preset='custom',name='',baseCo
  const normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:normalAmount,name:(name||spec.label)+' · Normal'});
  const material=new B.PBRMaterial(name||'WorldForge · '+spec.label,scene);
  material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;
- material.roughness=clamp(roughness??spec.roughness,0,1);material.metallic=clamp(metallic??spec.metallic,0,1);
+ material.roughness=clamp(roughness??spec.roughness,0,1);material.metallic=clamp(metallic??spec.metallic,0,1);const ormTexture=createProceduralOrmTexture(B,scene,{width,height,ambientOcclusion,roughness:material.roughness,metallic:material.metallic,name:(name||spec.label)+' · ORM'});configureOrmMaterial(material,ormTexture);
  material.useAlphaFromAlbedoTexture=false;
- material.metadata={...(material.metadata||{}),worldForgeMaterial:{preset,baseColor:color,roughness:material.roughness,metallic:material.metallic,width,height,seed,detail,seamless,normalStrength:normalAmount,authoringVersion:1}};
- return {material,texture,normalTexture,metadata:material.metadata.worldForgeMaterial};
+ material.metadata={...(material.metadata||{}),worldForgeMaterial:{preset,baseColor:color,ambientOcclusion,roughness:material.roughness,metallic:material.metallic,width,height,seed,detail,seamless,normalStrength:normalAmount,authoringVersion:2}};
+ return {material,texture,normalTexture,ormTexture,metadata:material.metadata.worldForgeMaterial};
+}
+
+export function createProceduralOrmTexture(B,scene,{width=512,height=512,ambientOcclusion=1,roughness=.8,metallic=0,name='WorldForge · ORM'}={}) {
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||![ambientOcclusion,roughness,metallic].every(finite)||[ambientOcclusion,roughness,metallic].some(value=>value<0||value>1))throw new TypeError('Invalid ORM channel settings.');
+ const texture=new B.DynamicTexture(name,{width,height},scene,false,B.Texture.TRILINEAR_SAMPLINGMODE),ctx=texture.getContext(),image=ctx.createImageData(width,height),pixels=image.data;
+ const ao=Math.round(ambientOcclusion*255),rough=Math.round(roughness*255),metal=Math.round(metallic*255);
+ for(let i=0;i<pixels.length;i+=4){pixels[i]=ao;pixels[i+1]=rough;pixels[i+2]=metal;pixels[i+3]=255;}
+ ctx.putImageData(image,0,0);texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;texture.anisotropicFilteringLevel=4;texture.update(false);
+ return texture;
+}
+function configureOrmMaterial(material,texture) {
+ material.metallicTexture=texture;material.useAmbientOcclusionFromMetallicTextureRed=true;material.useRoughnessFromMetallicTextureGreen=true;material.useMetallnessFromMetallicTextureBlue=true;return material;
 }
 
 export function createProceduralNormalTexture(B,scene,albedoTexture,{strength=.7,name='WorldForge · Normal'}={}){
@@ -250,7 +262,7 @@ export async function createMaterialFromDataUrl(B,scene,record){
  if(overlays.length){for(const layer of overlays){const layerTexture=await createDynamicTextureFromDataUrl(B,scene,layer.textureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name),maskTexture=layer.maskTextureDataUrl?await createDynamicTextureFromDataUrl(B,scene,layer.maskTextureDataUrl,width,height,(record.name||'WorldForge material')+' · '+layer.name+' Mask'):null;layerStack.addLayer(layer.name,{id:layer.id,texture:layerTexture,maskTexture,maskEnabled:layer.maskEnabled,opacity:layer.opacity,visible:layer.visible});}}
  else layerStack.addLayer('Рисование 1');
  const texture=layerStack.compose(),normalTexture=createProceduralNormalTexture(B,scene,texture,{strength:Number(metadata.normalStrength??.7),name:(record.name||'WorldForge material')+' · Normal'});
- const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);material.useAlphaFromAlbedoTexture=false;
+ const material=new B.PBRMaterial(record.name||'WorldForge saved material',scene);material.albedoTexture=texture;material.albedoColor=new B.Color3(1,1,1);material.bumpTexture=normalTexture;material.bumpTexture.level=1;material.roughness=clamp(Number(metadata.roughness??.8),0,1);material.metallic=clamp(Number(metadata.metallic??0),0,1);const ormTexture=createProceduralOrmTexture(B,scene,{width,height,ambientOcclusion:clamp(Number(metadata.ambientOcclusion??1),0,1),roughness:material.roughness,metallic:material.metallic,name:(record.name||'WorldForge saved material')+' · ORM'});configureOrmMaterial(material,ormTexture);material.useAlphaFromAlbedoTexture=false;
  material.metadata={...(material.metadata||{}),worldForgeMaterial:{...metadata,layerCount:layerStack.layers.length,libraryId:record.id||null,libraryName:record.name||'Saved material'}};
- return {material,texture,baseTexture,normalTexture,layerStack,metadata:material.metadata.worldForgeMaterial};
+ return {material,texture,baseTexture,normalTexture,ormTexture,layerStack,metadata:material.metadata.worldForgeMaterial};
 }

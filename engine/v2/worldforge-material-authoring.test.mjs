@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintMaterialMaskAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
+import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,ensureMeshUVs,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintMaterialMaskAtUV,captureTexturePixels,restoreTexturePixels,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,deleteWorldForgeMaterial} from './worldforge-material-authoring.mjs';
 
 class FakeGradient{constructor(){this.stops=[];}addColorStop(at,color){this.stops.push([at,color]);}}
 class FakeContext{
  constructor(width,height){this.canvas={width,height,toDataURL:()=> 'data:image/png;base64,TEST'};this.calls=[];this.data=new Uint8ClampedArray(width*height*4);}
- createLinearGradient(){return new FakeGradient();}createRadialGradient(){return new FakeGradient();}
+ createImageData(width,height){return {width,height,data:new Uint8ClampedArray(width*height*4)};}createLinearGradient(){return new FakeGradient();}createRadialGradient(){return new FakeGradient();}
  fillRect(...a){this.calls.push(['fillRect',...a]);}clearRect(...a){this.calls.push(['clearRect',...a]);}drawImage(...a){this.calls.push(['drawImage',...a]);}beginPath(){this.calls.push(['beginPath']);}closePath(){}moveTo(){}lineTo(){}bezierCurveTo(){}quadraticCurveTo(){}ellipse(){}arc(){}fill(){}stroke(){}rect(){}save(){}restore(){}
  getImageData(x,y,width,height){return {x,y,width,height,data:this.data.slice()};}putImageData(image){this.data=image.data.slice();this.calls.push(['putImageData']);}
 }
@@ -103,4 +103,10 @@ test('shared material library rejects records without a valid image data URL',as
 test('procedural normal maps wrap and update their PBR texture',()=>{
  const albedo=new FakeDynamicTexture('albedo',{width:128,height:128});const normal=createProceduralNormalTexture(B,{},albedo,{strength:.9});
  assert.equal(normal.width,128);assert.equal(normal.height,128);assert.equal(normal.wrapU,1);assert.equal(normal.wrapV,1);assert.equal(normal.updates,1);
+});
+
+test('procedural ORM texture packs ambient occlusion, roughness and metallic into RGB channels',()=>{
+ const orm=createProceduralOrmTexture(B,{}, {width:128,height:128,ambientOcclusion:.5,roughness:.75,metallic:.25});
+ assert.equal(orm.width,128);assert.equal(orm.height,128);assert.equal(orm.updates,1);
+ assert.deepEqual(Array.from(orm.ctx.data.slice(0,4)),[128,191,64,255]);
 });
