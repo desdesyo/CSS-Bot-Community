@@ -433,3 +433,15 @@ CI run `47617718399` выявил несовпадение одного стар
 - SOLO runtime bridge tests: run `47634974121`, **3/3 passed**. WorldForge editor pipeline: run `47634799249`, **32/32 passed**. Runtime overlay browser workflow `47634957348` на момент записи проверяет live game runtime и traversals; результат ещё не подтверждён.
 
 RuntimePackage publish/load path реализован, но production-интеграция не завершена: нужен утверждённый Blueprint с точной геометрией, затем nav/collision adapter и мобильный визуальный QA пакета. Текущий Blueprint остаётся draft, поэтому реальный Poison River package ещё нельзя безопасно опубликовать.
+
+
+## ТЗ ULTIMATE — безопасный перенос предварительных контуров (2026-12-06)
+
+- `worldforge-blueprint-drawing.mjs`: каждый новый provisional boundary candidate теперь фиксирует размер исходной сетки (`gridSpec`). При promotion активная confirmed grid calibration сравнивается с сеткой трассировки; несовпадение блокирует перевод в author XY и требует повторной трассировки, исключая тихое масштабирование старых контуров.
+- При успешном promotion в `entity.properties.boundaryTrace.candidateProvenance` переносятся candidate ID, confidence, note, grid dimensions и время создания. В исходном кандидате фиксируются `promotedEntityId` и `promotedAt`.
+- `worldforge-blueprint-drawing.test.mjs`: добавлен регрессионный сценарий изменения сетки 35×70 → 40×80 и проверки сохранения provenance. В первом CI прогоне выявлено несовпадение текста ошибки с прежним контрактом теста; текст исправлен без ослабления проверки.
+- `docs/WORLDFORGE_SKETCH_20261206_DIGITIZATION.md`: зафиксировано правило повторной трассировки после изменения размеров сетки.
+
+Проверка: WorldForge Pipeline run `47635284446` (#1741) на commit `b3d9ad9276996bad74fc1d3b75b9d13250d2ca0f` — **success**; затронутый suite `worldforge-blueprint-drawing.test.mjs`: **18/18 passed, 0 failed**. Предыдущий run `47635201900` выявил только несовпадение regex текста ошибки (17/18); после исправления повторный прогон прошёл.
+
+Это закрывает найденный дефект жизненного цикла candidate → confirmed calibration → Blueprint entity, но не закрывает оцифровку самого плана: контуры B/CT/T/A, рельефа, русла и трёх MID-проходов остаются неразмеченными/неподтверждёнными. Blueprint и production runtime остаются draft; карта не менялась.
