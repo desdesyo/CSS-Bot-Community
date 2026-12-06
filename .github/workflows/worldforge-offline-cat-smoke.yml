@@ -74,9 +74,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/worldforge-server.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null; then exit 0; fi
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/worldforge-server.log 2>&1 </dev/null &
+          echo $! >/tmp/worldforge-server.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null; then
+              echo "WorldForge server ready (pid $(cat /tmp/worldforge-server.pid))"
+              exit 0
+            fi
             sleep 1
           done
           cat /tmp/worldforge-server.log
