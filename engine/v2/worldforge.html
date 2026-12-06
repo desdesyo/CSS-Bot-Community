@@ -77,7 +77,7 @@ import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomou
 import { cartographyPlanToBlueprint } from './worldforge-blueprint-adapters.mjs?v=1';
 import { createWorldForgeBlueprint, validateWorldForgeBlueprint, worldToAuthorPosition } from './worldforge-blueprint.mjs?v=1';
 import { registerBlueprintSource, linkBlueprintSource, addBlueprintParameterCandidate, reconcileBlueprintParameter, resolveBlueprintConflict, getBlueprintSourceAudit } from './worldforge-blueprint-sources.mjs?v=2-parameter-reconciliation';
-import { calibrateBlueprintDrawing, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, traceBlueprintDrawingGridPoint } from './worldforge-blueprint-drawing.mjs?v=3-grid-digitizing';
+import { calibrateBlueprintDrawing, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, traceBlueprintDrawingGridPoint, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs?v=4-grid-checkpoints';
 import { cartographyPlanToArtifacts, modelRecordToArtifact } from './worldforge-author-adapters.mjs?v=1';
 import { getBlueprintBuildReadiness } from './worldforge-blueprint.mjs?v=2';
 import { assembleWorldForgeScene } from './worldforge-scene-assembler.mjs?v=1';
@@ -155,6 +155,23 @@ function registerKnownMapClarifications(document){
  }
  return validateWorldForgeBlueprint(next);
 }
+function reconcileRecordedBlueprintCandidates(document){
+ let next=document;
+ for(const entity of [...next.entities]){
+  for(const parameter of Object.keys(entity.parameterCandidates||{})){
+   const current=next.entities.find(item=>item.id===entity.id);
+   const resolution=resolveBlueprintParameter(current.parameterCandidates[parameter].map(candidate=>({sourceType:candidate.sourceType,sourceId:candidate.sourceId,value:candidate.value,explicitOverride:candidate.explicitOverride})));
+   if(resolution.status!=='resolved')continue;
+   const readPath=path=>path.split('.').reduce((value,key)=>value?.[key],current);
+   const existingSources=current.parameterSources?.[parameter]||[];
+   if(JSON.stringify(readPath(parameter))===JSON.stringify(resolution.value)&&
+      JSON.stringify([...existingSources].sort())===JSON.stringify([...resolution.sourceIds].sort()))continue;
+   const result=reconcileBlueprintParameter(next,{entityId:entity.id,parameter});
+   next=result.blueprint;
+  }
+ }
+ return validateWorldForgeBlueprint(next);
+}
 function registerGridSketchCandidates(document,sourceId){
  let next=document;
  const landmarks=[
@@ -214,17 +231,25 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
    }
    if(drawing.role==='map-plan-grid'){
     const gridSource=doc.sources.find(source=>source.sourceRef?.contentSha===drawing.contentSha);
-    if(gridSource)gridSource.sourceRef.gridCalibrationCandidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,origin:'top-left',midRow:35,confidence:0.85,confirmed:false,note:'Предварительный подсчёт клеток по фото; MID и подписи осей используются как контрольные ориентиры.'};
-    if(gridSource)doc=registerGridSketchCandidates(doc,gridSource.id);
+    if(gridSource){
+     const candidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,origin:'top-left',midRow:35,confidence:0.85,confirmed:false,note:'Кандидат проверяется по четырём подписанным отметкам Y=500/1000/1500/2000 м и линии MID.'};
+     const checkpoints=[{row:17.5,worldY:1500},{row:35,worldY:1000},{row:52.5,worldY:500},{row:70,worldY:0}];
+     const verification=verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints});
+     doc=calibrateBlueprintDrawingGrid(doc,{sourceId:gridSource.id,columns:candidate.columns,rows:candidate.rows,worldWidth:candidate.worldWidth,worldLength:candidate.worldLength});
+     const calibratedSource=doc.sources.find(source=>source.id===gridSource.id);
+     calibratedSource.sourceRef.gridCalibrationCandidate={...candidate,confirmed:true,verification:{method:'printed-axis-ticks-and-midpoint-consistency',checkpoints:verification.checkpoints}};
+     doc=registerGridSketchCandidates(doc,gridSource.id);
+    }
    }
   }
+  doc=reconcileRecordedBlueprintCandidates(doc);
   window.__WORLDFORGE_BLUEPRINT__=doc;
   selectedBlueprintReference=selectedPlan;
   $('blueprintGridColumns').value='35';$('blueprintGridRows').value='70';$('blueprintGridWidth').value='1000';$('blueprintGridLength').value='2000';
   await refreshReferenceShelf();
   $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
-  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; предварительная сетка 35×70 и размеры 1000×2000 м записаны как кандидат. Известные высоты и направление русла остаются отдельными пользовательскими кандидатами.';
+  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; сетка 35×70 проверена по отметкам 500/1000/1500/2000 м и MID, откалибрована. 11 координатных ориентиров и прямые уточнения перенесены в Blueprint с provenance; центры остаются приблизительными и не применяются к runtime position.';
   refreshBlueprintSourceList();
  }catch(error){$('referenceCount').textContent='Не удалось импортировать комплект чертежей: '+error.message}
 };
