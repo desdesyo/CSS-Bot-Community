@@ -323,7 +323,7 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/properties\.axis',value:'X'/);
  assert.match(html,/properties\.crossingAxis',value:'Y'/);
  assert.match(html,/не применены автоматически/);
- assert.match(html,/Новый лист 06\\.12 выбран основным/);
+ assert.match(html,/Новый лист 06\.12 выбран основным/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
 test('Blueprint drawing digitizer exposes affine/projective calibration and explicit manual tracing',()=>{
