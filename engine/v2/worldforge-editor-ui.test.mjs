@@ -302,3 +302,9 @@ test('Blueprint drawing digitizer exposes three-point calibration and explicit m
  assert.match(html,/три известные точки/);
  assert.match(html,/Никакие координаты не угадываются/);
 });
+
+test('WorldForge exposes manual Blueprint approval, deterministic scene assembly and runtime export',()=>{
+ for(const id of ['approveWorldForgeBlueprint','assembleWorldForgeScene','exportWorldForgeRuntime','worldForgeAssemblyStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/cartographyPlanToArtifacts\(plan,blueprintResult\.blueprint\)/);
+ assert.match(html,/createWorldForgeRuntimePackage\(scene\)/);
+});
