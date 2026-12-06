@@ -56,7 +56,7 @@ function auditTriangleSelfIntersections(triangles,{epsilon,maxCandidatePairs=250
  return {complete,candidatePairs:Math.min(candidates,maxCandidatePairs),count:pairs.length,pairs:pairs.slice(0,100)};
 }
 
-export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,detectSelfIntersections=true,maxSelfIntersectionPairs=250000}={}) {
+export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,expectedConnected=false,detectSelfIntersections=true,maxSelfIntersectionPairs=250000}={}) {
  if((!Array.isArray(positions)&&!ArrayBuffer.isView(positions))||(!Array.isArray(indices)&&!ArrayBuffer.isView(indices)))throw new TypeError('Geometry buffers must be arrays');
  if(!positions.length||positions.length%3)throw new Error('Geometry has no valid vertex positions');
  if(!indices.length||indices.length%3)throw new Error('Geometry has no triangle faces');
@@ -92,18 +92,27 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,
  }
  let boundaryEdges=0,nonManifoldEdges=0;for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n!==2)nonManifoldEdges++}
  const degenerateLimit=Math.max(1,Math.ceil(triangleCount*.001)),collapsedLimit=Math.max(3,Math.ceil(triangleCount*.02));
+ const parent=Array.from({length:vertexCount},(_,i)=>i),activeVertices=new Set();
+ const findRoot=value=>{while(parent[value]!==value){parent[value]=parent[parent[value]];value=parent[value]}return value};
+ const union=(a,b)=>{const ra=findRoot(a),rb=findRoot(b);if(ra!==rb)parent[rb]=ra};
+ for(const triangle of triangles){const [a,b,c]=triangle.ids;activeVertices.add(a);activeVertices.add(b);activeVertices.add(c);union(a,b);union(b,c);}
+ const componentCounts=new Map();
+ for(const triangle of triangles){const root=findRoot(triangle.ids[0]);componentCounts.set(root,(componentCounts.get(root)||0)+1);}
+ const componentTriangleCounts=[...componentCounts.values()].sort((a,b)=>b-a);
+ const connectedComponentCount=componentTriangleCounts.length,isolatedVertexCount=vertexCount-activeVertices.size;
  const closed=boundaryEdges===0&&nonManifoldEdges===0;
  const selfIntersections=detectSelfIntersections?auditTriangleSelfIntersections(triangles,{epsilon:Math.max(1e-8,diagonal*1e-8),maxCandidatePairs:maxSelfIntersectionPairs}):{complete:false,candidatePairs:0,count:0,pairs:[]};
- const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed)&&(!detectSelfIntersections||(selfIntersections.complete&&selfIntersections.count===0)),warnings=[];
+ const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed)&&(!expectedConnected||(connectedComponentCount===1&&isolatedVertexCount===0))&&(!detectSelfIntersections||(selfIntersections.complete&&selfIntersections.count===0)),warnings=[];
  if(boundaryEdges)warnings.push(boundaryEdges+' boundary edges');if(nonManifoldEdges)warnings.push(nonManifoldEdges+' non-manifold edges');
  if(degenerateTriangles)warnings.push(degenerateTriangles+' collinear/zero-area triangles (tolerance '+degenerateLimit+')');
  if(collapsedTriangles)warnings.push(collapsedTriangles+' collapsed pole/cap triangles (tolerance '+collapsedLimit+')');
  if(duplicateBackfaceTriangles)warnings.push(duplicateBackfaceTriangles+' reverse-wound duplicate faces ignored for two-sided surface topology');
  if(duplicateTriangles)warnings.push(duplicateTriangles+' same-winding duplicate faces');
  if(expectedClosed&&!closed)warnings.push('closed shell required but topology is open');
+ if(connectedComponentCount>1)warnings.push(connectedComponentCount+' disconnected mesh components');if(isolatedVertexCount)warnings.push(isolatedVertexCount+' isolated vertices');
  if(detectSelfIntersections&&selfIntersections.count)warnings.push(selfIntersections.count+' self-intersecting triangle pairs');
  if(detectSelfIntersections&&!selfIntersections.complete)warnings.push('self-intersection audit incomplete: candidate-pair limit reached');
- return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,duplicateTriangles,duplicateBackfaceTriangles,coincidentTolerance,selfIntersectionCount:selfIntersections.count,selfIntersectionPairs:selfIntersections.pairs,selfIntersectionAuditComplete:selfIntersections.complete,selfIntersectionCandidatePairs:selfIntersections.candidatePairs,warnings};
+ return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,duplicateTriangles,duplicateBackfaceTriangles,coincidentTolerance,selfIntersectionCount:selfIntersections.count,selfIntersectionPairs:selfIntersections.pairs,selfIntersectionAuditComplete:selfIntersections.complete,selfIntersectionCandidatePairs:selfIntersections.candidatePairs,connectedComponentCount,componentTriangleCounts,isolatedVertexCount,warnings};
 }
 export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.75}={}){
  if(!BABYLON?.SubMesh?.AddToMesh)throw new Error('Babylon SubMesh support is required for safe geometry repair.');
