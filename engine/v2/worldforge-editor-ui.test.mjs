@@ -248,7 +248,7 @@ test('cartographer shares procedural PBR authoring and UV paint tools with the b
  assert.match(html,/worldforge-material-authoring\.mjs\?v=2-material-library/);
  assert.match(html,/createProceduralMaterial\(B,scene/);
  assert.match(html,/createMaterialLayerStack\(B,scene,created\.texture\)/);
- assert.match(html,/paintTextureAtUV\(paintTarget,uv/);
+ assert.match(html,/paintTextureAtUV\(activeLayer\?\.texture\|\|authoredTexture,uv/);
  assert.match(html,/paintMaterialMaskAtUV\(authoredLayerStack,uv/);
  assert.match(html,/maskTextureDataUrl:layer\.maskTexture/);
  assert.match(html,/authoredLayerStack\?\.serialize/);
