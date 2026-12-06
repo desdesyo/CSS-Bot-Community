@@ -331,7 +331,7 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/independentImageMeasurement:false/);
  assert.match(html,/internal-grid-arithmetic-only/);
  assert.match(html,/reconcileRecordedBlueprintCandidates\(doc\)/);
- assert.match(html,/11 координатных ориентиров и прямые уточнения перенесены в Blueprint/);
+ assert.match(html,/11 ориентиров записаны только как приблизительные кандидаты/);
  assert.match(html,/Новый лист 06\.12 выбран основным/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
