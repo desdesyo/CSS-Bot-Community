@@ -25,3 +25,23 @@ test('modeler adapter rejects arbitrary placement and missing bounds',()=>{
  assert.throws(()=>modelRecordToArtifact({id:'a',name:'Asset'},{entityId:'missing',blueprint:b,bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}}}),/existing Blueprint entity/);
  assert.throws(()=>modelRecordToArtifact({id:'a',name:'Asset'},{entityId:b.entities[0].id,blueprint:b}),/finite ordered XYZ/);
 });
+
+
+test('saved shared PBR material becomes a versioned scene artifact with every paint layer and mask retained',()=>{
+ const {materialRecordToArtifact}=require('./worldforge-author-adapters.mjs');
+ const record={id:'wet-ground',name:'Wet ground',version:3,metadata:{width:512,height:512,roughness:.25,metallic:.05},textureDataUrl:'data:image/png;base64,BASE',ormTextureDataUrl:'data:image/png;base64,ORM',layers:[{id:'base',name:'Base',textureDataUrl:'data:image/png;base64,BASE',locked:true},{id:'paint-1',name:'Mud',textureDataUrl:'data:image/png;base64,MUD',maskTextureDataUrl:'data:image/png;base64,MASK',opacity:.8}],createdAt:'2026-12-06T00:00:00Z',updatedAt:'2026-12-06T01:00:00Z'};
+ const artifact=materialRecordToArtifact(record,{sourceIds:['material-source'],dependencies:['terrain']});
+ assert.equal(artifact.kind,'material');
+ assert.equal(artifact.payload.libraryVersion,3);
+ assert.equal(artifact.metrics.textureWidth,512);
+ assert.equal(artifact.metrics.layerCount,2);
+ assert.equal(artifact.payload.layers[1].maskTextureDataUrl,'data:image/png;base64,MASK');
+ assert.deepEqual(artifact.sourceIds,['material-source']);
+ assert.deepEqual(artifact.dependencies,['terrain']);
+ assert.equal(artifact.validation.passed,false,'visual QA is not inferred from a saved texture');
+});
+test('material artifact refuses missing base textures and incomplete layer images',()=>{
+ const {materialRecordToArtifact}=require('./worldforge-author-adapters.mjs');
+ assert.throws(()=>materialRecordToArtifact({id:'x',name:'X',layers:[]}),/base texture/);
+ assert.throws(()=>materialRecordToArtifact({id:'x',name:'X',textureDataUrl:'data:image/png;base64,A',layers:[{textureDataUrl:'broken'}]}),/paint layer/);
+});
