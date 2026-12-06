@@ -40,6 +40,8 @@ function isCanonicalBase64(value) {
   for (let i = dataLength; i < value.length; i++) {
     if (value.charCodeAt(i) !== 61) return false;
   }
+  if (padding === 2 && (base64Value(value.charCodeAt(dataLength - 1)) & 15) !== 0) return false;
+  if (padding === 1 && (base64Value(value.charCodeAt(dataLength - 1)) & 3) !== 0) return false;
   return true;
 }
 
