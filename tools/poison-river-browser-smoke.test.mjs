@@ -28,6 +28,17 @@ test('Poison River and UI audits use a verified real Playwright START click',()=
   assert.doesNotMatch(uiSmoke,/button\.click\(|page\.locator\('#start'\)\.click\(\)/);
 });
 
+test('the workbench and live game consume the same WorldForge geometry in Babylon world axes',()=>{
+  assert.match(workbench,/import \\{buildPoisonRiverMap\\} from '\.\/poison-river-worldforge/);
+  assert.doesNotMatch(workbench,/poison-river-blueprint-v1/);
+  assert.match(mapSource,/worldRoot\\.rotation\\.set\\(0,0,0\\)/);
+  assert.match(mapSource,/worldRoot\\.scaling\\.set\\(mapWidth\\/176,1,mapLength\\/176\\)/);
+  assert.match(engineSource,/camera\\.parent=mapRoot/);
+  assert.match(engineSource,/bot\\.root\\.parent=mapRoot/);
+  assert.match(engineSource,/minimumWorld\\.x\\/sx/);
+  assert.match(engineSource,/minimumWorld\\.z\\/sz/);
+});
+
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
   assert.match(workbench,/preserveDrawingBuffer:true/);
   assert.match(previewCapture,/viewport:\{width:854,height:480\}/);
