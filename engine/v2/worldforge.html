@@ -400,9 +400,15 @@ $('commitBlueprintBoundary').onclick=()=>{
   const entityId=$('blueprintTraceId').value.trim(),kind=$('blueprintTraceKind').value.trim()||'unclassified-boundary',name=$('blueprintTraceName').value.trim();
   const closed=$('blueprintBoundaryClosed').checked;
   if(!entityId)throw Error('Укажи уникальный ID границы.');
-  if(blueprintBoundaryVertices.length<(closed?3:2))throw Error(closed?'Для замкнутого контура нужны минимум три вершины.':'Для открытого коридора нужны минимум две вершины.');
-  window.__WORLDFORGE_BLUEPRINT__=traceBlueprintDrawingGridBoundary(doc,{sourceId:source.id,gridPoints:blueprintBoundaryVertices,z:Number($('blueprintTraceZ').value),entityId,kind,name:name||entityId,closed});
-  $('blueprintDigitizerStatus').textContent=(closed?'Замкнутая граница':'Открытый коридор')+' сохранена: '+blueprintBoundaryVertices.length+' вершин. Координаты и источник сохранены; ширина не выводилась.';
+  const savedCandidate=source.sourceRef?.gridBoundaryCandidates?.find(item=>item.candidateId===entityId&&item.status==='provisional');
+  if(savedCandidate&&blueprintBoundaryVertices.length===0){
+   window.__WORLDFORGE_BLUEPRINT__=promoteBlueprintGridBoundaryCandidate(doc,{sourceId:source.id,candidateId:entityId,entityId,z:Number($('blueprintTraceZ').value)});
+   $('blueprintDigitizerStatus').textContent='Кандидат '+entityId+' преобразован в author-XY после подтверждения сетки. Ширина не выводилась.';
+  }else{
+   if(blueprintBoundaryVertices.length<(closed?3:2))throw Error(closed?'Для замкнутого контура нужны минимум три вершины.':'Для открытого коридора нужны минимум две вершины.');
+   window.__WORLDFORGE_BLUEPRINT__=traceBlueprintDrawingGridBoundary(doc,{sourceId:source.id,gridPoints:blueprintBoundaryVertices,z:Number($('blueprintTraceZ').value),entityId,kind,name:name||entityId,closed});
+   $('blueprintDigitizerStatus').textContent=(closed?'Замкнутая граница':'Открытый коридор')+' сохранена: '+blueprintBoundaryVertices.length+' вершин. Координаты и источник сохранены; ширина не выводилась.';
+  }
   blueprintBoundaryVertices.length=0;refreshBlueprintBoundaryStatus();refreshBlueprintSourceList();
  }catch(e){$('blueprintDigitizerStatus').textContent='Граница не сохранена: '+e.message}
 };
