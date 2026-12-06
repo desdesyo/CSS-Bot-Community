@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const FULL_TESTS = [
 'worldforge-blueprint.test.mjs','worldforge-blueprint-drawing.test.mjs','worldforge-artifact-contracts.test.mjs','worldforge-scene-assembler.test.mjs','worldforge-runtime-adapter.test.mjs','worldforge-blueprint-sources.test.mjs','worldforge-blueprint-adapters.test.mjs','worldforge-author-adapters.test.mjs','worldforge-remaster-qa.test.mjs','worldforge-uv-baker.test.mjs','worldforge-weapon-presets.test.mjs','worldforge-editor-ui.test.mjs','worldforge-pipeline.test.mjs','worldforge-cartography.test.mjs','worldforge-unified-editing.test.mjs','worldforge-material-authoring.test.mjs','worldforge-performance-director.test.mjs','worldforge-quality-gate.test.mjs','worldforge-learning-system.test.mjs','worldforge-reference-modeler.test.mjs','worldforge-offline-agent.test.mjs','worldforge-cat-figurine.test.mjs','worldforge-reference-search.test.mjs','worldforge-reference-ui.test.mjs','worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-reference-critic.test.mjs','worldforge-car-wheel.test.mjs','worldforge-project-assets.test.mjs','worldforge-gaming-monitor.test.mjs'
-].map(name => 'engine/v2/' + name);
+].map(name => 'engine/v2/' + name).concat(['tools/worldforge-selective-tests.test.mjs']);
 
 const GROUPS = {
   blueprint: ['worldforge-blueprint.test.mjs','worldforge-blueprint-adapters.test.mjs','worldforge-blueprint-sources.test.mjs','worldforge-blueprint-drawing.test.mjs'],
