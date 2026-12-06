@@ -78,6 +78,7 @@ export function isPoisonRiverTunnelAt(x,z){return Math.abs(x-58)<=2.2&&Math.abs(
 export const isPoisonRiverCollectorAt=isPoisonRiverTunnelAt;
 export const POISON_RIVER_JUMP_PLATFORMS=Object.freeze([-5.4,-1.8,1.8,5.4].map((cross,i)=>{const p=poisonRiverChannelToLocal(cross,i%2?.7:-.7);return Object.freeze({id:"container-"+(i+1),x:p.x,z:p.z,top:0,halfWidth:1.3,halfDepth:1.3,crossingOrder:i+1});}));
 export const POISON_RIVER_LOCAL_JUMP_PLATFORMS=POISON_RIVER_JUMP_PLATFORMS;
+export function findPoisonRiverJumpPadAt(x,z,margin=.55){if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin)||margin<0)return -1;return POISON_RIVER_JUMP_PLATFORMS.findIndex(p=>Math.abs(x-p.x)<=Math.max(.05,p.halfWidth-margin)&&Math.abs(z-p.z)<=Math.max(.05,p.halfDepth-margin));}
 export const POISON_RIVER_JUMP_LINKS=Object.freeze(Array.from({length:5},(_,i)=>{const start=poisonRiverChannelToLocal(-8.5,-1.0),end=poisonRiverChannelToLocal(8.5,1.0);const a=i===0?start:POISON_RIVER_JUMP_PLATFORMS[i-1],b=i===4?end:POISON_RIVER_JUMP_PLATFORMS[i];return Object.freeze([a,b]);}));
 export function poisonRiverLocalToWorld(x,z){return{x,z};}
 export function poisonRiverWorldToLocal(x,z){return{x,z};}
