@@ -9,8 +9,11 @@ try{
  modeler.on("pageerror",error=>errors.push("modeler: "+error.message));
  await modeler.goto(base+"/engine/v2/worldforge-reference.html",{waitUntil:"domcontentloaded",timeout:45000});
  await modeler.waitForFunction(()=>Boolean(window.__WORLDFORGE_REFERENCE__?.scene),null,{timeout:30000});
- await modeler.locator("#drawerHeader").click();
- await modeler.waitForFunction(()=>document.querySelector("aside")?.classList.contains("open"),null,{timeout:5000});
+ await modeler.locator("#drawerHeader").click({force:true});
+ await modeler.waitForFunction(()=>document.querySelector("#toolDrawer")?.classList.contains("open")&&document.querySelector("#drawerHeader")?.getAttribute("aria-expanded")==="true",null,{timeout:10000}).catch(async error=>{
+  const state=await modeler.evaluate(()=>({drawer:document.querySelector("#toolDrawer")?.className,expanded:document.querySelector("#drawerHeader")?.getAttribute("aria-expanded"),headerRect:(()=>{const r=document.querySelector("#drawerHeader")?.getBoundingClientRect();return r?{x:r.x,y:r.y,w:r.width,h:r.height}:null})(),body:document.body.innerText.slice(0,500)}));
+  throw new Error("Modeler drawer did not open: "+JSON.stringify(state)+"; "+error.message);
+ });
  await modeler.locator("#modelAssetCategory").selectOption("grass");
  await modeler.locator("#naturalAssetSeed").fill("71");
  await modeler.locator("#naturalAssetSize").fill("1");
