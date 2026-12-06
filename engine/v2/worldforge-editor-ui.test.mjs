@@ -308,3 +308,10 @@ test('WorldForge exposes manual Blueprint approval, deterministic scene assembly
  assert.match(html,/cartographyPlanToArtifacts\(plan,blueprintResult\.blueprint\)/);
  assert.match(html,/createWorldForgeRuntimePackage\(scene\)/);
 });
+
+test('QA-approved modeler GLB placement is recorded as a Blueprint model artifact with source provenance',()=>{
+ assert.match(html,/modelRecordToArtifact\(/);
+ assert.match(html,/worldToAuthorPosition\(blueprint/);
+ assert.match(html,/modeler-output-/);
+ assert.match(html,/Требуется повторное утверждение Blueprint/);
+});
