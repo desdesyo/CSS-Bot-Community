@@ -585,3 +585,15 @@ RuntimePackage publish/load path реализован, но production-инте�
 - Проверка на main подтвердила наличие обоих исправлений. WorldForge Pipeline run `47683718861` завершил job `pipeline-tests` успешно. Pages publish run `47683723735` и Offline Assets Smoke run `47683718852` были запущены; окончательные visual/mobile evidence и runtime traversal result ещё ожидают завершения. Никакой результат, который пока выполняется, не засчитывается как пройденный.
 
 Следующее действие: проверить завершение Offline Assets Smoke и Pages verify-live; если control landscape проходит, изучить сохранённый mobile screenshot/QA JSON и фактическую telemetry. Затем закрывать оставшийся критерий этапа 2 — round-trip природного ассета через оба специализированных редактора с сохранением геометрии/category/provenance; физический FPS на Redmi 12 остаётся отдельным пользовательским измерением.
+
+
+## ТЗ ULTIMATE — этап 2: исправление коллизии настила переправы и устойчивость CI smoke (2026-12-07)
+
+- Mobile control-project smoke run #627 подтвердил успешный рендер девяти природных категорий и live QA контрольного ландшафта; GLB handoff smoke отдельно упал до подтверждения генерации травяного ассета. Добавлена диагностическая проверка, которая при сбое выводит категорию, состояние drawer, asset status и sculpt status; run #629 использует эту диагностику.
+- Runtime QA выявил конкретную причину застревания бота на западном мосту: поперечные балки под настилом имели `checkCollisions=true`. Общая 2D collision projection воспринимала их как сплошную стену поперёк прохода, хотя это нижние несущие элементы. Установлено `checkCollisions=false` для этих балок; добавлен regression assertion в `poison-river-map.test.mjs`.
+- CI server steps переведены на `nohup` с readiness probe и PID-файлом, чтобы локальный HTTP server сохранялся между отдельными GitHub Actions steps. Это сделано отдельно для WorldForge Offline Assets и Poison River runtime QA.
+- Poison River Pages run #2499 (run `47684833495`): build success, deploy success, live verify success — все три опубликованных viewer/control pages прошли. Runtime traversal job ещё выполнялся на момент записи.
+- Poison River geometry/runtime regression step прошёл на сборке после фикса балок. Полный результат трёх живых bot traversals ещё не засчитан до окончания runtime-qa.
+- WorldForge Offline Assets run #629 (`47685066097`) запущен на ревизии с диагностикой GLB handoff; итог мобильного ассетного round-trip пока ожидается.
+
+Следующее действие: разобрать диагностический результат handoff run #629 и runtime-qa run #2499. Исправлять причину передачи GLB, а не ослаблять smoke assertions; закрытие этапа 2 — только после успешного полного round-trip с сохранением category, geometry и provenance.
