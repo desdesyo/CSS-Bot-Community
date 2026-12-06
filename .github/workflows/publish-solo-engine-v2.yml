@@ -111,9 +111,13 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Serve the game runtime for local browser QA
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-runtime.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null && exit 0
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-runtime.log 2>&1 </dev/null &
+          echo $! >/tmp/poison-river-runtime.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null; then
+              echo "Poison River server ready (pid $(cat /tmp/poison-river-runtime.pid))"
+              exit 0
+            fi
             sleep 1
           done
           cat /tmp/poison-river-runtime.log
