@@ -302,7 +302,7 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.ok(html.includes('logs/IMG_20261205_193101.jpg'));
  assert.ok(html.includes('logs/IMG_20261206_133022.jpg'));
  assert.match(html,/role:'map-plan-grid'/);
- assert.match(html,/gridCalibrationCandidate=\{columns:35,rows:70,worldWidth:1000,worldLength:2000/);
+ assert.match(html,/const candidate=\{columns:35,rows:70,worldWidth:1000,worldLength:2000/);
  assert.match(html,/blueprintGridColumns'\)\.value='35'/);
  assert.match(html,/role:'cross-section'/);
  assert.match(html,/function registerKnownMapClarifications/);
