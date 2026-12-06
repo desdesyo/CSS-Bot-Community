@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { POISON_RIVER_STAGE1_BLUEPRINT } from './poison-river-stage1-blueprint.mjs';
+import { createPoisonRiverStage1TracedBlueprint } from './worldforge-poison-river-traces.mjs';
 import { auditPoisonRiverStage1Blueprint, POISON_RIVER_STAGE1_TRACE_REQUIREMENTS } from './worldforge-poison-river-stage1-audit.mjs';
 
 test('stage-one audit reports the real outstanding work without inventing boundaries', () => {
@@ -12,14 +13,32 @@ test('stage-one audit reports the real outstanding work without inventing bounda
   assert.equal(report.grid.verified, false);
   assert.equal(report.traces.required, 13);
   assert.equal(report.traces.completed, 0);
+  assert.equal(report.traces.provisionalCandidateCount, 0);
   assert.equal(report.traces.provisionalLandmarkCenters, 9);
   assert.ok(report.traces.missing.some(item => item.role === 'main-river-north-bank'));
   assert.ok(report.conflicts.ids.includes('crossing-placement-vs-legacy-runtime'));
   assert.deepEqual(report.policy, {
     geometryInvented: false,
     provisionalCentersPromoted: false,
+    provisionalCandidatesPromoted: false,
     blueprintStatusChanged: false
   });
+});
+
+test('the 6 December drawing trace is visible as provisional candidate coverage, never as completed geometry', () => {
+  const doc = createPoisonRiverStage1TracedBlueprint();
+  const report = auditPoisonRiverStage1Blueprint(doc);
+  assert.equal(report.traces.completed, 0);
+  assert.equal(report.traces.provisionalCandidateCount, 9);
+  assert.ok(report.traces.provisionalCandidateRoles.includes('zone-B-footprint'));
+  assert.ok(report.traces.provisionalCandidateRoles.includes('spawn-CT-footprint'));
+  assert.ok(report.traces.provisionalCandidateRoles.includes('crossing-west-bridge-footprint'));
+  assert.ok(report.traces.provisionalCandidateRoles.includes('gorge-boundary'));
+  assert.ok(report.traces.provisionalCandidateRoles.includes('mountain-ridge-boundary'));
+  assert.ok(report.traces.missing.some(item => item.role === 'main-river-north-bank' && !item.hasProvisionalCandidate));
+  assert.ok(report.traces.missing.some(item => item.role === 'crossing-west-bridge-footprint' && item.hasProvisionalCandidate));
+  assert.equal(report.canApprove, false);
+  assert.equal(report.canAssembleRuntime, false);
 });
 
 test('every required stage-one trace has an explicit role and closure contract', () => {
