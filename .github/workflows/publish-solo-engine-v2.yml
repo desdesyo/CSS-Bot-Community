@@ -11,7 +11,11 @@ on:
       - "engine/v2/poison-river-blueprint-contract.test.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
       - "engine/v2/poison-river-blueprint-v1.test.mjs"
-      - "engine/v2/poison-river-workbench.html"\n      - "engine/v2/poison-river-blueprint-viewer.html"\n      - "engine/v2/poison-river-stage1-author-geometry.mjs"\n      - "engine/v2/worldforge-poison-river-traces.mjs"\n      - "tools/poison-river-blueprint-viewer-smoke.mjs"
+      - "engine/v2/poison-river-workbench.html"
+      - "engine/v2/poison-river-blueprint-viewer.html"
+      - "engine/v2/poison-river-stage1-author-geometry.mjs"
+      - "engine/v2/worldforge-poison-river-traces.mjs"
+      - "tools/poison-river-blueprint-viewer-smoke.mjs"
       - "engine/v2/worldforge-*"
       - "engine/v2/worldforge.html"
       - "engine/v2/worldforge-reference.html"
@@ -63,7 +67,9 @@ jobs:
           exit 1
       - name: Open and inspect the shared WorldForge map in its visualizer
         run: node tools/poison-river-workbench-smoke.mjs
-      - name: Open and inspect the actual digitized Stage 1 blueprint\n        run: node tools/poison-river-blueprint-viewer-smoke.mjs\n      - name: Verify live game runtime, actor alignment and all three traversals
+      - name: Open and inspect the actual digitized Stage 1 blueprint
+        run: node tools/poison-river-blueprint-viewer-smoke.mjs
+      - name: Verify live game runtime, actor alignment and all three traversals
         run: node tools/poison-river-main-runtime-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -82,7 +88,9 @@ jobs:
           printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/poison-river-workbench.html"><title>Poison River — Visualizer</title><body><a href="./engine/v2/poison-river-workbench.html">Открыть визуализатор Poison River</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
-          test -s dist/engine/v2/poison-river-workbench.html\n          test -s dist/engine/v2/poison-river-blueprint-viewer.html\n          test -s dist/engine/v2/poison-river-stage1-author-geometry.mjs
+          test -s dist/engine/v2/poison-river-workbench.html
+          test -s dist/engine/v2/poison-river-blueprint-viewer.html
+          test -s dist/engine/v2/poison-river-stage1-author-geometry.mjs
           test -s dist/engine/v2/poison-river-worldforge.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -120,7 +128,11 @@ jobs:
         env:
           SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-workbench.html?release=${{ needs.build.outputs.release_sha }}
         run: node tools/poison-river-workbench-smoke.mjs
-      - name: Verify the published digitized Stage 1 blueprint viewer\n        env:\n          SOLO_POISON_BLUEPRINT_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-blueprint-viewer.html?release=${{ needs.build.outputs.release_sha }}\n        run: node tools/poison-river-blueprint-viewer-smoke.mjs\n      - name: Verify the published WorldForge natural control landscape
+      - name: Verify the published digitized Stage 1 blueprint viewer
+        env:
+          SOLO_POISON_BLUEPRINT_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-blueprint-viewer.html?release=${{ needs.build.outputs.release_sha }}
+        run: node tools/poison-river-blueprint-viewer-smoke.mjs
+      - name: Verify the published WorldForge natural control landscape
         env:
           SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
         run: node tools/worldforge-control-project-smoke.mjs
