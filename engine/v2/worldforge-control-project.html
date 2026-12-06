@@ -11,7 +11,7 @@
 <script src="./vendor/babylon.js"></script><script src="./vendor/babylonjs.loaders.min.js"></script><script src="./vendor/babylonjs.serializers.min.js"></script>
 <script type="module">
 import { createWorldForgeControlProject } from './worldforge-control-project.mjs?v=1';
-import { createHeightfieldTerrain } from './worldforge-pipeline.mjs?v=2';
+import { createHeightfieldTerrain, scatterInstancedAsset } from './worldforge-pipeline.mjs?v=2';
 import { createProceduralMaterial } from './worldforge-material-authoring.mjs?v=1';
 const B=window.BABYLON,canvas=document.getElementById('renderCanvas'),state=document.getElementById('state'),stats=document.getElementById('stats');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,antialias:true});
@@ -37,7 +37,7 @@ async function build(){
  let instanceCount=0;
  for(let i=0;i<sourceMeshes.length;i++){
   const placements=project.placements.filter(p=>p.sourceIndex===i);
-  const instances=sourceMeshes[i].isVisible?[]:sourceMeshes[i].createInstance? (await import('./worldforge-pipeline.mjs?v=2')).scatterInstancedAsset(sourceMeshes[i],placements,{name:'Control '+project.assets[i].category}):[];
+  const instances=scatterInstancedAsset(sourceMeshes[i],placements,{name:'Control '+project.assets[i].category});
   for(const instance of instances){instance.receiveShadows=false;instance.isPickable=false;}
   instanceCount+=instances.length;
  }
