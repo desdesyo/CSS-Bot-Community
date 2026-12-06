@@ -25,14 +25,18 @@ function material(B,scene,name,color,roughness=.9,alpha=1){
 }
 function terrainHeight(x,z,mountainHeight=300,gorgeDepth=-300,width=1000){
  const sx=width/1000;
- const mountainT=clamp((x-35*sx)/(width*.5-35*sx),0,1);
- const gorgeT=clamp((-x-35*sx)/(width*.5-35*sx),0,1);
- const mountain=mountainHeight*smooth(mountainT),gorge=gorgeDepth*smooth(gorgeT);
- const edgeFade=.96+.04*Math.cos(z/2000*Math.PI);
- const midCalm=Math.exp(-Math.pow(x/(95*sx),4));
- const natural=(3.2*Math.sin(x*.006+z*.003)+2.1*Math.cos(x*.009-z*.002))*(1-midCalm);
- return (mountain+gorge)*edgeFade+natural;
-}function addMesh(B,scene,name,positions,indices,mat,uvs){
+ const profile=smooth((Math.abs(x)-90*sx)/(240*sx));
+ const longitudinal=.97+.03*Math.cos(z/1000*Math.PI);
+ const mountain=x>0?mountainHeight*profile*longitudinal:0;
+ const gorge=x<0?gorgeDepth*profile*longitudinal:0;
+ const tunnelFade=Math.exp(-Math.pow(z/28,4));
+ const tunnelCut=mountain*tunnelFade;
+ const riverCut=-18*Math.exp(-Math.pow(x/(9*sx),4));
+ const slopeDetail=(1-Math.exp(-Math.pow((Math.abs(x)-90*sx)/(85*sx),2)))*(1-tunnelFade)
+   *(1.2*Math.sin(x*.012+z*.004)+.8*Math.cos(x*.009-z*.003));
+ return mountain+gorge-tunnelCut+riverCut+slopeDetail;
+}
+function addMesh(B,scene,name,positions,indices,mat,uvs){
  const mesh=new B.Mesh(name,scene),data=new B.VertexData();data.positions=positions;data.indices=indices;data.uvs=uvs;data.normals=[];
  B.VertexData.ComputeNormals(positions,indices,data.normals);data.applyToMesh(mesh,true);mesh.material=mat;mesh.checkCollisions=true;mesh.isPickable=true;
  mesh.metadata={poisonRiver:{authored:true}};return mesh;
