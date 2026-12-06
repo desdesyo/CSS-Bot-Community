@@ -292,7 +292,7 @@ test('Blueprint source registry distinguishes drawings, annotations and clarific
  assert.match(html,/registerBlueprintSource\(window\.__WORLDFORGE_BLUEPRINT__/);
  assert.match(html,/linkBlueprintSource\(next/);
  assert.match(html,/Параметры и координаты не привязаны автоматически/);
- assert.match(html,/worldforge-blueprint-sources\.mjs\?v=1/);
+ for(const id of ['blueprintCandidateSource','blueprintCandidateEntity','blueprintCandidateParameter','blueprintCandidateValue','blueprintCandidateRegion','blueprintCandidateConfidence','blueprintCandidateNote','recordBlueprintCandidate','reconcileBlueprintCandidate','blueprintConflictId','blueprintResolveCandidateId','blueprintResolveNote','resolveBlueprintSourceConflict','blueprintSourceAudit'])assert.match(html,new RegExp('id=\\"'+id+'\\"'));\n assert.match(html,/addBlueprintParameterCandidate/);\n assert.match(html,/reconcileBlueprintParameter/);\n assert.match(html,/resolveBlueprintConflict/);\n assert.match(html,/worldforge-blueprint-sources\\.mjs\\?v=2-parameter-reconciliation/);
 });
 
 test('Blueprint drawing digitizer exposes three-point calibration and explicit manual tracing',()=>{
