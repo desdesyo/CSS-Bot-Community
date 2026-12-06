@@ -144,16 +144,36 @@ export function buildNavigationSurface({minX,maxX,minZ,maxZ,cellSize=1.5,groundH
   return {kind:'solo-nav-surface-v1',minX,minZ,maxX,maxZ,width,height,cellSize,walkable,cost,walkableCount,blockedCount:width*height-walkableCount};
 }
 
-export function scatterAuthoredBiome({sourceMesh,count=100,bounds,seed=1,sampleHeight=()=>0,maxSlopeDegrees=32,excludeZones=[]}={}) {
-  if(!sourceMesh?.createInstance)throw new TypeError('Biome scatter requires an authored instancable source mesh; procedural placeholders are not accepted.');
-  if(!Number.isInteger(count)||count<0||!bounds||![bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ].every(finite)||bounds.maxX<=bounds.minX||bounds.maxZ<=bounds.minZ)throw new RangeError('Invalid biome scatter bounds.');
-  const random=seededRandom(seed),out=[],maxSlope=Math.tan(maxSlopeDegrees*Math.PI/180);
-  for(let i=0,attempts=0;i<count&&attempts<count*16+32;attempts++){
-    const x=bounds.minX+random()*(bounds.maxX-bounds.minX),z=bounds.minZ+random()*(bounds.maxZ-bounds.minZ);
-    if(excludeZones.some(r=>Math.hypot(x-r.x,z-r.z)<r.radius))continue;
-    const y=sampleHeight(x,z),slopeX=sampleHeight(x+.5,z)-sampleHeight(x-.5,z),slopeZ=sampleHeight(x,z+.5)-sampleHeight(x,z-.5);
-    if(!finite(y)||Math.hypot(slopeX,slopeZ)>maxSlope)continue;
-    out.push({x,y,z,rotationY:random()*Math.PI*2,scale:.82+random()*.36});i++;
+export function scatterAuthoredBiome({sourceMesh=null,sourceMeshes=null,count=100,density=1,bounds,seed=1,sampleHeight=()=>0,sampleSlope=null,maxSlopeDegrees=32,excludeZones=[],scaleRange=[.82,1.18],minSpacing=0,distribution='uniform',clusterCount=6,clusterRadius=8,manualPlacements=[]}={}) {
+  const sources=Array.isArray(sourceMeshes)?sourceMeshes:(sourceMesh?[sourceMesh]:[]);
+  if(!sources.length||sources.some(mesh=>!mesh?.createInstance))throw new TypeError('Biome scatter requires authored instancable source meshes; procedural placeholders are not accepted.');
+  if(!Number.isInteger(count)||count<0||!finite(density)||density<=0||count*density>5000||!bounds||![bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ].every(finite)||bounds.maxX<=bounds.minX||bounds.maxZ<=bounds.minZ)throw new RangeError('Invalid biome scatter bounds or density.');
+  if(!Array.isArray(scaleRange)||scaleRange.length!==2||!scaleRange.every(finite)||scaleRange[0]<=0||scaleRange[1]<scaleRange[0]||!finite(minSpacing)||minSpacing<0||!finite(maxSlopeDegrees)||maxSlopeDegrees<0||maxSlopeDegrees>90)throw new RangeError('Invalid biome scale, spacing or slope controls.');
+  if(!['uniform','clustered','edge'].includes(distribution)||!Number.isInteger(clusterCount)||clusterCount<1||!finite(clusterRadius)||clusterRadius<=0||!Array.isArray(manualPlacements))throw new TypeError('Invalid biome distribution settings.');
+  const random=seededRandom(seed),out=[],targetCount=Math.round(count*density),maxSlope=Math.tan(maxSlopeDegrees*Math.PI/180);
+  const clusters=Array.from({length:clusterCount},()=>({x:bounds.minX+random()*(bounds.maxX-bounds.minX),z:bounds.minZ+random()*(bounds.maxZ-bounds.minZ)}));
+  const inside=(x,z)=>x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ;
+  const excluded=(x,z)=>excludeZones.some(r=>Math.hypot(x-r.x,z-r.z)<r.radius);
+  const separated=(x,z)=>minSpacing===0||out.every(p=>Math.hypot(x-p.x,z-p.z)>=minSpacing);
+  const sample=(x,z)=>{const y=sampleHeight(x,z),slope=sampleSlope?sampleSlope(x,z):Math.atan(Math.hypot(sampleHeight(x+.5,z)-sampleHeight(x-.5,z),sampleHeight(x,z+.5)-sampleHeight(x,z-.5))*1)*180/Math.PI;return {y,slope};};
+  for(let i=0,attempts=0;i<targetCount&&attempts<targetCount*32+64;attempts++){
+    let x,z,clusterId=null;
+    if(distribution==='clustered'){
+      clusterId=Math.floor(random()*clusters.length);const center=clusters[clusterId],angle=random()*Math.PI*2,radius=Math.sqrt(-2*Math.log(Math.max(1e-8,random())))*clusterRadius*.45;x=center.x+Math.cos(angle)*radius;z=center.z+Math.sin(angle)*radius;
+    }else if(distribution==='edge'){
+      const edge=Math.floor(random()*4),t=random();x=edge===0?bounds.minX:edge===1?bounds.maxX:bounds.minX+t*(bounds.maxX-bounds.minX);z=edge===2?bounds.minZ:edge===3?bounds.maxZ:bounds.minZ+t*(bounds.maxZ-bounds.minZ);
+    }else{x=bounds.minX+random()*(bounds.maxX-bounds.minX);z=bounds.minZ+random()*(bounds.maxZ-bounds.minZ);}
+    if(!inside(x,z)||excluded(x,z)||!separated(x,z))continue;
+    const {y,slope}=sample(x,z);if(!finite(y)||!finite(slope)||slope>maxSlopeDegrees)continue;
+    const sourceIndex=Math.floor(random()*sources.length);
+    out.push({x,y,z,rotationY:random()*Math.PI*2,scale:scaleRange[0]+random()*(scaleRange[1]-scaleRange[0]),sourceIndex,variationSeed:Math.floor(random()*0x7fffffff),clusterId,distribution,manual:false});i++;
+  }
+  for(const item of manualPlacements){
+    if(!item||!finite(item.x)||!finite(item.z)||!inside(item.x,item.z))throw new RangeError('Manual biome placement must be inside the terrain bounds.');
+    if(excluded(item.x,item.z)&&item.force!==true)throw new Error('Manual biome placement intersects an exclusion zone; set force=true only for an intentional override.');
+    const {y}=sample(item.x,item.z),sourceIndex=Number.isInteger(item.sourceIndex)?item.sourceIndex:0;
+    if(sourceIndex<0||sourceIndex>=sources.length)throw new RangeError('Manual biome placement sourceIndex is out of range.');
+    out.push({x:item.x,y:finite(item.y)?item.y:y,z:item.z,rotationY:finite(item.rotationY)?item.rotationY:0,scale:finite(item.scale)?item.scale:scaleRange[0],sourceIndex,variationSeed:Math.floor(random()*0x7fffffff),clusterId:null,distribution:'manual',manual:true});
   }
   return out;
 }
