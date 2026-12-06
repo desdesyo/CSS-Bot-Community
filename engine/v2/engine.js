@@ -4,6 +4,7 @@ const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mo
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
+import { instantiateWorldForgeRuntimePackage } from './worldforge-runtime-adapter.mjs?v=runtime-consumer-1';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
 import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, moveWithAabbCollisions, findSafePlayerSpawn, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildNavigationGrid, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs?v=20261201-ramp-arrow-escape-r2';
@@ -2196,6 +2197,26 @@ window.addEventListener('gamepadconnected',e=>{state.gamepadIndex=e.gamepad?.ind
 window.addEventListener('gamepaddisconnected',e=>{if(state.gamepadIndex===e.gamepad?.index){state.gamepadIndex=null;state.gamepadId=null;state.gamepadMove.x=state.gamepadMove.y=state.gamepadLook.x=state.gamepadLook.y=0;state.gamepadFire=false;if(state.fireInputSource==='gamepad-trigger'){state.firing=false;state.fireInputSource='';}}state.gamepadButtons=[];setGamepadHudActive(false);gameLogEvent('gamepad-disconnected',{id:e.gamepad?.id||null,index:e.gamepad?.index??null});});
 document.addEventListener('visibilitychange',()=>gameLogEvent('visibility',{state:document.visibilityState}));
 
+async function loadWorldForgeRuntimeOverlay(B,scene){
+ if(new URLSearchParams(location.search).get('wfRuntime')!=='1')return null;
+ try{
+  const key='solo_worldforge_runtime_package_'+MAP_SELECTION,id=localStorage.getItem(key);
+  if(!id)throw new Error('Для карты '+MAP_SELECTION+' нет опубликованного WorldForge Runtime Package.');
+  const record=await getGeneratedAssetById(id);
+  if(!record?.blob)throw new Error('Опубликованный Runtime Package не найден в IndexedDB.');
+  if(record.metadata?.category!=='runtime-package'||record.metadata?.mapId!==MAP_SELECTION)throw new Error('Runtime Package category/mapId не совпадает с выбранной картой.');
+  const pkg=JSON.parse(await record.blob.text()),loaded=await instantiateWorldForgeRuntimePackage(B,scene,pkg,{strict:true});
+  for(const mesh of loaded.meshes)shadowGen?.addShadowCaster?.(mesh,true);
+  window.__SOLO_WORLDFORGE_RUNTIME__=loaded;window.__SOLO_WORLDFORGE_RUNTIME_ERROR__=null;
+  gameLogEvent('worldforge-runtime-overlay-loaded',{mapId:MAP_SELECTION,qa:loaded.qa});
+  return loaded;
+ }catch(error){
+  window.__SOLO_WORLDFORGE_RUNTIME_ERROR__=String(error?.message||error);
+  gameLogEvent('worldforge-runtime-overlay-error',{mapId:MAP_SELECTION,message:window.__SOLO_WORLDFORGE_RUNTIME_ERROR__});
+  return null;
+ }
+}
+
 async function boot() {
   try {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
@@ -2266,7 +2287,7 @@ async function boot() {
     shadowGen=new B.ShadowGenerator(mobile?512:2048,sun);shadowGen.useBlurExponentialShadowMap=!mobile;shadowGen.usePercentageCloserFiltering=!mobile;shadowGen.blurKernel=22;shadowGen.bias=.0003;shadowGen.normalBias=mobile?.02:.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
-    const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);if(POISON_RIVER_MODE){const mapRoot=scene.metadata?.poisonRiverWorldRoot;if(!mapRoot)throw new Error('Poison River world-axis root is missing');camera.parent=mapRoot;for(const bot of state.bots)bot.root.parent=mapRoot;}mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
+    const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);if(POISON_RIVER_MODE){const mapRoot=scene.metadata?.poisonRiverWorldRoot;if(!mapRoot)throw new Error('Poison River world-axis root is missing');camera.parent=mapRoot;for(const bot of state.bots)bot.root.parent=mapRoot;}const worldForgeRuntimeOverlay=await loadWorldForgeRuntimeOverlay(B,scene);if(worldForgeRuntimeOverlay)mapBuildStats.worldForgeRuntimeOverlay=worldForgeRuntimeOverlay.qa;mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
     setLoadProgress(72,'Загрузка освещения и окружения…');
     await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
