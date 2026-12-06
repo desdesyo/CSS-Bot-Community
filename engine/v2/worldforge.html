@@ -259,11 +259,12 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
   doc=reconcileRecordedBlueprintCandidates(doc);
   window.__WORLDFORGE_BLUEPRINT__=doc;
   selectedBlueprintReference=selectedPlan;
+  refreshBlueprintBoundaryStatus();
   $('blueprintGridColumns').value='35';$('blueprintGridRows').value='70';$('blueprintGridWidth').value='1000';$('blueprintGridLength').value='2000';
   await refreshReferenceShelf();
   $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
-  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; сетка 35×70 предварительно откалибрована по заявленным размерам и отметкам 500/1000/1500/2000 м с MID. Это внутренняя арифметическая сверка, а не независимое измерение пикселей фотографии. 11 ориентиров записаны только как приблизительные кандидаты с provenance; они не утверждаются как точные координаты и не применяются к runtime position.';
+  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; сетка 35×70 предварительно откалибрована по заявленным размерам и отметкам 500/1000/1500/2000 м с MID. Это внутренняя арифметическая сверка, а не независимое измерение пикселей фотографии. 11 ориентиров и 2 трассы (рамка XY и ось MID) записаны только как provisional grid candidates с provenance; они не утверждаются как точные границы и не применяются к runtime position.';
   refreshBlueprintSourceList();
  }catch(error){$('referenceCount').textContent='Не удалось импортировать комплект чертежей: '+error.message}
 };
