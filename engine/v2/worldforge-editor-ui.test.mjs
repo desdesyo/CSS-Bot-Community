@@ -251,6 +251,10 @@ test('cartographer shares procedural PBR authoring and UV paint tools with the b
  assert.match(html,/createMaterialLayerStack\(B,scene,created\.texture\)/);
  assert.match(html,/paintTextureAtUV\(activeLayer\?\.texture\|\|authoredTexture,uv/);
  assert.match(html,/paintMaterialMaskAtUV\(authoredLayerStack,uv/);
+ assert.match(html,/paintPbrChannelAtUV\(authoredMaterial\?\.metallicTexture,uv/);
+ assert.match(html,/id="materialPbrValue"/);
+ assert.match(html,/ormTextureDataUrl:authoredMaterial\?\.metallicTexture/);
+ assert.match(materialAuthoring,/useAmbientOcclusionFromMetallicTextureRed=true/);
  assert.match(materialAuthoring,/maskTextureDataUrl:layer\.maskTexture\?exportTextureDataUrl\(layer\.maskTexture\):null/);
  assert.match(html,/authoredLayerStack\?\.serialize/);
  assert.match(html,/terrainMaterial:authoredMaterialTarget==='terrain'[\s\S]*layers:authoredLayerStack\?\.serialize/);

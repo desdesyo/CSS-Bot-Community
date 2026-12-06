@@ -87,10 +87,10 @@ test('texture snapshots restore pixel data and export as PNG',()=>{
 
 test('shared IndexedDB material library saves, lists, loads and deletes materials across tools',async()=>{
  const indexedDBImpl=new FakeIndexedDB();
- const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST',layers:[{id:'base',name:'Основа',locked:true,textureDataUrl:'data:image/png;base64,BASE'},{id:'paint-1',name:'Рисование 1',opacity:.8,visible:true,textureDataUrl:'data:image/png;base64,LAYER',maskTextureDataUrl:'data:image/png;base64,MASK',maskEnabled:true}]},{indexedDBImpl});
+ const record=await saveWorldForgeMaterial({id:'shared-test',name:'Wet gravel',metadata:{preset:'gravel',roughness:.9,metallic:0,width:128,height:128},textureDataUrl:'data:image/png;base64,TEST',ormTextureDataUrl:'data:image/png;base64,ORM',layers:[{id:'base',name:'Основа',locked:true,textureDataUrl:'data:image/png;base64,BASE'},{id:'paint-1',name:'Рисование 1',opacity:.8,visible:true,textureDataUrl:'data:image/png;base64,LAYER',maskTextureDataUrl:'data:image/png;base64,MASK',maskEnabled:true}]},{indexedDBImpl});
  assert.equal(record.id,'shared-test');
- const list=await listWorldForgeMaterials({indexedDBImpl});assert.equal(list.length,1);assert.equal(list[0].name,'Wet gravel');assert.equal('textureDataUrl' in list[0],false);assert.equal('layers' in list[0],false);
- const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');assert.equal(loaded.layers.length,2);assert.equal(loaded.layers[1].maskTextureDataUrl,'data:image/png;base64,MASK');
+ const list=await listWorldForgeMaterials({indexedDBImpl});assert.equal(list.length,1);assert.equal(list[0].name,'Wet gravel');assert.equal('textureDataUrl' in list[0],false);assert.equal('layers' in list[0],false);assert.equal('ormTextureDataUrl' in list[0],false);
+ const loaded=await getWorldForgeMaterial('shared-test',{indexedDBImpl});assert.equal(loaded.textureDataUrl,'data:image/png;base64,TEST');assert.equal(loaded.ormTextureDataUrl,'data:image/png;base64,ORM');assert.equal(loaded.layers.length,2);assert.equal(loaded.layers[1].maskTextureDataUrl,'data:image/png;base64,MASK');
  assert.equal(await deleteWorldForgeMaterial('shared-test',{indexedDBImpl}),true);
  assert.equal((await listWorldForgeMaterials({indexedDBImpl})).length,0);
 });

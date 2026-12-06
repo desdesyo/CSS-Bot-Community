@@ -72,6 +72,10 @@ test('blue modeler exposes procedural PBR material creation, UV painting, undo a
  assert.match(html,/createMaterialLayerStack\(B,scene,result\.texture\)/);
  assert.match(html,/paintTextureAtUV\(activeLayer\?\.texture\|\|currentModelTexture,uv/);
  assert.match(html,/paintMaterialMaskAtUV\(currentModelLayerStack,uv/);
+ assert.match(html,/paintPbrChannelAtUV\(currentModelMaterial\?\.metallicTexture,uv/);
+ assert.match(html,/id="modelPbrValue"/);
+ assert.match(html,/ormTextureDataUrl:currentModelMaterial\?\.metallicTexture/);
+ assert.match(materialAuthoring,/useRoughnessFromMetallicTextureGreen=true/);
  assert.match(materialAuthoring,/maskTextureDataUrl:layer\.maskTexture\?exportTextureDataUrl\(layer\.maskTexture\):null/);
  assert.match(html,/currentModelLayerStack\?\.serialize/);
  assert.match(html,/captureTexturePixels\(paintTarget\|\|currentModelTexture\)/);
