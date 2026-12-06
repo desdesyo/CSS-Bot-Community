@@ -2366,7 +2366,7 @@ async function boot() {
             state.simTime+=dt;
             advanced++;
           }
-          return {advanced,simTime:state.simTime,bots:window.__SOLO_RUNTIME_AUDIT__?.().bots||[]};
+          return {advanced,simTime:state.simTime,bots:state.bots.filter(bot=>bot.jumpTestActive).map(bot=>({id:bot.id,x:bot.root.position.x,z:bot.root.position.z,navIndex:bot.navIndex,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),jumpOffset:bot.jumpOffset,landings:bot.jumpTestLandings||0,pathFailures:bot.pathFailures||0}))};
         }
       };
     }
