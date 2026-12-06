@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applySurfaceBrush,auditEditableMeshTopology,collectEditableGeometry,restoreSurfaceSnapshots,solidifyEditableSurface} from './worldforge-unified-editing.mjs';
+import {applySurfaceBrush,auditEditableMeshTopology,collectEditableGeometry,restoreSurfaceSnapshots,solidifyEditableSurface,createSolidifiedMesh} from './worldforge-unified-editing.mjs';
 
 class Vec3 {
   constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
@@ -104,4 +104,23 @@ test('shared solidify operation rejects closed, non-manifold and degenerate surf
  assert.throws(()=>solidifyEditableSurface({...closed,thickness:.2}),/open surface/);
  assert.throws(()=>solidifyEditableSurface({positions:[0,0,0,1,0,0,0,1,0,1,1,0],indices:[0,1,2,1,2,3,0,1,3],thickness:.2}),/non-manifold|inconsistent/);
  assert.throws(()=>solidifyEditableSurface({positions:[0,0,0,1,0,0,2,0,0],indices:[0,1,2],thickness:.2}),/degenerate/);
+});
+
+
+test('Babylon solidify creates a separate selectable watertight mesh and preserves the source',()=>{
+ class FakeMeshOut{
+  constructor(name,scene){this.name=name;this.scene=scene;this.position={set(x,y,z){Object.assign(this,{x,y,z})}};this.rotation={set(x,y,z){Object.assign(this,{rx:x,ry:y,rz:z})}};this.scaling={set(x,y,z){Object.assign(this,{sx:x,sy:y,sz:z})}};this.metadata={};}
+  refreshBoundingInfo(){} computeWorldMatrix(){}
+ }
+ class FakeVertexData{applyToMesh(mesh){mesh.positions=this.positions;mesh.indices=this.indices;mesh.normals=this.normals;mesh.uvs=this.uvs;}}
+ const source=meshFixture([0,0,0,2,0,0,2,2,0,0,2,0],[0,1,2,0,2,3],Array(12).fill(0));
+ source.position={x:4,y:2,z:3};source.rotation={x:0,y:.5,z:0};source.scaling={x:1,y:1,z:1};source.material={name:'source'};
+ const result=createSolidifiedMesh({Mesh:FakeMeshOut,VertexData:FakeVertexData,VertexBuffer:{PositionKind:'position'}},{},source,.25);
+ assert.notEqual(result.mesh,source);
+ assert.equal(result.mesh.positions.length/3,8);
+ assert.equal(result.mesh.indices.length/3,12);
+ assert.equal(result.mesh.material,source.material);
+ assert.equal(result.mesh.x,4);
+ assert.equal(result.geometry.topology.watertight,true);
+ assert.equal(source.positions.length/3,4,'the original surface is not modified');
 });
