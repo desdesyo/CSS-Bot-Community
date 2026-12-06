@@ -1,5 +1,8 @@
 import { validateWorldForgeBlueprint, resolveBlueprintParameter } from './worldforge-blueprint.mjs';
 
+// Shared public resolver used by the cartographer and Blueprint source reconciliation.
+export { resolveBlueprintParameter };
+
 const clone = value => JSON.parse(JSON.stringify(value));
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = Number.isFinite;
