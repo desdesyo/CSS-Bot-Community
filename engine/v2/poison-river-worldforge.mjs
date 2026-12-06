@@ -7,6 +7,7 @@ import { buildSweepGeometry } from "./worldforge-reference-modeler.mjs";
  * No rotated legacy map root, no legacy terrain profile, no mirrored coordinates.
  */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let activeRelief={mountainHeight:300,gorgeDepth:-300};
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export const POISON_RIVER_SPEC=Object.freeze({
@@ -42,9 +43,9 @@ function terrainHeight(x,z){
  const rolling=.65*Math.sin(x*.027+z*.018)+.42*Math.cos(z*.034-x*.019);
  const detail=(smoothValueNoise(x*.075,z*.075)-.5)*.52+Math.sin(x*.13+Math.cos(z*.1))*Math.cos(z*.11-x*.06)*.12;
  const ridgeBand=Math.exp(-Math.pow(z/25,2));
- const bridgeGorge=-300*Math.exp(-Math.pow((x+58)/45,2))*Math.exp(-Math.pow(z/13.5,2));
+ const bridgeGorge=activeRelief.gorgeDepth*Math.exp(-Math.pow((x+58)/45,2))*Math.exp(-Math.pow(z/13.5,2));
  const midShoulder=6.5*Math.exp(-Math.pow(x/25,2))*ridgeBand;
- const tunnelMassif=300*Math.exp(-Math.pow((x-68)/24,2))*ridgeBand;
+ const tunnelMassif=activeRelief.mountainHeight*Math.exp(-Math.pow((x-68)/24,2))*ridgeBand;
  const riverCut=-12.5*Math.exp(-Math.pow(riverCross/10.5,2));
  const outerFoot=2.1*Math.exp(-Math.pow((Math.abs(x)-79)/17,2))*ridgeBand;
  let h=1.05+rolling+detail+bridgeGorge+midShoulder+tunnelMassif+riverCut+outerFoot;
@@ -376,7 +377,7 @@ export function buildPoisonRiverTerrainIteration(B,scene,mobile=false,blueprintI
 
 export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensions={}){
  const start=scene.meshes.length;
- const mapWidth=clamp(Number(dimensions.width)||1000,500,1500),mapLength=clamp(Number(dimensions.length)||2000,1000,3000);
+ const mapWidth=clamp(Number(dimensions.width)||1000,500,1500),mapLength=clamp(Number(dimensions.length)||2000,1000,3000);activeRelief={mountainHeight:clamp(Number(dimensions.mountainHeight)||300,50,300),gorgeDepth:-clamp(Math.abs(Number(dimensions.gorgeDepth)||300),50,300)};
  const soilTexture=new B.DynamicTexture("PR authored forest soil texture",{width:512,height:512},scene,false);{
  const ctx=soilTexture.getContext(),img=ctx.createImageData(512,512);let s=0x3a91f2;for(let i=0;i<img.data.length;i+=4){s=(Math.imul(s,1664525)+1013904223)>>>0;const n=(s>>>24)/255,v=clamp(.48+n*.28,0,1);img.data[i]=Math.round(65+v*34);img.data[i+1]=Math.round(61+v*29);img.data[i+2]=Math.round(51+v*26);img.data[i+3]=255;}ctx.putImageData(img,0,0);soilTexture.update(false);soilTexture.wrapU=soilTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;soilTexture.uScale=soilTexture.vScale=14;
 }
