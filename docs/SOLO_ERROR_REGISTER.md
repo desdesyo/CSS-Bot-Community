@@ -1119,10 +1119,15 @@
 
 ### ERR-068 — 2026-12-06 — Shared terrain height brush test omitted its named import
 
-**Статус:** первопричина подтверждена по полному логу; исправление ожидает повторной проверки.
+**Статус:** VERIFIED FIXED по точной регрессии; мобильная браузерная приёмка остаётся отдельным gate.
 
 - Run: [47594646012](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47594646012), job [145908681026](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47594646012/job/145908681026), commit `42ef97e21f42edf7ce67f4a3d5bc9e822995ced1`.
 - Syntax checks прошли; из 221 regression tests прошли 220. Единственный отказ: `ReferenceError: applyTerrainHeightBrush is not defined` в новом тесте `worldforge-unified-editing.test.mjs:79`.
 - Причина: тест вызывает экспортируемую функцию, но не импортирует её в начале файла. Производственная реализация не затронута.
 - Исправление: добавить `applyTerrainHeightBrush` в named import. Сохранить проверки подъёма, опускания и отмены геометрии.
 - Закрытие: повторный WorldForge Pipeline должен пройти полностью; мобильный WorldForge Offline Assets Smoke должен завершиться без browser errors.
+
+**Дополнение ERR-068 — точная регрессия пройдена**
+- Исправление: добавлен импорт `applyTerrainHeightBrush` в `engine/v2/worldforge-unified-editing.test.mjs`; поведенческие assertions сохранены.
+- Run [47594748241](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47594748241), job [145908993720](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47594748241/job/145908993720): Syntax checks SUCCESS, Regression tests SUCCESS, 221/221.
+- Статус ошибки импорта закрыт. WorldForge Offline Assets Smoke на исправленном PR SHA ещё ожидает выполнения и отдельно проверяет браузерную совместимость.

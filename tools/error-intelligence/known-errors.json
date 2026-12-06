@@ -3387,9 +3387,9 @@
         "worldforge-unified-editing.test.mjs:76"
       ],
       "severity": "low",
-      "status": "observed-unresolved",
+      "status": "verified-fixed",
       "rootCause": "The new shared terrain height brush test calls applyTerrainHeightBrush, but the test module import list does not import that named export.",
-      "diagnosis": "WorldForge Pipeline run 47594646012 on commit 42ef97e21f42edf7ce67f4a3d5bc9e822995ced1 passed syntax checks and 220 of 221 regression tests. The sole failure was a ReferenceError in the newly added terrain-height-brush unit test. The production export exists; the test import is incomplete.",
+      "diagnosis": "WorldForge Pipeline run 47594646012 on commit 42ef97e21f42edf7ce67f4a3d5bc9e822995ced1 passed syntax checks and 220 of 221 regression tests. The sole failure was a ReferenceError in the newly added terrain-height-brush unit test. The production export exists; the test import is incomplete. Corrective commit 4409ce1f95ea78ae79477d38c98c0b1faa8bd594 added the missing import. WorldForge Pipeline run 47594748241, job 145908993720, passed all 221 tests (0 failures).",
       "safeNextSteps": [
         "Add applyTerrainHeightBrush to the named import from ./worldforge-unified-editing.mjs in the unit test",
         "Keep the raise/lower and undo assertions intact",
@@ -3405,10 +3405,10 @@
         "engine/v2/worldforge-unified-editing.mjs",
         "engine/v2/worldforge-unified-editing.test.mjs"
       ],
-      "validation": "WorldForge Pipeline must pass all regression tests including the new terrain brush test; WorldForge Offline Assets Smoke must pass on the same corrected PR head.",
+      "validation": "The exact regression now passes in WorldForge Pipeline run 47594748241 (221/221); the separate mobile WorldForge Offline Assets Smoke remains a release acceptance gate for the modeler.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47594646012,
@@ -3418,6 +3418,14 @@
           "failedTests": [
             "shared terrain height brush raises and lowers world-space relief and can be undone"
           ]
+        },
+        {
+          "runId": 47594748241,
+          "jobId": 145908993720,
+          "headSha": "4409ce1f95ea78ae79477d38c98c0b1faa8bd594",
+          "conclusion": "success",
+          "passedTests": 221,
+          "failedTests": []
         }
       ]
     }
