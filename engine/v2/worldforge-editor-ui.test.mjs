@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 const html=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
+const materialAuthoring=readFileSync(new URL('./worldforge-material-authoring.mjs',import.meta.url),'utf8');
 test('WorldForge editor exposes hierarchy, transform tools, duplication, deletion and undo',()=>{
  for(const id of ['objectList','selectedInfo','undoEdit','duplicateMesh','deleteMesh','clearSelection','transformGrid'])assert.match(html,new RegExp('id="'+id+'"'));
  for(const mode of ['position','rotation','scale'])assert.match(html,new RegExp('data-gizmo="'+mode+'"'));
@@ -250,7 +251,7 @@ test('cartographer shares procedural PBR authoring and UV paint tools with the b
  assert.match(html,/createMaterialLayerStack\(B,scene,created\.texture\)/);
  assert.match(html,/paintTextureAtUV\(activeLayer\?\.texture\|\|authoredTexture,uv/);
  assert.match(html,/paintMaterialMaskAtUV\(authoredLayerStack,uv/);
- assert.match(html,/maskTextureDataUrl:layer\.maskTexture/);
+ assert.match(materialAuthoring,/maskTextureDataUrl:layer\.maskTexture\?exportTextureDataUrl\(layer\.maskTexture\):null/);
  assert.match(html,/authoredLayerStack\?\.serialize/);
  assert.match(html,/terrainMaterial:authoredMaterialTarget==='terrain'[\s\S]*layers:authoredLayerStack\?\.serialize/);
  assert.match(html,/saveWorldForgeMaterial\(/);
