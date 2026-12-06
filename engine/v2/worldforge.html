@@ -356,7 +356,7 @@ $('calibrateBlueprintGrid').onclick=()=>{
  try{
   const doc=window.__WORLDFORGE_BLUEPRINT__,source=doc?.sources?.find(item=>item.type==='drawing'&&item.sourceRef?.referenceId===selectedBlueprintReference?.id);
   if(!source)throw Error('Сначала зарегистрируй выбранное изображение как источник типа «чертёж».');
-  window.__WORLDFORGE_BLUEPRINT__=calibrateBlueprintDrawingGrid(doc,{sourceId:source.id,columns:Number($('blueprintGridColumns').value),rows:Number($('blueprintGridRows').value),worldWidth:Number($('blueprintGridWidth').value),worldLength:Number($('blueprintGridLength').value)});
+  window.__WORLDFORGE_BLUEPRINT__=calibrateBlueprintDrawingGrid(doc,{sourceId:source.id,columns:Number($('blueprintGridColumns').value),rows:Number($('blueprintGridRows').value),worldWidth:Number($('blueprintGridWidth').value),worldLength:Number($('blueprintGridLength').value),confirmed:true});
   $('blueprintDigitizerStatus').textContent='Сетка откалибрована: '+$('blueprintGridColumns').value+' × '+$('blueprintGridRows').value+' клеток на '+$('blueprintGridWidth').value+' × '+$('blueprintGridLength').value+' м. Координаты точек задаются по клеткам от верхнего левого угла.';
   refreshBlueprintSourceList();
  }catch(e){$('blueprintDigitizerStatus').textContent='Калибровка по сетке не выполнена: '+e.message}
