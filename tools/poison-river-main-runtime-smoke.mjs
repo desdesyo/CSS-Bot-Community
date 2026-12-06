@@ -10,6 +10,20 @@ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFa
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 
+async function runTraversalBatches(page,statusName,maxBatches=4){
+ let steps=0,status=null,lastPosition=null,stagnantBatches=0;
+ for(let batch=0;batch<maxBatches;batch++){
+  const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
+  steps+=stepped.advanced;
+  const bot=stepped.bots?.[0];
+  if(bot&&lastPosition){const moved=Math.hypot(bot.x-lastPosition.x,bot.z-lastPosition.z);stagnantBatches=moved<.05?stagnantBatches+1:0;}
+  if(bot)lastPosition={x:bot.x,z:bot.z};
+  status=await page.evaluate(name=>window.__SOLO_BOT_TEST_HOOK__[name](),statusName);
+  if(status?.finished||stagnantBatches>=2)break;
+ }
+ return {steps,status,stagnantBatches};
+}
+
 async function clickStart(page){
   try{
     await page.waitForFunction(()=>{
@@ -98,27 +112,14 @@ try{
   const jumpTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testJumpTraversal());
   // Advance in bounded chunks and poll the live bot after each chunk. A fixed 12-second
   // budget could stop just after the final take-off, even though the traversal is active.
-  let simulatedSteps=0,jumpTraversal=null;
-  for(let batch=0;batch<8;batch++){
-    const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
-    simulatedSteps+=stepped.advanced;
-    jumpTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.jumpTraversalStatus());
-    if(jumpTraversal?.finished)break;
-  }
-  if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps,jumpTraversal}));
+  const jumpRun=await runTraversalBatches(page,'jumpTraversalStatus'),jumpTraversal=jumpRun.status;
+  if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,stagnantBatches:jumpRun.stagnantBatches}));
   const bridgeTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testBridgeTraversal());
-  let bridgeSteps=0,bridgeTraversal=null;
-  for(let batch=0;batch<8;batch++){const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));bridgeSteps+=stepped.advanced;bridgeTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.bridgeTraversalStatus());if(bridgeTraversal?.finished)break;}
-  if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps,bridgeTraversal}));
+  const bridgeRun=await runTraversalBatches(page,'bridgeTraversalStatus'),bridgeTraversal=bridgeRun.status;
+  if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
   const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
-  let tunnelSteps=0,tunnelTraversal=null;
-  for(let batch=0;batch<8;batch++){
-    const stepped=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
-    tunnelSteps+=stepped.advanced;
-    tunnelTraversal=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.tunnelTraversalStatus());
-    if(tunnelTraversal?.finished)break;
-  }
-  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the right mountain tunnel: '+JSON.stringify({tunnelTest,tunnelSteps,tunnelTraversal}));
+  const tunnelRun=await runTraversalBatches(page,'tunnelTraversalStatus'),tunnelTraversal=tunnelRun.status;
+  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the right mountain tunnel: '+JSON.stringify({tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,stagnantBatches:tunnelRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
