@@ -85,7 +85,7 @@ export function buildForestLitterGeometry({seed=1,size=1.5,segments=8,leafRidges
  for(let leafIndex=0;leafIndex<leafRidges;leafIndex++){
   const cx=(random()-.5)*size*.72,cz=(random()-.5)*size*.72,angle=random()*Math.PI*2,length=size*(.2+random()*.22),width=size*(.055+random()*.045),height=.035+random()*.055,curl=(random()-.5)*.045,start=positions.length/3,dirX=Math.cos(angle),dirZ=Math.sin(angle),sideX=-dirZ,sideZ=dirX;
   for(let row=0;row<=segments;row++){
-   const t=row/segments,along=(t-.5)*length,shape=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.72),half=width*shape;
+   const t=row/segments,along=(t-.5)*length,shape=.045+.955*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.72),half=width*shape;
    for(let col=0;col<=across;col++){
     const u=col/across*2-1,x=cx+dirX*along+sideX*u*half,z=cz+dirZ*along+sideZ*u*half;
     const ridge=height*Math.sin(Math.PI*t)*(1-u*u),edgeCurl=curl*u*u*Math.sin(Math.PI*t),wave=Math.sin(t*Math.PI*3+leafIndex*.7)*.008;
