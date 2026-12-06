@@ -159,3 +159,21 @@ test('grid calibration defaults to provisional and requires an explicit confirma
  const confirmed=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
  assert.equal(confirmed.sources[0].sourceRef.calibration.confirmed,true);
 });
+
+
+test('grid boundary candidates can be recorded before calibration and promoted only after explicit confirmation',()=>{
+ let doc=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ doc=registerBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'west-bank',kind:'terrain-boundary',gridPoints:[{column:2,row:20},{column:8,row:20},{column:8,row:30},{column:2,row:30}],confidence:.72});
+ assert.equal(doc.sources[0].sourceRef.gridBoundaryCandidates[0].status,'provisional');
+ assert.equal(doc.entities.length,0,'provisional traces do not create runtime entities');
+ assert.throws(()=>promoteBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'west-bank'}),/confirmed calibration/);
+ const confirmed=calibrateBlueprintDrawingGrid(doc,{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
+ const promoted=promoteBlueprintGridBoundaryCandidate(confirmed,{sourceId:'plan',candidateId:'west-bank'});
+ assert.equal(promoted.entities[0].properties.boundaryTrace.closed,true);
+ assert.equal(promoted.sources[0].sourceRef.gridBoundaryCandidates[0].status,'promoted');
+});
+test('grid boundary candidate registration rejects out-of-grid and self-intersecting traces',()=>{
+ const doc=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ assert.throws(()=>registerBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'outside',gridPoints:[{column:1,row:1},{column:40,row:1},{column:1,row:4}]}),/outside the registered grid/);
+ assert.throws(()=>registerBlueprintGridBoundaryCandidate(doc,{sourceId:'plan',candidateId:'crossing',gridPoints:[{column:1,row:1},{column:8,row:8},{column:1,row:8},{column:8,row:1},{column:9,row:2}]}),/self-intersects/);
+});
