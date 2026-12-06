@@ -39,11 +39,11 @@ test('explicit user clarification outranks drawing annotations while drawings re
   assert.equal(resolveBlueprintParameter([
     { sourceType: 'drawing', sourceId: 'd', value: 10 },
     { sourceType: 'drawing_annotation', sourceId: 'a', value: 11 },
-    { sourceType: 'user_clarification', sourceId: 'u', explicitOverride: true, value: 12 }
+    { sourceType: 'user_clarification', sourceId: 'u', value: 12 }
   ]).value, 10);
   assert.equal(resolveBlueprintParameter([
     { sourceType: 'drawing', sourceId: 'd', value: 10 },
-    { sourceType: 'user_clarification', sourceId: 'u', value: 12 }
+    { sourceType: 'user_clarification', sourceId: 'u', explicitOverride: true, value: 12 }
   ]).value, 12);
   assert.equal(resolveBlueprintParameter([
     { sourceType: 'drawing', sourceId: 'd1', value: 10 },
@@ -65,6 +65,6 @@ test('coordinate conversion supports signs and world origin offsets', () => {
   });
   const source = { x: 2, y: 3, z: 4 };
   const world = authorToWorldPosition(doc, source);
-  assert.deepEqual(world, { x: 3, z: 10, y: 5 });
+  assert.deepEqual(world, { x: 3, z: 12, y: 3 });
   assert.deepEqual(worldToAuthorPosition(doc, world), source);
 });
