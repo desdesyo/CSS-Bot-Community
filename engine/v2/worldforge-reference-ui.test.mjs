@@ -55,10 +55,13 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
 });
 test('blue modeler exposes the shared 3D surface sculpting core with stroke undo',()=>{
  assert.match(html,/id="modelSculptPanel"/);
- for(const id of ['modelSculptMode','modelSculptRadius','modelSculptStrength','toggleModelSculpt','undoModelSculpt','modelSculptStatus'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['modelSculptMode','modelSculptRadius','modelSculptStrength','toggleModelSculpt','undoModelSculpt','modelTerrainSize','modelTerrainSegments','createModelTerrain','modelSculptStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  for(const mode of ['inflate','deflate','raise','lower','smooth','flatten'])assert.match(html,new RegExp('value="'+mode+'"'));
  assert.match(html,/worldforge-unified-editing\.mjs\?v=2-shared-sculpt/);
  assert.match(html,/applySurfaceBrush\(B,meshes,pick\.pickedPoint/);
+ assert.match(html,/CreateGround\('WorldForge sculpt terrain'/);
+ assert.match(html,/worldForgeSculptTarget:false/);
+ assert.match(html,/createModelSculptTerrain/);
  assert.match(html,/camera\.detachControl\(\$\('view'\)\)/);
  assert.match(html,/restoreSurfaceSnapshots\(B,snapshots\)/);
  assert.match(html,/modelSculptStroke\.has\(snapshot\.mesh\)/);
