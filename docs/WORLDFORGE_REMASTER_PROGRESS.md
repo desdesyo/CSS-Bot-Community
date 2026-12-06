@@ -445,3 +445,14 @@ RuntimePackage publish/load path реализован, но production-инте�
 Проверка: WorldForge Pipeline run `47635284446` (#1741) на commit `b3d9ad9276996bad74fc1d3b75b9d13250d2ca0f` — **success**; затронутый suite `worldforge-blueprint-drawing.test.mjs`: **18/18 passed, 0 failed**. Предыдущий run `47635201900` выявил только несовпадение regex текста ошибки (17/18); после исправления повторный прогон прошёл.
 
 Это закрывает найденный дефект жизненного цикла candidate → confirmed calibration → Blueprint entity, но не закрывает оцифровку самого плана: контуры B/CT/T/A, рельефа, русла и трёх MID-проходов остаются неразмеченными/неподтверждёнными. Blueprint и production runtime остаются draft; карта не менялась.
+
+
+## ТЗ ULTIMATE — трассировка контуров непосредственно по фотографии (2026-12-06)
+
+- Добавлен `drawingPixelToGridPosition()`: projective/affine calibrated pixel → author XY → fractional grid coordinates. Точка вне calibrated map frame отклоняется; grid dimensions and world dimensions are explicit inputs.
+- В WorldForge добавлен режим «ТРАССИРОВАТЬ КОНТУР ПРЯМО ПО ФОТО»: каждое касание изображения добавляет вершину в текущую границу/ось по точному преобразованию пикселей, без ручного переноса координат клеток.
+- Существующие проверки закрытия/открытия, повторов, самопересечений, площади, границ сетки и калибровочного provenance сохраняются на этапе сохранения кандидата.
+- Добавлен regression test для projective image-to-grid conversion and outside-frame rejection.
+- Изменения находятся в `main`; CI pipeline run `47635869498` выполняется на UI commit `e49d5e384ea9c1694ee5471f639712a7ea8dace5`.
+
+Ограничение: это инструмент точной ручной трассировки по калиброванному изображению, а не автоматическое распознавание границ. Контуры B/CT/T/A, главного русла, горы, ущелья и проходов ещё не оцифрованы и не подтверждены; Blueprint остаётся draft, runtime-карта не менялась.
