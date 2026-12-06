@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
-import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint } from './worldforge-blueprint-drawing.mjs';
+import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
 
 const base=()=>createWorldForgeBlueprint({id:'drawing-test',sources:[{id:'plan',type:'drawing',name:'Plan',sourceRef:{referenceId:'image-1'}}],entities:[]});
 const controls=[
@@ -59,6 +59,16 @@ test('grid calibration maps a 35 by 70 notebook plan to 1000 by 2000 author metr
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:35,row:0}}),{x:1000,y:2000,z:0});
  assert.deepEqual(drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:17.5,row:35},z:12}),{x:500,y:1000,z:12});
 });
+test('grid candidate is verified against all printed 500 m ticks and MID',()=>{
+ const candidate={columns:35,rows:70,worldWidth:1000,worldLength:2000,midRow:35};
+ const checkpoints=[{row:17.5,worldY:1500},{row:35,worldY:1000},{row:52.5,worldY:500},{row:70,worldY:0}];
+ const result=verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints});
+ assert.equal(result.valid,true);
+ assert.equal(result.checkpoints.length,4);
+ assert.throws(()=>verifyBlueprintDrawingGridCandidate(candidate,{...candidate,checkpoints:[...checkpoints.slice(0,3),{row:69,worldY:0}]}),/checkpoint mismatch/);
+ assert.throws(()=>verifyBlueprintDrawingGridCandidate(candidate,{...candidate,midRow:34.5,checkpoints}),/half-length row/);
+});
+
 test('grid tracing preserves cell coordinates and drawing provenance',()=>{
  const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
  const traced=traceBlueprintDrawingGridPoint(calibrated,{sourceId:'plan',gridPoint:{column:14,row:35},z:0,entityId:'collector-mid',kind:'collector-control-point',name:'Collector at MID'});
