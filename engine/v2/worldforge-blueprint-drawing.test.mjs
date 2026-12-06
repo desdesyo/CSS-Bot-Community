@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
-import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
+import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, traceBlueprintDrawingGridBoundary, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
 
 const base=()=>createWorldForgeBlueprint({id:'drawing-test',sources:[{id:'plan',type:'drawing',name:'Plan',sourceRef:{referenceId:'image-1'}}],entities:[]});
 const controls=[
@@ -90,4 +90,46 @@ test('grid calibration rejects invalid dimensions, missing sources and out-of-bo
  const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
  assert.throws(()=>drawingGridToAuthorPosition(calibrated,{sourceId:'plan',gridPoint:{column:36,row:2}}),/outside/);
  assert.throws(()=>drawingGridToAuthorPosition(base(),{sourceId:'plan',gridPoint:{column:1,row:2}}),/no confirmed grid calibration/);
+});
+
+
+test('grid boundary tracing stores exact vertices, closure and source provenance without inferring widths',()=>{
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const traced=traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'west-bank-boundary',kind:'terrain-boundary',
+  gridPoints:[{column:2,row:20},{column:8,row:20},{column:8,row:30},{column:2,row:30},{column:2,row:20}],
+  z:-12
+ });
+ const entity=traced.entities[0];
+ assert.equal(entity.locked,true);
+ assert.deepEqual(entity.parameterSources.boundary,['plan']);
+ assert.equal(entity.properties.boundaryTrace.closed,true);
+ assert.deepEqual(entity.properties.boundaryTrace.gridPoints,[
+  {column:2,row:20},{column:8,row:20},{column:8,row:30},{column:2,row:30}
+ ]);
+ assert.deepEqual(entity.properties.boundaryTrace.vertices,[
+  {x:200/35,y:1000/70*50,z:-12},
+  {x:800/35,y:1000/70*50,z:-12},
+  {x:800/35,y:1000/70*40,z:-12},
+  {x:200/35,y:1000/70*40,z:-12}
+ ]);
+ assert.match(entity.properties.boundaryTrace.note,/no unmarked edge geometry or width is inferred/);
+});
+
+test('grid boundary tracing validates open corridors, duplicate vertices and zero-area polygons',()=>{
+ const calibrated=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000});
+ const open=traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'river-axis',closed:false,
+  gridPoints:[{column:0,row:35},{column:35,row:35}]
+ });
+ assert.equal(open.entities[0].properties.boundaryTrace.closed,false);
+ assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'bad-duplicate',gridPoints:[{column:1,row:1},{column:1,row:1},{column:2,row:2}]
+ }),/consecutive duplicate/);
+ assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'bad-area',gridPoints:[{column:1,row:1},{column:2,row:2},{column:3,row:3}]
+ }),/non-zero area/);
+ assert.throws(()=>traceBlueprintDrawingGridBoundary(calibrated,{
+  sourceId:'plan',entityId:'short-open',closed:false,gridPoints:[{column:1,row:1}]
+ }),/at least two/);
 });
