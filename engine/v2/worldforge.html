@@ -75,10 +75,10 @@ import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,applyMaterialToMesh
 import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeReference} from './worldforge-reference-store.mjs?v=1';
 import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomousCartographyPlan, repairAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs?v=3';
 import { cartographyPlanToBlueprint } from './worldforge-blueprint-adapters.mjs?v=1';
-import { validateWorldForgeBlueprint } from './worldforge-blueprint.mjs?v=1';
+import { validateWorldForgeBlueprint, worldToAuthorPosition } from './worldforge-blueprint.mjs?v=1';
 import { registerBlueprintSource, linkBlueprintSource } from './worldforge-blueprint-sources.mjs?v=1';
 import { calibrateBlueprintDrawing, traceBlueprintDrawingPoint } from './worldforge-blueprint-drawing.mjs?v=1';
-import { cartographyPlanToArtifacts } from './worldforge-author-adapters.mjs?v=1';
+import { cartographyPlanToArtifacts, modelRecordToArtifact } from './worldforge-author-adapters.mjs?v=1';
 import { getBlueprintBuildReadiness } from './worldforge-blueprint.mjs?v=2';
 import { assembleWorldForgeScene } from './worldforge-scene-assembler.mjs?v=1';
 import { createWorldForgeRuntimePackage } from './worldforge-runtime-adapter.mjs?v=1';
@@ -223,6 +223,20 @@ async function placePendingBridgeAsset(){
  }
  if(!placementPoint)return;
  const record=pendingBridgeAsset;pendingBridgeAsset=null;try{const blobUrl=URL.createObjectURL(record.blob);let imported;try{imported=await B.SceneLoader.ImportMeshAsync(null,'',blobUrl,scene,undefined,'.glb')}finally{URL.revokeObjectURL(blobUrl)}const importedMeshes=(imported.meshes||[]).filter(Boolean),importedNodes=[...(imported.transformNodes||[]),...importedMeshes].filter(Boolean);const renderable=importedMeshes.filter(m=>m.getTotalVertices?.()>0);if(!renderable.length)throw Error('GLB не содержит отображаемой геометрии.');const geometryAudit=auditAuthoredAssetGeometry({meshes:renderable});if(!geometryAudit.passed)throw Error('GLB не прошёл геометрический QA: '+geometryAudit.issues.filter(issue=>issue.severity==='critical').map(issue=>issue.message).join('; '));const root=new B.TransformNode('Placed '+record.name,scene);root.metadata={...(root.metadata||{}),worldForgeAssetRoot:true,worldForgeGeneratedAsset:record.id,worldForgeAssetId:record.id,collisionMode:'babylon-mesh-bounds'};const importedSet=new Set(importedNodes);for(const node of importedNodes){if(!node.parent||!importedSet.has(node.parent))node.parent=root;node.metadata={...(node.metadata||{}),worldForge:{...(node.metadata?.worldForge||{}),assemblyPart:true},worldForgeGeneratedAsset:record.id,worldForgeAssetId:record.id,worldForgeAssetName:record.name};if(node.getTotalVertices?.()>0){node.isPickable=true;node.checkCollisions=true;shadow.addShadowCaster(node)}}root.position.set(placementPoint.x,placementPoint.y,placementPoint.z);root.computeWorldMatrix(true);let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;for(const mesh of renderable){mesh.computeWorldMatrix(true);const box=mesh.getBoundingInfo().boundingBox;minX=Math.min(minX,box.minimumWorld.x);maxX=Math.max(maxX,box.maximumWorld.x);minY=Math.min(minY,box.minimumWorld.y);maxY=Math.max(maxY,box.maximumWorld.y);minZ=Math.min(minZ,box.minimumWorld.z);maxZ=Math.max(maxZ,box.maximumWorld.z)}const dx=placementPoint.x-(minX+maxX)/2,dz=placementPoint.z-(minZ+maxZ)/2,dy=placementPoint.y-minY;root.position.x+=dx;root.position.z+=dz;root.position.y+=dy;root.computeWorldMatrix(true);for(const mesh of renderable)mesh.computeWorldMatrix(true);const placedBounds={min:{x:minX+dx,y:minY+dy,z:minZ+dz},max:{x:maxX+dx,y:maxY+dy,z:maxZ+dz}};
+if(window.__WORLDFORGE_BLUEPRINT__){
+ const blueprint=JSON.parse(JSON.stringify(window.__WORLDFORGE_BLUEPRINT__)),sourceId='modeler-output-'+record.id,entityId='model-asset-'+record.id,artifactId='model-'+record.id;
+ if(!blueprint.sources.some(source=>source.id===sourceId))blueprint.sources.push({id:sourceId,type:'generator_proposal',name:'Reference Modeler · '+record.name,description:'QA-approved GLB authored by Reference Modeler; placement captured by Cartographer.',sourceRef:{assetId:record.id,referenceTitle:record.metadata?.reference||null}});
+ const position=worldToAuthorPosition(blueprint,{x:root.position.x,y:root.position.y,z:root.position.z});
+ const corners=[];for(const x of [placedBounds.min.x,placedBounds.max.x])for(const y of [placedBounds.min.y,placedBounds.max.y])for(const z of [placedBounds.min.z,placedBounds.max.z])corners.push(worldToAuthorPosition(blueprint,{x,y,z}));
+ const bounds={min:{x:Math.min(...corners.map(p=>p.x)),y:Math.min(...corners.map(p=>p.y)),z:Math.min(...corners.map(p=>p.z))},max:{x:Math.max(...corners.map(p=>p.x)),y:Math.max(...corners.map(p=>p.y)),z:Math.max(...corners.map(p=>p.z))}};
+ blueprint.entities=blueprint.entities.filter(entity=>entity.id!==entityId);
+ blueprint.entities.push({id:entityId,kind:'model-asset',position,locked:true,artifactId,parameterSources:{position:[sourceId]},properties:{assetId:record.id,assetName:record.name,placementCapturedBy:'cartographer'}});
+ blueprint.status='draft';window.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint(blueprint);
+ const modelArtifact=modelRecordToArtifact({id:record.id,name:record.name,url:'local://worldforge-bridge/'+record.id,author:record.metadata?.author||'WorldForge Reference Modeler',license:record.metadata?.license||'User-authored',metrics:geometryAudit.metrics,validation:{passed:true,issues:geometryAudit.issues.filter(issue=>issue.severity==='warning').map(issue=>issue.message)}},{entityId,blueprint:window.__WORLDFORGE_BLUEPRINT__,bounds,sourceIds:[sourceId]});
+ window.__WORLDFORGE_ARTIFACTS__=[...(window.__WORLDFORGE_ARTIFACTS__||[]).filter(item=>item.id!==artifactId),modelArtifact];
+ window.__WORLDFORGE_ASSEMBLED_SCENE__=null;window.__WORLDFORGE_RUNTIME_PACKAGE__=null;refreshBlueprintSourceList();
+ $('worldForgeAssemblyStatus').textContent='Модельер подключён к Blueprint: '+record.name+'. Требуется повторное утверждение Blueprint.';
+}
 let vegetationInstances=0;
 if(autoSlot?.matched&&(autoSlot.category==='tree'||autoSlot.category==='dead-tree')&&window.__WORLDFORGE_AUTOCARTOGRAPHY__){
  const mapPlan=window.__WORLDFORGE_AUTOCARTOGRAPHY__,filled=mapPlan.filledAssetSlots||[],slots=(mapPlan.assetSlots||[]).filter(slot=>slot.category===autoSlot.category&&!filled.includes(slot.id));
