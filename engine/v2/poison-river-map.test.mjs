@@ -11,10 +11,12 @@ import {
 
 test('iteration 1 uses the latest user blueprint axes and the three-pass layout',()=>{
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
- assert.equal(POISON_RIVER_SPEC.version,39);
+ assert.equal(POISON_RIVER_SPEC.version,41);
  assert.equal(POISON_RIVER_SPEC.orientation,'X-width-1000m_Y-length-2000m_Z-height');
  assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:1000,length:2000,height:600,units:'meters'});
- assert.deepEqual([POISON_RIVER_SPEC.objectives.A.elevation,POISON_RIVER_SPEC.objectives.B.elevation],[10,-10]);
+ assert.deepEqual([POISON_RIVER_SPEC.objectives.A.elevation,POISON_RIVER_SPEC.objectives.B.elevation],[2.5,.35]);
+ assert.deepEqual(POISON_RIVER_SPEC.terrain,{style:'mostly-flat-forest-floor',maximumNaturalRelief:1.2,laboratoryRise:2.5,localTunnelBerm:4.2,largeMountains:false,deepGorges:false});
+ assert.deepEqual(POISON_RIVER_SPEC.perimeterFence,{type:'chain-link',height:2.1,barbedWire:true,continuous:true});
  assert.equal(POISON_RIVER_SPEC.forestTreeCount,280);
  assert.equal(POISON_RIVER_SPEC.river.axis,'east-west');
  assert.equal(POISON_RIVER_SPEC.river.waterColor,'toxic-yellow');
@@ -23,10 +25,11 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>c.id),['left-bridge','mid-container-jump','right-mountain-tunnel']);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(c=>[c.x,c.z]),[[-58,0],[0,0],[58,0]]);
  assert.deepEqual([POISON_RIVER_SPEC.crossings[0].deckHalfLength,POISON_RIVER_SPEC.crossings[0].approachHalfLength],[23,35]);
- assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
+ assert.equal(POISON_RIVER_SPEC.crossings[0].type,'timber-bridge-over-toxic-river');
+ assert.equal(POISON_RIVER_SPEC.crossings[2].type,'dry-tunnel-under-small-forest-berm');
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
- assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70,elevation:-10},CT:{x:45,z:70,elevation:10}});
- assert.deepEqual(POISON_RIVER_SPEC.verticalRange,{min:-300,max:300});
+ assert.deepEqual(POISON_RIVER_SPEC.spawnAnchors,{T:{x:-45,z:-70,elevation:.2},CT:{x:45,z:70,elevation:.35}});
+ assert.deepEqual(POISON_RIVER_SPEC.verticalRange,{min:-3,max:5.5});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.B.x,POISON_RIVER_SPEC.objectives.B.z],[-35,42]);
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.x,POISON_RIVER_SPEC.objectives.A.z],[35,-42]);
  assert.ok(POISON_RIVER_SPEC.spawnAnchors.T.x<0&&POISON_RIVER_SPEC.spawnAnchors.T.z<0);
@@ -43,9 +46,9 @@ test('the three passages share exactly height zero while surrounding terrain has
  for(const z of [-11,-8,-4,0,4,8,11])assert.equal(isPoisonRiverWalkableAt(58,z),true,'the dry tunnel floor must remain walkable through its full length');
  for(const z of [-32,32])assert.equal(isPoisonRiverWalkableAt(-58,z),true,'stone approach ramps must be walkable');
  for(const p of POISON_RIVER_JUMP_PLATFORMS)assert.ok(Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001,'MID container top must be height 0');
- assert.ok(samplePoisonRiverHeight(-58,0)<-5,'mountain passes below the left bridge to form a gorge');
- assert.ok(samplePoisonRiverHeight(0,0)<0,'mountain falls to the low MID saddle at the river');
- assert.ok(samplePoisonRiverHeight(68,18)>15,'the massif rises high above and beside the right tunnel');
+ assert.ok(samplePoisonRiverHeight(-58,0)>-3.5&&samplePoisonRiverHeight(-58,0)<1,'bridge crosses shallow river, not a deep gorge');
+ assert.ok(samplePoisonRiverHeight(0,0)>-3.5&&samplePoisonRiverHeight(0,0)<1,'MID lies in the shallow toxic channel');
+ assert.ok(samplePoisonRiverHeight(68,18)>1&&samplePoisonRiverHeight(68,18)<5.5,'dry tunnel passes under a small berm, not a mountain');
  assert.equal(isPoisonRiverTunnelAt(tunnel.x,tunnel.z),true);
  assert.equal(isPoisonRiverWaterAt(bridge.x,bridge.z,0),false);
  assert.equal(isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
@@ -88,11 +91,13 @@ test('terrain is continuous and the spawn pads are flat',()=>{
  }
  assert.ok(maximumSlope<=1.15,'walkable terrain grade exceeds traversal limit: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
  assert.ok(maximumStep<.35,'25cm movement crosses a walkable height discontinuity: '+maximumStep);
- assert.equal(isPoisonRiverWalkableAt(62,0),false,'steep mountain face must not be classified as walkable');
+ assert.equal(isPoisonRiverWalkableAt(62,0),true,'small earth berm remains walkable on foot');
  assert.ok(samplePoisonRiverTerrainSlope(-45,-70)<.05,'T spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverTerrainSlope(45,70)<.05,'CT spawn must be a broad flat pad');
- assert.ok(samplePoisonRiverHeight(35,-42)>5);
- assert.ok(samplePoisonRiverHeight(-35,42)<0);
+ assert.ok(samplePoisonRiverHeight(35,-42)>2.2&&samplePoisonRiverHeight(35,-42)<2.8,'A laboratory is raised only a few metres');
+ assert.ok(samplePoisonRiverHeight(-35,42)>0&&samplePoisonRiverHeight(-35,42)<.8,'B server compound stays near forest-floor height');
+ assert.ok(samplePoisonRiverHeight(-45,-70)>-.3&&samplePoisonRiverHeight(-45,-70)<.7,'T base remains forest floor');
+ assert.ok(samplePoisonRiverHeight(45,70)>-.2&&samplePoisonRiverHeight(45,70)<.8,'CT base remains forest floor');
 });
 
 test('terrain-only preview and runtime use the same iteration-1 heightfield',()=>{
@@ -115,7 +120,13 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/X-width-1000m_Y-length-2000m_Z-height/);
  assert.match(source,/bounds:Object.freeze\(\{width:1000,length:2000,height:600,units:"meters"\}\)/);
  assert.match(source,/poisonRiverWorldAxes/);
- assert.match(source,/single-west-east-mountain-spine-with-three-level-zero-crossings/);
+ assert.match(source,/mostly-flat-forest-floor-with-small-lab-rise-and-local-tunnel-berm/);
+ assert.match(source,/full perimeter galvanized chain-link mesh/);
+ assert.match(source,/perimeter continuous barbed wire/);
+ assert.match(source,/PR B hacker network service van/);
+ assert.match(source,/PR A laboratory chemical storage tank/);
+ assert.match(source,/PR T localized rockfall boulder/);
+ assert.match(source,/PR T scattered handwritten operation paper/);
  assert.match(source,/PR left bridge individually laid timber plank/);
  assert.match(source,/PR bridge under-deck cross bearer .*mats\.steel,false\)/,'under-deck supports must not create 2D navigation blockers across the bridge deck');
  assert.match(source,/PR right dry mountain tunnel/);
@@ -124,8 +135,9 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/PR molded plastic crossing container/);
  assert.match(source,/PR toxic yellow water/);
  assert.match(source,/PR overcast equirectangular atmosphere/);
- assert.match(source,/summer-grass-lowlands-and-exposed-grey-rock-on-steep-high-mountain/);
- assert.match(source,/\[68,62,16\].*\[76,52,12\].*\[-79,-82,12\]/);
+ assert.match(source,/mostly-flat forest floor/);
+ assert.match(source,/small earth berm/);
+ assert.match(source,/PR breached south perimeter gate leaf/);
  assert.doesNotMatch(source,/southwest-to-northeast/);
  assert.doesNotMatch(source,/diagonal-central-mountain-massif/);
  assert.doesNotMatch(source,/dual-ridge-valley-heightfield/);

@@ -33,6 +33,7 @@
 - Журнал взаимодействия с WorldForge: `engine/v2/WORLDFORGE_INTERACTION_LOG.md`.
 - Карта/ландшафт и агентские правила WG2: `docs/WG2_BASELINE_AND_AGENT_RULES.md`.
 - Спецификация Poison River: `docs/POISON_RIVER_SPEC.md` и `docs/POISON_RIVER_GAMEPLAY_ACCEPTANCE.md`.
+- Последняя пользовательская концепция Poison River от 2026-12-07: `docs/POISON_RIVER_MASTER_SPEC.md`; она отменяет старую трактовку с горным массивом и ущельем.
 - Приёмка текущих моделей: соответствующий файл в `engine/v2/modeling-jobs/`.
 
 ## 5. Независимость от выбранной модели ИИ
