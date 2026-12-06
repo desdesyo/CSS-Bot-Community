@@ -74,6 +74,7 @@ export function validateWorldForgeBlueprint(document) {
     if (!plain(source) || typeof source.id !== 'string' || !source.id.trim() || sourceIds.has(source.id)) throw new TypeError('Every Blueprint source needs a unique id.');
     if (!own(BLUEPRINT_SOURCE_PRIORITY, source.type)) throw new TypeError('Unsupported Blueprint source type: ' + source.type);
     if (typeof source.name !== 'string' || !source.name.trim()) throw new TypeError('Blueprint source name is required.');
+    if (source.sourceRef?.relatedSourceId && source.type !== 'drawing_annotation') throw new TypeError('Only drawing annotations may refer to a parent drawing.');
     sourceIds.add(source.id);
   }
   const entityIds = new Set();
@@ -86,6 +87,31 @@ export function validateWorldForgeBlueprint(document) {
       if (!plain(entity.parameterSources)) throw new TypeError('Entity parameterSources must be an object.');
       for (const [parameter, refs] of Object.entries(entity.parameterSources)) {
         if (!Array.isArray(refs) || !refs.length || refs.some(id => !sourceIds.has(id))) throw new TypeError('Unknown or empty source reference for parameter ' + parameter + '.');
+      }
+    }
+    if (entity.parameterCandidates !== undefined) {
+      if (!plain(entity.parameterCandidates)) throw new TypeError('Entity parameterCandidates must be an object.');
+      for (const [parameter, candidates] of Object.entries(entity.parameterCandidates)) {
+        if (!Array.isArray(candidates) || !candidates.length) throw new TypeError('Parameter candidates must be a non-empty array for ' + parameter + '.');
+        const candidateIds = new Set();
+        for (const candidate of candidates) {
+          const source = document.sources.find(item => item.id === candidate?.sourceId);
+          if (!plain(candidate) || typeof candidate.id !== 'string' || !candidate.id.trim() || candidateIds.has(candidate.id) ||
+              !source || candidate.sourceType !== source.type || !own(candidate, 'value') ||
+              !finite(candidate.confidence) || candidate.confidence < 0 || candidate.confidence > 1) {
+            throw new TypeError('Invalid or unprovenanced parameter candidate for ' + parameter + '.');
+          }
+          candidateIds.add(candidate.id);
+        }
+      }
+    }
+    if (entity.parameterHistory !== undefined) {
+      if (!Array.isArray(entity.parameterHistory)) throw new TypeError('Entity parameterHistory must be an array.');
+      for (const entry of entity.parameterHistory) {
+        if (!plain(entry) || typeof entry.id !== 'string' || !entry.id.trim() || typeof entry.parameter !== 'string' ||
+            !Array.isArray(entry.sourceIds) || !entry.sourceIds.length || entry.sourceIds.some(id => !sourceIds.has(id))) {
+          throw new TypeError('Invalid Blueprint parameter history entry.');
+        }
       }
     }
   }
