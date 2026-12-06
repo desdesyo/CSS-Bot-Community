@@ -193,7 +193,7 @@ export function promoteBlueprintGridBoundaryCandidate(document,{sourceId,candida
  const source=document.sources.find(item=>item.id===sourceId),candidate=source?.sourceRef?.gridBoundaryCandidates?.find(item=>item.candidateId===candidateId);
  if(!candidate)throw new Error('Saved grid boundary candidate was not found.');
  const calibration=source.sourceRef?.calibration;
- if(!calibration?.confirmed||calibration.kind!=='grid-2d-v1')throw new Error('Boundary promotion requires explicitly confirmed grid calibration.');
+ if(!calibration?.confirmed||calibration.kind!=='grid-2d-v1')throw new Error('Boundary promotion requires explicitly confirmed calibration of a grid drawing.');
  const activeGrid=calibration.grid||{};
  if(candidate.gridSpec&&(
   candidate.gridSpec.columns!==activeGrid.columns||candidate.gridSpec.rows!==activeGrid.rows
