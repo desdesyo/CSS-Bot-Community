@@ -29,7 +29,7 @@ export function cartographyPlanToArtifacts(plan,blueprint){
  const bridge=plan.bridge;
  if(bridge?.start&&bridge?.end)addLinear('cartography-bridge','structure','Cartography bridge',[{x:bridge.start.x,y:bridge.start.z},{x:bridge.end.x,y:bridge.end.z}],bridge.layout?.deckY??0,(bridge.layout?.deckY??0)+(bridge.layout?.railHeight??1),Math.max(0,bridge.layout?.width??0)/2,Math.max(0,bridge.layout?.width??0)/2,{start:clone(bridge.start),end:clone(bridge.end),layout:clone(bridge.layout||{})});
  const collector=plan.collector;
- if(collector?.entry&&collector?.exit)addLinear('cartography-collector','structure','Cartography collector',[{x:collector.entry.x,y:collector.entry.z},{x:collector.exit.x,y:collector.exit.z}],collector.floorY??0,(collector.floorY??0)+(collector.clearHeight??0),Math.max(0,collector.clearWidth??0)/2,Math.max(0,collector.clearWidth??0)/2,{entry:clone(collector.entry),exit:clone(collector.exit),clearWidth:collector.clearWidth,clearHeight:collector.clearHeight});
+ if(collector?.entry&&collector?.exit)addLinear('cartography-collector','structure','Cartography collector',[{x:collector.entry.x,y:collector.entry.z},{x:collector.exit.x,y:collector.exit.z}],collector.floorY??0,(collector.floorY??0)+(collector.clearHeight??0),Math.max(0,collector.clearWidth??0)/2,Math.max(0,collector.clearWidth??0)/2,{entry:clone(collector.entry),exit:clone(collector.exit),clearWidth:collector.clearWidth,clearHeight:collector.clearHeight,floorY:collector.floorY??0,wallThickness:collector.wallThickness??.32});
  const next=clone(blueprint);
  const anchorFor=(kind,id)=>next.entities.find(entity=>entity.kind===kind&&!entity.artifactId);
  for(const [kind,id] of [['bridge-start','cartography-bridge'],['collector-entry','cartography-collector']]){
