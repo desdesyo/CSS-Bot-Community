@@ -1,7 +1,62 @@
 // WorldForge measurable geometry quality gate. Structural metrics are automated;
 // resemblance, craftsmanship and visual quality still require reference-view inspection.
 const finite=Number.isFinite,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}={}) {
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function segmentTriangleCrosses(p0,p1,a,b,c,epsilon){
+ const direction=sub3(p1,p0),e1=sub3(b,a),e2=sub3(c,a),h=cross3(direction,e2),det=dot3(e1,h);
+ if(Math.abs(det)<=epsilon)return false;
+ const inv=1/det,s=sub3(p0,a),u=inv*dot3(s,h);
+ if(u< -epsilon||u>1+epsilon)return false;
+ const v3=cross3(s,e1),v=inv*dot3(direction,v3);
+ if(v< -epsilon||u+v>1+epsilon)return false;
+ const t=inv*dot3(e2,v3);
+ return t>epsilon&&t<1-epsilon;
+}
+function orient2(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function pointInTriangle2(p,a,b,c,epsilon){
+ const s1=orient2(a,b,p),s2=orient2(b,c,p),s3=orient2(c,a,p);
+ return (s1>epsilon&&s2>epsilon&&s3>epsilon)||(s1< -epsilon&&s2< -epsilon&&s3< -epsilon);
+}
+function properSegmentsCross2(a,b,c,d,epsilon){
+ const o1=orient2(a,b,c),o2=orient2(a,b,d),o3=orient2(c,d,a),o4=orient2(c,d,b);
+ return ((o1>epsilon&&o2< -epsilon)||(o1< -epsilon&&o2>epsilon))&&((o3>epsilon&&o4< -epsilon)||(o3< -epsilon&&o4>epsilon));
+}
+function trianglesIntersect(a,b,epsilon){
+ const na=cross3(sub3(a.points[1],a.points[0]),sub3(a.points[2],a.points[0]));
+ const nb=cross3(sub3(b.points[1],b.points[0]),sub3(b.points[2],b.points[0]));
+ const la=Math.hypot(...na),lb=Math.hypot(...nb);
+ if(la<=epsilon||lb<=epsilon)return false;
+ const planeDistance=Math.abs(dot3(na,sub3(b.points[0],a.points[0])))/la;
+ const parallel=Math.hypot(...cross3(na,nb))/(la*lb)<=1e-7;
+ if(parallel&&planeDistance<=epsilon){
+  const axis=na.map(Math.abs).indexOf(Math.max(...na.map(Math.abs)));
+  const project=p=>axis===0?[p[1],p[2]]:axis===1?[p[0],p[2]]:[p[0],p[1]];
+  const A=a.points.map(project),B=b.points.map(project);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(properSegmentsCross2(A[i],A[(i+1)%3],B[j],B[(j+1)%3],epsilon))return true;
+  return pointInTriangle2(A[0],B[0],B[1],B[2],epsilon)||pointInTriangle2(B[0],A[0],A[1],A[2],epsilon);
+ }
+ for(let i=0;i<3;i++)if(segmentTriangleCrosses(a.points[i],a.points[(i+1)%3],...b.points,epsilon)||segmentTriangleCrosses(b.points[i],b.points[(i+1)%3],...a.points,epsilon))return true;
+ return false;
+}
+function auditTriangleSelfIntersections(triangles,{epsilon,maxCandidatePairs=250000}={}){
+ const sorted=triangles.slice().sort((a,b)=>a.min[0]-b.min[0]),pairs=[];
+ let candidates=0,complete=true;
+ for(let i=0;i<sorted.length&&complete;i++){
+  const a=sorted[i];
+  for(let j=i+1;j<sorted.length;j++){
+   const b=sorted[j];if(b.min[0]>a.max[0]+epsilon)break;
+   if(a.max[1]<b.min[1]-epsilon||b.max[1]<a.min[1]-epsilon||a.max[2]<b.min[2]-epsilon||b.max[2]<a.min[2]-epsilon)continue;
+   const shared=a.ids.filter(id=>b.ids.includes(id)).length;if(shared>=2)continue;
+   candidates++;if(candidates>maxCandidatePairs){complete=false;break;}
+   if(trianglesIntersect(a,b,epsilon))pairs.push([Math.min(a.index,b.index),Math.max(a.index,b.index)]);
+  }
+ }
+ return {complete,candidatePairs:Math.min(candidates,maxCandidatePairs),count:pairs.length,pairs:pairs.slice(0,100)};
+}
+
+export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,detectSelfIntersections=true,maxSelfIntersectionPairs=250000}={}) {
  if((!Array.isArray(positions)&&!ArrayBuffer.isView(positions))||(!Array.isArray(indices)&&!ArrayBuffer.isView(indices)))throw new TypeError('Geometry buffers must be arrays');
  if(!positions.length||positions.length%3)throw new Error('Geometry has no valid vertex positions');
  if(!indices.length||indices.length%3)throw new Error('Geometry has no triangle faces');
@@ -15,7 +70,7 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
  const key=p=>p.map(v=>Math.round(v/weldTolerance)).join(':');
  const orientationParity=keys=>{let inversions=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(keys[i]>keys[j])inversions++;return inversions&1;};
  let invalidIndices=0,degenerateTriangles=0,collapsedTriangles=0,duplicateTriangles=0,duplicateBackfaceTriangles=0;
- const edges=new Map(),seenFaces=new Map();
+ const edges=new Map(),seenFaces=new Map(),triangles=[];
  for(let i=0;i<indices.length;i+=3){
   const a=Number(indices[i]),b=Number(indices[i+1]),c=Number(indices[i+2]);
   if(![a,b,c].every(v=>Number.isInteger(v)&&v>=0&&v<vertexCount)){invalidIndices++;continue}
@@ -32,19 +87,23 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false}
   // Count that as one geometric surface; same-winding duplicates remain defects.
   if(previous){if(previous.parity!==parity)duplicateBackfaceTriangles++;else duplicateTriangles++;continue;}
   seenFaces.set(faceKey,{parity});
+  triangles.push({index:i/3,ids:[a,b,c],points:[pa,pb,pc],min:[0,1,2].map(axis=>Math.min(pa[axis],pb[axis],pc[axis])),max:[0,1,2].map(axis=>Math.max(pa[axis],pb[axis],pc[axis]))});
   for(const [p,q] of [[pa,pb],[pb,pc],[pc,pa]]){const pk=key(p),qk=key(q),edge=pk<qk?pk+'|'+qk:qk+'|'+pk;edges.set(edge,(edges.get(edge)||0)+1)}
  }
  let boundaryEdges=0,nonManifoldEdges=0;for(const n of edges.values()){if(n===1)boundaryEdges++;else if(n!==2)nonManifoldEdges++}
  const degenerateLimit=Math.max(1,Math.ceil(triangleCount*.001)),collapsedLimit=Math.max(3,Math.ceil(triangleCount*.02));
  const closed=boundaryEdges===0&&nonManifoldEdges===0;
- const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed),warnings=[];
+ const selfIntersections=detectSelfIntersections?auditTriangleSelfIntersections(triangles,{epsilon:Math.max(1e-8,diagonal*1e-8),maxCandidatePairs:maxSelfIntersectionPairs}):{complete:false,candidatePairs:0,count:0,pairs:[]};
+ const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed)&&(!detectSelfIntersections||(selfIntersections.complete&&selfIntersections.count===0)),warnings=[];
  if(boundaryEdges)warnings.push(boundaryEdges+' boundary edges');if(nonManifoldEdges)warnings.push(nonManifoldEdges+' non-manifold edges');
  if(degenerateTriangles)warnings.push(degenerateTriangles+' collinear/zero-area triangles (tolerance '+degenerateLimit+')');
  if(collapsedTriangles)warnings.push(collapsedTriangles+' collapsed pole/cap triangles (tolerance '+collapsedLimit+')');
  if(duplicateBackfaceTriangles)warnings.push(duplicateBackfaceTriangles+' reverse-wound duplicate faces ignored for two-sided surface topology');
  if(duplicateTriangles)warnings.push(duplicateTriangles+' same-winding duplicate faces');
  if(expectedClosed&&!closed)warnings.push('closed shell required but topology is open');
- return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,duplicateTriangles,duplicateBackfaceTriangles,coincidentTolerance,warnings};
+ if(detectSelfIntersections&&selfIntersections.count)warnings.push(selfIntersections.count+' self-intersecting triangle pairs');
+ if(detectSelfIntersections&&!selfIntersections.complete)warnings.push('self-intersection audit incomplete: candidate-pair limit reached');
+ return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,duplicateTriangles,duplicateBackfaceTriangles,coincidentTolerance,selfIntersectionCount:selfIntersections.count,selfIntersectionPairs:selfIntersections.pairs,selfIntersectionAuditComplete:selfIntersections.complete,selfIntersectionCandidatePairs:selfIntersections.candidatePairs,warnings};
 }
 export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.75}={}){
  if(!BABYLON?.SubMesh?.AddToMesh)throw new Error('Babylon SubMesh support is required for safe geometry repair.');
