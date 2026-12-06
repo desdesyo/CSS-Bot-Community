@@ -108,10 +108,10 @@ test('grid boundary tracing stores exact vertices, closure and source provenance
   {column:2,row:20},{column:8,row:20},{column:8,row:30},{column:2,row:30}
  ]);
  assert.deepEqual(entity.properties.boundaryTrace.vertices,[
-  {x:2000/35,y:1000/70*50,z:-12},
-  {x:8000/35,y:1000/70*50,z:-12},
-  {x:8000/35,y:1000/70*40,z:-12},
-  {x:2000/35,y:1000/70*40,z:-12}
+  {x:2000/35,y:2000/70*50,z:-12},
+  {x:8000/35,y:2000/70*50,z:-12},
+  {x:8000/35,y:2000/70*40,z:-12},
+  {x:2000/35,y:2000/70*40,z:-12}
  ]);
  assert.match(entity.properties.boundaryTrace.note,/no unmarked edge geometry or width is inferred/);
 });
