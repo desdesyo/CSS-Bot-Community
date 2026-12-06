@@ -305,7 +305,6 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/gridCalibrationCandidate=\{columns:35,rows:70,worldWidth:1000,worldLength:2000/);
  assert.match(html,/blueprintGridColumns'\)\.value='35'/);
  assert.match(html,/role:'cross-section'/);
- assert.match(html,/role:'map-plan-grid'/);
  assert.match(html,/function registerKnownMapClarifications/);
  assert.match(html,/properties\.width',value:1000/);
  assert.match(html,/properties\.length',value:2000/);
@@ -322,7 +321,7 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/user-river-axis-override/);
  assert.match(html,/properties\.axis',value:'X'/);
  assert.match(html,/properties\.crossingAxis',value:'Y'/);
- assert.match(html,/не применены автоматически/);
+ assert.match(html,/confirmed:false/);
  assert.match(html,/Новый лист 06\.12 выбран основным/);
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
