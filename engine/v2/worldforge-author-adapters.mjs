@@ -47,7 +47,7 @@ export function modelRecordToArtifact(record,{entityId,blueprint,bounds,sourceId
  const artifact=createWorldForgeArtifact({
   id:'model-'+record.id,kind:'model',name:record.name,sourceIds:sourceRefs,dependencies:[entityId],bounds,
   metrics:record.metrics||{},validation:record.validation?.passed===true&&typeof record.binaryBase64==='string'&&record.binaryBase64.length?record.validation:{passed:false,issues:[...(record.validation?.issues||[]),'runtime-binary-missing-or-unverified']},
-  payload:{assetId:record.id,category:record.category||record.metadata?.category||'other',url:record.url||null,binaryBase64:typeof record.binaryBase64==='string'&&record.binaryBase64.length?record.binaryBase64:null,mimeType:record.mimeType||'model/gltf-binary',byteLength:Number.isFinite(record.byteLength)?record.byteLength:null,author:record.author||null,license:record.license||null}
+  payload:{assetId:record.id,category:record.category||record.metadata?.category||'other',assetMetadata:clone(record.metadata||{}),url:record.url||null,binaryBase64:typeof record.binaryBase64==='string'&&record.binaryBase64.length?record.binaryBase64:null,mimeType:record.mimeType||'model/gltf-binary',byteLength:Number.isFinite(record.byteLength)?record.byteLength:null,author:record.author||record.metadata?.author||null,license:record.license||record.metadata?.license||null}
  });
  return artifact;
 }
