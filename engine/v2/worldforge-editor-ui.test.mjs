@@ -287,7 +287,7 @@ test('canonical Blueprint is integrated with cartography output and editor proje
  assert.match(html,/window\.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint\(data\.blueprint\)/);
 });
 
-test('Blueprint source registry imports the complete two-sheet user drawing set',()=>{
+test('Blueprint source registry imports all three user drawings and selects the new grid plan',()=>{
  for(const id of ['blueprintSourcePanel','blueprintSourceType','blueprintSourceName','blueprintSourceDescription','blueprintExplicitOverride','blueprintEntityId','blueprintParameter','registerBlueprintSource','blueprintSourceList'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/registerBlueprintSource\(window\.__WORLDFORGE_BLUEPRINT__/);
  assert.match(html,/linkBlueprintSource\(next/);
@@ -300,6 +300,10 @@ test('Blueprint source registry imports the complete two-sheet user drawing set'
  assert.match(html,/importWorldForgeReferenceFromUrl/);
  assert.ok(html.includes('logs/IMG_20261204_215920.jpg'));
  assert.ok(html.includes('logs/IMG_20261205_193101.jpg'));
+ assert.ok(html.includes('logs/IMG_20261206_133022.jpg'));
+ assert.match(html,/role:'map-plan-grid'/);
+ assert.match(html,/gridCalibrationCandidate=\{columns:35,rows:70,worldWidth:1000,worldLength:2000/);
+ assert.match(html,/blueprintGridColumns'\)\.value='35'/);
  assert.match(html,/role:'cross-section'/);
  assert.match(html,/role:'map-plan'/);
  assert.match(html,/function registerKnownMapClarifications/);
