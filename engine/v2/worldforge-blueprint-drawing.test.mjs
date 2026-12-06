@@ -204,3 +204,27 @@ test('boundary candidate promotion rejects a different confirmed grid and preser
 });
 
 // Regression coverage: calibration changes must never silently remap saved grid traces.
+
+test('recalibrating a drawing never silently remaps already-saved grid boundary vertices',()=>{
+ const first=calibrateBlueprintDrawingGrid(base(),{sourceId:'plan',columns:35,rows:70,worldWidth:1000,worldLength:2000,confirmed:true});
+ const traced=traceBlueprintDrawingGridBoundary(first,{
+  sourceId:'plan',entityId:'saved-river-bank',kind:'terrain-boundary',
+  gridPoints:[{column:4,row:30},{column:12,row:30},{column:12,row:34},{column:4,row:34}]
+ });
+ const saved=JSON.parse(JSON.stringify(traced.entities[0].properties.boundaryTrace.vertices));
+ const recalibrated=calibrateBlueprintDrawingGrid(traced,{
+  sourceId:'plan',columns:40,rows:80,worldWidth:1200,worldLength:2200,confirmed:true
+ });
+ const retained=recalibrated.entities.find(entity=>entity.id==='saved-river-bank');
+ assert.deepEqual(retained.properties.boundaryTrace.vertices,saved,
+  'saved author-space vertices must remain immutable when source calibration changes');
+ assert.deepEqual(retained.properties.boundaryTrace.gridPoints,[
+  {column:4,row:30},{column:12,row:30},{column:12,row:34},{column:4,row:34}
+ ]);
+ assert.equal(retained.properties.boundaryTrace.sourceId,'plan');
+ assert.deepEqual(drawingGridToAuthorPosition(recalibrated,{sourceId:'plan',gridPoint:{column:4,row:30}}),
+  {x:120,y:1375,z:0});
+ assert.notDeepEqual(retained.properties.boundaryTrace.vertices[0],
+  drawingGridToAuthorPosition(recalibrated,{sourceId:'plan',gridPoint:{column:4,row:30}}),
+  'new calibration may change future conversions but must not rewrite historical traces');
+});
