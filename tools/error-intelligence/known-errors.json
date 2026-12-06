@@ -3375,6 +3375,57 @@
           ]
         }
       ]
+    },
+    {
+      "id": "POISON-RIVER-FOREST-RELIEF-TEST-CONTRACT-001",
+      "category": "testing/poison-river",
+      "fingerprint": "poison-river:stale-mountain-profile-contract-after-flat-forest-revision",
+      "title": "Poison River regression tests still enforce the retired mountain massif profile",
+      "signature": [
+        "height:600",
+        "single-west-east-mountain-spine-with-three-level-zero-crossings",
+        "steep mountain face must not be classified as walkable",
+        "mountain passes below the left bridge"
+      ],
+      "severity": "low",
+      "status": "fix-applied-awaiting-verification",
+      "rootCause": "The map was revised to the user's mostly-flat forest compound concept, but one geometry test and the browser smoke contract still asserted the retired 300m mountain/gorge profile and 600m vertical bounds. A walkability assertion sampled the toxic river channel rather than land, and the runtime profile sampled the tunnel floor instead of the adjacent local berm.",
+      "diagnosis": "Publish Poison River map visualizer run 47692324340, job 146217389752, commit ca4d7f0c05d990d8677d90893527e46adc2c0b41. The first failing step was 'Poison River geometry, runtime handoff and regression tests'. 23/27 tests passed. Four failures were stale expectations: map bounds height, a walkability point inside the river, map-source mountain metadata regex, and browser-smoke mountain metadata regex. Artifact upload failure followed because the test gate prevented preview artifacts from being created.",
+      "safeNextSteps": [
+        "Update only the stale geometry and browser-smoke expectations to the new forest-floor/local-berm contract",
+        "Sample the small berm outside the tunnel mouth and test walkability on dry land outside the toxic channel",
+        "Verify the perimeter line meshes are stretched with the terrain while fence posts and props retain their authored sizes",
+        "Run the exact Poison River visualizer workflow and inspect its screenshots/artifacts"
+      ],
+      "doNotDo": [
+        "Do not restore the old 300m mountain or -300m gorge profile",
+        "Do not mark a point inside the toxic river as walkable just to satisfy a test",
+        "Do not weaken or delete the runtime/browser smoke assertions"
+      ],
+      "sources": [
+        "engine/v2/poison-river-worldforge.mjs",
+        "engine/v2/poison-river-map.test.mjs",
+        "tools/poison-river-browser-smoke.test.mjs",
+        "tools/poison-river-main-runtime-smoke.mjs"
+      ],
+      "validation": "The same geometry and browser-smoke workflow must pass on the corrected commit; then inspect the actual visualizer artifact and live gameplay runtime before any publication claim.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47692324340,
+          "jobId": 146217389752,
+          "headSha": "ca4d7f0c05d990d8677d90893527e46adc2c0b41",
+          "conclusion": "failure",
+          "failedTests": [
+            "iteration 1 uses the latest user blueprint axes and the three-pass layout",
+            "terrain is continuous and the spawn pads are flat",
+            "the WorldForge runtime is tied to the latest authored plan and has no diagonal mountain fallback",
+            "Poison River uses continuous walkable terrain and exposes a real noclip camera mode"
+          ]
+        }
+      ]
     }
   ]
 }

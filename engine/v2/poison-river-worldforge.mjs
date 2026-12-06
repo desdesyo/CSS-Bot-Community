@@ -133,7 +133,7 @@ function addHollowTunnelTube(B,scene,name,cx,cy,cz,ax,az,length,outerRadius,inne
  }
  const mesh=meshFrom(B,scene,name,positions,indices,material,uvs);
  mesh.checkCollisions=false;mesh.isPickable=false;mesh.material.backFaceCulling=false;
- mesh.metadata={worldForge:{kind:"arched-concrete-mountain-tunnel",innerRadius,outerRadius,length,openFloor:true,roof:"semicircular",sidewalls:true}};
+ mesh.metadata={worldForge:{kind:"arched-concrete-earth-berm-tunnel",innerRadius,outerRadius,length,openFloor:true,roof:"semicircular",sidewalls:true}};
  for(const side of [-1,1]){
   const wallX=cx+tx*side*(outerRadius+innerRadius)*.5;
   const wall=addBox(B,scene,name+" vertical concrete sidewall "+side,wallX,cy*.5,cz,outerRadius-innerRadius,cy,length,material);
@@ -478,7 +478,7 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensio
   for(const side of [-1,1])addNorthSouthCrossingRamp(B,scene,"PR bridge stone approach ramp "+side,p,side,7.8,mats.concrete,35,23);
  }
  {const p={x:58,z:0},y=2.15;
-  const tube=addHollowTunnelTube(B,scene,"PR right dry mountain tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=false;tube.isPickable=false;
+  const tube=addHollowTunnelTube(B,scene,"PR right dry forest-berm tunnel",p.x,y,p.z,0,1,22,2.15,1.72,mats.concrete);tube.checkCollisions=false;tube.isPickable=false;
   const tunnelFloor=addBox(B,scene,"PR right mountain tunnel continuous walk floor",p.x,-.12,p.z,3.35,.24,22,mats.concrete);tunnelFloor.checkCollisions=false;
   for(const end of [-1,1]){const ex=p.x,ez=p.z+end*11,collar=addHollowTunnelTube(B,scene,"PR dry mountain tunnel portal collar "+end,ex,y,ez,0,1,.62,2.42,1.72,mats.concrete);collar.checkCollisions=false;collar.isPickable=false;
    for(const side of [-1,1])addBox(B,scene,"PR dry mountain tunnel portal wing pier "+end+" "+side,ex+side*2.85,2.2,ez,.75,4.4,.85,mats.concrete);
@@ -552,14 +552,14 @@ export function buildPoisonRiverMap(B,scene,mobile=false,shadowGen=null,dimensio
  const jumpApproaches=[poisonRiverChannelToWorld(-8.5,-1.0),poisonRiverChannelToWorld(8.5,1.0)];const rampsPassed=Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&jumpApproaches.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z)-samplePoisonRiverHeight(p.x,p.z))<.001&&isPoisonRiverWalkableAt(p.x,p.z))&&bridgeApproaches.every(p=>isPoisonRiverWalkableAt(p.x,p.z)&&Number.isFinite(samplePoisonRiverWalkHeight(p.x,p.z)));
   const visualAudit=auditPoisonRiverGeometry(scene),skyPassed=visualAudit.sky.cityV3Atmosphere;
  const crossingAudit={bridgeFloor:samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z),bridgeDeckSamples:[-23,-18,0,18,23].map(z=>samplePoisonRiverWalkHeight(-58,z)),bridgeDeckLevelZero:[-23,-18,0,18,23].every(z=>Math.abs(samplePoisonRiverWalkHeight(-58,z))<.001),bridgeApproachesWalkable:bridgeApproaches.every(p=>isPoisonRiverWalkableAt(p.x,p.z)),midContainerFloors:POISON_RIVER_JUMP_PLATFORMS.map(p=>samplePoisonRiverWalkHeight(p.x,p.z)),tunnelFloor:samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z),allLevelZero:Math.abs(samplePoisonRiverWalkHeight(bridgeCheck.x,bridgeCheck.z))<.02&&POISON_RIVER_JUMP_PLATFORMS.every(p=>Math.abs(samplePoisonRiverWalkHeight(p.x,p.z))<.001)&&Math.abs(samplePoisonRiverWalkHeight(collectorCheck.x,collectorCheck.z))<.02};
- const terrainProfile={forestFloor:samplePoisonRiverHeight(-10,30),laboratoryRise:samplePoisonRiverHeight(35,-42),serverGround:samplePoisonRiverHeight(-35,42),smallTunnelBerm:samplePoisonRiverHeight(58,18)};
+ const terrainProfile={forestFloor:samplePoisonRiverHeight(-10,30),laboratoryRise:samplePoisonRiverHeight(35,-42),serverGround:samplePoisonRiverHeight(-35,42),smallTunnelBerm:samplePoisonRiverHeight(68,18)};
  // Convert authored local X/Y(height)/Z(length) into blueprint world axes.
  // World X = 1000m width, world Y = 2000m length, world Z = elevation.
  // Terrain and water expand with the map; props retain their authored proportions.
  const worldRoot=new B.TransformNode("PR blueprint world axes X-width Y-up Z-length",scene);
  worldRoot.rotation.set(0,0,0);
  worldRoot.scaling.set(mapWidth/176,1,mapLength/176);
- const stretchSurface=name=>/terrain|river|bank|ramp|trail|escarpment|gorge/i.test(name);
+ const stretchSurface=name=>/terrain|river|bank|ramp|trail|escarpment|gorge|perimeter|chain-link|barbed/i.test(name);
  for(const mesh of scene.meshes.slice(start)){
   if(mesh===activeSky||mesh.parent)continue;
   mesh.parent=worldRoot;

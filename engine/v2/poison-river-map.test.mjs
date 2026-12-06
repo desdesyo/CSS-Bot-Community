@@ -13,7 +13,7 @@ test('iteration 1 uses the latest user blueprint axes and the three-pass layout'
  assert.equal(POISON_RIVER_SPEC.id,'poison-river');
  assert.equal(POISON_RIVER_SPEC.version,41);
  assert.equal(POISON_RIVER_SPEC.orientation,'X-width-1000m_Y-length-2000m_Z-height');
- assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:1000,length:2000,height:600,units:'meters'});
+ assert.deepEqual(POISON_RIVER_SPEC.bounds,{width:1000,length:2000,height:10,units:'meters'});
  assert.deepEqual([POISON_RIVER_SPEC.objectives.A.elevation,POISON_RIVER_SPEC.objectives.B.elevation],[2.5,.35]);
  assert.deepEqual(POISON_RIVER_SPEC.terrain,{style:'mostly-flat-forest-floor',maximumNaturalRelief:1.2,laboratoryRise:2.5,localTunnelBerm:4.2,largeMountains:false,deepGorges:false});
  assert.deepEqual(POISON_RIVER_SPEC.perimeterFence,{type:'chain-link',height:2.1,barbedWire:true,continuous:true});
@@ -91,7 +91,7 @@ test('terrain is continuous and the spawn pads are flat',()=>{
  }
  assert.ok(maximumSlope<=1.15,'walkable terrain grade exceeds traversal limit: '+maximumSlope+' at '+JSON.stringify(maxSlopeAt));
  assert.ok(maximumStep<.35,'25cm movement crosses a walkable height discontinuity: '+maximumStep);
- assert.equal(isPoisonRiverWalkableAt(62,0),true,'small earth berm remains walkable on foot');
+ assert.equal(isPoisonRiverWalkableAt(68,18),true,'small earth berm remains walkable on foot outside the toxic channel');
  assert.ok(samplePoisonRiverTerrainSlope(-45,-70)<.05,'T spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverTerrainSlope(45,70)<.05,'CT spawn must be a broad flat pad');
  assert.ok(samplePoisonRiverHeight(35,-42)>2.2&&samplePoisonRiverHeight(35,-42)<2.8,'A laboratory is raised only a few metres');
@@ -118,7 +118,7 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
  assert.ok(source.includes('logs/IMG_20261205_193101.jpg'));
  assert.match(source,/X-width-1000m_Y-length-2000m_Z-height/);
- assert.match(source,/bounds:Object.freeze\(\{width:1000,length:2000,height:600,units:"meters"\}\)/);
+ assert.match(source,/bounds:Object.freeze\(\{width:1000,length:2000,height:10,units:"meters"\}\)/);
  assert.match(source,/poisonRiverWorldAxes/);
  assert.match(source,/mostly-flat-forest-floor-with-small-lab-rise-and-local-tunnel-berm/);
  assert.match(source,/full perimeter galvanized chain-link mesh/);
@@ -129,8 +129,8 @@ test('the WorldForge runtime is tied to the latest authored plan and has no diag
  assert.match(source,/PR T scattered handwritten operation paper/);
  assert.match(source,/PR left bridge individually laid timber plank/);
  assert.match(source,/PR bridge under-deck cross bearer .*mats\.steel,false\)/,'under-deck supports must not create 2D navigation blockers across the bridge deck');
- assert.match(source,/PR right dry mountain tunnel/);
- assert.match(source,/arched-concrete-mountain-tunnel/);
+ assert.match(source,/PR right dry forest-berm tunnel/);
+ assert.match(source,/arched-concrete-earth-berm-tunnel/);
  assert.match(source,/openFloor:true/);
  assert.match(source,/PR molded plastic crossing container/);
  assert.match(source,/PR toxic yellow water/);

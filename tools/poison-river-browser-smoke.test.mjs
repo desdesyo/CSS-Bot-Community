@@ -83,8 +83,8 @@ test('Poison River visual acceptance requires toxic-yellow water, an overcast sk
   assert.match(mapSource,/PR WorldForge dense pine needle spray/);
   assert.match(mapSource,/function createGrassTemplate/);
   assert.match(mapSource,/instanced-summer-grass-clumps/);
-  assert.match(mapSource,/PR right dry mountain tunnel/);
-  assert.match(mapSource,/arched-concrete-mountain-tunnel/);
+  assert.match(mapSource,/PR right dry forest-berm tunnel/);
+  assert.match(mapSource,/arched-concrete-earth-berm-tunnel/);
   assert.match(mapSource,/openFloor:true/);
   assert.match(mapSource,/new B\.MirrorTexture/);
   assert.match(mapSource,/reflectionReady/);
@@ -111,7 +111,7 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(engineSource,/cameraRise/);
  assert.match(engineSource,/cameraDescend/);
  assert.match(mapSource,/smoothValueNoise/);
- assert.match(mapSource,/single-west-east-mountain-spine-with-three-level-zero-crossings/);
+ assert.match(mapSource,/mostly-flat-forest-floor-with-small-lab-rise-and-local-tunnel-berm/);
  assert.match(mapSource,/PR southern T to A packed-earth trail/);
  assert.match(mapSource,/PR WorldForge understory shrub lobe/);
  assert.doesNotMatch(mapSource,/Math\.floor\(x\*127\.1\)/);
