@@ -31,3 +31,10 @@ test('runtime export and package validation reject artifacts without explicit QA
  pkg.artifacts[0].validation={passed:false,issues:['missing visual QA']};
  assert.throws(()=>validateWorldForgeRuntimePackage(pkg),/without passing QA/);
 });
+
+
+test('runtime export refuses model artifacts that reference local IndexedDB bytes without embedding them',()=>{
+ const s=scene();
+ s.artifacts.push({format:'solo-worldforge-artifact',version:1,id:'model-local',kind:'model',name:'Local-only model',sourceIds:[],units:'m',coordinateSystem:'author-xyz',bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}},pivot:{x:0,y:0,z:0},dependencies:[],metrics:{},validation:{passed:true,issues:[]},payload:{assetId:'local-1',url:'local://worldforge-bridge/local-1',binaryBase64:null,byteLength:null}});
+ assert.throws(()=>createWorldForgeRuntimePackage(s),/must embed their GLB bytes/);
+});
