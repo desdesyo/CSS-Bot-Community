@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldForgeBlueprint } from './worldforge-blueprint.mjs';
-import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, traceBlueprintDrawingGridBoundary, registerBlueprintGridBoundaryCandidate, promoteBlueprintGridBoundaryCandidate, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
+import { calibrateBlueprintDrawing, drawingPixelToAuthorPosition, drawingPixelToGridPosition, traceBlueprintDrawingPoint, calibrateBlueprintDrawingGrid, drawingGridToAuthorPosition, traceBlueprintDrawingGridPoint, traceBlueprintDrawingGridBoundary, registerBlueprintGridBoundaryCandidate, promoteBlueprintGridBoundaryCandidate, verifyBlueprintDrawingGridCandidate } from './worldforge-blueprint-drawing.mjs';
 
 const base=()=>createWorldForgeBlueprint({id:'drawing-test',sources:[{id:'plan',type:'drawing',name:'Plan',sourceRef:{referenceId:'image-1'}}],entities:[]});
 const controls=[
@@ -13,6 +13,15 @@ test('three-point affine calibration maps image pixels to author XY including in
  const doc=calibrateBlueprintDrawing(base(),{sourceId:'plan',controlPoints:controls});
  assert.deepEqual(drawingPixelToAuthorPosition(doc,{sourceId:'plan',pixel:{x:25,y:75},z:4}),{x:25,y:25,z:4});
 });
+test('projectively calibrated drawing pixels map to exact grid coordinates and reject points outside map',()=>{
+ const pixels=[{x:10,y:20},{x:110,y:20},{x:110,y:220},{x:10,y:220}];
+ const world=[{x:0,y:2000},{x:1000,y:2000},{x:1000,y:0},{x:0,y:0}];
+ const doc=calibrateBlueprintDrawing(base(),{sourceId:'plan',controlPoints:pixels.map((pixel,index)=>({pixel,world:world[index]}))});
+ assert.deepEqual(drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:60,y:120},columns:35,rows:70,worldWidth:1000,worldLength:2000}),{column:17.5,row:35});
+ assert.deepEqual(drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:10,y:20},columns:35,rows:70,worldWidth:1000,worldLength:2000}),{column:0,row:0});
+ assert.throws(()=>drawingPixelToGridPosition(doc,{sourceId:'plan',pixel:{x:111,y:120},columns:35,rows:70,worldWidth:1000,worldLength:2000}),/outside the calibrated map frame/);
+});
+
 test('calibration rejects unknown source, wrong source type and collinear points',()=>{
  assert.throws(()=>calibrateBlueprintDrawing(base(),{sourceId:'missing',controlPoints:controls}),/registered drawing/);
  const noDrawing=createWorldForgeBlueprint({id:'x',sources:[{id:'note',type:'drawing_annotation',name:'Note'}]});
