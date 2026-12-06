@@ -34,6 +34,8 @@ jobs:
           node --check engine/v2/worldforge-pipeline.mjs
           node --check engine/v2/worldforge-blueprint.mjs
           node --check engine/v2/worldforge-blueprint.test.mjs
+          node --check engine/v2/worldforge-blueprint-adapters.mjs
+          node --check engine/v2/worldforge-blueprint-adapters.test.mjs
           node --check engine/v2/worldforge-cartography.mjs
           node --check engine/v2/worldforge-performance-director.mjs
           node --check engine/v2/worldforge-bridge.mjs
@@ -80,4 +82,4 @@ jobs:
           node --check engine/v2/worldforge-pen-model.test.mjs
           node --check engine/v2/worldforge-project-assets.test.mjs
       - name: Regression tests
-        run: node --test engine/v2/worldforge-blueprint.test.mjs engine/v2/worldforge-uv-baker.test.mjs engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-unified-editing.test.mjs engine/v2/worldforge-material-authoring.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-learning-system.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs engine/v2/worldforge-cat-figurine.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs engine/v2/worldforge-diamond-fork.test.mjs engine/v2/worldforge-tarrhun-bottle.test.mjs engine/v2/worldforge-mp5a3-r4.test.mjs engine/v2/worldforge-ak74.test.mjs engine/v2/worldforge-reference-critic.test.mjs engine/v2/worldforge-car-wheel.test.mjs engine/v2/worldforge-project-assets.test.mjs
+        run: node --test engine/v2/worldforge-blueprint.test.mjs engine/v2/worldforge-blueprint-adapters.test.mjs engine/v2/worldforge-uv-baker.test.mjs engine/v2/worldforge-weapon-presets.test.mjs engine/v2/worldforge-editor-ui.test.mjs engine/v2/worldforge-pipeline.test.mjs engine/v2/worldforge-cartography.test.mjs engine/v2/worldforge-unified-editing.test.mjs engine/v2/worldforge-material-authoring.test.mjs engine/v2/worldforge-performance-director.test.mjs engine/v2/worldforge-quality-gate.test.mjs engine/v2/worldforge-learning-system.test.mjs engine/v2/worldforge-reference-modeler.test.mjs engine/v2/worldforge-offline-agent.test.mjs engine/v2/worldforge-cat-figurine.test.mjs engine/v2/worldforge-reference-search.test.mjs engine/v2/worldforge-reference-ui.test.mjs engine/v2/worldforge-visual-hull.test.mjs engine/v2/worldforge-pen-model.test.mjs engine/v2/worldforge-diamond-fork.test.mjs engine/v2/worldforge-tarrhun-bottle.test.mjs engine/v2/worldforge-mp5a3-r4.test.mjs engine/v2/worldforge-ak74.test.mjs engine/v2/worldforge-reference-critic.test.mjs engine/v2/worldforge-car-wheel.test.mjs engine/v2/worldforge-project-assets.test.mjs
