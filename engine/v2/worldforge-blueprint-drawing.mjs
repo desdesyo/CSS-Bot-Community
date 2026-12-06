@@ -88,7 +88,7 @@ export function traceBlueprintDrawingPoint(document,{sourceId,pixel,z=0,entityId
 
 
 /** Calibrates a photographed notebook drawing from its declared square-grid dimensions. */
-export function calibrateBlueprintDrawingGrid(document,{sourceId,columns,rows,worldWidth,worldLength,confirmed=true}={}) {
+export function calibrateBlueprintDrawingGrid(document,{sourceId,columns,rows,worldWidth,worldLength,confirmed=false}={}) {
  validateWorldForgeBlueprint(document);
  const source=document.sources.find(item=>item.id===sourceId);
  if(!source||source.type!=='drawing')throw new Error('Grid calibration requires a registered drawing source.');
