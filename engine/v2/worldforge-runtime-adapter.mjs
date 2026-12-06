@@ -44,6 +44,7 @@ export async function instantiateWorldForgeRuntimePackage(BABYLON,scene,pkg,{str
  for(const artifact of pkg.artifacts.filter(item=>item.kind==='material')){
   const meta=artifact.payload.metadata||{};
   const material=createPBRMaterial(BABYLON,scene,{name:artifact.name,albedo:Array.isArray(meta.albedo)?meta.albedo:[.42,.42,.42],metallic:Number(meta.metallic)||0,roughness:Number.isFinite(Number(meta.roughness))?Number(meta.roughness):.85,albedoTexture:artifact.payload.textureDataUrl,metallicTexture:artifact.payload.ormTextureDataUrl||null,tiling:Array.isArray(meta.tiling)?meta.tiling:[1,1]});
+  if(artifact.payload.ormTextureDataUrl){material.useRoughnessFromMetallicTextureGreen=true;material.useMetallnessFromMetallicTextureBlue=true;material.useAmbientOcclusionFromMetallicTextureRed=true;}
   material.metadata={...(material.metadata||{}),worldForgeMaterialArtifactId:artifact.id,worldForgeLibraryRecordId:artifact.payload.libraryRecordId,worldForgeLibraryVersion:artifact.payload.libraryVersion,worldForgeMaterialLayers:artifact.payload.layers||[]};
   materials.set(artifact.id,material);
  }
