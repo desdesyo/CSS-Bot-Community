@@ -329,7 +329,7 @@ test('Blueprint source registry imports all three user drawings and selects the 
  assert.match(html,/verifyBlueprintDrawingGridCandidate/);
  assert.match(html,/calibratedSource\.sourceRef\.gridCalibrationCandidate=\{\.\.\.candidate,confirmed:false/);
  assert.match(html,/independentImageMeasurement:false/);
- assert.match(html,/printed-axis-ticks-and-midpoint-consistency/);
+ assert.match(html,/internal-grid-arithmetic-only/);
  assert.match(html,/reconcileRecordedBlueprintCandidates\(doc\)/);
  assert.match(html,/11 координатных ориентиров и прямые уточнения перенесены в Blueprint/);
  assert.match(html,/Новый лист 06\.12 выбран основным/);
