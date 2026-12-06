@@ -66,18 +66,38 @@ export function buildNaturalPatchGeometry({seed=1,radius=1,segments=24,rings=4,r
 export function buildGrassTuftGeometry({seed=1,blades=14,height=.8,width=.055,spread=.28,segments=5}={}){
  if(!Number.isInteger(blades)||blades<3||blades>64||!finite(height)||height<=0||!finite(width)||width<=0||!finite(spread)||spread<=0||!Number.isInteger(segments)||segments<2||segments>12)throw new RangeError('Grass tuft parameters are invalid.');
  const random=seededRandom(seed),positions=[],indices=[];
- for(let blade=0;blade<blades;blade++){const angle=random()*Math.PI*2,baseR=Math.sqrt(random())*spread*.25,dx=Math.cos(angle),dz=Math.sin(angle),sideX=-dz,sideZ=dx,h=height*(.55+random()*.75),lean=spread*(.35+random()*.9),w=width*(.55+random()*.8),start=positions.length/3;
-  for(let k=0;k<=segments;k++){const t=k/segments,centerX=dx*(baseR+lean*t*t)+Math.sin(t*Math.PI)*sideX*lean*.12,centerZ=dz*(baseR+lean*t*t)+Math.sin(t*Math.PI)*sideZ*lean*.12,centerY=h*(t-.16*t*t),half=w*(.05+.95*(1-t))*(.75+.25*Math.sin(t*Math.PI));positions.push(centerX+sideX*half,centerY,centerZ+sideZ*half,centerX-sideX*half,centerY,centerZ-sideZ*half);}
-  for(let k=0;k<segments;k++){const a=start+k*2,b=a+1,c=a+3,d=a+2;indices.push(a,b,c,a,c,d);}
+ for(let blade=0;blade<blades;blade++){
+  const angle=random()*Math.PI*2,baseR=Math.sqrt(random())*spread*.25,dx=Math.cos(angle),dz=Math.sin(angle),h=height*(.55+random()*.75),lean=spread*(.35+random()*.9),w=width*(.55+random()*.8),twist=(random()-.5)*.7,start=positions.length/3;
+  for(let k=0;k<=segments;k++){
+   const t=k/segments,bend=lean*(.22*t+.78*t*t),sway=Math.sin(t*Math.PI)*lean*.12,centerX=dx*(baseR+bend)-dz*sway,centerZ=dz*(baseR+bend)+dx*sway,centerY=h*(t-.16*t*t),half=w*Math.pow(1-t,.78)+.0005,rot=angle+Math.PI/2+twist*t,sideX=Math.cos(rot),sideZ=Math.sin(rot),camber=w*.24*Math.sin(Math.PI*t);
+   positions.push(centerX-sideX*half,centerY,centerZ-sideZ*half,centerX,centerY+camber,centerZ,centerX+sideX*half,centerY,centerZ+sideZ*half);
+  }
+  for(let k=0;k<segments;k++){
+   const a=start+k*3,b=a+3;
+   indices.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2);
+  }
  }
- return finishGeometry(positions,indices,{category:'grass',expectedComponents:blades,source:'curved-ribbon-blades'});
+ return finishGeometry(positions,indices,{category:'grass',expectedComponents:blades,source:'curved-cupped-ribbon-blades'});
 }
-export function buildForestLitterGeometry({seed=1,size=1.5,segments=20,leafRidges=7}={}){
- if(!finite(size)||size<=0||!Number.isInteger(segments)||segments<8||!Number.isInteger(leafRidges)||leafRidges<2||leafRidges>24)throw new RangeError('Forest litter parameters are invalid.');
- const random=seededRandom(seed),positions=[],indices=[],centers=Array.from({length:leafRidges},()=>({x:(random()-.5)*size*.8,z:(random()-.5)*size*.8,a:random()*Math.PI*2,l:size*(.18+random()*.18),w:size*(.05+random()*.05),h:.035+random()*.045}));
- for(let z=0;z<=segments;z++)for(let x=0;x<=segments;x++){const u=x/segments-.5,v=z/segments-.5,px=u*size,pz=v*size;let y=.01;for(const leaf of centers){const dx=px-leaf.x,dz=pz-leaf.z,along=dx*Math.cos(leaf.a)+dz*Math.sin(leaf.a),across=-dx*Math.sin(leaf.a)+dz*Math.cos(leaf.a),q=(along/(leaf.l*.5))**2+(across/leaf.w)**2;y+=leaf.h*Math.exp(-q*2.5)*Math.max(0,1-Math.abs(along)/(leaf.l*.55));}positions.push(px,y,pz);}
- for(let z=0;z<segments;z++)for(let x=0;x<segments;x++){const a=z*(segments+1)+x,b=a+1,c=a+segments+2,d=a+segments+1;indices.push(a,c,b,a,d,c);}
- return finishGeometry(positions,indices,{category:'forest-litter',expectedComponents:1,source:'connected-leaf-relief-grid'});
+export function buildForestLitterGeometry({seed=1,size=1.5,segments=8,leafRidges=7}={}){
+ if(!finite(size)||size<=0||!Number.isInteger(segments)||segments<4||segments>24||!Number.isInteger(leafRidges)||leafRidges<2||leafRidges>24)throw new RangeError('Forest litter parameters are invalid.');
+ const random=seededRandom(seed),positions=[],indices=[],across=4;
+ for(let leafIndex=0;leafIndex<leafRidges;leafIndex++){
+  const cx=(random()-.5)*size*.72,cz=(random()-.5)*size*.72,angle=random()*Math.PI*2,length=size*(.2+random()*.22),width=size*(.055+random()*.045),height=.035+random()*.055,curl=(random()-.5)*.045,start=positions.length/3,dirX=Math.cos(angle),dirZ=Math.sin(angle),sideX=-dirZ,sideZ=dirX;
+  for(let row=0;row<=segments;row++){
+   const t=row/segments,along=(t-.5)*length,shape=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.72),half=width*shape;
+   for(let col=0;col<=across;col++){
+    const u=col/across*2-1,x=cx+dirX*along+sideX*u*half,z=cz+dirZ*along+sideZ*u*half;
+    const ridge=height*Math.sin(Math.PI*t)*(1-u*u),edgeCurl=curl*u*u*Math.sin(Math.PI*t),wave=Math.sin(t*Math.PI*3+leafIndex*.7)*.008;
+    positions.push(x,.012+ridge+edgeCurl+wave,z);
+   }
+  }
+  for(let row=0;row<segments;row++)for(let col=0;col<across;col++){
+   const a=start+row*(across+1)+col,b=a+1,d=a+across+1,e=d+1;
+   indices.push(a,d,b,b,d,e);
+  }
+ }
+ return finishGeometry(positions,indices,{category:'forest-litter',expectedComponents:leafRidges,source:'individual-curled-leaf-blades'});
 }
 export function buildErosionOrTrailGeometry({seed=1,points=[[-5,0,0],[0,0,0],[5,0,0]],width=1.5,depth=.18,segments=16,across=8,sampleHeight=()=>0,trail=false}={}){
  if(!Array.isArray(points)||points.length<2||points.some(p=>!Array.isArray(p)||p.length!==3||!p.every(finite))||!finite(width)||width<=0||!finite(depth)||depth<0||!Number.isInteger(segments)||segments<2||!Number.isInteger(across)||across<2||typeof sampleHeight!=='function')throw new RangeError('Erosion/trail parameters are invalid.');
