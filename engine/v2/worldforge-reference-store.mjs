@@ -34,7 +34,7 @@ export function isAllowedWorldForgeDrawingUrl(value){
   const url=new URL(value);
   return url.protocol==='https:'&&url.hostname==='raw.githubusercontent.com'&&
    url.pathname.startsWith('/desdesyo/CSS-Bot-Community/main/logs/')&&
-   /\\.(png|jpe?g|webp)$/i.test(url.pathname);
+   ['.png','.jpg','.jpeg','.webp'].some(extension=>url.pathname.toLowerCase().endsWith(extension));
  }catch{return false}
 }
 export async function importWorldForgeReferenceFromUrl(url,{name=null}={}){
