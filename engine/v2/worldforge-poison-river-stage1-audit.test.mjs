@@ -4,6 +4,13 @@ import { POISON_RIVER_STAGE1_BLUEPRINT } from './poison-river-stage1-blueprint.m
 import { createPoisonRiverStage1TracedBlueprint } from './worldforge-poison-river-traces.mjs';
 import { auditPoisonRiverStage1Blueprint, POISON_RIVER_STAGE1_TRACE_REQUIREMENTS } from './worldforge-poison-river-stage1-audit.mjs';
 
+test('direct Poison River clarifications are recorded as explicit overrides', () => {
+  const source = POISON_RIVER_STAGE1_BLUEPRINT.sources.find(item => item.id === 'user-clarifications-2026-12-06');
+  assert.equal(source.type, 'user_clarification');
+  assert.equal(source.explicitOverride, true);
+  assert.equal(source.sourceRef.authority, 'explicit-user-override');
+});
+
 test('stage-one audit reports the real outstanding work without inventing boundaries', () => {
   const report = auditPoisonRiverStage1Blueprint(POISON_RIVER_STAGE1_BLUEPRINT);
   assert.equal(report.stage, 1);
