@@ -292,7 +292,7 @@ CI run `47617718399` выявил несовпадение одного стар
 
 Проверки:
 - WorldForge Pipeline run 47619956783 завершился success после добавления grid digitizer и landmark registration.
-- Последний run после добавления дополнительных UI assertions 47619965310 завершился success: grid-derived landmarks, их provenance и UI-поток проверены. Offline Assets Smoke run 47619965239 на момент этой записи остаётся pending; он не засчитывается.
+- Последний run после добавления дополнительных UI assertions 47619965310 завершился success: 32/32 tests passed, 0 failed; grid-derived landmarks, их provenance и UI-поток проверены. Offline Assets Smoke run 47619965239 на момент этой записи остаётся pending; он не засчитывается.
 - Decoder workflow 47619294430 — success, 96/96 JPEG восстановлены и проверены.
 
 Текущая точка этапа 1: импортировать новый лист в Blueprint, проверить кандидата 35×70 относительно подписей 500 м/MID, затем при необходимости откорректировать клетки и выполнить reconciliation grid-derived landmarks. Старый перспективный лист не требует пиксельной калибровки для использования нового клетчатого плана; projective 4-corner режим остаётся отдельной возможностью для фотографий без сетки. Blueprint остаётся draft, production assembly по кандидатам не запускается.
