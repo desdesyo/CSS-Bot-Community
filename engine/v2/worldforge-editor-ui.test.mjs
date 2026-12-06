@@ -298,7 +298,7 @@ test('Blueprint source registry distinguishes drawings, annotations and clarific
  assert.match(html,/resolveBlueprintConflict/);
  assert.match(html,/id="importCanonicalBlueprintDrawing"/);
  assert.match(html,/importWorldForgeReferenceFromUrl/);
- assert.match(html,/logs\\/IMG_20261205_193101\\.jpg/);
+ assert.ok(html.includes('logs/IMG_20261205_193101.jpg'));
  assert.match(html,/worldforge-blueprint-sources\.mjs\?v=2-parameter-reconciliation/);
 });
 
