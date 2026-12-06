@@ -1128,3 +1128,12 @@
 - Второй прогон: [47692679026](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47692679026), job 146218515201. Геометрические проверки прошли; остался один статический matcher, ожидавший фразу `small earth berm` вместо `small local earth berm`. Исправлен только текстовый matcher.
 - Live runtime run [47693427276](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47693427276), job 146221337382: browser execution context was destroyed during the initial audit snapshot. Fence audit was returning Babylon mesh instances; it now returns JSON-safe booleans and counts, and smoke logs browser console/crash diagnostics.
 - Закрытие: повторить тот же workflow на новом SHA, проверить визуальный artifact и реальный runtime. Не восстанавливать горы и не отключать проверки.
+
+### ERR-069 — 2026-12-06 — Poison River bot A* bridge crossing stalls at the river center
+
+**Статус:** исправление внесено; ожидается live runtime rerun.
+
+- Run: [47693798927](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47693798927), job 146222457520, commit `c26f2d7`.
+- Переправа по кубам прошла; мост — нет. Бот дошёл до `x=-58, z=-4.10`, после чего A* маршрут опустел, зафиксирована одна ошибка пути, физический collision-block не отмечен.
+- Исправление: после построения базовой navigation grid и после применения опционального cartography manifest runtime сохраняет узкие проходимые коридоры по центру авторского моста и сухого тоннеля. Открываются только клетки, которые проходят `isPoisonRiverWalkableAt`. Bridge smoke теперь заранее вычисляет A* маршрут и сообщает число его узлов и открытых клеток.
+- Закрытие: бот должен дойти до `x=-58, z=+32` без path failures и blocked-флага. Игрок должен по-прежнему получать урон в токсичной воде.

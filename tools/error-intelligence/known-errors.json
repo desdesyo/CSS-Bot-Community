@@ -3446,6 +3446,61 @@
           "diagnosis": "The live browser page navigated or lost its execution context while taking the first runtime audit snapshot. The returned fence audit contained Babylon mesh instances; this was replaced with plain JSON-safe booleans/counts, and page crash/console diagnostics were added. The workbench visualizer and blueprint preview passed."
         }
       ]
+    },
+    {
+      "id": "POISON-RIVER-BRIDGE-ASTAR-CROSSING-001",
+      "category": "navigation/poison-river",
+      "fingerprint": "poison-river:bridge-crossing-a-star-route-stalls-at-river-center",
+      "title": "Bot A* route cannot complete the authored timber bridge crossing",
+      "signature": [
+        "bot reaches x=-58,z≈-4.1",
+        "bridgeTraversal.remainingWaypoints=0",
+        "bridgeTraversal.pathFailures=1",
+        "blocked=false",
+        "finished=false"
+      ],
+      "severity": "high",
+      "status": "fix-applied-awaiting-runtime-rerun",
+      "rootCause": "The authored bridge surface is walkable in the terrain contract, but the runtime navigation grid can lose its narrow bridge/tunnel corridors after intersecting static collider and optional cartography grids. The runtime now explicitly preserves only the known, authored, terrain-walkable bridge and dry-tunnel center corridors after each grid build/adaptation, and the bridge test now uses an explicit A* path.",
+      "diagnosis": "Live runtime QA run 47693798927, job 146222457520. Jump-pad traversal passed; bridge traversal failed after 960 steps. Bot 1 reached x=-58,z=-4.1036, with zero remaining waypoints, one path failure, no collision-block flag and no completion. The geometry/workbench preview passed. The exact navigation grid and A* path length are now surfaced in the test report.",
+      "safeNextSteps": [
+        "Inspect bridge and tunnel navigation cell counts and explicit A* route length on the next live run",
+        "Verify the bot physically reaches z=+32 and that player traversal remains unaffected",
+        "Keep the corridor override limited to the documented clear bridge/tunnel footprints and only to cells passing isPoisonRiverWalkableAt"
+      ],
+      "doNotDo": [
+        "Do not mark the entire river as walkable",
+        "Do not teleport the bot across the bridge or bypass the A* traversal test",
+        "Do not remove the toxic-water hazard or widen the bridge without user approval"
+      ],
+      "sources": [
+        "engine/v2/engine.js",
+        "engine/v2/engine-core.mjs",
+        "engine/v2/poison-river-worldforge.mjs",
+        "tools/poison-river-main-runtime-smoke.mjs"
+      ],
+      "validation": "Live runtime smoke must show a non-empty A* path and a completed bot crossing to x=-58,z=32 with zero path failures and no blocked flag.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47693798927,
+          "jobId": 146222457520,
+          "headSha": "c26f2d7d6a2d8f6b8b7e3d25d9e50f3a1d20f",
+          "conclusion": "failure",
+          "bridgeTraversal": {
+            "botId": 1,
+            "x": -58,
+            "z": -4.103599999999524,
+            "remainingWaypoints": 0,
+            "pathFailures": 1,
+            "blocked": false,
+            "finished": false
+          },
+          "stagnantBatches": 2
+        }
+      ]
     }
   ]
 }

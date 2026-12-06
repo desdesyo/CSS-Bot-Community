@@ -116,6 +116,7 @@ try{
   const jumpRun=await runTraversalBatches(page,'jumpTraversalStatus'),jumpTraversal=jumpRun.status;
   if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,stagnantBatches:jumpRun.stagnantBatches}));
   const bridgeTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testBridgeTraversal());
+  if(!(bridgeTest.pathLength>0&&bridgeTest.navigation?.bridgeOpenedCells>0))throw new Error('Bridge A* corridor is missing walkable cells: '+JSON.stringify(bridgeTest));
   const bridgeRun=await runTraversalBatches(page,'bridgeTraversalStatus'),bridgeTraversal=bridgeRun.status;
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
   const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
