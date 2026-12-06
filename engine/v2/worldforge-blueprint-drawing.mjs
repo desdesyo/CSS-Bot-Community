@@ -148,3 +148,51 @@ export function traceBlueprintDrawingGridPoint(document,{sourceId,gridPoint,z=0,
  }});
  return validateWorldForgeBlueprint(next);
 }
+
+
+/** Stores an explicitly traced grid polyline/polygon without inventing its semantic bounds. */
+export function traceBlueprintDrawingGridBoundary(document,{
+ sourceId,gridPoints,z=0,entityId,kind='unclassified-boundary',name=null,closed=true
+}={}) {
+ validateWorldForgeBlueprint(document);
+ const source=document.sources.find(item=>item.id===sourceId);
+ if(!source||source.type!=='drawing')throw new Error('Boundary tracing requires a registered drawing source.');
+ if(typeof entityId!=='string'||!entityId.trim())throw new TypeError('A unique entityId is required.');
+ if(!Array.isArray(gridPoints))throw new TypeError('Boundary gridPoints must be an array.');
+ if(typeof closed!=='boolean')throw new TypeError('Boundary closed flag must be boolean.');
+ const minimum=closed?3:2;
+ if(gridPoints.length<minimum)throw new RangeError('A closed boundary needs at least three vertices; an open corridor needs at least two.');
+ const points=gridPoints.map(point=>{
+  if(!point||!finite(point.column)||!finite(point.row))throw new TypeError('Every boundary vertex needs finite column and row coordinates.');
+  return {column:point.column,row:point.row};
+ });
+ for(let i=1;i<points.length;i++){
+  if(points[i].column===points[i-1].column&&points[i].row===points[i-1].row)throw new Error('Boundary contains consecutive duplicate vertices.');
+ }
+ if(closed&&points[0].column===points.at(-1).column&&points[0].row===points.at(-1).row)points.pop();
+ if(points.length<minimum)throw new RangeError('Boundary has too few distinct vertices.');
+ const vertices=points.map(gridPoint=>drawingGridToAuthorPosition(document,{sourceId,gridPoint,z}));
+ if(closed){
+  let twiceArea=0;
+  for(let i=0;i<vertices.length;i++){
+   const a=vertices[i],b=vertices[(i+1)%vertices.length];
+   twiceArea+=a.x*b.y-b.x*a.y;
+  }
+  if(Math.abs(twiceArea)<1e-8)throw new Error('Closed boundary vertices must enclose a non-zero area.');
+ }
+ const next=clone(document);
+ if(next.entities.some(entity=>entity.id===entityId))throw new Error('Blueprint entity already exists: '+entityId);
+ next.entities.push({
+  id:entityId,kind,locked:true,parameterSources:{boundary:[sourceId]},
+  properties:{
+   name:name||entityId,
+   boundaryTrace:{
+    sourceId,closed,gridPoints:clone(points),vertices,
+    coordinateSpace:'author-xy-metres',
+    method:'manual-grid-boundary-trace',
+    note:'Vertices are user-traced control points; no unmarked edge geometry or width is inferred.'
+   }
+  }
+ });
+ return validateWorldForgeBlueprint(next);
+}
