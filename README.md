@@ -54,7 +54,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for engine integration requirem
 
 The mobile-first SOLO Engine compatibility and migration requirements are documented in [docs/SOLO_ENGINE_COMPATIBILITY.md](docs/SOLO_ENGINE_COMPATIBILITY.md). This defines the Source asset import pipeline, Android browser and gamepad targets, engine boundaries, CSSBC module portability requirements and acceptance criteria. It is a target contract; the engine and importer are not yet implemented.
 
-
 ## GitHub screenshot decoder
 
 Binary JPG files in GitHub are stored as Git blobs. The GitHub connector's text fetch path cannot decode arbitrary binary bytes as UTF-8, so use the dedicated Base64 decoder instead:
@@ -68,3 +67,7 @@ The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs
 ## Current browser game release
 
 The separate SOLO: WG 2.0 browser prototype is maintained in [`engine/v2/`](engine/v2/). Its release contract, default City V3 map, menu-only three-category weapon selection, 30 approved street views, articulated procedural arms as the active default with the rigged GLB available in preview, and audio echo requirements are recorded in [`docs/RELEASE_CHANNELS.md`](docs/RELEASE_CHANNELS.md) and [`engine/v2/release-manifest.json`](engine/v2/release-manifest.json). Only `main` is a publishing branch; feature, fix, backup, rollback and preview branches are not release sources.
+
+## Persistent development protocol
+
+All SOLO:WG and WorldForge work must follow [`docs/DEVELOPMENT_PROTOCOL.md`](docs/DEVELOPMENT_PROTOCOL.md). Restore project state from [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), take the next task from [`docs/NEXT_TASK.md`](docs/NEXT_TASK.md), and keep [`docs/TEST_STATUS.md`](docs/TEST_STATUS.md), [`docs/DECISIONS.md`](docs/DECISIONS.md), and the detailed progress journal current. `main` is the single source of truth; never report completion without evidence.
