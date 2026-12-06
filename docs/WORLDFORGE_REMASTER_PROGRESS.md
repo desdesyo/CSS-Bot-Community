@@ -575,3 +575,13 @@ RuntimePackage publish/load path реализован, но production-инте�
 - Pages run #2493: Poison River geometry/runtime checks прошли; сборка продолжается. Offline Assets Smoke #624 ожидает запуска и должен проверить mobile control landscape + natural grass GLB handoff.
 
 Статус этапа 2: кодовые регрессии пройдены; сквозная визуальная/mobile smoke и опубликованный viewer ещё ожидают подтверждения. Этап 2 не объявляется завершённым до этих результатов.
+
+
+## ТЗ ULTIMATE — этап 2: исправление live smoke контрольного ландшафта и runtime QA harness (2026-12-07)
+
+- Разобран завершённый Pages run #2498 (`47660816476`): build и deploy успешны; проверки Poison River visualizer и digitized Stage 1 blueprint viewer успешны. Проверка WorldForge control landscape падала не из-за геометрии: HTML запрашивал отсутствующие в репозитории `engine/v2/vendor/babylon.js`, loaders и serializers (HTTP 404), из-за чего `BABYLON.Engine` не создавался.
+- Исправлен `engine/v2/worldforge-control-project.html`: Babylon core, loaders и serializers загружаются с официального CDN Babylon.js вместо несуществующих локальных файлов. Commit: `571a8ca356ad79c1885eb6371b744ffa299efb33`.
+- Разобран runtime-qa log того же run: smoke завершался до проверки ботов из-за `ERR_CONNECTION_REFUSED` на `127.0.0.1:4173`; workflow не поднимал локальный HTTP server. В `.github/workflows/publish-solo-engine-v2.yml` добавлен запуск Python static server и readiness probe перед runtime smoke. Commit: `4132e4601de6fe7f209717006f8a7db43e16ebc7`.
+- Проверка на main подтвердила наличие обоих исправлений. WorldForge Pipeline run `47683718861` завершил job `pipeline-tests` успешно. Pages publish run `47683723735` и Offline Assets Smoke run `47683718852` были запущены; окончательные visual/mobile evidence и runtime traversal result ещё ожидают завершения. Никакой результат, который пока выполняется, не засчитывается как пройденный.
+
+Следующее действие: проверить завершение Offline Assets Smoke и Pages verify-live; если control landscape проходит, изучить сохранённый mobile screenshot/QA JSON и фактическую telemetry. Затем закрывать оставшийся критерий этапа 2 — round-trip природного ассета через оба специализированных редактора с сохранением геометрии/category/provenance; физический FPS на Redmi 12 остаётся отдельным пользовательским измерением.
