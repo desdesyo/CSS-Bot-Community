@@ -157,7 +157,7 @@ function registerKnownMapClarifications(document){
 }
 const canonicalBlueprintDrawings=[
  {path:'logs/IMG_20261204_215920.jpg',fileName:'IMG_20261204_215920.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'fc8994ddaf73b0ccda08a312bec8a9e3c14c0d46',role:'cross-section',description:'Дополнительная схема переправ и рельефа от 2026-12-04. Используется как отдельный вспомогательный чертёж для понимания моста, русла, горы, MID и тоннеля; это не масштабный план XY, координаты по пикселям не извлекать.'},
- {path:'logs/IMG_20261205_193101.jpg',fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'map-plan',description:'Основной план карты от 2026-12-05. На листе обозначены X=ширина, Y=длина, Z=высота; B/CT сверху, T/A снизу, MID в центре. Точные XY и высоты объектов не назначать по пикселям без подтверждённой калибровки.'}
+ {path:'logs/IMG_20261205_193101.jpg',fileName:'IMG_20261205_193101.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1d4bc0ee31b6fa138d29a5728da02924992caa6',role:'reference-plan',description:'Предыдущий основной план карты от 2026-12-05. Сохраняется как отдельный источник для проверки общей топологии и сторон карты.'},\n {path:'logs/IMG_20261206_133022.jpg',fileName:'IMG_20261206_133022.jpg',sourceIdPrefix:'repo-drawing-',contentSha:'a1b20d0a38ca33f2fdf9ebcdf12d5bf652f68dc9',role:'map-plan-grid',description:'Новый основной план от 2026-12-06 на клетчатой бумаге. Подписаны X=1000 м по ширине, Y=2000 м по длине, отметки Y через 500 м, MID при Y=1000 м и Z=0. Схема содержит B/CT/T/A, мост, центральный проход, коллектор, ручьи, гору и жилой массив. Предварительная калибровка сетки: 35 столбцов × 70 строк; это grid-derived candidate, не утверждённая геометрия.'}
 ];
 $('importCanonicalBlueprintDrawing').onclick=async()=>{
  try{
@@ -169,7 +169,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
   for(const drawing of canonicalBlueprintDrawings){
    const url='https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/'+drawing.path;
    const ref=await importWorldForgeReferenceFromUrl(url,{name:drawing.fileName});
-   if(drawing.role==='map-plan')selectedPlan=ref;
+   if(drawing.role==='map-plan'||drawing.role==='map-plan-grid')selectedPlan=ref;
    const existing=doc.sources.find(source=>source.sourceRef?.referenceId===ref.id||source.sourceRef?.contentSha===drawing.contentSha);
    if(!existing){
     doc=registerBlueprintSource(doc,{
@@ -186,7 +186,7 @@ $('importCanonicalBlueprintDrawing').onclick=async()=>{
   await refreshReferenceShelf();
   $('blueprintSelectedReference').textContent='Выбран основной план: '+selectedPlan.name+' · '+selectedPlan.id;
   $('blueprintSourceType').value='drawing';$('blueprintSourceName').value=selectedPlan.name;
-  $('blueprintSourceStatus').textContent='Комплект обработан: 2 чертежа в библиотеке; новых источников Blueprint: '+added+'. Известные размеры, высоты, уровни проходов и направление русла записаны как пользовательские кандидаты и не применены автоматически. Основной план выбран для XY-калибровки.';
+  $('blueprintSourceStatus').textContent='Комплект обработан: 3 чертежа в библиотеке; новых источников Blueprint: '+added+'. Новый лист 06.12 выбран основным; предварительная сетка 35×70 и размеры 1000×2000 м записаны как кандидат. Известные высоты и направление русла остаются отдельными пользовательскими кандидатами.';
   refreshBlueprintSourceList();
  }catch(error){$('referenceCount').textContent='Не удалось импортировать комплект чертежей: '+error.message}
 };
