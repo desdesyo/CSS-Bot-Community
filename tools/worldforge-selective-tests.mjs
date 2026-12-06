@@ -23,7 +23,7 @@ const TESTS = {
 };
 
 const RULES = [
-  [/worldforge-blueprint(?:-drawing|-sources|-adapters)?(?:\\.test)?\\.mjs$/, ['blueprint','editor']],
+  [/worldforge-blueprint(?:-drawing|-sources|-adapters)?(?:\.test)?\.mjs$/, ['blueprint','editor']],
   [/worldforge-artifact-contracts/, ['contracts','authorAdapters','assembly']],
   [/worldforge-author-adapters/, ['authorAdapters','assembly']],
   [/worldforge-scene-assembler/, ['assembly','runtime']],
@@ -38,9 +38,8 @@ const RULES = [
   [/worldforge-(?:quality-gate|learning-system)/, ['quality','editor']],
   [/worldforge-offline-agent|worldforge-cat-figurine/, ['offline']],
   [/worldforge-(?:pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull)/, ['models']],
-  [/worldforge\\.html$/, ['editor','cartography','reference','assets','materials','unified','performance','quality']],
-  [/worldforge-pipeline\\.mjs$/, ['cartography','editor']],
-  [/worldforge.*\\.test\\.mjs$/, []]
+  [/worldforge\.html$/, ['editor','cartography','reference','assets','materials','unified','performance','quality']],
+  [/worldforge-pipeline\.mjs$/, ['cartography','editor']]
 ];
 
 export function selectWorldForgeTests(paths) {
@@ -48,14 +47,12 @@ export function selectWorldForgeTests(paths) {
   const syntax = new Set();
   let fullSuite = false;
   for (const raw of paths) {
-    const path = String(raw).replaceAll('\\\\','/');
+    const path = String(raw).replaceAll('\\','/');
     if (path.startsWith('.github/workflows/')) { fullSuite = true; continue; }
-    if (/^engine\\/v2\\/worldforge.*\\.mjs$/.test(path) && !path.endsWith('.test.mjs')) syntax.add(path);
-    if (/^tools\\/worldforge-/.test(path)) { fullSuite = true; continue; }
-    if (path === 'engine/v2/worldforge-editor-ui.test.mjs') { selected.add(path); continue; }
+    if (/^engine\/v2\/worldforge.*\.mjs$/.test(path) && !path.endsWith('.test.mjs')) syntax.add(path);
+    if (/^tools\/worldforge-/.test(path)) { fullSuite = true; continue; }
     if (path.endsWith('.test.mjs')) { selected.add(path); continue; }
     for (const [pattern, groups] of RULES) if (pattern.test(path)) {
-      if (groups.length === 0 && path.endsWith('.test.mjs')) continue;
       for (const group of groups) for (const test of TESTS[group] || []) selected.add(test);
     }
   }
@@ -70,17 +67,16 @@ function changedPaths() {
   if (event === 'pull_request') {
     const branch = process.env.GITHUB_BASE_REF;
     if (!branch) throw new Error('GITHUB_BASE_REF is required for pull_request.');
-    base = `origin/${branch}`;
+    base = \`origin/\${branch}\`;
   } else {
     const before = process.env.GITHUB_EVENT_BEFORE;
-    base = before && !/^0+$/.test(before) ? before : `${head}^ `;
-    if (base.endsWith('^ ')) base = base.trim();
+    base = before && !/^0+$/.test(before) ? before : \`\${head}^\`;
   }
   try {
-    return execFileSync('git', ['diff','--name-only',`${base}...${head}`], { encoding: 'utf8' }).split(/\\r?\\n/).filter(Boolean);
+    return execFileSync('git', ['diff','--name-only',\`\${base}...\${head}\`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
   } catch (error) {
     if (event === 'push' && base.endsWith('^')) {
-      return execFileSync('git', ['diff','--name-only',`${head}^..${head}`], { encoding: 'utf8' }).split(/\\r?\\n/).filter(Boolean);
+      return execFileSync('git', ['diff','--name-only',\`\${head}^\${'.'}\${head}\`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
     }
     throw error;
   }
