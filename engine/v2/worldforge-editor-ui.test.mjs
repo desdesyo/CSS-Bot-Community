@@ -276,3 +276,13 @@ test('cartographer project embeds and restores authored terrain material texture
  assert.match(html,/applyMaterialToMeshes\(B,\[terrain\],restored\.material\)/);
  assert.match(html,/authoredMaterialTarget='terrain'/);
 });
+
+test('canonical Blueprint is integrated with cartography output and editor project persistence',()=>{
+ assert.match(html,/worldforge-blueprint-adapters\.mjs/);
+ assert.match(html,/cartographyPlanToBlueprint\(plan/);
+ assert.match(html,/window\.__WORLDFORGE_BLUEPRINT__/);
+ assert.match(html,/validateWorldForgeBlueprint/);
+ assert.match(html,/data\.blueprint=window\.__WORLDFORGE_BLUEPRINT__/);
+ assert.match(html,/doc\.blueprint=window\.__WORLDFORGE_BLUEPRINT__/);
+ assert.match(html,/window\.__WORLDFORGE_BLUEPRINT__=validateWorldForgeBlueprint\(data\.blueprint\)/);
+});
