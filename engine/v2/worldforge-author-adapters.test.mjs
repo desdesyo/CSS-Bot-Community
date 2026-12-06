@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { materialRecordToArtifact } from './worldforge-author-adapters.mjs';
 import { buildAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs';
 import { cartographyPlanToBlueprint } from './worldforge-blueprint-adapters.mjs';
 import { cartographyPlanToArtifacts, modelRecordToArtifact } from './worldforge-author-adapters.mjs';
@@ -28,7 +29,6 @@ test('modeler adapter rejects arbitrary placement and missing bounds',()=>{
 
 
 test('saved shared PBR material becomes a versioned scene artifact with every paint layer and mask retained',()=>{
- const {materialRecordToArtifact}=require('./worldforge-author-adapters.mjs');
  const record={id:'wet-ground',name:'Wet ground',version:3,metadata:{width:512,height:512,roughness:.25,metallic:.05},textureDataUrl:'data:image/png;base64,BASE',ormTextureDataUrl:'data:image/png;base64,ORM',layers:[{id:'base',name:'Base',textureDataUrl:'data:image/png;base64,BASE',locked:true},{id:'paint-1',name:'Mud',textureDataUrl:'data:image/png;base64,MUD',maskTextureDataUrl:'data:image/png;base64,MASK',opacity:.8}],createdAt:'2026-12-06T00:00:00Z',updatedAt:'2026-12-06T01:00:00Z'};
  const artifact=materialRecordToArtifact(record,{sourceIds:['material-source'],dependencies:['terrain']});
  assert.equal(artifact.kind,'material');
@@ -41,7 +41,6 @@ test('saved shared PBR material becomes a versioned scene artifact with every pa
  assert.equal(artifact.validation.passed,false,'visual QA is not inferred from a saved texture');
 });
 test('material artifact refuses missing base textures and incomplete layer images',()=>{
- const {materialRecordToArtifact}=require('./worldforge-author-adapters.mjs');
  assert.throws(()=>materialRecordToArtifact({id:'x',name:'X',layers:[]}),/base texture/);
  assert.throws(()=>materialRecordToArtifact({id:'x',name:'X',textureDataUrl:'data:image/png;base64,A',layers:[{textureDataUrl:'broken'}]}),/paint layer/);
 });
