@@ -13,6 +13,7 @@ on:
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
       - "tools/worldforge-offline-cottage-smoke.mjs"
+      - "tools/worldforge-control-project-smoke.mjs"
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
   workflow_run:
     workflows: ["WorldForge Legacy Model Migration"]
@@ -28,6 +29,7 @@ on:
       - "tools/worldforge-offline-cat-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
       - "tools/worldforge-offline-cottage-smoke.mjs"
+      - "tools/worldforge-control-project-smoke.mjs"
       - ".github/workflows/worldforge-offline-cat-smoke.yml"
 
 permissions:
@@ -77,6 +79,9 @@ jobs:
           done
           cat /tmp/worldforge-server.log
           exit 1
+
+      - name: Render all natural categories on a mobile control landscape and capture live telemetry
+        run: node tools/worldforge-control-project-smoke.mjs
 
       - name: Verify blue modeler material creation and UV painting on mobile
         env:
