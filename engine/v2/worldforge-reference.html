@@ -228,7 +228,7 @@ function generateNaturalAsset(){
  const category=$('modelAssetCategory').value;if(category==='other')throw new Error('Выбери природную категорию ассета.');
  const seed=Math.max(1,Math.floor(Number($('naturalAssetSeed').value)||31)),size=Math.max(.1,Math.min(20,Number($('naturalAssetSize').value)||1));
  clearActiveModel();
- const result=createNaturalAssetMesh(B,scene,category,{seed,size,detail:category==='rubble'?3:2,segments:24,across:8,blades:category==='grass'?16:24});
+ const result=createNaturalAssetMesh(B,scene,category,{seed,size,detail:category==='rubble'?3:2,segments:['grass','small-vegetation'].includes(category)?8:24,across:8,blades:category==='grass'?16:24});
  const root=new B.TransformNode('WorldForge natural asset root · '+category,scene);
  root.metadata={worldForgeAssetRoot:true,worldForgeGeneratedAsset:true,worldForgeCategory:category,worldForgeNaturalAssetVersion:1};
  result.mesh.parent=root;
