@@ -16,6 +16,19 @@ export const POISON_RIVER_STAGE1_TRACE_REQUIREMENTS = Object.freeze([
   { role: 'classified-corridor-polylines', label: 'Remaining classified corridor polylines', closed: false }
 ]);
 
+// These are deliberately candidate-only links: a grid outline is not an approved world-space boundary.
+const DRAWING_CANDIDATE_ROLE_MAP = Object.freeze({
+  'zone-B-footprint-06-12': 'zone-B-footprint',
+  'spawn-CT-footprint-06-12': 'spawn-CT-footprint',
+  'spawn-T-footprint-06-12': 'spawn-T-footprint',
+  'zone-A-footprint-06-12': 'zone-A-footprint',
+  'west-bridge-footprint-06-12': 'crossing-west-bridge-footprint',
+  'mid-platform-footprint-06-12': 'crossing-mid-platform-footprint',
+  'east-collector-footprint-06-12': 'crossing-east-collector-footprint',
+  'west-gorge-visible-outline-06-12': 'gorge-boundary',
+  'east-mountain-visible-outline-06-12': 'mountain-ridge-boundary'
+});
+
 const finitePoint = point => point && ['x', 'y', 'z'].every(axis => Number.isFinite(point[axis]));
 
 function traceForRole(document, requirement) {
@@ -29,6 +42,25 @@ function traceForRole(document, requirement) {
       document.sources.some(source => source.id === trace.sourceId && source.type === 'drawing') &&
       entity.parameterSources?.boundary?.includes(trace.sourceId);
   }) || null;
+}
+
+function provisionalCandidateCoverage(document, primary) {
+  const candidates = primary?.sourceRef?.gridBoundaryCandidates || [];
+  const present = new Map(candidates.map(candidate => [candidate.candidateId, candidate]));
+  return Object.entries(DRAWING_CANDIDATE_ROLE_MAP)
+    .filter(([candidateId]) => present.has(candidateId))
+    .map(([candidateId, role]) => {
+      const candidate = present.get(candidateId);
+      return {
+        candidateId,
+        role,
+        kind: candidate.kind,
+        closed: candidate.closed,
+        confidence: candidate.confidence,
+        gridSpec: candidate.gridSpec,
+        status: candidate.status || 'provisional'
+      };
+    });
 }
 
 /**
@@ -52,6 +84,8 @@ export function auditPoisonRiverStage1Blueprint(document) {
     .map(requirement => requirement.role);
   const missing = POISON_RIVER_STAGE1_TRACE_REQUIREMENTS
     .filter(requirement => !completed.includes(requirement.role));
+  const provisionalCandidates = provisionalCandidateCoverage(document, primary);
+  const candidateRoles = new Set(provisionalCandidates.map(item => item.role));
   const openConflicts = document.conflicts.filter(conflict => conflict.status === 'open');
   const provisionalCenters = document.entities.filter(entity =>
     entity.properties?.coordinateStatus === 'provisional-grid-derived-center'
@@ -81,7 +115,15 @@ export function auditPoisonRiverStage1Blueprint(document) {
     traces: {
       required: POISON_RIVER_STAGE1_TRACE_REQUIREMENTS.length,
       completed: completed.length,
-      missing: missing.map(item => ({ role: item.role, label: item.label, closed: item.closed })),
+      missing: missing.map(item => ({
+        role: item.role,
+        label: item.label,
+        closed: item.closed,
+        hasProvisionalCandidate: candidateRoles.has(item.role)
+      })),
+      provisionalCandidates,
+      provisionalCandidateCount: provisionalCandidates.length,
+      provisionalCandidateRoles: [...candidateRoles],
       promoted: promotedTraces,
       provisionalLandmarkCenters: provisionalCenters
     },
@@ -92,6 +134,7 @@ export function auditPoisonRiverStage1Blueprint(document) {
     policy: {
       geometryInvented: false,
       provisionalCentersPromoted: false,
+      provisionalCandidatesPromoted: false,
       blueprintStatusChanged: false
     }
   };
