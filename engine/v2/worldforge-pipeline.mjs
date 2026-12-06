@@ -141,6 +141,7 @@ export function scatterInstancedAsset(sourceMesh, placements, { name = 'WorldFor
     const instance = sourceMesh.createInstance(name + ' #' + i);
     const localPosition=sourceMesh.position||{x:0,y:0,z:0},localRotation=sourceMesh.rotation||{x:0,y:0,z:0},localScale=sourceMesh.scaling||{x:1,y:1,z:1};
     instance.parent=null;
+    instance.isVisible=true;
     instance.position.set(p.x+localPosition.x,p.y+localPosition.y,p.z+localPosition.z);
     if(sourceMesh.rotationQuaternion){
       const q=sourceMesh.rotationQuaternion,yaw=Number(p.rotationY)||0,s=Math.sin(yaw/2),c=Math.cos(yaw/2),Yaw=q.constructor;
