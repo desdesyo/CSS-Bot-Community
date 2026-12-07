@@ -55,7 +55,7 @@ import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,creat
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=1';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
-import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord} from "./worldforge-semantic-model.mjs?v=2";
+import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=3";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1238,7 +1238,8 @@ function recordWorldForgeSemanticChange(componentId,operation,before,after,userN
 }
 function buildWorldForgeSemanticIndex(){
  const root=activeModelRoot,components=getWorldForgeSemanticMeshes(root).map(getWorldForgeSemanticComponent);
- return createSemanticModelIndex({modelId:activeModelId||"untitled",name:root?.name||"Untitled model",components,revision:root?.metadata?.worldForgeSemanticRevision||1});
+ const savedFrame=root?.metadata?.worldForgeSpatialFrame||{};
+ return createSemanticModelIndex({modelId:activeModelId||"untitled",name:root?.name||"Untitled model",frame:{right:savedFrame.right||"+X",up:savedFrame.up||"+Y",forward:savedFrame.forward||"+Z",handedness:"right",units:savedFrame.units||"metres"},components,revision:root?.metadata?.worldForgeSemanticRevision||1});
 }
 function findWorldForgeSemanticMesh(reference){
  const root=activeModelRoot;
@@ -1262,7 +1263,8 @@ function setWorldForgeComponentDimensions(mesh,target){
  return {before:current,after:{...target},scaleFactor:ratio};
 }
 function createWorldForgeSurfaceLabel(mesh,{side,text,color="#d5c7a1",size=.55}){
- const frame=semanticSurfaceFrame(side),semantic=getWorldForgeSemanticComponent(mesh);
+ const savedFrame=activeModelRoot?.metadata?.worldForgeSpatialFrame||{};
+ const frame=semanticSurfaceFrame(side,{right:savedFrame.right||"+X",up:savedFrame.up||"+Y",forward:savedFrame.forward||"+Z"}),semantic=getWorldForgeSemanticComponent(mesh);
  if(!semantic.surfaces.includes(side))throw new Error("Surface "+side+" is not declared for component "+semantic.label);
  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),indices=mesh.getIndices();
  if(!positions||!indices||indices.length<3)throw new Error("Target component has no indexed surface triangles.");
@@ -1564,7 +1566,7 @@ async exportGLBBase64(){
  }
 },
 getRemoteStateMetadata(){
- return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{handedness:"right",up:"Y",forward:"Z",units:"metres"}};
+ return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
 },
 async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  if(typeof base64!=="string"||base64.length<100||base64.length>90000000)throw new TypeError("Invalid persisted GLB payload.");
@@ -1613,6 +1615,11 @@ async execute(command){
   case "describe_model":{
    const index=buildWorldForgeSemanticIndex();
    return {ok:true,index,components:index.components,meshCount:index.components.length};
+  }
+  case "set_model_frame":{
+   const frame=validateSemanticFrame(a.frame),root=this.ensureRoot();
+   root.metadata={...(root.metadata||{}),worldForgeSpatialFrame:{schema:"solo.worldforge.spatial/v1",handedness:"right",units:a.units||"metres",...frame}};
+   return {ok:true,frame:root.metadata.worldForgeSpatialFrame};
   }
   case "tag_component":{
    const mesh=activeModelRoot?.getChildMeshes(false).find(m=>String(m.uniqueId)===String(a.meshId)||m.name===a.meshId);
