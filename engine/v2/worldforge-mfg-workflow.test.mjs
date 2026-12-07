@@ -134,3 +134,13 @@ test("MFG topology audit checks real mesh buffers and distinguishes open surface
   assert.ok(inspectMfgTopology([broken]).reports[0].issues.includes("invalid-indices"));
   assert.equal(inspectMfgTopology([], {}).passed, false);
 });
+
+test("MFG topology audit checks real mesh buffers and permits intentional open surface boundaries", () => {
+  const mesh = { name:"surface", isVisible:true, isDisposed:()=>false, getTotalVertices:()=>3, getVerticesData:kind=>kind==="position"?[0,0,0,1,0,0,0,1,0]:null, getIndices:()=>[0,1,2] };
+  const report = inspectMfgTopology([mesh]);
+  assert.equal(report.meshCount,1);
+  assert.equal(report.validMeshes,1);
+  assert.equal(report.passed,true);
+  assert.equal(report.reports[0].boundaryEdges,3);
+  assert.equal(report.policy,"surface-mesh; boundary edges reported but not automatically rejected");
+});
