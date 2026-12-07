@@ -77,6 +77,16 @@ try{
  await waitForModelMetrics(page,'TEC-9 menu launch',15000);
  const tec9MenuAudit=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];return{modelId:root?.metadata?.worldForge?.modelId||root?.metadata?.worldForge?.id||null,components:root?.metadata?.worldForge?.components?.length||0,meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0),status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
  assert.ok(tec9MenuAudit.meshes>0&&tec9MenuAudit.triangles>0&&/Tec-9/i.test(tec9MenuAudit.status),'TEC-9 menu selection must build visible geometry: '+JSON.stringify(tec9MenuAudit));
+ const uvPanel=page.locator('#modelMaterialPanel');
+ if(!(await uvPanel.evaluate(el=>el.open)))await uvPanel.locator('summary').click();
+ await page.locator('#bakeModelUvAtlas').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.uvBakeActive===true&&window.__WORLDFORGE_REFERENCE__?.uvBakeTriangles>0,undefined,{timeout:20000});
+ const uvBakeAudit=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot,meshes=root?.getChildMeshes?.(false)||[],baked=meshes.find(mesh=>mesh.metadata?.worldForgeOptimization?.kind==='uv-atlas-bake');return{active:window.__WORLDFORGE_REFERENCE__?.uvBakeActive,triangles:window.__WORLDFORGE_REFERENCE__?.uvBakeTriangles,bakedVisible:baked?.isVisible===true,bakedVertices:baked?.getTotalVertices?.()||0,hiddenSources:meshes.filter(mesh=>mesh.isVisible===false).length,status:document.querySelector('#uvBakeStatus')?.textContent||''};});
+ assert.ok(uvBakeAudit.active&&uvBakeAudit.triangles>0&&uvBakeAudit.bakedVisible&&uvBakeAudit.bakedVertices>0&&uvBakeAudit.hiddenSources>0,'UV atlas bake must create a visible replacement while preserving reversible hidden sources: '+JSON.stringify(uvBakeAudit));
+ await page.locator('#restoreModelUvAtlas').click();
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.uvBakeActive===false,undefined,{timeout:10000});
+ const uvRestoreAudit=await page.evaluate(()=>{const meshes=window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.getChildMeshes?.(false)||[];return{active:window.__WORLDFORGE_REFERENCE__?.uvBakeActive,visible:meshes.filter(mesh=>mesh.isVisible!==false).length,hidden:meshes.filter(mesh=>mesh.isVisible===false).length,baked:meshes.some(mesh=>mesh.metadata?.worldForgeOptimization?.kind==='uv-atlas-bake')};});
+ assert.ok(!uvRestoreAudit.active&&uvRestoreAudit.visible>0&&uvRestoreAudit.hidden===0&&!uvRestoreAudit.baked,'UV bake restore must recover the original meshes and remove the baked replacement: '+JSON.stringify(uvRestoreAudit));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
  const cottageVariants=[{id:'cottage',variant:'modern'},{id:'cottage-nordic',variant:'nordic'},{id:'cottage-mediterranean',variant:'mediterranean'},{id:'cottage-alpine',variant:'alpine'},{id:'cottage-contemporary',variant:'contemporary'},{id:'cottage-brick',variant:'brick'}];
