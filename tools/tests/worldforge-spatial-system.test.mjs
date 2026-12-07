@@ -1,33 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLDFORGE_SPATIAL_SCHEMA,validateSpatialPlan,evaluateSpatialAssembly} from "../../engine/v2/worldforge-spatial-system.mjs";
-const v=(x=0,y=0,z=0)=>({x,y,z});
-const b=(x0,x1,y0,y1,z0,z1)=>({min:v(x0,y0,z0),max:v(x1,y1,z1)});
-test("validates named local coordinate frames and group references",()=>{
- const p={schema:WORLDFORGE_SPATIAL_SCHEMA,id:"snowman",frame:{handedness:"right",up:"Y",forward:"Z",units:"metres"},groups:[{id:"body",origin:v(),rotation:v()}],components:[{id:"head",groupId:"body",localPosition:v(),localRotation:v(),localBounds:b(-1,1,-1,1,-1,1)}]};
- assert.equal(validateSpatialPlan(p),p);
+import {WORLDFORGE_SPATIAL_SCHEMA,validateAnchor,validateJoint,evaluateAnchorJoint,evaluateSpatialAssembly} from "../../engine/v2/worldforge-spatial-system.mjs";
+const anchor=(id,componentId,x,nx)=>({id,componentId,position:{x,y:0,z:0},normal:{x:nx,y:0,z:0},worldPosition:{x,y:0,z:0},worldNormal:{x:nx,y:0,z:0}});
+test("validates normalized anchor frame and perpendicular tangent",()=>{
+ assert.equal(validateAnchor({...anchor("a","body",0,1),tangent:{x:0,y:1,z:0}}).id,"a");
+ assert.throws(()=>validateAnchor({...anchor("a","body",0,1),tangent:{x:1,y:0,z:0}}),/perpendicular/);
+ assert.throws(()=>validateAnchor({...anchor("a","body",0,0),normal:{x:0,y:0,z:0}}),/zero/);
 });
-test("rejects missing parent group and malformed bounds",()=>{
- const base={schema:WORLDFORGE_SPATIAL_SCHEMA,id:"x",frame:{handedness:"right",up:"Y",forward:"Z",units:"metres"},groups:[{id:"g",origin:v(),rotation:v()}],components:[]};
- assert.throws(()=>validateSpatialPlan({...base,groups:[...base.groups,{id:"child",parentId:"missing",origin:v(),rotation:v()}]}),/Unknown parent/);
+test("accepts flush opposing contact anchors and rejects a gap",()=>{
+ const a=anchor("socket","housing",0,1),b=anchor("flange","cap",.001,-1);
+ const j={id:"housing-cap",anchorA:"socket",anchorB:"flange",type:"contact",maxGap:.002,angleToleranceDeg:2};
+ assert.equal(evaluateAnchorJoint(j,a,b).passed,true);
+ b.worldPosition.x=.02;assert.equal(evaluateAnchorJoint(j,a,b).issues[0].code,"JOINT_GAP_TOO_LARGE");
 });
-test("detects wrong semantic placement (scarf must be below head and near torso)",()=>{
- const components=[
- {id:"torso",groupId:"body",bounds:b(-1,1,0,2,-.5,.5)},
- {id:"head",groupId:"body",bounds:b(-.6,.6,2.1,3.3,-.5,.5)},
- {id:"scarf",groupId:"body",bounds:b(-.8,.8,3.4,3.6,-.55,.55),constraints:[{type:"below",target:"head",axis:"y",tolerance:0},{type:"near",target:"torso",maxDistance:1.2}]}
- ];
- const r=evaluateSpatialAssembly(components);
- assert.equal(r.passed,false);
- assert.ok(r.issues.some(x=>x.code==="SPATIAL_RELATION_FAILED"&&x.component==="scarf"));
+test("detects normals facing the wrong direction",()=>{
+ const a=anchor("a","one",0,1),b=anchor("b","two",.001,1);
+ assert.ok(evaluateAnchorJoint({id:"j",anchorA:"a",anchorB:"b",type:"weld"},a,b).issues.some(x=>x.code==="JOINT_NORMAL_MISALIGNMENT"));
 });
-test("accepts correctly placed accessory and reports AABB overlaps as review only",()=>{
- const components=[
- {id:"torso",groupId:"body",bounds:b(-1,1,0,2,-.5,.5)},
- {id:"head",groupId:"body",bounds:b(-.6,.6,2.1,3.3,-.5,.5)},
- {id:"scarf",groupId:"body",bounds:b(-1.1,1.1,1.75,2.05,-.6,.6),constraints:[{type:"below",target:"head",axis:"y",tolerance:.08},{type:"near",target:"torso",maxDistance:1.5}]}
- ];
- const r=evaluateSpatialAssembly(components);
- assert.equal(r.passed,true);
- assert.ok(r.issues.every(x=>x.severity!=="critical"));
+test("requires both named anchors and evaluates exact contact callback",()=>{
+ const a=anchor("a","one",0,1),b=anchor("b","two",.001,-1);
+ const r=evaluateSpatialAssembly([{id:"one",groupId:"g",bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}}},{id:"two",groupId:"g",bounds:{min:{x:1,y:0,z:0},max:{x:2,y:1,z:1}}}],{anchors:[a,b],joints:[{id:"j",anchorA:"a",anchorB:"b",type:"contact",maxGap:.002}],exactContact:()=>true});
+ assert.equal(r.passed,false);assert.ok(r.issues.some(x=>x.code==="JOINT_UNEXPECTED_INTERSECTION"));
 });
+test("exports stable v2 schema",()=>assert.equal(WORLDFORGE_SPATIAL_SCHEMA,"solo.worldforge.spatial/v2"));
