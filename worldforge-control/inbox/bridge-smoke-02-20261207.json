@@ -1,0 +1,53 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-smoke-02-20261207",
+  "resetState": true,
+  "export": false,
+  "commands": [
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "box",
+        "params": {
+          "name": "Remote control test block",
+          "width": 1.25,
+          "height": 0.75,
+          "depth": 1.5
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "Remote control test block",
+        "transform": {
+          "position": {
+            "x": 2.5,
+            "y": 1.25,
+            "z": -0.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.35,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "remove_mesh",
+      "args": {
+        "id": "Remote control test block"
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
