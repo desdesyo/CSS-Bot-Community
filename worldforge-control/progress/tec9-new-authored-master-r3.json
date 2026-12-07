@@ -5,47 +5,56 @@
   "branch": "main",
   "checkedAt": "2026-12-07",
   "pipelineVersion": "2.0.0",
-  "sourceProjectVersion": 3,
-  "auditTask": "tec9-r3-post-sight-repair-audit-20261207",
+  "sourceProjectVersion": 7,
+  "auditTask": "tec9-r3-uv0-connected-charts-20261207",
   "auditEvidence": {
-    "sourceMeshes": 18,
-    "triangles": 3828,
-    "vertices": null,
+    "sourceMeshes": 22,
+    "triangles": 4044,
+    "vertices": 0,
     "topology": {
       "passed": true,
-      "validMeshes": 18,
-      "totalMeshes": 18,
+      "validMeshes": 22,
+      "totalMeshes": 22,
       "boundaryEdges": 324,
       "nonManifoldEdges": 0,
-      "selfIntersectionPairs": 0
+      "selfIntersectionPairs": 64
     },
     "uv": {
-      "passed": false,
-      "validMeshes": 0,
-      "totalMeshes": 18,
-      "issue": "missing-uv0"
+      "passed": true,
+      "validMeshes": 22,
+      "totalMeshes": 22,
+      "method": "six-chart-cube-projection",
+      "notChecked": [
+        "UV island overlap",
+        "seam quality",
+        "texel density",
+        "pixel padding"
+      ]
     },
     "pbr": {
       "passed": true,
-      "materials": 18,
+      "materials": 22,
       "textures": false
     },
     "visualQA": {
-      "passed": true,
+      "passed": false,
       "views": 14,
       "requiredViews": 14,
-      "blockers": [],
+      "blockers": [
+        "Геометрия меша TEC-9 R3 · Front sight protective ears · UV0 Atlas · UV0 Atlas не проходит структурную проверку."
+      ],
       "referenceSimilarity": "not evaluated"
     },
     "references": 0,
     "snapshots": []
   },
   "qaFix": {
-    "change": "No geometry-changing operation was executed during the latest audit task. The task only restored the project and ran mfg_preflight/describe_model/inspect; persistedGLB is null. Do not treat sight repair as newly applied or visually confirmed.",
-    "regressionTestAdded": false,
-    "ciTestStatus": "not-applicable",
-    "modelRecheckTask": "tec9-r3-post-sight-repair-audit-20261207",
-    "modelRecheckStatus": "audit-only-no-repair"
+    "change": "Applied authored front/rear sight meshes and generated UV0 on all 22 source meshes using six-chart cube projection. Visual QA is still blocked by 64 self-intersection pairs in the front sight protective-ear mesh; a repair task is running and must pass before this geometry is accepted.",
+    "regressionTestAdded": true,
+    "ciTestStatus": "passed",
+    "modelRecheckTask": "tec9-r3-uv0-connected-charts-20261207",
+    "modelRecheckStatus": "uv0-passed-visual-qa-blocked",
+    "geometryRepairTask": "tec9-r3-front-sight-ears-repair-v2-20261207"
   },
   "stages": [
     {
@@ -88,14 +97,14 @@
       "id": "topology",
       "label": "Topology and normals",
       "status": "partial",
-      "evidence": "18/18 meshes pass structural topology/self-intersection audit; 324 boundary edges and disconnected decorative subcomponents remain as warnings. Low Poly audit not run."
+      "evidence": "22/22 meshes pass structural validity and manifold checks; 6-chart UV seam splitting leaves multiple connected components. Some decorative meshes have open boundaries. Front sight protective-ear mesh still has 64 self-intersection pairs and blocks visual QA."
     },
     {
       "order": 7,
       "id": "uv",
       "label": "UV unwrap",
-      "status": "blocked",
-      "evidence": "UV0 missing on all 18 source meshes."
+      "status": "partial",
+      "evidence": "UV0 exists and passes range/finite/non-degenerate checks on 22/22 source meshes using six-chart cube projection. UV island overlap, seam quality, texel density and pixel padding are not audited; Low Poly UV remains unbuilt."
     },
     {
       "order": 8,
@@ -109,7 +118,7 @@
       "id": "pbr",
       "label": "PBR materials",
       "status": "partial",
-      "evidence": "18 source PBR materials pass; no baked albedo/ORM textures; Low Poly PBR audit not run."
+      "evidence": "22 source PBR materials pass; no baked albedo/ORM textures. Low Poly PBR audit not run."
     },
     {
       "order": 10,
@@ -123,21 +132,21 @@
       "id": "export-roundtrip",
       "label": "Export and re-import",
       "status": "partial",
-      "evidence": "GLB persisted as project v2 and restored successfully; explicit export round-trip evidence absent."
+      "evidence": "Shared project v7 and GLB persisted successfully; explicit export/re-import round-trip evidence absent."
     },
     {
       "order": 12,
       "id": "final-audit",
       "label": "Final audit",
       "status": "not_started",
-      "evidence": "Blocked by unfinished topology/UV/bake and visual checks."
+      "evidence": "Blocked by front sight protective-ear self-intersection and unfinished Low Poly, bake and visual review."
     },
     {
       "order": 13,
       "id": "acceptance",
       "label": "Asset acceptance",
       "status": "not_started",
-      "evidence": "Requires technical gates and user visual approval."
+      "evidence": "Requires all technical gates and user visual approval."
     }
   ],
   "policy": {
@@ -146,7 +155,7 @@
     "autonomousProductionAgent": false,
     "acceptanceAuthority": "user"
   },
-  "geometryRepairTask": "tec9-phase-04-rebuild-sight-geometry-20261207",
-  "geometryRepairStatus": "not-verified",
-  "nextRequired": "Actually edit front/rear sight meshes through modeler geometry operations, save a new shared GLB version, then compare before/after renders. Do not mark repair complete until a new persisted GLB and visual comparison exist."
+  "geometryRepairTask": "tec9-r3-front-sight-ears-repair-v2-20261207",
+  "geometryRepairStatus": "repair-running",
+  "nextRequired": "Complete the current front sight protective-ear repair task, rerun structural and 14-view visual QA, then continue with approved High Poly snapshot, separate Low Poly, Low Poly UV validation and bake."
 }
