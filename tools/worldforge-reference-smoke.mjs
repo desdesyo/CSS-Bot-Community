@@ -33,7 +33,7 @@ try{
  await directLaunchPage.goto(directLaunchUrl.toString(),{waitUntil:'domcontentloaded',timeout:30000});
  await waitForModelMetrics(directLaunchPage,'TEC-9 direct URL launch',20000);
  await directLaunchPage.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('Tec-9')&&document.querySelector('#toolDrawer')?.classList.contains('open'),undefined,{timeout:15000});
- const directLaunchAudit=await directLaunchPage.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot;return{meshes:root?.getChildMeshes?.(false)?.length||0,triangles:root?.metadata?.worldForge?.triangleCount||0,drawerOpen:document.querySelector('#toolDrawer')?.classList.contains('open'),status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
+ const directLaunchAudit=await directLaunchPage.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];return{meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0),drawerOpen:document.querySelector('#toolDrawer')?.classList.contains('open'),status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
  assert.ok(directLaunchAudit.meshes>0&&directLaunchAudit.triangles>0&&directLaunchAudit.drawerOpen,'?model=tec9 must open the model and expand its drawer: '+JSON.stringify(directLaunchAudit));
  await directLaunchPage.close();
  const layout=await page.evaluate(()=>{
