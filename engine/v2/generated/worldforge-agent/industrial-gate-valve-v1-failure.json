@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "taskId": "industrial-gate-valve-v1",
+  "error": "page.evaluate: RangeError: Unsupported blockout primitive: tube\n    at Object.createBlockoutPrimitive (https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?agentJob=industrial-gate-valve-v1:1362:1764)\n    at eval (eval at evaluate (:370:30), <anonymous>:67:20)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at /home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-browser-agent.mjs:38:30",
+  "browserErrors": []
+}
