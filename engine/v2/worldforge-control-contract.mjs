@@ -96,6 +96,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       if (!Array.isArray(a.positions) || a.positions.length < 9 || a.positions.length % 3 || a.positions.length > 360000 || !a.positions.every(finite)) fail("invalid geometry positions");
       if (!Array.isArray(a.indices) || !a.indices.length || a.indices.length % 3 || a.indices.length > 360000 || !a.indices.every(i => Number.isInteger(i) && i >= 0 && i < a.positions.length / 3)) fail("invalid geometry indices");
       if (a.uvs !== undefined && (!Array.isArray(a.uvs) || a.uvs.length !== a.positions.length / 3 * 2 || !a.uvs.every(finite))) fail("invalid UV0");
+      if (a.material !== undefined && (!plain(a.material) || (a.material.color !== undefined && (typeof a.material.color !== "string" || !/^#[0-9a-f]{6}$/i.test(a.material.color))) || (a.material.metallic !== undefined && (!finite(a.material.metallic) || a.material.metallic < 0 || a.material.metallic > 1)) || (a.material.roughness !== undefined && (!finite(a.material.roughness) || a.material.roughness < 0.04 || a.material.roughness > 1)))) fail("invalid authored PBR material");
       break;
     }
     case "set_transform":
