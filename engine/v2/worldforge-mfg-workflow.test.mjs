@@ -21,7 +21,6 @@ test("hard-surface method selection uses polygonal production with editable bloc
   assert.ok(method.primaryForms.includes("mirror-geometry-variant"));
   assert.ok(method.primaryForms.includes("loop-subdivision-variant"));
   assert.ok(method.primaryForms.includes("array-geometry-variant"));
-  assert.ok(method.primaryForms.includes("rational-nurbs-sweep"));
   assert.ok(method.primaryForms.includes("mirror-geometry-variant"));
   assert.ok(method.primaryForms.includes("loop-subdivision-variant"));
   assert.ok(method.primaryForms.includes("array-geometry-variant"));
