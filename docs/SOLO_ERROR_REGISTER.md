@@ -1186,3 +1186,15 @@
 - **Исправление:** сделать regex регистронезависимым и сохранить проверку явной блокировки.
 - **Проверка:** повторить MFG workflow test и WorldForge Pipeline на одном SHA.
 - Record: `WORLDFORGE-MFG-SIMPLIFIER-ERROR-ASSERTION-CASE-001`; incident: `INC-WORLDFORGE-MFG-SIMPLIFIER-47793228465`.
+
+
+### ERR-074 — 2026-12-07 — WorldForge test selector skips MFG regression tests
+
+**Статус:** подтверждён опасный пропуск CI; исправление селектора ожидает повторной проверки.
+
+- Run: [47793685151](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151), job [146541993834](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151/job/146541993834), SHA `a913aec30b027d55990845bf50ffa0184d116b4a`.
+- Изменён файл `engine/v2/worldforge-mfg-workflow.mjs`; selector сообщил: `Selected syntax checks: 1`, `Selected regression tests: 0`, `Full suite: no`. Workflow при этом завершился SUCCESS.
+- **Причина:** тест `worldforge-mfg-workflow.test.mjs` добавлен в FULL_TESTS и группу models, но source regex в RULES не распознаёт `worldforge-mfg-workflow.mjs`.
+- **Исправление:** добавить точное сопоставление и страховку: любой изменённый WorldForge source без выбранного regression test запускает полный набор, а не пустую проверку.
+- **Проверка:** pipeline обязан показать и реально выполнить MFG workflow tests; нулевой набор для изменённого source запрещён.
+- Record: `WORLDFORGE-MFG-SELECTIVE-TEST-MAPPING-GAP-001`; incident: `INC-WORLDFORGE-MFG-SELECTOR-47793685151`.
