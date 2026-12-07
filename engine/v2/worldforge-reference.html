@@ -58,6 +58,10 @@ async function restoreMfgSnapshotEvidence(modelId){
 async function saveMfgStage(stage){
  if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой модель.');
  const snapshot=captureMfgSnapshot(activeModelRoot,stage);
+ if(stage==='high-poly-master'){
+  if(!activeMfgEvidence.blockoutSnapshot?.persisted)throw new Error('Сначала сохрани Blockout.');
+  if(snapshot.geometryHash===activeMfgEvidence.blockoutSnapshot.geometryHash)throw new Error('High Poly должен отличаться от сохранённого Blockout реальной геометрией. Добавь/проработай формы и детали, затем повтори сохранение.');
+ }
  const saved=await persistMfgSnapshot(snapshot);
  activeMfgEvidence.modelId=activeModelId;
  activeMfgEvidence[stage==='blockout'?'blockoutSnapshot':'highPolySnapshot']=saved;
