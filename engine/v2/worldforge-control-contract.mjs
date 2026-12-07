@@ -17,6 +17,19 @@ export function validateWorldForgeControlTask(task) {
   return task;
 }
 
+export function validateWorldForgeProjectTaskPolicy(task) {
+  if (!plain(task)) fail("project policy requires a validated task");
+  if (task.projectId) {
+    if (task.commands.some(command => command.op === "run_production_agent")) {
+      fail("shared editable projects are assistant-directed; autonomous production-agent execution is disabled");
+    }
+    if (task.allowBlockout !== true && task.commands.some(command => command.op === "create_primitive")) {
+      fail("placeholder primitives are blocked in shared projects; explicit blockout requires allowBlockout=true");
+    }
+  }
+  return task;
+}
+
 export function validateWorldForgeControlCommand(command, index = 0) {
   if (!plain(command) || typeof command.op !== "string") fail("command " + index + " must contain op");
   const a = command.args === undefined ? {} : command.args;
