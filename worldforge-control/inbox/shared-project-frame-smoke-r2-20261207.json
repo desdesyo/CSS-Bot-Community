@@ -1,0 +1,38 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "shared-project-frame-smoke-r2-20261207",
+  "projectId": "wf-smoke-project",
+  "projectName": "Временный тест общего проекта",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "set_model_frame",
+      "args": {
+        "frame": {
+          "right": "+Z",
+          "up": "+Y",
+          "forward": "-X"
+        },
+        "units": "metres"
+      }
+    },
+    {
+      "op": "place_surface_label",
+      "args": {
+        "component": "верхний корпус",
+        "side": "left",
+        "text": "SOLO:WG",
+        "color": "#c7b58e",
+        "size": 0.52,
+        "userNote": "Проверка левой стороны в координатах самого TEC-9"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
