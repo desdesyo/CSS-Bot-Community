@@ -90,7 +90,9 @@ try {
     }
   }
 
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => { const scene = window.__WORLDFORGE_REFERENCE__?.scene; return !!scene && !!scene.isReady?.() && (scene.getActiveMeshes?.().length || 0) > 0; }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: previewPath, fullPage: true });
   if (task.export !== false) {
     const active = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.activeModel);
