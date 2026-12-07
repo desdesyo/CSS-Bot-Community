@@ -19,7 +19,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: worldforge-optional-backend-execution
+  group: worldforge-optional-backend-execution-v2
   cancel-in-progress: false
 jobs:
   execute:
