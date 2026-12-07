@@ -77,7 +77,9 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       plan: [
         { tool: "inspect_workspace", arguments: {} },
         { tool: "audit_current_model", arguments: {} },
+        { tool: "audit_mfg_pipeline", arguments: {} },
         { tool: "publish_current_model", arguments: {} },
+        { tool: "audit_mfg_final", arguments: {} },
         { tool: "accept_artifact", arguments: {} }
       ]
     };
@@ -111,6 +113,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
         { tool: "audit_current_model", arguments: {} },
         { tool: "audit_mfg_pipeline", arguments: {} },
         { tool: "publish_current_model", arguments: {} },
+        { tool: "audit_mfg_final", arguments: {} },
         { tool: "accept_artifact", arguments: {} }
       ]
     };
@@ -136,7 +139,9 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       { tool: "inspect_workspace", arguments: {} },
       { tool: "select_authored_specialist", arguments: { modelId: specialist.id } },
       { tool: "audit_current_model", arguments: {} },
+      { tool: "audit_mfg_pipeline", arguments: {} },
       { tool: "publish_current_model", arguments: {} },
+      { tool: "audit_mfg_final", arguments: {} },
       { tool: "accept_artifact", arguments: {} }
     ]
   };
