@@ -114,6 +114,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
     case "set_camera":
       if (a.target !== undefined && (!plain(a.target) || Object.values(a.target).some(v => !finite(v)))) fail("invalid camera target");
       for (const key of ["radius","alpha","beta"]) if (a[key] !== undefined && !finite(a[key])) fail("invalid camera " + key);
+      if (a.fit !== undefined && typeof a.fit !== "boolean") fail("camera fit must be boolean");
       break;
     case "save_project":
       requiredString("name"); break;
