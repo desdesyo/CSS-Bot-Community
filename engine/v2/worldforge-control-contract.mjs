@@ -97,6 +97,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       if (a.material !== undefined && !plain(a.material)) fail("material must be an object");
       break;
     }
+    case "set_double_sided": break;
     case "create_mesh_geometry": {
       requiredString("name");
       if (a.groupId!==undefined&&typeof a.groupId!=="string")fail("groupId must be a string");
