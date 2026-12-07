@@ -138,8 +138,7 @@ for obj in [o for o in lp_col.objects if o.type=="MESH"]:
 # Bake texture sets per LP object from its matching HP source.
 bake_size=int(task.get("baking",{}).get("resolution",1024))
 bake_records=[]
-scene.render.engine="CYCLES"; scene.cycles.bake_type="NORMAL"
-scene.render.bake.use_selected_to_active=True
+scene.render.engine="CYCLES"; scene.render.bake.use_selected_to_active=True
 scene.render.bake.margin=8
 for lp in [o for o in lp_col.objects if o.type=="MESH"]:
     hp=bpy.data.objects.get(lp.name[:-3])
@@ -150,15 +149,24 @@ for lp in [o for o in lp_col.objects if o.type=="MESH"]:
     for n in nodes: n.select=False
     tex.select=True; nodes.active=tex
     bpy.ops.object.select_all(action="DESELECT"); hp.select_set(True); lp.select_set(True); bpy.context.view_layer.objects.active=lp
-    scene.cycles.bake_type="DIFFUSE"; scene.render.bake.use_pass_color=True; scene.render.bake.use_pass_direct=False; scene.render.bake.use_pass_indirect=False
+    scene.render.bake.use_pass_color=True; scene.render.bake.use_pass_direct=False; scene.render.bake.use_pass_indirect=False
     bpy.ops.object.bake(type="DIFFUSE")
     base_path=os.path.join(out_dir,lp.name+"_BaseColor.png"); image.filepath_raw=base_path; image.file_format="PNG"; image.save()
     ao=bpy.data.images.new(lp.name+"_AO",width=bake_size,height=bake_size,alpha=True); tex.image=ao
-    scene.cycles.bake_type="AO"; bpy.ops.object.bake(type="AO")
+    bpy.ops.object.bake(type="AO")
     ao_path=os.path.join(out_dir,lp.name+"_AO.png"); ao.filepath_raw=ao_path; ao.file_format="PNG"; ao.save()
     normal=bpy.data.images.new(lp.name+"_Normal",width=bake_size,height=bake_size,alpha=True); tex.image=normal
-    scene.cycles.bake_type="NORMAL"; bpy.ops.object.bake(type="NORMAL")
+    bpy.ops.object.bake(type="NORMAL")
     normal_path=os.path.join(out_dir,lp.name+"_Normal.png"); normal.filepath_raw=normal_path; normal.file_format="PNG"; normal.save()
+    # Wire baked Base Color and tangent-space Normal into the LP PBR material.
+    bs=nodes.get("Principled BSDF")
+    base_node=nodes.new("ShaderNodeTexImage"); base_node.image=image
+    normal_node=nodes.new("ShaderNodeTexImage"); normal_node.image=normal
+    normal_map=nodes.new("ShaderNodeNormalMap")
+    if bs:
+        mat.node_tree.links.new(base_node.outputs["Color"],bs.inputs["Base Color"])
+        mat.node_tree.links.new(normal_node.outputs["Color"],normal_map.inputs["Color"])
+        mat.node_tree.links.new(normal_map.outputs["Normal"],bs.inputs["Normal"])
     bake_records.append({"object":lp.name,"baseColor":os.path.basename(base_path),"ao":os.path.basename(ao_path),"normal":os.path.basename(normal_path)})
     bpy.ops.object.select_all(action="DESELECT")
 
@@ -185,6 +193,6 @@ for col in (hp_col,lp_col):
         if o.type=="MESH":
             mesh_stats.append({"name":o.name,"stage":col.name,"vertices":len(o.data.vertices),"faces":len(o.data.polygons),"uvLayers":len(o.data.uv_layers)})
 if not any(x["stage"]=="02_LOW_POLY" and x["uvLayers"]>0 for x in mesh_stats): raise RuntimeError("LP/UV acceptance gate failed")
-report={"ok":True,"taskId":task.get("id"),"name":task.get("name"),"backend":"Blender "+bpy.app.version_string,"operations":len(task["operations"]),"meshStats":mesh_stats,"bakes":bake_records,"artifacts":{"blend":os.path.basename(blend_path),"glb":os.path.basename(glb_path),"preview":os.path.basename(scene.render.filepath)},"stages":{"highPoly":len(hp_col.objects)>0,"lowPoly":len(lp_col.objects)>0,"uv":all(x["uvLayers"]>0 for x in mesh_stats if x["stage"]=="02_LOW_POLY"),"baking":len(bake_records)>0,"pbr":True,"export":os.path.getsize(glb_path)>1000}}
+report={"ok":True,"taskId":task.get("id"),"name":task.get("name"),"backend":"Blender "+bpy.app.version_string,"operations":len(task["operations"]),"meshStats":mesh_stats,"bakes":bake_records,"artifacts":{"blend":os.path.basename(blend_path),"glb":os.path.basename(glb_path),"preview":os.path.basename(scene.render.filepath)},"stages":{"highPoly":len(hp_col.objects)>0,"lowPoly":len(lp_col.objects)>0,"uv":all(x["uvLayers"]>0 for x in mesh_stats if x["stage"]=="02_LOW_POLY"),"baking":len(bake_records)>0,"pbr":all(bool(o.data.materials) and o.data.materials[0].use_nodes for o in lp_col.objects if o.type=="MESH"),"export":os.path.getsize(glb_path)>1000}}
 with open(os.path.join(out_dir,task.get("id","worldforge")+"-report.json"),"w",encoding="utf-8") as f: json.dump(report,f,ensure_ascii=False,indent=2)
 print(json.dumps(report,ensure_ascii=False))
