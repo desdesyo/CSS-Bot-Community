@@ -1,0 +1,284 @@
+{
+  "ok": true,
+  "taskId": "industrial-valve-v2",
+  "name": "Industrial gate valve — Blender pipeline smoke test",
+  "backend": "Blender 5.0.1",
+  "operations": 13,
+  "meshStats": [
+    {
+      "name": "Pressure body",
+      "stage": "01_HIGH_POLY",
+      "vertices": 1440,
+      "faces": 1344,
+      "uvLayers": 0
+    },
+    {
+      "name": "Lower mounting flange",
+      "stage": "01_HIGH_POLY",
+      "vertices": 576,
+      "faces": 480,
+      "uvLayers": 0
+    },
+    {
+      "name": "Bonnet ring",
+      "stage": "01_HIGH_POLY",
+      "vertices": 432,
+      "faces": 360,
+      "uvLayers": 0
+    },
+    {
+      "name": "Packing nut",
+      "stage": "01_HIGH_POLY",
+      "vertices": 240,
+      "faces": 192,
+      "uvLayers": 0
+    },
+    {
+      "name": "Handwheel rim",
+      "stage": "01_HIGH_POLY",
+      "vertices": 480,
+      "faces": 384,
+      "uvLayers": 0
+    },
+    {
+      "name": "Handwheel hub",
+      "stage": "01_HIGH_POLY",
+      "vertices": 240,
+      "faces": 192,
+      "uvLayers": 0
+    },
+    {
+      "name": "Handwheel spoke A",
+      "stage": "01_HIGH_POLY",
+      "vertices": 32,
+      "faces": 18,
+      "uvLayers": 0
+    },
+    {
+      "name": "Handwheel spoke B",
+      "stage": "01_HIGH_POLY",
+      "vertices": 32,
+      "faces": 18,
+      "uvLayers": 0
+    },
+    {
+      "name": "Handwheel spoke C",
+      "stage": "01_HIGH_POLY",
+      "vertices": 32,
+      "faces": 18,
+      "uvLayers": 0
+    },
+    {
+      "name": "Left pipe neck",
+      "stage": "01_HIGH_POLY",
+      "vertices": 128,
+      "faces": 98,
+      "uvLayers": 0
+    },
+    {
+      "name": "Right pipe neck",
+      "stage": "01_HIGH_POLY",
+      "vertices": 128,
+      "faces": 98,
+      "uvLayers": 0
+    },
+    {
+      "name": "Left flange",
+      "stage": "01_HIGH_POLY",
+      "vertices": 320,
+      "faces": 256,
+      "uvLayers": 0
+    },
+    {
+      "name": "Right flange",
+      "stage": "01_HIGH_POLY",
+      "vertices": 320,
+      "faces": 256,
+      "uvLayers": 0
+    },
+    {
+      "name": "Pressure body_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 634,
+      "faces": 850,
+      "uvLayers": 1
+    },
+    {
+      "name": "Lower mounting flange_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 265,
+      "faces": 317,
+      "uvLayers": 1
+    },
+    {
+      "name": "Bonnet ring_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 199,
+      "faces": 218,
+      "uvLayers": 1
+    },
+    {
+      "name": "Packing nut_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 112,
+      "faces": 132,
+      "uvLayers": 1
+    },
+    {
+      "name": "Handwheel rim_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 223,
+      "faces": 271,
+      "uvLayers": 1
+    },
+    {
+      "name": "Handwheel hub_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 110,
+      "faces": 126,
+      "uvLayers": 1
+    },
+    {
+      "name": "Handwheel spoke A_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 14,
+      "faces": 12,
+      "uvLayers": 1
+    },
+    {
+      "name": "Handwheel spoke B_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 14,
+      "faces": 15,
+      "uvLayers": 1
+    },
+    {
+      "name": "Handwheel spoke C_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 14,
+      "faces": 14,
+      "uvLayers": 1
+    },
+    {
+      "name": "Left pipe neck_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 54,
+      "faces": 30,
+      "uvLayers": 1
+    },
+    {
+      "name": "Right pipe neck_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 54,
+      "faces": 30,
+      "uvLayers": 1
+    },
+    {
+      "name": "Left flange_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 149,
+      "faces": 158,
+      "uvLayers": 1
+    },
+    {
+      "name": "Right flange_LP",
+      "stage": "02_LOW_POLY",
+      "vertices": 149,
+      "faces": 158,
+      "uvLayers": 1
+    }
+  ],
+  "bakes": [
+    {
+      "object": "Pressure body_LP",
+      "baseColor": "Pressure body_LP_BaseColor.png",
+      "ao": "Pressure body_LP_AO.png",
+      "normal": "Pressure body_LP_Normal.png"
+    },
+    {
+      "object": "Lower mounting flange_LP",
+      "baseColor": "Lower mounting flange_LP_BaseColor.png",
+      "ao": "Lower mounting flange_LP_AO.png",
+      "normal": "Lower mounting flange_LP_Normal.png"
+    },
+    {
+      "object": "Bonnet ring_LP",
+      "baseColor": "Bonnet ring_LP_BaseColor.png",
+      "ao": "Bonnet ring_LP_AO.png",
+      "normal": "Bonnet ring_LP_Normal.png"
+    },
+    {
+      "object": "Packing nut_LP",
+      "baseColor": "Packing nut_LP_BaseColor.png",
+      "ao": "Packing nut_LP_AO.png",
+      "normal": "Packing nut_LP_Normal.png"
+    },
+    {
+      "object": "Handwheel rim_LP",
+      "baseColor": "Handwheel rim_LP_BaseColor.png",
+      "ao": "Handwheel rim_LP_AO.png",
+      "normal": "Handwheel rim_LP_Normal.png"
+    },
+    {
+      "object": "Handwheel hub_LP",
+      "baseColor": "Handwheel hub_LP_BaseColor.png",
+      "ao": "Handwheel hub_LP_AO.png",
+      "normal": "Handwheel hub_LP_Normal.png"
+    },
+    {
+      "object": "Handwheel spoke A_LP",
+      "baseColor": "Handwheel spoke A_LP_BaseColor.png",
+      "ao": "Handwheel spoke A_LP_AO.png",
+      "normal": "Handwheel spoke A_LP_Normal.png"
+    },
+    {
+      "object": "Handwheel spoke B_LP",
+      "baseColor": "Handwheel spoke B_LP_BaseColor.png",
+      "ao": "Handwheel spoke B_LP_AO.png",
+      "normal": "Handwheel spoke B_LP_Normal.png"
+    },
+    {
+      "object": "Handwheel spoke C_LP",
+      "baseColor": "Handwheel spoke C_LP_BaseColor.png",
+      "ao": "Handwheel spoke C_LP_AO.png",
+      "normal": "Handwheel spoke C_LP_Normal.png"
+    },
+    {
+      "object": "Left pipe neck_LP",
+      "baseColor": "Left pipe neck_LP_BaseColor.png",
+      "ao": "Left pipe neck_LP_AO.png",
+      "normal": "Left pipe neck_LP_Normal.png"
+    },
+    {
+      "object": "Right pipe neck_LP",
+      "baseColor": "Right pipe neck_LP_BaseColor.png",
+      "ao": "Right pipe neck_LP_AO.png",
+      "normal": "Right pipe neck_LP_Normal.png"
+    },
+    {
+      "object": "Left flange_LP",
+      "baseColor": "Left flange_LP_BaseColor.png",
+      "ao": "Left flange_LP_AO.png",
+      "normal": "Left flange_LP_Normal.png"
+    },
+    {
+      "object": "Right flange_LP",
+      "baseColor": "Right flange_LP_BaseColor.png",
+      "ao": "Right flange_LP_AO.png",
+      "normal": "Right flange_LP_Normal.png"
+    }
+  ],
+  "artifacts": {
+    "blend": "industrial-valve-v2.blend",
+    "glb": "industrial-valve-v2.glb",
+    "preview": "industrial-valve-v2_preview.png"
+  },
+  "stages": {
+    "highPoly": true,
+    "lowPoly": true,
+    "uv": true,
+    "baking": true,
+    "pbr": true,
+    "export": true
+  }
+}
