@@ -66,7 +66,7 @@
 | P90 authored module, blue-modeler integration, MFG gate, planner/tests and docs committed to main | Commits present; latest SHA at implementation check 5e8215d16a39054b5603da62e0fb89ccc893e395 |
 | WorldForge Pipeline on latest SHA | No run was visible from the commit-run lookup at check time; not verified |
 | Node syntax/unit tests | Not run in this environment; pending CI |
-| Browser modeler smoke / P90 visual review | Not run; pending |
+| Browser modeler smoke / P90 visual review | Not run; TinyFish browser run could not start because its separate wallet balance was -$0.70; pending |
 | GitHub Pages deployment / live URL | Not verified |
 | P90 MFG acceptance | IN_PROGRESS; final publication is intentionally blocked by missing stage evidence |
 
