@@ -61,3 +61,18 @@ test('control project changes select the integrated landscape regression suite',
  const control=selectWorldForgeTests(['engine/v2/worldforge-control-project.mjs']);
  assert.ok(control.tests.includes('engine/v2/worldforge-control-project.test.mjs'));
 });
+
+test('MFG workflow source changes select the MFG and weapon specialist regression group', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-mfg-workflow.mjs']);
+  assert.equal(plan.fullSuite, false);
+  assert.ok(plan.tests.includes('engine/v2/worldforge-mfg-workflow.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-p90.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-production-agent.test.mjs'));
+});
+
+test('An unmapped WorldForge source module falls back to the full suite instead of a green zero-test run', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-future-authoring-module.mjs']);
+  assert.equal(plan.fullSuite, true);
+  assert.ok(plan.tests.includes('engine/v2/worldforge-mfg-workflow.test.mjs'));
+  assert.ok(plan.tests.length > 0);
+});
