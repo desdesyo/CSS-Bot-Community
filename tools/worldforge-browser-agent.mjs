@@ -86,7 +86,13 @@ try {
     if (!meshes.length || meshes.some(m => m.getTotalVertices() < 3 || !m.getTotalIndices()) || triangles < 1) throw new Error("Geometry QA failed: empty or non-triangulated model.");
     ref.camera.target.copyFrom(root.getHierarchyBoundingVectors().min.add(root.getHierarchyBoundingVectors().max).scale(.5));
     ref.camera.radius = Math.max(3, Math.min(20, Math.max(bounds.maxX-bounds.minX, bounds.maxY-bounds.minY, bounds.maxZ-bounds.minZ) * 2.8));
-    return { components: result, meshCount: meshes.length, triangles, bounds, rootName: root.name };
+    const savedProject = await api.saveProject(taskData.name);
+    const reopenedProject = await api.openProject(savedProject.id);
+    const restored = api.inspect();
+    if (!reopenedProject.ok || reopenedProject.meshes !== meshes.length || !restored.ok || restored.meshes.length !== meshes.length) {
+      throw new Error("Project persistence round-trip failed: " + JSON.stringify({ savedProject, reopenedProject, restoredMeshCount: restored.meshes?.length }));
+    }
+    return { components: result, meshCount: meshes.length, triangles, bounds, rootName: root.name, persistence: { savedProject, reopenedProject, restoredMeshCount: restored.meshes.length } };
   }, task);
   await page.waitForTimeout(1200);
   const screenshot = output + "/" + task.id + "-preview.png";
