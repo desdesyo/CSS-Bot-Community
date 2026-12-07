@@ -1,6 +1,6 @@
 # Текущее состояние проекта
 
-Обновлено: 2026-12-07. Сведения сверены с GitHub на HEAD `main` `993a985ab5c9afc0378d2b741f6d5e47a2412f55`.
+Обновлено: 2026-12-07. Сведения о Production Agent сверены на code HEAD `7e448456`.
 
 ## Источник истины и релиз
 
@@ -25,6 +25,9 @@
 - Поддерживаются TEC-9, АК-74, MP5A3, cat figurine, cottage, Tarrhun bottle, monitor, wheel, diamond fork и ballpoint pen.
 - Маршруты по референсам: 2+ фото — Multi-view visual hull; одно фото — reference workbench; неизвестные/неоднозначные запросы блокируются без примитивной заглушки.
 - Подробности и ограничения: `docs/WORLDFORGE_PRODUCTION_AGENT.md`.
+- UV bake исправлен: источник DynamicTexture теперь берётся из настоящего canvas, добавлен cache-bust и тест контракта.
+- WorldForge Pipeline #1843, #1844, #1845 и Native Modeler tests #60: success.
+- Offline Assets Smoke #659 выявил DynamicTexture source-wrapper bug; исправлен в #1843. Smoke #660/#661 ожидают повторного runtime результата.
 - Browser runtime acceptance Production Agent ещё ожидается; не объявлять end-to-end успех до Offline Assets Smoke.
 
 ## Проверки и ограничения
