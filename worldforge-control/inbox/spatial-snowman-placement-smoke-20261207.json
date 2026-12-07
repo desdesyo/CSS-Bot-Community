@@ -1,0 +1,109 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "spatial-snowman-placement-smoke-20261207",
+  "resetState": true,
+  "export": true,
+  "commands": [
+    {
+      "op": "create_group",
+      "args": {
+        "id": "snowman",
+        "name": "Snowman assembly",
+        "role": "complete-object"
+      }
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "sphere",
+        "params": {
+          "name": "Torso",
+          "diameter": 1,
+          "segments": 24,
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "sphere",
+        "params": {
+          "name": "Head",
+          "diameter": 0.65,
+          "segments": 24,
+          "x": 0,
+          "y": 0.825,
+          "z": 0
+        }
+      }
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "box",
+        "params": {
+          "name": "Scarf",
+          "width": 1.15,
+          "height": 0.16,
+          "depth": 0.18,
+          "x": 0,
+          "y": 0.42,
+          "z": 0
+        }
+      }
+    },
+    {
+      "op": "attach_component",
+      "args": {
+        "meshId": "Torso",
+        "groupId": "snowman",
+        "role": "body"
+      }
+    },
+    {
+      "op": "attach_component",
+      "args": {
+        "meshId": "Head",
+        "groupId": "snowman",
+        "role": "head"
+      }
+    },
+    {
+      "op": "attach_component",
+      "args": {
+        "meshId": "Scarf",
+        "groupId": "snowman",
+        "role": "accessory",
+        "constraints": [
+          {
+            "type": "below",
+            "target": "Head",
+            "axis": "y",
+            "tolerance": 0.01
+          },
+          {
+            "type": "near",
+            "target": "Torso",
+            "maxDistance": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "op": "evaluate_spatial",
+      "args": {
+        "required": [
+          "Torso",
+          "Head",
+          "Scarf"
+        ]
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
