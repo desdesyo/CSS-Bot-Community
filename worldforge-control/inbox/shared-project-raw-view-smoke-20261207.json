@@ -1,0 +1,43 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "shared-project-raw-view-smoke-20261207",
+  "projectId": "wf-smoke-project",
+  "resetState": false,
+  "export": false,
+  "commands": [
+    {
+      "op": "open_shared_project",
+      "args": {
+        "projectId": "wf-smoke-project",
+        "version": 1
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "обойма"
+      }
+    },
+    {
+      "op": "open_shared_project",
+      "args": {
+        "projectId": "wf-smoke-project"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "магазин"
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
