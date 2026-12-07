@@ -1448,6 +1448,30 @@ async execute(command){
    await openModel(a.modelId);const result=this.inspect();if(!result.ok)throw new Error("Requested model did not create an active workspace.");
    return {ok:true,...result};
   }
+  case "create_group":{
+   const root=this.ensureRoot(),id=String(a.id),name="WF_GROUP:"+id;
+   if(scene.getTransformNodeByName(name))throw new Error("Spatial group already exists: "+id);
+   const parent=a.parentId?(scene.getTransformNodeByName("WF_GROUP:"+a.parentId)||null):root;
+   if(!parent)throw new Error("Parent spatial group not found: "+a.parentId);
+   const node=new B.TransformNode(name,scene);node.parent=parent;
+   const p=a.position||{},r=a.rotation||{};node.position.set(p.x||0,p.y||0,p.z||0);node.rotation.set(r.x||0,r.y||0,r.z||0);
+   node.metadata={worldForgeSpatial:{id,name:a.name,parentId:a.parentId||null,role:a.role||"assembly-group",constraints:a.constraints||[]}};
+   return {ok:true,id,name,parentId:a.parentId||null};
+  }
+  case "attach_component":{
+   const mesh=activeModelRoot?.getChildMeshes(false).find(m=>String(m.uniqueId)===String(a.meshId)||m.name===a.meshId);
+   if(!mesh)throw new Error("Spatial component mesh not found: "+a.meshId);
+   const group=scene.getTransformNodeByName("WF_GROUP:"+a.groupId);if(!group)throw new Error("Spatial group not found: "+a.groupId);
+   mesh.parent=group;const t=a.transform||{};
+   for(const k of ["position","rotation","scaling"])if(t[k])mesh[k].set(t[k].x??mesh[k].x,t[k].y??mesh[k].y,t[k].z??mesh[k].z);
+   mesh.metadata={...(mesh.metadata||{}),worldForge:{...(mesh.metadata?.worldForge||{}),groupId:a.groupId,componentRole:a.role||"component",spatialConstraints:a.constraints||[]}};
+   return {ok:true,id:mesh.uniqueId,name:mesh.name,groupId:a.groupId};
+  }
+  case "evaluate_spatial":{
+   const meshes=activeModelRoot?.getChildMeshes(false)||[];for(const m of meshes)m.computeWorldMatrix(true);
+   const components=meshes.map(m=>{const bi=m.getBoundingInfo?.()?.boundingBox,min=bi?.minimumWorld,max=bi?.maximumWorld;return {id:m.name,name:m.name,groupId:m.metadata?.worldForge?.groupId||"root",bounds:min&&max?{min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z}}:null,constraints:m.metadata?.worldForge?.spatialConstraints||[]};});
+   const report=evaluateSpatialAssembly(components,{required:a.required||[]});window.__WORLDFORGE_SPATIAL_REPORT__=report;return {ok:true,report};
+  }
   case "create_primitive":{
    const allowed=["box","sphere","cylinder","torus","plane"];
    if(!allowed.includes(a.type))throw new Error("Unsupported primitive type.");
