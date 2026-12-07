@@ -83,3 +83,12 @@ test("blocks placeholder primitives and autonomous production agents in shared p
  assert.equal(validateWorldForgeProjectTaskPolicy({...base,allowBlockout:true}).allowBlockout,true);
  assert.throws(()=>validateWorldForgeProjectTaskPolicy({...task([{op:"run_production_agent",args:{prompt:"create object"}}]),projectId:"project-1"}),/autonomous production-agent execution is disabled/);
 });
+
+test("accepts semantic component measure edits without exposing raw XYZ axes",()=>{
+ assert.equal(validateWorldForgeControlTask(task([
+  {op:"tag_component",args:{id:"magazine",meshId:"Magazine",label:"Магазин",aliases:["магазин"],axisRoles:{length:"y",width:"z",depth:"x"}}},
+  {op:"set_component_measure",args:{component:"магазин",measure:"length",value:.24}}
+ ])).commands.length,2);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_component_measure",args:{component:"магазин",measure:"volume",value:1}}])),/component measure/);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"tag_component",args:{id:"x",meshId:"X",label:"X",axisRoles:{length:"x",width:"x"}}}])),/axisRoles/);
+});
