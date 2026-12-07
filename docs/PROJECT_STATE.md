@@ -81,3 +81,15 @@
 - Replaced metadata-string MFG acceptance with stage-specific evidence from the workbench. A separate post-export gate requires successful GLB round-trip.
 - Current limitations are explicit: UV island overlap/seams/padding/texel density are not yet checked; the current baker does not produce true Normal/AO maps; full Subdivision/Boolean operations are not claimed. The gate stays closed while these are missing.
 - CI for the new MFG module and blue-modeler integration is pending; no browser visual QA or Pages deployment has been confirmed yet.
+
+## 2026-12-07 — Persistent WorldForge shared-project workflow
+
+- Stable blue-modeler entry point remains `engine/v2/worldforge-reference.html`; model tasks do not rebuild or replace the modeler page.
+- Shared projects are stored separately under `engine/v2/generated/worldforge-projects/` with a catalog and versioned project assets. Current smoke fixture: `wf-smoke-project`, display name `TEC-9 — тестовая сессия`, catalog version 4. This is a technical fixture, not a finished or approved TEC-9 asset.
+- Read-only project viewer supports opening a chosen saved version via project/version selection or URL parameters. It hides editing controls; camera orbit/zoom is for inspection only.
+- The control bridge exposes explicit semantic operations: component tagging/resolution, model coordinate frame, dimension edits, geometry-grounded surface labels, project open/inspect and persistence. Semantic aliases allow a user to refer to the same part by names such as «магазин» and «обойма».
+- Surface-label placement uses the declared model coordinate frame and actual triangle geometry. It does not infer left/right from the current camera view.
+- Shared-project policy blocks autonomous production-agent runs and placeholder primitives by default. Existing built-in library assets are not overwritten by shared-project edits.
+- Browser smoke evidence: Direct Control Bridge run [47847663976](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847663976) completed successfully; object-relative frame/label smoke report recorded no browser errors. Viewer smoke [47845869908](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47845869908) completed successfully with read-only open and semantic alias resolution. Latest semantic frame smoke [47846708526](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47846708526) completed successfully.
+- The newest Direct Control Bridge run [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552) was still in progress at the last status check; do not treat it as passed until its conclusion is available.
+- This confirms the persistent workspace and semantic edit/viewer plumbing only. It does not establish a finished production TEC-9, complete engineering validation, live Pages deployment, or artistic acceptance.
