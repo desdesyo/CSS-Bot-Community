@@ -1,0 +1,23 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-modifier-restore-20261207",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "update_modifier",
+      "args": {
+        "id": "mfg-mod-f773ccf9-07b6-4a4f-9981-b4bb33298af1",
+        "patch": {
+          "offset": 0.2
+        }
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
