@@ -1,0 +1,1451 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-bilateral-face-fix-retry-20261208",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:45413/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-independent-master",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 16,
+            "name": "R4 · Solid upper receiver · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 20,
+            "name": "R4 · Forward shroud · UV0 Atlas",
+            "vertices": 202,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 23,
+            "name": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+            "vertices": 36,
+            "triangles": 24,
+            "visible": true
+          },
+          {
+            "id": 26,
+            "name": "R4 · Long straight magazine · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 29,
+            "name": "R4 · Angled pistol grip · UV0 Atlas",
+            "vertices": 32,
+            "triangles": 20,
+            "visible": true
+          },
+          {
+            "id": 32,
+            "name": "R4 · Receiver side panel · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 35,
+            "name": "R4 · Upper sight rail · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 38,
+            "name": "R4 · Front sight · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 41,
+            "name": "R4 · Rear sight · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 44,
+            "name": "R4 · Muzzle end collar · UV0 Atlas",
+            "vertices": 202,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 47,
+            "name": "R4 · Trigger · UV0 Atlas",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 50,
+            "name": "R4 · Rebuilt rounded trigger guard ring",
+            "vertices": 80,
+            "triangles": 160,
+            "visible": true
+          },
+          {
+            "id": 53,
+            "name": "R4 · Recessed shroud perforation inserts",
+            "vertices": 312,
+            "triangles": 288,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "remove_mesh",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "removed": "53"
+      }
+    },
+    {
+      "index": 1,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 57,
+        "name": "R4 · Bilateral shroud perforations · corrected face winding",
+        "vertices": 312,
+        "triangles": 288
+      }
+    },
+    {
+      "index": 2,
+      "op": "mfg_preflight",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "method": {
+          "key": "hard-surface",
+          "base": "polygonal-mesh",
+          "blockout": "editable-primitives",
+          "primaryForms": [
+            "custom-polygon-mesh",
+            "mirror-geometry-variant",
+            "loop-subdivision-variant",
+            "array-geometry-variant"
+          ],
+          "supportedOperations": [
+            "polygonal-blockout",
+            "mirror",
+            "loop-subdivision",
+            "array",
+            "surface-sculpting",
+            "solidify",
+            "rational-nurbs-sweep",
+            "parametric-lathe",
+            "source-derived-low-poly",
+            "uv0-audit",
+            "baseColor-orm-bake",
+            "pbr-inspection"
+          ],
+          "unavailableOperations": [
+            "interactive-subdivision-modifier",
+            "boolean-csg-cuts",
+            "photogrammetry-reconstruction"
+          ],
+          "detail": [
+            "component-isolation",
+            "controlled-edge-treatment",
+            "selective-sculpting-for-complex-surfaces"
+          ],
+          "lowPoly": "source-derived-quadratic-decimation",
+          "uv": "per-mesh-uv0-validation",
+          "bake": [
+            "baseColor",
+            "normal",
+            "AO",
+            "ORM"
+          ],
+          "note": "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+          "productionPrinciples": [
+            "reference-and-scale-first",
+            "silhouette-and-proportions-before-detail",
+            "iterative-blockout-to-primary-forms-to-secondary-detail",
+            "clean-manifold-topology-and-consistent-normals",
+            "non-destructive-reversible-operations-until-approved",
+            "separate-high-poly-master-from-game-ready-low-poly",
+            "uv-layout-before-texture-baking",
+            "material-separation-by-real-world-surface",
+            "performance-budget-is-a-design-constraint"
+          ],
+          "operationPolicy": {
+            "blockout": "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
+            "primaryForms": "custom polygon meshes, rational NURBS sweeps, reversible Mirror, Loop Subdivision and Array operations; generic edge-bevel and Boolean CSG tools are not yet exposed and must not be claimed",
+            "repetition": "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
+            "organicForms": "sculpt or curve-based construction only for forms that benefit from it",
+            "optimization": "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+          },
+          "referenceCount": 0,
+          "referenceReady": true
+        },
+        "referenceSetCount": 0,
+        "snapshots": [],
+        "source": {
+          "meshCount": 13,
+          "triangles": 1056
+        },
+        "topology": {
+          "passed": true,
+          "meshCount": 13,
+          "validMeshes": 13,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 · Solid upper receiver · UV0 Atlas",
+              "passed": true,
+              "vertices": 40,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · UV0 Atlas",
+              "passed": true,
+              "vertices": 202,
+              "triangles": 192,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+              "passed": true,
+              "vertices": 36,
+              "triangles": 24,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Long straight magazine · UV0 Atlas",
+              "passed": true,
+              "vertices": 40,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · UV0 Atlas",
+              "passed": true,
+              "vertices": 32,
+              "triangles": 20,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver side panel · UV0 Atlas",
+              "passed": true,
+              "vertices": 40,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Upper sight rail · UV0 Atlas",
+              "passed": true,
+              "vertices": 40,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · UV0 Atlas",
+              "passed": true,
+              "vertices": 40,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · UV0 Atlas",
+              "passed": true,
+              "vertices": 40,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle end collar · UV0 Atlas",
+              "passed": true,
+              "vertices": 202,
+              "triangles": 192,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger · UV0 Atlas",
+              "passed": true,
+              "vertices": 24,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rebuilt rounded trigger guard ring",
+              "passed": true,
+              "vertices": 80,
+              "triangles": 160,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Bilateral shroud perforations · corrected face winding",
+              "passed": true,
+              "vertices": 312,
+              "triangles": 288,
+              "boundaryEdges": 288,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 24,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "288 boundary edges",
+                "24 disconnected mesh components"
+              ]
+            }
+          ],
+          "policy": "surface-mesh; boundary edges reported but not automatically rejected",
+          "checks": [
+            "finite positions",
+            "valid indices",
+            "non-degenerate triangles",
+            "manifold edge incidence",
+            "optional closed-shell requirement"
+          ]
+        },
+        "uv": {
+          "passed": false,
+          "meshCount": 13,
+          "validMeshes": 1,
+          "invalidMeshes": 12,
+          "reports": [
+            {
+              "mesh": "R4 · Solid upper receiver · UV0 Atlas",
+              "vertices": 40,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · UV0 Atlas",
+              "vertices": 202,
+              "triangles": 192,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+              "vertices": 36,
+              "triangles": 24,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Long straight magazine · UV0 Atlas",
+              "vertices": 40,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · UV0 Atlas",
+              "vertices": 32,
+              "triangles": 20,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver side panel · UV0 Atlas",
+              "vertices": 40,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Upper sight rail · UV0 Atlas",
+              "vertices": 40,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · UV0 Atlas",
+              "vertices": 40,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · UV0 Atlas",
+              "vertices": 40,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle end collar · UV0 Atlas",
+              "vertices": 202,
+              "triangles": 192,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger · UV0 Atlas",
+              "vertices": 24,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Rebuilt rounded trigger guard ring",
+              "vertices": 80,
+              "triangles": 160,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Bilateral shroud perforations · corrected face winding",
+              "vertices": 312,
+              "triangles": 288,
+              "valid": true,
+              "issues": []
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        },
+        "pbr": {
+          "passed": true,
+          "materialCount": 13,
+          "reports": [
+            {
+              "mesh": "R4 · Solid upper receiver · UV0 Atlas",
+              "material": "R4 · Solid upper receiver · authored PBR",
+              "isPBR": true,
+              "metallic": 0.38,
+              "roughness": 0.62,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Forward shroud · UV0 Atlas",
+              "material": "R4 · Forward shroud · authored PBR",
+              "isPBR": true,
+              "metallic": 0.38,
+              "roughness": 0.62,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+              "material": "R4 · Lower receiver and magazine housing · authored PBR",
+              "isPBR": true,
+              "metallic": 0.03,
+              "roughness": 0.9,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Long straight magazine · UV0 Atlas",
+              "material": "R4 · Long straight magazine · authored PBR",
+              "isPBR": true,
+              "metallic": 0.42,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · UV0 Atlas",
+              "material": "R4 · Angled pistol grip · authored PBR",
+              "isPBR": true,
+              "metallic": 0.03,
+              "roughness": 0.9,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Receiver side panel · UV0 Atlas",
+              "material": "R4 · Receiver side panel · authored PBR",
+              "isPBR": true,
+              "metallic": 0.28,
+              "roughness": 0.7,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Upper sight rail · UV0 Atlas",
+              "material": "R4 · Upper sight rail · authored PBR",
+              "isPBR": true,
+              "metallic": 0.5,
+              "roughness": 0.5,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Front sight · UV0 Atlas",
+              "material": "R4 · Front sight · authored PBR",
+              "isPBR": true,
+              "metallic": 0.45,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rear sight · UV0 Atlas",
+              "material": "R4 · Rear sight · authored PBR",
+              "isPBR": true,
+              "metallic": 0.45,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Muzzle end collar · UV0 Atlas",
+              "material": "R4 · Muzzle end collar · authored PBR",
+              "isPBR": true,
+              "metallic": 0.42,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Trigger · UV0 Atlas",
+              "material": "R4 · Trigger · authored PBR",
+              "isPBR": true,
+              "metallic": 0.42,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rebuilt rounded trigger guard ring",
+              "material": "R4 · Rebuilt rounded trigger guard ring · authored PBR",
+              "isPBR": true,
+              "metallic": 0.22,
+              "roughness": 0.72,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Bilateral shroud perforations · corrected face winding",
+              "material": "R4 · Bilateral shroud perforations · corrected face winding · authored PBR",
+              "isPBR": true,
+              "metallic": 0.08,
+              "roughness": 0.96,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            }
+          ]
+        },
+        "structural": {
+          "score": 93,
+          "blockers": [],
+          "audits": [
+            {
+              "mesh": "R4 · Solid upper receiver · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2816,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 123,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Long straight magazine · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 104,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver side panel · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Upper sight rail · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle end collar · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2816,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 40,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rebuilt rounded trigger guard ring",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 1112,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Bilateral shroud perforations · corrected face winding",
+              "valid": true,
+              "boundaryEdges": 288,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 1296,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "288 boundary edges",
+                "24 disconnected mesh components"
+              ]
+            }
+          ]
+        },
+        "visual": {
+          "passed": true,
+          "viewCount": 14,
+          "requiredViewCount": 14,
+          "blockers": [],
+          "warnings": [
+            "Сходство с референсом не измерено: нет изолированного изображения объекта."
+          ],
+          "materialReport": {
+            "materialCount": 13,
+            "transparentCount": 0,
+            "reflectiveCount": 9,
+            "matteMetalCount": 0,
+            "blockers": [],
+            "warnings": [],
+            "details": [
+              {
+                "name": "R4 · Solid upper receiver · authored PBR",
+                "alpha": 1,
+                "roughness": 0.62,
+                "metallic": 0.38,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Forward shroud · authored PBR",
+                "alpha": 1,
+                "roughness": 0.62,
+                "metallic": 0.38,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Lower receiver and magazine housing · authored PBR",
+                "alpha": 1,
+                "roughness": 0.9,
+                "metallic": 0.03,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Long straight magazine · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.42,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Angled pistol grip · authored PBR",
+                "alpha": 1,
+                "roughness": 0.9,
+                "metallic": 0.03,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Receiver side panel · authored PBR",
+                "alpha": 1,
+                "roughness": 0.7,
+                "metallic": 0.28,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Upper sight rail · authored PBR",
+                "alpha": 1,
+                "roughness": 0.5,
+                "metallic": 0.5,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Front sight · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.45,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Rear sight · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.45,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Muzzle end collar · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.42,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Trigger · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.42,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Rebuilt rounded trigger guard ring · authored PBR",
+                "alpha": 1,
+                "roughness": 0.72,
+                "metallic": 0.22,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Bilateral shroud perforations · corrected face winding · authored PBR",
+                "alpha": 1,
+                "roughness": 0.96,
+                "metallic": 0.08,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master",
+        "version": 6,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 49420,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 11,
+    "activeMeshNames": [
+      "grid",
+      "R4 · Solid upper receiver · UV0 Atlas",
+      "R4 · Forward shroud · UV0 Atlas",
+      "R4 · Lower receiver and magazine housing · UV0 Atlas",
+      "R4 · Long straight magazine · UV0 Atlas",
+      "R4 · Angled pistol grip · UV0 Atlas",
+      "R4 · Receiver side panel · UV0 Atlas",
+      "R4 · Upper sight rail · UV0 Atlas",
+      "R4 · Muzzle end collar · UV0 Atlas",
+      "R4 · Rebuilt rounded trigger guard ring",
+      "R4 · Bilateral shroud perforations · corrected face winding",
+      "R4 · Trigger · UV0 Atlas",
+      "R4 · Rebuilt rounded trigger guard ring",
+      "R4 · Bilateral shroud perforations · corrected face winding",
+      "R4 · Bilateral shroud perforations · corrected face winding"
+    ],
+    "totalSceneMeshes": 15,
+    "root": {
+      "name": "TEC-9 · R4 Independent Master",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        0.16863559616088203,
+        0.34716153862551913,
+        -0.8646560740520531
+      ],
+      "target": [
+        -0.07,
+        0.01,
+        0
+      ],
+      "fov": 0.8,
+      "minZ": 1,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Solid upper receiver · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.3499999940395355,
+            0.13249999284744263,
+            -0.05249999836087227
+          ],
+          "max": [
+            0.3400000035762787,
+            0.2775000035762787,
+            0.05249999836087227
+          ]
+        },
+        "material": {
+          "name": "R4 · Solid upper receiver · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.5400000214576721,
+            0.15800000727176666,
+            -0.05700000002980232
+          ],
+          "max": [
+            -0.2199999988079071,
+            0.2720000147819519,
+            0.05700000002980232
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.11999999731779099,
+            -0.004999999888241291,
+            -0.05249999836087227
+          ],
+          "max": [
+            0.1599999964237213,
+            0.1550000011920929,
+            0.05249999836087227
+          ]
+        },
+        "material": {
+          "name": "R4 · Lower receiver and magazine housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Long straight magazine · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.057500001043081284,
+            -0.3700000047683716,
+            -0.03099999949336052
+          ],
+          "max": [
+            0.04749999940395355,
+            -0.009999999776482582,
+            0.03099999949336052
+          ]
+        },
+        "material": {
+          "name": "R4 · Long straight magazine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Angled pistol grip · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.11500000208616257,
+            -0.2750000059604645,
+            -0.04500000178813934
+          ],
+          "max": [
+            0.4050000011920929,
+            0.10499999672174454,
+            0.04500000178813934
+          ]
+        },
+        "material": {
+          "name": "R4 · Angled pistol grip · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver side panel · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.23499999940395355,
+            0.164000004529953,
+            -0.05550000071525574
+          ],
+          "max": [
+            0.24500000476837158,
+            0.2460000067949295,
+            0.05550000071525574
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver side panel · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper sight rail · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.20000000298023224,
+            0.2770000100135803,
+            -0.017500000074505806
+          ],
+          "max": [
+            0.1899999976158142,
+            0.29499998688697815,
+            0.017500000074505806
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper sight rail · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.41749998927116394,
+            0.2849999964237213,
+            -0.014999999664723873
+          ],
+          "max": [
+            -0.39250001311302185,
+            0.3230000138282776,
+            0.014999999664723873
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.2680000066757202,
+            0.28600001335144043,
+            -0.017500000074505806
+          ],
+          "max": [
+            0.3019999861717224,
+            0.32199999690055847,
+            0.017500000074505806
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Muzzle end collar · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.5649999976158142,
+            0.15399999916553497,
+            -0.061000000685453415
+          ],
+          "max": [
+            -0.5350000262260437,
+            0.2759999930858612,
+            0.061000000685453415
+          ]
+        },
+        "material": {
+          "name": "R4 · Muzzle end collar · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.054999999701976776,
+            0.017999999225139618,
+            -0.008999999612569809
+          ],
+          "max": [
+            0.10499999672174454,
+            0.08500000089406967,
+            0.008999999612569809
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rebuilt rounded trigger guard ring",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.0020000000949949026,
+            -0.02199999988079071,
+            -0.012000000104308128
+          ],
+          "max": [
+            0.1679999977350235,
+            0.12200000137090683,
+            0.012000000104308128
+          ]
+        },
+        "material": {
+          "name": "R4 · Rebuilt rounded trigger guard ring · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Bilateral shroud perforations · corrected face winding",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.4984999895095825,
+            0.18050000071525574,
+            -0.0575999990105629
+          ],
+          "max": [
+            -0.2865000069141388,
+            0.24950000643730164,
+            0.0575999990105629
+          ]
+        },
+        "material": {
+          "name": "R4 · Bilateral shroud perforations · corrected face winding · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-r4-independent-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-bilateral-face-fix-retry-20261208-preview.png",
+  "completedAt": "2026-12-07T17:51:59.121Z"
+}
