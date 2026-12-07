@@ -62,3 +62,15 @@
 6. Finalize PBR material sets and markings; render multi-view previews.
 7. Export GLB, re-import it in the blue modeler, verify geometry/material/texture integrity and only then allow MFG gate acceptance.
 8. Run WorldForge Pipeline, browser modeler smoke, and live Pages verification on the exact latest main SHA. Do not mark the P90 complete before all checks pass.
+
+
+## NEXT PRIORITY — complete the real MFG operations, not the checklist
+
+1. Verify the new WorldForge native modeler CI run on the exact latest main SHA; fix actual syntax/test failures without weakening assertions.
+2. Browser-test the blue modeler on mobile and desktop: open P90, save Blockout, make a real geometry change, save a distinct High Poly Master, create/toggle Low Poly, and verify triangle reduction plus silhouette/shading.
+3. Persist and associate reference provenance per model rather than relying only on the shared local image library.
+4. Complete UV inspection: island overlap, seams, padding, texel density and checker distortion.
+5. Implement true high-to-low tangent-space Normal and geometric AO baking; inspect cage/projection errors and seams. Current Base Color+ORM atlas is explicitly partial.
+6. Add actual hard-surface authoring operations where missing (Subdivision workflow and editable Boolean cuts) or keep those methods marked unavailable.
+7. Validate PBR textures and multi-view appearance, export GLB, re-import, and run the separate final MFG gate.
+8. Verify Pages deployment and live modeler URL on the exact accepted main SHA. Do not mark P90 complete before visual/runtime acceptance.
