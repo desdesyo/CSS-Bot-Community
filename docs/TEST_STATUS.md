@@ -1,6 +1,6 @@
 # Состояние проверок
 
-Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом. Проверенный кодовый HEAD: `9007314f`.
+Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом. Проверенный кодовый HEAD: `9a30bc65`.
 
 ## Последние результаты
 
@@ -21,6 +21,13 @@
 | Native Modeler tests #56 | [47749011138](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749011138), `44aafc32` | **success** | Multi-view handoff contract test прошёл. |
 | WorldForge Pipeline #1835 | [47749055022](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749055022), `9007314f` | **success** | Regression suite после добавления UV bake browser-smoke assertions прошла. |
 | Offline Assets Smoke #653 | [47749055055](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749055055), `9007314f` | **pending** | Browser smoke с обратимым UV bake и natural GLB handoff ожидает запуска/результата. |
+
+| WorldForge Pipeline #1840 | [47758210276](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758210276), `906108c0` | **success** | Production Agent routing + specialist regex correction прошли regression pipeline. |
+| WorldForge Pipeline #1841 | [47758428688](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758428688), `9a30bc65` | **success** | Production Agent contract suite прошла после добавления UV bake compatibility fixture. |
+| Native Modeler tests #58 | [47758058916](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758058916), `49343724` | **failure** | Выявлена ошибка regex-границ для TEC-9 specialist; исправлено в `906108c0`, последующие Pipeline #1840/#1841 прошли. |
+| Offline Assets Smoke #654 | [47757895093](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47757895093) | **failure** | UV bake smoke запускался на TEC-9, чьи защищённые материалы намеренно несовместимы с bake; заменено на известный совместимый UV0 PBR fixture в #658. |
+| Offline Assets Smoke #657 | [47758210296](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758210296), `906108c0` | **in_progress** | Browser run до fixture correction; не использовать как финальную приёмку. |
+| Offline Assets Smoke #658 | [47758428692](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758428692), `9a30bc65` | **pending** | Browser run с совместимым UV0 PBR fixture; ожидает результата. |
 
 ## Открытые проверки
 
