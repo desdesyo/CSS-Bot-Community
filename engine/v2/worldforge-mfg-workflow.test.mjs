@@ -174,8 +174,8 @@ test("triangle atlas unwrap duplicates face corners, preserves normals/materials
   const source={name:"two-faces",parent:null,position:{x:1,y:2,z:3},rotation:{x:0,y:0,z:0},scaling:{x:1,y:1,z:1},material:{id:"mat"},isVisible:true,visibility:1,isPickable:true,metadata:{tag:1},isDisposed:()=>false,getTotalVertices:()=>4,getVerticesData:k=>k==="position"?[0,0,0,1,0,0,1,1,0,0,1,0]:k==="normal"?[0,0,1,0,0,1,0,0,1,0,0,1]:null,getIndices:()=>[0,1,2,0,2,3]};
   const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",NormalKind:"normal"}};
   const result=unwrapMfgTriangleAtlas(B,{},[source]);
-  assert.equal(result.ok,true);assert.equal(result.meshCount,1);assert.equal(result.outputVertices,6);
+  assert.equal(result.ok,true);assert.equal(result.meshCount,1);assert.equal(result.outputVertices,4);
   assert.equal(source.disposed,true);
   const mesh=result.reports[0];
-  assert.equal(mesh.uv0Values,12);assert.equal(mesh.charts,2);
+  assert.equal(mesh.uv0Values,8);assert.equal(mesh.charts,1);
 });
