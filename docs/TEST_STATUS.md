@@ -1,38 +1,40 @@
 # Состояние проверок
 
-Обновлено: 2026-12-07. Это индекс проверок, а не заявление, что все перечисленные сценарии сейчас зелёные.
-
-## Общие правила
-
-- Перед задачей проверять актуальные GitHub Actions runs для текущего HEAD `main`.
-- В таблицу вносить только завершённые runs с фактическим conclusion и ссылкой.
-- `queued`/`in_progress` обозначать как ожидающие, не как успех.
-- Отдельно указывать unit, integration, visual, deploy/live и device проверки.
+Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом.
 
 ## Последние результаты
 
 | Проверка | Run / commit | Результат | Что доказано / ограничение |
 |---|---|---|---|
-| Offline Assets Smoke #641 | [47738103620](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47738103620), `5f29f446` | **failure** | Control landscape passed: 9 natural categories, 398 placements, no asset/path issues, 12/16 estimated draw calls. Blue modeler direct TEC-9 audit failed из-за чтения устаревшего metadata triangleCount=0; actual UI сообщал 2076 tris. GLB handoff был skipped. |
-| Offline Assets Smoke #642 | [47746560384](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47746560384), `532e3ca6` | **in_progress** | Проверяет исправленное измерение rendered mesh indices; итог не подтверждён. |
-| WorldForge Pipeline #1818 | [47746560323](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47746560323), `532e3ca6` | **in_progress** | Regression suite ожидает завершения. |
+| Offline Assets Smoke #642 | [47746560384](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47746560384), `532e3ca6` | **failure** | Blue Modeler smoke прошёл: TEC-9 direct launch, UV painting, browser errors 0. Natural GLB handoff завис на ожидании кнопки «ПЕРЕДАНО КАРТОГРАФУ» до 90 секунд. End-to-end handoff не доказан. |
+| WorldForge Pipeline #1818 | [47746560323](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47746560323), `532e3ca6` | **success** | Выбранная regression suite прошла; не доказывает художественное качество или handoff. |
+| WorldForge Pipeline #1825 | [47748603190](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748603190), `772b9227` | **success** | Регрессия после разделения structural QA и художественной оценки. |
+| Native Modeler tests #50 | [47748604012](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748604012), `772b9227` | **success** | Acceptance tests на честные QA-метки и подключение reference critic прошли. |
+| WorldForge Pipeline #1828 | [47748672616](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748672616), `01afbc3c` | **success** | Pipeline прошёл с threshold-параметром critic и тестом тёмного силуэта. |
+| WorldForge Pipeline #1829 | [47748734134](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748734134), `2f0a14f2` | **success** | Pipeline прошёл после добавления обратимого UV bake UI. |
+| WorldForge Pipeline #1830 | [47748744398](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748744398), `b4e5479c` | **success** | Pipeline прошёл после фильтрации скрытых мешей в QA/export. |
+| Native Modeler tests #51 | [47748664504](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748664504), `bfa79c0d` | **failure** | Ошибка acceptance assertion: тест ожидал вызов critic без threshold, после изменения кода появился `{threshold:10}`. Продуктовый browser smoke в этом run не был пройден. Исправленный assertion записан в `d6f702a7`; повтор ожидает результата. |
+| Native Modeler tests #55 | [47748775486](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775486), `d6f702a7` | **pending** | Повтор теста после исправления assertion. |
+| WorldForge Pipeline #1832 | [47748775436](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775436), `d6f702a7` | **in_progress** | Проверка актуального HEAD. |
 
-## Остальные критерии
+## Открытые проверки
 
-- GLB category/geometry/provenance handoff: не подтверждён новым успешным run; #641 не дошёл до этого шага.
-- Cottage 14-view QA и offline cat regression: #641 пропустил из-за раннего падения modeler step.
-- Poison River published/runtime QA: проверять отдельными runs; результат не выводить из control-landscape smoke.
-- Redmi 12 physical FPS: не измерен; headless browser не является физическим устройством.
+- Offline Assets Smoke #651: [47748744462](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748744462) — ожидает результата; head SHA `b4e5479c`, перед последним исправлением теста.
+- TEC-9 telemetry mismatch: UI 2,076 vs actual rendered indices 1,740 — не исправлено.
+- UV atlas bake: наличие UI и unit/contract coverage не равно подтверждённому браузерному round-trip; требуется отдельный runtime smoke.
+- Reference critic: измеряет только один фронтальный силуэт при наличии изолированного исходника. Не измеряет semantic correctness, материалы или художественное сходство.
+- Artistic acceptance: отдельно не выполнена.
+- Redmi 12 physical FPS: не измерен.
 
-## Формат записи нового результата
+## Формат новых результатов
 
 - Workflow/run ID и URL:
 - Commit SHA:
 - Conclusion:
 - Jobs/steps:
-- Artifacts/screenshots изучены:
-- Что именно доказано:
+- Artifacts/screenshots:
+- Что доказано:
 - Что не доказано:
 - Следующая проверка:
 
-См. подробный журнал: `WORLDFORGE_REMASTER_PROGRESS.md`.
+См. `WORLDFORGE_REMASTER_PROGRESS.md` и `WORLDFORGE_GTA6_QUALITY_AUDIT.md`.
