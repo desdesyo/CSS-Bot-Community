@@ -14,6 +14,8 @@ test("workflow template is versioned and ordered from references to acceptance",
   assert.equal(pipeline.stages[1].id, "references");
   assert.equal(pipeline.stages.at(-1).id, "acceptance");
   assert.ok(pipeline.stages.every((stage, index) => stage.order === index + 1 && stage.required));
+  assert.equal(getMandatoryModelingPipeline("tec9-new-authored-master-r3").enforcement, "blocking");
+  assert.equal(getMandatoryMfgExecutionSteps("tec9-new-authored-master-r3").length, 9);
 });
 
 test("hard-surface production plan uses the same mandatory stage order", () => {
