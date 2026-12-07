@@ -113,10 +113,10 @@ test("accepts geometry-bounds camera framing",()=>{
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_camera",args:{fit:"yes"}}])),/camera fit/);
 });
 
-test("accepts cloning a source shared project into a distinct destination project",()=>{
- const valid={...task([{op:"inspect"}]),projectId:"tec9-new-master-r4",sourceProjectId:"tec9-new-authored-master-r3"};
- assert.equal(validateWorldForgeControlTask(valid).sourceProjectId,"tec9-new-authored-master-r3");
- assert.throws(()=>validateWorldForgeControlTask({...valid,sourceProjectId:"../unsafe"}),/invalid sourceProjectId/);
- assert.throws(()=>validateWorldForgeControlTask({...valid,sourceProjectId:valid.projectId}),/must differ/);
- assert.throws(()=>validateWorldForgeControlTask({...valid,projectId:undefined}),/requires a destination/);
+test("rejects source-project cloning for TEC-9 R4 while allowing self-restoration",()=>{
+ const r4={...task([{op:"inspect"}]),projectId:"tec9-r4-independent-master"};
+ assert.equal(validateWorldForgeProjectTaskPolicy(r4),r4);
+ assert.throws(()=>validateWorldForgeProjectTaskPolicy({...r4,sourceProjectId:"tec9-new-authored-master-r3"}),/TEC-9 R4 projects must not clone source projects/);
+ assert.throws(()=>validateWorldForgeProjectTaskPolicy({...r4,sourceProjectId:"tec9-new-master"}),/TEC-9 R4 projects must not clone source projects/);
+ assert.equal(validateWorldForgeProjectTaskPolicy({...r4,resetState:false}).projectId,r4.projectId);
 });
