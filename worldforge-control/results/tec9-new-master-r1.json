@@ -1,0 +1,1024 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-new-master-r1",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:44867/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "set_model_identity",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-new-master-r1",
+        "name": "TEC-9 · New authored master R1"
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_model_frame",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "frame": {
+          "schema": "solo.worldforge.spatial/v1",
+          "handedness": "right",
+          "units": "metres",
+          "right": "+Z",
+          "up": "+Y",
+          "forward": "-X"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 11,
+        "name": "R1 Receiver — sculpted polygon shell",
+        "vertices": 290,
+        "triangles": 576
+      }
+    },
+    {
+      "index": 3,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 15,
+        "name": "R1 Front shroud — tapered forward housing",
+        "vertices": 170,
+        "triangles": 336
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 18,
+        "name": "R1 Top rail — raised continuous spine",
+        "vertices": 66,
+        "triangles": 128
+      }
+    },
+    {
+      "index": 5,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 21,
+        "name": "R1 Rail teeth — individual transverse ribs",
+        "vertices": 264,
+        "triangles": 132
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 24,
+        "name": "R1 Front sight — hooded post silhouette",
+        "vertices": 10,
+        "triangles": 16
+      }
+    },
+    {
+      "index": 7,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 27,
+        "name": "R1 Rear sight — twin shoulder notch",
+        "vertices": 72,
+        "triangles": 36
+      }
+    },
+    {
+      "index": 8,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 30,
+        "name": "R1 Grip — curved ergonomic polymer body",
+        "vertices": 146,
+        "triangles": 288
+      }
+    },
+    {
+      "index": 9,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 33,
+        "name": "R1 Grip panels — paired recessed texture plates",
+        "vertices": 32,
+        "triangles": 56
+      }
+    },
+    {
+      "index": 10,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 36,
+        "name": "R1 Magazine — curved tapered external shell",
+        "vertices": 146,
+        "triangles": 288
+      }
+    },
+    {
+      "index": 11,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 39,
+        "name": "R1 Magazine floorplate — flared end shoe",
+        "vertices": 12,
+        "triangles": 20
+      }
+    },
+    {
+      "index": 12,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 42,
+        "name": "R1 Trigger guard — curved open loop",
+        "vertices": 96,
+        "triangles": 192
+      }
+    },
+    {
+      "index": 13,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 45,
+        "name": "R1 Side controls — inset plate and fastener heads",
+        "vertices": 216,
+        "triangles": 404
+      }
+    },
+    {
+      "index": 14,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "receiver",
+          "meshName": "R1 Receiver — sculpted polygon shell",
+          "label": "Корпус",
+          "aliases": [
+            "корпус",
+            "receiver",
+            "верхний корпус"
+          ],
+          "role": "receiver",
+          "axisRoles": {
+            "length": "x",
+            "width": "z",
+            "depth": "y"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.2839999943971634,
+            "y": 0.078000009059906,
+            "z": 0.07199999690055847
+          },
+          "localCenter": {
+            "x": -0.00299999862909317,
+            "y": 0.11100000143051147,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8ku-22lzg",
+          "revision": 2,
+          "targetComponentId": "receiver",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "receiver",
+            "meshName": "R1 Receiver — sculpted polygon shell",
+            "label": "Корпус",
+            "aliases": [
+              "корпус",
+              "receiver",
+              "верхний корпус"
+            ],
+            "role": "receiver",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319598
+        }
+      }
+    },
+    {
+      "index": 15,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "front-shroud",
+          "meshName": "R1 Front shroud — tapered forward housing",
+          "label": "Передний кожух",
+          "aliases": [
+            "кожух",
+            "передняя часть"
+          ],
+          "role": "shroud",
+          "axisRoles": {
+            "length": "x",
+            "width": "z",
+            "depth": "y"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.09800000488758087,
+            "y": 0.06800000369548798,
+            "z": 0.06400000303983688
+          },
+          "localCenter": {
+            "x": -0.18599999696016312,
+            "y": 0.10900000482797623,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8l8-z956x",
+          "revision": 3,
+          "targetComponentId": "front-shroud",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "front-shroud",
+            "meshName": "R1 Front shroud — tapered forward housing",
+            "label": "Передний кожух",
+            "aliases": [
+              "кожух",
+              "передняя часть"
+            ],
+            "role": "shroud",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319612
+        }
+      }
+    },
+    {
+      "index": 16,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "top-rail",
+          "meshName": "R1 Top rail — raised continuous spine",
+          "label": "Верхняя планка",
+          "aliases": [
+            "планка",
+            "рейка"
+          ],
+          "role": "rail",
+          "axisRoles": {
+            "length": "x",
+            "width": "z",
+            "depth": "y"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.20899999886751175,
+            "y": 0.018999993801116943,
+            "z": 0.03799999877810478
+          },
+          "localCenter": {
+            "x": -0.013500001281499863,
+            "y": 0.15150000154972076,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8la-wqxz0",
+          "revision": 4,
+          "targetComponentId": "top-rail",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "top-rail",
+            "meshName": "R1 Top rail — raised continuous spine",
+            "label": "Верхняя планка",
+            "aliases": [
+              "планка",
+              "рейка"
+            ],
+            "role": "rail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319614
+        }
+      }
+    },
+    {
+      "index": 17,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "front-sight",
+          "meshName": "R1 Front sight — hooded post silhouette",
+          "label": "Мушка",
+          "aliases": [
+            "передний прицел",
+            "front sight"
+          ],
+          "role": "sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.01199999451637268,
+            "y": 0.03300000727176666,
+            "z": 0.03400000184774399
+          },
+          "localCenter": {
+            "x": -0.19099999964237213,
+            "y": 0.17650000005960464,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8lo-bb11d",
+          "revision": 5,
+          "targetComponentId": "front-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "front-sight",
+            "meshName": "R1 Front sight — hooded post silhouette",
+            "label": "Мушка",
+            "aliases": [
+              "передний прицел",
+              "front sight"
+            ],
+            "role": "sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319628
+        }
+      }
+    },
+    {
+      "index": 18,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "rear-sight",
+          "meshName": "R1 Rear sight — twin shoulder notch",
+          "label": "Целик",
+          "aliases": [
+            "задний прицел",
+            "rear sight"
+          ],
+          "role": "sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.030000001192092896,
+            "y": 0.02199999988079071,
+            "z": 0.03400000184774399
+          },
+          "localCenter": {
+            "x": 0.11100000143051147,
+            "y": 0.159000001847744,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8lq-qyodv",
+          "revision": 6,
+          "targetComponentId": "rear-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "rear-sight",
+            "meshName": "R1 Rear sight — twin shoulder notch",
+            "label": "Целик",
+            "aliases": [
+              "задний прицел",
+              "rear sight"
+            ],
+            "role": "sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319630
+        }
+      }
+    },
+    {
+      "index": 19,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "grip",
+          "meshName": "R1 Grip — curved ergonomic polymer body",
+          "label": "Пистолетная рукоять",
+          "aliases": [
+            "рукоять",
+            "grip"
+          ],
+          "role": "grip",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.11145194247364998,
+            "y": 0.20968055725097656,
+            "z": 0.06199999898672104
+          },
+          "localCenter": {
+            "x": 0.08502254448831081,
+            "y": -0.024158641695976257,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8lr-g31te",
+          "revision": 7,
+          "targetComponentId": "grip",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "grip",
+            "meshName": "R1 Grip — curved ergonomic polymer body",
+            "label": "Пистолетная рукоять",
+            "aliases": [
+              "рукоять",
+              "grip"
+            ],
+            "role": "grip",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319631
+        }
+      }
+    },
+    {
+      "index": 20,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "magazine",
+          "meshName": "R1 Magazine — curved tapered external shell",
+          "label": "Магазин",
+          "aliases": [
+            "магазин",
+            "обойма",
+            "magazine"
+          ],
+          "role": "magazine",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.10122769333247561,
+            "y": 0.19190481305122375,
+            "z": 0.052000001072883606
+          },
+          "localCenter": {
+            "x": -0.05084500830707839,
+            "y": -0.04569971561431885,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8m5-lx4rp",
+          "revision": 8,
+          "targetComponentId": "magazine",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "magazine",
+            "meshName": "R1 Magazine — curved tapered external shell",
+            "label": "Магазин",
+            "aliases": [
+              "магазин",
+              "обойма",
+              "magazine"
+            ],
+            "role": "magazine",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319645
+        }
+      }
+    },
+    {
+      "index": 21,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "magazine-floorplate",
+          "meshName": "R1 Magazine floorplate — flared end shoe",
+          "label": "Пятка магазина",
+          "aliases": [
+            "пятка",
+            "основание магазина"
+          ],
+          "role": "magazine-base",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.055000003427267075,
+            "y": 0.024999991059303284,
+            "z": 0.04399999976158142
+          },
+          "localCenter": {
+            "x": -0.08050000108778477,
+            "y": -0.13849999755620956,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdes8m7-4kbxg",
+          "revision": 9,
+          "targetComponentId": "magazine-floorplate",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "magazine-floorplate",
+            "meshName": "R1 Magazine floorplate — flared end shoe",
+            "label": "Пятка магазина",
+            "aliases": [
+              "пятка",
+              "основание магазина"
+            ],
+            "role": "magazine-base",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796656319647
+        }
+      }
+    },
+    {
+      "index": 22,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": 1.42,
+        "beta": 1.16,
+        "radius": 0.68,
+        "target": {
+          "x": -0.025,
+          "y": 0.025,
+          "z": 0
+        }
+      }
+    },
+    {
+      "index": 23,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "tec9-new-master-r1",
+          "name": "TEC-9 · New authored master R1",
+          "meshCount": 12
+        },
+        "workspace": {
+          "ok": true,
+          "id": "tec9-new-master-r1",
+          "name": "TEC-9 · New authored master R1",
+          "meshes": [
+            {
+              "id": 11,
+              "name": "R1 Receiver — sculpted polygon shell",
+              "vertices": 290,
+              "triangles": 576,
+              "visible": true
+            },
+            {
+              "id": 15,
+              "name": "R1 Front shroud — tapered forward housing",
+              "vertices": 170,
+              "triangles": 336,
+              "visible": true
+            },
+            {
+              "id": 18,
+              "name": "R1 Top rail — raised continuous spine",
+              "vertices": 66,
+              "triangles": 128,
+              "visible": true
+            },
+            {
+              "id": 21,
+              "name": "R1 Rail teeth — individual transverse ribs",
+              "vertices": 264,
+              "triangles": 132,
+              "visible": true
+            },
+            {
+              "id": 24,
+              "name": "R1 Front sight — hooded post silhouette",
+              "vertices": 10,
+              "triangles": 16,
+              "visible": true
+            },
+            {
+              "id": 27,
+              "name": "R1 Rear sight — twin shoulder notch",
+              "vertices": 72,
+              "triangles": 36,
+              "visible": true
+            },
+            {
+              "id": 30,
+              "name": "R1 Grip — curved ergonomic polymer body",
+              "vertices": 146,
+              "triangles": 288,
+              "visible": true
+            },
+            {
+              "id": 33,
+              "name": "R1 Grip panels — paired recessed texture plates",
+              "vertices": 32,
+              "triangles": 56,
+              "visible": true
+            },
+            {
+              "id": 36,
+              "name": "R1 Magazine — curved tapered external shell",
+              "vertices": 146,
+              "triangles": 288,
+              "visible": true
+            },
+            {
+              "id": 39,
+              "name": "R1 Magazine floorplate — flared end shoe",
+              "vertices": 12,
+              "triangles": 20,
+              "visible": true
+            },
+            {
+              "id": 42,
+              "name": "R1 Trigger guard — curved open loop",
+              "vertices": 96,
+              "triangles": 192,
+              "visible": true
+            },
+            {
+              "id": 45,
+              "name": "R1 Side controls — inset plate and fastener heads",
+              "vertices": 216,
+              "triangles": 404,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.42,
+          "beta": 1.16,
+          "radius": 0.68,
+          "target": {
+            "x": -0.025,
+            "y": 0.025,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-new-master",
+        "name": "TEC-9 — новая авторская модель R1",
+        "version": 1,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-master/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-master/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 76568,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "projectId": "tec9-new-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-new-master-r1-preview.png",
+  "completedAt": "2026-12-07T15:12:00.340Z"
+}

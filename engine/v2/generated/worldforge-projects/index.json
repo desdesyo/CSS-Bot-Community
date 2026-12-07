@@ -2,6 +2,14 @@
   "schema": "solo.worldforge.shared-project-index/v1",
   "projects": [
     {
+      "id": "tec9-new-master",
+      "name": "TEC-9 — новая авторская модель R1",
+      "modelId": "tec9-new-master-r1",
+      "version": 1,
+      "updatedAt": "2026-12-07T15:12:00.301Z",
+      "asset": "./tec9-new-master/model.glb"
+    },
+    {
       "id": "wf-smoke-project",
       "name": "TEC-9 — тестовая сессия",
       "modelId": "tec9",
