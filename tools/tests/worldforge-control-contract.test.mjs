@@ -106,3 +106,9 @@ test("accepts explicit identity for a newly authored project root",()=>{
  const invalid={op:"set_model_identity",args:{modelId:"../old",name:"bad"}};
  assert.throws(()=>validateWorldForgeControlTask(task([invalid])),/invalid model identity/);
 });
+
+test("accepts geometry-bounds camera framing",()=>{
+ const valid={op:"set_camera",args:{fit:true,alpha:1.2,beta:1.1}};
+ assert.equal(validateWorldForgeControlTask(task([valid])).commands.length,1);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_camera",args:{fit:"yes"}}])),/camera fit/);
+});
