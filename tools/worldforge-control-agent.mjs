@@ -21,6 +21,7 @@ const results = [];
 let browser;
 let page;
 let exportedBytes = 0;
+let renderDiagnostics = null;
 let failure = null;
 
 try {
@@ -92,6 +93,7 @@ try {
 
   await page.waitForFunction(() => { const scene = window.__WORLDFORGE_REFERENCE__?.scene; return !!scene && !!scene.isReady?.() && (scene.getActiveMeshes?.().length || 0) > 0; }, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);
+  renderDiagnostics = await page.evaluate(() => { const scene = window.__WORLDFORGE_REFERENCE__?.scene; const engine = scene?.getEngine?.(); const canvas = engine?.getRenderingCanvas?.(); if (engine && scene) { engine.resize(); scene.render(); scene.render(); } return { sceneReady: !!scene?.isReady?.(), activeMeshCount: scene?.getActiveMeshes?.().length ?? 0, totalSceneMeshes: scene?.meshes?.length ?? 0, canvas: canvas ? { width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight } : null, webGLVersion: engine?.webGLVersion ?? null, maxTextureSize: engine?.getCaps?.().maxTextureSize ?? null }; });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: previewPath, fullPage: true });
   if (task.export !== false) {
@@ -166,6 +168,7 @@ const report = {
   browserErrors: errors,
   persistedGLB: exportedBytes ? { path: statePath, bytes: exportedBytes, magic: "glTF" } : null,
   persistedStateMetadata: exportedBytes ? stateMetadataPath : null,
+  renderDiagnostics,
   projectId: task.projectId || null,
   modelingPolicy: task.projectId ? { placeholderPrimitivesAllowed: task.allowBlockout === true, autonomousProductionAgent: false, acceptanceAuthority: "user" } : null,
   preview: previewPath,
