@@ -1,13 +1,13 @@
 {
-  "modelName": "SOLO Tec-9 exterior visual prop r1",
-  "modelId": "tec9",
+  "modelName": "WorldForge Untitled Project",
+  "modelId": "untitled",
   "camera": {
     "alpha": 1.5707963267948966,
     "beta": 1.5707963267948966,
-    "radius": 0.8,
+    "radius": 5,
     "target": {
       "x": 0,
-      "y": 0.035,
+      "y": 0,
       "z": 0
     }
   },

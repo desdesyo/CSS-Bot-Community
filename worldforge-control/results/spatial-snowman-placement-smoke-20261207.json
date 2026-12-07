@@ -1,0 +1,276 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "spatial-snowman-placement-smoke-20261207",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:37631/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "create_group",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": "snowman",
+        "name": "WF_GROUP:snowman",
+        "parentId": null
+      }
+    },
+    {
+      "index": 1,
+      "op": "create_primitive",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 12,
+        "name": "Torso",
+        "vertices": 1431,
+        "triangles": 2704,
+        "stage": "blockout"
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_primitive",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 15,
+        "name": "Head",
+        "vertices": 1431,
+        "triangles": 2704,
+        "stage": "blockout"
+      }
+    },
+    {
+      "index": 3,
+      "op": "create_primitive",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 17,
+        "name": "Scarf",
+        "vertices": 24,
+        "triangles": 12,
+        "stage": "blockout"
+      }
+    },
+    {
+      "index": 4,
+      "op": "attach_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 12,
+        "name": "Torso",
+        "groupId": "snowman"
+      }
+    },
+    {
+      "index": 5,
+      "op": "attach_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 15,
+        "name": "Head",
+        "groupId": "snowman"
+      }
+    },
+    {
+      "index": 6,
+      "op": "attach_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 17,
+        "name": "Scarf",
+        "groupId": "snowman"
+      }
+    },
+    {
+      "index": 7,
+      "op": "evaluate_spatial",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "report": {
+          "schema": "solo.worldforge.spatial/v1",
+          "passed": true,
+          "componentCount": 3,
+          "criticalIssues": 0,
+          "warningCount": 3,
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "Torso",
+              "target": "Head",
+              "message": "World AABBs overlap; inspect exact surfaces (AABB overlap alone is not proof of mesh intersection)."
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "Torso",
+              "target": "Scarf",
+              "message": "World AABBs overlap; inspect exact surfaces (AABB overlap alone is not proof of mesh intersection)."
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "Head",
+              "target": "Scarf",
+              "message": "World AABBs overlap; inspect exact surfaces (AABB overlap alone is not proof of mesh intersection)."
+            }
+          ],
+          "components": [
+            {
+              "id": "Torso",
+              "name": "Torso",
+              "groupId": "snowman",
+              "bounds": {
+                "min": {
+                  "x": -0.5,
+                  "y": -0.5,
+                  "z": -0.5
+                },
+                "max": {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0.5
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "Head",
+              "name": "Head",
+              "groupId": "snowman",
+              "bounds": {
+                "min": {
+                  "x": -0.325,
+                  "y": 0.49999998807907103,
+                  "z": -0.325
+                },
+                "max": {
+                  "x": 0.325,
+                  "y": 1.149999988079071,
+                  "z": 0.325
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "Scarf",
+              "name": "Scarf",
+              "groupId": "snowman",
+              "bounds": {
+                "min": {
+                  "x": -0.575,
+                  "y": 0.33999998688697813,
+                  "z": -0.09
+                },
+                "max": {
+                  "x": 0.575,
+                  "y": 0.49999998688697816,
+                  "z": 0.09
+                }
+              },
+              "constraints": [
+                {
+                  "type": "below",
+                  "target": "Head",
+                  "axis": "y",
+                  "tolerance": 0.01
+                },
+                {
+                  "type": "near",
+                  "target": "Torso",
+                  "maxDistance": 0.8
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "index": 8,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshCount": 3
+        },
+        "workspace": {
+          "ok": true,
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshes": [
+            {
+              "id": 12,
+              "name": "Torso",
+              "vertices": 1431,
+              "triangles": 2704,
+              "visible": true
+            },
+            {
+              "id": 15,
+              "name": "Head",
+              "vertices": 1431,
+              "triangles": 2704,
+              "visible": true
+            },
+            {
+              "id": 17,
+              "name": "Scarf",
+              "vertices": 24,
+              "triangles": 12,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 5,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 127640,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/spatial-snowman-placement-smoke-20261207-preview.png",
+  "completedAt": "2026-12-07T13:51:10.728Z"
+}
