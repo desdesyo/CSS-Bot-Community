@@ -1246,3 +1246,14 @@
 - **Проверка:** повторить `worldforge-editor-ui.test.mjs` на текущем MAIN и затем browser smoke.
 - **Запрещено:** ослаблять проверки или объявлять runtime готовым до браузерного теста.
 - Record: `WORLDFORGE-EDITOR-UI-MFG-NURBS-CONTROLS-ORDER-001`; incident: `INC-WORLDFORGE-EDITOR-UI-MFG-NURBS-47796992212`.
+
+
+### ERR-079 — 2026-12-07 — NURBS method test asserted the wrong capability category
+
+**Статус:** причина подтверждена; исправление ожидает повторного MFG-прогона.
+
+- Run: [47797499159](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499159), job [146554827323](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499159/job/146554827323), SHA `c01f42a09a7ae96b10fcbe0327afe60dfc36d34a`.
+- Упал один тест из 11: он искал `rational-nurbs-sweep` в `primaryForms`, хотя метод корректно объявляет его в `supportedOperations`.
+- **Исправление:** поправить категорию в тесте, не менять правильную структуру метода.
+- **Проверка:** focused MFG workflow tests.
+- Record: `WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-ASSERTION-001`; incident: `INC-WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-47797499159`.
