@@ -53,3 +53,13 @@ test("Babylon live stack updates preview immediately, preserves source until App
  discard.dispose();
  assert.equal(source.isVisible,true);
 });
+
+
+test("rounded-edge modifier uses real Loop geometry and preserves source until apply",()=>{
+ const rounded=evaluateMfgModifierStack(square,[{type:"rounding",levels:1}],{maxTriangles:100});
+ const subdivided=evaluateMfgModifierStack(square,[{type:"subdivision",levels:1}],{maxTriangles:100});
+ assert.equal(rounded.triangleCount,8);
+ assert.deepEqual(rounded.positions,subdivided.positions);
+ assert.notDeepEqual(rounded.positions,square.positions);
+ assert.equal(rounded.uvs.length,rounded.vertexCount*2);
+});
