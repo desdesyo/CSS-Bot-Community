@@ -1,0 +1,16 @@
+{
+  "modelName": "SOLO Tec-9 exterior visual prop r1",
+  "modelId": "tec9",
+  "camera": {
+    "alpha": 1.5707963267948966,
+    "beta": 1.5707963267948966,
+    "radius": 0.8,
+    "target": {
+      "x": 0,
+      "y": 0.035,
+      "z": 0
+    }
+  },
+  "sourceMeshName": null,
+  "liveModifiers": []
+}
