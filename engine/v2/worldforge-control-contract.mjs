@@ -25,6 +25,12 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       break;
     case "open_model":
       requiredString("modelId"); allowed(a.modelId, ["p90","tec9","ak74","mp5a3-r4","cat-figurine","cottage","tarrhun-bottle","gaming-monitor","car-wheel","diamond-fork","ballpoint-pen"], "modelId"); break;
+    case "create_anchor": {
+      requiredString("id");requiredString("meshId");if(!plain(a.position)||!plain(a.normal)||Object.values(a.position).some(v=>!finite(v))||Object.values(a.normal).some(v=>!finite(v)))fail("anchor requires finite local position and normal");if(a.tangent!==undefined&&!plain(a.tangent))fail("anchor tangent must be a vector");break;
+    }
+    case "create_joint": {
+      requiredString("id");requiredString("anchorA");requiredString("anchorB");allowed(a.type,["contact","weld","hinge","slider","clearance"],"joint type");for(const key of ["minGap","maxGap","positionTolerance","angleToleranceDeg"])if(a[key]!==undefined&&(!finite(a[key])||a[key]<0))fail("invalid joint "+key);if(a.minGap!==undefined&&a.maxGap!==undefined&&a.minGap>a.maxGap)fail("joint minGap exceeds maxGap");break;
+    }
     case "create_group": requiredString("id"); requiredString("name"); if(a.parentId!==undefined&&typeof a.parentId!=="string")fail("parentId must be a string"); for(const key of ["position","rotation"])if(a[key]!==undefined){if(!plain(a[key])||Object.values(a[key]).some(v=>!finite(v)))fail("invalid group "+key);} break;
     case "attach_component": {
       requiredString("meshId"); requiredString("groupId");
