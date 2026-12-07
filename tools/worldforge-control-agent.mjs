@@ -55,17 +55,26 @@ try {
 
   if (!task.resetState) {
     try {
-      await access(statePath);
-      const saved = await readFile(statePath);
+      let saved, metadata = {}, sourcePath = statePath;
+      if (task.projectId) {
+        const projectDir = resolve("engine/v2/generated/worldforge-projects", task.projectId);
+        if (!projectDir.startsWith(resolve("engine/v2/generated/worldforge-projects") + sep)) throw new Error("Unsafe project id path.");
+        sourcePath = resolve(projectDir, "model.glb");
+        saved = await readFile(sourcePath);
+        try { metadata = JSON.parse(await readFile(resolve(projectDir, "metadata.json"), "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+      } else {
+        await access(statePath);
+        saved = await readFile(statePath);
+        try { metadata = JSON.parse(await readFile(stateMetadataPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+      }
       if (saved.length > 1000 && saved.toString("ascii", 0, 4) === "glTF") {
         const base64 = saved.toString("base64");
-        let metadata = {};
-        try { metadata = JSON.parse(await readFile(stateMetadataPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
-        const restored = await page.evaluate(({ base64, name, metadata }) => window.__WORLDFORGE_WORKSPACE__.importGLBBase64(base64, name, metadata), { base64, name: metadata.modelName || "WorldForge persistent remote project", metadata });
-        results.push({ op: "restore_state", ok: true, result: restored, metadataRestored: !!Object.keys(metadata).length });
-      }
+        const modelMetadata = metadata.metadata || metadata;
+        const restored = await page.evaluate(({ base64, name, metadata }) => window.__WORLDFORGE_WORKSPACE__.importGLBBase64(base64, name, metadata), { base64, name: metadata.name || metadata.modelName || task.projectName || "WorldForge persistent remote project", metadata: modelMetadata });
+        results.push({ op: "restore_state", ok: true, projectId: task.projectId || null, sourcePath, result: restored, metadataRestored: !!Object.keys(metadata).length });
+      } else throw new Error("Saved project is not a valid GLB.");
     } catch (error) {
-      if (error.code !== "ENOENT") throw new Error("Could not restore previous project state: " + error.message);
+      if (task.projectId || error.code !== "ENOENT") throw new Error("Could not restore requested project state: " + error.message);
     }
   }
 
@@ -92,7 +101,46 @@ try {
       await writeFile(statePath, bytes);
       const stateMetadata = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.getRemoteStateMetadata());
       await writeFile(stateMetadataPath, JSON.stringify(stateMetadata, null, 2), "utf8");
+      let persistedProject = null;
+      if (task.projectId) {
+        const projectsRoot = resolve("engine/v2/generated/worldforge-projects");
+        const projectDir = resolve(projectsRoot, task.projectId);
+        if (!projectDir.startsWith(projectsRoot + sep)) throw new Error("Unsafe project id path.");
+        const versionsDir = resolve(projectDir, "versions");
+        await mkdir(versionsDir, { recursive: true });
+        let previous = {};
+        try { previous = JSON.parse(await readFile(resolve(projectDir, "metadata.json"), "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+        const previousVersion = Number(previous.version) || 0;
+        if (previousVersion > 0) {
+          try {
+            const oldAsset = await readFile(resolve(projectDir, "model.glb"));
+            await writeFile(resolve(versionsDir, "v" + String(previousVersion).padStart(4, "0") + ".glb"), oldAsset);
+            await writeFile(resolve(versionsDir, "v" + String(previousVersion).padStart(4, "0") + ".json"), JSON.stringify(previous, null, 2), "utf8");
+          } catch (error) { if (error.code !== "ENOENT") throw error; }
+        }
+        await writeFile(resolve(projectDir, "model.glb"), bytes);
+        const projectMetadata = {
+          schema: "solo.worldforge.shared-project/v1",
+          id: task.projectId,
+          name: task.projectName || previous.name || stateMetadata.modelName || task.projectId,
+          modelId: stateMetadata.modelId || previous.modelId || "untitled",
+          version: previousVersion + 1,
+          createdAt: previous.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          asset: "model.glb",
+          metadata: stateMetadata
+        };
+        await writeFile(resolve(projectDir, "metadata.json"), JSON.stringify(projectMetadata, null, 2), "utf8");
+        const indexPath = resolve(projectsRoot, "index.json");
+        let index = { schema: "solo.worldforge.shared-project-index/v1", projects: [] };
+        try { index = JSON.parse(await readFile(indexPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+        const entry = { id: task.projectId, name: projectMetadata.name, modelId: projectMetadata.modelId, version: projectMetadata.version, updatedAt: projectMetadata.updatedAt, asset: "./" + task.projectId + "/model.glb" };
+        index.projects = [...(Array.isArray(index.projects) ? index.projects : []).filter(item => item.id !== task.projectId), entry].sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+        await writeFile(indexPath, JSON.stringify(index, null, 2), "utf8");
+        persistedProject = { id: task.projectId, name: projectMetadata.name, version: projectMetadata.version, asset: resolve(projectDir, "model.glb"), metadata: resolve(projectDir, "metadata.json") };
+      }
       exportedBytes = bytes.length;
+      if (persistedProject) results.push({ op: "persist_shared_project", ok: true, result: persistedProject });
     }
   }
 } catch (error) {
@@ -115,6 +163,7 @@ const report = {
   browserErrors: errors,
   persistedGLB: exportedBytes ? { path: statePath, bytes: exportedBytes, magic: "glTF" } : null,
   persistedStateMetadata: exportedBytes ? stateMetadataPath : null,
+  projectId: task.projectId || null,
   preview: previewPath,
   completedAt: new Date().toISOString()
 };
