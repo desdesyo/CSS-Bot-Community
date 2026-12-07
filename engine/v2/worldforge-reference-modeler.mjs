@@ -25,11 +25,53 @@ export function resampleCatmullRom(points, segmentsPerSpan=6) {
   return out;
 }
 
-export function buildSweepGeometry({points,radius=.04,radialSegments=8,curveSegments=6,maxTriangles=12000}){
+
+/** Rational clamped B-spline evaluation using the de Boor algorithm. */
+export function resampleNurbs(points, segmentsPerSpan = 8, degree = 3, weights = null) {
+  if (!Array.isArray(points) || points.length < 2 || !points.every(p => p && [p.x, p.y, p.z ?? 0].every(finite))) {
+    throw new TypeError("NURBS control points must contain at least two finite 3D points.");
+  }
+  const p = Math.max(1, Math.min(Math.floor(degree), points.length - 1, 5));
+  const steps = Math.max(2, Math.min(64, Math.floor(segmentsPerSpan)));
+  const w = weights == null ? points.map(() => 1) : weights;
+  if (!Array.isArray(w) || w.length !== points.length || !w.every(value => finite(value) && value > 0)) {
+    throw new TypeError("NURBS weights must be positive finite values matching the control points.");
+  }
+  const n = points.length - 1, spans = n - p;
+  const knots = [...Array(p + 1).fill(0)];
+  for (let i = 1; i <= spans; i++) knots.push(i / (spans + 1));
+  knots.push(...Array(p + 1).fill(1));
+  const evaluate = t => {
+    let k = n;
+    if (t < 1) {
+      k = p;
+      while (k < n && !(t >= knots[k] && t < knots[k + 1])) k++;
+    }
+    const d = [];
+    for (let j = 0; j <= p; j++) {
+      const index = k - p + j, point = points[index], weight = w[index];
+      d.push([(point.x * weight), (point.y * weight), ((point.z ?? 0) * weight), weight]);
+    }
+    for (let r = 1; r <= p; r++) {
+      for (let j = p; j >= r; j--) {
+        const index = k - p + j;
+        const denominator = knots[index + p - r + 1] - knots[index];
+        const alpha = denominator === 0 ? 0 : (t - knots[index]) / denominator;
+        d[j] = d[j - 1].map((value, axis) => value * (1 - alpha) + d[j][axis] * alpha);
+      }
+    }
+    const result = d[p], divisor = result[3];
+    return { x: result[0] / divisor, y: result[1] / divisor, z: result[2] / divisor };
+  };
+  const samples = spans * steps;
+  return Array.from({ length: samples + 1 }, (_, index) => evaluate(index / samples));
+}
+
+export function buildSweepGeometry({points,radius=.04,radialSegments=8,curveSegments=6,maxTriangles=12000,curveMethod='catmull-rom',degree=3,weights=null}){
   if(!Array.isArray(points)||points.length<2||!points.every(p=>p&&[p.x,p.y,p.z??0].every(finite)))throw new TypeError('Sweep points must contain finite coordinates.');
   if(!finite(radius)||radius<=0)throw new RangeError('Sweep radius must be positive.');
   const sides=Math.max(3,Math.min(16,Math.floor(radialSegments)));
-  const path=resampleCatmullRom(points,curveSegments);
+  const path=curveMethod==='nurbs'?resampleNurbs(points,curveSegments,degree,weights):resampleCatmullRom(points,curveSegments);
   const maxRings=Math.max(2,Math.floor(maxTriangles/(sides*2))+1);
   const stride=Math.max(1,Math.ceil((path.length-1)/(maxRings-1)));
   const sampled=path.filter((_,i)=>i%stride===0);
