@@ -1150,3 +1150,15 @@
 - **Исправление:** обновить только assertion на `create-authored-specialist`, сохранив проверки выбранного специалиста, метода и обязательных MFG gates. Не возвращать старое имя маршрута и не ослаблять тест.
 - **Закрытие:** повторить точный native WorldForge geometry workflow и проверить WorldForge Pipeline на исправленном SHA. До этого инцидент остаётся открытым.
 - Record: `WORLDFORGE-PRODUCTION-AGENT-ROUTE-TEST-CONTRACT-001`; incident: `INC-WORLDFORGE-PRODUCTION-AGENT-ROUTE-47792459308`.
+
+
+### ERR-071 — 2026-12-07 — Generic Production Agent plan skips final MFG audit
+
+**Статус:** причина подтверждена; исправление планировщика ожидает повторной проверки.
+
+- Run: [47792733852](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852), job [146538762911](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852/job/146538762911), commit `84a06d6b3d8e7e400fc895fbc59fef10ab917533`.
+- После исправления ERR-070 старое имя маршрута больше не падает. Следующая проверка выявила реальную ошибку: план TEC-9 содержит `audit_mfg_pipeline → publish_current_model → accept_artifact`, но пропускает `audit_mfg_final`.
+- **Подтверждённая причина:** P90-план уже содержит финальный audit, общий план создания специалистов — нет. При этом `accept_artifact` требует `state.mfgFinalPipeline.complete` для P90/TEC-9/AK-74/MP5A3.
+- **Исправление:** добавить `audit_mfg_final` после GLB round-trip для всех планов, доходящих до MFG-приёмки; сохранить порядок и обязательность гейта.
+- **Проверка:** native WorldForge modeler tests и WorldForge Pipeline должны пройти на одном SHA.
+- Record: `WORLDFORGE-GENERIC-PLAN-MFG-FINAL-GATE-001`; incident: `INC-WORLDFORGE-MFG-FINAL-PLAN-47792733852`.
