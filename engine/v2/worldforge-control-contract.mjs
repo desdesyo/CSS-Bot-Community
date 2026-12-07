@@ -23,6 +23,9 @@ export function validateWorldForgeControlTask(task) {
 export function validateWorldForgeProjectTaskPolicy(task) {
   if (!plain(task)) fail("project policy requires a validated task");
   if (task.projectId) {
+    if (/tec9.*r4/i.test(task.projectId) && task.sourceProjectId) {
+      fail("TEC-9 R4 projects must not clone source projects; author the master from a blank scene or restore only its own saved state");
+    }
     if (task.commands.some(command => command.op === "run_production_agent")) {
       fail("shared editable projects are assistant-directed; autonomous production-agent execution is disabled");
     }
