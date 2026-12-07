@@ -1,0 +1,3273 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-phase-04-rebuild-sight-geometry-20261207",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:39579/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-new-authored-master-r3",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-authored-master-r3/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-new-authored-master-r3",
+        "name": "TEC-9 · New Authored Master R3",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 14,
+            "name": "R3 · Upper receiver — sculpted continuous shell",
+            "vertices": 226,
+            "triangles": 448,
+            "visible": true
+          },
+          {
+            "id": 18,
+            "name": "R3 · Forward shroud — tapered rounded housing",
+            "vertices": 114,
+            "triangles": 224,
+            "visible": true
+          },
+          {
+            "id": 21,
+            "name": "R3 · Muzzle rim — recessed visual end ring",
+            "vertices": 130,
+            "triangles": 256,
+            "visible": true
+          },
+          {
+            "id": 24,
+            "name": "R3 · Top rail — continuous rounded spine",
+            "vertices": 98,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 27,
+            "name": "R3 · Rail serrations — nine separate raised ribs",
+            "vertices": 234,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 30,
+            "name": "R3 · Front sight hood silhouette",
+            "vertices": 50,
+            "triangles": 80,
+            "visible": true
+          },
+          {
+            "id": 33,
+            "name": "R3 · Rear sight notch silhouette",
+            "vertices": 50,
+            "triangles": 80,
+            "visible": true
+          },
+          {
+            "id": 36,
+            "name": "R3 · Ergonomic pistol grip shell",
+            "vertices": 122,
+            "triangles": 240,
+            "visible": true
+          },
+          {
+            "id": 39,
+            "name": "R3 · Grip side panels — paired recessed silhouettes",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 42,
+            "name": "R3 · Grip traction ribs — sculpted fine grooves",
+            "vertices": 252,
+            "triangles": 336,
+            "visible": true
+          },
+          {
+            "id": 45,
+            "name": "R3 · Trigger guard — open curved exterior loop",
+            "vertices": 72,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 48,
+            "name": "R3 · Extended magazine — long curved exterior shell",
+            "vertices": 198,
+            "triangles": 392,
+            "visible": true
+          },
+          {
+            "id": 51,
+            "name": "R3 · Magazine floorplate — flared end shoe",
+            "vertices": 74,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 54,
+            "name": "R3 · Magazine external ribs — eight curved raised bands",
+            "vertices": 168,
+            "triangles": 224,
+            "visible": true
+          },
+          {
+            "id": 57,
+            "name": "R3 · Rear receiver cap — rounded end block",
+            "vertices": 74,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 60,
+            "name": "R3 · Side plate — inset hard-surface panel",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 63,
+            "name": "R3 · Exterior fastener heads — visual accents",
+            "vertices": 176,
+            "triangles": 320,
+            "visible": true
+          },
+          {
+            "id": 66,
+            "name": "R3 · Side control paddles — non-functional silhouettes",
+            "vertices": 60,
+            "triangles": 100,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "remove_mesh",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "removed": "R3 · Front sight hood silhouette"
+      }
+    },
+    {
+      "index": 1,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 70,
+        "name": "R3 · Front sight hood silhouette",
+        "vertices": 36,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 2,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.front-sight",
+          "meshName": "R3 · Front sight hood silhouette",
+          "label": "Передняя мушка — цельный профиль с чистой замкнутой геометрией",
+          "aliases": [],
+          "role": "front-sight",
+          "axisRoles": {
+            "length": "x",
+            "width": "z",
+            "depth": "y"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.006999999284744263,
+            "y": 0.04229998588562012,
+            "z": 0.038600001484155655
+          },
+          "localCenter": {
+            "x": -0.2070000022649765,
+            "y": 0.17915000021457672,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdgt54n-198hw",
+          "revision": 20,
+          "targetComponentId": "tec9.front-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.front-sight",
+            "meshName": "R3 · Front sight hood silhouette",
+            "label": "Передняя мушка — цельный профиль с чистой замкнутой геометрией",
+            "aliases": [],
+            "role": "front-sight",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796659721015
+        }
+      }
+    },
+    {
+      "index": 3,
+      "op": "remove_mesh",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "removed": "R3 · Rear sight notch silhouette"
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 73,
+        "name": "R3 · Rear sight notch silhouette",
+        "vertices": 84,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 5,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.rear-sight",
+          "meshName": "R3 · Rear sight notch silhouette",
+          "label": "Задний целик — цельный U-образный профиль с чистой замкнутой геометрией",
+          "aliases": [],
+          "role": "rear-sight",
+          "axisRoles": {
+            "length": "x",
+            "width": "z",
+            "depth": "y"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.006999991834163666,
+            "y": 0.03630000352859497,
+            "z": 0.038600001484155655
+          },
+          "localCenter": {
+            "x": 0.12199999764561653,
+            "y": 0.1691499948501587,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdgt595-m34ti",
+          "revision": 21,
+          "targetComponentId": "tec9.rear-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.rear-sight",
+            "meshName": "R3 · Rear sight notch silhouette",
+            "label": "Задний целик — цельный U-образный профиль с чистой замкнутой геометрией",
+            "aliases": [],
+            "role": "rear-sight",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796659721177
+        }
+      }
+    },
+    {
+      "index": 6,
+      "op": "describe_model",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "index": {
+          "schema": "solo.worldforge.semantic/v1",
+          "modelId": "tec9-new-authored-master-r3",
+          "name": "TEC-9 · New Authored Master R3",
+          "frame": {
+            "right": "+Z",
+            "up": "+Y",
+            "forward": "-X",
+            "handedness": "right",
+            "units": "metres"
+          },
+          "components": [
+            {
+              "id": "tec9.receiver",
+              "meshName": "R3 · Upper receiver — sculpted continuous shell",
+              "label": "Основной верхний корпус",
+              "aliases": [],
+              "role": "main-receiver",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.34300000965595245,
+                "y": 0.0820000022649765,
+                "z": 0.07599999755620956
+              },
+              "localCenter": {
+                "x": -0.013499997556209564,
+                "y": 0.11299999803304672,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.front-shroud",
+              "meshName": "R3 · Forward shroud — tapered rounded housing",
+              "label": "Передний кожух",
+              "aliases": [],
+              "role": "front-housing",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.08999998867511749,
+                "y": 0.06800000369548798,
+                "z": 0.06400000303983688
+              },
+              "localCenter": {
+                "x": -0.22199999541044235,
+                "y": 0.1080000028014183,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.muzzle-rim",
+              "meshName": "R3 · Muzzle rim — recessed visual end ring",
+              "label": "Передняя окантовка",
+              "aliases": [],
+              "role": "front-detail",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.02000001072883606,
+                "y": 0.06199999898672104,
+                "z": 0.06400000303983688
+              },
+              "localCenter": {
+                "x": -0.2629999965429306,
+                "y": 0.107999999076128,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.top-rail",
+              "meshName": "R3 · Top rail — continuous rounded spine",
+              "label": "Верхняя планка",
+              "aliases": [],
+              "role": "top-rail",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.22999999672174454,
+                "y": 0.02399998903274536,
+                "z": 0.03799999877810478
+              },
+              "localCenter": {
+                "x": -0.004999998956918716,
+                "y": 0.1550000011920929,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.rail-ribs",
+              "meshName": "R3 · Rail serrations — nine separate raised ribs",
+              "label": "Рёбра верхней планки",
+              "aliases": [],
+              "role": "rail-detail",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.18200000375509262,
+                "y": 0.00599999725818634,
+                "z": 0.035999998450279236
+              },
+              "localCenter": {
+                "x": -0.0020000003278255463,
+                "y": 0.16700000315904617,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.grip",
+              "meshName": "R3 · Ergonomic pistol grip shell",
+              "label": "Рукоять",
+              "aliases": [],
+              "role": "grip",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.0989999994635582,
+                "y": 0.2149999961256981,
+                "z": 0.06599999964237213
+              },
+              "localCenter": {
+                "x": 0.09750000014901161,
+                "y": -0.029499996453523636,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.grip-panels",
+              "meshName": "R3 · Grip side panels — paired recessed silhouettes",
+              "label": "Накладки рукояти",
+              "aliases": [],
+              "role": "grip-panel",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.07200000062584877,
+                "y": 0.12000000290572643,
+                "z": 0.012000000104308128
+              },
+              "localCenter": {
+                "x": 0.0970000009983778,
+                "y": -0.03000000212341547,
+                "z": -0.029000000096857548
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.grip-ribs",
+              "meshName": "R3 · Grip traction ribs — sculpted fine grooves",
+              "label": "Фактура рукояти",
+              "aliases": [],
+              "role": "grip-texture",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.055327609181404114,
+                "y": 0.09891042485833168,
+                "z": 0.07259807735681534
+              },
+              "localCenter": {
+                "x": 0.09188000112771988,
+                "y": -0.029999999329447746,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.trigger-guard",
+              "meshName": "R3 · Trigger guard — open curved exterior loop",
+              "label": "Спусковая скоба",
+              "aliases": [],
+              "role": "trigger-guard",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.11049451411236078,
+                "y": 0.04847921431064606,
+                "z": 0.008999999612569809
+              },
+              "localCenter": {
+                "x": 0.05699831008678302,
+                "y": 0.05487396568059921,
+                "z": -0.03800000064074993
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.magazine",
+              "meshName": "R3 · Extended magazine — long curved exterior shell",
+              "label": "Удлинённый магазин",
+              "aliases": [],
+              "role": "magazine",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.11999999359250069,
+                "y": 0.37199999392032623,
+                "z": 0.0560000017285347
+              },
+              "localCenter": {
+                "x": -0.06899999640882015,
+                "y": -0.11999999731779099,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.magazine-floorplate",
+              "meshName": "R3 · Magazine floorplate — flared end shoe",
+              "label": "Основание магазина",
+              "aliases": [],
+              "role": "magazine-base",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.04800000786781311,
+                "y": 0.01900002360343933,
+                "z": 0.05000000074505806
+              },
+              "localCenter": {
+                "x": -0.11100000143051147,
+                "y": -0.3114999979734421,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.magazine-ribs",
+              "meshName": "R3 · Magazine external ribs — eight curved raised bands",
+              "label": "Рёбра магазина",
+              "aliases": [],
+              "role": "magazine-detail",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.09592694416642189,
+                "y": 0.2274217400699854,
+                "z": 0.004507753998041153
+              },
+              "localCenter": {
+                "x": -0.08752000145614147,
+                "y": -0.131910870783031,
+                "z": -0.027500992640852928
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.receiver-cap",
+              "meshName": "R3 · Rear receiver cap — rounded end block",
+              "label": "Задняя крышка корпуса",
+              "aliases": [],
+              "role": "receiver-cap",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.031000003218650818,
+                "y": 0.059999994933605194,
+                "z": 0.05999999865889549
+              },
+              "localCenter": {
+                "x": 0.16049999743700027,
+                "y": 0.107999999076128,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.side-plate",
+              "meshName": "R3 · Side plate — inset hard-surface panel",
+              "label": "Боковая панель",
+              "aliases": [],
+              "role": "side-panel",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.1850000023841858,
+                "y": 0.028000004589557648,
+                "z": 0.0040000006556510925
+              },
+              "localCenter": {
+                "x": -0.007500000298023224,
+                "y": 0.107999999076128,
+                "z": -0.04100000113248825
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.fasteners",
+              "meshName": "R3 · Exterior fastener heads — visual accents",
+              "label": "Внешние крепёжные акценты",
+              "aliases": [],
+              "role": "fastener-detail",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.20600000023841858,
+                "y": 0.006000004708766937,
+                "z": 0.09370633959770203
+              },
+              "localCenter": {
+                "x": 0.01900000125169754,
+                "y": 0.107999999076128,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.side-controls",
+              "meshName": "R3 · Side control paddles — non-functional silhouettes",
+              "label": "Боковые декоративные элементы",
+              "aliases": [],
+              "role": "control-detail",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.14488308504223824,
+                "y": 0.020969294011592865,
+                "z": 0.010608453303575516
+              },
+              "localCenter": {
+                "x": 0.010938575491309166,
+                "y": 0.12549175694584846,
+                "z": -0.045500000938773155
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.front-sight",
+              "meshName": "R3 · Front sight hood silhouette",
+              "label": "Передняя мушка — цельный профиль с чистой замкнутой геометрией",
+              "aliases": [],
+              "role": "front-sight",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.006999999284744263,
+                "y": 0.04229998588562012,
+                "z": 0.038600001484155655
+              },
+              "localCenter": {
+                "x": -0.2070000022649765,
+                "y": 0.17915000021457672,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            },
+            {
+              "id": "tec9.rear-sight",
+              "meshName": "R3 · Rear sight notch silhouette",
+              "label": "Задний целик — цельный U-образный профиль с чистой замкнутой геометрией",
+              "aliases": [],
+              "role": "rear-sight",
+              "axisRoles": {
+                "length": "x",
+                "width": "z",
+                "depth": "y"
+              },
+              "surfaces": [
+                "left",
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
+              ],
+              "dimensions": {
+                "x": 0.006999991834163666,
+                "y": 0.03630000352859497,
+                "z": 0.038600001484155655
+              },
+              "localCenter": {
+                "x": 0.12199999764561653,
+                "y": 0.1691499948501587,
+                "z": 0
+              },
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scaling": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "labels": []
+            }
+          ],
+          "revision": 21,
+          "updatedAt": 1796659721226
+        },
+        "components": [
+          {
+            "id": "tec9.receiver",
+            "meshName": "R3 · Upper receiver — sculpted continuous shell",
+            "label": "Основной верхний корпус",
+            "aliases": [],
+            "role": "main-receiver",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.34300000965595245,
+              "y": 0.0820000022649765,
+              "z": 0.07599999755620956
+            },
+            "localCenter": {
+              "x": -0.013499997556209564,
+              "y": 0.11299999803304672,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.front-shroud",
+            "meshName": "R3 · Forward shroud — tapered rounded housing",
+            "label": "Передний кожух",
+            "aliases": [],
+            "role": "front-housing",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.08999998867511749,
+              "y": 0.06800000369548798,
+              "z": 0.06400000303983688
+            },
+            "localCenter": {
+              "x": -0.22199999541044235,
+              "y": 0.1080000028014183,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.muzzle-rim",
+            "meshName": "R3 · Muzzle rim — recessed visual end ring",
+            "label": "Передняя окантовка",
+            "aliases": [],
+            "role": "front-detail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.02000001072883606,
+              "y": 0.06199999898672104,
+              "z": 0.06400000303983688
+            },
+            "localCenter": {
+              "x": -0.2629999965429306,
+              "y": 0.107999999076128,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.top-rail",
+            "meshName": "R3 · Top rail — continuous rounded spine",
+            "label": "Верхняя планка",
+            "aliases": [],
+            "role": "top-rail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.22999999672174454,
+              "y": 0.02399998903274536,
+              "z": 0.03799999877810478
+            },
+            "localCenter": {
+              "x": -0.004999998956918716,
+              "y": 0.1550000011920929,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.rail-ribs",
+            "meshName": "R3 · Rail serrations — nine separate raised ribs",
+            "label": "Рёбра верхней планки",
+            "aliases": [],
+            "role": "rail-detail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.18200000375509262,
+              "y": 0.00599999725818634,
+              "z": 0.035999998450279236
+            },
+            "localCenter": {
+              "x": -0.0020000003278255463,
+              "y": 0.16700000315904617,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.grip",
+            "meshName": "R3 · Ergonomic pistol grip shell",
+            "label": "Рукоять",
+            "aliases": [],
+            "role": "grip",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.0989999994635582,
+              "y": 0.2149999961256981,
+              "z": 0.06599999964237213
+            },
+            "localCenter": {
+              "x": 0.09750000014901161,
+              "y": -0.029499996453523636,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.grip-panels",
+            "meshName": "R3 · Grip side panels — paired recessed silhouettes",
+            "label": "Накладки рукояти",
+            "aliases": [],
+            "role": "grip-panel",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.07200000062584877,
+              "y": 0.12000000290572643,
+              "z": 0.012000000104308128
+            },
+            "localCenter": {
+              "x": 0.0970000009983778,
+              "y": -0.03000000212341547,
+              "z": -0.029000000096857548
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.grip-ribs",
+            "meshName": "R3 · Grip traction ribs — sculpted fine grooves",
+            "label": "Фактура рукояти",
+            "aliases": [],
+            "role": "grip-texture",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.055327609181404114,
+              "y": 0.09891042485833168,
+              "z": 0.07259807735681534
+            },
+            "localCenter": {
+              "x": 0.09188000112771988,
+              "y": -0.029999999329447746,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.trigger-guard",
+            "meshName": "R3 · Trigger guard — open curved exterior loop",
+            "label": "Спусковая скоба",
+            "aliases": [],
+            "role": "trigger-guard",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.11049451411236078,
+              "y": 0.04847921431064606,
+              "z": 0.008999999612569809
+            },
+            "localCenter": {
+              "x": 0.05699831008678302,
+              "y": 0.05487396568059921,
+              "z": -0.03800000064074993
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.magazine",
+            "meshName": "R3 · Extended magazine — long curved exterior shell",
+            "label": "Удлинённый магазин",
+            "aliases": [],
+            "role": "magazine",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.11999999359250069,
+              "y": 0.37199999392032623,
+              "z": 0.0560000017285347
+            },
+            "localCenter": {
+              "x": -0.06899999640882015,
+              "y": -0.11999999731779099,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.magazine-floorplate",
+            "meshName": "R3 · Magazine floorplate — flared end shoe",
+            "label": "Основание магазина",
+            "aliases": [],
+            "role": "magazine-base",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.04800000786781311,
+              "y": 0.01900002360343933,
+              "z": 0.05000000074505806
+            },
+            "localCenter": {
+              "x": -0.11100000143051147,
+              "y": -0.3114999979734421,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.magazine-ribs",
+            "meshName": "R3 · Magazine external ribs — eight curved raised bands",
+            "label": "Рёбра магазина",
+            "aliases": [],
+            "role": "magazine-detail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.09592694416642189,
+              "y": 0.2274217400699854,
+              "z": 0.004507753998041153
+            },
+            "localCenter": {
+              "x": -0.08752000145614147,
+              "y": -0.131910870783031,
+              "z": -0.027500992640852928
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.receiver-cap",
+            "meshName": "R3 · Rear receiver cap — rounded end block",
+            "label": "Задняя крышка корпуса",
+            "aliases": [],
+            "role": "receiver-cap",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.031000003218650818,
+              "y": 0.059999994933605194,
+              "z": 0.05999999865889549
+            },
+            "localCenter": {
+              "x": 0.16049999743700027,
+              "y": 0.107999999076128,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.side-plate",
+            "meshName": "R3 · Side plate — inset hard-surface panel",
+            "label": "Боковая панель",
+            "aliases": [],
+            "role": "side-panel",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.1850000023841858,
+              "y": 0.028000004589557648,
+              "z": 0.0040000006556510925
+            },
+            "localCenter": {
+              "x": -0.007500000298023224,
+              "y": 0.107999999076128,
+              "z": -0.04100000113248825
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.fasteners",
+            "meshName": "R3 · Exterior fastener heads — visual accents",
+            "label": "Внешние крепёжные акценты",
+            "aliases": [],
+            "role": "fastener-detail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.20600000023841858,
+              "y": 0.006000004708766937,
+              "z": 0.09370633959770203
+            },
+            "localCenter": {
+              "x": 0.01900000125169754,
+              "y": 0.107999999076128,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.side-controls",
+            "meshName": "R3 · Side control paddles — non-functional silhouettes",
+            "label": "Боковые декоративные элементы",
+            "aliases": [],
+            "role": "control-detail",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.14488308504223824,
+              "y": 0.020969294011592865,
+              "z": 0.010608453303575516
+            },
+            "localCenter": {
+              "x": 0.010938575491309166,
+              "y": 0.12549175694584846,
+              "z": -0.045500000938773155
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.front-sight",
+            "meshName": "R3 · Front sight hood silhouette",
+            "label": "Передняя мушка — цельный профиль с чистой замкнутой геометрией",
+            "aliases": [],
+            "role": "front-sight",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.006999999284744263,
+              "y": 0.04229998588562012,
+              "z": 0.038600001484155655
+            },
+            "localCenter": {
+              "x": -0.2070000022649765,
+              "y": 0.17915000021457672,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          },
+          {
+            "id": "tec9.rear-sight",
+            "meshName": "R3 · Rear sight notch silhouette",
+            "label": "Задний целик — цельный U-образный профиль с чистой замкнутой геометрией",
+            "aliases": [],
+            "role": "rear-sight",
+            "axisRoles": {
+              "length": "x",
+              "width": "z",
+              "depth": "y"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.006999991834163666,
+              "y": 0.03630000352859497,
+              "z": 0.038600001484155655
+            },
+            "localCenter": {
+              "x": 0.12199999764561653,
+              "y": 0.1691499948501587,
+              "z": 0
+            },
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "labels": []
+          }
+        ],
+        "meshCount": 18
+      }
+    },
+    {
+      "index": 7,
+      "op": "evaluate_spatial",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "accepted": true,
+        "report": {
+          "schema": "solo.worldforge.spatial/v2",
+          "passed": true,
+          "componentCount": 19,
+          "anchorCount": 0,
+          "jointCount": 0,
+          "jointReports": [],
+          "criticalIssues": 0,
+          "warningCount": 17,
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Forward shroud — tapered rounded housing"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Top rail — continuous rounded spine"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Ergonomic pistol grip shell"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Trigger guard — open curved exterior loop"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Rear receiver cap — rounded end block"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Exterior fastener heads — visual accents"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Upper receiver — sculpted continuous shell",
+              "target": "R3 · Rear sight notch silhouette"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Forward shroud — tapered rounded housing",
+              "target": "R3 · Muzzle rim — recessed visual end ring"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Top rail — continuous rounded spine",
+              "target": "R3 · Rail serrations — nine separate raised ribs"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Ergonomic pistol grip shell",
+              "target": "R3 · Grip side panels — paired recessed silhouettes"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Ergonomic pistol grip shell",
+              "target": "R3 · Grip traction ribs — sculpted fine grooves"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Ergonomic pistol grip shell",
+              "target": "R3 · Rear receiver cap — rounded end block"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Grip side panels — paired recessed silhouettes",
+              "target": "R3 · Grip traction ribs — sculpted fine grooves"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Extended magazine — long curved exterior shell",
+              "target": "R3 · Magazine floorplate — flared end shoe"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Extended magazine — long curved exterior shell",
+              "target": "R3 · Magazine external ribs — eight curved raised bands"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Side plate — inset hard-surface panel",
+              "target": "R3 · Exterior fastener heads — visual accents"
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "R3 · Side plate — inset hard-surface panel",
+              "target": "R3 · Side control paddles — non-functional silhouettes"
+            }
+          ],
+          "components": [
+            {
+              "id": "__root__",
+              "name": "__root__",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                },
+                "max": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Upper receiver — sculpted continuous shell",
+              "name": "R3 · Upper receiver — sculpted continuous shell",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.1850000023841858,
+                  "y": 0.07199999690055847,
+                  "z": -0.03799999877810478
+                },
+                "max": {
+                  "x": 0.15800000727176666,
+                  "y": 0.15399999916553497,
+                  "z": 0.03799999877810478
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Forward shroud — tapered rounded housing",
+              "name": "R3 · Forward shroud — tapered rounded housing",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.2669999897480011,
+                  "y": 0.07400000095367432,
+                  "z": -0.03200000151991844
+                },
+                "max": {
+                  "x": -0.1770000010728836,
+                  "y": 0.1420000046491623,
+                  "z": 0.03200000151991844
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Muzzle rim — recessed visual end ring",
+              "name": "R3 · Muzzle rim — recessed visual end ring",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.27300000190734863,
+                  "y": 0.07699999958276749,
+                  "z": -0.03200000151991844
+                },
+                "max": {
+                  "x": -0.2529999911785126,
+                  "y": 0.13899999856948853,
+                  "z": 0.03200000151991844
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Top rail — continuous rounded spine",
+              "name": "R3 · Top rail — continuous rounded spine",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.11999999731779099,
+                  "y": 0.14300000667572021,
+                  "z": -0.01899999938905239
+                },
+                "max": {
+                  "x": 0.10999999940395355,
+                  "y": 0.16699999570846558,
+                  "z": 0.01899999938905239
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Rail serrations — nine separate raised ribs",
+              "name": "R3 · Rail serrations — nine separate raised ribs",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.09300000220537186,
+                  "y": 0.164000004529953,
+                  "z": -0.017999999225139618
+                },
+                "max": {
+                  "x": 0.08900000154972076,
+                  "y": 0.17000000178813934,
+                  "z": 0.017999999225139618
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Ergonomic pistol grip shell",
+              "name": "R3 · Ergonomic pistol grip shell",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0.04800000041723251,
+                  "y": -0.13699999451637268,
+                  "z": -0.032999999821186066
+                },
+                "max": {
+                  "x": 0.1469999998807907,
+                  "y": 0.07800000160932541,
+                  "z": 0.032999999821186066
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Grip side panels — paired recessed silhouettes",
+              "name": "R3 · Grip side panels — paired recessed silhouettes",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0.061000000685453415,
+                  "y": -0.09000000357627869,
+                  "z": -0.03500000014901161
+                },
+                "max": {
+                  "x": 0.13300000131130219,
+                  "y": 0.029999999329447746,
+                  "z": -0.023000000044703484
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Grip traction ribs — sculpted fine grooves",
+              "name": "R3 · Grip traction ribs — sculpted fine grooves",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0.06421619653701782,
+                  "y": -0.07945521175861359,
+                  "z": -0.03629903867840767
+                },
+                "max": {
+                  "x": 0.11954380571842194,
+                  "y": 0.019455213099718094,
+                  "z": 0.03629903867840767
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Trigger guard — open curved exterior loop",
+              "name": "R3 · Trigger guard — open curved exterior loop",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0.001751053030602634,
+                  "y": 0.030634358525276184,
+                  "z": -0.042500000447034836
+                },
+                "max": {
+                  "x": 0.11224556714296341,
+                  "y": 0.07911357283592224,
+                  "z": -0.03350000083446503
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Extended magazine — long curved exterior shell",
+              "name": "R3 · Extended magazine — long curved exterior shell",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.1289999932050705,
+                  "y": -0.3059999942779541,
+                  "z": -0.02800000086426735
+                },
+                "max": {
+                  "x": -0.008999999612569809,
+                  "y": 0.06599999964237213,
+                  "z": 0.02800000086426735
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Magazine floorplate — flared end shoe",
+              "name": "R3 · Magazine floorplate — flared end shoe",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.13500000536441803,
+                  "y": -0.32100000977516174,
+                  "z": -0.02500000037252903
+                },
+                "max": {
+                  "x": -0.08699999749660492,
+                  "y": -0.3019999861717224,
+                  "z": 0.02500000037252903
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Magazine external ribs — eight curved raised bands",
+              "name": "R3 · Magazine external ribs — eight curved raised bands",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.13548347353935242,
+                  "y": -0.24562174081802368,
+                  "z": -0.029754869639873505
+                },
+                "max": {
+                  "x": -0.03955652937293053,
+                  "y": -0.018200000748038292,
+                  "z": -0.02524711564183235
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Rear receiver cap — rounded end block",
+              "name": "R3 · Rear receiver cap — rounded end block",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0.14499999582767487,
+                  "y": 0.07800000160932541,
+                  "z": -0.029999999329447746
+                },
+                "max": {
+                  "x": 0.17599999904632568,
+                  "y": 0.1379999965429306,
+                  "z": 0.029999999329447746
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Side plate — inset hard-surface panel",
+              "name": "R3 · Side plate — inset hard-surface panel",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.10000000149011612,
+                  "y": 0.09399999678134918,
+                  "z": -0.0430000014603138
+                },
+                "max": {
+                  "x": 0.08500000089406967,
+                  "y": 0.12200000137090683,
+                  "z": -0.039000000804662704
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Exterior fastener heads — visual accents",
+              "name": "R3 · Exterior fastener heads — visual accents",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.08399999886751175,
+                  "y": 0.10499999672174454,
+                  "z": -0.04685316979885101
+                },
+                "max": {
+                  "x": 0.12200000137090683,
+                  "y": 0.11100000143051147,
+                  "z": 0.04685316979885101
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Side control paddles — non-functional silhouettes",
+              "name": "R3 · Side control paddles — non-functional silhouettes",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.06150296702980995,
+                  "y": 0.11500710994005203,
+                  "z": -0.05080422759056091
+                },
+                "max": {
+                  "x": 0.08338011801242828,
+                  "y": 0.1359764039516449,
+                  "z": -0.0401957742869854
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Front sight hood silhouette",
+              "name": "R3 · Front sight hood silhouette",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": -0.21050000190734863,
+                  "y": 0.15800000727176666,
+                  "z": -0.019300000742077827
+                },
+                "max": {
+                  "x": -0.20350000262260437,
+                  "y": 0.20029999315738678,
+                  "z": 0.019300000742077827
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "R3 · Rear sight notch silhouette",
+              "name": "R3 · Rear sight notch silhouette",
+              "groupId": "root",
+              "bounds": {
+                "min": {
+                  "x": 0.1185000017285347,
+                  "y": 0.1509999930858612,
+                  "z": -0.019300000742077827
+                },
+                "max": {
+                  "x": 0.12549999356269836,
+                  "y": 0.18729999661445618,
+                  "z": 0.019300000742077827
+                }
+              },
+              "constraints": []
+            }
+          ]
+        },
+        "geometryQuality": {
+          "score": 98,
+          "vertices": 2230,
+          "triangles": 3828,
+          "components": 18,
+          "blockers": [],
+          "warnings": [
+            "324 открытых граничных рёбер; проверь торцы и толщину",
+            "эталон не привязан: визуальное сходство не оценивалось"
+          ],
+          "summary": "2230 вершин · 3828 треугольников · 18 мешей · 18 материалов · 324 граничных рёбер"
+        },
+        "visualQA": {
+          "passed": true,
+          "viewCount": 14,
+          "requiredViewCount": 14,
+          "blockers": [],
+          "materialReport": {
+            "materialCount": 18,
+            "transparentCount": 0,
+            "reflectiveCount": 15,
+            "matteMetalCount": 0,
+            "blockers": [],
+            "warnings": [],
+            "details": [
+              {
+                "name": "R3 · Upper receiver — sculpted continuous shell · authored PBR",
+                "alpha": 1,
+                "roughness": 0.36,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Forward shroud — tapered rounded housing · authored PBR",
+                "alpha": 1,
+                "roughness": 0.36,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Muzzle rim — recessed visual end ring · authored PBR",
+                "alpha": 1,
+                "roughness": 0.3,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Top rail — continuous rounded spine · authored PBR",
+                "alpha": 1,
+                "roughness": 0.3,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Rail serrations — nine separate raised ribs · authored PBR",
+                "alpha": 1,
+                "roughness": 0.36,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Ergonomic pistol grip shell · authored PBR",
+                "alpha": 1,
+                "roughness": 0.82,
+                "metallic": 0.06,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R3 · Grip side panels — paired recessed silhouettes · authored PBR",
+                "alpha": 1,
+                "roughness": 0.94,
+                "metallic": 0.02,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R3 · Grip traction ribs — sculpted fine grooves · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Trigger guard — open curved exterior loop · authored PBR",
+                "alpha": 1,
+                "roughness": 0.3,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Extended magazine — long curved exterior shell · authored PBR",
+                "alpha": 1,
+                "roughness": 0.36,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Magazine floorplate — flared end shoe · authored PBR",
+                "alpha": 1,
+                "roughness": 0.3,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Magazine external ribs — eight curved raised bands · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Rear receiver cap — rounded end block · authored PBR",
+                "alpha": 1,
+                "roughness": 0.3,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Side plate — inset hard-surface panel · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Exterior fastener heads — visual accents · authored PBR",
+                "alpha": 1,
+                "roughness": 0.3,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R3 · Side control paddles — non-functional silhouettes · authored PBR",
+                "alpha": 1,
+                "roughness": 0.72,
+                "metallic": 0.12,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R3 · Front sight hood silhouette · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R3 · Rear sight notch silhouette · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              }
+            ]
+          },
+          "referenceSimilarity": null
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-new-authored-master-r3",
+        "name": "TEC-9 · New Authored Master R3",
+        "version": 3,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-authored-master-r3/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-authored-master-r3/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 96372,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 2,
+    "activeMeshNames": [
+      "grid",
+      "R3 · Extended magazine — long curved exterior shell",
+      "R3 · Forward shroud — tapered rounded housing",
+      "R3 · Muzzle rim — recessed visual end ring",
+      "R3 · Top rail — continuous rounded spine",
+      "R3 · Rail serrations — nine separate raised ribs",
+      "R3 · Ergonomic pistol grip shell",
+      "R3 · Grip side panels — paired recessed silhouettes",
+      "R3 · Grip traction ribs — sculpted fine grooves",
+      "R3 · Trigger guard — open curved exterior loop",
+      "R3 · Extended magazine — long curved exterior shell",
+      "R3 · Magazine floorplate — flared end shoe",
+      "R3 · Magazine external ribs — eight curved raised bands",
+      "R3 · Rear receiver cap — rounded end block",
+      "R3 · Side plate — inset hard-surface panel",
+      "R3 · Exterior fastener heads — visual accents",
+      "R3 · Side control paddles — non-functional silhouettes",
+      "R3 · Front sight hood silhouette",
+      "R3 · Rear sight notch silhouette",
+      "R3 · Rear sight notch silhouette"
+    ],
+    "totalSceneMeshes": 20,
+    "root": {
+      "name": "TEC-9 · New Authored Master R3",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        0.1559180541615666,
+        0.24438680797302115,
+        -0.7128605245036159
+      ],
+      "target": [
+        -0.048500001430511475,
+        -0.060335658490657806,
+        -0.00197552889585495
+      ],
+      "fov": 0.8,
+      "minZ": 1,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Upper receiver — sculpted continuous shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.1850000023841858,
+            0.07199999690055847,
+            -0.03799999877810478
+          ],
+          "max": [
+            0.15800000727176666,
+            0.15399999916553497,
+            0.03799999877810478
+          ]
+        },
+        "material": {
+          "name": "R3 · Upper receiver — sculpted continuous shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Forward shroud — tapered rounded housing",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.2669999897480011,
+            0.07400000095367432,
+            -0.03200000151991844
+          ],
+          "max": [
+            -0.1770000010728836,
+            0.1420000046491623,
+            0.03200000151991844
+          ]
+        },
+        "material": {
+          "name": "R3 · Forward shroud — tapered rounded housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Muzzle rim — recessed visual end ring",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.27300000190734863,
+            0.07699999958276749,
+            -0.03200000151991844
+          ],
+          "max": [
+            -0.2529999911785126,
+            0.13899999856948853,
+            0.03200000151991844
+          ]
+        },
+        "material": {
+          "name": "R3 · Muzzle rim — recessed visual end ring · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Top rail — continuous rounded spine",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.11999999731779099,
+            0.14300000667572021,
+            -0.01899999938905239
+          ],
+          "max": [
+            0.10999999940395355,
+            0.16699999570846558,
+            0.01899999938905239
+          ]
+        },
+        "material": {
+          "name": "R3 · Top rail — continuous rounded spine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Rail serrations — nine separate raised ribs",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.09300000220537186,
+            0.164000004529953,
+            -0.017999999225139618
+          ],
+          "max": [
+            0.08900000154972076,
+            0.17000000178813934,
+            0.017999999225139618
+          ]
+        },
+        "material": {
+          "name": "R3 · Rail serrations — nine separate raised ribs · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Ergonomic pistol grip shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.04800000041723251,
+            -0.13699999451637268,
+            -0.032999999821186066
+          ],
+          "max": [
+            0.1469999998807907,
+            0.07800000160932541,
+            0.032999999821186066
+          ]
+        },
+        "material": {
+          "name": "R3 · Ergonomic pistol grip shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Grip side panels — paired recessed silhouettes",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.061000000685453415,
+            -0.09000000357627869,
+            -0.03500000014901161
+          ],
+          "max": [
+            0.13300000131130219,
+            0.029999999329447746,
+            -0.023000000044703484
+          ]
+        },
+        "material": {
+          "name": "R3 · Grip side panels — paired recessed silhouettes · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Grip traction ribs — sculpted fine grooves",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.06421619653701782,
+            -0.07945521175861359,
+            -0.03629903867840767
+          ],
+          "max": [
+            0.11954380571842194,
+            0.019455213099718094,
+            0.03629903867840767
+          ]
+        },
+        "material": {
+          "name": "R3 · Grip traction ribs — sculpted fine grooves · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Trigger guard — open curved exterior loop",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.001751053030602634,
+            0.030634358525276184,
+            -0.042500000447034836
+          ],
+          "max": [
+            0.11224556714296341,
+            0.07911357283592224,
+            -0.03350000083446503
+          ]
+        },
+        "material": {
+          "name": "R3 · Trigger guard — open curved exterior loop · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Extended magazine — long curved exterior shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.1289999932050705,
+            -0.3059999942779541,
+            -0.02800000086426735
+          ],
+          "max": [
+            -0.008999999612569809,
+            0.06599999964237213,
+            0.02800000086426735
+          ]
+        },
+        "material": {
+          "name": "R3 · Extended magazine — long curved exterior shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Magazine floorplate — flared end shoe",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.13500000536441803,
+            -0.32100000977516174,
+            -0.02500000037252903
+          ],
+          "max": [
+            -0.08699999749660492,
+            -0.3019999861717224,
+            0.02500000037252903
+          ]
+        },
+        "material": {
+          "name": "R3 · Magazine floorplate — flared end shoe · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Magazine external ribs — eight curved raised bands",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.13548347353935242,
+            -0.24562174081802368,
+            -0.029754869639873505
+          ],
+          "max": [
+            -0.03955652937293053,
+            -0.018200000748038292,
+            -0.02524711564183235
+          ]
+        },
+        "material": {
+          "name": "R3 · Magazine external ribs — eight curved raised bands · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Rear receiver cap — rounded end block",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.14499999582767487,
+            0.07800000160932541,
+            -0.029999999329447746
+          ],
+          "max": [
+            0.17599999904632568,
+            0.1379999965429306,
+            0.029999999329447746
+          ]
+        },
+        "material": {
+          "name": "R3 · Rear receiver cap — rounded end block · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Side plate — inset hard-surface panel",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.10000000149011612,
+            0.09399999678134918,
+            -0.0430000014603138
+          ],
+          "max": [
+            0.08500000089406967,
+            0.12200000137090683,
+            -0.039000000804662704
+          ]
+        },
+        "material": {
+          "name": "R3 · Side plate — inset hard-surface panel · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Exterior fastener heads — visual accents",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.08399999886751175,
+            0.10499999672174454,
+            -0.04685316979885101
+          ],
+          "max": [
+            0.12200000137090683,
+            0.11100000143051147,
+            0.04685316979885101
+          ]
+        },
+        "material": {
+          "name": "R3 · Exterior fastener heads — visual accents · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Side control paddles — non-functional silhouettes",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.06150296702980995,
+            0.11500710994005203,
+            -0.05080422759056091
+          ],
+          "max": [
+            0.08338011801242828,
+            0.1359764039516449,
+            -0.0401957742869854
+          ]
+        },
+        "material": {
+          "name": "R3 · Side control paddles — non-functional silhouettes · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Front sight hood silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.21050000190734863,
+            0.15800000727176666,
+            -0.019300000742077827
+          ],
+          "max": [
+            -0.20350000262260437,
+            0.20029999315738678,
+            0.019300000742077827
+          ]
+        },
+        "material": {
+          "name": "R3 · Front sight hood silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R3 · Rear sight notch silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.1185000017285347,
+            0.1509999930858612,
+            -0.019300000742077827
+          ],
+          "max": [
+            0.12549999356269836,
+            0.18729999661445618,
+            0.019300000742077827
+          ]
+        },
+        "material": {
+          "name": "R3 · Rear sight notch silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-new-authored-master-r3",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-phase-04-rebuild-sight-geometry-20261207-preview.png",
+  "completedAt": "2026-12-07T16:08:48.276Z"
+}
