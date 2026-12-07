@@ -1468,7 +1468,7 @@ async function refreshWorldForgeSharedProjects(){
   return projects;
  }catch(error){select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent="Список недоступен";select.append(option);label.textContent=error.message;return [];}
 }
-async function openWorldForgeSharedProject(projectId=null,versionOverride=null){
+async function openWorldForgeSharedProject(projectId=null,versionOverride=null,editMode=false){
  const id=projectId||$("worldForgeSharedProjectSelect").value;
  if(projectId)$("worldForgeSharedProjectSelect").value=projectId;if(!id)throw new Error("Выбери опубликованный проект.");
  if(!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(id))throw new Error("Некорректный идентификатор проекта.");
@@ -1485,7 +1485,16 @@ async function openWorldForgeSharedProject(projectId=null,versionOverride=null){
  let metadata={};if(metadataResponse.ok)metadata=await metadataResponse.json();
  const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  await window.__WORLDFORGE_WORKSPACE__.importGLBBase64(btoa(binary),metadata.name||id,metadata.metadata||metadata);
- const drawer=$("toolDrawer");drawer.dataset.previousDisplay=drawer.style.display;drawer.style.display="none";
+ const drawer=$("toolDrawer");
+ if(editMode){
+  drawer.style.display="";drawer.classList.add("open");$("drawerHeader").setAttribute("aria-expanded","true");
+  const oldBanner=$("worldForgeSharedViewBanner");if(oldBanner)oldBanner.remove();
+  $("worldForgeSharedProjectStatus").textContent="РЕДАКТИРУЕМАЯ КОПИЯ · "+(metadata.name||id)+" · v"+(versionLabel==="latest"?(metadata.version||"?"):versionLabel)+". Изменения пока находятся в этой рабочей сессии.";
+  const targets=$("mfgGeometryTarget");if(targets&&targets.options.length)targets.selectedIndex=0;
+  mfgStatus("Загружена редактируемая копия проекта "+id+". Выбери mesh и проверь модификаторы; исходный опубликованный GLB не изменён.");
+  return {ok:true,id,version:versionLabel,name:metadata.name||id,readOnly:false,sessionOnly:true,meshCount:window.__WORLDFORGE_WORKSPACE__?.activeModel?.meshCount||0};
+ }
+ drawer.dataset.previousDisplay=drawer.style.display;drawer.style.display="none";
  let banner=$("worldForgeSharedViewBanner");if(!banner){banner=document.createElement("div");banner.id="worldForgeSharedViewBanner";banner.style.cssText="position:fixed;z-index:200;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#071b31ed;border:1px solid #77a9d8;border-radius:9px;color:#eaf2ff";const title=document.createElement("span");title.id="worldForgeSharedViewTitle";title.style.cssText="flex:1;font-weight:800";const close=document.createElement("button");close.type="button";close.textContent="ЗАКРЫТЬ ПРОСМОТР";close.onclick=()=>{drawer.style.display=drawer.dataset.previousDisplay||"";banner.remove();};banner.append(title,close);document.body.append(banner);}
  $("worldForgeSharedViewTitle").textContent="ПРОСМОТР · "+(metadata.name||id)+" · v"+(versionLabel==="latest"?(metadata.version||"?"):versionLabel)+" · только вращение и масштабирование";
  $("worldForgeSharedProjectStatus").textContent="Открыта сохранённая версия "+(versionLabel==="latest"?(metadata.version||"?"):versionLabel)+". Редактирование отключено.";
@@ -1496,8 +1505,8 @@ $("worldForgeRefreshSharedProjects")?.addEventListener("click",()=>refreshWorldF
 $("worldForgeSharedProjectSelect")?.addEventListener("change",()=>refreshWorldForgeSharedVersions());
 $("worldForgeOpenSharedProject")?.addEventListener("click",()=>openWorldForgeSharedProject().catch(error=>{$("worldForgeSharedProjectStatus").textContent="Не удалось открыть проект: "+error.message;}));
 window.__WORLDFORGE_SHARED_PROJECTS__={refresh:refreshWorldForgeSharedProjects,open:(id,version="latest")=>openWorldForgeSharedProject(id,version)};
-const sharedProjectQuery=new URLSearchParams(location.search),sharedProjectId=sharedProjectQuery.get("project");
-refreshWorldForgeSharedProjects().then(async()=>{if(sharedProjectId){const select=$("worldForgeSharedProjectSelect");if([...select.options].some(option=>option.value===sharedProjectId)){await refreshWorldForgeSharedVersions(sharedProjectId);const version=sharedProjectQuery.get("version")||"latest";if($("worldForgeSharedVersionSelect"))$("worldForgeSharedVersionSelect").value=version;await openWorldForgeSharedProject(sharedProjectId,version);}}}).catch(()=>{});
+const sharedProjectQuery=new URLSearchParams(location.search),sharedProjectId=sharedProjectQuery.get("project"),sharedEditProjectId=sharedProjectQuery.get("editProject");
+refreshWorldForgeSharedProjects().then(async()=>{const requestedId=sharedEditProjectId||sharedProjectId;if(requestedId){const select=$("worldForgeSharedProjectSelect");if([...select.options].some(option=>option.value===requestedId)){await refreshWorldForgeSharedVersions(requestedId);const version=sharedProjectQuery.get("version")||"latest";if($("worldForgeSharedVersionSelect"))$("worldForgeSharedVersionSelect").value=version;await openWorldForgeSharedProject(requestedId,version,!!sharedEditProjectId);}}}).catch(error=>{const status=$("worldForgeSharedProjectStatus");if(status)status.textContent="Не удалось загрузить проект: "+error.message;});
 
 
 
