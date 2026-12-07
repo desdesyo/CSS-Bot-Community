@@ -48,7 +48,8 @@ function auditTriangleSelfIntersections(triangles,{epsilon,maxCandidatePairs=250
   for(let j=i+1;j<sorted.length;j++){
    const b=sorted[j];if(b.min[0]>a.max[0]+epsilon)break;
    if(a.max[1]<b.min[1]-epsilon||b.max[1]<a.min[1]-epsilon||a.max[2]<b.min[2]-epsilon||b.max[2]<a.min[2]-epsilon)continue;
-   // Hard-surface builders may duplicate vertices at UV/normal seams. Treat coincident geometric edge endpoints as a shared edge, just as shared indices are treated, so a valid seam is not misreported as a self-intersection.\n   const shared=a.points.filter(pa=>b.points.some(pb=>Math.hypot(pa[0]-pb[0],pa[1]-pb[1],pa[2]-pb[2])<=epsilon)).length;if(shared>=2)continue;
+   // Hard-surface builders may duplicate vertices at UV/normal seams. Treat coincident geometric edge endpoints as a shared edge, just as shared indices are treated, so a valid seam is not misreported as a self-intersection.
+   const shared=a.points.filter(pa=>b.points.some(pb=>Math.hypot(pa[0]-pb[0],pa[1]-pb[1],pa[2]-pb[2])<=epsilon)).length;if(shared>=2)continue;
    candidates++;if(candidates>maxCandidatePairs){complete=false;break;}
    if(trianglesIntersect(a,b,epsilon))pairs.push([Math.min(a.index,b.index),Math.max(a.index,b.index)]);
   }
