@@ -33,4 +33,10 @@ test("blue modeler exposes P90 as a native model and runs MFG evidence gates bef
   assert.match(html, /createP90Model\(B,scene\)/);
   assert.match(html, /registry\.register\('audit_mfg_pipeline'/);
   assert.match(html, /MFG PIPELINE BLOCKED/);
+  assert.match(html, /mfgCreateLowPoly/);
+  assert.match(html, /createMfgLowPolyVariant/);
+  assert.match(html, /inspectMfgUV/);
+  assert.match(html, /captureMfgSnapshot/);
+  assert.match(html, /audit_mfg_final/);
+  assert.match(html, /geometryHash!==evidence\\.blockoutSnapshot\\?\\.geometryHash/);
 });
