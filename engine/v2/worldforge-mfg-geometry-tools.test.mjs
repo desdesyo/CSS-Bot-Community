@@ -53,6 +53,8 @@ test("Babylon geometry variant creates a separate mesh and preserves UV0 and PBR
  assert.deepEqual(result.mesh.data.uvs,[0,0,1,0,0,1]);
  assert.deepEqual(result.mesh.data.indices,[0,2,1]);
  assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);
+ assert.equal(result.mesh.metadata.worldForgeMfg.uvCount,6);
+ assert.equal("uvs" in result.mesh.metadata.worldForgeMfg,false);
 });
 
 test("Babylon Array creates independent positioned mesh instances", () => {
