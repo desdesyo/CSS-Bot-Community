@@ -13,9 +13,9 @@
 | WorldForge Pipeline #1828 | [47748672616](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748672616), `01afbc3c` | **success** | Pipeline прошёл с threshold-параметром critic и тестом тёмного силуэта. |
 | WorldForge Pipeline #1829 | [47748734134](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748734134), `2f0a14f2` | **success** | Pipeline прошёл после добавления обратимого UV bake UI. |
 | WorldForge Pipeline #1830 | [47748744398](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748744398), `b4e5479c` | **success** | Pipeline прошёл после фильтрации скрытых мешей в QA/export. |
-| Native Modeler tests #51 | [47748664504](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748664504), `bfa79c0d` | **failure** | Ошибка acceptance assertion: тест ожидал вызов critic без threshold, после изменения кода появился `{threshold:10}`. Продуктовый browser smoke в этом run не был пройден. Исправленный assertion записан в `d6f702a7`; повтор ожидает результата. |
-| Native Modeler tests #55 | [47748775486](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775486), `d6f702a7` | **pending** | Повтор теста после исправления assertion. |
-| WorldForge Pipeline #1832 | [47748775436](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775436), `d6f702a7` | **in_progress** | Проверка актуального HEAD. |
+| Native Modeler tests #51 | [47748664504](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748664504), `bfa79c0d` | **failure** | Ошибка acceptance assertion: тест ожидал вызов critic без threshold, после изменения кода появился `{threshold:10}`. Продуктовый browser smoke в этом run не был пройден. Исправленный assertion записан в `d6f702a7`; повтор #55 завершился success. |
+| Native Modeler tests #55 | [47748775486](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775486), `d6f702a7` | **success** | Повтор после исправления threshold-aware critic assertion прошёл. |
+| WorldForge Pipeline #1832 | [47748775436](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775436), `d6f702a7` | **success** | Pipeline прошёл после подключения Reference Critic, dark-silhouette threshold и UV bake contract. |
 
 ## Открытые проверки
 
