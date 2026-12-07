@@ -10,6 +10,7 @@ test('creation requests for supported authored specialists route through the gua
     assert.equal(result.method, 'authored-generator-with-mfg-gates', prompt);
     assert.equal(result.specialist.id, id, prompt);
     assert.ok(result.plan.some(step => step.tool === 'audit_mfg_pipeline'), prompt);
+    assert.ok(result.plan.some(step => step.tool === 'audit_mfg_final'), prompt);
     assert.ok(result.plan.some(step => step.tool === 'accept_artifact'), prompt);
   }
 });
@@ -35,10 +36,17 @@ test('opening an existing preset requires explicit open/show intent', () => {
   assert.equal(result.route, 'open-existing-specialist');
   assert.equal(result.method, 'existing-authored-preset');
   assert.equal(result.specialist.id, 'tec9');
+  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
 
 test('unknown objects remain blocked instead of falling back to primitive assembly', () => {
   const result = planWorldForgeProduction({ prompt: 'Создай неизвестный фантастический механизм' });
   assert.equal(result.status, 'blocked');
   assert.deepEqual(result.plan, []);
+});
+
+test('active-model review includes preflight and final MFG gates before technical acceptance', () => {
+  const result = planWorldForgeProduction({ prompt: 'Проверь текущую модель', activeModelId: 'p90' });
+  assert.equal(result.route, 'active-model-review');
+  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
