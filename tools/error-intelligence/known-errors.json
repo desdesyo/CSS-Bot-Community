@@ -3892,6 +3892,57 @@
       "updatedAt": "2026-12-07T09:55:30Z",
       "verification": "verified-fixed-by-run-47794590824",
       "resolution": "MFG suite passed 7/7, including a test with no optional clone transforms; separate reduced Low Poly geometry verified."
+    },
+    {
+      "id": "WORLDFORGE-P90-BROWSER-SMOKE-DIRECT-QUERY-001",
+      "category": "ci/worldforge-browser-smoke",
+      "fingerprint": "worldforge:p90-browser-smoke-uses-unsupported-direct-launch-query",
+      "title": "P90 browser smoke test uses a direct query parameter that the modeler does not support",
+      "signature": [
+        "P90 MFG workbench launch metrics did not become ready",
+        "model: null",
+        "?model=p90"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": "P90 is registered in the model picker and opens through #openPen followed by #modelMenu [data-model='p90']; the application does not treat ?model=p90 as a direct-launch route. The new smoke test used that unsupported query and therefore remained on the loading/default state.",
+      "diagnosis": "WorldForge Offline Assets Smoke run 47794379987 failed in step 'Verify blue modeler material creation and UV painting on mobile'. The error reports metrics still showing loading, empty assetLibraryStatus and activeModelRoot null. The test attempted to load ?model=p90 directly.",
+      "safeNextSteps": [
+        "Open the normal modeler URL in the browser smoke test",
+        "Open the model picker through #openPen and select [data-model='p90']",
+        "Wait for P90 metrics and assetLibraryStatus before running MFG operations",
+        "Rerun the offline browser smoke on the corrected test"
+      ],
+      "doNotDo": [
+        "Do not infer a new direct-launch URL from the model menu identifier",
+        "Do not change production routing merely to satisfy a test shortcut",
+        "Do not skip the P90 MFG browser operations after model selection"
+      ],
+      "sources": [
+        "tools/worldforge-reference-smoke.mjs",
+        "engine/v2/worldforge-reference.html",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794379987"
+      ],
+      "validation": "The browser smoke must select P90 through the visible model picker, then successfully save snapshots and create a reduced Low Poly mesh.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47794379987,
+          "jobId": 146544504547,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794379987",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794379987/job/146544504547",
+          "headSha": "ed167cf0ea1f9b2dca15c217ef263a6c7a5b0b52",
+          "branch": "main",
+          "workflow": "WorldForge Offline Assets Smoke",
+          "step": "Verify blue modeler material creation and UV painting on mobile",
+          "error": "P90 MFG workbench launch metrics did not become ready; activeModelRoot remained null",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:57:30Z",
+      "verification": "awaiting-model-picker-based-smoke-and-rerun"
     }
   ]
 }
