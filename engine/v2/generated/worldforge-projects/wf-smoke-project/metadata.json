@@ -1,7 +1,7 @@
 {
   "schema": "solo.worldforge.shared-project/v1",
   "id": "wf-smoke-project",
-  "name": "Временный тест общего проекта",
+  "name": "TEC-9 — тестовая сессия",
   "modelId": "tec9",
   "version": 4,
   "createdAt": "2026-12-07T14:44:40.863Z",
