@@ -1,0 +1,40 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-state-01-20261207",
+  "resetState": true,
+  "export": true,
+  "commands": [
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "sphere",
+        "params": {
+          "name": "Persistent bridge test asset",
+          "diameter": 1.8,
+          "segments": 24
+        },
+        "material": {
+          "color": "#3b8fd8",
+          "metallic": 0.25,
+          "roughness": 0.35
+        }
+      }
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "target": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "radius": 4.2,
+        "alpha": 1.15,
+        "beta": 1.35
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
