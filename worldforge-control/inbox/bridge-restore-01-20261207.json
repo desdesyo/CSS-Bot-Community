@@ -1,0 +1,27 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-restore-01-20261207",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "Persistent bridge test asset",
+        "transform": {
+          "position": {
+            "x": -1.5,
+            "y": 0.75,
+            "z": 2.25
+          }
+        }
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
