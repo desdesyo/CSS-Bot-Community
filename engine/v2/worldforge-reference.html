@@ -55,7 +55,7 @@ import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,creat
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=1';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
-import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord} from "./worldforge-semantic-model.mjs?v=1";
+import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord} from "./worldforge-semantic-model.mjs?v=2";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1262,30 +1262,61 @@ function setWorldForgeComponentDimensions(mesh,target){
  return {before:current,after:{...target},scaleFactor:ratio};
 }
 function createWorldForgeSurfaceLabel(mesh,{side,text,color="#d5c7a1",size=.55}){
- const frame=semanticSurfaceFrame(side),bb=mesh.getBoundingInfo?.()?.boundingBox,extent=bb?.extendSize;
- if(!bb||!extent)throw new Error("Target component has no measurable surface bounds.");
- const semantic=getWorldForgeSemanticComponent(mesh);
+ const frame=semanticSurfaceFrame(side),semantic=getWorldForgeSemanticComponent(mesh);
  if(!semantic.surfaces.includes(side))throw new Error("Surface "+side+" is not declared for component "+semantic.label);
- const normal=frame.normal,tangent=frame.tangent,up=frame.up,axisExtent={x:extent.x,y:extent.y,z:extent.z};
- const tangentAxis=Math.abs(tangent.x)>.5?"x":Math.abs(tangent.y)>.5?"y":"z",upAxis=Math.abs(up.x)>.5?"x":Math.abs(up.y)>.5?"y":"z";
- const width=Math.max(.008,axisExtent[tangentAxis]*2*size),height=Math.max(.006,axisExtent[upAxis]*2*Math.min(.24,size*.48));
- const center=bb.center.clone();center[frame.axis]+=axisExtent[frame.axis]*frame.sign+Math.max(.001,Math.max(...Object.values(axisExtent))*.004)*frame.sign;
+ const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),indices=mesh.getIndices();
+ if(!positions||!indices||indices.length<3)throw new Error("Target component has no indexed surface triangles.");
+ const meshWorld=mesh.computeWorldMatrix(true),root=activeModelRoot;root.computeWorldMatrix(true);
+ const rootWorld=root.getWorldMatrix(),rootOrigin=root.getAbsolutePosition();
+ const objectDirection=v=>B.Vector3.TransformNormal(new B.Vector3(v.x,v.y,v.z),rootWorld).normalize();
+ const targetNormal=objectDirection(frame.normal),targetTangent=objectDirection(frame.tangent),targetUp=objectDirection(frame.up);
+ const facePatches=[];let maxProjection=-Infinity;
+ for(let i=0;i<indices.length;i+=3){
+  const ids=[indices[i],indices[i+1],indices[i+2]];
+  const points=ids.map(id=>B.Vector3.TransformCoordinates(B.Vector3.FromArray(positions,id*3),meshWorld));
+  const normal=B.Vector3.Cross(points[1].subtract(points[0]),points[2].subtract(points[0]));
+  if(normal.lengthSquared()<1e-12)continue;normal.normalize();
+  if(Math.abs(B.Vector3.Dot(normal,targetNormal))<.62)continue;
+  const center=points[0].add(points[1]).add(points[2]).scale(1/3);
+  const projection=B.Vector3.Dot(center.subtract(rootOrigin),targetNormal);
+  maxProjection=Math.max(maxProjection,projection);
+  facePatches.push({points,center,projection});
+ }
+ if(!facePatches.length)throw new Error("No surface patch faces the object's "+side+" side. I will not guess a camera-relative surface.");
+ const patchTolerance=Math.max(.001,mesh.getBoundingInfo().boundingBox.extendSize.length()*.16);
+ const selected=facePatches.filter(face=>face.projection>=maxProjection-patchTolerance);
+ const worldCenter=B.Vector3.Zero(),patchPoints=[];let count=0;
+ for(const face of selected){worldCenter.addInPlace(face.center);count++;patchPoints.push(...face.points);}
+ worldCenter.scaleInPlace(1/count);
+ const tangentValues=patchPoints.map(point=>B.Vector3.Dot(point.subtract(worldCenter),targetTangent));
+ const upValues=patchPoints.map(point=>B.Vector3.Dot(point.subtract(worldCenter),targetUp));
+ const spanT=Math.max(...tangentValues)-Math.min(...tangentValues),spanU=Math.max(...upValues)-Math.min(...upValues);
+ const width=Math.max(.006,spanT*size),height=Math.max(.004,spanU*Math.min(.42,size*.5));
+ if(spanT<.008||spanU<.006)throw new Error("The selected "+side+" surface patch is too small for a stable text label.");
  const labelId="WF_LABEL:"+semantic.id+":"+side;
- const previous=mesh.getChildMeshes(false).find(child=>child.name===labelId);if(previous)previous.dispose(false,true);
- const plane=B.MeshBuilder.CreatePlane(labelId,{width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);
- plane.parent=mesh;plane.position.copyFrom(center);
- const rotations={left:new B.Vector3(0,-Math.PI/2,0),right:new B.Vector3(0,Math.PI/2,0),top:new B.Vector3(-Math.PI/2,0,0),bottom:new B.Vector3(Math.PI/2,0,0),front:B.Vector3.Zero(),back:new B.Vector3(0,Math.PI,0)};
- plane.rotation.copyFrom(rotations[side]);plane.isPickable=false;
+ const previous=root.getChildMeshes(false).find(child=>child.name===labelId);if(previous)previous.dispose(false,true);
+ const offset=Math.max(.0008,mesh.getBoundingInfo().boundingBox.extendSize.length()*.004);
+ const worldPosition=worldCenter.add(targetNormal.scale(offset));
+ const inverseMesh=meshWorld.clone().invert();
+ const localPosition=B.Vector3.TransformCoordinates(worldPosition,inverseMesh);
+ const localAxis=v=>B.Vector3.TransformNormal(v,inverseMesh).normalize();
+ const localTangent=localAxis(targetTangent),localUp=localAxis(targetUp),localNormal=localAxis(targetNormal);
+ const tangentScale=B.Vector3.TransformNormal(localTangent,meshWorld).length(),upScale=B.Vector3.TransformNormal(localUp,meshWorld).length();
+ const plane=B.MeshBuilder.CreatePlane(labelId,{width:width/Math.max(tangentScale,1e-6),height:height/Math.max(upScale,1e-6),sideOrientation:B.Mesh.DOUBLESIDE},scene);
+ plane.parent=mesh;plane.position.copyFrom(localPosition);
+ plane.rotationQuaternion=B.Quaternion.RotationQuaternionFromAxis(localTangent,localUp,localNormal);
+ plane.isPickable=false;
  const texture=new B.DynamicTexture(labelId+":texture",{width:1024,height:256},scene,false);texture.hasAlpha=true;
  const ctx=texture.getContext();ctx.clearRect(0,0,1024,256);let font=150;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=color;
  do{ctx.font="700 "+font+"px Arial, sans-serif";if(ctx.measureText(text).width<=930)break;font-=6;}while(font>36);
  ctx.fillText(text,512,128);texture.update(false);
  const material=new B.StandardMaterial(labelId+":material",scene);material.diffuseTexture=texture;material.opacityTexture=texture;material.useAlphaFromDiffuseTexture=true;material.emissiveColor=B.Color3.FromHexString(color).scale(.12);material.specularColor=new B.Color3(.05,.05,.05);material.backFaceCulling=false;plane.material=material;
- plane.metadata={worldForgeSemanticLabel:{componentId:semantic.id,side,text,color,size,normal,tangent,createdAt:Date.now()}};
- const labels=[...(mesh.metadata?.worldForgeSemantic?.labels||[]).filter(item=>!(item.side===side&&item.text===text)),plane.metadata.worldForgeSemanticLabel];
+ plane.metadata={worldForgeSemanticLabel:{componentId:semantic.id,side,text,color,size,normal:frame.normal,tangent:frame.tangent,createdAt:Date.now(),surfaceTriangles:selected.length}};
+ const labels=[...(mesh.metadata?.worldForgeSemantic?.labels||[]).filter(item=>item.side!==side),plane.metadata.worldForgeSemanticLabel];
  mesh.metadata={...(mesh.metadata||{}),worldForgeSemantic:{...(mesh.metadata?.worldForgeSemantic||{}),labels}};
- return {id:labelId,componentId:semantic.id,side,text,color,size,position:{x:center.x,y:center.y,z:center.z}};
+ return {id:labelId,componentId:semantic.id,side,text,color,size,position:{x:worldPosition.x,y:worldPosition.y,z:worldPosition.z},surfaceTriangles:selected.length};
 }
+
 function worldForgeNodeBelongsToRoot(node,root){
  for(let current=node;current;current=current.parent)if(current===root)return true;
  return false;
