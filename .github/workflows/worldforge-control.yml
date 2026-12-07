@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
       - name: Test safe control contract
-        run: node --test tools/tests/worldforge-control-contract.test.mjs tools/tests/worldforge-spatial-system.test.mjs
+        run: node --test tools/tests/worldforge-control-contract.test.mjs tools/tests/worldforge-spatial-system.test.mjs engine/v2/worldforge-semantic-model.test.mjs engine/v2/worldforge-tec9.test.mjs
       - name: Cache browser runtime
         uses: actions/cache@v4
         with:
