@@ -536,7 +536,7 @@ async function verifyGlbRoundTrip(blob,expectedQa){
 }
 
 async function publishCurrentModelToCartographer(){
- const root=activeModelRoot,renderable=root?.getChildMeshes?.(false)||objects.filter(m=>m&&m.getTotalVertices?.()>0);
+ const root=activeModelRoot,renderable=(root?root.getChildMeshes?.(false)||[]:objects).filter(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.isEnabled?.()!==false&&(mesh.getTotalVertices?.()||0)>0);
  if(!renderable.length)throw Error('Сначала создай или открой 3D-модель.');
  const geometryRepair=repairWorldForgeGeometry(B,renderable);const qa=evaluateModelMeshes(renderable,{referenceProvided:!!activeReference,referenceViewCount:activeReference?1:0,maxComponents:['cottage','legacy-solo-cottage'].includes(activeModelId)?400:128});
  assertModelExportable(qa);
@@ -742,7 +742,7 @@ async function inspectWorldForgeImage(dataUrl,contactSheet=null,index=0,referenc
 function getWorldForgeFramingMeshes(meshes){let visible=meshes.filter(mesh=>mesh.isEnabled?.()!==false&&mesh.isVisible!==false&&(Number.isFinite(mesh.visibility)?mesh.visibility:1)>.01);if(!visible.length){for(const mesh of meshes){mesh.setEnabled?.(true);mesh.isVisible=true;mesh.visibility=1;}visible=meshes;}return visible;}
 async function runWorldForgeVisualQA(root,{repair=true}={}){
  if(!root||root.isDisposed?.())throw new Error('Нет активной модели для визуального QA.');
- const meshes=root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0);if(!meshes.length)throw new Error('В модели нет отображаемых мешей.');
+ const meshes=root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.isEnabled?.()!==false&&(mesh.getTotalVertices?.()||0)>0);if(!meshes.length)throw new Error('В модели нет отображаемых мешей.');
  const materialFix=repair?repairWorldForgeMaterials(meshes):{changes:[]};
  if(scene.environmentTexture?.isReady&&!scene.environmentTexture.isReady())await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve();};const timer=setTimeout(finish,10000);scene.environmentTexture.onLoadObservable?.addOnce(finish);scene.environmentTexture.onErrorObservable?.addOnce(finish);});
  const environmentReady=!!scene.environmentTexture&&scene.environmentTexture.isReady?.()!==false,materialReport=inspectMaterialQuality(meshes,{environmentReady}),transparentOverlap=inspectTransparentLayerIntersections(meshes);
