@@ -129,3 +129,13 @@ The MFG stage sequence is now registered as real Production Agent tools, not mer
 10. **Оружие, персонажи и анимация:** использовать отдельную спецификацию viewmodel/character/animation/hit physics; не смешивать first-person и third-person rigs и не подменять реальные модели примитивами.
 11. **Публикация и результат:** не объявлять готовность до прохождения нужных gate; проверить конкретный Pages deployment и актуальную версию. Для игры давать фактическую игровую Pages-ссылку; для 3D — единую модельер-среду с нужным candidate. Автоматические тесты, визуальная приёмка и физическое устройство — разные уровни доказательств.
 12. **Продолжение между сессиями:** восстановить checkpoint, run ID, SHA, candidate ID, выполненные стадии и последний артефакт; продолжать с первого незавершённого шага, не просить пользователя повторять команды и не запускать всё сначала.
+
+
+## 13. WorldForge direct-control execution and continuity (2026-12-08)
+
+- The supported assistant-to-modeler execution path is the repository's WorldForge Direct Control Bridge: task JSON in `worldforge-control/inbox/`, the `.github/workflows/worldforge-control.yml` workflow, and `tools/worldforge-control-agent.mjs`. Do not claim a separate external modeler connection or direct control unless an actual execution result confirms it.
+- The shared control workflow must use `cancel-in-progress: false`; a new task must never cancel an active geometry operation. GitHub retains only one pending run per concurrency group, so the assistant submits one task per commit, checks active/pending run IDs and SHAs, and waits for that task's terminal run before submitting dependent work.
+- The control contract allows at most 24 commands per task. Split larger operations into sequential, independently saved checkpoints. Never bypass the validator or silently drop operations.
+- A task is not complete because its JSON was committed or its workflow was queued. Require a completed result JSON with every command successful, no browser errors, a valid exported GLB, and the expected shared-project version/metadata. Inspect the preview before describing visual quality. A cancelled run or missing result is unfinished work.
+- Preserve R3 as immutable when authoring TEC-9 R4. Continue from the saved R4 candidate ID; do not overwrite R3 or silently switch to the unrelated R4-independent candidate.
+- After a failed/cancelled run, preserve the original task and incident. Retry under a new task ID only after the cause is addressed; do not repeat a successful operation blindly.
