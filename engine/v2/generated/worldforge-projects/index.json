@@ -3,7 +3,7 @@
   "projects": [
     {
       "id": "wf-smoke-project",
-      "name": "Временный тест общего проекта",
+      "name": "TEC-9 — тестовая сессия",
       "modelId": "tec9",
       "version": 4,
       "updatedAt": "2026-12-07T14:57:12.693Z",
