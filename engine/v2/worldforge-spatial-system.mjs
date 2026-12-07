@@ -102,7 +102,7 @@ export function evaluateSpatialAssembly(components,{required=[],joints=[],anchor
   for(const e of r.issues)issues.push({severity:"critical",...e,joint:j.id});
   if(exactContact&&["contact","weld"].includes(j.type)){
    const hit=exactContact(a.componentId,b.componentId);
-   if(hit===true)issues.push({severity:"critical",code:"JOINT_UNEXPECTED_INTERSECTION",joint:j.id,components:[a.componentId,b.componentId]});
+   if(hit===true)issues.push({severity:j.type==="clearance"?"critical":"warning",code:j.type==="clearance"?"JOINT_CLEARANCE_VIOLATION":"JOINT_SURFACE_INTERSECTION_REVIEW",joint:j.id,components:[a.componentId,b.componentId],message:"Triangle-level surface intersection found; mating contact requires engineering review, clearance joints must remain separated."});
    else if(hit===null||hit===undefined)issues.push({severity:"warning",code:"JOINT_EXACT_TEST_UNAVAILABLE",joint:j.id});
   }
  }
