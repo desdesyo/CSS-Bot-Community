@@ -592,6 +592,26 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
+ registry.register('verify_mfg_references',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  const references=await listWorldForgeReferences().catch(()=>[]);
+  const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
+  if(references.length<2||evidence.referenceSetVerified!==true)throw Error('MFG reference intake requires 2+ stored views and explicit user confirmation in the MFG Workbench.');
+  return {ok:true,referenceCount:references.length,userConfirmed:true};
+ });
+ registry.register('verify_mfg_blockout',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
+  if(!evidence.blockoutSnapshot?.persisted||!evidence.blockoutSnapshot.meshCount)throw Error('Approve and save the Blockout in MFG Workbench before the agent continues.');
+  return {ok:true,stage:'blockout',snapshotId:evidence.blockoutSnapshot.id,meshCount:evidence.blockoutSnapshot.meshCount,triangles:evidence.blockoutSnapshot.triangleCount};
+ });
+ registry.register('verify_mfg_high_poly',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
+  if(!evidence.highPolySnapshot?.persisted||!evidence.highPolySnapshot.triangleCount||evidence.highPolySnapshot.geometryHash===evidence.blockoutSnapshot?.geometryHash)throw Error('Edit/refine the model after Blockout, then save a distinct High Poly Master in MFG Workbench.');
+  return {ok:true,stage:'high-poly-master',snapshotId:evidence.highPolySnapshot.id,meshCount:evidence.highPolySnapshot.meshCount,triangles:evidence.highPolySnapshot.triangleCount,geometryHash:evidence.highPolySnapshot.geometryHash};
+ });
+ registry.register('create_mfg_low_poly',WORLD_FORGE_EMPTY_ARGS,async()=>mfgCreateLowPolyOperation());
+ registry.register('validate_mfg_uv',WORLD_FORGE_EMPTY_ARGS,async()=>mfgValidateUVOperation());
+ registry.register('bake_mfg_textures',WORLD_FORGE_EMPTY_ARGS,async()=>mfgBakeOperation());
+ registry.register('inspect_mfg_pbr',WORLD_FORGE_EMPTY_ARGS,async()=>mfgInspectPBROperation());
  registry.register('audit_mfg_pipeline',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!['p90','tec9','ak74','mp5a3-r4'].includes(activeModelId))return {ok:true,modelId:activeModelId,required:false,complete:true};
   const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)?.filter(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.getTotalVertices?.()>0)||[];
@@ -705,53 +725,56 @@ $('mfgConfirmReferences').addEventListener('click',async()=>{
 });
 $('mfgSaveBlockout').addEventListener('click',async()=>{try{await saveMfgStage('blockout')}catch(error){mfgStatus('Blockout не сохранён: '+error.message)}});
 $('mfgSaveHighPoly').addEventListener('click',async()=>{try{if(!activeMfgEvidence.blockoutSnapshot?.persisted)throw new Error('Сначала утверди и сохрани Blockout.');await saveMfgStage('high-poly-master')}catch(error){mfgStatus('High Poly не сохранён: '+error.message)}});
-$('mfgCreateLowPoly').addEventListener('click',async()=>{
- try{
-  if(!activeModelRoot)throw new Error('Сначала открой модель.');
-  if(!activeMfgEvidence.highPolySnapshot?.persisted)throw new Error('Сначала сохрани High Poly Master.');
-  if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,true);
-  activeMfgLowPoly=await createMfgLowPolyVariant(B,scene,activeModelRoot,{quality:.72,simplifyAboveTriangles:120});
-  activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.lowPoly=activeMfgLowPoly;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
-  $('mfgToggleVariant').disabled=false;$('mfgToggleVariant').textContent='ПОКАЗАТЬ LOW POLY';
-  mfgStatus('Low Poly создан отдельной геометрией из High Poly: '+activeMfgLowPoly.sourceTriangles.toLocaleString('ru-RU')+' → '+activeMfgLowPoly.outputTriangles.toLocaleString('ru-RU')+' tris · сокращение '+(activeMfgLowPoly.reductionRatio*100).toFixed(1)+'%. Осмотри силуэт и шейдинг перед продолжением.');
- }catch(error){mfgStatus('Low Poly не создан: '+error.message);}
-});
+async function mfgCreateLowPolyOperation(){
+ if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой модель.');
+ if(!activeMfgEvidence.highPolySnapshot?.persisted)throw new Error('Сначала сохрани High Poly Master.');
+ if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,true);
+ activeModelRoot.setEnabled(true);
+ activeMfgLowPoly=await createMfgLowPolyVariant(B,scene,activeModelRoot,{quality:.72,simplifyAboveTriangles:120});
+ activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.lowPoly=activeMfgLowPoly;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+ $('mfgToggleVariant').disabled=false;$('mfgToggleVariant').textContent='ПОКАЗАТЬ LOW POLY';
+ const result={ok:true,sourceTriangles:activeMfgLowPoly.sourceTriangles,outputTriangles:activeMfgLowPoly.outputTriangles,reductionRatio:activeMfgLowPoly.reductionRatio,meshCount:activeMfgLowPoly.outputMeshCount};
+ mfgStatus('Low Poly создан отдельной геометрией из High Poly: '+result.sourceTriangles.toLocaleString('ru-RU')+' → '+result.outputTriangles.toLocaleString('ru-RU')+' tris · сокращение '+(result.reductionRatio*100).toFixed(1)+'%. Осмотри силуэт и шейдинг перед продолжением.');
+ return result;
+}
+function mfgValidateUVOperation(){
+ if(!activeMfgLowPoly?.root)throw new Error('Сначала создай отдельный Low Poly.');
+ const report=inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root));
+ activeMfgEvidence.uvAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+ mfgStatus('UV0 '+(report.passed?'PASS':'FAIL')+': '+report.validMeshes+'/'+report.meshCount+' мешей. Проверены наличие, число координат, конечность, диапазон 0..1 и вырожденные UV-треугольники. Перекрытия островов, padding и texel density этим тестом пока не проверяются.');
+ return report;
+}
+async function mfgBakeOperation(){
+ if(!activeMfgLowPoly?.root)throw new Error('Сначала создай Low Poly.');
+ if(!activeMfgEvidence.uvAudit?.passed)throw new Error('Сначала получи успешную фактическую UV0-проверку.');
+ if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}
+ const meshes=mfgMeshes(activeMfgLowPoly.root);
+ const result=await bakeStaticMeshesToAtlas(B,scene,meshes,{resolution:2048,name:'MFG '+activeModelId+' Low Poly Bake'});
+ if(!result?.baked||!result.triangles)throw new Error('Baker не создал текстурный atlas.');
+ result.baked.parent=activeMfgLowPoly.root;activeUvBake=result;commitBakedReplacement(result);
+ activeMfgEvidence.bake={baked:result.baked,triangles:result.triangles,resolution:result.resolution,maps:['baseColor','ORM'],skipped:result.skipped};
+ window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+ const output={ok:true,triangles:result.triangles,resolution:result.resolution,maps:['baseColor','ORM'],skipped:result.skipped.length,normalMap:false,aoMap:false};
+ mfgStatus('Bake создан: Base Color + ORM · '+result.resolution+'² · '+result.triangles+' triangles · пропущено несовместимых мешей: '+result.skipped.length+'. Normal map отдельно не запекается этим baker; bake stage остаётся неполным.');
+ return output;
+}
+function mfgInspectPBROperation(){
+ if(!activeMfgLowPoly?.root)throw new Error('Сначала создай Low Poly.');
+ const report=inspectMfgPBR(B,mfgMeshes(activeMfgLowPoly.root));
+ activeMfgEvidence.pbrAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+ mfgStatus('PBR '+(report.passed?'PASS':'FAIL')+': проверено материалов '+report.materialCount+'. Проверяется фактический тип PBRMaterial, metallic/roughness и наличие текстур; художественная оценка материалов остаётся визуальной.');
+ return report;
+}
+$('mfgCreateLowPoly').addEventListener('click',async()=>{try{await mfgCreateLowPolyOperation()}catch(error){mfgStatus('Low Poly не создан: '+error.message)}});
 $('mfgToggleVariant').addEventListener('click',()=>{
  if(!activeMfgLowPoly?.root||!activeModelRoot)return;
  const showLow=activeMfgLowPoly.root.isEnabled()===false;
  activeModelRoot.setEnabled(!showLow);activeMfgLowPoly.root.setEnabled(showLow);
  $('mfgToggleVariant').textContent=showLow?'ПОКАЗАТЬ HIGH POLY':'ПОКАЗАТЬ LOW POLY';
 });
-$('mfgValidateUV').addEventListener('click',()=>{
- try{
-  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай отдельный Low Poly.');
-  const report=inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root));
-  activeMfgEvidence.uvAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
-  mfgStatus('UV0 '+(report.passed?'PASS':'FAIL')+': '+report.validMeshes+'/'+report.meshCount+' мешей. Проверены наличие, число координат, конечность, диапазон 0..1 и вырожденные UV-треугольники. Перекрытия островов, padding и texel density этим тестом пока не проверяются.');
- }catch(error){mfgStatus('UV-проверка остановлена: '+error.message);}
-});
-$('mfgBake').addEventListener('click',async()=>{
- try{
-  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай Low Poly.');
-  if(!activeMfgEvidence.uvAudit?.passed)throw new Error('Сначала получи успешную фактическую UV0-проверку.');
-  if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}
-  const meshes=mfgMeshes(activeMfgLowPoly.root);
-  const result=await bakeStaticMeshesToAtlas(B,scene,meshes,{resolution:2048,name:'MFG '+activeModelId+' Low Poly Bake'});
-  if(!result?.baked||!result.triangles)throw new Error('Baker не создал текстурный atlas.');
-  result.baked.parent=activeMfgLowPoly.root;activeUvBake=result;commitBakedReplacement(result);
-  activeMfgEvidence.bake={baked:result.baked,triangles:result.triangles,resolution:result.resolution,maps:['baseColor','ORM'],skipped:result.skipped};
-  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
-  mfgStatus('Bake создан: Base Color + ORM · '+result.resolution+'² · '+result.triangles+' triangles · пропущено несовместимых мешей: '+result.skipped.length+'. Normal map отдельно не запекается этим baker; bake stage остаётся неполным.');
- }catch(error){mfgStatus('Bake не выполнен: '+error.message);}
-});
-$('mfgInspectPBR').addEventListener('click',()=>{
- try{
-  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай Low Poly.');
-  const report=inspectMfgPBR(B,mfgMeshes(activeMfgLowPoly.root));
-  activeMfgEvidence.pbrAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
-  mfgStatus('PBR '+(report.passed?'PASS':'FAIL')+': проверено материалов '+report.materialCount+'. Проверяется фактический тип PBRMaterial, metallic/roughness и наличие текстур; художественная оценка материалов остаётся визуальной.');
- }catch(error){mfgStatus('PBR-проверка остановлена: '+error.message);}
-});
+$('mfgValidateUV').addEventListener('click',()=>{try{mfgValidateUVOperation()}catch(error){mfgStatus('UV-проверка остановлена: '+error.message)}});
+$('mfgBake').addEventListener('click',async()=>{try{await mfgBakeOperation()}catch(error){mfgStatus('Bake не выполнен: '+error.message)}});
+$('mfgInspectPBR').addEventListener('click',()=>{try{mfgInspectPBROperation()}catch(error){mfgStatus('PBR-проверка остановлена: '+error.message)}});
 refreshMfgMethodPanel();
 
 
