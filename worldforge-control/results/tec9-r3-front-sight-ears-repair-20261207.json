@@ -1,0 +1,203 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r3-front-sight-ears-repair-20261207",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:45797/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-new-authored-master-r3",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-authored-master-r3/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-new-authored-master-r3",
+        "name": "TEC-9 · New Authored Master R3",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 24,
+            "name": "R3 · Upper receiver — sculpted continuous shell · UV0 Atlas · UV0 Atlas",
+            "vertices": 318,
+            "triangles": 448,
+            "visible": true
+          },
+          {
+            "id": 28,
+            "name": "R3 · Forward shroud — tapered rounded housing · UV0 Atlas · UV0 Atlas",
+            "vertices": 190,
+            "triangles": 224,
+            "visible": true
+          },
+          {
+            "id": 31,
+            "name": "R3 · Muzzle rim — recessed visual end ring · UV0 Atlas · UV0 Atlas",
+            "vertices": 242,
+            "triangles": 256,
+            "visible": true
+          },
+          {
+            "id": 34,
+            "name": "R3 · Top rail — continuous rounded spine · UV0 Atlas · UV0 Atlas",
+            "vertices": 162,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 37,
+            "name": "R3 · Rail serrations — nine separate raised ribs · UV0 Atlas · UV0 Atlas",
+            "vertices": 522,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 40,
+            "name": "R3 · Ergonomic pistol grip shell · UV0 Atlas · UV0 Atlas",
+            "vertices": 190,
+            "triangles": 240,
+            "visible": true
+          },
+          {
+            "id": 43,
+            "name": "R3 · Grip side panels — paired recessed silhouettes · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 46,
+            "name": "R3 · Grip traction ribs — sculpted fine grooves · UV0 Atlas · UV0 Atlas",
+            "vertices": 420,
+            "triangles": 336,
+            "visible": true
+          },
+          {
+            "id": 49,
+            "name": "R3 · Trigger guard — open curved exterior loop · UV0 Atlas · UV0 Atlas",
+            "vertices": 122,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 52,
+            "name": "R3 · Extended magazine — long curved exterior shell · UV0 Atlas · UV0 Atlas",
+            "vertices": 294,
+            "triangles": 392,
+            "visible": true
+          },
+          {
+            "id": 55,
+            "name": "R3 · Magazine floorplate — flared end shoe · UV0 Atlas · UV0 Atlas",
+            "vertices": 134,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 58,
+            "name": "R3 · Magazine external ribs — eight curved raised bands · UV0 Atlas · UV0 Atlas",
+            "vertices": 264,
+            "triangles": 224,
+            "visible": true
+          },
+          {
+            "id": 61,
+            "name": "R3 · Rear receiver cap — rounded end block · UV0 Atlas · UV0 Atlas",
+            "vertices": 134,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 64,
+            "name": "R3 · Side plate — inset hard-surface panel · UV0 Atlas · UV0 Atlas",
+            "vertices": 106,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 67,
+            "name": "R3 · Exterior fastener heads — visual accents · UV0 Atlas · UV0 Atlas",
+            "vertices": 400,
+            "triangles": 320,
+            "visible": true
+          },
+          {
+            "id": 70,
+            "name": "R3 · Side control paddles — non-functional silhouettes · UV0 Atlas · UV0 Atlas",
+            "vertices": 84,
+            "triangles": 100,
+            "visible": true
+          },
+          {
+            "id": 73,
+            "name": "TEC-9 R3 · Front sight dovetail base · UV0 Atlas · UV0 Atlas",
+            "vertices": 42,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 76,
+            "name": "TEC-9 R3 · Front sight blade · UV0 Atlas · UV0 Atlas",
+            "vertices": 42,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 79,
+            "name": "TEC-9 R3 · Front sight protective ears · UV0 Atlas · UV0 Atlas",
+            "vertices": 126,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 82,
+            "name": "TEC-9 R3 · Rear sight dovetail base · UV0 Atlas · UV0 Atlas",
+            "vertices": 42,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 85,
+            "name": "TEC-9 R3 · Rear sight left ear · UV0 Atlas · UV0 Atlas",
+            "vertices": 42,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 88,
+            "name": "TEC-9 R3 · Rear sight right ear · UV0 Atlas · UV0 Atlas",
+            "vertices": 42,
+            "triangles": 32,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "remove_mesh",
+      "ok": false,
+      "error": "page.evaluate: Error: Mesh not found: 126\n    at Object.removeMesh (http://127.0.0.1:45797/engine/v2/worldforge-reference.html?controlJob=tec9-r3-front-sight-ears-repair-20261207:1597:5103)\n    at Object.execute (http://127.0.0.1:45797/engine/v2/worldforge-reference.html?controlJob=tec9-r3-front-sight-ears-repair-20261207:1776:35)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    }
+  ],
+  "error": "Error: Command 1 (remove_mesh) failed: page.evaluate: Error: Mesh not found: 126\n    at Object.removeMesh (http://127.0.0.1:45797/engine/v2/worldforge-reference.html?controlJob=tec9-r3-front-sight-ears-repair-20261207:1597:5103)\n    at Object.execute (http://127.0.0.1:45797/engine/v2/worldforge-reference.html?controlJob=tec9-r3-front-sight-ears-repair-20261207:1776:35)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:90:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": null,
+  "projectId": "tec9-new-authored-master-r3",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r3-front-sight-ears-repair-20261207-preview.png",
+  "completedAt": "2026-12-07T16:37:56.589Z"
+}
