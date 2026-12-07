@@ -26,7 +26,7 @@
 
 - Offline Assets Smoke #642: failure на natural GLB handoff; Blue Modeler smoke прошёл, но передача в картограф не подтверждена.
 - WorldForge Pipeline #1830: success.
-- Native Modeler tests #55 и WorldForge Pipeline #1832 на HEAD `d6f702a7`: ожидают результата.
+- Native Modeler tests #55 и WorldForge Pipeline #1832 на коммите `d6f702a7`: success. Последующие изменения на HEAD — только документационные.
 - Offline Assets Smoke #651: ожидает результата на предыдущем HEAD `b4e5479c`.
 - TEC-9 telemetry mismatch остаётся: UI 2,076 tris, direct rendered-index audit 1,740 tris.
 - Этап 2 WorldForge Remaster остаётся открытым. GLB round-trip должен сохранять category, geometry и provenance.
