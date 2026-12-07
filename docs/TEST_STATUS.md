@@ -1,6 +1,6 @@
 # Состояние проверок
 
-Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом.
+Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом. Проверенный кодовый HEAD: `9007314f`.
 
 ## Последние результаты
 
@@ -16,6 +16,11 @@
 | Native Modeler tests #51 | [47748664504](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748664504), `bfa79c0d` | **failure** | Ошибка acceptance assertion: тест ожидал вызов critic без threshold, после изменения кода появился `{threshold:10}`. Продуктовый browser smoke в этом run не был пройден. Исправленный assertion записан в `d6f702a7`; повтор #55 завершился success. |
 | Native Modeler tests #55 | [47748775486](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775486), `d6f702a7` | **success** | Повтор после исправления threshold-aware critic assertion прошёл. |
 | WorldForge Pipeline #1832 | [47748775436](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47748775436), `d6f702a7` | **success** | Pipeline прошёл после подключения Reference Critic, dark-silhouette threshold и UV bake contract. |
+
+| WorldForge Pipeline #1834 | [47749011171](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749011171), `44aafc32` | **success** | Контракт multi-view GLB handoff и сохранение provenance прошли. |
+| Native Modeler tests #56 | [47749011138](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749011138), `44aafc32` | **success** | Multi-view handoff contract test прошёл. |
+| WorldForge Pipeline #1835 | [47749055022](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749055022), `9007314f` | **success** | Regression suite после добавления UV bake browser-smoke assertions прошла. |
+| Offline Assets Smoke #653 | [47749055055](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47749055055), `9007314f` | **pending** | Browser smoke с обратимым UV bake и natural GLB handoff ожидает запуска/результата. |
 
 ## Открытые проверки
 
