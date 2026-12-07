@@ -1,6 +1,6 @@
 // SOLO WorldForge Production Agent.
 // Routes requests only to real, explicitly supported authoring specialists.
-import { getMandatoryMfgExecutionSteps } from "./worldforge-modeling-pipeline.mjs?v=20261207-pipeline-v2";
+import { getMandatoryMfgExecutionSteps } from "./worldforge-modeling-pipeline.mjs?v=20261207-pipeline-v3";
 // Unknown tasks are blocked instead of being silently replaced with procedural primitives.
 export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "2.0.0";
 
