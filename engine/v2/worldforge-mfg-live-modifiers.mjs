@@ -24,7 +24,7 @@ export function evaluateMfgModifierStack(baseGeometry, modifiers, {maxTriangles=
   let data={positions:Array.from(baseGeometry.positions),indices:Array.from(baseGeometry.indices),uvs:baseGeometry.uvs?Array.from(baseGeometry.uvs):null};
   for(const modifier of modifiers||[]) {
     if(modifier.enabled===false) continue;
-    if(modifier.type==="subdivision") {
+    if(modifier.type==="subdivision" || modifier.type==="rounding") {
       const levels=Math.max(1,Math.min(3,Math.floor(modifier.levels||1)));
       for(let i=0;i<levels;i++) data=buildLoopSubdivisionGeometry(data.positions,data.indices,{maxTriangles,uvs:data.uvs});
     } else if(modifier.type==="mirror") {
@@ -72,7 +72,7 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
   const api={
     source, get preview(){return preview;}, get modifiers(){return modifiers.map(m=>({...m}));},
     add(type,params={}) {
-      if(!["mirror","subdivision","array"].includes(type)) throw new RangeError("Unsupported live modifier type.");
+      if(!["mirror","subdivision","rounding","array"].includes(type)) throw new RangeError("Unsupported live modifier type.");
       const item={id:"mfg-mod-"+(typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type,enabled:true,axis:params.axis||"x",offset:Number(params.offset||0),levels:Math.max(1,Math.min(3,Math.floor(params.levels||1))),count:Math.max(2,Math.min(32,Math.floor(params.count||3))),spacing:Number(params.spacing??.12)};
       modifiers.push(item);try{rebuild();}catch(error){modifiers.pop();throw error;}return item.id;
     },
