@@ -79,8 +79,7 @@ try {
         const base64 = saved.toString("base64");
         const modelMetadata = metadata.metadata || metadata;
         const restored = await page.evaluate(({ base64, name, metadata }) => window.__WORLDFORGE_WORKSPACE__.importGLBBase64(base64, name, metadata), { base64, name: metadata.name || metadata.modelName || task.projectName || "WorldForge persistent remote project", metadata: modelMetadata });
-        results.push({ op: "restore_state", ok: true, projectId: task.projectId || null,
-  modelingPolicy: task.projectId ? { placeholderPrimitivesAllowed: task.allowBlockout === true, autonomousProductionAgent: false, acceptanceAuthority: "user" } : null, sourcePath, result: restored, metadataRestored: !!Object.keys(metadata).length });
+        results.push({ op: "restore_state", ok: true, projectId: task.projectId || null, sourcePath, result: restored, metadataRestored: !!Object.keys(metadata).length });
       } else throw new Error("Saved project is not a valid GLB.");
     } catch (error) {
       if (task.projectId || error.code !== "ENOENT") throw new Error("Could not restore requested project state: " + error.message);
@@ -174,6 +173,7 @@ const report = {
   persistedGLB: exportedBytes ? { path: statePath, bytes: exportedBytes, magic: "glTF" } : null,
   persistedStateMetadata: exportedBytes ? stateMetadataPath : null,
   projectId: task.projectId || null,
+  modelingPolicy: task.projectId ? { placeholderPrimitivesAllowed: task.allowBlockout === true, autonomousProductionAgent: false, acceptanceAuthority: "user" } : null,
   preview: previewPath,
   completedAt: new Date().toISOString()
 };
