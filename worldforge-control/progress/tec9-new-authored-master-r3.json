@@ -1,0 +1,149 @@
+{
+  "schema": "solo.worldforge.mfg-progress/v1",
+  "projectId": "tec9-new-authored-master-r3",
+  "projectName": "TEC-9 · New Authored Master R3",
+  "branch": "main",
+  "checkedAt": "2026-12-07",
+  "pipelineVersion": "2.0.0",
+  "sourceProjectVersion": 2,
+  "auditTask": "tec9-phase-03c-self-intersection-diagnostics-20261207",
+  "auditEvidence": {
+    "sourceMeshes": 18,
+    "triangles": 3948,
+    "vertices": 2210,
+    "topology": {
+      "passed": true,
+      "validMeshes": 18,
+      "totalMeshes": 18,
+      "boundaryEdges": 364
+    },
+    "uv": {
+      "passed": false,
+      "validMeshes": 0,
+      "totalMeshes": 18,
+      "issue": "missing-uv0"
+    },
+    "pbr": {
+      "passed": true,
+      "materials": 18
+    },
+    "visualQA": {
+      "passed": false,
+      "views": 14,
+      "requiredViews": 14,
+      "blockers": [
+        "Front sight hood silhouette: 94 self-intersection pairs",
+        "Rear sight notch silhouette: 94 self-intersection pairs"
+      ],
+      "referenceSimilarity": "not evaluated"
+    },
+    "references": 0,
+    "snapshots": []
+  },
+  "qaFix": {
+    "change": "Self-intersection QA now treats coincident duplicated seam vertices as shared geometric edges.",
+    "regressionTestAdded": true,
+    "ciTestStatus": "passed",
+    "modelRecheckTask": "tec9-phase-03e-geometry-recheck-20261207",
+    "modelRecheckStatus": "pending"
+  },
+  "stages": [
+    {
+      "order": 1,
+      "id": "method",
+      "label": "Выбор метода",
+      "status": "complete",
+      "evidence": "Hard-surface / polygonal mesh selected."
+    },
+    {
+      "order": 2,
+      "id": "references",
+      "label": "Референсы и масштаб",
+      "status": "blocked",
+      "evidence": "No reference images registered in modeler library (0)."
+    },
+    {
+      "order": 3,
+      "id": "blockout",
+      "label": "Blockout и пропорции",
+      "status": "partial",
+      "evidence": "18 authored meshes and 18 semantic component tags; no persisted MFG blockout snapshot."
+    },
+    {
+      "order": 4,
+      "id": "high-poly",
+      "label": "High Poly Master",
+      "status": "not_started",
+      "evidence": "No distinct high-poly snapshot."
+    },
+    {
+      "order": 5,
+      "id": "low-poly",
+      "label": "Separate game-ready Low Poly",
+      "status": "not_started",
+      "evidence": "No Low Poly variant."
+    },
+    {
+      "order": 6,
+      "id": "topology",
+      "label": "Topology and normals",
+      "status": "partial",
+      "evidence": "Source topology audit passed 18/18; 364 boundary edges remain; Low Poly audit not run."
+    },
+    {
+      "order": 7,
+      "id": "uv",
+      "label": "UV unwrap",
+      "status": "blocked",
+      "evidence": "UV0 missing on all 18 source meshes."
+    },
+    {
+      "order": 8,
+      "id": "bake",
+      "label": "Texture baking",
+      "status": "not_started",
+      "evidence": "Existing baker currently produces Base Color and ORM only; Normal/AO unavailable."
+    },
+    {
+      "order": 9,
+      "id": "pbr",
+      "label": "PBR materials",
+      "status": "partial",
+      "evidence": "18 source materials are PBR; Low Poly material audit not run."
+    },
+    {
+      "order": 10,
+      "id": "pipeline-audit",
+      "label": "Pipeline audit",
+      "status": "not_started",
+      "evidence": "No complete stage evidence."
+    },
+    {
+      "order": 11,
+      "id": "export-roundtrip",
+      "label": "Export and re-import",
+      "status": "partial",
+      "evidence": "GLB persisted as project v2 and restored successfully; explicit export round-trip evidence absent."
+    },
+    {
+      "order": 12,
+      "id": "final-audit",
+      "label": "Final audit",
+      "status": "not_started",
+      "evidence": "Blocked by unfinished topology/UV/bake and visual checks."
+    },
+    {
+      "order": 13,
+      "id": "acceptance",
+      "label": "Asset acceptance",
+      "status": "not_started",
+      "evidence": "Requires technical gates and user visual approval."
+    }
+  ],
+  "policy": {
+    "preservePreviousVersions": true,
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  }
+}
