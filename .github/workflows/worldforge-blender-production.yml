@@ -62,7 +62,7 @@ jobs:
           cp "artifacts/worldforge/$TASK_ID.blend" "$DEST/"
           cp "artifacts/worldforge/$TASK_ID.glb" "$DEST/"
           cp "artifacts/worldforge/$TASK_ID-report.json" "$DEST/"
-          cp "artifacts/worldforge/$TASK_ID-preview.png" "$DEST/"
+          cp "artifacts/worldforge/$TASK_ID\_preview.png" "$DEST/"
           cp artifacts/worldforge/*_BaseColor.png artifacts/worldforge/*_AO.png artifacts/worldforge/*_Normal.png "$DEST/" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
