@@ -9,15 +9,20 @@
 - `queued`/`in_progress` обозначать как ожидающие, не как успех.
 - Отдельно указывать unit, integration, visual, deploy/live и device проверки.
 
-## Последние известные результаты из журналов
+## Последние результаты
 
-| Проверка | Последнее известное свидетельство | Ограничение |
-|---|---|---|
-| WorldForge Pipeline | В журнале указаны успешные отдельные pipeline jobs, включая #630 | Не подтверждает последний handoff smoke или весь этап 2 |
-| WorldForge Offline Assets / GLB handoff | Run #632 был запущен после исправления сегментов травы | Итог не подтверждён в последней прочитанной записи |
-| Poison River Pages/runtime | В журнале есть ранее успешные geometry checks и отдельные запуски live/runtime QA | Прохождение ботов и текущая публикация требуют проверки актуальных runs |
-| Mobile control landscape | Предыдущие smoke подтверждали рендер девяти категорий в одном run | Это не замена свежему end-to-end handoff |
-| Redmi 12 physical FPS | Нет подтверждённого измерения в прочитанном журнале | Требуется фактический запуск на устройстве |
+| Проверка | Run / commit | Результат | Что доказано / ограничение |
+|---|---|---|---|
+| Offline Assets Smoke #641 | [47738103620](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47738103620), `5f29f446` | **failure** | Control landscape passed: 9 natural categories, 398 placements, no asset/path issues, 12/16 estimated draw calls. Blue modeler direct TEC-9 audit failed из-за чтения устаревшего metadata triangleCount=0; actual UI сообщал 2076 tris. GLB handoff был skipped. |
+| Offline Assets Smoke #642 | [47746560384](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47746560384), `532e3ca6` | **in_progress** | Проверяет исправленное измерение rendered mesh indices; итог не подтверждён. |
+| WorldForge Pipeline #1818 | [47746560323](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47746560323), `532e3ca6` | **in_progress** | Regression suite ожидает завершения. |
+
+## Остальные критерии
+
+- GLB category/geometry/provenance handoff: не подтверждён новым успешным run; #641 не дошёл до этого шага.
+- Cottage 14-view QA и offline cat regression: #641 пропустил из-за раннего падения modeler step.
+- Poison River published/runtime QA: проверять отдельными runs; результат не выводить из control-landscape smoke.
+- Redmi 12 physical FPS: не измерен; headless browser не является физическим устройством.
 
 ## Формат записи нового результата
 
