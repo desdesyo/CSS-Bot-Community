@@ -12,6 +12,14 @@ const repoRoot = resolve(".");
 let pageUrl = process.env.WORLDFORGE_MODEL_URL || null;
 let staticServer = null;
 const task = validateWorldForgeControlTask(JSON.parse(await readFile(taskPath, "utf8")));
+if (task.projectId) {
+  if (task.commands.some(command => command.op === "run_production_agent")) {
+    throw new Error("Shared editable projects are assistant-directed; autonomous production-agent execution is disabled.");
+  }
+  if (task.allowBlockout !== true && task.commands.some(command => command.op === "create_primitive")) {
+    throw new Error("Placeholder primitives are blocked in shared projects. Use authored component geometry; allowBlockout=true is reserved for explicitly requested temporary blockout stages.");
+  }
+}
 await mkdir(outputRoot, { recursive: true });
 await mkdir(dirname(statePath), { recursive: true });
 const reportPath = resolve(outputRoot, task.id + ".json");
@@ -71,7 +79,8 @@ try {
         const base64 = saved.toString("base64");
         const modelMetadata = metadata.metadata || metadata;
         const restored = await page.evaluate(({ base64, name, metadata }) => window.__WORLDFORGE_WORKSPACE__.importGLBBase64(base64, name, metadata), { base64, name: metadata.name || metadata.modelName || task.projectName || "WorldForge persistent remote project", metadata: modelMetadata });
-        results.push({ op: "restore_state", ok: true, projectId: task.projectId || null, sourcePath, result: restored, metadataRestored: !!Object.keys(metadata).length });
+        results.push({ op: "restore_state", ok: true, projectId: task.projectId || null,
+  modelingPolicy: task.projectId ? { placeholderPrimitivesAllowed: task.allowBlockout === true, autonomousProductionAgent: false, acceptanceAuthority: "user" } : null, sourcePath, result: restored, metadataRestored: !!Object.keys(metadata).length });
       } else throw new Error("Saved project is not a valid GLB.");
     } catch (error) {
       if (task.projectId || error.code !== "ENOENT") throw new Error("Could not restore requested project state: " + error.message);
@@ -128,7 +137,8 @@ try {
           createdAt: previous.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           asset: "model.glb",
-          metadata: stateMetadata
+          metadata: stateMetadata,
+          modelingPolicy: { geometry: task.allowBlockout === true ? "explicit-blockout-only" : "assistant-authored-components", placeholderPrimitivesAllowed: task.allowBlockout === true, autonomousProductionAgent: false, acceptanceAuthority: "user" }
         };
         await writeFile(resolve(projectDir, "metadata.json"), JSON.stringify(projectMetadata, null, 2), "utf8");
         const indexPath = resolve(projectsRoot, "index.json");
