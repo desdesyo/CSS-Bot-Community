@@ -13,7 +13,8 @@ test("hard-surface method selection uses polygonal production with editable bloc
   assert.equal(method.base, "polygonal-mesh");
   assert.equal(method.blockout, "editable-primitives");
   assert.equal(method.lowPoly, "source-derived-quadratic-decimation");
-  assert.ok(method.primaryForms.includes("bevel-support-edges"));
+  assert.ok(method.primaryForms.includes("profiled-bevel-geometry"));
+  assert.ok(method.unavailableOperations.includes("boolean-csg-cuts"));
 });
 
 test("reference-driven modeling does not mislabel visual hull as photogrammetry", () => {
