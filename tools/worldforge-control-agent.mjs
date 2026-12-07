@@ -58,8 +58,9 @@ try {
     try {
       let saved, metadata = {}, sourcePath = statePath;
       if (task.projectId) {
-        const projectDir = resolve("engine/v2/generated/worldforge-projects", task.projectId);
-        if (!projectDir.startsWith(resolve("engine/v2/generated/worldforge-projects") + sep)) throw new Error("Unsafe project id path.");
+        const sourceProjectId = task.sourceProjectId || task.projectId;
+        const projectDir = resolve("engine/v2/generated/worldforge-projects", sourceProjectId);
+        if (!projectDir.startsWith(resolve("engine/v2/generated/worldforge-projects") + sep)) throw new Error("Unsafe source project id path.");
         sourcePath = resolve(projectDir, "model.glb");
         saved = await readFile(sourcePath);
         try { metadata = JSON.parse(await readFile(resolve(projectDir, "metadata.json"), "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
