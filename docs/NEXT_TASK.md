@@ -1,8 +1,8 @@
 # Следующая задача
 
-Статус: **IN_PROGRESS — P0: подключение реальных производственных навыков синего модельера**.
+Статус: **IN_PROGRESS — Production Agent подключён; ожидается browser acceptance и расширение набора профильных генераторов**.
 
-Проверенный HEAD `main`: `9007314f5a2652e5affdf88b4f65f5934e75f6d0`.
+Проверенный HEAD `main`: `993a985ab5c9afc0378d2b741f6d5e47a2412f55`.
 
 ## Что подтверждено аудитом
 
@@ -21,6 +21,10 @@
 5. QA и GLB export теперь используют только активные видимые меши, чтобы скрытые оригиналы после bake не дублировались в экспорте.
 6. Интерфейс разделяет structural QA и проверку видимости/материалов; метаданные содержат `scope: structural-only` и `artisticSimilarity: not-evaluated`.
 7. Добавлены acceptance tests на подключение reference critic и UV bake.
+8. Добавлен Production Agent: `worldforge-production-agent.mjs` анализирует запрос и выбирает только allowlisted авторские генераторы. UI встроен в синий модельер; поддерживаемые маршруты включают TEC-9, АК-74, MP5A3, кота, коттедж, бутылку, монитор, колесо, вилку и ручку.
+9. Подключён bounded tool-chain: inspect → authored specialist → structural/14-view material QA → GLB export + re-import → shared bridge → technical acceptance. Публикация требует свежих QA-доказательств для той же активной модели.
+10. Добавлена честная маршрутизация: 2+ фото → Multi-view visual hull; 1 фото → reference workbench; неизвестный объект или неоднозначный выбор → блокировка без procedural fallback.
+11. Создана `docs/WORLDFORGE_PRODUCTION_AGENT.md` с картой поддерживаемых навыков и границами приёмки.
 
 ## Проверки
 
@@ -30,7 +34,7 @@
 - Native Modeler tests #51 — failure из-за устаревшего regex-теста после добавления threshold-параметра; исправление теста записано в `d6f702a7`, повтор #55 завершился success.
 - Offline Assets Smoke #642 — failure: Blue Modeler smoke прошёл, но natural GLB handoff завис на ожидании подтверждения 90 секунд. Нужно снять точный статус UI после клика и исправить первопричину; нельзя объявлять handoff успешным.
 - Offline Assets Smoke #651 — ожидает запуска/результата на коммите до последней правки теста.
-- Последний полный end-to-end modeler → cartographer handoff всё ещё не подтверждён.
+- Последний полный end-to-end modeler → cartographer handoff для Production Agent пока не подтверждён браузерным smoke.
 
 ## Обязательные следующие действия
 
@@ -39,8 +43,9 @@
 3. Исправить расхождение TEC-9: UI сообщал 2,076 tris, direct rendered-index audit измерил 1,740 tris.
 4. Проверить UV bake в браузере на совместимом статичном ассете: видимость до/после, обратимое восстановление, экспорт GLB и повторный импорт с картами. Для этого расширен `worldforge-reference-smoke.mjs`; Offline Assets Smoke #653 ожидает запуска/результата.
 5. Multi-view visual hull теперь передаёт GLB в общую библиотеку через bridge с provenance и ограничениями; интерфейс приведён к синей схеме. Контракт проверен в Pipeline #1834/#1835, browser handoff ещё требует отдельного smoke.
-6. Построить универсальный production dispatcher: выбор метода по типу объекта и доступным референсам; подключить multi-view visual hull к основному маршруту blue modeler, а не только к отдельной странице. Не подменять отсутствующий AI inference процедурными примитивами.
-6. Отдельно оценить, какие операции можно реализовать локально и бесплатно, без платных API и без запроса пользовательских ключей.
+6. Дождаться Offline Assets Smoke #657/#658; исправить конкретные runtime failures, не ослабляя production gates.
+7. Проверить запуск Production Agent в браузере на телефоне и фактическую передачу GLB в общую библиотеку.
+8. Расширить профильные authoring specialists; пока неизвестные объекты корректно блокируются. Для произвольного Image-to-3D нужен отдельный генеративный backend, не имитировать его локальной процедурной геометрией.
 
 ## Критерий завершения
 
