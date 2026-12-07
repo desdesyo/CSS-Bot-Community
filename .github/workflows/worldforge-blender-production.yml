@@ -1,0 +1,65 @@
+name: WorldForge Blender Production Agent
+on:
+  workflow_dispatch:
+    inputs:
+      task_file:
+        description: "Task JSON under worldforge-agent-jobs/blender/"
+        required: true
+        default: "worldforge-agent-jobs/blender/industrial-valve-v2.json"
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: worldforge-blender-production
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Validate task path
+        shell: bash
+        run: |
+          set -euo pipefail
+          TASK_FILE="${{ inputs.task_file }}"
+          case "$TASK_FILE" in worldforge-agent-jobs/blender/*.json) ;; *) echo "Rejected task path"; exit 1;; esac
+          test -f "$TASK_FILE"
+          python3 -m json.tool "$TASK_FILE" >/dev/null
+          echo "TASK_FILE=$TASK_FILE" >> "$GITHUB_ENV"
+          TASK_ID="$(python3 -c 'import json,os; print(json.load(open(os.environ["TASK_FILE"]))["id"])')"
+          echo "TASK_ID=$TASK_ID" >> "$GITHUB_ENV"
+      - name: Run Blender production backend
+        run: blender -b --factory-startup --python tools/worldforge-blender-agent.py -- --task "$TASK_FILE" --output artifacts/worldforge-blender
+      - name: Publish editable source, game asset and evidence to MAIN
+        if: success()
+        run: |
+          set -euo pipefail
+          DEST="engine/v2/generated/worldforge-blender/$TASK_ID"
+          mkdir -p "$DEST"
+          cp "artifacts/worldforge-blender/$TASK_ID.blend" "$DEST/"
+          cp "artifacts/worldforge-blender/$TASK_ID.glb" "$DEST/"
+          cp "artifacts/worldforge-blender/$TASK_ID-report.json" "$DEST/"
+          cp "artifacts/worldforge-blender/$TASK_ID-preview.png" "$DEST/"
+          cp artifacts/worldforge-blender/*_BaseColor.png artifacts/worldforge-blender/*_AO.png artifacts/worldforge-blender/*_Normal.png "$DEST/" 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST"
+          git commit -m "[worldforge-blender-result] publish $TASK_ID"
+          git push origin HEAD:main
+      - name: Upload run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worldforge-blender-production-${{ github.run_number }}
+          path: artifacts/worldforge-blender/
+          if-no-files-found: warn
+          retention-days: 30
