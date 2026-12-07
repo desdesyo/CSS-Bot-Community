@@ -22,7 +22,7 @@
 - QA и экспорт фильтруют неактивные/скрытые меши, чтобы не дублировать источники после bake.
 - Multi-view visual hull получил передачу GLB через общий bridge с provenance; отдельная страница приведена к синей схеме. Следующий шаг — встроить multi-view reconstruction в универсальный маршрут синего модельера, а не оставлять только отдельным экраном.
 - Production Agent встроен в синий модельер (`worldforge-production-agent.mjs`): выбирает allowlisted authored specialist, выполняет structural/14-view material QA, GLB round-trip и shared bridge handoff.
-- Поддерживаются TEC-9, АК-74, MP5A3, cat figurine, cottage, Tarrhun bottle, monitor, wheel, diamond fork и ballpoint pen.
+- Поддерживаются P90 (MFG candidate), TEC-9, АК-74, MP5A3, cat figurine, cottage, Tarrhun bottle, monitor, wheel, diamond fork и ballpoint pen.
 - Маршруты по референсам: 2+ фото — Multi-view visual hull; одно фото — reference workbench; неизвестные/неоднозначные запросы блокируются без примитивной заглушки.
 - Подробности и ограничения: `docs/WORLDFORGE_PRODUCTION_AGENT.md`.
 - UV bake исправлен: источник DynamicTexture теперь берётся из настоящего canvas, добавлен cache-bust и тест контракта.
