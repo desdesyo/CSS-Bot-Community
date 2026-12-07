@@ -417,6 +417,6 @@ test('current MAIN wires NURBS sweeps, reversible hard-surface geometry and topo
  assert.match(html,/createMfgGeometryVariant/);
  assert.match(html,/createMfgArrayVariants/);
  assert.match(html,/inspectMfgTopology/);
- assert.match(html,/registry\\.register\\('create_mfg_geometry_variant'/);
- assert.match(html,/registry\\.register\\('inspect_mfg_topology'/);
+ assert.ok(html.includes("registry.register('create_mfg_geometry_variant'"));
+ assert.ok(html.includes("registry.register('inspect_mfg_topology'"));
 });
