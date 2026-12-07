@@ -1,7 +1,8 @@
 // SOLO WorldForge Production Agent.
 // Routes requests only to real, explicitly supported authoring specialists.
+import { getMandatoryMfgExecutionSteps } from "./worldforge-modeling-pipeline.mjs?v=20261207-pipeline-v2";
 // Unknown tasks are blocked instead of being silently replaced with procedural primitives.
-export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "1.0.0";
+export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "2.0.0";
 
 const SPECIALISTS = Object.freeze([
   { id: "p90", label: "P90", patterns: [/\bp[ -]?90\b/i, /пи[ -]?90/i] },
@@ -34,19 +35,8 @@ function requestedMfgGeometryOperation(prompt) {
   return null;
 }
 const MFG_GATED_SPECIALISTS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
-const MFG_EXECUTION_STEPS = Object.freeze([
-  { tool: "select_mfg_method", arguments: {} },
-  { tool: "verify_mfg_references", arguments: {} },
-  { tool: "verify_mfg_blockout", arguments: {} },
-  { tool: "verify_mfg_high_poly", arguments: {} },
-  { tool: "create_mfg_low_poly", arguments: {} },
-  { tool: "inspect_mfg_topology", arguments: {} },
-  { tool: "validate_mfg_uv", arguments: {} },
-  { tool: "bake_mfg_textures", arguments: {} },
-  { tool: "inspect_mfg_pbr", arguments: {} }
-]);
 function mfgExecutionSteps(modelId) {
-  return MFG_GATED_SPECIALISTS.has(modelId) ? MFG_EXECUTION_STEPS : [];
+  return getMandatoryMfgExecutionSteps(modelId);
 }
 
 export function planWorldForgeProduction({ prompt, referenceCount = 0, activeModelId = null } = {}) {
