@@ -71,3 +71,16 @@
 | P90 MFG acceptance | IN_PROGRESS; final publication is intentionally blocked by missing stage evidence |
 
 The P90 model is an inspectable candidate, not a finished game-ready asset. A green unit test alone will not close the visual or pipeline gates.
+
+
+## 2026-12-07 — Executable MFG workbench implementation
+
+| Change | Evidence / limitation |
+|---|---|
+| Added `worldforge-mfg-workflow.mjs` and tests | Method routing, actual UV0/PBR inspection, quadratic Low Poly operation, IndexedDB mesh snapshots and geometry fingerprints are implemented; CI pending |
+| Blue modeler MFG Workbench | Real buttons added for reference confirmation, Blockout/High Poly snapshots, Low Poly generation/toggle, UV0 validation, Base Color+ORM bake and PBR inspection; browser smoke pending |
+| MFG acceptance | Now reads actual stage evidence and uses a separate post-export GLB round-trip gate; no metadata-only pass |
+| Known capability gaps | UV overlap/seams/padding/texel density not yet validated; true Normal/AO bake absent; full Subdivision/Boolean suite not implemented; final MFG acceptance intentionally remains blocked |
+| Latest implementation commit at doc update | `e3a618a1ee47a8afc9d2ee671497891095901743`; verify the newest Actions run and live Pages deployment separately |
+
+Do not interpret a queued or green unit-test run as browser, artistic, or deployment acceptance.
