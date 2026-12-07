@@ -22,6 +22,40 @@ export function validateJoint(joint){
  if(joint.minGap!==undefined&&joint.maxGap!==undefined&&joint.minGap>joint.maxGap)throw new RangeError("Joint minGap exceeds maxGap");
  return joint;
 }
+
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+function projectSeparated(axis,a,b,eps){
+ const l=len(axis);if(l<1e-10)return false;
+ const n={x:axis.x/l,y:axis.y/l,z:axis.z/l};
+ const pa=a.map(p=>dot(p,n)),pb=b.map(p=>dot(p,n));
+ return Math.max(...pa)<Math.min(...pb)-eps||Math.max(...pb)<Math.min(...pa)-eps;
+}
+export function trianglesIntersect3D(a,b,epsilon=1e-7){
+ if(!Array.isArray(a)||!Array.isArray(b)||a.length!==3||b.length!==3)throw new TypeError("Triangle requires three vertices");
+ const ea=[sub(a[1],a[0]),sub(a[2],a[1]),sub(a[0],a[2])],eb=[sub(b[1],b[0]),sub(b[2],b[1]),sub(b[0],b[2])];
+ const na=cross(ea[0],ea[1]),nb=cross(eb[0],eb[1]);
+ const axesToTest=[na,nb];
+ for(const x of ea)for(const y of eb)axesToTest.push(cross(x,y));
+ for(const x of ea){axesToTest.push(cross(na,x));}
+ for(const x of eb){axesToTest.push(cross(nb,x));}
+ return !axesToTest.some(axis=>projectSeparated(axis,a,b,epsilon));
+}
+export function evaluateTriangleMeshIntersection(meshA,meshB,{epsilon=1e-6,maxTrianglePairs=250000}={}){
+ const unpack=m=>{if(!plain(m)||!Array.isArray(m.positions)||!Array.isArray(m.indices)||m.positions.length%3||m.indices.length%3)throw new TypeError("Invalid triangle mesh data");const p=m.positions;return m.indices.map((_,i)=>{const n=m.indices[i];if(!Number.isInteger(n)||n<0||n>=p.length/3)throw new RangeError("Triangle index out of range");return {x:p[n*3],y:p[n*3+1],z:p[n*3+2]};});};
+ const A=unpack(meshA),B=unpack(meshB),triA=[],triB=[];
+ for(let i=0;i<A.length;i+=3)triA.push(A.slice(i,i+3));
+ for(let i=0;i<B.length;i+=3)triB.push(B.slice(i,i+3));
+ const bounds=t=>({min:{x:Math.min(...t.map(p=>p.x)),y:Math.min(...t.map(p=>p.y)),z:Math.min(...t.map(p=>p.z))},max:{x:Math.max(...t.map(p=>p.x)),y:Math.max(...t.map(p=>p.y)),z:Math.max(...t.map(p=>p.z))}});
+ const ba=triA.map(bounds),bb=triB.map(bounds);let tested=0;
+ for(let i=0;i<triA.length;i++)for(let j=0;j<triB.length;j++){
+  if(axes.some(k=>ba[i].max[k]<bb[j].min[k]-epsilon||bb[j].max[k]<ba[i].min[k]-epsilon))continue;
+  if(++tested>maxTrianglePairs)return {intersects:null,exact:false,tested,reason:"triangle-pair budget exceeded"};
+  if(trianglesIntersect3D(triA[i],triB[j],epsilon))return {intersects:true,exact:true,tested};
+ }
+ return {intersects:false,exact:true,tested};
+}
+
 export function evaluateAnchorJoint(joint,a,b){
  validateJoint(joint);validateAnchor(a);validateAnchor(b);
  const delta={x:b.worldPosition.x-a.worldPosition.x,y:b.worldPosition.y-a.worldPosition.y,z:b.worldPosition.z-a.worldPosition.z};
