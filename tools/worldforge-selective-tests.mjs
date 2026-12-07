@@ -45,7 +45,7 @@ const RULES = [
   [/worldforge-performance-director/, ['performance','editor']],
   [/worldforge-(?:quality-gate|learning-system)/, ['quality','editor']],
   [/worldforge-offline-agent|worldforge-cat-figurine/, ['offline']],
-  [/worldforge-(?:p90|production-agent|tec9|pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull|gaming-monitor)/, ['models']],
+  [/worldforge-(?:mfg-workflow|p90|production-agent|tec9|pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull|gaming-monitor)/, ['models']],
   [/worldforge\.html$/, ['editor','cartography','reference','assets','materials','unified','performance','quality']],
   [/worldforge-pipeline\.mjs$/, ['cartography','editor']]
 ];
@@ -64,6 +64,8 @@ export function selectWorldForgeTests(paths, { forceFull = false } = {}) {
       for (const group of groups) for (const name of GROUPS[group] || []) selected.add('engine/v2/' + name);
     }
   }
+  // Never report a green zero-test run for a changed WorldForge source module.
+  if (syntax.size > 0 && selected.size === 0) fullSuite = true;
   if (fullSuite) for (const path of FULL_TESTS) selected.add(path);
   return { tests: [...selected].filter(existsSync).sort(), syntax: [...syntax].filter(existsSync).sort(), fullSuite };
 }
