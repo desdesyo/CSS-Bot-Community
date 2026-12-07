@@ -2,6 +2,14 @@
   "schema": "solo.worldforge.shared-project-index/v1",
   "projects": [
     {
+      "id": "tec9-r4-independent-master",
+      "name": "TEC-9 · R4 Independent Master",
+      "modelId": "tec9-r4-independent-master",
+      "version": 1,
+      "updatedAt": "2026-12-07T17:27:33.092Z",
+      "asset": "./tec9-r4-independent-master/model.glb"
+    },
+    {
       "id": "tec9-new-authored-master-r4",
       "name": "TEC-9 · New Authored Master R4",
       "modelId": "tec9-new-authored-master-r4",

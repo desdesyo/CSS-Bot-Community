@@ -1,0 +1,1957 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-independent-rebuild-20261208",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:37397/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "set_model_identity",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master"
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_model_frame",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "frame": {
+          "schema": "solo.worldforge.spatial/v1",
+          "handedness": "right",
+          "units": "metres",
+          "right": "+Z",
+          "up": "+Y",
+          "forward": "-X"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 11,
+        "name": "R4 Independent · Upper tubular receiver",
+        "vertices": 162,
+        "triangles": 320
+      }
+    },
+    {
+      "index": 3,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 15,
+        "name": "R4 Independent · Forward perforated shroud",
+        "vertices": 130,
+        "triangles": 256
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 18,
+        "name": "R4 Independent · Lower receiver housing",
+        "vertices": 8,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 5,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 21,
+        "name": "R4 Independent · Straight magazine exterior",
+        "vertices": 8,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 24,
+        "name": "R4 Independent · Angled polymer grip",
+        "vertices": 80,
+        "triangles": 128
+      }
+    },
+    {
+      "index": 7,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 27,
+        "name": "R4 Independent · Trigger guard silhouette",
+        "vertices": 32,
+        "triangles": 48
+      }
+    },
+    {
+      "index": 8,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 30,
+        "name": "R4 Independent · Top sight spine",
+        "vertices": 8,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 9,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 33,
+        "name": "R4 Independent · Front sight silhouette",
+        "vertices": 8,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 10,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 36,
+        "name": "R4 Independent · Rear sight silhouette",
+        "vertices": 8,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 11,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 39,
+        "name": "R4 Independent · Shroud dark inset details",
+        "vertices": 624,
+        "triangles": 1152
+      }
+    },
+    {
+      "index": 12,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.receiver",
+          "meshName": "R4 Independent · Upper tubular receiver",
+          "label": "Основной верхний корпус",
+          "aliases": [],
+          "role": "main-receiver",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.29999999701976776,
+            "y": 0.07000000029802322,
+            "z": 0.06800000369548798
+          },
+          "localCenter": {
+            "x": -0.005000002682209015,
+            "y": 0.13500000163912773,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgdy-yos85",
+          "revision": 2,
+          "targetComponentId": "tec9.receiver",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.receiver",
+            "meshName": "R4 Independent · Upper tubular receiver",
+            "label": "Основной верхний корпус",
+            "aliases": [],
+            "role": "main-receiver",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447862
+        }
+      }
+    },
+    {
+      "index": 13,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.shroud",
+          "meshName": "R4 Independent · Forward perforated shroud",
+          "label": "Передний кожух",
+          "aliases": [],
+          "role": "front-shroud",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.14000000804662704,
+            "y": 0.0820000022649765,
+            "z": 0.0820000022649765
+          },
+          "localCenter": {
+            "x": -0.17500000074505806,
+            "y": 0.13499999791383743,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmge0-e7inb",
+          "revision": 3,
+          "targetComponentId": "tec9.shroud",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.shroud",
+            "meshName": "R4 Independent · Forward perforated shroud",
+            "label": "Передний кожух",
+            "aliases": [],
+            "role": "front-shroud",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447864
+        }
+      }
+    },
+    {
+      "index": 14,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.lower",
+          "meshName": "R4 Independent · Lower receiver housing",
+          "label": "Нижний корпус",
+          "aliases": [],
+          "role": "lower-receiver",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.19999999552965164,
+            "y": 0.06999999657273293,
+            "z": 0.06800000369548798
+          },
+          "localCenter": {
+            "x": 0.004999998956918716,
+            "y": 0.06999999843537807,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmge1-b10ci",
+          "revision": 4,
+          "targetComponentId": "tec9.lower",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.lower",
+            "meshName": "R4 Independent · Lower receiver housing",
+            "label": "Нижний корпус",
+            "aliases": [],
+            "role": "lower-receiver",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447865
+        }
+      }
+    },
+    {
+      "index": 15,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.magazine",
+          "meshName": "R4 Independent · Straight magazine exterior",
+          "label": "Магазин",
+          "aliases": [],
+          "role": "magazine-shell",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.04599999915808439,
+            "y": 0.3499999940395355,
+            "z": 0.03200000151991844
+          },
+          "localCenter": {
+            "x": -0.014999999199062586,
+            "y": -0.10999999940395355,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgee-29qkf",
+          "revision": 5,
+          "targetComponentId": "tec9.magazine",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.magazine",
+            "meshName": "R4 Independent · Straight magazine exterior",
+            "label": "Магазин",
+            "aliases": [],
+            "role": "magazine-shell",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447878
+        }
+      }
+    },
+    {
+      "index": 16,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.grip",
+          "meshName": "R4 Independent · Angled polymer grip",
+          "label": "Рукоять",
+          "aliases": [],
+          "role": "grip",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.1677149198949337,
+            "y": 0.23939324915409088,
+            "z": 0.06400000303983688
+          },
+          "localCenter": {
+            "x": 0.1022751796990633,
+            "y": -0.028747253119945526,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgeg-pjfkd",
+          "revision": 6,
+          "targetComponentId": "tec9.grip",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.grip",
+            "meshName": "R4 Independent · Angled polymer grip",
+            "label": "Рукоять",
+            "aliases": [],
+            "role": "grip",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447880
+        }
+      }
+    },
+    {
+      "index": 17,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.guard",
+          "meshName": "R4 Independent · Trigger guard silhouette",
+          "label": "Спусковая скоба",
+          "aliases": [],
+          "role": "trigger-guard",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.09837175998836756,
+            "y": 0.04670441523194313,
+            "z": 0.006000000983476639
+          },
+          "localCenter": {
+            "x": 0.04031027061864734,
+            "y": 0.03250270150601864,
+            "z": -0.03800000064074993
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgei-ct2cl",
+          "revision": 7,
+          "targetComponentId": "tec9.guard",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.guard",
+            "meshName": "R4 Independent · Trigger guard silhouette",
+            "label": "Спусковая скоба",
+            "aliases": [],
+            "role": "trigger-guard",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447882
+        }
+      }
+    },
+    {
+      "index": 18,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.sight-rail",
+          "meshName": "R4 Independent · Top sight spine",
+          "label": "Верхняя планка",
+          "aliases": [],
+          "role": "sight-rail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.22999999672174454,
+            "y": 0.009000003337860107,
+            "z": 0.02800000086426735
+          },
+          "localCenter": {
+            "x": 0.004999998956918716,
+            "y": 0.17550000548362732,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgev-mtwee",
+          "revision": 8,
+          "targetComponentId": "tec9.sight-rail",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.sight-rail",
+            "meshName": "R4 Independent · Top sight spine",
+            "label": "Верхняя планка",
+            "aliases": [],
+            "role": "sight-rail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447895
+        }
+      }
+    },
+    {
+      "index": 19,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.front-sight",
+          "meshName": "R4 Independent · Front sight silhouette",
+          "label": "Мушка",
+          "aliases": [],
+          "role": "front-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.015999987721443176,
+            "y": 0.0260000079870224,
+            "z": 0.017999999225139618
+          },
+          "localCenter": {
+            "x": -0.21000000089406967,
+            "y": 0.18699999898672104,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgew-iltm3",
+          "revision": 9,
+          "targetComponentId": "tec9.front-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.front-sight",
+            "meshName": "R4 Independent · Front sight silhouette",
+            "label": "Мушка",
+            "aliases": [],
+            "role": "front-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447896
+        }
+      }
+    },
+    {
+      "index": 20,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 Independent · Rear sight silhouette",
+          "label": "Целик",
+          "aliases": [],
+          "role": "rear-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.018000006675720215,
+            "y": 0.023000001907348633,
+            "z": 0.02199999988079071
+          },
+          "localCenter": {
+            "x": 0.12700000405311584,
+            "y": 0.18150000274181366,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgey-uhbcq",
+          "revision": 10,
+          "targetComponentId": "tec9.rear-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.rear-sight",
+            "meshName": "R4 Independent · Rear sight silhouette",
+            "label": "Целик",
+            "aliases": [],
+            "role": "rear-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447898
+        }
+      }
+    },
+    {
+      "index": 21,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.shroud-vents",
+          "meshName": "R4 Independent · Shroud dark inset details",
+          "label": "Декоративные углубления кожуха",
+          "aliases": [],
+          "role": "surface-detail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.10040000081062317,
+            "y": 0.03540000319480896,
+            "z": 0.07100000232458115
+          },
+          "localCenter": {
+            "x": -0.15299999713897705,
+            "y": 0.14949999749660492,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjmgez-ao7i0",
+          "revision": 11,
+          "targetComponentId": "tec9.shroud-vents",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.shroud-vents",
+            "meshName": "R4 Independent · Shroud dark inset details",
+            "label": "Декоративные углубления кожуха",
+            "aliases": [],
+            "role": "surface-detail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664447899
+        }
+      }
+    },
+    {
+      "index": 22,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": -1.25,
+        "beta": 1.28,
+        "radius": 0.78,
+        "target": {
+          "x": -0.025,
+          "y": -0.06,
+          "z": 0
+        }
+      }
+    },
+    {
+      "index": 23,
+      "op": "mfg_preflight",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "method": {
+          "key": "hard-surface",
+          "base": "polygonal-mesh",
+          "blockout": "editable-primitives",
+          "primaryForms": [
+            "custom-polygon-mesh",
+            "mirror-geometry-variant",
+            "loop-subdivision-variant",
+            "array-geometry-variant"
+          ],
+          "supportedOperations": [
+            "polygonal-blockout",
+            "mirror",
+            "loop-subdivision",
+            "array",
+            "surface-sculpting",
+            "solidify",
+            "rational-nurbs-sweep",
+            "parametric-lathe",
+            "source-derived-low-poly",
+            "uv0-audit",
+            "baseColor-orm-bake",
+            "pbr-inspection"
+          ],
+          "unavailableOperations": [
+            "interactive-subdivision-modifier",
+            "boolean-csg-cuts",
+            "photogrammetry-reconstruction"
+          ],
+          "detail": [
+            "component-isolation",
+            "controlled-edge-treatment",
+            "selective-sculpting-for-complex-surfaces"
+          ],
+          "lowPoly": "source-derived-quadratic-decimation",
+          "uv": "per-mesh-uv0-validation",
+          "bake": [
+            "baseColor",
+            "normal",
+            "AO",
+            "ORM"
+          ],
+          "note": "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+          "productionPrinciples": [
+            "reference-and-scale-first",
+            "silhouette-and-proportions-before-detail",
+            "iterative-blockout-to-primary-forms-to-secondary-detail",
+            "clean-manifold-topology-and-consistent-normals",
+            "non-destructive-reversible-operations-until-approved",
+            "separate-high-poly-master-from-game-ready-low-poly",
+            "uv-layout-before-texture-baking",
+            "material-separation-by-real-world-surface",
+            "performance-budget-is-a-design-constraint"
+          ],
+          "operationPolicy": {
+            "blockout": "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
+            "primaryForms": "custom polygon meshes, rational NURBS sweeps, reversible Mirror, Loop Subdivision and Array operations; generic edge-bevel and Boolean CSG tools are not yet exposed and must not be claimed",
+            "repetition": "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
+            "organicForms": "sculpt or curve-based construction only for forms that benefit from it",
+            "optimization": "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+          },
+          "referenceCount": 0,
+          "referenceReady": true
+        },
+        "referenceSetCount": 0,
+        "snapshots": [],
+        "source": {
+          "meshCount": 10,
+          "triangles": 1964
+        },
+        "topology": {
+          "passed": true,
+          "meshCount": 10,
+          "validMeshes": 10,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 Independent · Upper tubular receiver",
+              "passed": true,
+              "vertices": 162,
+              "triangles": 320,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Forward perforated shroud",
+              "passed": true,
+              "vertices": 130,
+              "triangles": 256,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Lower receiver housing",
+              "passed": true,
+              "vertices": 8,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Straight magazine exterior",
+              "passed": true,
+              "vertices": 8,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Angled polymer grip",
+              "passed": true,
+              "vertices": 80,
+              "triangles": 128,
+              "boundaryEdges": 32,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "32 boundary edges"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Trigger guard silhouette",
+              "passed": true,
+              "vertices": 32,
+              "triangles": 48,
+              "boundaryEdges": 16,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "16 boundary edges"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Top sight spine",
+              "passed": true,
+              "vertices": 8,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Front sight silhouette",
+              "passed": true,
+              "vertices": 8,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Rear sight silhouette",
+              "passed": true,
+              "vertices": 8,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Shroud dark inset details",
+              "passed": true,
+              "vertices": 624,
+              "triangles": 1152,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 24,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "24 disconnected mesh components"
+              ]
+            }
+          ],
+          "policy": "surface-mesh; boundary edges reported but not automatically rejected",
+          "checks": [
+            "finite positions",
+            "valid indices",
+            "non-degenerate triangles",
+            "manifold edge incidence",
+            "optional closed-shell requirement"
+          ]
+        },
+        "uv": {
+          "passed": false,
+          "meshCount": 10,
+          "validMeshes": 0,
+          "invalidMeshes": 10,
+          "reports": [
+            {
+              "mesh": "R4 Independent · Upper tubular receiver",
+              "vertices": 162,
+              "triangles": 320,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Forward perforated shroud",
+              "vertices": 130,
+              "triangles": 256,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Lower receiver housing",
+              "vertices": 8,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Straight magazine exterior",
+              "vertices": 8,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Angled polymer grip",
+              "vertices": 80,
+              "triangles": 128,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Trigger guard silhouette",
+              "vertices": 32,
+              "triangles": 48,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Top sight spine",
+              "vertices": 8,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Front sight silhouette",
+              "vertices": 8,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Rear sight silhouette",
+              "vertices": 8,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Shroud dark inset details",
+              "vertices": 624,
+              "triangles": 1152,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        },
+        "pbr": {
+          "passed": true,
+          "materialCount": 10,
+          "reports": [
+            {
+              "mesh": "R4 Independent · Upper tubular receiver",
+              "material": "R4 Independent · Upper tubular receiver · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.42,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Forward perforated shroud",
+              "material": "R4 Independent · Forward perforated shroud · authored PBR",
+              "isPBR": true,
+              "metallic": 0.82,
+              "roughness": 0.38,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Lower receiver housing",
+              "material": "R4 Independent · Lower receiver housing · authored PBR",
+              "isPBR": true,
+              "metallic": 0.08,
+              "roughness": 0.78,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Straight magazine exterior",
+              "material": "R4 Independent · Straight magazine exterior · authored PBR",
+              "isPBR": true,
+              "metallic": 0.72,
+              "roughness": 0.46,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Angled polymer grip",
+              "material": "R4 Independent · Angled polymer grip · authored PBR",
+              "isPBR": true,
+              "metallic": 0.04,
+              "roughness": 0.88,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Trigger guard silhouette",
+              "material": "R4 Independent · Trigger guard silhouette · authored PBR",
+              "isPBR": true,
+              "metallic": 0.72,
+              "roughness": 0.4,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Top sight spine",
+              "material": "R4 Independent · Top sight spine · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.4,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Front sight silhouette",
+              "material": "R4 Independent · Front sight silhouette · authored PBR",
+              "isPBR": true,
+              "metallic": 0.8,
+              "roughness": 0.34,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Rear sight silhouette",
+              "material": "R4 Independent · Rear sight silhouette · authored PBR",
+              "isPBR": true,
+              "metallic": 0.8,
+              "roughness": 0.34,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 Independent · Shroud dark inset details",
+              "material": "R4 Independent · Shroud dark inset details · authored PBR",
+              "isPBR": true,
+              "metallic": 0.12,
+              "roughness": 0.9,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            }
+          ]
+        },
+        "structural": {
+          "score": 98,
+          "blockers": [],
+          "audits": [
+            {
+              "mesh": "R4 Independent · Upper tubular receiver",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2366,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Forward perforated shroud",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2044,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Lower receiver housing",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 36,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Straight magazine exterior",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 36,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Angled polymer grip",
+              "valid": true,
+              "boundaryEdges": 32,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 637,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "32 boundary edges"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Trigger guard silhouette",
+              "valid": true,
+              "boundaryEdges": 16,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 337,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "16 boundary edges"
+              ]
+            },
+            {
+              "mesh": "R4 Independent · Top sight spine",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 36,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Front sight silhouette",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 36,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Rear sight silhouette",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 36,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 Independent · Shroud dark inset details",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 7104,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "24 disconnected mesh components"
+              ]
+            }
+          ]
+        },
+        "visual": {
+          "passed": true,
+          "viewCount": 14,
+          "requiredViewCount": 14,
+          "blockers": [],
+          "warnings": [
+            "Сходство с референсом не измерено: нет изолированного изображения объекта."
+          ],
+          "materialReport": {
+            "materialCount": 10,
+            "transparentCount": 0,
+            "reflectiveCount": 7,
+            "matteMetalCount": 0,
+            "blockers": [],
+            "warnings": [],
+            "details": [
+              {
+                "name": "R4 Independent · Upper tubular receiver · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Forward perforated shroud · authored PBR",
+                "alpha": 1,
+                "roughness": 0.38,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Lower receiver housing · authored PBR",
+                "alpha": 1,
+                "roughness": 0.78,
+                "metallic": 0.08,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Straight magazine exterior · authored PBR",
+                "alpha": 1,
+                "roughness": 0.46,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Angled polymer grip · authored PBR",
+                "alpha": 1,
+                "roughness": 0.88,
+                "metallic": 0.04,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Trigger guard silhouette · authored PBR",
+                "alpha": 1,
+                "roughness": 0.4,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Top sight spine · authored PBR",
+                "alpha": 1,
+                "roughness": 0.4,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Front sight silhouette · authored PBR",
+                "alpha": 1,
+                "roughness": 0.34,
+                "metallic": 0.8,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Rear sight silhouette · authored PBR",
+                "alpha": 1,
+                "roughness": 0.34,
+                "metallic": 0.8,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 Independent · Shroud dark inset details · authored PBR",
+                "alpha": 1,
+                "roughness": 0.9,
+                "metallic": 0.12,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master",
+        "version": 1,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 47620,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 1,
+    "activeMeshNames": [
+      "grid",
+      "R4 Independent · Forward perforated shroud",
+      "R4 Independent · Lower receiver housing",
+      "R4 Independent · Straight magazine exterior",
+      "R4 Independent · Angled polymer grip",
+      "R4 Independent · Trigger guard silhouette",
+      "R4 Independent · Top sight spine",
+      "R4 Independent · Rear sight silhouette",
+      "R4 Independent · Shroud dark inset details",
+      "R4 Independent · Shroud dark inset details",
+      "R4 Independent · Shroud dark inset details",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "totalSceneMeshes": 11,
+    "root": {
+      "name": "TEC-9 · R4 Independent Master",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        0.17059868495195593,
+        0.2675177152059154,
+        -0.7031879554367825
+      ],
+      "target": [
+        -0.025,
+        -0.06,
+        0
+      ],
+      "fov": 0.8,
+      "minZ": 1,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Upper tubular receiver",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.1550000011920929,
+            0.10000000149011612,
+            -0.03400000184774399
+          ],
+          "max": [
+            0.14499999582767487,
+            0.17000000178813934,
+            0.03400000184774399
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Upper tubular receiver · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Forward perforated shroud",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.24500000476837158,
+            0.09399999678134918,
+            -0.04100000113248825
+          ],
+          "max": [
+            -0.10499999672174454,
+            0.17599999904632568,
+            0.04100000113248825
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Forward perforated shroud · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Lower receiver housing",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.0949999988079071,
+            0.03500000014901161,
+            -0.03400000184774399
+          ],
+          "max": [
+            0.10499999672174454,
+            0.10499999672174454,
+            0.03400000184774399
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Lower receiver housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Straight magazine exterior",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.03799999877810478,
+            -0.2849999964237213,
+            -0.01600000075995922
+          ],
+          "max": [
+            0.00800000037997961,
+            0.06499999761581421,
+            0.01600000075995922
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Straight magazine exterior · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Angled polymer grip",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.01841771975159645,
+            -0.14844387769699097,
+            -0.03200000151991844
+          ],
+          "max": [
+            0.18613263964653015,
+            0.09094937145709991,
+            0.03200000151991844
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Angled polymer grip · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Trigger guard silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.008875609375536442,
+            0.009150493890047073,
+            -0.04100000113248825
+          ],
+          "max": [
+            0.08949615061283112,
+            0.055854909121990204,
+            -0.03500000014901161
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Trigger guard silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Top sight spine",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.10999999940395355,
+            0.17100000381469727,
+            -0.014000000432133675
+          ],
+          "max": [
+            0.11999999731779099,
+            0.18000000715255737,
+            0.014000000432133675
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Top sight spine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Front sight silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.21799999475479126,
+            0.17399999499320984,
+            -0.008999999612569809
+          ],
+          "max": [
+            -0.20200000703334808,
+            0.20000000298023224,
+            0.008999999612569809
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Front sight silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Rear sight silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.11800000071525574,
+            0.17000000178813934,
+            -0.010999999940395355
+          ],
+          "max": [
+            0.13600000739097595,
+            0.19300000369548798,
+            0.010999999940395355
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Rear sight silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 Independent · Shroud dark inset details",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.20319999754428864,
+            0.13179999589920044,
+            -0.03550000116229057
+          ],
+          "max": [
+            -0.10279999673366547,
+            0.1671999990940094,
+            0.03550000116229057
+          ]
+        },
+        "material": {
+          "name": "R4 Independent · Shroud dark inset details · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-r4-independent-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-independent-rebuild-20261208-preview.png",
+  "completedAt": "2026-12-07T17:27:33.139Z"
+}
