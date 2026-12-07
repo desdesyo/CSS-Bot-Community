@@ -67,7 +67,9 @@ jobs:
           TASK_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$TASK_FILE")"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "worldforge-control/results/$TASK_ID.json" "worldforge-control/results/$TASK_ID-preview.png" "engine/v2/generated/worldforge-control/latest.glb" 2>/dev/null || true
+          for FILE in "worldforge-control/results/$TASK_ID.json" "worldforge-control/results/$TASK_ID-preview.png" "engine/v2/generated/worldforge-control/latest.glb"; do
+            if [ -f "$FILE" ]; then git add -f "$FILE"; fi
+          done
           if git diff --cached --quiet; then
             echo "No result files to publish."
             exit 0
