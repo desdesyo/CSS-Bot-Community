@@ -1,0 +1,23 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-selected-modifier-20261207",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "update_modifier",
+      "args": {
+        "id": "selected",
+        "patch": {
+          "offset": 0.2
+        }
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
