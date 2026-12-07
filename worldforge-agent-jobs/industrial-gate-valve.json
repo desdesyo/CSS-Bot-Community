@@ -1,0 +1,1021 @@
+{
+  "schemaVersion": 1,
+  "id": "industrial-gate-valve-v1",
+  "name": "WorldForge — Industrial Gate Valve / Production Test",
+  "quality": {
+    "minimumComponents": 30,
+    "minimumTriangles": 5000,
+    "maximumTriangles": 85000
+  },
+  "meshes": [
+    {
+      "type": "lathe",
+      "name": "Cast pressure body",
+      "profile": [
+        [
+          0.38,
+          0
+        ],
+        [
+          0.52,
+          0.06
+        ],
+        [
+          0.56,
+          0.18
+        ],
+        [
+          0.49,
+          0.3
+        ],
+        [
+          0.36,
+          0.42
+        ],
+        [
+          0.32,
+          0.68
+        ],
+        [
+          0.4,
+          0.82
+        ],
+        [
+          0.42,
+          0.94
+        ],
+        [
+          0.34,
+          1.02
+        ],
+        [
+          0.27,
+          1.02
+        ],
+        [
+          0.25,
+          0.9
+        ],
+        [
+          0.31,
+          0.82
+        ],
+        [
+          0.22,
+          0.68
+        ],
+        [
+          0.22,
+          0.42
+        ],
+        [
+          0.31,
+          0.3
+        ],
+        [
+          0.42,
+          0.18
+        ],
+        [
+          0.38,
+          0
+        ]
+      ],
+      "segments": 96,
+      "material": {
+        "color": "#526a78",
+        "metallic": 0.86,
+        "roughness": 0.27
+      }
+    },
+    {
+      "type": "lathe",
+      "name": "Bottom mounting flange",
+      "profile": [
+        [
+          0.48,
+          0
+        ],
+        [
+          0.62,
+          0.035
+        ],
+        [
+          0.62,
+          0.13
+        ],
+        [
+          0.55,
+          0.17
+        ],
+        [
+          0.48,
+          0.17
+        ],
+        [
+          0.48,
+          0
+        ]
+      ],
+      "segments": 96,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "lathe",
+      "name": "Bonnet shoulder",
+      "y": 0.94,
+      "profile": [
+        [
+          0.25,
+          0
+        ],
+        [
+          0.34,
+          0.04
+        ],
+        [
+          0.36,
+          0.1
+        ],
+        [
+          0.32,
+          0.15
+        ],
+        [
+          0.25,
+          0.15
+        ],
+        [
+          0.25,
+          0
+        ]
+      ],
+      "segments": 72,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "lathe",
+      "name": "Gland packing nut",
+      "y": 1.1,
+      "profile": [
+        [
+          0.16,
+          0
+        ],
+        [
+          0.2,
+          0.04
+        ],
+        [
+          0.2,
+          0.13
+        ],
+        [
+          0.16,
+          0.17
+        ],
+        [
+          0.16,
+          0
+        ]
+      ],
+      "segments": 48,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Polished valve stem",
+      "diameter": 0.105,
+      "height": 0.58,
+      "y": 1.37,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "lathe",
+      "name": "Stem thrust collar",
+      "y": 1.64,
+      "profile": [
+        [
+          0.12,
+          0
+        ],
+        [
+          0.17,
+          0.025
+        ],
+        [
+          0.17,
+          0.07
+        ],
+        [
+          0.12,
+          0.09
+        ],
+        [
+          0.12,
+          0
+        ]
+      ],
+      "segments": 48,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "torus",
+      "name": "Handwheel outer rim",
+      "diameter": 1.18,
+      "thickness": 0.075,
+      "y": 1.79,
+      "rx": 1.5707963267948966,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Handwheel central boss",
+      "diameter": 0.25,
+      "height": 0.17,
+      "y": 1.79,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 1",
+      "width": 0.49,
+      "height": 0.065,
+      "depth": 0.065,
+      "x": 0.25,
+      "y": 1.79,
+      "z": 0,
+      "rz": 0,
+      "ry": 0,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 2",
+      "width": 0.49,
+      "height": 0.065,
+      "depth": 0.065,
+      "x": 0.07725424859373686,
+      "y": 1.79,
+      "z": 0.23776412907378838,
+      "rz": 0,
+      "ry": -1.2566370614359172,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 3",
+      "width": 0.49,
+      "height": 0.065,
+      "depth": 0.065,
+      "x": -0.20225424859373684,
+      "y": 1.79,
+      "z": 0.1469463130731183,
+      "rz": 0,
+      "ry": -2.5132741228718345,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 4",
+      "width": 0.49,
+      "height": 0.065,
+      "depth": 0.065,
+      "x": -0.2022542485937369,
+      "y": 1.79,
+      "z": -0.14694631307311826,
+      "rz": 0,
+      "ry": -3.7699111843077517,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 5",
+      "width": 0.49,
+      "height": 0.065,
+      "depth": 0.065,
+      "x": 0.07725424859373681,
+      "y": 1.79,
+      "z": -0.2377641290737884,
+      "rz": 0,
+      "ry": -5.026548245743669,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Handwheel retaining cap",
+      "diameter": 0.14,
+      "height": 0.07,
+      "y": 1.91,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "tube",
+      "name": "Pipe neck -1",
+      "points": [
+        [
+          -0.38,
+          0.36,
+          0
+        ],
+        [
+          -0.62,
+          0.36,
+          0
+        ],
+        [
+          -0.88,
+          0.36,
+          0
+        ],
+        [
+          -1.12,
+          0.36,
+          0
+        ]
+      ],
+      "radius": 0.225,
+      "radialSegments": 20,
+      "material": {
+        "color": "#526a78",
+        "metallic": 0.86,
+        "roughness": 0.27
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange -1",
+      "diameter": 0.62,
+      "height": 0.13,
+      "x": -1.08,
+      "y": 0.36,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange raised face -1",
+      "diameter": 0.42,
+      "height": 0.035,
+      "x": -1.17,
+      "y": 0.36,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 1",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.36,
+      "z": 0.255,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 2",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.5403122292025696,
+      "z": 0.18031222920256965,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 3",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.615,
+      "z": 1.5614246689128753e-17,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 4",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.5403122292025696,
+      "z": -0.18031222920256962,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 5",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.36000000000000004,
+      "z": -0.255,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 6",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.17968777079743037,
+      "z": -0.18031222920256967,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 7",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.10499999999999998,
+      "z": -4.6842740067386255e-17,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt -1 8",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": -1.17,
+      "y": 0.1796877707974303,
+      "z": 0.1803122292025696,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "tube",
+      "name": "Pipe neck 1",
+      "points": [
+        [
+          0.38,
+          0.36,
+          0
+        ],
+        [
+          0.62,
+          0.36,
+          0
+        ],
+        [
+          0.88,
+          0.36,
+          0
+        ],
+        [
+          1.12,
+          0.36,
+          0
+        ]
+      ],
+      "radius": 0.225,
+      "radialSegments": 20,
+      "material": {
+        "color": "#526a78",
+        "metallic": 0.86,
+        "roughness": 0.27
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange 1",
+      "diameter": 0.62,
+      "height": 0.13,
+      "x": 1.08,
+      "y": 0.36,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange raised face 1",
+      "diameter": 0.42,
+      "height": 0.035,
+      "x": 1.17,
+      "y": 0.36,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 1",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.36,
+      "z": 0.255,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 2",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.5403122292025696,
+      "z": 0.18031222920256965,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 3",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.615,
+      "z": 1.5614246689128753e-17,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 4",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.5403122292025696,
+      "z": -0.18031222920256962,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 5",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.36000000000000004,
+      "z": -0.255,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 6",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.17968777079743037,
+      "z": -0.18031222920256967,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 7",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.10499999999999998,
+      "z": -4.6842740067386255e-17,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Pipe flange bolt 1 8",
+      "diameter": 0.075,
+      "height": 0.07,
+      "x": 1.17,
+      "y": 0.1796877707974303,
+      "z": 0.1803122292025696,
+      "rz": 1.5707963267948966,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 1",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": 0.53,
+      "y": 0.16,
+      "z": 0,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 2",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": 0.37476659402887025,
+      "y": 0.16,
+      "z": 0.3747665940288702,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 3",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": 3.245314017740486e-17,
+      "y": 0.16,
+      "z": 0.53,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 4",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": -0.3747665940288702,
+      "y": 0.16,
+      "z": 0.37476659402887025,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 5",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": -0.53,
+      "y": 0.16,
+      "z": 6.490628035480972e-17,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 6",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": -0.3747665940288703,
+      "y": 0.16,
+      "z": -0.3747665940288702,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 7",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": -9.735942053221457e-17,
+      "y": 0.16,
+      "z": -0.53,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Base flange stud 8",
+      "diameter": 0.07,
+      "height": 0.08,
+      "x": 0.37476659402887014,
+      "y": 0.16,
+      "z": -0.3747665940288703,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "tube",
+      "name": "Cast reinforcing rib 1",
+      "points": [
+        [
+          0.34,
+          0.22,
+          0
+        ],
+        [
+          0.43,
+          0.42,
+          0
+        ],
+        [
+          0.36,
+          0.72,
+          0
+        ]
+      ],
+      "radius": 0.035,
+      "radialSegments": 10,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "tube",
+      "name": "Cast reinforcing rib 2",
+      "points": [
+        [
+          2.0818995585505005e-17,
+          0.22,
+          0.34
+        ],
+        [
+          2.6329906181668094e-17,
+          0.42,
+          0.43
+        ],
+        [
+          2.2043642384652358e-17,
+          0.72,
+          0.36
+        ]
+      ],
+      "radius": 0.035,
+      "radialSegments": 10,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "tube",
+      "name": "Cast reinforcing rib 3",
+      "points": [
+        [
+          -0.34,
+          0.22,
+          4.163799117101001e-17
+        ],
+        [
+          -0.43,
+          0.42,
+          5.265981236333619e-17
+        ],
+        [
+          -0.36,
+          0.72,
+          4.4087284769304716e-17
+        ]
+      ],
+      "radius": 0.035,
+      "radialSegments": 10,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "tube",
+      "name": "Cast reinforcing rib 4",
+      "points": [
+        [
+          -6.245698675651501e-17,
+          0.22,
+          -0.34
+        ],
+        [
+          -7.898971854500428e-17,
+          0.42,
+          -0.43
+        ],
+        [
+          -6.613092715395706e-17,
+          0.72,
+          -0.36
+        ]
+      ],
+      "radius": 0.035,
+      "radialSegments": 10,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "extrude",
+      "name": "Identification plate",
+      "profile": [
+        [
+          -0.23,
+          0.5
+        ],
+        [
+          0.23,
+          0.5
+        ],
+        [
+          0.23,
+          0.78
+        ],
+        [
+          -0.23,
+          0.78
+        ]
+      ],
+      "depth": 0.035,
+      "z": -0.39,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Plate rivet left",
+      "diameter": 0.035,
+      "height": 0.025,
+      "x": -0.18,
+      "y": 0.75,
+      "z": -0.414,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Plate rivet right",
+      "diameter": 0.035,
+      "height": 0.025,
+      "x": 0.18,
+      "y": 0.75,
+      "z": -0.414,
+      "material": {
+        "color": "#c5d0d3",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "torus",
+      "name": "Bonnet seal ring",
+      "diameter": 0.58,
+      "thickness": 0.025,
+      "y": 0.97,
+      "rx": 1.5707963267948966,
+      "material": {
+        "color": "#d49a43",
+        "metallic": 0.75,
+        "roughness": 0.35
+      }
+    }
+  ]
+}
