@@ -1,6 +1,6 @@
 # Состояние проверок
 
-Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом. Проверенный кодовый HEAD: `9a30bc65`.
+Обновлено: 2026-12-07. Только фактические результаты; незавершённые runs не считаются успехом. Проверенный кодовый HEAD: `7e448456`.
 
 ## Последние результаты
 
@@ -28,6 +28,14 @@
 | Offline Assets Smoke #654 | [47757895093](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47757895093) | **failure** | UV bake smoke запускался на TEC-9, чьи защищённые материалы намеренно несовместимы с bake; заменено на известный совместимый UV0 PBR fixture в #658. |
 | Offline Assets Smoke #657 | [47758210296](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758210296), `906108c0` | **in_progress** | Browser run до fixture correction; не использовать как финальную приёмку. |
 | Offline Assets Smoke #658 | [47758428692](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47758428692), `9a30bc65` | **pending** | Browser run с совместимым UV0 PBR fixture; ожидает результата. |
+
+| WorldForge Pipeline #1843 | [47759293496](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759293496), `44d26043` | **success** | Исправление DynamicTexture source extraction прошло regression pipeline. |
+| WorldForge Pipeline #1844 | [47759309986](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759309986), `c3264572` | **success** | UV baker cache-bust update прошёл regression pipeline. |
+| WorldForge Pipeline #1845 | [47759331656](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759331656), `7e448456` | **success** | UV DynamicTexture acceptance assertion прошёл. |
+| Native Modeler tests #60 | [47759331647](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759331647), `7e448456` | **success** | Native acceptance tests прошли. |
+| Offline Assets Smoke #659 | [47759007765](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759007765), `98e55419` | **failure** | Тест выявил `drawImage` error: Babylon internal source wrapper не является CanvasImageSource; исправлено в #1843. |
+| Offline Assets Smoke #660 | [47759293577](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759293577), `44d26043` | **in_progress** | Browser re-run после DynamicTexture source fix. |
+| Offline Assets Smoke #661 | [47759309885](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47759309885), `c3264572` | **pending** | Browser re-run после cache-bust; ожидает выполнения. |
 
 ## Открытые проверки
 
