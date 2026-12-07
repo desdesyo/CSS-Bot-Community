@@ -68,3 +68,18 @@ The blue modeler must follow the user-mandated ordered game-asset pipeline in [`
 
 The required stages are: reference intake -> high-poly blockout -> high-poly primary forms -> high-poly detailing/edge treatment -> low-poly retopology/optimization -> UV unwrap -> baking -> PBR texturing -> final render and game export. Keep each stage and its intermediate files/version independently inspectable. Temporary primitives are permitted only during blockout and must be replaced by authored final geometry. Never claim a stage is complete without stage-specific evidence. If a capability is missing, report it as blocked/not implemented rather than simulating it. This rule is permanent and applies to every new blue-modeler session and every supported asset specialist.
 
+
+
+## Executable MFG Workbench (current implementation)
+
+The blue modeler now contains an operational MFG Workbench, not just a stage description:
+
+- **Reference intake:** requires 2+ locally saved images and explicit user confirmation.
+- **Preserved source versions:** Blockout and High Poly Master are serialized as real mesh buffers and stored in IndexedDB. The High Poly geometry fingerprint must differ from Blockout.
+- **Low Poly:** creates a separate mesh hierarchy using Babylon's Quadratic simplification API (quality 0.72 for this first pass; meshes under 120 triangles are preserved). It fails if the simplifier is missing or the result does not reduce the triangle count.
+- **UV:** inspects actual UV0 arrays for coverage, matching vertex count, finite/in-range values and degenerate UV triangles. Island overlap, seam layout, padding and texel density are not yet verified.
+- **Bake:** the current atlas baker creates Base Color and ORM. It does not yet create a true tangent-space Normal or geometric AO bake; the final MFG gate intentionally refuses acceptance while these outputs are missing.
+- **PBR:** validates actual PBR material instances and texture/parameter presence; visual/artistic review remains separate.
+- **Final gate:** after preflight, GLB export/re-import is checked by a separate final stage before acceptance.
+
+This is a real first operational implementation, but it is not yet a complete MFG pipeline. P90 remains IN_PROGRESS until every gate is passed with actual evidence. No metadata-only stage flags can override these checks.
