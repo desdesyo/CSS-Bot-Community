@@ -3,17 +3,17 @@
   "id": "tec9-new-authored-master-r3",
   "name": "TEC-9 · New Authored Master R3",
   "modelId": "tec9-new-authored-master-r3",
-  "version": 4,
+  "version": 5,
   "createdAt": "2026-12-07T15:39:41.012Z",
-  "updatedAt": "2026-12-07T16:26:57.083Z",
+  "updatedAt": "2026-12-07T16:32:01.319Z",
   "asset": "model.glb",
   "metadata": {
     "modelName": "TEC-9 · New Authored Master R3",
     "modelId": "tec9-new-authored-master-r3",
     "camera": {
-      "alpha": 1.5611004613682131,
-      "beta": 1.5587351128869718,
-      "radius": 5.002574520534124,
+      "alpha": -1.2907963267948963,
+      "beta": 1.1786339634237102,
+      "radius": 0.8,
       "target": {
         "x": -0.048500001430511475,
         "y": -0.060335658490657806,
@@ -36,7 +36,7 @@
       "components": [
         {
           "id": "tec9.receiver",
-          "meshName": "R3 · Upper receiver — sculpted continuous shell",
+          "meshName": "R3 · Upper receiver — sculpted continuous shell · UV0 Atlas",
           "label": "Основной верхний корпус",
           "aliases": [],
           "role": "main-receiver",
@@ -59,7 +59,7 @@
             "z": 0.07599999755620956
           },
           "localCenter": {
-            "x": 0.013499997556209564,
+            "x": -0.013499997556209564,
             "y": 0.11299999803304672,
             "z": 0
           },
@@ -82,7 +82,7 @@
         },
         {
           "id": "tec9.front-shroud",
-          "meshName": "R3 · Forward shroud — tapered rounded housing",
+          "meshName": "R3 · Forward shroud — tapered rounded housing · UV0 Atlas",
           "label": "Передний кожух",
           "aliases": [],
           "role": "front-housing",
@@ -105,7 +105,7 @@
             "z": 0.06400000303983688
           },
           "localCenter": {
-            "x": 0.22199999541044235,
+            "x": -0.22199999541044235,
             "y": 0.1080000028014183,
             "z": 0
           },
@@ -128,7 +128,7 @@
         },
         {
           "id": "tec9.muzzle-rim",
-          "meshName": "R3 · Muzzle rim — recessed visual end ring",
+          "meshName": "R3 · Muzzle rim — recessed visual end ring · UV0 Atlas",
           "label": "Передняя окантовка",
           "aliases": [],
           "role": "front-detail",
@@ -151,7 +151,7 @@
             "z": 0.06400000303983688
           },
           "localCenter": {
-            "x": 0.2629999965429306,
+            "x": -0.2629999965429306,
             "y": 0.107999999076128,
             "z": 0
           },
@@ -174,7 +174,7 @@
         },
         {
           "id": "tec9.top-rail",
-          "meshName": "R3 · Top rail — continuous rounded spine",
+          "meshName": "R3 · Top rail — continuous rounded spine · UV0 Atlas",
           "label": "Верхняя планка",
           "aliases": [],
           "role": "top-rail",
@@ -197,7 +197,7 @@
             "z": 0.03799999877810478
           },
           "localCenter": {
-            "x": 0.004999998956918716,
+            "x": -0.004999998956918716,
             "y": 0.1550000011920929,
             "z": 0
           },
@@ -220,7 +220,7 @@
         },
         {
           "id": "tec9.rail-ribs",
-          "meshName": "R3 · Rail serrations — nine separate raised ribs",
+          "meshName": "R3 · Rail serrations — nine separate raised ribs · UV0 Atlas",
           "label": "Рёбра верхней планки",
           "aliases": [],
           "role": "rail-detail",
@@ -243,7 +243,7 @@
             "z": 0.035999998450279236
           },
           "localCenter": {
-            "x": 0.0020000003278255463,
+            "x": -0.0020000003278255463,
             "y": 0.16700000315904617,
             "z": 0
           },
@@ -266,7 +266,7 @@
         },
         {
           "id": "tec9.grip",
-          "meshName": "R3 · Ergonomic pistol grip shell",
+          "meshName": "R3 · Ergonomic pistol grip shell · UV0 Atlas",
           "label": "Рукоять",
           "aliases": [],
           "role": "grip",
@@ -289,7 +289,7 @@
             "z": 0.06599999964237213
           },
           "localCenter": {
-            "x": -0.09750000014901161,
+            "x": 0.09750000014901161,
             "y": -0.029499996453523636,
             "z": 0
           },
@@ -312,7 +312,7 @@
         },
         {
           "id": "tec9.grip-panels",
-          "meshName": "R3 · Grip side panels — paired recessed silhouettes",
+          "meshName": "R3 · Grip side panels — paired recessed silhouettes · UV0 Atlas",
           "label": "Накладки рукояти",
           "aliases": [],
           "role": "grip-panel",
@@ -335,7 +335,7 @@
             "z": 0.012000000104308128
           },
           "localCenter": {
-            "x": -0.0970000009983778,
+            "x": 0.0970000009983778,
             "y": -0.03000000212341547,
             "z": -0.029000000096857548
           },
@@ -358,7 +358,7 @@
         },
         {
           "id": "tec9.grip-ribs",
-          "meshName": "R3 · Grip traction ribs — sculpted fine grooves",
+          "meshName": "R3 · Grip traction ribs — sculpted fine grooves · UV0 Atlas",
           "label": "Фактура рукояти",
           "aliases": [],
           "role": "grip-texture",
@@ -381,7 +381,7 @@
             "z": 0.07259807735681534
           },
           "localCenter": {
-            "x": -0.09188000112771988,
+            "x": 0.09188000112771988,
             "y": -0.029999999329447746,
             "z": 0
           },
@@ -404,7 +404,7 @@
         },
         {
           "id": "tec9.trigger-guard",
-          "meshName": "R3 · Trigger guard — open curved exterior loop",
+          "meshName": "R3 · Trigger guard — open curved exterior loop · UV0 Atlas",
           "label": "Спусковая скоба",
           "aliases": [],
           "role": "trigger-guard",
@@ -427,7 +427,7 @@
             "z": 0.008999999612569809
           },
           "localCenter": {
-            "x": -0.05699831008678302,
+            "x": 0.05699831008678302,
             "y": 0.05487396568059921,
             "z": -0.03800000064074993
           },
@@ -450,7 +450,7 @@
         },
         {
           "id": "tec9.magazine",
-          "meshName": "R3 · Extended magazine — long curved exterior shell",
+          "meshName": "R3 · Extended magazine — long curved exterior shell · UV0 Atlas",
           "label": "Удлинённый магазин",
           "aliases": [],
           "role": "magazine",
@@ -473,7 +473,7 @@
             "z": 0.0560000017285347
           },
           "localCenter": {
-            "x": 0.06899999640882015,
+            "x": -0.06899999640882015,
             "y": -0.11999999731779099,
             "z": 0
           },
@@ -496,7 +496,7 @@
         },
         {
           "id": "tec9.magazine-floorplate",
-          "meshName": "R3 · Magazine floorplate — flared end shoe",
+          "meshName": "R3 · Magazine floorplate — flared end shoe · UV0 Atlas",
           "label": "Основание магазина",
           "aliases": [],
           "role": "magazine-base",
@@ -519,7 +519,7 @@
             "z": 0.05000000074505806
           },
           "localCenter": {
-            "x": 0.11100000143051147,
+            "x": -0.11100000143051147,
             "y": -0.3114999979734421,
             "z": 0
           },
@@ -542,7 +542,7 @@
         },
         {
           "id": "tec9.magazine-ribs",
-          "meshName": "R3 · Magazine external ribs — eight curved raised bands",
+          "meshName": "R3 · Magazine external ribs — eight curved raised bands · UV0 Atlas",
           "label": "Рёбра магазина",
           "aliases": [],
           "role": "magazine-detail",
@@ -565,7 +565,7 @@
             "z": 0.004507753998041153
           },
           "localCenter": {
-            "x": 0.08752000145614147,
+            "x": -0.08752000145614147,
             "y": -0.131910870783031,
             "z": -0.027500992640852928
           },
@@ -588,7 +588,7 @@
         },
         {
           "id": "tec9.receiver-cap",
-          "meshName": "R3 · Rear receiver cap — rounded end block",
+          "meshName": "R3 · Rear receiver cap — rounded end block · UV0 Atlas",
           "label": "Задняя крышка корпуса",
           "aliases": [],
           "role": "receiver-cap",
@@ -611,7 +611,7 @@
             "z": 0.05999999865889549
           },
           "localCenter": {
-            "x": -0.16049999743700027,
+            "x": 0.16049999743700027,
             "y": 0.107999999076128,
             "z": 0
           },
@@ -634,7 +634,7 @@
         },
         {
           "id": "tec9.side-plate",
-          "meshName": "R3 · Side plate — inset hard-surface panel",
+          "meshName": "R3 · Side plate — inset hard-surface panel · UV0 Atlas",
           "label": "Боковая панель",
           "aliases": [],
           "role": "side-panel",
@@ -657,7 +657,7 @@
             "z": 0.0040000006556510925
           },
           "localCenter": {
-            "x": 0.007500000298023224,
+            "x": -0.007500000298023224,
             "y": 0.107999999076128,
             "z": -0.04100000113248825
           },
@@ -680,7 +680,7 @@
         },
         {
           "id": "tec9.fasteners",
-          "meshName": "R3 · Exterior fastener heads — visual accents",
+          "meshName": "R3 · Exterior fastener heads — visual accents · UV0 Atlas",
           "label": "Внешние крепёжные акценты",
           "aliases": [],
           "role": "fastener-detail",
@@ -703,7 +703,7 @@
             "z": 0.09370633959770203
           },
           "localCenter": {
-            "x": -0.01900000125169754,
+            "x": 0.01900000125169754,
             "y": 0.107999999076128,
             "z": 0
           },
@@ -726,7 +726,7 @@
         },
         {
           "id": "tec9.side-controls",
-          "meshName": "R3 · Side control paddles — non-functional silhouettes",
+          "meshName": "R3 · Side control paddles — non-functional silhouettes · UV0 Atlas",
           "label": "Боковые декоративные элементы",
           "aliases": [],
           "role": "control-detail",
@@ -749,7 +749,7 @@
             "z": 0.010608453303575516
           },
           "localCenter": {
-            "x": -0.010938575491309166,
+            "x": 0.010938575491309166,
             "y": 0.12549175694584846,
             "z": -0.045500000938773155
           },
@@ -772,7 +772,7 @@
         },
         {
           "id": "TEC-9 R3 · Front sight dovetail base",
-          "meshName": "TEC-9 R3 · Front sight dovetail base",
+          "meshName": "TEC-9 R3 · Front sight dovetail base · UV0 Atlas",
           "label": "TEC-9 R3 · Front sight dovetail base",
           "aliases": [],
           "role": "unclassified",
@@ -791,7 +791,7 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": -0.2070000022649765,
+            "x": 0.2070000022649765,
             "y": 0.16600000113248825,
             "z": 0
           },
@@ -814,7 +814,7 @@
         },
         {
           "id": "TEC-9 R3 · Front sight blade",
-          "meshName": "TEC-9 R3 · Front sight blade",
+          "meshName": "TEC-9 R3 · Front sight blade · UV0 Atlas",
           "label": "TEC-9 R3 · Front sight blade",
           "aliases": [],
           "role": "unclassified",
@@ -833,7 +833,7 @@
             "z": 0.004999999888241291
           },
           "localCenter": {
-            "x": -0.2069999948143959,
+            "x": 0.2069999948143959,
             "y": 0.1860000044107437,
             "z": 0
           },
@@ -856,7 +856,7 @@
         },
         {
           "id": "TEC-9 R3 · Front sight protective ears",
-          "meshName": "TEC-9 R3 · Front sight protective ears",
+          "meshName": "TEC-9 R3 · Front sight protective ears · UV0 Atlas",
           "label": "TEC-9 R3 · Front sight protective ears",
           "aliases": [],
           "role": "unclassified",
@@ -875,7 +875,7 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": -0.2070000022649765,
+            "x": 0.2070000022649765,
             "y": 0.1860000044107437,
             "z": 0
           },
@@ -898,7 +898,7 @@
         },
         {
           "id": "TEC-9 R3 · Rear sight dovetail base",
-          "meshName": "TEC-9 R3 · Rear sight dovetail base",
+          "meshName": "TEC-9 R3 · Rear sight dovetail base · UV0 Atlas",
           "label": "TEC-9 R3 · Rear sight dovetail base",
           "aliases": [],
           "role": "unclassified",
@@ -917,7 +917,7 @@
             "z": 0.035999998450279236
           },
           "localCenter": {
-            "x": 0.12200000137090683,
+            "x": -0.12200000137090683,
             "y": 0.16600000113248825,
             "z": 0
           },
@@ -940,7 +940,7 @@
         },
         {
           "id": "TEC-9 R3 · Rear sight left ear",
-          "meshName": "TEC-9 R3 · Rear sight left ear",
+          "meshName": "TEC-9 R3 · Rear sight left ear · UV0 Atlas",
           "label": "TEC-9 R3 · Rear sight left ear",
           "aliases": [],
           "role": "unclassified",
@@ -959,7 +959,7 @@
             "z": 0.008999999612569809
           },
           "localCenter": {
-            "x": 0.12200000137090683,
+            "x": -0.12200000137090683,
             "y": 0.18400000035762787,
             "z": -0.013000000268220901
           },
@@ -982,7 +982,7 @@
         },
         {
           "id": "TEC-9 R3 · Rear sight right ear",
-          "meshName": "TEC-9 R3 · Rear sight right ear",
+          "meshName": "TEC-9 R3 · Rear sight right ear · UV0 Atlas",
           "label": "TEC-9 R3 · Rear sight right ear",
           "aliases": [],
           "role": "unclassified",
@@ -1001,7 +1001,7 @@
             "z": 0.008999999612569809
           },
           "localCenter": {
-            "x": 0.12200000137090683,
+            "x": -0.12200000137090683,
             "y": 0.18400000035762787,
             "z": 0.013000000268220901
           },
@@ -1024,7 +1024,7 @@
         }
       ],
       "revision": 21,
-      "updatedAt": 1796660817059
+      "updatedAt": 1796661121280
     },
     "semanticHistory": [
       {
