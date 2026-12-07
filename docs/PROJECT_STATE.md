@@ -1,6 +1,6 @@
 # Текущее состояние проекта
 
-Обновлено: 2026-12-07. Сведения сверены с GitHub на HEAD `main` `9007314f5a2652e5affdf88b4f65f5934e75f6d0`.
+Обновлено: 2026-12-07. Сведения сверены с GitHub на HEAD `main` `993a985ab5c9afc0378d2b741f6d5e47a2412f55`.
 
 ## Источник истины и релиз
 
@@ -21,7 +21,11 @@
 - В синем модельере добавлен обратимый UV atlas bake Base Color + ORM для совместимых статичных мешей. Браузерный bake/restore/GLB smoke добавлен, Offline Assets Smoke #653 ожидает результата.
 - QA и экспорт фильтруют неактивные/скрытые меши, чтобы не дублировать источники после bake.
 - Multi-view visual hull получил передачу GLB через общий bridge с provenance; отдельная страница приведена к синей схеме. Следующий шаг — встроить multi-view reconstruction в универсальный маршрут синего модельера, а не оставлять только отдельным экраном.
-- Следующий крупный архитектурный шаг — универсальный production dispatcher и подключение остальных production tools; не подменять отсутствующую генеративную модель процедурными примитивами.
+- Production Agent встроен в синий модельер (`worldforge-production-agent.mjs`): выбирает allowlisted authored specialist, выполняет structural/14-view material QA, GLB round-trip и shared bridge handoff.
+- Поддерживаются TEC-9, АК-74, MP5A3, cat figurine, cottage, Tarrhun bottle, monitor, wheel, diamond fork и ballpoint pen.
+- Маршруты по референсам: 2+ фото — Multi-view visual hull; одно фото — reference workbench; неизвестные/неоднозначные запросы блокируются без примитивной заглушки.
+- Подробности и ограничения: `docs/WORLDFORGE_PRODUCTION_AGENT.md`.
+- Browser runtime acceptance Production Agent ещё ожидается; не объявлять end-to-end успех до Offline Assets Smoke.
 
 ## Проверки и ограничения
 
