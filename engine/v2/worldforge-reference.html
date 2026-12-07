@@ -1457,7 +1457,7 @@ async execute(command){
    return {ok:true,anchor:record};
   }
   case "create_joint":{
-   const joint={id:String(a.id),anchorA:String(a.anchorA),anchorB:String(a.anchorB),type:a.type,minGap:a.minGap,maxGap:a.maxGap,positionTolerance:a.positionTolerance,angleToleranceDeg:a.angleToleranceDeg};
+   const joint={id:String(a.id),anchorA:String(a.anchorA),anchorB:String(a.anchorB),type:a.type,minGap:a.minGap,maxGap:a.maxGap,positionTolerance:a.positionTolerance,angleToleranceDeg:a.angleToleranceDeg,axisToleranceDeg:a.axisToleranceDeg,minTravel:a.minTravel,maxTravel:a.maxTravel};
    validateJoint(joint);
    const root=this.ensureRoot();root.metadata={...(root.metadata||{}),worldForgeJoints:[...(root.metadata?.worldForgeJoints||[]).filter(x=>x.id!==joint.id),joint]};
    return {ok:true,joint};
@@ -1484,7 +1484,7 @@ async execute(command){
   case "evaluate_spatial":{
    const meshes=activeModelRoot?.getChildMeshes(false)||[];for(const m of meshes)m.computeWorldMatrix(true);
    const components=meshes.map(m=>{const bi=m.getBoundingInfo?.()?.boundingBox,min=bi?.minimumWorld,max=bi?.maximumWorld;return {id:m.name,name:m.name,groupId:m.metadata?.worldForge?.groupId||"root",bounds:min&&max?{min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z}}:null,constraints:m.metadata?.worldForge?.spatialConstraints||[]};});
-   const anchorRecords=meshes.flatMap(m=>(m.metadata?.worldForge?.anchors||[]).map(local=>{const wm=m.getWorldMatrix(),p=B.Vector3.TransformCoordinates(new B.Vector3(local.position.x,local.position.y,local.position.z),wm),n=B.Vector3.TransformNormal(new B.Vector3(local.normal.x,local.normal.y,local.normal.z),wm).normalize();return {...local,worldPosition:{x:p.x,y:p.y,z:p.z},worldNormal:{x:n.x,y:n.y,z:n.z}};}));
+   const anchorRecords=meshes.flatMap(m=>(m.metadata?.worldForge?.anchors||[]).map(local=>{const wm=m.getWorldMatrix(),p=B.Vector3.TransformCoordinates(new B.Vector3(local.position.x,local.position.y,local.position.z),wm),n=B.Vector3.TransformNormal(new B.Vector3(local.normal.x,local.normal.y,local.normal.z),wm).normalize();const tangent=local.tangent?B.Vector3.TransformNormal(new B.Vector3(local.tangent.x,local.tangent.y,local.tangent.z),wm).normalize():null;return {...local,worldPosition:{x:p.x,y:p.y,z:p.z},worldNormal:{x:n.x,y:n.y,z:n.z},worldTangent:tangent?{x:tangent.x,y:tangent.y,z:tangent.z}:null};}));
    const joints=activeModelRoot?.metadata?.worldForgeJoints||[];
    const byName=new Map(meshes.map(m=>[m.name,m]));
    const exactContact=(nameA,nameB)=>{const ma=byName.get(nameA),mb=byName.get(nameB);if(!ma||!mb)return null;const read=m=>{const pos=m.getVerticesData(B.VertexBuffer.PositionKind),idx=m.getIndices();if(!pos||!idx)return null;const wm=m.getWorldMatrix(),world=[];for(let i=0;i<pos.length;i+=3){const p=B.Vector3.TransformCoordinates(new B.Vector3(pos[i],pos[i+1],pos[i+2]),wm);world.push(p.x,p.y,p.z);}return {positions:world,indices:idx};};const ga=read(ma),gb=read(mb);if(!ga||!gb)return null;return evaluateTriangleMeshIntersection(ga,gb,{maxTrianglePairs:a.maxTrianglePairs||250000}).intersects;};
