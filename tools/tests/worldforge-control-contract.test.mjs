@@ -112,3 +112,11 @@ test("accepts geometry-bounds camera framing",()=>{
  assert.equal(validateWorldForgeControlTask(task([valid])).commands.length,1);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_camera",args:{fit:"yes"}}])),/camera fit/);
 });
+
+test("accepts cloning a source shared project into a distinct destination project",()=>{
+ const valid={...task([{op:"inspect"}]),projectId:"tec9-new-master-r4",sourceProjectId:"tec9-new-authored-master-r3"};
+ assert.equal(validateWorldForgeControlTask(valid).sourceProjectId,"tec9-new-authored-master-r3");
+ assert.throws(()=>validateWorldForgeControlTask({...valid,sourceProjectId:"../unsafe"}),/invalid sourceProjectId/);
+ assert.throws(()=>validateWorldForgeControlTask({...valid,sourceProjectId:valid.projectId}),/must differ/);
+ assert.throws(()=>validateWorldForgeControlTask({...valid,projectId:undefined}),/requires a destination/);
+});
