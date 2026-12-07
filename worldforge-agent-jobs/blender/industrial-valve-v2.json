@@ -5,7 +5,7 @@
   "render": {
     "width": 1200,
     "height": 900,
-    "samples": 16
+    "samples": 12
   },
   "lowPoly": {
     "decimateRatio": 0.42
