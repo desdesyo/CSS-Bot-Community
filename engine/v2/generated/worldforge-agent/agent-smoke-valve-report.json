@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "taskId": "agent-smoke-valve",
+  "name": "WorldForge Agent — Industrial Valve Calibration Model",
+  "source": "https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html",
+  "created": {
+    "components": [
+      {
+        "id": 11,
+        "name": "Valve pressure body",
+        "vertices": 1105,
+        "triangles": 2048
+      },
+      {
+        "id": 15,
+        "name": "Lower mounting flange",
+        "vertices": 325,
+        "triangles": 512
+      },
+      {
+        "id": 18,
+        "name": "Upper bonnet ring",
+        "vertices": 245,
+        "triangles": 384
+      },
+      {
+        "id": 21,
+        "name": "Valve stem",
+        "vertices": 134,
+        "triangles": 128
+      },
+      {
+        "id": 24,
+        "name": "Handwheel rim",
+        "vertices": 2401,
+        "triangles": 4802
+      },
+      {
+        "id": 27,
+        "name": "Handwheel hub",
+        "vertices": 134,
+        "triangles": 128
+      },
+      {
+        "id": 30,
+        "name": "Handwheel spoke 1",
+        "vertices": 24,
+        "triangles": 12
+      },
+      {
+        "id": 33,
+        "name": "Handwheel spoke 2",
+        "vertices": 24,
+        "triangles": 12
+      },
+      {
+        "id": 36,
+        "name": "Left pipe connector",
+        "vertices": 24,
+        "triangles": 12
+      },
+      {
+        "id": 39,
+        "name": "Right pipe connector",
+        "vertices": 24,
+        "triangles": 12
+      }
+    ],
+    "meshCount": 10,
+    "triangles": 8050,
+    "bounds": {
+      "minX": -0.8300000166893006,
+      "minY": 0,
+      "minZ": -0.5799999833106995,
+      "maxX": 0.8300000166893006,
+      "maxY": 2.0300001439284854,
+      "maxZ": 0.5799999833106995
+    },
+    "rootName": "WorldForge Agent — Industrial Valve Calibration Model"
+  },
+  "glb": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/artifacts/worldforge-agent/agent-smoke-valve.glb",
+    "bytes": 200868,
+    "magic": "glTF"
+  },
+  "screenshot": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/artifacts/worldforge-agent/agent-smoke-valve-preview.png",
+  "completedAt": "2026-12-07T11:38:35.368Z"
+}
