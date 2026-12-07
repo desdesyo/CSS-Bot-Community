@@ -24,7 +24,7 @@
 </div></aside><main><canvas id="view"></canvas><div id="top"><span>3D VIEWPORT · ORBIT / ZOOM</span></div><div id="inspectionPanel" aria-label="14 ракурсов осмотра"><button id="inspectionPrev" type="button" aria-label="Предыдущий ракурс">‹</button><span id="inspectionReadout">РАКУРС 1 / 14</span><button id="inspectionNext" type="button" aria-label="Следующий ракурс">›</button><button id="inspectionTour" type="button">ОБЗОР</button></div><div id="metricsPanel"><span id="metrics">Загрузка…</span><button id="fullscreenBtn" type="button" aria-label="Развернуть модельер на весь экран" title="Полноэкранный режим">⛶ НА ВЕСЬ ЭКРАН</button><select id="backgroundMode" aria-label="Фон 3D-просмотра" title="Контрастный фон"><option value="auto">ФОН · АВТО</option><option value="light">СВЕТЛО-СЕРЫЙ</option><option value="sunset">ЗАКАТНЫЙ</option><option value="navy">ТЁМНО-СИНИЙ</option><option value="purple">ТЁМНО-ФИОЛЕТОВЫЙ</option><option value="graphite">ГРАФИТОВЫЙ</option></select><button id="spinModelBtn" type="button" aria-pressed="false" title="Вращать текущую модель вокруг вертикальной оси">ВРАЩАТЬ</button><button id="fillLightBtn" type="button" aria-pressed="false" title="Добавить заполняющий свет для деталей и теневых сторон">ДОП. СВЕТ</button></div></main></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/serializers/babylonjs.serializers.min.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script type="module">
-import {evaluateSpatialAssembly} from "./worldforge-spatial-system.mjs?v=1";
+import {evaluateSpatialAssembly,validateAnchor,validateJoint,evaluateTriangleMeshIntersection} from "./worldforge-spatial-system.mjs?v=2";
 import {createBallpointPen} from "./worldforge-pen-model.mjs?v=20261204-profile-rings";
 import {uploadReportFile} from "./map-report-pipeline.mjs?v=20261203-worldforge-shot-upload-v2";
 import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261204-rounded-stock";
@@ -1448,6 +1448,20 @@ async execute(command){
    await openModel(a.modelId);const result=this.inspect();if(!result.ok)throw new Error("Requested model did not create an active workspace.");
    return {ok:true,...result};
   }
+  case "create_anchor":{
+   const mesh=activeModelRoot?.getChildMeshes(false).find(m=>String(m.uniqueId)===String(a.meshId)||m.name===a.meshId);
+   if(!mesh)throw new Error("Anchor component mesh not found: "+a.meshId);
+   const record={id:String(a.id),componentId:mesh.name,position:a.position,normal:a.normal,tangent:a.tangent||undefined,role:a.role||"mechanical-datum",surface:a.surface||"unspecified"};
+   validateAnchor(record);
+   mesh.metadata={...(mesh.metadata||{}),worldForge:{...(mesh.metadata?.worldForge||{}),anchors:[...(mesh.metadata?.worldForge?.anchors||[]).filter(x=>x.id!==record.id),record]}};
+   return {ok:true,anchor:record};
+  }
+  case "create_joint":{
+   const joint={id:String(a.id),anchorA:String(a.anchorA),anchorB:String(a.anchorB),type:a.type,minGap:a.minGap,maxGap:a.maxGap,positionTolerance:a.positionTolerance,angleToleranceDeg:a.angleToleranceDeg};
+   validateJoint(joint);
+   const root=this.ensureRoot();root.metadata={...(root.metadata||{}),worldForgeJoints:[...(root.metadata?.worldForgeJoints||[]).filter(x=>x.id!==joint.id),joint]};
+   return {ok:true,joint};
+  }
   case "create_group":{
    const root=this.ensureRoot(),id=String(a.id),name="WF_GROUP:"+id;root.metadata={...(root.metadata||{}),worldForgeSpatialFrame:{schema:"solo.worldforge.spatial/v1",handedness:"right",up:"Y",forward:"Z",units:"metres",origin:"object-root"}};
    if(scene.getTransformNodeByName(name))throw new Error("Spatial group already exists: "+id);
@@ -1470,7 +1484,12 @@ async execute(command){
   case "evaluate_spatial":{
    const meshes=activeModelRoot?.getChildMeshes(false)||[];for(const m of meshes)m.computeWorldMatrix(true);
    const components=meshes.map(m=>{const bi=m.getBoundingInfo?.()?.boundingBox,min=bi?.minimumWorld,max=bi?.maximumWorld;return {id:m.name,name:m.name,groupId:m.metadata?.worldForge?.groupId||"root",bounds:min&&max?{min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z}}:null,constraints:m.metadata?.worldForge?.spatialConstraints||[]};});
-   const report=evaluateSpatialAssembly(components,{required:a.required||[]});const geometryQuality=evaluateModelMeshes(meshes,{minTriangles:1,maxTriangles:300000,maxVertices:200000,maxComponents:128});const visualQA=a.visual===true?await runWorldForgeVisualQA(activeModelRoot,{repair:false}):null;const accepted=report.passed&&geometryQuality.blockers.length===0&&(!visualQA||visualQA.passed);const result={ok:true,accepted,report,geometryQuality:{score:geometryQuality.score,vertices:geometryQuality.vertices,triangles:geometryQuality.triangles,components:geometryQuality.components,blockers:geometryQuality.blockers,warnings:geometryQuality.warnings,summary:geometryQuality.summary},visualQA:visualQA?{passed:visualQA.passed,viewCount:visualQA.viewCount,requiredViewCount:visualQA.requiredViewCount,blockers:visualQA.blockers,materialReport:visualQA.materialReport,referenceSimilarity:visualQA.referenceSimilarity||null}:null};window.__WORLDFORGE_SPATIAL_REPORT__=result;return result;
+   const anchorRecords=meshes.flatMap(m=>(m.metadata?.worldForge?.anchors||[]).map(local=>{const wm=m.getWorldMatrix(),p=B.Vector3.TransformCoordinates(new B.Vector3(local.position.x,local.position.y,local.position.z),wm),n=B.Vector3.TransformNormal(new B.Vector3(local.normal.x,local.normal.y,local.normal.z),wm).normalize();return {...local,worldPosition:{x:p.x,y:p.y,z:p.z},worldNormal:{x:n.x,y:n.y,z:n.z}};}));
+   const joints=activeModelRoot?.metadata?.worldForgeJoints||[];
+   const byName=new Map(meshes.map(m=>[m.name,m]));
+   const exactContact=(nameA,nameB)=>{const ma=byName.get(nameA),mb=byName.get(nameB);if(!ma||!mb)return null;const read=m=>{const pos=m.getVerticesData(B.VertexBuffer.PositionKind),idx=m.getIndices();if(!pos||!idx)return null;const wm=m.getWorldMatrix(),world=[];for(let i=0;i<pos.length;i+=3){const p=B.Vector3.TransformCoordinates(new B.Vector3(pos[i],pos[i+1],pos[i+2]),wm);world.push(p.x,p.y,p.z);}return {positions:world,indices:idx};};const ga=read(ma),gb=read(mb);if(!ga||!gb)return null;return evaluateTriangleMeshIntersection(ga,gb,{maxTrianglePairs:a.maxTrianglePairs||250000}).intersects;};
+   const report=evaluateSpatialAssembly(components,{required:a.required||[],anchors:anchorRecords,joints,exactContact});
+   const geometryQuality=evaluateModelMeshes(meshes,{minTriangles:1,maxTriangles:300000,maxVertices:200000,maxComponents:128});const visualQA=a.visual===true?await runWorldForgeVisualQA(activeModelRoot,{repair:false}):null;const accepted=report.passed&&geometryQuality.blockers.length===0&&(!visualQA||visualQA.passed)&&!report.issues.some(x=>x.code==="JOINT_EXACT_TEST_UNAVAILABLE");const result={ok:true,accepted,report,geometryQuality:{score:geometryQuality.score,vertices:geometryQuality.vertices,triangles:geometryQuality.triangles,components:geometryQuality.components,blockers:geometryQuality.blockers,warnings:geometryQuality.warnings,summary:geometryQuality.summary},visualQA:visualQA?{passed:visualQA.passed,viewCount:visualQA.viewCount,requiredViewCount:visualQA.requiredViewCount,blockers:visualQA.blockers,materialReport:visualQA.materialReport,referenceSimilarity:visualQA.referenceSimilarity||null}:null};window.__WORLDFORGE_SPATIAL_REPORT__=result;return result;
   }
   case "create_primitive":{
    const allowed=["box","sphere","cylinder","torus","plane"];
