@@ -694,7 +694,7 @@ function mfgStatus(message){$('mfgWorkflowStatus').textContent=message;}
 function refreshMfgMethodPanel(){
  const objectClass=['cat-figurine'].includes(activeModelId)?'organic':'hard-surface';
  const method=selectModelingMethod({objectClass,referenceCount:0});
- $('mfgMethodStatus').textContent=activeModelId?('Объект: '+activeModelId+' · метод: '+method.base+' · Blockout: '+method.blockout+' · High Poly: '+method.primaryForms.join(', ')+' · Low Poly: '+method.lowPoly):'Открой модель, чтобы выбрать метод.';
+ $('mfgMethodStatus').textContent=activeModelId?('Объект: '+activeModelId+' · метод: '+method.base+' · Blockout: '+method.blockout+' · High Poly: '+method.primaryForms.join(', ')+' · Low Poly: '+method.lowPoly+(method.unavailableOperations?.length?' · пока недоступно: '+method.unavailableOperations.join(', '):'')):'Открой модель, чтобы выбрать метод.';
 }
 async function restoreMfgSnapshotEvidence(modelId){
  activeMfgEvidence={modelId};
