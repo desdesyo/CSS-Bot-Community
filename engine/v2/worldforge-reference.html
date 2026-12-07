@@ -892,7 +892,7 @@ function mfgAddLiveModifierOperation(args={}){
 function mfgUpdateSelectedLiveModifier(){
  if(!activeMfgLiveStack||!activeMfgSelectedModifier)return;
  const type=$('mfgLiveModifierType').value,patch={axis:$('mfgGeometryAxis').value,offset:Number($('mfgLiveOffset').value),levels:Number($('mfgLiveLevels').value),count:Number($('mfgGeometryArrayCount').value),spacing:Number($('mfgGeometrySpacing').value)};
- try{const current=activeMfgLiveStack.modifiers.find(item=>item.id===activeMfgSelectedModifier);if(!current)return;if(current.type!==type){const index=activeMfgLiveStack.modifiers.findIndex(item=>item.id===current.id);activeMfgLiveStack.remove(current.id);const id=activeMfgLiveStack.add(type,patch);activeMfgSelectedModifier=id;const now=activeMfgLiveStack.modifiers.find(item=>item.id===id);if(index>0)activeMfgLiveStack.move(id,-index);return;}activeMfgLiveStack.update(activeMfgSelectedModifier,patch);}catch(error){mfgStatus('Модификатор не обновлён: '+error.message)}
+ try{const current=activeMfgLiveStack.modifiers.find(item=>item.id===activeMfgSelectedModifier);if(!current)return;if(current.type!==type){const index=activeMfgLiveStack.modifiers.findIndex(item=>item.id===current.id);activeMfgLiveStack.remove(current.id);const id=activeMfgLiveStack.add(type,patch);activeMfgSelectedModifier=id;const nowIndex=activeMfgLiveStack.modifiers.findIndex(item=>item.id===id);for(let step=nowIndex;step>index;step--)activeMfgLiveStack.move(id,-1);mfgRenderLiveModifierStack();return;}activeMfgLiveStack.update(activeMfgSelectedModifier,patch);}catch(error){mfgStatus('Модификатор не обновлён: '+error.message)}
 }
 function mfgDiscardLiveModifierStack(){
  if(activeMfgLiveStack)activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;
@@ -904,6 +904,7 @@ function mfgApplyLiveModifierStack(){
  invalidateMfgDerivedEvidence('modifier stack applied');$('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;$('mfgRefreshLiveModifierSource').disabled=true;mfgRenderLiveModifierStack();refreshMfgMethodPanel();
  mfgStatus('Стек применён к исходному mesh: '+result.vertices+' вершин · '+result.triangles+' треугольников.');return {ok:true,...result};
 }
+$('mfgGeometryTarget').addEventListener('change',()=>{if(activeMfgLiveStack&&String(activeMfgLiveSource?.uniqueId)!==$('mfgGeometryTarget').value){$('mfgGeometryTarget').value=String(activeMfgLiveSource.uniqueId);mfgStatus('Сначала примени стек или отбрось его, чтобы выбрать другой исходный mesh.');}});
 $('mfgAddLiveModifier').addEventListener('click',()=>{try{mfgAddLiveModifierOperation()}catch(error){mfgStatus('Не удалось добавить модификатор: '+error.message)}});
 for(const id of ['mfgLiveModifierType','mfgGeometryAxis','mfgLiveLevels','mfgLiveOffset','mfgGeometrySpacing','mfgGeometryArrayCount'])$(id).addEventListener('input',mfgUpdateSelectedLiveModifier);
 $('mfgLiveModifierStack').addEventListener('change',mfgUpdateSelectedLiveModifier);
