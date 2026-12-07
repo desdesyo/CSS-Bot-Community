@@ -3,12 +3,12 @@
   "id": "tec9-r4-independent-master",
   "name": "TEC-9 · R4 Independent Master",
   "modelId": "tec9-r4-independent-master",
-  "version": 3,
+  "version": 4,
   "createdAt": "2026-12-07T17:27:33.092Z",
-  "updatedAt": "2026-12-07T17:35:43.873Z",
+  "updatedAt": "2026-12-07T17:38:04.223Z",
   "asset": "model.glb",
   "metadata": {
-    "modelName": "TEC-9 · R4 Independent Master — silhouette rebuild",
+    "modelName": "TEC-9 · R4 Independent Master",
     "modelId": "tec9-r4-independent-master",
     "camera": {
       "alpha": -1.301510849902023,
@@ -25,7 +25,7 @@
     "semanticModel": {
       "schema": "solo.worldforge.semantic/v1",
       "modelId": "tec9-r4-independent-master",
-      "name": "TEC-9 · R4 Independent Master — silhouette rebuild",
+      "name": "TEC-9 · R4 Independent Master",
       "frame": {
         "right": "+Z",
         "up": "+Y",
@@ -36,7 +36,7 @@
       "components": [
         {
           "id": "tec9.receiver",
-          "meshName": "R4 · Solid upper receiver",
+          "meshName": "R4 · Solid upper receiver · UV0 Atlas",
           "label": "Цельный верхний корпус",
           "aliases": [],
           "role": "main-receiver",
@@ -55,7 +55,7 @@
             "z": 0.10499999672174454
           },
           "localCenter": {
-            "x": -0.004999995231628418,
+            "x": 0.004999995231628418,
             "y": 0.20499999821186066,
             "z": 0
           },
@@ -78,7 +78,7 @@
         },
         {
           "id": "tec9.shroud",
-          "meshName": "R4 · Forward shroud",
+          "meshName": "R4 · Forward shroud · UV0 Atlas",
           "label": "Передний кожух",
           "aliases": [],
           "role": "front-shroud",
@@ -97,7 +97,7 @@
             "z": 0.11400000005960464
           },
           "localCenter": {
-            "x": -0.3800000101327896,
+            "x": 0.3800000101327896,
             "y": 0.21500001102685928,
             "z": 0
           },
@@ -120,7 +120,7 @@
         },
         {
           "id": "tec9.lower",
-          "meshName": "R4 · Lower receiver and magazine housing",
+          "meshName": "R4 · Lower receiver and magazine housing · UV0 Atlas",
           "label": "Нижний корпус и шахта магазина",
           "aliases": [],
           "role": "lower-frame",
@@ -139,7 +139,7 @@
             "z": 0.10499999672174454
           },
           "localCenter": {
-            "x": 0.019999999552965164,
+            "x": -0.019999999552965164,
             "y": 0.0750000006519258,
             "z": 0
           },
@@ -162,7 +162,7 @@
         },
         {
           "id": "tec9.magazine",
-          "meshName": "R4 · Long straight magazine",
+          "meshName": "R4 · Long straight magazine · UV0 Atlas",
           "label": "Длинный прямой магазин",
           "aliases": [],
           "role": "magazine",
@@ -181,7 +181,7 @@
             "z": 0.06199999898672104
           },
           "localCenter": {
-            "x": -0.005000000819563866,
+            "x": 0.005000000819563866,
             "y": -0.19000000227242708,
             "z": 0
           },
@@ -204,7 +204,7 @@
         },
         {
           "id": "tec9.grip",
-          "meshName": "R4 · Angled pistol grip",
+          "meshName": "R4 · Angled pistol grip · UV0 Atlas",
           "label": "Наклонная рукоять",
           "aliases": [],
           "role": "grip",
@@ -223,7 +223,7 @@
             "z": 0.09000000357627869
           },
           "localCenter": {
-            "x": 0.26000000163912773,
+            "x": -0.26000000163912773,
             "y": -0.08500000461935997,
             "z": 0
           },
@@ -246,7 +246,7 @@
         },
         {
           "id": "R4 · Receiver side panel",
-          "meshName": "R4 · Receiver side panel",
+          "meshName": "R4 · Receiver side panel · UV0 Atlas",
           "label": "R4 · Receiver side panel",
           "aliases": [],
           "role": "unclassified",
@@ -265,7 +265,7 @@
             "z": 0.11100000143051147
           },
           "localCenter": {
-            "x": 0.005000002682209015,
+            "x": -0.005000002682209015,
             "y": 0.20500000566244125,
             "z": 0
           },
@@ -288,7 +288,7 @@
         },
         {
           "id": "tec9.sight-rail",
-          "meshName": "R4 · Upper sight rail",
+          "meshName": "R4 · Upper sight rail · UV0 Atlas",
           "label": "Верхняя прицельная планка",
           "aliases": [],
           "role": "sight-rail",
@@ -307,7 +307,7 @@
             "z": 0.03500000014901161
           },
           "localCenter": {
-            "x": -0.005000002682209015,
+            "x": 0.005000002682209015,
             "y": 0.28599999845027924,
             "z": 0
           },
@@ -330,7 +330,7 @@
         },
         {
           "id": "tec9.front-sight",
-          "meshName": "R4 · Front sight",
+          "meshName": "R4 · Front sight · UV0 Atlas",
           "label": "Мушка",
           "aliases": [],
           "role": "front-sight",
@@ -349,7 +349,7 @@
             "z": 0.029999999329447746
           },
           "localCenter": {
-            "x": -0.4050000011920929,
+            "x": 0.4050000011920929,
             "y": 0.30400000512599945,
             "z": 0
           },
@@ -372,7 +372,7 @@
         },
         {
           "id": "tec9.rear-sight",
-          "meshName": "R4 · Rear sight",
+          "meshName": "R4 · Rear sight · UV0 Atlas",
           "label": "Целик",
           "aliases": [],
           "role": "rear-sight",
@@ -391,7 +391,7 @@
             "z": 0.03500000014901161
           },
           "localCenter": {
-            "x": 0.2849999964237213,
+            "x": -0.2849999964237213,
             "y": 0.30400000512599945,
             "z": 0
           },
@@ -414,7 +414,7 @@
         },
         {
           "id": "R4 · Muzzle end collar",
-          "meshName": "R4 · Muzzle end collar",
+          "meshName": "R4 · Muzzle end collar · UV0 Atlas",
           "label": "R4 · Muzzle end collar",
           "aliases": [],
           "role": "unclassified",
@@ -433,7 +433,7 @@
             "z": 0.12200000137090683
           },
           "localCenter": {
-            "x": -0.550000011920929,
+            "x": 0.550000011920929,
             "y": 0.2149999961256981,
             "z": 0
           },
@@ -456,7 +456,7 @@
         },
         {
           "id": "R4 · Trigger guard silhouette",
-          "meshName": "R4 · Trigger guard silhouette",
+          "meshName": "R4 · Trigger guard silhouette · UV0 Atlas",
           "label": "R4 · Trigger guard silhouette",
           "aliases": [],
           "role": "unclassified",
@@ -475,7 +475,7 @@
             "z": 0.02800000086426735
           },
           "localCenter": {
-            "x": 0.08499999810010195,
+            "x": -0.08499999810010195,
             "y": 0.04999999841675162,
             "z": 0
           },
@@ -498,7 +498,7 @@
         },
         {
           "id": "R4 · Trigger",
-          "meshName": "R4 · Trigger",
+          "meshName": "R4 · Trigger · UV0 Atlas",
           "label": "R4 · Trigger",
           "aliases": [],
           "role": "unclassified",
@@ -517,7 +517,7 @@
             "z": 0.017999999225139618
           },
           "localCenter": {
-            "x": 0.07999999821186066,
+            "x": -0.07999999821186066,
             "y": 0.051500000059604645,
             "z": 0
           },
@@ -540,7 +540,7 @@
         }
       ],
       "revision": 9,
-      "updatedAt": 1796664943856
+      "updatedAt": 1796665084192
     },
     "semanticHistory": [
       {
