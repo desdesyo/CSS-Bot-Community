@@ -24,6 +24,7 @@ on:
       - "tools/poison-river-workbench-smoke.mjs"
       - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
+      - "tools/worldforge-tec9-live-smoke.mjs"
       - "logs/**"
   workflow_dispatch:
 
@@ -165,6 +166,10 @@ jobs:
         env:
           SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
         run: node tools/worldforge-control-project-smoke.mjs
+      - name: Verify published TEC-9 direct launch and blue modeler selection
+        env:
+          SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?model=tec9&release=${{ needs.build.outputs.release_sha }}
+        run: node tools/worldforge-tec9-live-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
