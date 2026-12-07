@@ -3583,6 +3583,58 @@
       ],
       "updatedAt": "2026-12-07T09:41:14Z",
       "verification": "awaiting-targeted-contract-test-correction-and-rerun"
+    },
+    {
+      "id": "WORLDFORGE-GENERIC-PLAN-MFG-FINAL-GATE-001",
+      "category": "ci/worldforge-production-plan",
+      "fingerprint": "worldforge:generic-specialist-plan-omits-mfg-final-audit",
+      "title": "Generic supported-specialist plans omit the final MFG audit before acceptance",
+      "signature": [
+        "Expected values to be strictly deep-equal",
+        "audit_mfg_final",
+        "accept_artifact"
+      ],
+      "severity": "high",
+      "status": "new-needs-research",
+      "rootCause": "The P90-specific production plan includes audit_mfg_final after publish_current_model, but the generic create-authored-specialist plan stops at accept_artifact. The blue modeler acceptance handler now correctly requires state.mfgFinalPipeline.complete for every MFG-gated specialist, so generic creation plans for TEC-9/AK-74/MP5A3 cannot complete the final acceptance sequence.",
+      "diagnosis": "Run 47792733852 failed at tools/worldforge-modeler-acceptance-contract.test.mjs:136. After the previous stale route assertion was corrected, the actual TEC-9 plan was ['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','accept_artifact']; the expected plan also required audit_mfg_final between publish and accept. This exposes a real planner/acceptance mismatch.",
+      "safeNextSteps": [
+        "Add audit_mfg_final after publish_current_model in every supported-specialist creation plan",
+        "Ensure open-existing and active-model review plans also include preflight and final MFG gates when they publish and accept an MFG-gated specialist",
+        "Update focused planner and broad acceptance tests to preserve the full stage order",
+        "Rerun native WorldForge geometry tests and the full WorldForge Pipeline"
+      ],
+      "doNotDo": [
+        "Do not remove the final MFG gate from accept_artifact",
+        "Do not make audit_mfg_final optional for P90, TEC-9, AK-74 or MP5A3",
+        "Do not weaken the test by omitting the final audit from the expected sequence"
+      ],
+      "sources": [
+        "engine/v2/worldforge-production-agent.mjs",
+        "engine/v2/worldforge-reference.html",
+        "tools/worldforge-modeler-acceptance-contract.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852"
+      ],
+      "validation": "For each MFG-gated supported specialist, the plan must order audit_mfg_pipeline -> publish_current_model -> audit_mfg_final -> accept_artifact. The native modeler workflow and WorldForge Pipeline must pass on the same main SHA.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47792733852,
+          "jobId": 146538762911,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852/job/146538762911",
+          "headSha": "84a06d6b3d8e7e400fc895fbc59fef10ab917533",
+          "branch": "main",
+          "workflow": "WorldForge native modeler geometry tests",
+          "step": "Verify native WorldForge geometry and six houses",
+          "error": "TEC-9 plan omitted audit_mfg_final after publish_current_model and before accept_artifact",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:42:51Z",
+      "verification": "awaiting-planner-order-correction-and-rerun"
     }
   ]
 }
