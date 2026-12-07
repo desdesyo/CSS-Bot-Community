@@ -91,3 +91,14 @@ test('modeler separates structural QA from artistic similarity and labels 14-vie
   assert.match(referencePage,/Проверка видимости\/материалов/);
   assert.doesNotMatch(referencePage,/Визуальный QA: '\+visual\.viewCount/);
 });
+
+
+test('blue modeler invokes the reference critic on the exact isolated source used to build the mesh',()=>{
+  assert.match(referencePage,/import \{compareReferenceFrames\} from '\.\/worldforge-reference-critic\.mjs/);
+  assert.match(referencePage,/referenceCriticSourceCanvas=cutoutCanvas/);
+  assert.match(referencePage,/compareReferenceFrames\(referenceImageData,frameData\)/);
+  assert.match(referencePage,/metrics\.referenceSimilarity=/);
+  assert.match(referencePage,/referenceSimilarity\?\.verdict==='reject'/);
+  assert.match(referencePage,/single-view-silhouette-only/);
+  assert.match(referencePage,/referenceCriticSourceCanvas=null/);
+});
