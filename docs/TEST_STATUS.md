@@ -58,3 +58,16 @@
 - Следующая проверка:
 
 См. `WORLDFORGE_REMASTER_PROGRESS.md` и `WORLDFORGE_GTA6_QUALITY_AUDIT.md`.
+
+## 2026-12-07 — MFG/P90 validation status
+
+| Change | Evidence at check time |
+|---|---|
+| P90 authored module, blue-modeler integration, MFG gate, planner/tests and docs committed to main | Commits present; latest SHA at implementation check 5e8215d16a39054b5603da62e0fb89ccc893e395 |
+| WorldForge Pipeline on latest SHA | No run was visible from the commit-run lookup at check time; not verified |
+| Node syntax/unit tests | Not run in this environment; pending CI |
+| Browser modeler smoke / P90 visual review | Not run; pending |
+| GitHub Pages deployment / live URL | Not verified |
+| P90 MFG acceptance | IN_PROGRESS; final publication is intentionally blocked by missing stage evidence |
+
+The P90 model is an inspectable candidate, not a finished game-ready asset. A green unit test alone will not close the visual or pipeline gates.
