@@ -48,8 +48,9 @@ jobs:
           echo "PROVIDER=$PROVIDER" >> "$GITHUB_ENV"
           if [ "$PROVIDER" = "blender-headless" ] || [ "$PROVIDER" = "auto" ]; then
             sudo apt-get update
-            sudo apt-get install -y blender
+            sudo apt-get install -y blender python3-numpy
             blender --version
+            blender -b --python-expr "import numpy; print('Blender NumPy:', numpy.__version__)"
           fi
       - name: Execute through provider registry
         run: python3 tools/worldforge-backend-runner.py --task "$TASK_FILE" --output artifacts/worldforge
