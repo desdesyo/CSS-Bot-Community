@@ -1470,7 +1470,7 @@ async execute(command){
   case "evaluate_spatial":{
    const meshes=activeModelRoot?.getChildMeshes(false)||[];for(const m of meshes)m.computeWorldMatrix(true);
    const components=meshes.map(m=>{const bi=m.getBoundingInfo?.()?.boundingBox,min=bi?.minimumWorld,max=bi?.maximumWorld;return {id:m.name,name:m.name,groupId:m.metadata?.worldForge?.groupId||"root",bounds:min&&max?{min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z}}:null,constraints:m.metadata?.worldForge?.spatialConstraints||[]};});
-   const report=evaluateSpatialAssembly(components,{required:a.required||[]});window.__WORLDFORGE_SPATIAL_REPORT__=report;return {ok:true,report};
+   const report=evaluateSpatialAssembly(components,{required:a.required||[]});const geometryQuality=evaluateModelMeshes(meshes,{minTriangles:1,maxTriangles:300000,maxVertices:200000,maxComponents:128});const visualQA=a.visual===true?await runWorldForgeVisualQA(activeModelRoot,{repair:false}):null;const accepted=report.passed&&geometryQuality.blockers.length===0&&(!visualQA||visualQA.passed);const result={ok:true,accepted,report,geometryQuality:{score:geometryQuality.score,vertices:geometryQuality.vertices,triangles:geometryQuality.triangles,components:geometryQuality.components,blockers:geometryQuality.blockers,warnings:geometryQuality.warnings,summary:geometryQuality.summary},visualQA:visualQA?{passed:visualQA.passed,viewCount:visualQA.viewCount,requiredViewCount:visualQA.requiredViewCount,blockers:visualQA.blockers,materialReport:visualQA.materialReport,referenceSimilarity:visualQA.referenceSimilarity||null}:null};window.__WORLDFORGE_SPATIAL_REPORT__=result;return result;
   }
   case "create_primitive":{
    const allowed=["box","sphere","cylinder","torus","plane"];
