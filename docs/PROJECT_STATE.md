@@ -1,6 +1,6 @@
 # Текущее состояние проекта
 
-Обновлено: 2026-12-07. Сведения сверены с GitHub на HEAD `main` `d6f702a738d94ffa1581216c2f1ea5e712e3bde3`.
+Обновлено: 2026-12-07. Сведения сверены с GitHub на HEAD `main` `9007314f5a2652e5affdf88b4f65f5934e75f6d0`.
 
 ## Источник истины и релиз
 
@@ -18,14 +18,18 @@
 - Learning system — детерминированные правила и сохранённая обратная связь, не обучение весов нейросети.
 - Структурный QA больше не должен трактоваться как художественный score.
 - Подключён Reference Critic для сравнения фронтального силуэта с изолированным исходником. Это одноракурсный silhouette check, не экспертная художественная приёмка.
-- В синем модельере добавлен обратимый UV atlas bake Base Color + ORM для совместимых статичных мешей. Требуется браузерный bake/restore/GLB smoke.
+- В синем модельере добавлен обратимый UV atlas bake Base Color + ORM для совместимых статичных мешей. Браузерный bake/restore/GLB smoke добавлен, Offline Assets Smoke #653 ожидает результата.
 - QA и экспорт фильтруют неактивные/скрытые меши, чтобы не дублировать источники после bake.
-- Следующий крупный архитектурный шаг — универсальный production dispatcher и подключение multi-view reconstruction/остальных production tools; не подменять отсутствующую генеративную модель процедурными примитивами.
+- Multi-view visual hull получил передачу GLB через общий bridge с provenance; отдельная страница приведена к синей схеме. Следующий шаг — встроить multi-view reconstruction в универсальный маршрут синего модельера, а не оставлять только отдельным экраном.
+- Следующий крупный архитектурный шаг — универсальный production dispatcher и подключение остальных production tools; не подменять отсутствующую генеративную модель процедурными примитивами.
 
 ## Проверки и ограничения
 
 - Offline Assets Smoke #642: failure на natural GLB handoff; Blue Modeler smoke прошёл, но передача в картограф не подтверждена.
 - WorldForge Pipeline #1830: success.
+- WorldForge Pipeline #1834 и #1835: success.
+- Native Modeler tests #55 и #56: success.
+- Offline Assets Smoke #653: pending.
 - Native Modeler tests #55 и WorldForge Pipeline #1832 на коммите `d6f702a7`: success. Последующие изменения на HEAD — только документационные.
 - Offline Assets Smoke #651: ожидает результата на предыдущем HEAD `b4e5479c`.
 - TEC-9 telemetry mismatch остаётся: UI 2,076 tris, direct rendered-index audit 1,740 tris.
