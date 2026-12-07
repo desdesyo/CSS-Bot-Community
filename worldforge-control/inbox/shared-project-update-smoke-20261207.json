@@ -1,0 +1,37 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "shared-project-update-smoke-20261207",
+  "projectId": "wf-smoke-project",
+  "projectName": "Временный тест общего проекта",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "обойма"
+      }
+    },
+    {
+      "op": "set_component_dimensions",
+      "args": {
+        "component": "обойма",
+        "dimensions": {
+          "x": 0.1070092255,
+          "y": 0.228,
+          "z": 0.058
+        },
+        "userNote": "Проверка сохранения изменения магазина в версии проекта"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
