@@ -4015,7 +4015,7 @@
       "id": "WORLDFORGE-EDITOR-UI-MFG-NURBS-CONTROLS-ORDER-001",
       "category": "ci/worldforge-editor-ui",
       "fingerprint": "worldforge:editor-ui-tests-run-before-controls-integrated",
-      "title": "NURBS and MFG geometry UI contract tests ran before the controls were integrated",
+      "title": "Blue modeler NURBS UI test asserted a helper name not used by the connected sweep implementation",
       "signature": [
         "blue modeler exposes an executable NURBS curve workflow",
         "MFG workbench exposes reversible Mirror, Loop Subdivision and Array operations",
@@ -4023,12 +4023,12 @@
       ],
       "severity": "low",
       "status": "new-needs-research",
-      "rootCause": "The editor UI test file defines `html` as engine/v2/worldforge.html (the cartographer/editor page), but the new NURBS and MFG controls live in engine/v2/worldforge-reference.html (the blue Reference Modeler). The tests incorrectly asserted those controls against the wrong page. This was a test-target mismatch, not missing implementation.",
-      "diagnosis": "The failed assertions checked NURBS curveMethod and MFG Mirror/Loop/Array controls on the cartographer HTML variable. The correct referencePage variable already reads worldforge-reference.html. The test was corrected to use referencePage for all blue-modeler controls.",
+      "rootCause": "The test looked for the literal helper name `resampleNurbs` in the HTML. The blue modeler exposes a real NURBS workflow through `createSweepMesh` with `curveMethod`, `degree` and rational `weights`; the helper name is not present in the HTML. The MFG controls are now integrated and their UI test passes.",
+      "diagnosis": "The current failing runs show only the NURBS assertions failing; the MFG Mirror/Loop/Array controls test passes. The assertion should verify the connected NURBS sweep call and its degree/weight inputs, not a particular internal helper name.",
       "safeNextSteps": [
-        "Use referencePage for NURBS and MFG workbench UI assertions",
-        "Keep cartographer/editor assertions on html",
-        "Rerun worldforge-editor-ui.test.mjs against current MAIN"
+        "Assert createSweepMesh is called with curveMethod, degree and weights",
+        "Keep NURBS controls on worldforge-reference.html",
+        "Keep MFG controls assertions unchanged and run focused editor UI tests"
       ],
       "doNotDo": [
         "Do not weaken or delete the UI contract tests",
@@ -4040,7 +4040,7 @@
         "engine/v2/worldforge-reference.html",
         "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47796992212"
       ],
-      "validation": "worldforge-editor-ui.test.mjs must pass when NURBS and MFG controls are asserted against worldforge-reference.html, not worldforge.html.",
+      "validation": "worldforge-editor-ui.test.mjs passes NURBS and MFG UI assertions using the actual public page contract.",
       "occurrences": 1,
       "attempts": 1,
       "successfulResolutions": 0,
@@ -4072,10 +4072,19 @@
           "workflow": "WorldForge Pipeline",
           "conclusion": "failure",
           "error": "NURBS/MFG UI controls were asserted against the cartographer HTML instead of the blue Reference Modeler page"
+        },
+        {
+          "runId": 47798252935,
+          "jobId": 146557379424,
+          "headSha": "2b626d1a6c10c5a6b74ec0e3a7b08e4ec1f9f8e6",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "conclusion": "failure",
+          "error": "Only the two assertions requiring literal resampleNurbs failed; the MFG workbench controls test passed; 381/383 total tests passed."
         }
       ],
-      "updatedAt": "2026-12-07T10:14:30Z",
-      "verification": "awaiting-referencePage-focused-ui-test"
+      "updatedAt": "2026-12-07T10:16:20Z",
+      "verification": "awaiting-current-editor-ui-rerun"
     },
     {
       "id": "WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-ASSERTION-001",
