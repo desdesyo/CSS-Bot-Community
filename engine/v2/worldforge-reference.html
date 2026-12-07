@@ -1638,7 +1638,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  if(source&&savedModifiers.length){
   activeMfgLiveSource=source;
   activeMfgLiveStack=createMfgLiveModifierStack(B,scene,source,{maxTriangles:120000,onUpdate:({modifiers,applied})=>{if(!applied)invalidateMfgDerivedEvidence("restored remote modifier stack");$("mfgApplyLiveModifierStack").disabled=!modifiers.length;$("mfgRefreshLiveModifierSource").disabled=!modifiers.length;$("mfgDiscardLiveModifierStack").disabled=!modifiers.length;mfgRenderLiveModifierStack();}});
-  for(const item of savedModifiers){const modifierId=activeMfgLiveStack.add(item.type,item);activeMfgLiveStack.update(modifierId,{enabled:item.enabled!==false,axis:item.axis,offset:item.offset,levels:item.levels,count:item.count,spacing:item.spacing});activeMfgSelectedModifier=modifierId;}
+  for(const item of savedModifiers){const modifierId=activeMfgLiveStack.add(item.type,item);activeMfgLiveStack.update(modifierId,{enabled:item.enabled!==false,axis:item.axis,offset:item.offset,levels:item.levels,count:item.count,spacing:item.spacing,width:item.width});activeMfgSelectedModifier=modifierId;}
   mfgRenderLiveModifierStack();
  }
  if(metadata.camera){const saved=metadata.camera;if(Number.isFinite(saved.alpha))camera.alpha=saved.alpha;if(Number.isFinite(saved.beta))camera.beta=saved.beta;if(Number.isFinite(saved.radius))camera.radius=saved.radius;if(saved.target&&[saved.target.x,saved.target.y,saved.target.z].every(Number.isFinite))camera.setTarget(new B.Vector3(saved.target.x,saved.target.y,saved.target.z));}
