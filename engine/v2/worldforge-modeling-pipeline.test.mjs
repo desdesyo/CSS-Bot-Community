@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  WORLD_FORGE_MODELING_PIPELINE_VERSION,
+  getMandatoryModelingPipeline,
+  getMandatoryMfgExecutionSteps
+} from "./worldforge-modeling-pipeline.mjs";
+
+test("workflow template is versioned and ordered from references to acceptance", () => {
+  const pipeline = getMandatoryModelingPipeline("tec9");
+  assert.equal(pipeline.version, WORLD_FORGE_MODELING_PIPELINE_VERSION);
+  assert.equal(pipeline.enforcement, "blocking");
+  assert.equal(pipeline.stages[0].id, "method");
+  assert.equal(pipeline.stages[1].id, "references");
+  assert.equal(pipeline.stages.at(-1).id, "acceptance");
+  assert.ok(pipeline.stages.every((stage, index) => stage.order === index + 1 && stage.required));
+});
+
+test("hard-surface production plan uses the same mandatory stage order", () => {
+  const steps = getMandatoryMfgExecutionSteps("tec9");
+  assert.deepEqual(steps.map(step => step.tool), [
+    "select_mfg_method", "verify_mfg_references", "verify_mfg_blockout",
+    "verify_mfg_high_poly", "create_mfg_low_poly", "inspect_mfg_topology",
+    "validate_mfg_uv", "bake_mfg_textures", "inspect_mfg_pbr", "audit_mfg_pipeline"
+  ]);
+});
+
+test("unsupported model types are guided, not falsely marked as hard-surface gates", () => {
+  const pipeline = getMandatoryModelingPipeline("cat-figurine");
+  assert.equal(pipeline.enforcement, "guided");
+  assert.ok(pipeline.stages.every(stage => !stage.required));
+  assert.deepEqual(getMandatoryMfgExecutionSteps("cat-figurine"), []);
+});
