@@ -1222,3 +1222,15 @@
 - **Исправление:** открыть обычную страницу, выбрать P90 через интерфейс, затем выполнять MFG операции. Не добавлять неподтверждённый direct-launch маршрут.
 - **Проверка:** повторить browser smoke и получить фактическое сокращение Low Poly, UV audit и PBR audit.
 - Record: `WORLDFORGE-P90-BROWSER-SMOKE-DIRECT-QUERY-001`; incident: `INC-WORLDFORGE-P90-SMOKE-DIRECT-QUERY-47794379987`.
+
+
+### ERR-077 — 2026-12-07 — Active-model review test omits method-selection step
+
+**Статус:** причина подтверждена; исправление тестового ожидания ожидает повторной проверки.
+
+- Runs: [47795241430](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47795241430) and [47795235074](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47795235074).
+- Падал только тест `active-model review includes preflight and final MFG gates`: фактический план правильно содержит `select_mfg_method`, ожидаемый массив пропустил этот шаг.
+- **Причина:** предыдущая замена обновила другой массив, но не review-массив.
+- **Исправление:** добавить `select_mfg_method` после `audit_current_model` в ожидаемую последовательность. Сам планировщик не менять.
+- **Проверка:** focused production-agent tests и полный WorldForge Pipeline.
+- Record: `WORLDFORGE-REVIEW-PLAN-METHOD-TEST-OMISSION-001`; incident: `INC-WORLDFORGE-REVIEW-PLAN-METHOD-47795241430`.
