@@ -26,6 +26,7 @@ const MFG_EXECUTION_STEPS = Object.freeze([
   { tool: "verify_mfg_blockout", arguments: {} },
   { tool: "verify_mfg_high_poly", arguments: {} },
   { tool: "create_mfg_low_poly", arguments: {} },
+  { tool: "inspect_mfg_topology", arguments: {} },
   { tool: "validate_mfg_uv", arguments: {} },
   { tool: "bake_mfg_textures", arguments: {} },
   { tool: "inspect_mfg_pbr", arguments: {} }
