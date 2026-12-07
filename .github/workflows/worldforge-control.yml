@@ -1,0 +1,66 @@
+name: WorldForge Direct Control Bridge
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worldforge-control/inbox/*.json"
+  workflow_dispatch:
+    inputs:
+      task_file:
+        description: "Existing control task JSON under worldforge-control/inbox/"
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: worldforge-direct-control
+  cancel-in-progress: false
+jobs:
+  control-modeler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout MAIN
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test safe control contract
+        run: node --test tools/tests/worldforge-control-contract.test.mjs
+      - name: Install browser runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Execute commands in the real WorldForge page
+        env:
+          WORLDFORGE_CONTROL_TASK: ${{ github.event.inputs.task_file || format('worldforge-control/inbox/{0}.json', github.event.head_commit.id) }}
+          WORLDFORGE_MODEL_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html
+        run: |
+          set -euo pipefail
+          if [ ! -f "$WORLDFORGE_CONTROL_TASK" ]; then
+            echo "Control task not found: $WORLDFORGE_CONTROL_TASK"
+            exit 1
+          fi
+          node tools/worldforge-control-agent.mjs
+      - name: Publish command result and persistent model state to MAIN
+        if: always()
+        env:
+          TASK_FILE: ${{ github.event.inputs.task_file || format('worldforge-control/inbox/{0}.json', github.event.head_commit.id) }}
+        run: |
+          set -euo pipefail
+          TASK_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$TASK_FILE")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "worldforge-control/results/$TASK_ID.json" "worldforge-control/results/$TASK_ID-preview.png" "engine/v2/generated/worldforge-control/latest.glb" 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No result files to publish."
+            exit 0
+          fi
+          git commit -m "[worldforge-control-result] $TASK_ID"
+          git pull --rebase origin main
+          git push origin HEAD:main
