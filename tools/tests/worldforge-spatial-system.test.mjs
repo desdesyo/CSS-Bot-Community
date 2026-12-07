@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLDFORGE_SPATIAL_SCHEMA,validateAnchor,validateJoint,evaluateAnchorJoint,evaluateSpatialAssembly} from "../../engine/v2/worldforge-spatial-system.mjs";
+import {WORLDFORGE_SPATIAL_SCHEMA,validateAnchor,validateJoint,evaluateAnchorJoint,evaluateSpatialAssembly,trianglesIntersect3D,evaluateTriangleMeshIntersection} from "../../engine/v2/worldforge-spatial-system.mjs";
 const anchor=(id,componentId,x,nx)=>({id,componentId,position:{x,y:0,z:0},normal:{x:nx,y:0,z:0},worldPosition:{x,y:0,z:0},worldNormal:{x:nx,y:0,z:0}});
 test("validates normalized anchor frame and perpendicular tangent",()=>{
  assert.equal(validateAnchor({...anchor("a","body",0,1),tangent:{x:0,y:1,z:0}}).id,"a");
@@ -23,3 +23,24 @@ test("requires both named anchors and evaluates exact contact callback",()=>{
  assert.equal(r.passed,false);assert.ok(r.issues.some(x=>x.code==="JOINT_UNEXPECTED_INTERSECTION"));
 });
 test("exports stable v2 schema",()=>assert.equal(WORLDFORGE_SPATIAL_SCHEMA,"solo.worldforge.spatial/v2"));
+
+test("detects intersecting and separated non-coplanar triangles",()=>{
+ const a=[{x:0,y:0,z:0},{x:2,y:0,z:0},{x:0,y:2,z:0}];
+ const crossing=[{x:.5,y:.5,z:-1},{x:.5,y:.5,z:1},{x:1.5,y:.5,z:0}];
+ const separated=[{x:3,y:3,z:1},{x:4,y:3,z:1},{x:3,y:4,z:1}];
+ assert.equal(trianglesIntersect3D(a,crossing),true);
+ assert.equal(trianglesIntersect3D(a,separated),false);
+});
+test("detects coplanar triangle overlap and disjoint coplanar triangles",()=>{
+ const a=[{x:0,y:0,z:0},{x:2,y:0,z:0},{x:0,y:2,z:0}];
+ const b=[{x:.2,y:.2,z:0},{x:1,y:.2,z:0},{x:.2,y:1,z:0}];
+ const c=[{x:3,y:3,z:0},{x:4,y:3,z:0},{x:3,y:4,z:0}];
+ assert.equal(trianglesIntersect3D(a,b),true);
+ assert.equal(trianglesIntersect3D(a,c),false);
+});
+test("evaluates full indexed triangle meshes with pair budget",()=>{
+ const a={positions:[0,0,0,2,0,0,0,2,0],indices:[0,1,2]};
+ const b={positions:[.5,.5,-1,.5,.5,1,1.5,.5,0],indices:[0,1,2]};
+ assert.equal(evaluateTriangleMeshIntersection(a,b).intersects,true);
+ assert.equal(evaluateTriangleMeshIntersection(a,b,{maxTrianglePairs:0}).exact,false);
+});
