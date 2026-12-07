@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "worldforge-agent-jobs/blender/*.json"
+      - "engine/v2/worldforge-execution-contract.mjs"
       - "tools/worldforge-blender-agent.py"
       - ".github/workflows/worldforge-blender-production.yml"
   workflow_dispatch:
