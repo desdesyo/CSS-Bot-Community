@@ -1655,8 +1655,11 @@ async execute(command){
    const topology=inspectMfgTopology(meshes,{detectSelfIntersections:false,expectedClosed:false});
    const uv=inspectMfgUV(B,meshes);
    const pbr=inspectMfgPBR(B,meshes);
+   const structural=evaluateModelMeshes(meshes,{minTriangles:1,maxTriangles:300000,maxVertices:200000,maxComponents:128});
    const visual=await runWorldForgeVisualQA(activeModelRoot,{repair:false});
-   return {ok:true,modelId:activeModelId,method:selectModelingMethod({objectClass:"hard-surface",referenceCount:0}),source:{meshCount:meshes.length,triangles:meshes.reduce((n,m)=>n+Math.floor((m.getTotalIndices?.()||0)/3),0)},topology,uv,pbr,visual:{passed:visual.passed,viewCount:visual.viewCount,requiredViewCount:visual.requiredViewCount,blockers:visual.blockers,warnings:visual.warnings,materialReport:visual.materialReport}};
+   const references=await listWorldForgeReferences();
+   const snapshots=await listMfgSnapshots(activeModelId);
+   return {ok:true,modelId:activeModelId,method:selectModelingMethod({objectClass:"hard-surface",referenceCount:references.length}),referenceSetCount:references.length,snapshots:snapshots.map(x=>({stage:x.stage,persisted:x.persisted,meshCount:x.meshCount,triangleCount:x.triangleCount,geometryHash:x.geometryHash})),source:{meshCount:meshes.length,triangles:meshes.reduce((n,m)=>n+Math.floor((m.getTotalIndices?.()||0)/3),0)},topology,uv,pbr,structural:{score:structural.score,blockers:structural.blockers,audits:structural.audits.map((x,i)=>({mesh:meshes[i]?.name,valid:x.valid,boundaryEdges:x.boundaryEdges,nonManifoldEdges:x.nonManifoldEdges,selfIntersectionCount:x.selfIntersectionCount,selfIntersectionAuditComplete:x.selfIntersectionAuditComplete,selfIntersectionCandidatePairs:x.selfIntersectionCandidatePairs,selfIntersectionPairs:x.selfIntersectionPairs,warnings:x.warnings}))},visual:{passed:visual.passed,viewCount:visual.viewCount,requiredViewCount:visual.requiredViewCount,blockers:visual.blockers,warnings:visual.warnings,materialReport:visual.materialReport}};
   }
   case "open_model":{
    if(typeof a.modelId!=="string"||!getWorldForgeSpecialists().some(item=>item.id===a.modelId))throw new Error("Model id is not in the built-in specialist allowlist.");
