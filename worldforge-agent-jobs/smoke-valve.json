@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "agent-smoke-valve",
-  "name": "WorldForge Agent — Industrial Valve Calibration Model",
+  "name": "WorldForge Agent — Valve Workflow Calibration Fixture",
   "meshes": [
     {
       "type": "lathe",
