@@ -21,7 +21,7 @@ test("hard-surface production plan uses the same mandatory stage order", () => {
   assert.deepEqual(steps.map(step => step.tool), [
     "select_mfg_method", "verify_mfg_references", "verify_mfg_blockout",
     "verify_mfg_high_poly", "create_mfg_low_poly", "inspect_mfg_topology",
-    "validate_mfg_uv", "bake_mfg_textures", "inspect_mfg_pbr", "audit_mfg_pipeline"
+    "validate_mfg_uv", "bake_mfg_textures", "inspect_mfg_pbr"
   ]);
 });
 
