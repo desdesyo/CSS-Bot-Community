@@ -27,6 +27,15 @@ try{
  assert.equal(fullscreen.metrics,'metrics','fullscreen control must sit directly below Verts');
  assert.equal(fullscreen.button,'fullscreenBtn');
  assert.match(fullscreen.label,/НА ВЕСЬ ЭКРАН/);
+ const directLaunchPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ directLaunchPage.on('pageerror',e=>errors.push('TEC-9 direct-launch pageerror: '+e.message));
+ const directLaunchUrl=new URL(url);directLaunchUrl.search='?model=tec9';
+ await directLaunchPage.goto(directLaunchUrl.toString(),{waitUntil:'domcontentloaded',timeout:30000});
+ await waitForModelMetrics(directLaunchPage,'TEC-9 direct URL launch',20000);
+ await directLaunchPage.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('Tec-9')&&document.querySelector('#toolDrawer')?.classList.contains('open'),undefined,{timeout:15000});
+ const directLaunchAudit=await directLaunchPage.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot;return{meshes:root?.getChildMeshes?.(false)?.length||0,triangles:root?.metadata?.worldForge?.triangleCount||0,drawerOpen:document.querySelector('#toolDrawer')?.classList.contains('open'),status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
+ assert.ok(directLaunchAudit.meshes>0&&directLaunchAudit.triangles>0&&directLaunchAudit.drawerOpen,'?model=tec9 must open the model and expand its drawer: '+JSON.stringify(directLaunchAudit));
+ await directLaunchPage.close();
  const layout=await page.evaluate(()=>{
   const a=document.querySelector('aside').getBoundingClientRect();
   const m=document.querySelector('main').getBoundingClientRect();
@@ -59,10 +68,17 @@ try{
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
  const selectableModels=await page.locator('#modelMenu [data-model]').evaluateAll(nodes=>nodes.map(node=>node.dataset.model));
- const requiredModels=['ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','cottage','cottage-nordic','cottage-mediterranean','cottage-alpine','cottage-contemporary','cottage-brick','legacy-solo-cottage','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign'];
+ const requiredModels=['tec9','ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','cottage','cottage-nordic','cottage-mediterranean','cottage-alpine','cottage-contemporary','cottage-brick','legacy-solo-cottage','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign'];
  assert.ok(selectableModels.length>=requiredModels.length,'model picker must contain every required authored and migrated model: '+JSON.stringify(selectableModels));
  assert.equal(new Set(selectableModels).size,selectableModels.length,'model picker must not contain duplicate model IDs');
  for(const modelId of requiredModels)assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
+ await page.locator('#modelMenu [data-model="tec9"]').click();
+ await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('Tec-9'),undefined,{timeout:15000});
+ await waitForModelMetrics(page,'TEC-9 menu launch',15000);
+ const tec9MenuAudit=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot;return{modelId:root?.metadata?.worldForge?.modelId||root?.metadata?.worldForge?.id||null,components:root?.metadata?.worldForge?.partCount||0,meshes:root?.getChildMeshes?.(false)?.length||0,triangles:root?.metadata?.worldForge?.triangleCount||0,status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
+ assert.ok(tec9MenuAudit.meshes>0&&tec9MenuAudit.triangles>0&&/Tec-9/i.test(tec9MenuAudit.status),'TEC-9 menu selection must build visible geometry: '+JSON.stringify(tec9MenuAudit));
+ await page.locator('#openPen').click();
+ await page.locator('#modelMenu.open').waitFor();
  const cottageVariants=[{id:'cottage',variant:'modern'},{id:'cottage-nordic',variant:'nordic'},{id:'cottage-mediterranean',variant:'mediterranean'},{id:'cottage-alpine',variant:'alpine'},{id:'cottage-contemporary',variant:'contemporary'},{id:'cottage-brick',variant:'brick'}];
  for(let index=0;index<cottageVariants.length;index++){
    if(index>0){await page.locator('#openPen').click();await page.locator('#modelMenu.open').waitFor();}
@@ -239,5 +255,5 @@ try{
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],materialPaint:{preset:'gravel',uvPainted:true,sharedLibraryCount:1,layerCount:3,maskLayers:2},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,models:['tec9','ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],tec9MenuAudit,directLaunchAudit,materialPaint:{preset:'gravel',uvPainted:true,sharedLibraryCount:1,layerCount:3,maskLayers:2},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}
