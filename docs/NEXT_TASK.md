@@ -1,20 +1,27 @@
 # Следующая задача
 
-Статус: **PLANNED — восстановить фактическое состояние перед продолжением**.
+Статус: **IN_PROGRESS — повторная проверка исправления TEC-9 direct-launch smoke**.
 
 ## Цель
 
-Продолжить текущий этап WorldForge/Poison River с последней незавершённой проверки, не повторяя уже сделанные исправления.
+Подтвердить, что smoke измеряет реальную геометрию TEC-9 и затем проходит следующие независимые этапы: синий модельер, природный GLB handoff, cottage QA и offline asset QA.
+
+## Уже сделано
+
+1. Проверен актуальный HEAD `main`: commit `5f29f446cb53974bfbd40b693ce8940011b01937`.
+2. Изучены job steps и полный лог Offline Assets Smoke #641 (`47738103620`).
+3. Контрольный landscape smoke прошёл; failure локализован в direct-launch assertion TEC-9.
+4. Установлено расхождение: прямой запуск читает неинициализированное metadata triangleCount, тогда как меню-аудит уже измеряет индексы реальных дочерних мешей.
+5. В commit `532e3ca662918c14bd5878cff513fbe9a5049f38` direct-launch audit приведён к измерению реальной геометрии; критерии meshCount > 0, triangles > 0 и drawerOpen сохранены.
 
 ## Обязательные действия
 
-1. Проверить актуальный HEAD `main` и последние коммиты после известного `7dd9e2c`.
-2. Проверить результаты GitHub Actions runs, упомянутых в конце `WORLDFORGE_REMASTER_PROGRESS.md`, прежде всего Offline Assets Smoke #632 и связанные WorldForge/Pages/runtime runs.
-3. Изучить job steps, логи и artifacts упавших/неоднозначных runs. Не делать вывод по одному общему статусу workflow.
-4. Если GLB handoff упал — исправить первопричину, сохранить строгие assertions на category, geometry и provenance; не обходить тест.
-5. Если handoff прошёл — изучить evidence и перейти к следующему ещё не закрытому критерию этапа 2.
-6. Обновить этот файл, `PROJECT_STATE.md`, `TEST_STATUS.md` и профильный журнал с подтверждёнными результатами.
+1. Проверить Offline Assets Smoke #642 (run `47746560384`) и WorldForge Pipeline #1818 (run `47746560323`).
+2. Если #642 снова падает — изучить точный step/log/artifact и исправить первопричину, не ослабляя acceptance.
+3. Если direct launch проходит, подтвердить отдельный Blue Modeler material/UV QA, natural grass GLB handoff category/geometry/provenance, cottage 14-view QA и cat regression.
+4. Обновить `PROJECT_STATE.md`, `TEST_STATUS.md` и `WORLDFORGE_REMASTER_PROGRESS.md` только завершёнными фактами.
+5. Этап 2 не объявлять завершённым до полного end-to-end GLB round-trip и остальных критериев.
 
 ## Критерий завершения этой задачи
 
-Точная причина текущего состояния установлена по актуальным runs; следующий шаг выбран на основе фактов; документы состояния обновлены. Сам этап 2 не объявлять завершённым, пока не пройдены все его критерии.
+Повторный smoke полностью завершён, точные jobs/steps и evidence изучены, статус каждого acceptance gate записан.
