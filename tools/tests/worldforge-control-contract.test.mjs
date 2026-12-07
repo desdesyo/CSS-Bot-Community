@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateWorldForgeControlTask, WORLDFORGE_CONTROL_SCHEMA } from "../../engine/v2/worldforge-control-contract.mjs";
+import { validateWorldForgeControlTask, validateWorldForgeProjectTaskPolicy, WORLDFORGE_CONTROL_SCHEMA } from "../../engine/v2/worldforge-control-contract.mjs";
 
 const task = commands => ({ schema: WORLDFORGE_CONTROL_SCHEMA, id: "control-test-01", commands });
 
@@ -75,4 +75,11 @@ test("accepts explicit right-handed model coordinate frames",()=>{
 test("validates explicit opt-in for temporary project blockout geometry",()=>{
  assert.equal(validateWorldForgeControlTask({...task([{op:"inspect"}]),projectId:"project-1",allowBlockout:true}).allowBlockout,true);
  assert.throws(()=>validateWorldForgeControlTask({...task([{op:"inspect"}]),projectId:"project-1",allowBlockout:"yes"}),/allowBlockout must be boolean/);
+});
+
+test("blocks placeholder primitives and autonomous production agents in shared projects",()=>{
+ const base={...task([{op:"create_primitive",args:{type:"box"}}]),projectId:"project-1"};
+ assert.throws(()=>validateWorldForgeProjectTaskPolicy(base),/placeholder primitives are blocked/);
+ assert.equal(validateWorldForgeProjectTaskPolicy({...base,allowBlockout:true}).allowBlockout,true);
+ assert.throws(()=>validateWorldForgeProjectTaskPolicy({...task([{op:"run_production_agent",args:{prompt:"create object"}}]),projectId:"project-1"}),/autonomous production-agent execution is disabled/);
 });
