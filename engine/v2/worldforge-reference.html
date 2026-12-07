@@ -1771,6 +1771,14 @@ async execute(command){
    if(a.material){const mesh=scene.getMeshByUniqueId(result.id);if(mesh){const m=new B.PBRMaterial(mesh.name+" · remote PBR",scene);if(a.material.color)m.albedoColor=B.Color3.FromHexString(a.material.color);if(Number.isFinite(a.material.metallic))m.metallic=Math.max(0,Math.min(1,a.material.metallic));if(Number.isFinite(a.material.roughness))m.roughness=Math.max(.04,Math.min(1,a.material.roughness));mesh.material=m;}}
    return result;
   }
+  case "set_double_sided": {
+   if(!activeModelRoot)throw new Error("No active model to update.");
+   const meshes=activeModelRoot.getChildMeshes(false);
+   if(activeModelRoot instanceof B.Mesh)meshes.unshift(activeModelRoot);
+   let updated=0;
+   for(const mesh of meshes){const materials=mesh.material?(mesh.material.subMaterials||[mesh.material]):[];for(const mat of materials){if(mat&&"backFaceCulling" in mat){mat.backFaceCulling=false;mat.twoSidedLighting=true;updated++;}}}
+   return {ok:true,meshes:meshes.length,materialsUpdated:updated,doubleSided:true};
+  }
   case "create_mesh_geometry": return this.createMeshFromGeometry({name:a.name,positions:a.positions,indices:a.indices,uvs:a.uvs??null,groupId:a.groupId??null,material:a.material??null});
   case "set_transform": return this.setTransform(a.id,a.transform||{});
   case "remove_mesh": return this.removeMesh(a.id);
