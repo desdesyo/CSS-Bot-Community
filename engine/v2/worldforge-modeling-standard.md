@@ -297,7 +297,15 @@ The modeler must manage the asset through these distinct stages and preserve the
 - Final acceptance requires the full applicable pipeline, actual exported asset inspection from multiple views, and game-target validation. A blockout, high-poly-only object, or attractive render is not a game-ready asset.
 - Do not claim that WorldForge already implements all MFG/Blender features merely because this specification exists. Implementation status must be audited against the actual code and tests.
 
-### 17.3 Required MFG workflow test
+### 17.3 Required MFG workflow test — P90 first
 
-Use the existing TEC-9 task as the first end-to-end pipeline acceptance case, without turning it into a real-world functional weapon design or manufacturing guide. Verify that the blue modeler can track the stages, preserve intermediate versions, report missing capabilities honestly, and deliver an optimized textured game asset with validated export. Do not mark the TEC-9 task complete until the required stages and evidence exist.
+The user explicitly selected P90 as the first end-to-end MFG pipeline test. Treat it only as a non-functional exterior game prop; do not model working internals or provide mechanical/manufacturing detail. Use the public product reference only for exterior silhouette and visible styling: https://fnamerica.com/products/rifles/fn-p90/.
+
+The P90 task must exercise reference intake, ordered high-poly authoring, preservation of the approved master, low-poly creation from the preserved source, UV validation, bake inspection, PBR texturing, render, export and round-trip inspection. The current first P90 candidate is explicitly **IN_PROGRESS**: the high-poly exterior pass and initial UV0 generation exist, but final high-poly review, low-poly, validated UVs, baking, final PBR texturing and export acceptance are not complete. Do not publish or label it a finished game-ready asset until all gates have concrete evidence.
+
+### 17.4 Precedence and removal of legacy creation blockers
+
+This MFG workflow is the controlling production rule for hard-surface game props and supersedes any older generic planner instruction that blocks a creation request merely because the object is not already in a preset menu. For an object with an implemented authored specialist, a creation request must route to that specialist and the ordered production gates; it must not silently reopen a preset as if that were new work. Unknown objects without an authoring implementation may still be blocked, but the blocker must identify the missing capability and must not prevent supported specialists from creating a new candidate.
+
+Temporary primitives are allowed only as editable blockout aids. The older prohibition on primitive assembly remains in force for final geometry: final authored forms must replace blockout placeholders. A missing stage must block final acceptance/export, not block the modeler from creating and inspecting an in-progress candidate. No documentation-only change counts as implementation evidence.
 
