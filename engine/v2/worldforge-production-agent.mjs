@@ -97,6 +97,23 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
   }
 
   const specialist = matches[0];
+  const CREATE_INTENT = /создай|сделай|смоделируй|построй|изготовь|моделируй|create|make|model|build/i;
+  if (CREATE_INTENT.test(request)) {
+    return {
+      status: "ready",
+      route: "create-authored-specialist",
+      method: "authored-generator-with-mfg-gates",
+      specialist: { id: specialist.id, label: specialist.label },
+      plan: [
+        { tool: "inspect_workspace", arguments: {} },
+        { tool: "select_authored_specialist", arguments: { modelId: specialist.id } },
+        { tool: "audit_current_model", arguments: {} },
+        { tool: "audit_mfg_pipeline", arguments: {} },
+        { tool: "publish_current_model", arguments: {} },
+        { tool: "accept_artifact", arguments: {} }
+      ]
+    };
+  }
   const OPEN_PRESET_INTENT = /открой|покажи|загрузи|выбери|отобрази|open|show|load|preview/i;
   if (!OPEN_PRESET_INTENT.test(request)) {
     return {
