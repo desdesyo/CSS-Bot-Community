@@ -138,7 +138,7 @@ test('production agent routes supported requests to authored specialists and nev
     const plan=planWorldForgeProduction({prompt});
     assert.equal(plan.specialist.id,id);
     const tools=plan.plan.map(step=>step.tool);
-    for (const tool of ['verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
+    for (const tool of ['select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
       assert.ok(tools.indexOf(tool)>=0, prompt+' missing '+tool);
     }
     assert.ok(tools.indexOf('audit_mfg_pipeline')<tools.indexOf('publish_current_model'));
