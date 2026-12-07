@@ -73,3 +73,14 @@ GitHub является постоянным источником истины �
 
 
 - Дополнительное правило WorldForge: не сводить визуальную непрозрачность к alpha. Для органических объектов проверять металлический блеск, roughness, отражения, толщину и непрерывность оболочки; при пользовательском замечании о полупрозрачном виде проводить отдельную визуальную проверку даже при alpha=1.
+
+## 11. Mandatory MFG hard-surface game-asset pipeline (2026-12-07)
+
+- The controlling workflow for hard-surface game props is the MFG pipeline recorded in `engine/v2/worldforge-modeling-standard.md` section 17, based on https://render.ru/ru/MFG/post/24876.
+- Required order: reference intake -> high-poly blockout -> high-poly primary forms/detail -> low-poly from the preserved source -> UV unwrap and validation -> baking -> PBR texturing -> final render/export and round-trip inspection.
+- Temporary primitives are allowed only as editable blockout aids; they must be replaced by authored final geometry. The prohibition on primitive-only final assemblies remains active.
+- Remove the legacy generic planner behavior that rejects every creation request as "from-scratch unavailable" when a supported authoring specialist exists. Supported specialists must create an inspectable candidate and route through the ordered MFG gates. Unknown objects with no implemented authoring specialist may still be blocked with a concrete capability reason.
+- An incomplete MFG stage blocks final publication and DONE status, not creation or inspection of an in-progress candidate. Never fabricate stage evidence or claim documentation alone implements a missing tool.
+- P90 is the first required end-to-end MFG test asset. It is a non-functional exterior game prop only. Current P90 status must be read from its code, modeler QA report and latest Actions run; the current initial candidate is not yet a finished game-ready asset.
+- MFG gate applies to P90, TEC-9, AK-74 and MP5A3. The blue modeler remains the sole user-facing modeling environment.
+
