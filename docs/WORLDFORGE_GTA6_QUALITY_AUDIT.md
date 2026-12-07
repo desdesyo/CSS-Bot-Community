@@ -162,4 +162,4 @@
 - `d7007d08`, `3989440c`, `ab0e2fbd`, `bfa79c0d` — Reference Critic подключён к синему модельеру; референс привязан к объекту, построенному из него; сравнивается фронтальный силуэт с threshold=10 для тёмных материалов. IoU <72% блокирует передачу, 72–88% требует review. Это не semantic recognition и не оценка GTA VI realism.
 - `2f0a14f2` — в синем модельере добавлен обратимый UV atlas bake Base Color + ORM; оригинальные меши сохраняются для восстановления.
 - `b4e5479c` — QA/export ограничены активными видимыми мешами, чтобы скрытые исходники после bake не попадали повторно.
-- Acceptance tests расширены; последний test rerun на актуальном HEAD ожидает результата. Полноценный production dispatcher, retopology, high-to-low normal/AO bake, LOD и multi-view comparison ещё не реализованы.
+- Acceptance tests расширены; Native Modeler tests #55 и WorldForge Pipeline #1832 завершились success на `d6f702a7`. Полноценный production dispatcher, retopology, high-to-low normal/AO bake, LOD и multi-view comparison ещё не реализованы.
