@@ -46,7 +46,7 @@ export function buildBeveledGeometry(positions,indices,{width=0.02,maxTriangles=
  const vertex=p=>{const id=out.positions.length/3;out.positions.push(...p);return id;};
  for(const face of faces){
   const ring=[];
-  for(const c of face.corners){ring.push(vertex(c.next),vertex(c.prev));}
+  for(let i=0;i<3;i++){ring.push(vertex(face.corners[i].next),vertex(face.corners[(i+1)%3].prev));}
   const center=vertex(mul(face.corners.reduce((s,c)=>add(s,add(c.next,c.prev)),[0,0,0]),1/6));
   for(let i=0;i<6;i++)tri(center,ring[i],ring[(i+1)%6]);
  }
