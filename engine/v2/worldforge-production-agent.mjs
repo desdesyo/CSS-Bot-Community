@@ -40,6 +40,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
         { tool: "audit_current_model", arguments: {} },
         { tool: "audit_mfg_pipeline", arguments: {} },
         { tool: "publish_current_model", arguments: {} },
+        { tool: "audit_mfg_final", arguments: {} },
         { tool: "accept_artifact", arguments: {} }
       ]
     };
