@@ -12,6 +12,7 @@ export function validateWorldForgeControlTask(task) {
   if (task.export !== undefined && typeof task.export !== "boolean") fail("export must be boolean");
   if (task.projectId !== undefined && (typeof task.projectId !== "string" || !/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(task.projectId))) fail("invalid projectId");
   if (task.projectName !== undefined && (typeof task.projectName !== "string" || !task.projectName.trim() || task.projectName.length > 100)) fail("invalid projectName");
+  if (task.allowBlockout !== undefined && typeof task.allowBlockout !== "boolean") fail("allowBlockout must be boolean");
   task.commands.forEach((command, index) => validateWorldForgeControlCommand(command, index));
   return task;
 }
