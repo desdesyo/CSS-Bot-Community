@@ -74,7 +74,6 @@ try {
   if (browser) await browser.close();
 }
 
-const finalState = page ? null : null;
 const report = {
   schema: "solo.worldforge.control-result/v1",
   taskId: task.id,
