@@ -1,0 +1,98 @@
+// SOLO WorldForge Production Agent.
+// Routes requests only to real, explicitly supported authoring specialists.
+// Unknown tasks are blocked instead of being silently replaced with procedural primitives.
+export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "1.0.0";
+
+const SPECIALISTS = Object.freeze([
+  { id: "tec9", label: "TEC-9", patterns: [/\\btec[ -]?9\\b/i, /тек[ -]?9/i] },
+  { id: "ak74", label: "АК-74", patterns: [/\\bak[ -]?74\\b/i, /ак[ -]?74/i] },
+  { id: "mp5a3-r4", label: "MP5A3", patterns: [/\\bmp5(?:a3)?\\b/i, /мп5/i] },
+  { id: "cat-figurine", label: "Статуэтка кошки", patterns: [/кошк|кот[а-яё]* фигур|cat figurine/i] },
+  { id: "cottage", label: "Коттедж", patterns: [/коттедж|дом|cottage|house|здани[ея]/i] },
+  { id: "tarrhun-bottle", label: "Бутылка тархуна", patterns: [/тархун|бутылк[а-яё]*|bottle/i] },
+  { id: "gaming-monitor", label: "Игровой монитор", patterns: [/монитор|monitor|display/i] },
+  { id: "car-wheel", label: "Автомобильное колесо", patterns: [/колес[оа]|wheel|шина|tire/i] },
+  { id: "diamond-fork", label: "Алмазная вилка", patterns: [/вилк[а-яё]*|fork/i] },
+  { id: "ballpoint-pen", label: "Шариковая ручка", patterns: [/ручк[а-яё]*|pen/i] }
+]);
+
+const REVIEW_INTENT = /проверь|аудит|qa|качество|передай|экспорт|опубликуй|publish|audit/i;
+const IMAGE_INTENT = /фото|фотограф|изображен|референс|картинк|photo|image|reference/i;
+
+export function planWorldForgeProduction({ prompt, referenceCount = 0, activeModelId = null } = {}) {
+  const request = String(prompt || "").trim();
+  if (!request) return { status: "blocked", reason: "Опиши объект или операцию.", route: "none", plan: [] };
+  if (!Number.isInteger(referenceCount) || referenceCount < 0 || referenceCount > 12) {
+    throw new RangeError("Количество референсов должно быть целым числом от 0 до 12.");
+  }
+
+  if (referenceCount >= 2) {
+    return {
+      status: "needs_input",
+      route: "multi-view",
+      method: "orthographic-visual-hull",
+      reason: "Для нескольких ракурсов нужен Multi-view: минимум два непараллельных силуэта. Это visual hull, не фотограмметрия; скрытые вогнутости и текстуры автоматически не восстанавливаются.",
+      specialist: null,
+      plan: [{ tool: "open_multiview_workbench", arguments: { referenceCount } }]
+    };
+  }
+
+  if (referenceCount === 1 || IMAGE_INTENT.test(request)) {
+    return {
+      status: "needs_input",
+      route: "reference-workbench",
+      method: "single-view-reference",
+      reason: "Один снимок не раскрывает заднюю сторону и внутреннюю конструкцию. Используй референс-мастерскую и вручную проверь недостающие стороны; автоматическая экструзия не считается полноценной 3D-моделью.",
+      specialist: null,
+      plan: []
+    };
+  }
+
+  if (REVIEW_INTENT.test(request) && activeModelId) {
+    return {
+      status: "ready",
+      route: "active-model-review",
+      method: "existing-authored-model",
+      specialist: { id: activeModelId, label: activeModelId },
+      plan: [
+        { tool: "inspect_workspace", arguments: {} },
+        { tool: "audit_current_model", arguments: {} },
+        { tool: "publish_current_model", arguments: {} },
+        { tool: "accept_artifact", arguments: {} }
+      ]
+    };
+  }
+
+  const matches = SPECIALISTS.filter(item => item.patterns.some(pattern => pattern.test(request)));
+  if (matches.length !== 1) {
+    return {
+      status: "blocked",
+      route: "unsupported",
+      method: "none",
+      reason: matches.length > 1
+        ? "Запрос подходит сразу нескольким специализированным моделям. Уточни один объект."
+        : "Для этого объекта пока нет проверенного авторского генератора. Агент не будет подменять его кубами, цилиндрами или случайной процедурной геометрией. Нужен профильный генератор либо несколько согласованных референсов.",
+      specialist: null,
+      plan: []
+    };
+  }
+
+  const specialist = matches[0];
+  return {
+    status: "ready",
+    route: "authored-specialist",
+    method: "native-authored-geometry",
+    specialist: { id: specialist.id, label: specialist.label },
+    plan: [
+      { tool: "inspect_workspace", arguments: {} },
+      { tool: "select_authored_specialist", arguments: { modelId: specialist.id } },
+      { tool: "audit_current_model", arguments: {} },
+      { tool: "publish_current_model", arguments: {} },
+      { tool: "accept_artifact", arguments: {} }
+    ]
+  };
+}
+
+export function getWorldForgeSpecialists() {
+  return SPECIALISTS.map(({ id, label }) => ({ id, label }));
+}
