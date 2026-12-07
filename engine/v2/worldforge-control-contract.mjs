@@ -11,6 +11,9 @@ export function validateWorldForgeControlTask(task) {
   if (task.resetState !== undefined && typeof task.resetState !== "boolean") fail("resetState must be boolean");
   if (task.export !== undefined && typeof task.export !== "boolean") fail("export must be boolean");
   if (task.projectId !== undefined && (typeof task.projectId !== "string" || !/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(task.projectId))) fail("invalid projectId");
+  if (task.sourceProjectId !== undefined && (typeof task.sourceProjectId !== "string" || !/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(task.sourceProjectId))) fail("invalid sourceProjectId");
+  if (task.sourceProjectId !== undefined && !task.projectId) fail("sourceProjectId requires a destination projectId");
+  if (task.sourceProjectId !== undefined && task.sourceProjectId === task.projectId) fail("sourceProjectId must differ from destination projectId");
   if (task.projectName !== undefined && (typeof task.projectName !== "string" || !task.projectName.trim() || task.projectName.length > 100)) fail("invalid projectName");
   if (task.allowBlockout !== undefined && typeof task.allowBlockout !== "boolean") fail("allowBlockout must be boolean");
   task.commands.forEach((command, index) => validateWorldForgeControlCommand(command, index));
