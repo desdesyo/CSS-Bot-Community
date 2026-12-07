@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WORLDFORGE_SEMANTIC_SCHEMA,normalizeSemanticToken,validateSemanticComponent,resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord} from "./worldforge-semantic-model.mjs";
+import {WORLDFORGE_SEMANTIC_SCHEMA,normalizeSemanticToken,validateSemanticComponent,resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs";
 const components=[
  {id:"magazine",meshName:"TEC9_Magazine",label:"Магазин",aliases:["магазин","mag","обойма"],dimensions:{x:.025,y:.18,z:.025},surfaces:["left","right","front"]},
  {id:"barrel",meshName:"TEC9_Barrel",label:"Ствол",aliases:["ствол","barrel","ствольная часть"],dimensions:{x:.02,y:.02,z:.16},surfaces:["left","right","top"]}
@@ -20,6 +20,10 @@ test("rejects incomplete semantic component records",()=>{
 test("defines camera-independent object-relative side frames",()=>{
  assert.deepEqual(semanticSurfaceFrame("left").normal,{x:-1,y:0,z:0});
  assert.deepEqual(semanticSurfaceFrame("left").tangent,{x:0,y:0,z:1});
+ assert.deepEqual(semanticSurfaceFrame("left",{right:"+Z",up:"+Y",forward:"-X"}).normal,{x:0,y:0,z:-1});
+ assert.deepEqual(semanticSurfaceFrame("left",{right:"+Z",up:"+Y",forward:"-X"}).tangent,{x:-1,y:0,z:0});
+ assert.deepEqual(validateSemanticFrame({right:"Z",up:"Y",forward:"-X"}),{right:"+Z",up:"+Y",forward:"-X"});
+ assert.throws(()=>validateSemanticFrame({right:"+X",up:"+Y",forward:"-Z"}),/right-handed/);
  assert.throws(()=>semanticSurfaceFrame("camera-left"),/Unknown/);
 });
 test("computes non-destructive dimension scale ratios",()=>{
