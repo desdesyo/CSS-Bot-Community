@@ -6,6 +6,7 @@ registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
  return registry;
 }
 async function runWorldForgeProductionAgent(){
+ if(activeModelRoot){activeModelRoot.setEnabled(true);if(activeMfgLowPoly?.root)activeMfgLowPoly.root.setEnabled(false);}
  const button=$('runProductionAgent'),label=$('productionAgentStatus'),prompt=$('productionAgentPrompt').value.trim(),referenceCount=Number($('productionAgentReferenceCount').value);
  button.disabled=true;button.textContent='АГЕНТ АНАЛИЗИРУЕТ ЗАДАНИЕ…';
  try{
@@ -69,7 +70,7 @@ async function saveMfgStage(stage){
  mfgStatus(stage==='blockout'?'Утверждённый Blockout сохранён в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.':'High Poly Master сохранён отдельно в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.');
 }
 $('mfgConfirmReferences').addEventListener('click',async()=>{
- try{const refs=await listWorldForgeReferences();if(refs.length<2)throw new Error('В локальной библиотеке только '+refs.length+' фото. Добавь минимум два разных ракурса одного объекта.');activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=refs.length;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;mfgStatus('Референсы подтверждены пользователем: '+refs.length+' сохранённых фото. Скрытые стороны всё равно требуют отдельного авторского решения.');}catch(error){mfgStatus('Референсы не подтверждены: '+error.message);}
+ try{if(!activeModelId)throw new Error('Сначала открой модель.');const refs=await listWorldForgeReferences();if(refs.length<2)throw new Error('В локальной библиотеке только '+refs.length+' фото. Добавь минимум два разных ракурса одного объекта.');activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=refs.length;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;mfgStatus('Референсы подтверждены пользователем: '+refs.length+' сохранённых фото. Скрытые стороны всё равно требуют отдельного авторского решения.');}catch(error){mfgStatus('Референсы не подтверждены: '+error.message);}
 });
 $('mfgSaveBlockout').addEventListener('click',async()=>{try{await saveMfgStage('blockout')}catch(error){mfgStatus('Blockout не сохранён: '+error.message)}});
 $('mfgSaveHighPoly').addEventListener('click',async()=>{try{if(!activeMfgEvidence.blockoutSnapshot?.persisted)throw new Error('Сначала утверди и сохрани Blockout.');await saveMfgStage('high-poly-master')}catch(error){mfgStatus('High Poly не сохранён: '+error.message)}});
@@ -87,8 +88,8 @@ $('mfgCreateLowPoly').addEventListener('click',async()=>{
 $('mfgToggleVariant').addEventListener('click',()=>{
  if(!activeMfgLowPoly?.root||!activeModelRoot)return;
  const showLow=activeMfgLowPoly.root.isEnabled()===false;
- activeModelRoot.setEnabled(showLow);activeMfgLowPoly.root.setEnabled(!showLow);
- $('mfgToggleVariant').textContent=showLow?'ПОКАЗАТЬ LOW POLY':'ПОКАЗАТЬ HIGH POLY';
+ activeModelRoot.setEnabled(!showLow);activeMfgLowPoly.root.setEnabled(showLow);
+ $('mfgToggleVariant').textContent=showLow?'ПОКАЗАТЬ HIGH POLY':'ПОКАЗАТЬ LOW POLY';
 });
 $('mfgValidateUV').addEventListener('click',()=>{
  try{
