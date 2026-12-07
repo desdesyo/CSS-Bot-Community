@@ -402,7 +402,7 @@ test('blue modeler exposes an executable NURBS curve workflow',()=>{
  assert.match(referencePage,/id="nurbsDegree"/);
  assert.match(referencePage,/id="nurbsWeights"/);
  assert.match(referencePage,/curveMethod:\$\('curveMethod'\)\.value/);
- assert.match(referencePage,/resampleNurbs/);
+ assert.match(referencePage,/createSweepMesh/);
 });
 test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operations',()=>{
  for(const id of ['mfgGeometryTarget','mfgGeometryAxis','mfgGeometrySpacing','mfgGeometryArrayCount','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
@@ -414,7 +414,7 @@ test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operat
 
 test('current MAIN wires NURBS sweeps, reversible hard-surface geometry and topology audit',()=>{
  for(const id of ['curveMethod','nurbsDegree','nurbsWeights','mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
- assert.match(referencePage,/resampleNurbs/);
+ assert.match(referencePage,/createSweepMesh/);
  assert.match(referencePage,/createMfgGeometryVariant/);
  assert.match(referencePage,/createMfgArrayVariants/);
  assert.match(referencePage,/inspectMfgTopology/);
