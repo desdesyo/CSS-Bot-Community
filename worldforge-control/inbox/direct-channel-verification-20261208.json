@@ -1,0 +1,13 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "direct-channel-verification-20261208",
+  "projectId": "tec9-new-authored-master-r3",
+  "projectName": "TEC-9 R3 — preserved verification source",
+  "resetState": false,
+  "export": false,
+  "commands": [
+    {
+      "op": "inspect"
+    }
+  ]
+}
