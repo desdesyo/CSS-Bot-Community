@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TASK_FILE="${{ inputs.task_file }}"
+          TASK_FILE="${{ github.event.inputs.task_file || 'worldforge-agent-jobs/blender/industrial-valve-v2.json' }}"
           case "$TASK_FILE" in worldforge-agent-jobs/blender/*.json) ;; *) echo "Rejected task path"; exit 1;; esac
           test -f "$TASK_FILE"
           python3 -m json.tool "$TASK_FILE" >/dev/null
