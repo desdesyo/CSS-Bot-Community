@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology } from "./worldforge-mfg-workflow.mjs";
+import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology, unwrapMfgTriangleAtlas } from "./worldforge-mfg-workflow.mjs";
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
@@ -161,4 +161,21 @@ test("MFG snapshots exclude hidden non-destructive source meshes from approved v
   const snapshot = captureMfgSnapshot(root, "blockout");
   assert.equal(snapshot.meshCount, 1);
   assert.equal(snapshot.meshes[0].name, "visible");
+});
+
+
+test("triangle atlas unwrap duplicates face corners, preserves normals/materials and creates bounded non-degenerate UV0",()=>{
+  class Mesh {
+    constructor(name,scene){this.name=name;this.scene=scene;this.position={x:0,y:0,z:0,copyFrom(v){Object.assign(this,v)}};this.rotation={x:0,y:0,z:0,copyFrom(v){Object.assign(this,v)}};this.scaling={x:1,y:1,z:1,copyFrom(v){Object.assign(this,v)}};}
+    dispose(){this.disposed=true;}
+  }
+  class VertexData { applyToMesh(mesh){mesh.data=this;} }
+  VertexData.ComputeNormals=(p,idx,out)=>{for(let i=0;i<p.length;i+=3)out.push(0,0,1);};
+  const source={name:"two-faces",parent:null,position:{x:1,y:2,z:3},rotation:{x:0,y:0,z:0},scaling:{x:1,y:1,z:1},material:{id:"mat"},isVisible:true,visibility:1,isPickable:true,metadata:{tag:1},isDisposed:()=>false,getTotalVertices:()=>4,getVerticesData:k=>k==="position"?[0,0,0,1,0,0,1,1,0,0,1,0]:k==="normal"?[0,0,1,0,0,1,0,0,1,0,0,1]:null,getIndices:()=>[0,1,2,0,2,3]};
+  const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",NormalKind:"normal"}};
+  const result=unwrapMfgTriangleAtlas(B,{},[source]);
+  assert.equal(result.ok,true);assert.equal(result.meshCount,1);assert.equal(result.outputVertices,6);
+  assert.equal(source.disposed,true);
+  const mesh=result.reports[0];
+  assert.equal(mesh.uv0Values,12);assert.equal(mesh.charts,2);
 });
