@@ -7,7 +7,8 @@ export const MFG_METHODS = Object.freeze({
   "hard-surface": Object.freeze({
     base: "polygonal-mesh",
     blockout: "editable-primitives",
-    primaryForms: ["custom-polygon-mesh", "profiled-bevel-geometry", "mirror-geometry-variant", "loop-subdivision-variant", "array-geometry-variant"],
+    primaryForms: ["custom-polygon-mesh", "mirror-geometry-variant", "loop-subdivision-variant", "array-geometry-variant"],
+    supportedOperations: ["polygonal-blockout", "mirror", "loop-subdivision", "array", "surface-sculpting", "solidify", "rational-nurbs-sweep", "parametric-lathe", "source-derived-low-poly", "uv0-audit", "baseColor-orm-bake", "pbr-inspection"],
     unavailableOperations: ["interactive-subdivision-modifier", "boolean-csg-cuts", "photogrammetry-reconstruction"],
     detail: ["component-isolation", "controlled-edge-treatment", "selective-sculpting-for-complex-surfaces"],
     lowPoly: "source-derived-quadratic-decimation",
@@ -37,6 +38,7 @@ export const MFG_METHODS = Object.freeze({
     base: "polygonal-mesh",
     blockout: "primitive-or-skeleton-base",
     primaryForms: ["sculpting", "remesh-only-when-needed"],
+    supportedOperations: ["surface-sculpting", "solidify", "rational-nurbs-sweep", "parametric-lathe", "source-derived-low-poly", "uv0-audit", "baseColor-normal-ao-bake", "pbr-inspection"],
     detail: ["masked-sculpting", "surface-brushes"],
     lowPoly: "retopology-or-source-derived-decimation",
     uv: "per-mesh-uv0-validation",
