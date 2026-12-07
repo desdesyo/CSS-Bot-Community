@@ -1,22 +1,22 @@
 {
   "schema": "solo.worldforge.shared-project/v1",
   "id": "tec9-new-master",
-  "name": "TEC-9 — новая авторская модель R1",
+  "name": "TEC-9 — новая авторская модель R2",
   "modelId": "tec9-new-master-r1",
-  "version": 1,
+  "version": 2,
   "createdAt": "2026-12-07T15:12:00.301Z",
-  "updatedAt": "2026-12-07T15:12:00.301Z",
+  "updatedAt": "2026-12-07T15:20:09.827Z",
   "asset": "model.glb",
   "metadata": {
-    "modelName": "TEC-9 · New authored master R1",
+    "modelName": "TEC-9 — новая авторская модель R1",
     "modelId": "tec9-new-master-r1",
     "camera": {
-      "alpha": 1.42,
-      "beta": 1.16,
+      "alpha": 1.5613714575015336,
+      "beta": 1.5731962167329137,
       "radius": 0.8,
       "target": {
-        "x": -0.025,
-        "y": 0.025,
+        "x": -0.047125741839408875,
+        "y": 0.012000005692243576,
         "z": 0
       }
     },
@@ -25,7 +25,7 @@
     "semanticModel": {
       "schema": "solo.worldforge.semantic/v1",
       "modelId": "tec9-new-master-r1",
-      "name": "TEC-9 · New authored master R1",
+      "name": "TEC-9 — новая авторская модель R1",
       "frame": {
         "right": "+Z",
         "up": "+Y",
@@ -63,7 +63,7 @@
             "z": 0.07199999690055847
           },
           "localCenter": {
-            "x": -0.00299999862909317,
+            "x": 0.00299999862909317,
             "y": 0.11100000143051147,
             "z": 0
           },
@@ -112,7 +112,7 @@
             "z": 0.06400000303983688
           },
           "localCenter": {
-            "x": -0.18599999696016312,
+            "x": 0.18599999696016312,
             "y": 0.10900000482797623,
             "z": 0
           },
@@ -161,7 +161,7 @@
             "z": 0.03799999877810478
           },
           "localCenter": {
-            "x": -0.013500001281499863,
+            "x": 0.013500001281499863,
             "y": 0.15150000154972076,
             "z": 0
           },
@@ -203,7 +203,7 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": -0.01599999889731407,
+            "x": 0.01599999889731407,
             "y": 0.16200000047683716,
             "z": 0
           },
@@ -248,13 +248,13 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": -0.19099999964237213,
+            "x": 0.19099999964237213,
             "y": 0.17650000005960464,
             "z": 0
           },
           "position": {
             "x": 0,
-            "y": 0,
+            "y": -0.018,
             "z": 0
           },
           "rotation": {
@@ -293,13 +293,13 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": 0.11100000143051147,
+            "x": -0.11100000143051147,
             "y": 0.159000001847744,
             "z": 0
           },
           "position": {
             "x": 0,
-            "y": 0,
+            "y": -0.01,
             "z": 0
           },
           "rotation": {
@@ -338,13 +338,13 @@
             "z": 0.06199999898672104
           },
           "localCenter": {
-            "x": 0.08502254448831081,
+            "x": -0.08502254448831081,
             "y": -0.024158641695976257,
             "z": 0
           },
           "position": {
             "x": 0,
-            "y": 0,
+            "y": 0.018,
             "z": 0
           },
           "rotation": {
@@ -380,7 +380,7 @@
             "z": 0.05900000035762787
           },
           "localCenter": {
-            "x": 0.079500000923872,
+            "x": -0.079500000923872,
             "y": -0.02250000089406967,
             "z": 0
           },
@@ -426,13 +426,13 @@
             "z": 0.052000001072883606
           },
           "localCenter": {
-            "x": -0.05084500830707839,
+            "x": 0.05084500830707839,
             "y": -0.04569971561431885,
             "z": 0
           },
           "position": {
             "x": 0,
-            "y": 0,
+            "y": 0.018,
             "z": 0
           },
           "rotation": {
@@ -471,7 +471,7 @@
             "z": 0.04399999976158142
           },
           "localCenter": {
-            "x": -0.08050000108778477,
+            "x": 0.08050000108778477,
             "y": -0.13849999755620956,
             "z": 0
           },
@@ -513,14 +513,14 @@
             "z": 0.008999999612569809
           },
           "localCenter": {
-            "x": 0.052932328660972416,
+            "x": -0.052932328660972416,
             "y": 0.054514097049832344,
             "z": -0.03800000064074993
           },
           "position": {
             "x": 0,
             "y": 0,
-            "z": 0
+            "z": 0.076
           },
           "rotation": {
             "x": 0,
@@ -555,8 +555,92 @@
             "z": 0.0860000029206276
           },
           "localCenter": {
-            "x": -0.0065000019967556,
+            "x": 0.0065000019967556,
             "y": 0.1015000008046627,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "R2 Magazine throat collar — blended receiver junction",
+          "meshName": "R2 Magazine throat collar — blended receiver junction",
+          "label": "R2 Magazine throat collar — blended receiver junction",
+          "aliases": [],
+          "role": "unclassified",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.05999999842606485,
+            "y": 0.0260000042617321,
+            "z": 0.05999999865889549
+          },
+          "localCenter": {
+            "x": -0.027999999118037522,
+            "y": 0.06600000150501728,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "R2 Grip shoulder collar — blended polymer junction",
+          "meshName": "R2 Grip shoulder collar — blended polymer junction",
+          "label": "R2 Grip shoulder collar — blended polymer junction",
+          "aliases": [],
+          "role": "unclassified",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.061000000685453415,
+            "y": 0.02799999713897705,
+            "z": 0.06400000303983688
+          },
+          "localCenter": {
+            "x": 0.06550000049173832,
+            "y": 0.07800000160932541,
             "z": 0
           },
           "position": {
@@ -578,7 +662,7 @@
         }
       ],
       "revision": 9,
-      "updatedAt": 1796656320293
+      "updatedAt": 1796656809808
     },
     "semanticHistory": [
       {

@@ -1,0 +1,886 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-new-master-r2",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:41285/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-new-master",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-master/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-new-master-r1",
+        "name": "TEC-9 — новая авторская модель R1",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 12,
+            "name": "R1 Receiver — sculpted polygon shell",
+            "vertices": 290,
+            "triangles": 576,
+            "visible": true
+          },
+          {
+            "id": 16,
+            "name": "R1 Front shroud — tapered forward housing",
+            "vertices": 170,
+            "triangles": 336,
+            "visible": true
+          },
+          {
+            "id": 19,
+            "name": "R1 Top rail — raised continuous spine",
+            "vertices": 66,
+            "triangles": 128,
+            "visible": true
+          },
+          {
+            "id": 22,
+            "name": "R1 Rail teeth — individual transverse ribs",
+            "vertices": 264,
+            "triangles": 132,
+            "visible": true
+          },
+          {
+            "id": 25,
+            "name": "R1 Front sight — hooded post silhouette",
+            "vertices": 10,
+            "triangles": 16,
+            "visible": true
+          },
+          {
+            "id": 28,
+            "name": "R1 Rear sight — twin shoulder notch",
+            "vertices": 72,
+            "triangles": 36,
+            "visible": true
+          },
+          {
+            "id": 31,
+            "name": "R1 Grip — curved ergonomic polymer body",
+            "vertices": 146,
+            "triangles": 288,
+            "visible": true
+          },
+          {
+            "id": 34,
+            "name": "R1 Grip panels — paired recessed texture plates",
+            "vertices": 32,
+            "triangles": 56,
+            "visible": true
+          },
+          {
+            "id": 37,
+            "name": "R1 Magazine — curved tapered external shell",
+            "vertices": 146,
+            "triangles": 288,
+            "visible": true
+          },
+          {
+            "id": 40,
+            "name": "R1 Magazine floorplate — flared end shoe",
+            "vertices": 12,
+            "triangles": 20,
+            "visible": true
+          },
+          {
+            "id": 43,
+            "name": "R1 Trigger guard — curved open loop",
+            "vertices": 96,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 46,
+            "name": "R1 Side controls — inset plate and fastener heads",
+            "vertices": 216,
+            "triangles": 404,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 37,
+        "name": "R1 Magazine — curved tapered external shell",
+        "position": [
+          0,
+          0.018,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 31,
+        "name": "R1 Grip — curved ergonomic polymer body",
+        "position": [
+          0,
+          0.018,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 25,
+        "name": "R1 Front sight — hooded post silhouette",
+        "position": [
+          0,
+          -0.018,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 28,
+        "name": "R1 Rear sight — twin shoulder notch",
+        "position": [
+          0,
+          -0.01,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 43,
+        "name": "R1 Trigger guard — curved open loop",
+        "position": [
+          0,
+          0,
+          0.076
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 50,
+        "name": "R2 Magazine throat collar — blended receiver junction",
+        "vertices": 82,
+        "triangles": 160
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 53,
+        "name": "R2 Grip shoulder collar — blended polymer junction",
+        "vertices": 82,
+        "triangles": 160
+      }
+    },
+    {
+      "index": 7,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": 1.5613714575015336,
+        "beta": 1.5731962167329137,
+        "radius": 0.7320115661506463,
+        "target": {
+          "x": -0.047125741839408875,
+          "y": 0.012000005692243576,
+          "z": 0
+        }
+      }
+    },
+    {
+      "index": 8,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "tec9-new-master-r1",
+          "name": "TEC-9 — новая авторская модель R1",
+          "meshCount": 15
+        },
+        "workspace": {
+          "ok": true,
+          "id": "tec9-new-master-r1",
+          "name": "TEC-9 — новая авторская модель R1",
+          "meshes": [
+            {
+              "id": 10,
+              "name": "__root__",
+              "vertices": 0,
+              "triangles": 0,
+              "visible": true
+            },
+            {
+              "id": 12,
+              "name": "R1 Receiver — sculpted polygon shell",
+              "vertices": 290,
+              "triangles": 576,
+              "visible": true
+            },
+            {
+              "id": 16,
+              "name": "R1 Front shroud — tapered forward housing",
+              "vertices": 170,
+              "triangles": 336,
+              "visible": true
+            },
+            {
+              "id": 19,
+              "name": "R1 Top rail — raised continuous spine",
+              "vertices": 66,
+              "triangles": 128,
+              "visible": true
+            },
+            {
+              "id": 22,
+              "name": "R1 Rail teeth — individual transverse ribs",
+              "vertices": 264,
+              "triangles": 132,
+              "visible": true
+            },
+            {
+              "id": 25,
+              "name": "R1 Front sight — hooded post silhouette",
+              "vertices": 10,
+              "triangles": 16,
+              "visible": true
+            },
+            {
+              "id": 28,
+              "name": "R1 Rear sight — twin shoulder notch",
+              "vertices": 72,
+              "triangles": 36,
+              "visible": true
+            },
+            {
+              "id": 31,
+              "name": "R1 Grip — curved ergonomic polymer body",
+              "vertices": 146,
+              "triangles": 288,
+              "visible": true
+            },
+            {
+              "id": 34,
+              "name": "R1 Grip panels — paired recessed texture plates",
+              "vertices": 32,
+              "triangles": 56,
+              "visible": true
+            },
+            {
+              "id": 37,
+              "name": "R1 Magazine — curved tapered external shell",
+              "vertices": 146,
+              "triangles": 288,
+              "visible": true
+            },
+            {
+              "id": 40,
+              "name": "R1 Magazine floorplate — flared end shoe",
+              "vertices": 12,
+              "triangles": 20,
+              "visible": true
+            },
+            {
+              "id": 43,
+              "name": "R1 Trigger guard — curved open loop",
+              "vertices": 96,
+              "triangles": 192,
+              "visible": true
+            },
+            {
+              "id": 46,
+              "name": "R1 Side controls — inset plate and fastener heads",
+              "vertices": 216,
+              "triangles": 404,
+              "visible": true
+            },
+            {
+              "id": 50,
+              "name": "R2 Magazine throat collar — blended receiver junction",
+              "vertices": 82,
+              "triangles": 160,
+              "visible": true
+            },
+            {
+              "id": 53,
+              "name": "R2 Grip shoulder collar — blended polymer junction",
+              "vertices": 82,
+              "triangles": 160,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5613714575015336,
+          "beta": 1.5731962167329137,
+          "radius": 0.8,
+          "target": {
+            "x": -0.047125741839408875,
+            "y": 0.012000005692243576,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-new-master",
+        "name": "TEC-9 — новая авторская модель R2",
+        "version": 2,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-master/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-master/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 73280,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 16,
+    "activeMeshNames": [
+      "grid",
+      "__root__",
+      "R1 Receiver — sculpted polygon shell",
+      "R1 Front shroud — tapered forward housing",
+      "R1 Top rail — raised continuous spine",
+      "R1 Rail teeth — individual transverse ribs",
+      "R1 Front sight — hooded post silhouette",
+      "R1 Rear sight — twin shoulder notch",
+      "R1 Grip — curved ergonomic polymer body",
+      "R1 Grip panels — paired recessed texture plates",
+      "R1 Magazine — curved tapered external shell",
+      "R1 Magazine floorplate — flared end shoe",
+      "R1 Trigger guard — curved open loop",
+      "R1 Side controls — inset plate and fastener heads",
+      "R2 Magazine throat collar — blended receiver junction",
+      "R2 Grip shoulder collar — blended polymer junction",
+      null,
+      null,
+      null,
+      null
+    ],
+    "totalSceneMeshes": 16,
+    "root": {
+      "name": "TEC-9 — новая авторская модель R1",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        -0.03958597974263924,
+        0.010080095584775847,
+        0.799962165313275
+      ],
+      "target": [
+        -0.047125741839408875,
+        0.012000005692243576,
+        0
+      ],
+      "fov": 0.8,
+      "minZ": 0.003660057830753232,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Receiver — sculpted polygon shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.14499999582767487,
+            0.07199999690055847,
+            -0.035999998450279236
+          ],
+          "max": [
+            0.13899999856948853,
+            0.15000000596046448,
+            0.035999998450279236
+          ]
+        },
+        "material": {
+          "name": "R1 Receiver — sculpted polygon shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Front shroud — tapered forward housing",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.23499999940395355,
+            0.07500000298023224,
+            -0.03200000151991844
+          ],
+          "max": [
+            -0.13699999451637268,
+            0.14300000667572021,
+            0.03200000151991844
+          ]
+        },
+        "material": {
+          "name": "R1 Front shroud — tapered forward housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Top rail — raised continuous spine",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.11800000071525574,
+            0.1420000046491623,
+            -0.01899999938905239
+          ],
+          "max": [
+            0.09099999815225601,
+            0.16099999845027924,
+            0.01899999938905239
+          ]
+        },
+        "material": {
+          "name": "R1 Top rail — raised continuous spine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Rail teeth — individual transverse ribs",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.0989999994635582,
+            0.15800000727176666,
+            -0.017000000923871994
+          ],
+          "max": [
+            0.06700000166893005,
+            0.16599999368190765,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R1 Rail teeth — individual transverse ribs · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Front sight — hooded post silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.19699999690055847,
+            0.1419999971985817,
+            -0.017000000923871994
+          ],
+          "max": [
+            -0.1850000023841858,
+            0.17500000447034836,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R1 Front sight — hooded post silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Rear sight — twin shoulder notch",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.09600000083446503,
+            0.13800000213086605,
+            -0.017000000923871994
+          ],
+          "max": [
+            0.12600000202655792,
+            0.16000000201165676,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R1 Rear sight — twin shoulder notch · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Grip — curved ergonomic polymer body",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.029296573251485825,
+            -0.11099892109632492,
+            -0.03099999949336052
+          ],
+          "max": [
+            0.1407485157251358,
+            0.09868163615465164,
+            0.03099999949336052
+          ]
+        },
+        "material": {
+          "name": "R1 Grip — curved ergonomic polymer body · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Grip panels — paired recessed texture plates",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.04699999839067459,
+            -0.09300000220537186,
+            -0.029500000178813934
+          ],
+          "max": [
+            0.1120000034570694,
+            0.04800000041723251,
+            0.029500000178813934
+          ]
+        },
+        "material": {
+          "name": "R1 Grip panels — paired recessed texture plates · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Magazine — curved tapered external shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.10145885497331619,
+            -0.12365212291479111,
+            -0.026000000536441803
+          ],
+          "max": [
+            -0.00023116164084058255,
+            0.06825269013643265,
+            0.026000000536441803
+          ]
+        },
+        "material": {
+          "name": "R1 Magazine — curved tapered external shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Magazine floorplate — flared end shoe",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.1080000028014183,
+            -0.1509999930858612,
+            -0.02199999988079071
+          ],
+          "max": [
+            -0.05299999937415123,
+            -0.12600000202655792,
+            0.02199999988079071
+          ]
+        },
+        "material": {
+          "name": "R1 Magazine floorplate — flared end shoe · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Trigger guard — curved open loop",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.0015377982053905725,
+            0.033546674996614456,
+            0.03349999710917473
+          ],
+          "max": [
+            0.10432685911655426,
+            0.07548151910305023,
+            0.04249999672174454
+          ]
+        },
+        "material": {
+          "name": "R1 Trigger guard — curved open loop · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R1 Side controls — inset plate and fastener heads",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.09700000286102295,
+            0.0820000022649765,
+            -0.0430000014603138
+          ],
+          "max": [
+            0.08399999886751175,
+            0.12099999934434891,
+            0.0430000014603138
+          ]
+        },
+        "material": {
+          "name": "R1 Side controls — inset plate and fastener heads · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R2 Magazine throat collar — blended receiver junction",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.057999998331069946,
+            0.05299999937415123,
+            -0.029999999329447746
+          ],
+          "max": [
+            0.0020000000949949026,
+            0.07900000363588333,
+            0.029999999329447746
+          ]
+        },
+        "material": {
+          "name": "R2 Magazine throat collar — blended receiver junction · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R2 Grip shoulder collar — blended polymer junction",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.03500000014901161,
+            0.06400000303983688,
+            -0.03200000151991844
+          ],
+          "max": [
+            0.09600000083446503,
+            0.09200000017881393,
+            0.03200000151991844
+          ]
+        },
+        "material": {
+          "name": "R2 Grip shoulder collar — blended polymer junction · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-new-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-new-master-r2-preview.png",
+  "completedAt": "2026-12-07T15:20:09.905Z"
+}

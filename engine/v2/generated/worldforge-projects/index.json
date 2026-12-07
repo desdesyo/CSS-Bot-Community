@@ -3,10 +3,10 @@
   "projects": [
     {
       "id": "tec9-new-master",
-      "name": "TEC-9 — новая авторская модель R1",
+      "name": "TEC-9 — новая авторская модель R2",
       "modelId": "tec9-new-master-r1",
-      "version": 1,
-      "updatedAt": "2026-12-07T15:12:00.301Z",
+      "version": 2,
+      "updatedAt": "2026-12-07T15:20:09.827Z",
       "asset": "./tec9-new-master/model.glb"
     },
     {
