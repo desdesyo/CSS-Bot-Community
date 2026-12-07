@@ -596,6 +596,9 @@ function createProductionAgentRegistry(state){
  });
  registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','array']},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>mfgAddLiveModifierOperation(args));
  registry.register('clear_mfg_geometry_variants',WORLD_FORGE_EMPTY_ARGS,async()=>mfgClearGeometryVariantsOperation());
+ registry.register('apply_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>mfgApplyLiveModifierStack());
+ registry.register('discard_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>{mfgDiscardLiveModifierStack();return {ok:true,discarded:true};});
+ registry.register('refresh_mfg_modifier_source',WORLD_FORGE_EMPTY_ARGS,async()=>{if(!activeMfgLiveStack)throw Error('Modifier stack is empty.');const result=activeMfgLiveStack.refreshSource();return {ok:true,refreshed:true,triangles:Math.floor(result.preview.getTotalIndices()/3)};});
  registry.register('select_mfg_method',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!activeModelRoot||!activeModelId)throw Error('Open a model before selecting its MFG method.');
   const references=await listWorldForgeReferences().catch(()=>[]);
@@ -740,6 +743,7 @@ function mfgCreateGeometryVariantOperation(args={}){
  return summary;
 }
 function mfgClearGeometryVariantsOperation(){
+ if(activeMfgLiveStack)mfgDiscardLiveModifierStack();
  for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,true);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;}
  const count=activeMfgGeometryVariants.length;activeMfgGeometryVariants=[];invalidateMfgDerivedEvidence('variants cleared');refreshMfgMethodPanel();
  return {ok:true,clearedVariants:count};
@@ -892,12 +896,12 @@ function mfgUpdateSelectedLiveModifier(){
 }
 function mfgDiscardLiveModifierStack(){
  if(activeMfgLiveStack)activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;
- $('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;mfgRenderLiveModifierStack();mfgStatus('Стек отброшен. Исходная геометрия восстановлена.');
+ $('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;$('mfgRefreshLiveModifierSource').disabled=true;mfgRenderLiveModifierStack();mfgStatus('Стек отброшен. Исходная геометрия восстановлена.');
 }
 function mfgApplyLiveModifierStack(){
  if(!activeMfgLiveStack||!activeMfgLiveStack.modifiers.length)throw new Error('Стек пуст.');
  const result=activeMfgLiveStack.apply();activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;
- invalidateMfgDerivedEvidence('modifier stack applied');$('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;mfgRenderLiveModifierStack();refreshMfgMethodPanel();
+ invalidateMfgDerivedEvidence('modifier stack applied');$('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;$('mfgRefreshLiveModifierSource').disabled=true;mfgRenderLiveModifierStack();refreshMfgMethodPanel();
  mfgStatus('Стек применён к исходному mesh: '+result.vertices+' вершин · '+result.triangles+' треугольников.');return {ok:true,...result};
 }
 $('mfgAddLiveModifier').addEventListener('click',()=>{try{mfgAddLiveModifierOperation()}catch(error){mfgStatus('Не удалось добавить модификатор: '+error.message)}});
