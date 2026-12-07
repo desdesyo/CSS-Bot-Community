@@ -30,6 +30,8 @@ test("P90 generator authors continuous swept hard-surface meshes and UV0 coordin
 test("blue modeler exposes P90 as a native model and runs MFG evidence gates before final acceptance", () => {
   assert.match(html, /import \{createP90Model\} from "\.\/worldforge-p90\.mjs/);
   assert.match(html, /data-model="p90"/);
+  assert.ok(html.includes("worldforge-mfg-geometry-tools.mjs"));
+  for (const control of ['mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology']) assert.ok(html.includes('id="'+control+'"'), 'MFG control missing: '+control);
   assert.match(html, /createP90Model\(B,scene\)/);
   assert.match(html, /registry\.register\('audit_mfg_pipeline'/);
   for (const tool of ['select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','inspect_mfg_topology','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','create_mfg_geometry_variant','clear_mfg_geometry_variants']) {
