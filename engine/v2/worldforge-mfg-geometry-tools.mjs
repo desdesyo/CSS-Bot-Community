@@ -100,5 +100,5 @@ export function createMfgArrayVariants(B,scene,source,options={}){
    created.push(clone);
   }
   return {created,count:created.length+1,offsets};
- }catch(error){for(const mesh of created)mesh.dispose(false,true);throw error;}
+ }catch(error){for(const mesh of created)mesh.dispose(false,false);throw error;}
 }
