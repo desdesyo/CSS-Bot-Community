@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "id": "agent-smoke-valve",
+  "name": "WorldForge Agent — Industrial Valve Calibration Model",
+  "meshes": [
+    {
+      "type": "lathe",
+      "name": "Valve pressure body",
+      "profile": [
+        [
+          0.42,
+          0
+        ],
+        [
+          0.55,
+          0.08
+        ],
+        [
+          0.58,
+          0.18
+        ],
+        [
+          0.43,
+          0.28
+        ],
+        [
+          0.31,
+          0.48
+        ],
+        [
+          0.28,
+          0.72
+        ],
+        [
+          0.4,
+          0.84
+        ],
+        [
+          0.42,
+          0.94
+        ],
+        [
+          0.32,
+          1.02
+        ],
+        [
+          0.25,
+          1.02
+        ],
+        [
+          0.25,
+          0.92
+        ],
+        [
+          0.32,
+          0.84
+        ],
+        [
+          0.2,
+          0.72
+        ],
+        [
+          0.2,
+          0.48
+        ],
+        [
+          0.3,
+          0.28
+        ],
+        [
+          0.4,
+          0.18
+        ],
+        [
+          0.42,
+          0
+        ]
+      ],
+      "segments": 64,
+      "y": 0,
+      "material": {
+        "color": "#526a78",
+        "metallic": 0.82,
+        "roughness": 0.28
+      }
+    },
+    {
+      "type": "lathe",
+      "name": "Lower mounting flange",
+      "profile": [
+        [
+          0.48,
+          0
+        ],
+        [
+          0.58,
+          0.04
+        ],
+        [
+          0.58,
+          0.13
+        ],
+        [
+          0.48,
+          0.17
+        ],
+        [
+          0.48,
+          0
+        ]
+      ],
+      "segments": 64,
+      "y": 0,
+      "material": {
+        "color": "#263b48",
+        "metallic": 0.88,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "lathe",
+      "name": "Upper bonnet ring",
+      "profile": [
+        [
+          0.29,
+          0
+        ],
+        [
+          0.34,
+          0.04
+        ],
+        [
+          0.34,
+          0.1
+        ],
+        [
+          0.29,
+          0.14
+        ],
+        [
+          0.29,
+          0
+        ]
+      ],
+      "segments": 48,
+      "y": 0.96,
+      "material": {
+        "color": "#b07b35",
+        "metallic": 0.8,
+        "roughness": 0.32
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Valve stem",
+      "diameter": 0.12,
+      "height": 0.5,
+      "y": 1.23,
+      "material": {
+        "color": "#d1d9d9",
+        "metallic": 0.92,
+        "roughness": 0.2
+      }
+    },
+    {
+      "type": "torus",
+      "name": "Handwheel rim",
+      "diameter": 1.05,
+      "thickness": 0.075,
+      "y": 1.58,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.84,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "cylinder",
+      "name": "Handwheel hub",
+      "diameter": 0.22,
+      "height": 0.12,
+      "y": 1.58,
+      "material": {
+        "color": "#b77c32",
+        "metallic": 0.86,
+        "roughness": 0.24
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 1",
+      "width": 0.9,
+      "height": 0.055,
+      "depth": 0.055,
+      "y": 1.58,
+      "material": {
+        "color": "#c18a45",
+        "metallic": 0.86,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Handwheel spoke 2",
+      "width": 0.9,
+      "height": 0.055,
+      "depth": 0.055,
+      "y": 1.58,
+      "rz": 1.5708,
+      "material": {
+        "color": "#c18a45",
+        "metallic": 0.86,
+        "roughness": 0.25
+      }
+    },
+    {
+      "type": "box",
+      "name": "Left pipe connector",
+      "width": 0.32,
+      "height": 0.3,
+      "depth": 0.3,
+      "x": -0.67,
+      "y": 0.23,
+      "material": {
+        "color": "#344d59",
+        "metallic": 0.8,
+        "roughness": 0.3
+      }
+    },
+    {
+      "type": "box",
+      "name": "Right pipe connector",
+      "width": 0.32,
+      "height": 0.3,
+      "depth": 0.3,
+      "x": 0.67,
+      "y": 0.23,
+      "material": {
+        "color": "#344d59",
+        "metallic": 0.8,
+        "roughness": 0.3
+      }
+    }
+  ]
+}
