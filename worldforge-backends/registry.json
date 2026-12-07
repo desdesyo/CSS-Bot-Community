@@ -1,0 +1,28 @@
+{
+  "schema": "solo.worldforge.backend-registry/v1",
+  "description": "Optional execution providers. The browser modeler does not depend on this registry.",
+  "providers": [
+    {
+      "id": "blender-headless",
+      "version": "0.1.0",
+      "label": "Blender Headless (optional cloud adapter)",
+      "runtime": "blender-python",
+      "executable": "blender",
+      "entrypoint": "tools/worldforge-blender-agent.py",
+      "capabilities": [
+        "geometry.mesh.create",
+        "geometry.mesh.edit",
+        "geometry.modifier.subdivision",
+        "geometry.topology.audit",
+        "texture.uv.unwrap",
+        "texture.bake.base-color",
+        "texture.bake.normal",
+        "texture.bake.ao",
+        "material.pbr",
+        "scene.render",
+        "export.gltf",
+        "export.blend"
+      ]
+    }
+  ]
+}
