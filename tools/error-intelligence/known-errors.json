@@ -4098,6 +4098,57 @@
       ],
       "updatedAt": "2026-12-07T10:11:30Z",
       "verification": "awaiting-corrected-method-test"
+    },
+    {
+      "id": "WORLDFORGE-P90-SMOKE-EMPTY-STARTUP-STATE-001",
+      "category": "ci/worldforge-browser-smoke",
+      "fingerprint": "worldforge:p90-browser-smoke-waits-for-default-model-before-picker-selection",
+      "title": "P90 browser smoke waits for default model metrics before opening the model picker",
+      "signature": [
+        "initial model before P90 selection metrics did not become ready",
+        "metrics: Загрузка…",
+        "model: null"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": "The blue modeler intentionally opens in an empty ready state; it does not automatically load a default model. The browser smoke waited for model metrics before opening the model picker, so it timed out before selecting P90.",
+      "diagnosis": "WorldForge Offline Assets Smoke run 47797499223 failed in step 9. The normal modeler page loaded, but no model was active. The smoke must select P90 through the UI before waiting for model metrics.",
+      "safeNextSteps": [
+        "Wait for the modeler controls, not model metrics, on initial page load",
+        "Open the drawer if closed",
+        "Click #openPen and select #modelMenu [data-model='p90']",
+        "Only then wait for P90 metrics and run Mirror/Loop/Array, snapshots, Low Poly, topology, UV and PBR checks"
+      ],
+      "doNotDo": [
+        "Do not add a default model just to satisfy smoke",
+        "Do not restore the unsupported ?model=p90 query assumption",
+        "Do not skip the actual P90 geometry operations"
+      ],
+      "sources": [
+        "tools/worldforge-reference-smoke.mjs",
+        "engine/v2/worldforge-reference.html",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499223"
+      ],
+      "validation": "The offline browser smoke must select P90 from the empty initial state and complete all MFG operations without timing out.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47797499223,
+          "jobId": 146555305482,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499223",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499223/job/146555305482",
+          "headSha": "c01f42a09a7ae96b10fcbe0327afe60dfc36d34a",
+          "branch": "main",
+          "workflow": "WorldForge Offline Assets Smoke",
+          "step": "Verify blue modeler material creation and UV painting on mobile",
+          "error": "Initial model metrics never became ready because no default model is active",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T10:13:20Z",
+      "verification": "awaiting-picker-first-browser-smoke"
     }
   ]
 }
