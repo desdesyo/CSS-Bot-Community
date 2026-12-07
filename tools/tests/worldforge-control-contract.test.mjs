@@ -45,3 +45,18 @@ test("rejects invalid spatial relation types and axes",()=>{
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"attach_component",args:{meshId:"Hat",groupId:"body",constraints:[{type:"somewhere",target:"Head"}]}}])),/invalid spatial relation/);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"attach_component",args:{meshId:"Hat",groupId:"body",constraints:[{type:"above",target:"Head",axis:"q"}]}}])),/invalid relation axis/);
 });
+
+
+test("accepts semantic component tagging, lookup, dimension edits and surface labels",()=>{
+ assert.equal(validateWorldForgeControlTask(task([
+  {op:"tag_component",args:{id:"magazine",meshId:"TEC9_Magazine",label:"Магазин",aliases:["магазин","обойма"],surfaces:["left","right"]}},
+  {op:"resolve_component",args:{reference:"обойма"}},
+  {op:"set_component_dimensions",args:{component:"магазин",dimensions:{x:.03,y:.24,z:.03}}},
+  {op:"place_surface_label",args:{component:"ствол",side:"left",text:"SOLO:WG",color:"#d5c7a1",size:.5}}
+ ])).commands.length,4);
+});
+test("rejects ambiguous surface labels, unsafe dimensions and invalid aliases",()=>{
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"place_surface_label",args:{component:"barrel",side:"camera-left",text:"SOLO"}}])),/surface side/);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_component_dimensions",args:{component:"magazine",dimensions:{x:1,y:0,z:1}}}])),/positive finite/);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"tag_component",args:{id:"x",meshId:"X",label:"X",aliases:"bad"}}])),/aliases/);
+});
