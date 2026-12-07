@@ -1,0 +1,37 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-production-attempt-2-20261207",
+  "resetState": true,
+  "export": true,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "target": {
+          "x": 0,
+          "y": 0.035,
+          "z": 0
+        },
+        "radius": 2.4,
+        "alpha": 1.57079632679,
+        "beta": 1.35
+      }
+    },
+    {
+      "op": "run_production_agent",
+      "args": {
+        "prompt": "Создай TEC-9",
+        "referenceCount": 0
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
