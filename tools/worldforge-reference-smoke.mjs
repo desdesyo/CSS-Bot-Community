@@ -75,7 +75,7 @@ try{
  await page.locator('#modelMenu [data-model="tec9"]').click();
  await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('Tec-9'),undefined,{timeout:15000});
  await waitForModelMetrics(page,'TEC-9 menu launch',15000);
- const tec9MenuAudit=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot;return{modelId:root?.metadata?.worldForge?.modelId||root?.metadata?.worldForge?.id||null,components:root?.metadata?.worldForge?.partCount||0,meshes:root?.getChildMeshes?.(false)?.length||0,triangles:root?.metadata?.worldForge?.triangleCount||0,status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
+ const tec9MenuAudit=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];return{modelId:root?.metadata?.worldForge?.modelId||root?.metadata?.worldForge?.id||null,components:root?.metadata?.worldForge?.components?.length||0,meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0),status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
  assert.ok(tec9MenuAudit.meshes>0&&tec9MenuAudit.triangles>0&&/Tec-9/i.test(tec9MenuAudit.status),'TEC-9 menu selection must build visible geometry: '+JSON.stringify(tec9MenuAudit));
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
