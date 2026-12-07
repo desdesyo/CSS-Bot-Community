@@ -83,3 +83,19 @@ The blue modeler now contains an operational MFG Workbench, not just a stage des
 - **Final gate:** after preflight, GLB export/re-import is checked by a separate final stage before acceptance.
 
 This is a real first operational implementation, but it is not yet a complete MFG pipeline. P90 remains IN_PROGRESS until every gate is passed with actual evidence. No metadata-only stage flags can override these checks.
+
+
+### Production Agent tool execution
+
+The MFG-gated specialists (P90, TEC-9, AK-74, MP5A3) now receive the following executable plan after current-model inspection:
+
+1. Verify 2+ saved reference views and explicit user approval
+2. Verify saved Blockout snapshot
+3. Verify saved, geometrically distinct High Poly Master
+4. Create a separate Low Poly with Babylon Quadratic simplification
+5. Inspect actual UV0 buffers
+6. Bake Base Color + ORM atlas
+7. Inspect actual PBR materials
+8. Run evidence-based MFG preflight, GLB export/re-import, final MFG audit, and acceptance
+
+The first three are approval gates: the user confirms references and saves the two source versions in the Workbench. The Production Agent performs steps 4–7 itself. Missing inputs or unsupported operations stop the plan with an explicit error. Because the current baker still lacks true Normal/AO maps, preflight remains blocked after Base Color/ORM; this is intentional.
