@@ -184,9 +184,10 @@ export function inspectMfgUV(B, meshes) {
 }
 
 
-// Deterministic non-overlapping fallback unwrap. Each source triangle becomes an
-// independent UV chart in a padded grid cell; positions/normals/materials remain
-// unchanged. This is a valid bake-oriented fallback, not an artist-authored seam layout.
+// Deterministic six-chart cube-projection unwrap. Coincident face-corner vertices
+// are welded by position+normal first, then split only at the six chart boundaries.
+// This keeps each chart connected and avoids the per-triangle disconnected topology
+// of the earlier fallback while retaining a bounded, non-overlapping chart layout.
 export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxVertices = 120000 } = {}) {
   if (!B?.Mesh || !B?.VertexData || !scene || !Array.isArray(meshes)) throw new TypeError("Babylon.js, scene and mesh array are required.");
   if (!(padding >= 0.005 && padding <= 0.1)) throw new RangeError("UV padding must be between 0.5% and 10%.");
@@ -197,48 +198,71 @@ export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxV
     const normals = source.getVerticesData?.(B.VertexBuffer.NormalKind || "normal");
     const indices = source.getIndices?.();
     if (!positions?.length || !indices?.length || indices.length % 3) throw new Error("Cannot unwrap malformed mesh: " + (source.name || "unnamed"));
-    const triangles = indices.length / 3;
-    const vertexCount = triangles * 3;
-    if (vertexCount > maxVertices) throw new RangeError("UV unwrap exceeds vertex budget for " + source.name + ": " + vertexCount);
-    const columns = Math.ceil(Math.sqrt(triangles));
-    const rows = Math.ceil(triangles / columns);
-    const cellW = 1 / columns, cellH = 1 / rows;
-    const padU = cellW * padding, padV = cellH * padding;
-    const outPositions = [], outNormals = [], uvs = [], outIndices = [];
-    for (let tri = 0; tri < triangles; tri++) {
-      const col = tri % columns, row = Math.floor(tri / columns);
-      const u0 = col * cellW + padU, u1 = (col + 1) * cellW - padU;
-      const v0 = row * cellH + padV, v1 = (row + 1) * cellH - padV;
-      const chart = [[u0,v0],[u1,v0],[u0,v1]];
-      for (let corner = 0; corner < 3; corner++) {
-        const sourceIndex = indices[tri * 3 + corner];
-        if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex * 3 + 2 >= positions.length) throw new Error("Invalid source index in " + source.name);
-        outPositions.push(positions[sourceIndex*3],positions[sourceIndex*3+1],positions[sourceIndex*3+2]);
-        if (normals?.length >= source.getTotalVertices() * 3) outNormals.push(normals[sourceIndex*3],normals[sourceIndex*3+1],normals[sourceIndex*3+2]);
-        uvs.push(chart[corner][0],chart[corner][1]);
-        outIndices.push(tri*3+corner);
+    const weldedPositions=[], weldedNormals=[], weldedIndices=[], weldMap=new Map();
+    const round = value => Math.round(value*1e6)/1e6;
+    for (const sourceIndex of indices) {
+      if (!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex*3+2>=positions.length) throw new Error("Invalid source index in "+source.name);
+      const px=positions[sourceIndex*3],py=positions[sourceIndex*3+1],pz=positions[sourceIndex*3+2];
+      const nx=normals?.[sourceIndex*3]??0,ny=normals?.[sourceIndex*3+1]??0,nz=normals?.[sourceIndex*3+2]??0;
+      const key=[px,py,pz,nx,ny,nz].map(round).join(",");
+      let target=weldMap.get(key);
+      if(target===undefined){target=weldedPositions.length/3;weldMap.set(key,target);weldedPositions.push(px,py,pz);weldedNormals.push(nx,ny,nz);}
+      weldedIndices.push(target);
+    }
+    const triangles=weldedIndices.length/3;
+    const chartForTri=[];
+    const chartBounds=Array.from({length:6},()=>({minU:Infinity,minV:Infinity,maxU:-Infinity,maxV:-Infinity}));
+    const project=(axis,x,y,z)=>axis===0?[z,y]:axis===1?[x,z]:[x,y];
+    for(let tri=0;tri<triangles;tri++){
+      const ids=weldedIndices.slice(tri*3,tri*3+3),p=ids.map(id=>[weldedPositions[id*3],weldedPositions[id*3+1],weldedPositions[id*3+2]]);
+      const ab=p[1].map((v,i)=>v-p[0][i]),ac=p[2].map((v,i)=>v-p[0][i]);
+      const n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+      const axis=Math.abs(n[0])>=Math.abs(n[1])&&Math.abs(n[0])>=Math.abs(n[2])?0:Math.abs(n[1])>=Math.abs(n[2])?1:2;
+      const sign=n[axis]>=0?0:1,chart=axis*2+sign;chartForTri.push(chart);
+      for(const point of p){const [u,v]=project(axis,...point),b=chartBounds[chart];b.minU=Math.min(b.minU,u);b.maxU=Math.max(b.maxU,u);b.minV=Math.min(b.minV,v);b.maxV=Math.max(b.maxV,v);}
+    }
+    const columns=3,rows=2,cellW=1/columns,cellH=1/rows,padU=cellW*padding,padV=cellH*padding;
+    const chartTransforms=chartBounds.map((b,chart)=>{
+      if(!Number.isFinite(b.minU))return null;
+      const col=chart%columns,row=Math.floor(chart/columns),rangeU=Math.max(1e-8,b.maxU-b.minU),rangeV=Math.max(1e-8,b.maxV-b.minV);
+      const scale=Math.min((cellW-2*padU)/rangeU,(cellH-2*padV)/rangeV);
+      const usedU=rangeU*scale,usedV=rangeV*scale;
+      const offsetU=col*cellW+(cellW-usedU)/2,offsetV=row*cellH+(cellH-usedV)/2;
+      return {axis:Math.floor(chart/2),minU:b.minU,minV:b.minV,scale,offsetU,offsetV};
+    });
+    const outputPositions=[],outputNormals=[],uvs=[],outIndices=[],cornerMap=new Map();
+    for(let tri=0;tri<triangles;tri++){
+      const chart=chartForTri[tri],transform=chartTransforms[chart];
+      for(let corner=0;corner<3;corner++){
+        const sourceId=weldedIndices[tri*3+corner],key=sourceId+":"+chart;
+        let outputId=cornerMap.get(key);
+        if(outputId===undefined){
+          outputId=outputPositions.length/3;cornerMap.set(key,outputId);
+          const x=weldedPositions[sourceId*3],y=weldedPositions[sourceId*3+1],z=weldedPositions[sourceId*3+2];
+          const [u,v]=project(transform.axis,x,y,z);
+          outputPositions.push(x,y,z);
+          outputNormals.push(weldedNormals[sourceId*3],weldedNormals[sourceId*3+1],weldedNormals[sourceId*3+2]);
+          uvs.push(transform.offsetU+(u-transform.minU)*transform.scale,transform.offsetV+(v-transform.minV)*transform.scale);
+        }
+        outIndices.push(outputId);
       }
     }
-    const replacement = new B.Mesh((source.name || "mesh") + " · UV0 Atlas", scene);
-    const data = new B.VertexData();
-    data.positions = outPositions; data.indices = outIndices; data.uvs = uvs;
-    if (outNormals.length === outPositions.length) data.normals = outNormals;
-    else { data.normals = []; B.VertexData.ComputeNormals(outPositions, outIndices, data.normals); }
-    data.applyToMesh(replacement, true);
-    replacement.parent = source.parent || null;
-    if (replacement.position?.copyFrom && source.position) replacement.position.copyFrom(source.position);
-    if (replacement.rotation?.copyFrom && source.rotation) replacement.rotation.copyFrom(source.rotation);
-    if (replacement.scaling?.copyFrom && source.scaling) replacement.scaling.copyFrom(source.scaling);
-    if (source.rotationQuaternion?.clone) replacement.rotationQuaternion = source.rotationQuaternion.clone();
-    replacement.material = source.material || null;
-    replacement.isVisible = source.isVisible;
-    replacement.visibility = source.visibility;
-    replacement.isPickable = source.isPickable;
-    replacement.metadata = { ...(source.metadata || {}), worldForgeUV: { method: "padded-per-triangle-atlas", sourceMesh: source.name, triangles, charts: triangles, padding, overlapPolicy: "one-triangle-per-cell" } };
-    source.dispose(false, false);
-    reports.push({ source: source.name, output: replacement.name, triangles, vertices: vertexCount, charts: triangles, uv0Values: uvs.length, padding, passed: true });
+    if(outputPositions.length/3>maxVertices)throw new RangeError("UV unwrap exceeds vertex budget for "+source.name+": "+outputPositions.length/3);
+    const replacement=new B.Mesh((source.name||"mesh")+" · UV0 Atlas",scene),data=new B.VertexData();
+    data.positions=outputPositions;data.indices=outIndices;data.uvs=uvs;
+    if(outputNormals.length===outputPositions.length)data.normals=outputNormals;
+    else{data.normals=[];B.VertexData.ComputeNormals(outputPositions,outIndices,data.normals);}
+    data.applyToMesh(replacement,true);replacement.parent=source.parent||null;
+    if(replacement.position?.copyFrom&&source.position)replacement.position.copyFrom(source.position);
+    if(replacement.rotation?.copyFrom&&source.rotation)replacement.rotation.copyFrom(source.rotation);
+    if(replacement.scaling?.copyFrom&&source.scaling)replacement.scaling.copyFrom(source.scaling);
+    if(source.rotationQuaternion?.clone)replacement.rotationQuaternion=source.rotationQuaternion.clone();
+    replacement.material=source.material||null;replacement.isVisible=source.isVisible;replacement.visibility=source.visibility;replacement.isPickable=source.isPickable;
+    replacement.metadata={...(source.metadata||{}),worldForgeUV:{method:"six-chart-cube-projection",sourceMesh:source.name,triangles,charts:chartTransforms.filter(Boolean).length,padding,vertexWeld:"position+normal"}};
+    source.dispose(false,false);
+    reports.push({source:source.name,output:replacement.name,triangles,sourceVertices:positions.length/3,vertices:outputPositions.length/3,charts:chartTransforms.filter(Boolean).length,uv0Values:uvs.length,padding,passed:true});
   }
-  return { ok: reports.length > 0, method: "padded-per-triangle-atlas", meshCount: reports.length, triangleCount: reports.reduce((n,x)=>n+x.triangles,0), outputVertices: reports.reduce((n,x)=>n+x.vertices,0), reports, limitations: ["triangle-island seams are intentionally dense", "not an artist-authored seam layout", "texel density and padding in pixels require a later texture-resolution audit"] };
+  return {ok:reports.length>0,method:"six-chart-cube-projection",meshCount:reports.length,triangleCount:reports.reduce((n,x)=>n+x.triangles,0),outputVertices:reports.reduce((n,x)=>n+x.vertices,0),reports,limitations:["chart projection may overlap on folded/self-occluding surfaces","texel density and pixel padding require a later texture-resolution audit","UV seams are split at six dominant-normal chart boundaries"]};
 }
 
 export function inspectMfgPBR(B, meshes) {
