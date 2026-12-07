@@ -1,22 +1,22 @@
 {
-  "modelName": "TEC-9 — новая авторская модель R2",
-  "modelId": "tec9-new-master-r1",
+  "modelName": "TEC-9 · New Authored Master R3",
+  "modelId": "tec9-new-authored-master-r3",
   "camera": {
-    "alpha": 1.558871629691497,
-    "beta": 1.5819454861158042,
-    "radius": 0.8,
+    "alpha": 1.5611004613682131,
+    "beta": 1.5587351128869718,
+    "radius": 1.007642114479184,
     "target": {
-      "x": -0.04912573844194412,
-      "y": 0.01900000497698784,
-      "z": 0
+      "x": -0.048500001430511475,
+      "y": -0.060335658490657806,
+      "z": -0.00197552889585495
     }
   },
   "sourceMeshName": null,
   "liveModifiers": [],
   "semanticModel": {
     "schema": "solo.worldforge.semantic/v1",
-    "modelId": "tec9-new-master-r1",
-    "name": "TEC-9 — новая авторская модель R2",
+    "modelId": "tec9-new-authored-master-r3",
+    "name": "TEC-9 · New Authored Master R3",
     "frame": {
       "right": "+Z",
       "up": "+Y",
@@ -26,58 +26,9 @@
     },
     "components": [
       {
-        "id": "top-rail",
-        "meshName": "R1 Top rail — raised continuous spine",
-        "label": "Верхняя планка",
-        "aliases": [
-          "планка",
-          "рейка"
-        ],
-        "role": "rail",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.20899999886751175,
-          "y": 0.018999993801116943,
-          "z": 0.03799999877810478
-        },
-        "localCenter": {
-          "x": 0.013500001281499863,
-          "y": 0.15150000154972076,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": -0.004,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R1 Rail teeth — individual transverse ribs",
-        "meshName": "R1 Rail teeth — individual transverse ribs",
-        "label": "R1 Rail teeth — individual transverse ribs",
+        "id": "R3 · Upper receiver — sculpted continuous shell",
+        "meshName": "R3 · Upper receiver — sculpted continuous shell",
+        "label": "R3 · Upper receiver — sculpted continuous shell",
         "aliases": [],
         "role": "unclassified",
         "axisRoles": null,
@@ -90,18 +41,18 @@
           "back"
         ],
         "dimensions": {
-          "x": 0.16600000113248825,
-          "y": 0.007999986410140991,
-          "z": 0.03400000184774399
+          "x": 0.34300000965595245,
+          "y": 0.0820000022649765,
+          "z": 0.07599999755620956
         },
         "localCenter": {
-          "x": 0.01599999889731407,
-          "y": 0.16200000047683716,
+          "x": -0.013499997556209564,
+          "y": 0.11299999803304672,
           "z": 0
         },
         "position": {
           "x": 0,
-          "y": -0.004,
+          "y": 0,
           "z": 0
         },
         "rotation": {
@@ -117,144 +68,9 @@
         "labels": []
       },
       {
-        "id": "front-sight",
-        "meshName": "R1 Front sight — hooded post silhouette",
-        "label": "Мушка",
-        "aliases": [
-          "передний прицел",
-          "front sight"
-        ],
-        "role": "sight",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.01199999451637268,
-          "y": 0.03300000727176666,
-          "z": 0.03400000184774399
-        },
-        "localCenter": {
-          "x": 0.19099999964237213,
-          "y": 0.17650000005960464,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": -0.022,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "rear-sight",
-        "meshName": "R1 Rear sight — twin shoulder notch",
-        "label": "Целик",
-        "aliases": [
-          "задний прицел",
-          "rear sight"
-        ],
-        "role": "sight",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.030000001192092896,
-          "y": 0.02199999988079071,
-          "z": 0.03400000184774399
-        },
-        "localCenter": {
-          "x": -0.11100000143051147,
-          "y": 0.159000001847744,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": -0.015,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "grip",
-        "meshName": "R1 Grip — curved ergonomic polymer body",
-        "label": "Пистолетная рукоять",
-        "aliases": [
-          "рукоять",
-          "grip"
-        ],
-        "role": "grip",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.11145194247364998,
-          "y": 0.20968055725097656,
-          "z": 0.06199999898672104
-        },
-        "localCenter": {
-          "x": -0.08502254448831081,
-          "y": -0.024158641695976257,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0.018,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R1 Grip panels — paired recessed texture plates",
-        "meshName": "R1 Grip panels — paired recessed texture plates",
-        "label": "R1 Grip panels — paired recessed texture plates",
+        "id": "R3 · Forward shroud — tapered rounded housing",
+        "meshName": "R3 · Forward shroud — tapered rounded housing",
+        "label": "R3 · Forward shroud — tapered rounded housing",
         "aliases": [],
         "role": "unclassified",
         "axisRoles": null,
@@ -267,412 +83,12 @@
           "back"
         ],
         "dimensions": {
-          "x": 0.0650000050663948,
-          "y": 0.14100000262260437,
-          "z": 0.05900000035762787
-        },
-        "localCenter": {
-          "x": -0.079500000923872,
-          "y": -0.02250000089406967,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "magazine",
-        "meshName": "R1 Magazine — curved tapered external shell",
-        "label": "Магазин",
-        "aliases": [
-          "магазин",
-          "обойма",
-          "magazine"
-        ],
-        "role": "magazine",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.10122769333247561,
-          "y": 0.19190481305122375,
-          "z": 0.052000001072883606
-        },
-        "localCenter": {
-          "x": 0.05084500830707839,
-          "y": -0.04569971561431885,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0.018,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "magazine-floorplate",
-        "meshName": "R1 Magazine floorplate — flared end shoe",
-        "label": "Пятка магазина",
-        "aliases": [
-          "пятка",
-          "основание магазина"
-        ],
-        "role": "magazine-base",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.055000003427267075,
-          "y": 0.024999991059303284,
-          "z": 0.04399999976158142
-        },
-        "localCenter": {
-          "x": 0.08050000108778477,
-          "y": -0.13849999755620956,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0.018,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R1 Trigger guard — curved open loop",
-        "meshName": "R1 Trigger guard — curved open loop",
-        "label": "R1 Trigger guard — curved open loop",
-        "aliases": [],
-        "role": "unclassified",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.10278906091116369,
-          "y": 0.041934844106435776,
-          "z": 0.008999999612569809
-        },
-        "localCenter": {
-          "x": -0.052932328660972416,
-          "y": 0.054514097049832344,
-          "z": -0.03800000064074993
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0.076
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R1 Side controls — inset plate and fastener heads",
-        "meshName": "R1 Side controls — inset plate and fastener heads",
-        "label": "R1 Side controls — inset plate and fastener heads",
-        "aliases": [],
-        "role": "unclassified",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.1810000017285347,
-          "y": 0.038999997079372406,
-          "z": 0.0860000029206276
-        },
-        "localCenter": {
-          "x": 0.0065000019967556,
-          "y": 0.1015000008046627,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R2 Magazine throat collar — blended receiver junction",
-        "meshName": "R2 Magazine throat collar — blended receiver junction",
-        "label": "R2 Magazine throat collar — blended receiver junction",
-        "aliases": [],
-        "role": "unclassified",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.05999999842606485,
-          "y": 0.0260000042617321,
-          "z": 0.05999999865889549
-        },
-        "localCenter": {
-          "x": -0.027999999118037522,
-          "y": 0.06600000150501728,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R2 Grip shoulder collar — blended polymer junction",
-        "meshName": "R2 Grip shoulder collar — blended polymer junction",
-        "label": "R2 Grip shoulder collar — blended polymer junction",
-        "aliases": [],
-        "role": "unclassified",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.061000000685453415,
-          "y": 0.02799999713897705,
-          "z": 0.06400000303983688
-        },
-        "localCenter": {
-          "x": 0.06550000049173832,
-          "y": 0.07800000160932541,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "receiver",
-        "meshName": "R1 Receiver — sculpted polygon shell",
-        "label": "Корпус",
-        "aliases": [
-          "корпус",
-          "receiver",
-          "верхний корпус"
-        ],
-        "role": "receiver",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.2839999943971634,
-          "y": 0.07600000500679016,
-          "z": 0.07199999690055847
-        },
-        "localCenter": {
-          "x": 0.00299999862909317,
-          "y": 0.11100000143051147,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "front-shroud",
-        "meshName": "R1 Front shroud — tapered forward housing",
-        "label": "Передний кожух",
-        "aliases": [
-          "кожух",
-          "передняя часть"
-        ],
-        "role": "shroud",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.09800000488758087,
+          "x": 0.08999998867511749,
           "y": 0.06800000369548798,
           "z": 0.06400000303983688
         },
         "localCenter": {
-          "x": 0.18599999696016312,
-          "y": 0.10900000482797623,
-          "z": 0
-        },
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "rotation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "scaling": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "labels": []
-      },
-      {
-        "id": "R3 Muzzle rim — solid exterior accent",
-        "meshName": "R3 Muzzle rim — solid exterior accent",
-        "label": "R3 Muzzle rim — solid exterior accent",
-        "aliases": [],
-        "role": "unclassified",
-        "axisRoles": null,
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ],
-        "dimensions": {
-          "x": 0.0169999897480011,
-          "y": 0.056000009179115295,
-          "z": 0.057999998331069946
-        },
-        "localCenter": {
-          "x": 0.2304999977350235,
+          "x": -0.22199999541044235,
           "y": 0.1080000028014183,
           "z": 0
         },
@@ -692,311 +108,684 @@
           "z": 1
         },
         "labels": []
+      },
+      {
+        "id": "R3 · Muzzle rim — recessed visual end ring",
+        "meshName": "R3 · Muzzle rim — recessed visual end ring",
+        "label": "R3 · Muzzle rim — recessed visual end ring",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.02000001072883606,
+          "y": 0.06199999898672104,
+          "z": 0.06400000303983688
+        },
+        "localCenter": {
+          "x": -0.2629999965429306,
+          "y": 0.107999999076128,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Top rail — continuous rounded spine",
+        "meshName": "R3 · Top rail — continuous rounded spine",
+        "label": "R3 · Top rail — continuous rounded spine",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.22999999672174454,
+          "y": 0.02399998903274536,
+          "z": 0.03799999877810478
+        },
+        "localCenter": {
+          "x": -0.004999998956918716,
+          "y": 0.1550000011920929,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Rail serrations — nine separate raised ribs",
+        "meshName": "R3 · Rail serrations — nine separate raised ribs",
+        "label": "R3 · Rail serrations — nine separate raised ribs",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.18200000375509262,
+          "y": 0.00599999725818634,
+          "z": 0.035999998450279236
+        },
+        "localCenter": {
+          "x": -0.0020000003278255463,
+          "y": 0.16700000315904617,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Front sight hood silhouette",
+        "meshName": "R3 · Front sight hood silhouette",
+        "label": "R3 · Front sight hood silhouette",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.006999999284744263,
+          "y": 0.04232868552207947,
+          "z": 0.03865739703178406
+        },
+        "localCenter": {
+          "x": -0.2070000022649765,
+          "y": 0.1791643500328064,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Rear sight notch silhouette",
+        "meshName": "R3 · Rear sight notch silhouette",
+        "label": "R3 · Rear sight notch silhouette",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.006999991834163666,
+          "y": 0.03632870316505432,
+          "z": 0.03865739703178406
+        },
+        "localCenter": {
+          "x": 0.12199999764561653,
+          "y": 0.16916434466838837,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Ergonomic pistol grip shell",
+        "meshName": "R3 · Ergonomic pistol grip shell",
+        "label": "R3 · Ergonomic pistol grip shell",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.0989999994635582,
+          "y": 0.2149999961256981,
+          "z": 0.06599999964237213
+        },
+        "localCenter": {
+          "x": 0.09750000014901161,
+          "y": -0.029499996453523636,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Grip side panels — paired recessed silhouettes",
+        "meshName": "R3 · Grip side panels — paired recessed silhouettes",
+        "label": "R3 · Grip side panels — paired recessed silhouettes",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.07200000062584877,
+          "y": 0.12000000290572643,
+          "z": 0.012000000104308128
+        },
+        "localCenter": {
+          "x": 0.0970000009983778,
+          "y": -0.03000000212341547,
+          "z": -0.029000000096857548
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Grip traction ribs — sculpted fine grooves",
+        "meshName": "R3 · Grip traction ribs — sculpted fine grooves",
+        "label": "R3 · Grip traction ribs — sculpted fine grooves",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.055327609181404114,
+          "y": 0.09891042485833168,
+          "z": 0.07259807735681534
+        },
+        "localCenter": {
+          "x": 0.09188000112771988,
+          "y": -0.029999999329447746,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Trigger guard — open curved exterior loop",
+        "meshName": "R3 · Trigger guard — open curved exterior loop",
+        "label": "R3 · Trigger guard — open curved exterior loop",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.11049451411236078,
+          "y": 0.04847921431064606,
+          "z": 0.008999999612569809
+        },
+        "localCenter": {
+          "x": 0.05699831008678302,
+          "y": 0.05487396568059921,
+          "z": -0.03800000064074993
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Extended magazine — long curved exterior shell",
+        "meshName": "R3 · Extended magazine — long curved exterior shell",
+        "label": "R3 · Extended magazine — long curved exterior shell",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.11999999359250069,
+          "y": 0.37199999392032623,
+          "z": 0.0560000017285347
+        },
+        "localCenter": {
+          "x": -0.06899999640882015,
+          "y": -0.11999999731779099,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Magazine floorplate — flared end shoe",
+        "meshName": "R3 · Magazine floorplate — flared end shoe",
+        "label": "R3 · Magazine floorplate — flared end shoe",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.04800000786781311,
+          "y": 0.01900002360343933,
+          "z": 0.05000000074505806
+        },
+        "localCenter": {
+          "x": -0.11100000143051147,
+          "y": -0.3114999979734421,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Magazine external ribs — eight curved raised bands",
+        "meshName": "R3 · Magazine external ribs — eight curved raised bands",
+        "label": "R3 · Magazine external ribs — eight curved raised bands",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.09592694416642189,
+          "y": 0.2274217400699854,
+          "z": 0.004507753998041153
+        },
+        "localCenter": {
+          "x": -0.08752000145614147,
+          "y": -0.131910870783031,
+          "z": -0.027500992640852928
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Rear receiver cap — rounded end block",
+        "meshName": "R3 · Rear receiver cap — rounded end block",
+        "label": "R3 · Rear receiver cap — rounded end block",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.031000003218650818,
+          "y": 0.059999994933605194,
+          "z": 0.05999999865889549
+        },
+        "localCenter": {
+          "x": 0.16049999743700027,
+          "y": 0.107999999076128,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Side plate — inset hard-surface panel",
+        "meshName": "R3 · Side plate — inset hard-surface panel",
+        "label": "R3 · Side plate — inset hard-surface panel",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.1850000023841858,
+          "y": 0.028000004589557648,
+          "z": 0.0040000006556510925
+        },
+        "localCenter": {
+          "x": -0.007500000298023224,
+          "y": 0.107999999076128,
+          "z": -0.04100000113248825
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Exterior fastener heads — visual accents",
+        "meshName": "R3 · Exterior fastener heads — visual accents",
+        "label": "R3 · Exterior fastener heads — visual accents",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.20600000023841858,
+          "y": 0.006000004708766937,
+          "z": 0.09370633959770203
+        },
+        "localCenter": {
+          "x": 0.01900000125169754,
+          "y": 0.107999999076128,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "R3 · Side control paddles — non-functional silhouettes",
+        "meshName": "R3 · Side control paddles — non-functional silhouettes",
+        "label": "R3 · Side control paddles — non-functional silhouettes",
+        "aliases": [],
+        "role": "unclassified",
+        "axisRoles": null,
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.14488308504223824,
+          "y": 0.020969294011592865,
+          "z": 0.010608453303575516
+        },
+        "localCenter": {
+          "x": 0.010938575491309166,
+          "y": 0.12549175694584846,
+          "z": -0.045500000938773155
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
       }
     ],
-    "revision": 11,
-    "updatedAt": 1796657736950
+    "revision": 1,
+    "updatedAt": 1796657981001
   },
-  "semanticHistory": [
-    {
-      "id": "semantic-mxdes8ku-22lzg",
-      "revision": 2,
-      "targetComponentId": "receiver",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "receiver",
-        "meshName": "R1 Receiver — sculpted polygon shell",
-        "label": "Корпус",
-        "aliases": [
-          "корпус",
-          "receiver",
-          "верхний корпус"
-        ],
-        "role": "receiver",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319598
-    },
-    {
-      "id": "semantic-mxdes8l8-z956x",
-      "revision": 3,
-      "targetComponentId": "front-shroud",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "front-shroud",
-        "meshName": "R1 Front shroud — tapered forward housing",
-        "label": "Передний кожух",
-        "aliases": [
-          "кожух",
-          "передняя часть"
-        ],
-        "role": "shroud",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319612
-    },
-    {
-      "id": "semantic-mxdes8la-wqxz0",
-      "revision": 4,
-      "targetComponentId": "top-rail",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "top-rail",
-        "meshName": "R1 Top rail — raised continuous spine",
-        "label": "Верхняя планка",
-        "aliases": [
-          "планка",
-          "рейка"
-        ],
-        "role": "rail",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319614
-    },
-    {
-      "id": "semantic-mxdes8lo-bb11d",
-      "revision": 5,
-      "targetComponentId": "front-sight",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "front-sight",
-        "meshName": "R1 Front sight — hooded post silhouette",
-        "label": "Мушка",
-        "aliases": [
-          "передний прицел",
-          "front sight"
-        ],
-        "role": "sight",
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319628
-    },
-    {
-      "id": "semantic-mxdes8lq-qyodv",
-      "revision": 6,
-      "targetComponentId": "rear-sight",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "rear-sight",
-        "meshName": "R1 Rear sight — twin shoulder notch",
-        "label": "Целик",
-        "aliases": [
-          "задний прицел",
-          "rear sight"
-        ],
-        "role": "sight",
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319630
-    },
-    {
-      "id": "semantic-mxdes8lr-g31te",
-      "revision": 7,
-      "targetComponentId": "grip",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "grip",
-        "meshName": "R1 Grip — curved ergonomic polymer body",
-        "label": "Пистолетная рукоять",
-        "aliases": [
-          "рукоять",
-          "grip"
-        ],
-        "role": "grip",
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319631
-    },
-    {
-      "id": "semantic-mxdes8m5-lx4rp",
-      "revision": 8,
-      "targetComponentId": "magazine",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "magazine",
-        "meshName": "R1 Magazine — curved tapered external shell",
-        "label": "Магазин",
-        "aliases": [
-          "магазин",
-          "обойма",
-          "magazine"
-        ],
-        "role": "magazine",
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319645
-    },
-    {
-      "id": "semantic-mxdes8m7-4kbxg",
-      "revision": 9,
-      "targetComponentId": "magazine-floorplate",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "magazine-floorplate",
-        "meshName": "R1 Magazine floorplate — flared end shoe",
-        "label": "Пятка магазина",
-        "aliases": [
-          "пятка",
-          "основание магазина"
-        ],
-        "role": "magazine-base",
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656319647
-    },
-    {
-      "id": "semantic-mxdf47t6-ojilh",
-      "revision": 10,
-      "targetComponentId": "receiver",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "receiver",
-        "meshName": "R1 Receiver — sculpted polygon shell",
-        "label": "Корпус",
-        "aliases": [
-          "корпус",
-          "receiver",
-          "верхний корпус"
-        ],
-        "role": "receiver",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656878474
-    },
-    {
-      "id": "semantic-mxdf47ut-6tq8j",
-      "revision": 11,
-      "targetComponentId": "front-shroud",
-      "operation": "tag-component",
-      "before": {},
-      "after": {
-        "id": "front-shroud",
-        "meshName": "R1 Front shroud — tapered forward housing",
-        "label": "Передний кожух",
-        "aliases": [
-          "кожух",
-          "передняя часть"
-        ],
-        "role": "shroud",
-        "axisRoles": {
-          "length": "x",
-          "width": "z",
-          "depth": "y"
-        },
-        "surfaces": [
-          "left",
-          "right",
-          "top",
-          "bottom",
-          "front",
-          "back"
-        ]
-      },
-      "userNote": "",
-      "createdAt": 1796656878533
-    }
-  ],
+  "semanticHistory": [],
   "spatialJoints": [],
   "spatialFrame": {
     "schema": "solo.worldforge.spatial/v1",
