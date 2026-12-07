@@ -1,0 +1,21 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-uv0-repair-audit-20261208",
+  "projectId": "tec9-new-authored-master-r4",
+  "projectName": "TEC-9 · New Authored Master R4 · UV0 repair",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "unwrap_uv0",
+      "args": {
+        "padding": 0.025,
+        "maxVertices": 120000
+      }
+    },
+    {
+      "op": "mfg_preflight",
+      "args": {}
+    }
+  ]
+}
