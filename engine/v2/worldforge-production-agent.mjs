@@ -21,13 +21,13 @@ const REVIEW_INTENT = /проверь|аудит|qa|качество|перед�
 const IMAGE_INTENT = /фото|фотограф|изображен|референс|картинк|photo|image|reference/i;
 function requestedMfgGeometryOperation(prompt) {
   const text = String(prompt || "");
-  const axisMatch = text.match(/(?:ось|axis)\\s*([xyz])|\\b([xyz])\\b/i);
+  const axisMatch = text.match(/(?:ось|axis)\s*([xyz])|\b([xyz])\b/i);
   const axis = (axisMatch?.[1] || axisMatch?.[2] || "x").toLowerCase();
   if (/mirror|зеркал/i.test(text)) return { operation: "mirror", axis, offset: 0 };
-  if (/loop\\s*subdivision|subdivision|loop\\s*subd|субдив|сглад/i.test(text)) return { operation: "subdivision", maxTriangles: 120000 };
-  if (/\\barray\\b|массив|повторить\\s+(?:деталь|элемент|mesh)/i.test(text)) {
-    const countMatch = text.match(/(?:count|количеств(?:о)?|на)\\s*(\\d{1,2})|(\\d{1,2})\\s*(?:copies|экземпляр|раза)/i);
-    const spacingMatch = text.match(/(?:spacing|шаг)\\s*[:=]?\\s*(\\d+(?:[.,]\\d+)?)/i);
+  if (/loop\s*subdivision|subdivision|loop\s*subd|субдив|сглад/i.test(text)) return { operation: "subdivision", maxTriangles: 120000 };
+  if (/\barray\b|массив|повторить\s+(?:деталь|элемент|mesh)/i.test(text)) {
+    const countMatch = text.match(/(?:count|количеств(?:о)?|на)\s*(\d{1,2})|(\d{1,2})\s*(?:copies|экземпляр|раза)/i);
+    const spacingMatch = text.match(/(?:spacing|шаг)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
     return { operation: "array", axis, count: Number(countMatch?.[1] || countMatch?.[2] || 3), spacing: Number((spacingMatch?.[1] || "0.12").replace(",", ".")) };
   }
   return null;
