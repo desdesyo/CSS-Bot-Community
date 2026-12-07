@@ -21,6 +21,7 @@ const REVIEW_INTENT = /проверь|аудит|qa|качество|перед�
 const IMAGE_INTENT = /фото|фотограф|изображен|референс|картинк|photo|image|reference/i;
 const MFG_GATED_SPECIALISTS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
 const MFG_EXECUTION_STEPS = Object.freeze([
+  { tool: "select_mfg_method", arguments: {} },
   { tool: "verify_mfg_references", arguments: {} },
   { tool: "verify_mfg_blockout", arguments: {} },
   { tool: "verify_mfg_high_poly", arguments: {} },
