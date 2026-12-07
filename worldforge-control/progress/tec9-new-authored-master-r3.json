@@ -45,7 +45,8 @@
     "regressionTestAdded": true,
     "ciTestStatus": "passed",
     "modelRecheckTask": "tec9-phase-03e-geometry-recheck-20261207",
-    "modelRecheckStatus": "pending"
+    "modelRecheckStatus": "completed-failed-to-clear-sight-blockers",
+    "note": "Seam-aware QA change passed CI but the two sight meshes still report 94 self-intersection pairs each; treat as real geometry defects until rebuilt."
   },
   "stages": [
     {
@@ -145,5 +146,8 @@
     "placeholderPrimitivesAllowed": false,
     "autonomousProductionAgent": false,
     "acceptanceAuthority": "user"
-  }
+  },
+  "geometryRepairTask": "tec9-phase-04-rebuild-sight-geometry-20261207",
+  "geometryRepairStatus": "running",
+  "nextRequired": "Verify rebuilt front/rear sight meshes; if clean, export project v3, then begin reference collection and persist Blockout/High Poly evidence."
 }
