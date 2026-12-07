@@ -1,0 +1,24 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-production-agent-20261207",
+  "resetState": true,
+  "export": true,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "run_production_agent",
+      "args": {
+        "prompt": "Создай и подготовь качественную игровую внешнюю 3D-модель TEC-9. Проведи доступные этапы MFG, проверь геометрию, топологию, UV, материалы, ракурсы и GLB. Не подменяй отсутствующие операции имитацией. Не объявляй художественное качество подтверждённым без визуального сравнения с референсами.",
+        "referenceCount": 0
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
