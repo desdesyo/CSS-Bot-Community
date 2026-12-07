@@ -175,3 +175,85 @@ export async function createMfgLowPolyVariant(B, scene, sourceRoot, { quality = 
     throw error;
   }
 }
+
+
+export function captureMfgSnapshot(root, stage) {
+  if (!root?.getChildMeshes || !["blockout", "high-poly-master"].includes(stage)) throw new TypeError("A model root and supported MFG snapshot stage are required.");
+  const meshes = root.getChildMeshes(false).filter(mesh => mesh && !mesh.isDisposed?.() && mesh.getTotalVertices?.() > 0);
+  if (!meshes.length) throw new Error("Cannot preserve an empty model stage.");
+  const records = meshes.map(mesh => {
+    const positions = mesh.getVerticesData?.("position");
+    const indices = mesh.getIndices?.();
+    if (!positions?.length || !indices?.length) throw new Error("Mesh " + mesh.name + " has no exportable geometry.");
+    const normals = mesh.getVerticesData?.("normal");
+    const uv0 = mesh.getVerticesData?.("uv");
+    return {
+      name: mesh.name || "unnamed",
+      positions: Array.from(positions),
+      indices: Array.from(indices),
+      normals: normals ? Array.from(normals) : null,
+      uv0: uv0 ? Array.from(uv0) : null,
+      material: mesh.material ? {
+        name: mesh.material.name || "unnamed",
+        className: mesh.material.getClassName?.() || mesh.material.constructor?.name || "unknown",
+        metallic: Number.isFinite(mesh.material.metallic) ? mesh.material.metallic : null,
+        roughness: Number.isFinite(mesh.material.roughness) ? mesh.material.roughness : null
+      } : null
+    };
+  });
+  return {
+    id: (root.metadata?.worldForge?.modelId || root.name || "model") + ":" + stage + ":" + Date.now(),
+    modelId: root.metadata?.worldForge?.modelId || root.name || "model",
+    stage,
+    createdAt: new Date().toISOString(),
+    meshCount: records.length,
+    vertexCount: records.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0),
+    triangleCount: records.reduce((sum, mesh) => sum + mesh.indices.length / 3, 0),
+    meshes: records
+  };
+}
+
+export async function persistMfgSnapshot(snapshot) {
+  if (!snapshot?.id || !Array.isArray(snapshot.meshes) || !snapshot.meshes.length) throw new TypeError("A complete geometry snapshot is required.");
+  if (!globalThis.indexedDB) throw new Error("IndexedDB is unavailable; MFG source preservation cannot be claimed.");
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("worldforge-mfg-versions", 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains("snapshots")) database.createObjectStore("snapshots", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open MFG version storage."));
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction("snapshots", "readwrite");
+      transaction.objectStore("snapshots").put(snapshot);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not persist MFG snapshot."));
+      transaction.onabort = () => reject(transaction.error || new Error("MFG snapshot transaction aborted."));
+    });
+  } finally { db.close(); }
+  return { id: snapshot.id, stage: snapshot.stage, meshCount: snapshot.meshCount, vertexCount: snapshot.vertexCount, triangleCount: snapshot.triangleCount, persisted: true };
+}
+
+export async function listMfgSnapshots(modelId) {
+  if (!globalThis.indexedDB) return [];
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("worldforge-mfg-versions", 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains("snapshots")) database.createObjectStore("snapshots", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open MFG version storage."));
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction("snapshots", "readonly");
+      const request = transaction.objectStore("snapshots").getAll();
+      request.onsuccess = () => resolve(request.result.filter(item => !modelId || item.modelId === modelId));
+      request.onerror = () => reject(request.error || new Error("Could not read MFG snapshots."));
+    });
+  } finally { db.close(); }
+}
