@@ -10,6 +10,8 @@ export function validateWorldForgeControlTask(task) {
   if (!Array.isArray(task.commands) || task.commands.length < 1 || task.commands.length > 24) fail("commands must contain 1..24 operations");
   if (task.resetState !== undefined && typeof task.resetState !== "boolean") fail("resetState must be boolean");
   if (task.export !== undefined && typeof task.export !== "boolean") fail("export must be boolean");
+  if (task.projectId !== undefined && (typeof task.projectId !== "string" || !/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(task.projectId))) fail("invalid projectId");
+  if (task.projectName !== undefined && (typeof task.projectName !== "string" || !task.projectName.trim() || task.projectName.length > 100)) fail("invalid projectName");
   task.commands.forEach((command, index) => validateWorldForgeControlCommand(command, index));
   return task;
 }
@@ -21,10 +23,30 @@ export function validateWorldForgeControlCommand(command, index = 0) {
   const requiredString = key => { if (typeof a[key] !== "string" || !a[key].trim()) fail("command " + index + " requires " + key); };
   const allowed = (value, values, label) => { if (!values.includes(value)) fail("command " + index + " has unsupported " + label); };
   switch (command.op) {
-    case "inspect": case "apply_modifier_stack": case "discard_modifier_stack": case "export_glb": case "evaluate_spatial":
+    case "inspect": case "describe_model": case "apply_modifier_stack": case "discard_modifier_stack": case "export_glb": case "evaluate_spatial":
       break;
     case "open_model":
       requiredString("modelId"); allowed(a.modelId, ["p90","tec9","ak74","mp5a3-r4","cat-figurine","cottage","tarrhun-bottle","gaming-monitor","car-wheel","diamond-fork","ballpoint-pen"], "modelId"); break;
+    case "tag_component": {
+      requiredString("id"); requiredString("meshId"); requiredString("label");
+      if (a.aliases !== undefined && (!Array.isArray(a.aliases) || a.aliases.some(x => typeof x !== "string" || !x.trim()))) fail("aliases must be non-empty strings");
+      if (a.surfaces !== undefined && (!Array.isArray(a.surfaces) || a.surfaces.some(x => !["left","right","top","bottom","front","back"].includes(x)))) fail("invalid component surfaces");
+      if (a.role !== undefined && typeof a.role !== "string") fail("component role must be a string");
+      break;
+    }
+    case "resolve_component": requiredString("reference"); break;
+    case "set_component_dimensions": {
+      requiredString("component");
+      if (!plain(a.dimensions) || !["x","y","z"].every(k => finite(a.dimensions[k]) && a.dimensions[k] > 0)) fail("dimensions must contain positive finite x/y/z values");
+      break;
+    }
+    case "place_surface_label": {
+      requiredString("component"); requiredString("side"); requiredString("text");
+      allowed(a.side,["left","right","top","bottom","front","back"],"surface side");
+      if (a.color !== undefined && (typeof a.color !== "string" || !/^#[0-9a-f]{6}$/i.test(a.color))) fail("label color must be #RRGGBB");
+      if (a.size !== undefined && (!finite(a.size) || a.size <= 0 || a.size > 1)) fail("label size must be in (0,1]");
+      break;
+    }
     case "create_anchor": {
       requiredString("id");requiredString("meshId");if(!plain(a.position)||!plain(a.normal)||Object.values(a.position).some(v=>!finite(v))||Object.values(a.normal).some(v=>!finite(v)))fail("anchor requires finite local position and normal");if(a.tangent!==undefined&&!plain(a.tangent))fail("anchor tangent must be a vector");break;
     }
