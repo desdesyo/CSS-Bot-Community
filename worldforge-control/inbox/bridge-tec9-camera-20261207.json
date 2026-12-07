@@ -1,0 +1,30 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-tec9-camera-20261207",
+  "resetState": true,
+  "export": false,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "target": {
+          "x": 0,
+          "y": 0.035,
+          "z": 0
+        },
+        "radius": 4,
+        "alpha": 1.2,
+        "beta": 1.4
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
