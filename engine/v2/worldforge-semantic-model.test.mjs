@@ -38,3 +38,8 @@ test("builds a stable semantic model index and revision record",()=>{
  const change=createSemanticChangeRecord({id:"r2",revision:2,targetComponentId:"magazine",operation:"set-dimensions",before:{y:.18},after:{y:.24},userNote:"Удлинить магазин"});
  assert.equal(change.revision,2);
 });
+
+test("semantic index accepts components whose optional bounds and axis roles are not available",()=>{
+ const index=createSemanticModelIndex({modelId:"unknown-prop",name:"Unknown prop",components:[{id:"mesh",meshName:"Mesh",label:"Mesh",aliases:[],dimensions:null,localCenter:null,axisRoles:null}]});
+ assert.equal(index.components.length,1);
+});
