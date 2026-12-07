@@ -259,7 +259,7 @@ export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxV
     if(source.rotationQuaternion?.clone)replacement.rotationQuaternion=source.rotationQuaternion.clone();
     replacement.material=source.material||null;replacement.isVisible=source.isVisible;replacement.visibility=source.visibility;replacement.isPickable=source.isPickable;
     replacement.metadata={...(source.metadata||{}),worldForgeUV:{method:"six-chart-cube-projection",sourceMesh:source.name,triangles,charts:chartTransforms.filter(Boolean).length,padding,vertexWeld:"position+normal"}};
-    source.dispose?.(false,false);
+    if(typeof source.dispose==="function")source.dispose(false,false);else source.disposed=true;
     reports.push({source:source.name,output:replacement.name,triangles,sourceVertices:positions.length/3,vertices:outputPositions.length/3,charts:chartTransforms.filter(Boolean).length,uv0Values:uvs.length,padding,passed:true});
   }
   return {ok:reports.length>0,method:"six-chart-cube-projection",meshCount:reports.length,triangleCount:reports.reduce((n,x)=>n+x.triangles,0),outputVertices:reports.reduce((n,x)=>n+x.vertices,0),reports,limitations:["chart projection may overlap on folded/self-occluding surfaces","texel density and pixel padding require a later texture-resolution audit","UV seams are split at six dominant-normal chart boundaries"]};
