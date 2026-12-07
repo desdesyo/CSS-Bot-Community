@@ -51,3 +51,14 @@
 ## Критерий завершения
 
 Синий модельер должен реально вызывать нужные инструменты, выдавать проверяемый отчёт о методе и ограничениях, проходить reference/geometry/material/UV/GLB checks и не объявлять художественное качество по структурному score. AAA/GTA VI — визуальный ориентир, не обещание без экспертной приёмки.
+
+## NEXT PRIORITY — P90 MFG pipeline completion
+
+1. Verify and curate a coherent, legally usable exterior reference set for the P90 visual prop; record provenance, variant identity and reference views.
+2. Add a separately saved/approved blockout and high-poly master with recoverable version IDs; do not treat the current first-pass mesh as approved.
+3. Author a separate optimized low-poly candidate from the preserved source and compare silhouette/shape against high-poly.
+4. Validate UV seams, islands, padding, texel density and overlaps from actual UV data/checker evidence.
+5. Extend/verify baking for the maps required by the game asset (including normal/AO where supported); inspect seams and projection errors.
+6. Finalize PBR material sets and markings; render multi-view previews.
+7. Export GLB, re-import it in the blue modeler, verify geometry/material/texture integrity and only then allow MFG gate acceptance.
+8. Run WorldForge Pipeline, browser modeler smoke, and live Pages verification on the exact latest main SHA. Do not mark the P90 complete before all checks pass.
