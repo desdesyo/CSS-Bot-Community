@@ -1,3 +1,5 @@
+import { inspectTriangleGeometry } from "./worldforge-quality-gate.mjs";
+
 // Executable modeling-method router and MFG operations for the blue WorldForge modeler.
 // This module performs mesh work and data validation; it is not a documentation-only policy layer.
 
@@ -88,6 +90,56 @@ export function selectModelingMethod({ objectClass = "hard-surface", referenceCo
 
 function meshTriangles(mesh) {
   return Math.floor((mesh?.getTotalIndices?.() || 0) / 3);
+}
+
+
+export function inspectMfgTopology(meshes, { detectSelfIntersections = false, expectedClosed = false } = {}) {
+  if (!Array.isArray(meshes)) throw new TypeError("A mesh array is required.");
+  const reports = [];
+  for (const mesh of meshes) {
+    if (!mesh || mesh.isDisposed?.() || mesh.isVisible === false || mesh.getTotalVertices?.() <= 0) continue;
+    const positions = mesh.getVerticesData?.("position");
+    const indices = mesh.getIndices?.();
+    if (!positions?.length || !indices?.length) {
+      reports.push({ mesh: mesh.name || "unnamed", passed: false, issues: ["missing-position-or-index-buffer"] });
+      continue;
+    }
+    const audit = inspectTriangleGeometry(positions, indices, {
+      expectedClosed,
+      expectedConnected: false,
+      detectSelfIntersections
+    });
+    const issues = [];
+    if (audit.nonFiniteVertices) issues.push("non-finite-vertices");
+    if (audit.invalidIndices) issues.push("invalid-indices");
+    if (audit.degenerateTriangles) issues.push("degenerate-triangles");
+    if (audit.nonManifoldEdges) issues.push("non-manifold-edges");
+    if (expectedClosed && !audit.closed) issues.push("open-shell");
+    if (detectSelfIntersections && (!audit.selfIntersectionAuditComplete || audit.selfIntersectionCount)) issues.push("self-intersections-or-incomplete-audit");
+    reports.push({
+      mesh: mesh.name || "unnamed",
+      passed: audit.valid && issues.length === 0,
+      vertices: audit.vertexCount,
+      triangles: audit.triangleCount,
+      boundaryEdges: audit.boundaryEdges,
+      nonManifoldEdges: audit.nonManifoldEdges,
+      degenerateTriangles: audit.degenerateTriangles,
+      connectedComponents: audit.connectedComponentCount,
+      selfIntersectionCount: audit.selfIntersectionCount,
+      issues,
+      warnings: audit.warnings
+    });
+  }
+  const invalid = reports.filter(report => !report.passed);
+  return {
+    passed: reports.length > 0 && invalid.length === 0,
+    meshCount: reports.length,
+    validMeshes: reports.length - invalid.length,
+    invalidMeshes: invalid.length,
+    reports,
+    policy: expectedClosed ? "closed-shell" : "surface-mesh; boundary edges reported but not automatically rejected",
+    checks: ["finite positions", "valid indices", "non-degenerate triangles", "manifold edge incidence", "optional closed-shell requirement"]
+  };
 }
 
 export function inspectMfgUV(B, meshes) {
