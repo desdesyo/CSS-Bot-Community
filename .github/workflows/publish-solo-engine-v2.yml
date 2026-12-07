@@ -170,6 +170,10 @@ jobs:
         env:
           SOLO_REFERENCE_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?model=tec9&release=${{ needs.build.outputs.release_sha }}
         run: node tools/worldforge-tec9-live-smoke.mjs
+      - name: Verify published independent TEC-9 shared project viewer
+        env:
+          SOLO_SHARED_PROJECT_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?project=tec9-new-master&version=3&release=${{ needs.build.outputs.release_sha }}
+        run: node tools/worldforge-shared-project-live-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
