@@ -1,23 +1,23 @@
 {
   "schema": "solo.worldforge.shared-project/v1",
   "id": "tec9-new-authored-master-r4",
-  "name": "TEC-9 · New Authored Master R4 · UV0 repair",
+  "name": "TEC-9 · New Authored Master R4",
   "modelId": "tec9-new-authored-master-r4",
-  "version": 6,
+  "version": 2,
   "createdAt": "2026-12-07T17:11:19.010Z",
-  "updatedAt": "2026-12-07T19:12:51.357Z",
+  "updatedAt": "2026-12-07T17:17:52.741Z",
   "asset": "model.glb",
   "metadata": {
-    "modelName": "TEC-9 · New Authored Master R4 · Visual audit",
+    "modelName": "TEC-9 · New Authored Master R4",
     "modelId": "tec9-new-authored-master-r4",
     "camera": {
-      "alpha": 1.55,
-      "beta": 1.42,
-      "radius": 1.0899400027316055,
+      "alpha": -1.2790746591748618,
+      "beta": 1.2996432154832926,
+      "radius": 0.8,
       "target": {
-        "x": -0.007500007748603821,
-        "y": -0.05950000137090683,
-        "z": -0.00197552889585495
+        "x": -0.015,
+        "y": 0.015,
+        "z": 0
       }
     },
     "sourceMeshName": null,
@@ -25,7 +25,7 @@
     "semanticModel": {
       "schema": "solo.worldforge.semantic/v1",
       "modelId": "tec9-new-authored-master-r4",
-      "name": "TEC-9 · New Authored Master R4 · Visual audit",
+      "name": "TEC-9 · New Authored Master R4",
       "frame": {
         "right": "+Z",
         "up": "+Y",
@@ -36,7 +36,7 @@
       "components": [
         {
           "id": "tec9.receiver",
-          "meshName": "R3 · Upper receiver — sculpted continuous shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Upper receiver — sculpted continuous shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Основной верхний корпус",
           "aliases": [],
           "role": "main-receiver",
@@ -82,7 +82,7 @@
         },
         {
           "id": "tec9.front-shroud",
-          "meshName": "R3 · Forward shroud — tapered rounded housing · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Forward shroud — tapered rounded housing · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Передний кожух",
           "aliases": [],
           "role": "front-housing",
@@ -128,7 +128,7 @@
         },
         {
           "id": "tec9.muzzle-rim",
-          "meshName": "R3 · Muzzle rim — recessed visual end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Muzzle rim — recessed visual end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Передняя окантовка",
           "aliases": [],
           "role": "front-detail",
@@ -174,7 +174,7 @@
         },
         {
           "id": "tec9.top-rail",
-          "meshName": "R3 · Top rail — continuous rounded spine · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Top rail — continuous rounded spine · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Верхняя планка",
           "aliases": [],
           "role": "top-rail",
@@ -220,7 +220,7 @@
         },
         {
           "id": "tec9.rail-ribs",
-          "meshName": "R3 · Rail serrations — nine separate raised ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Rail serrations — nine separate raised ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Рёбра верхней планки",
           "aliases": [],
           "role": "rail-detail",
@@ -266,7 +266,7 @@
         },
         {
           "id": "tec9.grip",
-          "meshName": "R3 · Ergonomic pistol grip shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Ergonomic pistol grip shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Рукоять",
           "aliases": [],
           "role": "grip",
@@ -312,7 +312,7 @@
         },
         {
           "id": "tec9.grip-panels",
-          "meshName": "R3 · Grip side panels — paired recessed silhouettes · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Grip side panels — paired recessed silhouettes · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Накладки рукояти",
           "aliases": [],
           "role": "grip-panel",
@@ -358,7 +358,7 @@
         },
         {
           "id": "tec9.grip-ribs",
-          "meshName": "R3 · Grip traction ribs — sculpted fine grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Grip traction ribs — sculpted fine grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Фактура рукояти",
           "aliases": [],
           "role": "grip-texture",
@@ -404,7 +404,7 @@
         },
         {
           "id": "tec9.trigger-guard",
-          "meshName": "R3 · Trigger guard — open curved exterior loop · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Trigger guard — open curved exterior loop · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Спусковая скоба",
           "aliases": [],
           "role": "trigger-guard",
@@ -450,7 +450,7 @@
         },
         {
           "id": "tec9.magazine",
-          "meshName": "R3 · Extended magazine — long curved exterior shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Extended magazine — long curved exterior shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Удлинённый магазин",
           "aliases": [],
           "role": "magazine",
@@ -496,7 +496,7 @@
         },
         {
           "id": "tec9.magazine-floorplate",
-          "meshName": "R3 · Magazine floorplate — flared end shoe · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Magazine floorplate — flared end shoe · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Основание магазина",
           "aliases": [],
           "role": "magazine-base",
@@ -542,7 +542,7 @@
         },
         {
           "id": "tec9.magazine-ribs",
-          "meshName": "R3 · Magazine external ribs — eight curved raised bands · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Magazine external ribs — eight curved raised bands · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Рёбра магазина",
           "aliases": [],
           "role": "magazine-detail",
@@ -588,7 +588,7 @@
         },
         {
           "id": "tec9.receiver-cap",
-          "meshName": "R3 · Rear receiver cap — rounded end block · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Rear receiver cap — rounded end block · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Задняя крышка корпуса",
           "aliases": [],
           "role": "receiver-cap",
@@ -634,7 +634,7 @@
         },
         {
           "id": "tec9.side-plate",
-          "meshName": "R3 · Side plate — inset hard-surface panel · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Side plate — inset hard-surface panel · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Боковая панель",
           "aliases": [],
           "role": "side-panel",
@@ -680,7 +680,7 @@
         },
         {
           "id": "tec9.fasteners",
-          "meshName": "R3 · Exterior fastener heads — visual accents · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Exterior fastener heads — visual accents · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Внешние крепёжные акценты",
           "aliases": [],
           "role": "fastener-detail",
@@ -726,7 +726,7 @@
         },
         {
           "id": "tec9.side-controls",
-          "meshName": "R3 · Side control paddles — non-functional silhouettes · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "R3 · Side control paddles — non-functional silhouettes · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "Боковые декоративные элементы",
           "aliases": [],
           "role": "control-detail",
@@ -772,7 +772,7 @@
         },
         {
           "id": "TEC-9 R3 · Front sight dovetail base",
-          "meshName": "TEC-9 R3 · Front sight dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "TEC-9 R3 · Front sight dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "TEC-9 R3 · Front sight dovetail base",
           "aliases": [],
           "role": "unclassified",
@@ -814,7 +814,7 @@
         },
         {
           "id": "TEC-9 R3 · Front sight blade",
-          "meshName": "TEC-9 R3 · Front sight blade · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "TEC-9 R3 · Front sight blade · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "TEC-9 R3 · Front sight blade",
           "aliases": [],
           "role": "unclassified",
@@ -856,7 +856,7 @@
         },
         {
           "id": "TEC-9 R3 · Rear sight dovetail base",
-          "meshName": "TEC-9 R3 · Rear sight dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "TEC-9 R3 · Rear sight dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "TEC-9 R3 · Rear sight dovetail base",
           "aliases": [],
           "role": "unclassified",
@@ -898,7 +898,7 @@
         },
         {
           "id": "TEC-9 R3 · Rear sight left ear",
-          "meshName": "TEC-9 R3 · Rear sight left ear · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "TEC-9 R3 · Rear sight left ear · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "TEC-9 R3 · Rear sight left ear",
           "aliases": [],
           "role": "unclassified",
@@ -940,7 +940,7 @@
         },
         {
           "id": "TEC-9 R3 · Rear sight right ear",
-          "meshName": "TEC-9 R3 · Rear sight right ear · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "meshName": "TEC-9 R3 · Rear sight right ear · UV0 Atlas · UV0 Atlas · UV0 Atlas",
           "label": "TEC-9 R3 · Rear sight right ear",
           "aliases": [],
           "role": "unclassified",
@@ -982,7 +982,7 @@
         },
         {
           "id": "TEC-9 R3 · Front sight protective ears · twin guards · UV0 Atlas",
-          "meshName": "TEC-9 R3 · Front sight protective ears · twin guards · UV0 Atlas · UV0 Atlas",
+          "meshName": "TEC-9 R3 · Front sight protective ears · twin guards · UV0 Atlas",
           "label": "TEC-9 R3 · Front sight protective ears · twin guards · UV0 Atlas",
           "aliases": [],
           "role": "unclassified",
@@ -1024,7 +1024,7 @@
         },
         {
           "id": "R4 · Receiver side armor panel · left",
-          "meshName": "R4 · Receiver side armor panel · left · UV0 Atlas",
+          "meshName": "R4 · Receiver side armor panel · left",
           "label": "R4 · Receiver side armor panel · left",
           "aliases": [],
           "role": "unclassified",
@@ -1066,7 +1066,7 @@
         },
         {
           "id": "R4 · Receiver side armor panel · right",
-          "meshName": "R4 · Receiver side armor panel · right · UV0 Atlas",
+          "meshName": "R4 · Receiver side armor panel · right",
           "label": "R4 · Receiver side armor panel · right",
           "aliases": [],
           "role": "unclassified",
@@ -1108,7 +1108,7 @@
         },
         {
           "id": "R4 · Forward housing side plate · left",
-          "meshName": "R4 · Forward housing side plate · left · UV0 Atlas",
+          "meshName": "R4 · Forward housing side plate · left",
           "label": "R4 · Forward housing side plate · left",
           "aliases": [],
           "role": "unclassified",
@@ -1150,7 +1150,7 @@
         },
         {
           "id": "R4 · Forward housing side plate · right",
-          "meshName": "R4 · Forward housing side plate · right · UV0 Atlas",
+          "meshName": "R4 · Forward housing side plate · right",
           "label": "R4 · Forward housing side plate · right",
           "aliases": [],
           "role": "unclassified",
@@ -1192,7 +1192,7 @@
         },
         {
           "id": "R4 · Perforated forward shroud visual insets · paired sides",
-          "meshName": "R4 · Perforated forward shroud visual insets · paired sides · UV0 Atlas",
+          "meshName": "R4 · Perforated forward shroud visual insets · paired sides",
           "label": "R4 · Perforated forward shroud visual insets · paired sides",
           "aliases": [],
           "role": "unclassified",
@@ -1234,7 +1234,7 @@
         }
       ],
       "revision": 25,
-      "updatedAt": 1796670771303
+      "updatedAt": 1796663872699
     },
     "semanticHistory": [
       {
