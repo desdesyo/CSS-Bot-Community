@@ -35,6 +35,11 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       break;
     }
     case "resolve_component": requiredString("reference"); break;
+    case "set_model_frame": {
+      if (!plain(a.frame) || !["right","up","forward"].every(key => typeof a.frame[key] === "string" && /^[+-]?[XYZ]$/i.test(a.frame[key]))) fail("model frame requires signed right/up/forward axes");
+      if (a.units !== undefined && typeof a.units !== "string") fail("model frame units must be a string");
+      break;
+    }
     case "open_shared_project": requiredString("projectId"); if (!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(a.projectId)) fail("invalid shared projectId"); if (a.version !== undefined && (!Number.isInteger(a.version) || a.version < 1)) fail("shared project version must be a positive integer"); break;
     case "set_component_dimensions": {
       requiredString("component");
