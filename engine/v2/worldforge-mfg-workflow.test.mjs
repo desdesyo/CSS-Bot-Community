@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot } from "./worldforge-mfg-workflow.mjs";
+import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant } from "./worldforge-mfg-workflow.mjs";
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
@@ -45,4 +45,61 @@ test("MFG snapshots preserve real mesh arrays and fingerprint geometry changes",
   assert.equal(blockout.meshCount, 1);
   assert.equal(blockout.triangleCount, 1);
   assert.notEqual(blockout.geometryHash, high.geometryHash);
+});
+
+test("Low Poly creation calls Babylon quadratic simplification and produces a separate reduced mesh root", async () => {
+  const vector = () => ({ x: 0, y: 0, z: 0, copyFrom(value) { this.x=value.x; this.y=value.y; this.z=value.z; } });
+  let lowMesh;
+  class TransformNode {
+    constructor(name) { this.name=name; this.position=vector(); this.rotation=vector(); this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}}; this.enabled=true; }
+    setEnabled(value) { this.enabled=value; }
+    isEnabled() { return this.enabled; }
+    dispose() { this.disposed=true; }
+  }
+  const clone = {
+    material: null,
+    simplify(settings, parallel, type, callback) {
+      assert.deepEqual(settings, [{quality:0.72,distance:1,optimizeMesh:true}]);
+      assert.equal(parallel, false);
+      assert.equal(type, 0);
+      lowMesh = { name:"shell low", isVisible:true, material:null, getTotalIndices:()=>600, isDisposed:()=>false };
+      this.levels=[{distance:1,mesh:lowMesh}];
+      callback();
+    },
+    getLODLevels() { return this.levels; },
+    dispose() { this.disposed=true; }
+  };
+  const source = {
+    name:"shell", material:{name:"PBR"},
+    isVisible:true, isDisposed:()=>false,
+    getTotalVertices:()=>300, getTotalIndices:()=>900,
+    clone:()=>clone
+  };
+  const sourceRoot = {
+    name:"P90 HIGH", metadata:{worldForge:{modelId:"p90"}},
+    position:vector(), rotation:vector(), scaling:{x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}},
+    getChildMeshes:()=>[source]
+  };
+  const result = await createMfgLowPolyVariant(
+    {TransformNode,SimplificationType:{QUADRATIC:0}},
+    {},
+    sourceRoot,
+    {quality:0.72,simplifyAboveTriangles:120}
+  );
+  assert.notEqual(result.root, sourceRoot);
+  assert.equal(result.outputTriangles, 200);
+  assert.equal(result.sourceTriangles, 300);
+  assert.ok(result.reductionRatio > 0);
+  assert.equal(lowMesh.parent, result.root);
+  assert.equal(result.root.isEnabled(), false);
+});
+
+test("Low Poly creation fails explicitly when Babylon simplification is unavailable", async () => {
+  const vector = () => ({copyFrom(){}});
+  class TransformNode { constructor(){this.position=vector();this.rotation=vector();this.scaling=vector();} setEnabled(){} dispose(){} }
+  const sourceRoot = {name:"model",position:vector(),rotation:vector(),scaling:vector(),getChildMeshes:()=>[]};
+  await assert.rejects(
+    createMfgLowPolyVariant({TransformNode}, {}, sourceRoot),
+    /Quadratic simplification is unavailable/
+  );
 });
