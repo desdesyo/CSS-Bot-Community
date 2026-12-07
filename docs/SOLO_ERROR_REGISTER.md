@@ -1210,3 +1210,15 @@
 - **Исправление:** guard для необязательных transform-объектов и полноценный fake clone в тесте. Сохранить проверку фактического QEM и сокращения треугольников.
 - **Проверка:** повторить полный WorldForge Pipeline и подтвердить MFG decimation test.
 - Record: `WORLDFORGE-MFG-LOWPOLY-CLONE-TRANSFORM-TEST-FIXTURE-001`; incident: `INC-WORLDFORGE-MFG-LOWPOLY-TRANSFORM-47794045433`.
+
+
+### ERR-076 — 2026-12-07 — P90 MFG browser smoke used an unsupported direct-launch query
+
+**Статус:** причина подтверждена; исправление smoke-сценария ожидает повторной проверки.
+
+- Run: [47794379987](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794379987), job [146544504547](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794379987/job/146544504547), SHA `ed167cf0ea1f9b2dca15c217ef263a6c7a5b0b52`.
+- P90 MFG smoke не дождался метрик: `activeModelRoot=null`, статус оставался loading.
+- **Причина:** тест открыл `?model=p90`, но приложение открывает P90 через видимый picker: `#openPen` → `#modelMenu [data-model='p90']`.
+- **Исправление:** открыть обычную страницу, выбрать P90 через интерфейс, затем выполнять MFG операции. Не добавлять неподтверждённый direct-launch маршрут.
+- **Проверка:** повторить browser smoke и получить фактическое сокращение Low Poly, UV audit и PBR audit.
+- Record: `WORLDFORGE-P90-BROWSER-SMOKE-DIRECT-QUERY-001`; incident: `INC-WORLDFORGE-P90-SMOKE-DIRECT-QUERY-47794379987`.
