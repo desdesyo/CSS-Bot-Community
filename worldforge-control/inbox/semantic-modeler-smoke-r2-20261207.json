@@ -11,6 +11,47 @@
       }
     },
     {
+      "op": "tag_component",
+      "args": {
+        "id": "magazine",
+        "meshId": "Curved magazine shell",
+        "label": "Магазин",
+        "aliases": [
+          "магазин",
+          "обойма",
+          "магазинный корпус"
+        ],
+        "role": "magazine-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "front",
+          "back"
+        ]
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "receiver",
+        "meshId": "Upper receiver shell",
+        "label": "Верхний корпус",
+        "aliases": [
+          "верхний корпус",
+          "корпус",
+          "receiver"
+        ],
+        "role": "receiver-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "front",
+          "back"
+        ]
+      }
+    },
+    {
       "op": "describe_model"
     },
     {
