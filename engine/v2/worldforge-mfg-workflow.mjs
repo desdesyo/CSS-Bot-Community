@@ -183,6 +183,64 @@ export function inspectMfgUV(B, meshes) {
   };
 }
 
+
+// Deterministic non-overlapping fallback unwrap. Each source triangle becomes an
+// independent UV chart in a padded grid cell; positions/normals/materials remain
+// unchanged. This is a valid bake-oriented fallback, not an artist-authored seam layout.
+export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxVertices = 120000 } = {}) {
+  if (!B?.Mesh || !B?.VertexData || !scene || !Array.isArray(meshes)) throw new TypeError("Babylon.js, scene and mesh array are required.");
+  if (!(padding >= 0.005 && padding <= 0.1)) throw new RangeError("UV padding must be between 0.5% and 10%.");
+  const reports = [];
+  for (const source of meshes) {
+    if (!source || source.isDisposed?.() || source.isVisible === false || source.getTotalVertices?.() <= 0) continue;
+    const positions = source.getVerticesData?.(B.VertexBuffer.PositionKind || "position");
+    const normals = source.getVerticesData?.(B.VertexBuffer.NormalKind || "normal");
+    const indices = source.getIndices?.();
+    if (!positions?.length || !indices?.length || indices.length % 3) throw new Error("Cannot unwrap malformed mesh: " + (source.name || "unnamed"));
+    const triangles = indices.length / 3;
+    const vertexCount = triangles * 3;
+    if (vertexCount > maxVertices) throw new RangeError("UV unwrap exceeds vertex budget for " + source.name + ": " + vertexCount);
+    const columns = Math.ceil(Math.sqrt(triangles));
+    const rows = Math.ceil(triangles / columns);
+    const cellW = 1 / columns, cellH = 1 / rows;
+    const padU = cellW * padding, padV = cellH * padding;
+    const outPositions = [], outNormals = [], uvs = [], outIndices = [];
+    for (let tri = 0; tri < triangles; tri++) {
+      const col = tri % columns, row = Math.floor(tri / columns);
+      const u0 = col * cellW + padU, u1 = (col + 1) * cellW - padU;
+      const v0 = row * cellH + padV, v1 = (row + 1) * cellH - padV;
+      const chart = [[u0,v0],[u1,v0],[u0,v1]];
+      for (let corner = 0; corner < 3; corner++) {
+        const sourceIndex = indices[tri * 3 + corner];
+        if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex * 3 + 2 >= positions.length) throw new Error("Invalid source index in " + source.name);
+        outPositions.push(positions[sourceIndex*3],positions[sourceIndex*3+1],positions[sourceIndex*3+2]);
+        if (normals?.length >= source.getTotalVertices() * 3) outNormals.push(normals[sourceIndex*3],normals[sourceIndex*3+1],normals[sourceIndex*3+2]);
+        uvs.push(chart[corner][0],chart[corner][1]);
+        outIndices.push(tri*3+corner);
+      }
+    }
+    const replacement = new B.Mesh((source.name || "mesh") + " · UV0 Atlas", scene);
+    const data = new B.VertexData();
+    data.positions = outPositions; data.indices = outIndices; data.uvs = uvs;
+    if (outNormals.length === outPositions.length) data.normals = outNormals;
+    else { data.normals = []; B.VertexData.ComputeNormals(outPositions, outIndices, data.normals); }
+    data.applyToMesh(replacement, true);
+    replacement.parent = source.parent || null;
+    if (replacement.position?.copyFrom && source.position) replacement.position.copyFrom(source.position);
+    if (replacement.rotation?.copyFrom && source.rotation) replacement.rotation.copyFrom(source.rotation);
+    if (replacement.scaling?.copyFrom && source.scaling) replacement.scaling.copyFrom(source.scaling);
+    if (source.rotationQuaternion?.clone) replacement.rotationQuaternion = source.rotationQuaternion.clone();
+    replacement.material = source.material || null;
+    replacement.isVisible = source.isVisible;
+    replacement.visibility = source.visibility;
+    replacement.isPickable = source.isPickable;
+    replacement.metadata = { ...(source.metadata || {}), worldForgeUV: { method: "padded-per-triangle-atlas", sourceMesh: source.name, triangles, charts: triangles, padding, overlapPolicy: "one-triangle-per-cell" } };
+    source.dispose(false, false);
+    reports.push({ source: source.name, output: replacement.name, triangles, vertices: vertexCount, charts: triangles, uv0Values: uvs.length, padding, passed: true });
+  }
+  return { ok: reports.length > 0, method: "padded-per-triangle-atlas", meshCount: reports.length, triangleCount: reports.reduce((n,x)=>n+x.triangles,0), outputVertices: reports.reduce((n,x)=>n+x.vertices,0), reports, limitations: ["triangle-island seams are intentionally dense", "not an artist-authored seam layout", "texel density and padding in pixels require a later texture-resolution audit"] };
+}
+
 export function inspectMfgPBR(B, meshes) {
   if (!B || !Array.isArray(meshes)) throw new TypeError("Babylon.js and a mesh array are required.");
   const reports = [];
