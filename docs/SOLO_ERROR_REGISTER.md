@@ -1198,3 +1198,15 @@
 - **Исправление:** добавить точное сопоставление и страховку: любой изменённый WorldForge source без выбранного regression test запускает полный набор, а не пустую проверку.
 - **Проверка:** pipeline обязан показать и реально выполнить MFG workflow tests; нулевой набор для изменённого source запрещён.
 - Record: `WORLDFORGE-MFG-SELECTIVE-TEST-MAPPING-GAP-001`; incident: `INC-WORLDFORGE-MFG-SELECTOR-47793685151`.
+
+
+### ERR-075 — 2026-12-07 — Low Poly test fixture omitted Babylon transform objects
+
+**Статус:** причина подтверждена; исправление ожидает полного повторного прогона.
+
+- Runs: [47794045433](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433) and [47794054947](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947); jobs [146543208435](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433/job/146543208435) and [146543238290](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947/job/146543238290).
+- Оба full-suite прогона упали в одном MFG-тесте: `Cannot read properties of undefined (reading 'x')` в `copyFrom` при переносе transform на LOD mesh.
+- **Причина:** тестовый clone не имел Babylon-полей `position/rotation/scaling`. Реальный Babylon Mesh их предоставляет. Код дополнительно защитим от отсутствующих полей.
+- **Исправление:** guard для необязательных transform-объектов и полноценный fake clone в тесте. Сохранить проверку фактического QEM и сокращения треугольников.
+- **Проверка:** повторить полный WorldForge Pipeline и подтвердить MFG decimation test.
+- Record: `WORLDFORGE-MFG-LOWPOLY-CLONE-TRANSFORM-TEST-FIXTURE-001`; incident: `INC-WORLDFORGE-MFG-LOWPOLY-TRANSFORM-47794045433`.
