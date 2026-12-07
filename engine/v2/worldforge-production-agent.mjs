@@ -70,18 +70,30 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       route: "unsupported",
       method: "none",
       reason: matches.length > 1
-        ? "Запрос подходит сразу нескольким специализированным моделям. Уточни один объект."
-        : "Для этого объекта пока нет проверенного авторского генератора. Агент не будет подменять его кубами, цилиндрами или случайной процедурной геометрией. Нужен профильный генератор либо несколько согласованных референсов.",
+        ? "Запрос подходит сразу нескольким готовым специалистам. Уточни один объект."
+        : "Для этого объекта пока нет универсального генератора геометрии с нуля. Агент не будет подменять его примитивами или случайной процедурной геометрией.",
       specialist: null,
       plan: []
     };
   }
 
   const specialist = matches[0];
+  const OPEN_PRESET_INTENT = /открой|покажи|загрузи|выбери|отобрази|open|show|load|preview/i;
+  if (!OPEN_PRESET_INTENT.test(request)) {
+    return {
+      status: "blocked",
+      route: "from-scratch-unavailable",
+      method: "none",
+      reason: "Создание этой модели с нуля не реализовано. В проекте есть только заранее запрограммированный специалист «" + specialist.label + "», который не является универсальным генератором и не должен выдаваться за новую авторскую работу. Запрос остановлен без открытия заготовки.",
+      specialist: null,
+      plan: []
+    };
+  }
   return {
     status: "ready",
-    route: "authored-specialist",
-    method: "native-authored-geometry",
+    route: "open-existing-specialist",
+    method: "existing-authored-preset",
+
     specialist: { id: specialist.id, label: specialist.label },
     plan: [
       { tool: "inspect_workspace", arguments: {} },
