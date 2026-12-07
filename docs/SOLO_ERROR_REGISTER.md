@@ -1269,3 +1269,17 @@
 - **Исправление:** сначала открыть drawer и выбрать P90 через `#openPen` → `#modelMenu [data-model='p90']`; метрики ждать после выбора.
 - **Проверка:** полный P90 MFG browser smoke, включая Mirror, Loop, Array, snapshots, Low Poly, topology, UV и PBR.
 - Record: `WORLDFORGE-P90-SMOKE-EMPTY-STARTUP-STATE-001`; incident: `INC-WORLDFORGE-P90-SMOKE-EMPTY-STATE-47797499223`.
+
+
+### ERR-081 — 2026-12-08 — WorldForge Direct Control run cancelled before modeler execution
+
+**Статус:** исправление внесено в отдельную ветку; требуется профильная проверка и повторное выполнение задачи.
+
+- Run: [47877608745](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745), job [146833420371](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745/job/146833420371), SHA `492916ade6c9670095db82662688542effb394c0`.
+- Шаг `Install browser runtime` завершился как `cancelled`; разрешение task file и запуск реального модельера были пропущены. Это не ошибка геометрической операции.
+- **Подтверждённая причина:** `.github/workflows/worldforge-control.yml` использовал `cancel-in-progress: true` для общей concurrency group, разрешая новому запуску отменять активный.
+- **Граница диагноза:** вероятный триггер — более новый запуск в той же группе; конкретный отменивший run по имеющимся данным не установлен.
+- **Исправление:** `cancel-in-progress: false`, регрессионный тест настройки workflow и постоянное правило: один task JSON на commit, ожидание терминального run перед зависимой задачей.
+- **Дополнительная проверка перед повтором:** сохранённая задача R4 pass3 содержит 30 команд при лимите контракта 24; её необходимо разделить на два последовательных checkpoint-task, не ослабляя валидатор.
+- **Проверка:** ожидаются WorldForge Pipeline и Error Intelligence validation на PR, затем реальный Direct Control run для TEC-9 R4. До успешного result JSON, GLB и project metadata операция не считается выполненной.
+- Record: `WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001`; incident: `INC-WORLDFORGE-CONTROL-CANCELLED-47877608745`.

@@ -4192,6 +4192,54 @@
       ],
       "updatedAt": "2026-12-07T10:13:20Z",
       "verification": "awaiting-picker-first-browser-smoke"
+    },
+{
+  "id": "WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001",
+  "category": "ci/worldforge-control",
+  "fingerprint": "worldforge-control:cancelled-before-task-resolution",
+  "title": "WorldForge direct-control run can be cancelled before modeler execution",
+  "signature": [
+    "WorldForge Direct Control Bridge",
+    "Install browser runtime",
+    "conclusion\":\"cancelled\"",
+    "cancel-in-progress: true"
+  ],
+  "severity": "high",
+  "status": "fix-applied-pending-verification",
+  "rootCause": "The WorldForge Direct Control workflow used cancel-in-progress:true on a shared concurrency group. A later run can cancel the active modeler job before its task is resolved or executed.",
+  "diagnosis": "Run 47877608745 (job 146833420371, SHA 492916ade6c9670095db82662688542effb394c0) was cancelled during Install browser runtime. The task-resolution and modeler-execution steps were skipped. The exact competing run is not established, so only the unsafe cancellation configuration is treated as proven.",
+  "safeNextSteps": [
+    "Keep cancel-in-progress:false for the WorldForge Direct Control concurrency group",
+    "Submit one control task JSON per commit and wait for its workflow run to reach a terminal state before submitting the next task",
+    "Check the exact task result JSON, persisted project metadata, GLB and preview before accepting the operation",
+    "Split task batches larger than the 24-command control contract into sequential tasks with saved checkpoints"
+  ],
+  "doNotDo": [
+    "Do not allow a new task to cancel an active modeler run",
+    "Do not submit dependent control tasks concurrently",
+    "Do not treat a task file or a cancelled run as proof of modeler execution",
+    "Do not exceed the control contract's 24-command limit"
+  ],
+  "sources": [
+    "https://github.com/desdesyo/CSS-Bot-Community/blob/main/.github/workflows/worldforge-control.yml",
+    "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745"
+  ],
+  "validation": "The regression test must assert cancel-in-progress:false. A subsequent WorldForge Direct Control run must execute the submitted task, publish a completed result, and persist the expected project version and GLB. This record remains unverified until that exact run succeeds.",
+  "occurrences": 1,
+  "attempts": 1,
+  "successfulResolutions": 0,
+  "observedCases": [
+    {
+      "runId": 47877608745,
+      "jobId": 146833420371,
+      "headSha": "492916ade6c9670095db82662688542effb394c0",
+      "branch": "main",
+      "workflow": "WorldForge Direct Control Bridge",
+      "step": "Install browser runtime",
+      "conclusion": "cancelled"
     }
+  ],
+  "updatedAt": "2026-12-08T01:45:00+07:00"
+}
   ]
 }
