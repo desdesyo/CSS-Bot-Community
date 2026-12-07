@@ -1441,6 +1441,7 @@ async function openWorldForgeSharedProject(projectId=null,versionOverride=null){
  let banner=$("worldForgeSharedViewBanner");if(!banner){banner=document.createElement("div");banner.id="worldForgeSharedViewBanner";banner.style.cssText="position:fixed;z-index:200;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#071b31ed;border:1px solid #77a9d8;border-radius:9px;color:#eaf2ff";const title=document.createElement("span");title.id="worldForgeSharedViewTitle";title.style.cssText="flex:1;font-weight:800";const close=document.createElement("button");close.type="button";close.textContent="ЗАКРЫТЬ ПРОСМОТР";close.onclick=()=>{drawer.style.display=drawer.dataset.previousDisplay||"";banner.remove();};banner.append(title,close);document.body.append(banner);}
  $("worldForgeSharedViewTitle").textContent="ПРОСМОТР · "+(metadata.name||id)+" · v"+(versionLabel==="latest"?(metadata.version||"?"):versionLabel)+" · только вращение и масштабирование";
  $("worldForgeSharedProjectStatus").textContent="Открыта сохранённая версия "+(versionLabel==="latest"?(metadata.version||"?"):versionLabel)+". Редактирование отключено.";
+ return {ok:true,id,version:versionLabel,name:metadata.name||id,readOnly:true,meshCount:window.__WORLDFORGE_WORKSPACE__?.activeModel?.meshCount||0};
 }
 
 $("worldForgeRefreshSharedProjects")?.addEventListener("click",()=>refreshWorldForgeSharedProjects());
