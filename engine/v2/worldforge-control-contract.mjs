@@ -39,6 +39,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
   switch (command.op) {
     case "inspect": case "describe_model": case "apply_modifier_stack": case "discard_modifier_stack": case "export_glb": case "evaluate_spatial":
       break;
+    case "set_model_identity": requiredString("modelId"); requiredString("name"); if(!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(a.modelId) || a.name.length>100) fail("invalid model identity"); break;
     case "open_model":
       requiredString("modelId"); allowed(a.modelId, ["p90","tec9","ak74","mp5a3-r4","cat-figurine","cottage","tarrhun-bottle","gaming-monitor","car-wheel","diamond-fork","ballpoint-pen"], "modelId"); break;
     case "tag_component": {
