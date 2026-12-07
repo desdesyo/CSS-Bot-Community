@@ -55,5 +55,5 @@ test('unknown objects remain blocked instead of falling back to primitive assemb
 test('active-model review includes preflight and final MFG gates before technical acceptance', () => {
   const result = planWorldForgeProduction({ prompt: 'Проверь текущую модель', activeModelId: 'p90' });
   assert.equal(result.route, 'active-model-review');
-  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','audit_current_model','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
+  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','audit_current_model','select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
