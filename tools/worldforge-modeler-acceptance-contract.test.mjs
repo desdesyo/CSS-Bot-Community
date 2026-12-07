@@ -148,7 +148,7 @@ test('production agent routes supported requests to authored specialists and nev
   assert.ok(specialistIds.includes('ak74')&&specialistIds.includes('mp5a3-r4')&&specialistIds.includes('cat-figurine'));
   const unknown=planWorldForgeProduction({prompt:'Сделай реалистичный инопланетный шагоход'});
   assert.equal(unknown.status,'blocked');
-  assert.match(unknown.reason,/не будет подменять его кубами|подменять его кубами/);
+  assert.match(unknown.reason,/подменять его примитивами|случайной процедурной геометрией/);
   assert.deepEqual(unknown.plan,[]);
 });
 
