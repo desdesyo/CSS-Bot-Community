@@ -40,6 +40,7 @@ const RULES = [
   [/worldforge-cartography|worldforge-autonomous-cartographer/, ['cartography','editor','assets']],
   [/worldforge-reference(?:\.html|-(?:modeler|critic|search|store))|worldforge-.*model/, ['reference','models','editor']],
   [/worldforge-(?:project-assets|project-store|runtime-assets|bridge)/, ['assets','runtime','editor']],
+  [/worldforge-workspace-ui/, ['assets','editor']],
   [/worldforge-(?:material-authoring|uv-baker)/, ['materials','editor']],
   [/worldforge-unified-editing/, ['unified','editor']],
   [/worldforge-performance-director/, ['performance','editor']],
