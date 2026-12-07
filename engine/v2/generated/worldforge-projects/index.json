@@ -5,8 +5,8 @@
       "id": "wf-smoke-project",
       "name": "Временный тест общего проекта",
       "modelId": "tec9",
-      "version": 2,
-      "updatedAt": "2026-12-07T14:45:22.707Z",
+      "version": 3,
+      "updatedAt": "2026-12-07T14:51:27.407Z",
       "asset": "./wf-smoke-project/model.glb"
     }
   ]
