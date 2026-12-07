@@ -1,0 +1,192 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "bridge-restore-01-20261207",
+  "status": "completed",
+  "pageUrl": "https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": "remote-restored",
+        "name": "WorldForge persistent remote project",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 12,
+            "name": "Persistent bridge test asset",
+            "vertices": 1431,
+            "triangles": 2704,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      }
+    },
+    {
+      "index": 0,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "remote-restored",
+          "name": "WorldForge persistent remote project",
+          "meshCount": 2
+        },
+        "workspace": {
+          "ok": true,
+          "id": "remote-restored",
+          "name": "WorldForge persistent remote project",
+          "meshes": [
+            {
+              "id": 10,
+              "name": "__root__",
+              "vertices": 0,
+              "triangles": 0,
+              "visible": true
+            },
+            {
+              "id": 12,
+              "name": "Persistent bridge test asset",
+              "vertices": 1431,
+              "triangles": 2704,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 4.9883061936533775,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 12,
+        "name": "Persistent bridge test asset",
+        "position": [
+          -1.5,
+          0.75,
+          2.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "remote-restored",
+          "name": "WorldForge persistent remote project",
+          "meshCount": 2
+        },
+        "workspace": {
+          "ok": true,
+          "id": "remote-restored",
+          "name": "WorldForge persistent remote project",
+          "meshes": [
+            {
+              "id": 10,
+              "name": "__root__",
+              "vertices": 0,
+              "triangles": 0,
+              "visible": true
+            },
+            {
+              "id": 12,
+              "name": "Persistent bridge test asset",
+              "vertices": 1431,
+              "triangles": 2704,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 4.9883061936533775,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 51976,
+    "magic": "glTF"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/bridge-restore-01-20261207-preview.png",
+  "completedAt": "2026-12-07T13:09:11.000Z"
+}
