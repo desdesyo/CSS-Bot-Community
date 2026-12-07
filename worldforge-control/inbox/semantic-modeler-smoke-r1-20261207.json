@@ -1,0 +1,46 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "semantic-modeler-smoke-r1-20261207",
+  "resetState": true,
+  "export": false,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "магазин"
+      }
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "обойма"
+      }
+    },
+    {
+      "op": "place_surface_label",
+      "args": {
+        "component": "верхний корпус",
+        "side": "left",
+        "text": "SOLO:WG",
+        "color": "#c7b58e",
+        "size": 0.52,
+        "userNote": "Проверка объектно-относительной левой поверхности"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
