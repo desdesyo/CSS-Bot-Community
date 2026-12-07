@@ -134,6 +134,14 @@ test('production agent routes supported requests to authored specialists and nev
   assert.equal(tec9.method,'authored-generator-with-mfg-gates');
   assert.equal(tec9.specialist.id,'tec9');
   assert.deepEqual(tec9.plan.map(step=>step.tool),['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
+  for (const [prompt,id] of [['Создай АК-74','ak74'],['Сделай MP5A3','mp5a3-r4']]) {
+    const plan=planWorldForgeProduction({prompt});
+    assert.equal(plan.specialist.id,id);
+    const tools=plan.plan.map(step=>step.tool);
+    assert.ok(tools.indexOf('audit_mfg_pipeline')<tools.indexOf('publish_current_model'));
+    assert.ok(tools.indexOf('publish_current_model')<tools.indexOf('audit_mfg_final'));
+    assert.ok(tools.indexOf('audit_mfg_final')<tools.indexOf('accept_artifact'));
+  }
   const cottage=planWorldForgeProduction({prompt:'Построй двухэтажный коттедж'});
   assert.equal(cottage.specialist.id,'cottage');
   const specialistIds=getWorldForgeSpecialists().map(item=>item.id);
