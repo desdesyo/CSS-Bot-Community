@@ -1,16 +1,2229 @@
 {
-  "modelName": "WorldForge Untitled Project",
-  "modelId": "untitled",
+  "modelName": "SOLO Tec-9 exterior visual prop r1",
+  "modelId": "tec9",
   "camera": {
     "alpha": 1.5707963267948966,
     "beta": 1.5707963267948966,
-    "radius": 5,
+    "radius": 0.8,
     "target": {
       "x": 0,
-      "y": 0,
+      "y": 0.035,
       "z": 0
     }
   },
   "sourceMeshName": null,
-  "liveModifiers": []
+  "liveModifiers": [],
+  "semanticModel": {
+    "schema": "solo.worldforge.semantic/v1",
+    "modelId": "tec9",
+    "name": "SOLO Tec-9 exterior visual prop r1",
+    "frame": {
+      "up": "Y",
+      "forward": "+Z",
+      "right": "+X",
+      "handedness": "right",
+      "units": "metres"
+    },
+    "components": [
+      {
+        "id": "receiver",
+        "meshName": "Upper receiver shell",
+        "label": "Верхний корпус",
+        "aliases": [
+          "верхний корпус",
+          "корпус",
+          "receiver"
+        ],
+        "role": "receiver-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.3089880645275116,
+          "y": 0.08473645150661469,
+          "z": 0.09000000357627869
+        },
+        "localCenter": {
+          "x": -0.004914343357086182,
+          "y": 0.10763178020715714,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Front shroud",
+        "meshName": "Front shroud",
+        "label": "Front shroud",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.105,
+          "y": 0.083,
+          "z": 0.078
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.188,
+          "y": 0.108,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rear receiver cap",
+        "meshName": "Rear receiver cap",
+        "label": "Rear receiver cap",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.045,
+          "y": 0.073,
+          "z": 0.076
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.158,
+          "y": 0.107,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Top sight rail",
+        "meshName": "Top sight rail",
+        "label": "Top sight rail",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.245,
+          "y": 0.012,
+          "z": 0.026
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.005,
+          "y": 0.157,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 1",
+        "meshName": "Rail serration 1",
+        "label": "Rail serration 1",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.105,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 2",
+        "meshName": "Rail serration 2",
+        "label": "Rail serration 2",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.07999999999999999,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 3",
+        "meshName": "Rail serration 3",
+        "label": "Rail serration 3",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.05499999999999999,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 4",
+        "meshName": "Rail serration 4",
+        "label": "Rail serration 4",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.029999999999999985,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 5",
+        "meshName": "Rail serration 5",
+        "label": "Rail serration 5",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.0049999999999999906,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 6",
+        "meshName": "Rail serration 6",
+        "label": "Rail serration 6",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.020000000000000004,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 7",
+        "meshName": "Rail serration 7",
+        "label": "Rail serration 7",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.045000000000000026,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 8",
+        "meshName": "Rail serration 8",
+        "label": "Rail serration 8",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.07000000000000002,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rail serration 9",
+        "meshName": "Rail serration 9",
+        "label": "Rail serration 9",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.009,
+          "y": 0.005,
+          "z": 0.029
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.09500000000000001,
+          "y": 0.165,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Front sight base",
+        "meshName": "Front sight base",
+        "label": "Front sight base",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.035,
+          "y": 0.022,
+          "z": 0.045
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.192,
+          "y": 0.169,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Front sight hood",
+        "meshName": "Front sight hood",
+        "label": "Front sight hood",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.006999999284744263,
+          "y": 0.03749999403953552,
+          "z": 0.050999999046325684
+        },
+        "localCenter": {
+          "x": -0.2070000022649765,
+          "y": 0.19574999809265137,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Rear sight notch",
+        "meshName": "Rear sight notch",
+        "label": "Rear sight notch",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.026,
+          "y": 0.017,
+          "z": 0.034
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.139,
+          "y": 0.164,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Side plate",
+        "meshName": "Side plate",
+        "label": "Side plate",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.17,
+          "y": 0.035,
+          "z": 0.004
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.005,
+          "y": 0.105,
+          "z": -0.043
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Side fastener -0.105",
+        "meshName": "Side fastener -0.105",
+        "label": "Side fastener -0.105",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.007999993860721588,
+          "y": 0.008000001311302185,
+          "z": 0.0010000020265579224
+        },
+        "localCenter": {
+          "x": -0.10500000044703484,
+          "y": 0.10400000214576721,
+          "z": -0.04749999940395355
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Side fastener -0.045",
+        "meshName": "Side fastener -0.045",
+        "label": "Side fastener -0.045",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.007999997586011887,
+          "y": 0.008000001311302185,
+          "z": 0.0010000020265579224
+        },
+        "localCenter": {
+          "x": -0.044999999925494194,
+          "y": 0.10400000214576721,
+          "z": -0.04749999940395355
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Side fastener 0.035",
+        "meshName": "Side fastener 0.035",
+        "label": "Side fastener 0.035",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.008000001311302185,
+          "y": 0.008000001311302185,
+          "z": 0.0010000020265579224
+        },
+        "localCenter": {
+          "x": 0.03500000014901161,
+          "y": 0.10400000214576721,
+          "z": -0.04749999940395355
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Side fastener 0.105",
+        "meshName": "Side fastener 0.105",
+        "label": "Side fastener 0.105",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.007999993860721588,
+          "y": 0.008000001311302185,
+          "z": 0.0010000020265579224
+        },
+        "localCenter": {
+          "x": 0.10500000044703484,
+          "y": 0.10400000214576721,
+          "z": -0.04749999940395355
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Pistol grip shell",
+        "meshName": "Pistol grip shell",
+        "label": "Pistol grip shell",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.11884663999080658,
+          "y": 0.2101287916302681,
+          "z": 0.06800000369548798
+        },
+        "localCenter": {
+          "x": 0.08880887180566788,
+          "y": -0.023526247590780258,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip texture panel -0.034",
+        "meshName": "Grip texture panel -0.034",
+        "label": "Grip texture panel -0.034",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.0742504708468914,
+          "y": 0.11331761255860329,
+          "z": 0.006000000983476639
+        },
+        "localCenter": {
+          "x": 0.0932991299778223,
+          "y": -0.03626488707959652,
+          "z": -0.03399999998509884
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove -0.034 0",
+        "meshName": "Grip traction groove -0.034 0",
+        "label": "Grip traction groove -0.034 0",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.091,
+          "y": -0.035,
+          "z": -0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove -0.034 1",
+        "meshName": "Grip traction groove -0.034 1",
+        "label": "Grip traction groove -0.034 1",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.095,
+          "y": -0.035,
+          "z": -0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove -0.034 2",
+        "meshName": "Grip traction groove -0.034 2",
+        "label": "Grip traction groove -0.034 2",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.099,
+          "y": -0.035,
+          "z": -0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove -0.034 3",
+        "meshName": "Grip traction groove -0.034 3",
+        "label": "Grip traction groove -0.034 3",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.103,
+          "y": -0.035,
+          "z": -0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove -0.034 4",
+        "meshName": "Grip traction groove -0.034 4",
+        "label": "Grip traction groove -0.034 4",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.107,
+          "y": -0.035,
+          "z": -0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip texture panel 0.034",
+        "meshName": "Grip texture panel 0.034",
+        "label": "Grip texture panel 0.034",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.0742504708468914,
+          "y": 0.11331761255860329,
+          "z": 0.006000000983476639
+        },
+        "localCenter": {
+          "x": 0.0932991299778223,
+          "y": -0.03626488707959652,
+          "z": 0.03399999998509884
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove 0.034 0",
+        "meshName": "Grip traction groove 0.034 0",
+        "label": "Grip traction groove 0.034 0",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.091,
+          "y": -0.035,
+          "z": 0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove 0.034 1",
+        "meshName": "Grip traction groove 0.034 1",
+        "label": "Grip traction groove 0.034 1",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.095,
+          "y": -0.035,
+          "z": 0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove 0.034 2",
+        "meshName": "Grip traction groove 0.034 2",
+        "label": "Grip traction groove 0.034 2",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.099,
+          "y": -0.035,
+          "z": 0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove 0.034 3",
+        "meshName": "Grip traction groove 0.034 3",
+        "label": "Grip traction groove 0.034 3",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.103,
+          "y": -0.035,
+          "z": 0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Grip traction groove 0.034 4",
+        "meshName": "Grip traction groove 0.034 4",
+        "label": "Grip traction groove 0.034 4",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.062,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": 0.107,
+          "y": -0.035,
+          "z": 0.03672
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.34
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Trigger guard silhouette",
+        "meshName": "Trigger guard silhouette",
+        "label": "Trigger guard silhouette",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.10555983241647482,
+          "y": 0.05017276108264923,
+          "z": 0.008999999612569809
+        },
+        "localCenter": {
+          "x": 0.0673699569888413,
+          "y": 0.050849974155426025,
+          "z": -0.04000000096857548
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "magazine",
+        "meshName": "Curved magazine shell",
+        "label": "Магазин",
+        "aliases": [
+          "магазин",
+          "обойма"
+        ],
+        "role": "magazine-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.10700922552496195,
+          "y": 0.20796342939138412,
+          "z": 0.057999998331069946
+        },
+        "localCenter": {
+          "x": -0.04122434137389064,
+          "y": -0.03302617743611336,
+          "z": 0
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine collar",
+        "meshName": "Magazine collar",
+        "label": "Magazine collar",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.054,
+          "y": 0.015,
+          "z": 0.058
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.012,
+          "y": 0.061,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine floorplate",
+        "meshName": "Magazine floorplate",
+        "label": "Magazine floorplate",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.052,
+          "y": 0.012,
+          "z": 0.048
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.079,
+          "y": -0.132,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 0",
+        "meshName": "Magazine rib -0.026 0",
+        "label": "Magazine rib -0.026 0",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.045,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 1",
+        "meshName": "Magazine rib -0.026 1",
+        "label": "Magazine rib -0.026 1",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.049,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 2",
+        "meshName": "Magazine rib -0.026 2",
+        "label": "Magazine rib -0.026 2",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.053,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 3",
+        "meshName": "Magazine rib -0.026 3",
+        "label": "Magazine rib -0.026 3",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.056999999999999995,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 4",
+        "meshName": "Magazine rib -0.026 4",
+        "label": "Magazine rib -0.026 4",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.061,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 5",
+        "meshName": "Magazine rib -0.026 5",
+        "label": "Magazine rib -0.026 5",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.065,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib -0.026 6",
+        "meshName": "Magazine rib -0.026 6",
+        "label": "Magazine rib -0.026 6",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.069,
+          "y": -0.035,
+          "z": -0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 0",
+        "meshName": "Magazine rib 0.026 0",
+        "label": "Magazine rib 0.026 0",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.045,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 1",
+        "meshName": "Magazine rib 0.026 1",
+        "label": "Magazine rib 0.026 1",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.049,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 2",
+        "meshName": "Magazine rib 0.026 2",
+        "label": "Magazine rib 0.026 2",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.053,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 3",
+        "meshName": "Magazine rib 0.026 3",
+        "label": "Magazine rib 0.026 3",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.056999999999999995,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 4",
+        "meshName": "Magazine rib 0.026 4",
+        "label": "Magazine rib 0.026 4",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.061,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 5",
+        "meshName": "Magazine rib 0.026 5",
+        "label": "Magazine rib 0.026 5",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.065,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      },
+      {
+        "id": "Magazine rib 0.026 6",
+        "meshName": "Magazine rib 0.026 6",
+        "label": "Magazine rib 0.026 6",
+        "aliases": [],
+        "role": "unclassified",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "bottom",
+          "front",
+          "back"
+        ],
+        "dimensions": {
+          "x": 0.002,
+          "y": 0.009,
+          "z": 0.0015
+        },
+        "localCenter": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "position": {
+          "x": -0.069,
+          "y": -0.035,
+          "z": 0.026
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -0.12
+        },
+        "scaling": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "labels": []
+      }
+    ],
+    "revision": 3,
+    "updatedAt": 1796654680830
+  },
+  "semanticHistory": [
+    {
+      "id": "semantic-mxddt39m-f40ba",
+      "revision": 2,
+      "targetComponentId": "magazine",
+      "operation": "tag-component",
+      "before": {},
+      "after": {
+        "id": "magazine",
+        "meshName": "Curved magazine shell",
+        "label": "Магазин",
+        "aliases": [
+          "магазин",
+          "обойма"
+        ],
+        "role": "magazine-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "front",
+          "back"
+        ]
+      },
+      "userNote": "",
+      "createdAt": 1796654679754
+    },
+    {
+      "id": "semantic-mxddt3aj-94pqh",
+      "revision": 3,
+      "targetComponentId": "receiver",
+      "operation": "tag-component",
+      "before": {},
+      "after": {
+        "id": "receiver",
+        "meshName": "Upper receiver shell",
+        "label": "Верхний корпус",
+        "aliases": [
+          "верхний корпус",
+          "корпус",
+          "receiver"
+        ],
+        "role": "receiver-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "front",
+          "back"
+        ]
+      },
+      "userNote": "",
+      "createdAt": 1796654679787
+    }
+  ],
+  "spatialJoints": [],
+  "spatialFrame": {
+    "handedness": "right",
+    "up": "Y",
+    "forward": "Z",
+    "units": "metres"
+  }
 }

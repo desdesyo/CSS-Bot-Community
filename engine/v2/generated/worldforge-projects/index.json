@@ -1,4 +1,13 @@
 {
   "schema": "solo.worldforge.shared-project-index/v1",
-  "projects": []
+  "projects": [
+    {
+      "id": "wf-smoke-project",
+      "name": "Временный тест общего проекта",
+      "modelId": "tec9",
+      "version": 1,
+      "updatedAt": "2026-12-07T14:44:40.863Z",
+      "asset": "./wf-smoke-project/model.glb"
+    }
+  ]
 }
