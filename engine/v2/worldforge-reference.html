@@ -630,7 +630,7 @@ function createProductionAgentRegistry(state){
  });
 registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.visual?.passed||!state.published?.roundTrip?.passed||activeModelId!==state.modelId)throw Error('Technical acceptance evidence is incomplete or refers to a different model.');
-  if(['p90','tec9','ak74','mp5a3-r4'].includes(activeModelId)&&!state.mfgPipeline?.complete)throw Error('P90 cannot be accepted until every MFG stage has verified evidence.');
+  if(['p90','tec9','ak74','mp5a3-r4'].includes(activeModelId)&&!state.mfgFinalPipeline?.complete)throw Error('MFG cannot be accepted until every stage, including GLB round-trip, has verified evidence.');
   return {accepted:true,acceptance:'technical-only',modelId:state.modelId,triangles:state.geometry.triangles,components:state.geometry.components,visualViews:state.visual.viewCount,materialCount:state.visual.materialReport.materialCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,artisticSimilarity:'requires expert visual review'};
  });
  return registry;
