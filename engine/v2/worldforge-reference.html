@@ -1420,11 +1420,12 @@ async function refreshWorldForgeSharedProjects(){
   return projects;
  }catch(error){select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent="Список недоступен";select.append(option);label.textContent=error.message;return [];}
 }
-async function openWorldForgeSharedProject(){
- const id=$("worldForgeSharedProjectSelect").value;if(!id)throw new Error("Выбери опубликованный проект.");
+async function openWorldForgeSharedProject(projectId=null,versionOverride=null){
+ const id=projectId||$("worldForgeSharedProjectSelect").value;
+ if(projectId)$("worldForgeSharedProjectSelect").value=projectId;if(!id)throw new Error("Выбери опубликованный проект.");
  if(!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(id))throw new Error("Некорректный идентификатор проекта.");
  const base="./generated/worldforge-projects/"+encodeURIComponent(id)+"/";
- const selected=$("worldForgeSharedVersionSelect")?.value||"latest";
+ const selected=versionOverride===null?($("worldForgeSharedVersionSelect")?.value||"latest"):(versionOverride==="latest"?"latest":String(versionOverride));
  let assetPath="model.glb",metadataPath="metadata.json",versionLabel="latest";
  if(selected!=="latest"){
   const version=Number(selected);if(!Number.isInteger(version)||version<1)throw new Error("Некорректная версия проекта.");
@@ -1445,6 +1446,7 @@ async function openWorldForgeSharedProject(){
 $("worldForgeRefreshSharedProjects")?.addEventListener("click",()=>refreshWorldForgeSharedProjects());
 $("worldForgeSharedProjectSelect")?.addEventListener("change",()=>refreshWorldForgeSharedVersions());
 $("worldForgeOpenSharedProject")?.addEventListener("click",()=>openWorldForgeSharedProject().catch(error=>{$("worldForgeSharedProjectStatus").textContent="Не удалось открыть проект: "+error.message;}));
+window.__WORLDFORGE_SHARED_PROJECTS__={refresh:refreshWorldForgeSharedProjects,open:(id,version="latest")=>openWorldForgeSharedProject(id,version)};
 refreshWorldForgeSharedProjects();
 
 
@@ -1601,6 +1603,10 @@ async execute(command){
    if(typeof a.modelId!=="string"||!getWorldForgeSpecialists().some(item=>item.id===a.modelId))throw new Error("Model id is not in the built-in specialist allowlist.");
    await openModel(a.modelId);const result=this.inspect();if(!result.ok)throw new Error("Requested model did not create an active workspace.");
    return {ok:true,...result};
+  }
+  case "open_shared_project":{
+   const api=window.__WORLDFORGE_SHARED_PROJECTS__;if(!api?.open)throw new Error("Shared project viewer is unavailable.");
+   return await api.open(a.projectId,a.version??"latest");
   }
   case "describe_model":{
    const index=buildWorldForgeSemanticIndex();
