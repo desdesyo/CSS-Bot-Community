@@ -1,13 +1,16 @@
 import { chromium } from "playwright";
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, extname, sep } from "node:path";
+import { createServer } from "node:http";
 import { validateWorldForgeControlTask } from "../engine/v2/worldforge-control-contract.mjs";
 
 const taskPath = resolve(process.env.WORLDFORGE_CONTROL_TASK || "worldforge-control/inbox/task.json");
 const outputRoot = resolve(process.env.WORLDFORGE_CONTROL_OUTPUT || "worldforge-control/results");
 const statePath = resolve(process.env.WORLDFORGE_CONTROL_STATE || "engine/v2/generated/worldforge-control/latest.glb");
 const stateMetadataPath = resolve(process.env.WORLDFORGE_CONTROL_STATE_METADATA || "engine/v2/generated/worldforge-control/latest-state.json");
-const pageUrl = process.env.WORLDFORGE_MODEL_URL || "https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html";
+const repoRoot = resolve(".");
+let pageUrl = process.env.WORLDFORGE_MODEL_URL || null;
+let staticServer = null;
 const task = validateWorldForgeControlTask(JSON.parse(await readFile(taskPath, "utf8")));
 await mkdir(outputRoot, { recursive: true });
 await mkdir(dirname(statePath), { recursive: true });
@@ -21,6 +24,28 @@ let exportedBytes = 0;
 let failure = null;
 
 try {
+  if (!pageUrl) {
+    const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".wasm": "application/wasm" };
+    staticServer = createServer(async (request, response) => {
+      try {
+        const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
+        const filePath = resolve(repoRoot, "." + pathname);
+        if (filePath !== repoRoot && !filePath.startsWith(repoRoot + sep)) { response.writeHead(403); response.end("Forbidden"); return; }
+        const bytes = await readFile(filePath);
+        response.writeHead(200, { "Content-Type": mime[extname(filePath).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store", "Content-Length": bytes.length });
+        response.end(bytes);
+      } catch (error) {
+        response.writeHead(error.code === "ENOENT" ? 404 : 500);
+        response.end(error.code === "ENOENT" ? "Not found" : "Static modeler server error");
+      }
+    });
+    await new Promise((resolveListen, reject) => {
+      staticServer.once("error", reject);
+      staticServer.listen(0, "127.0.0.1", resolveListen);
+    });
+    const address = staticServer.address();
+    pageUrl = "http://127.0.0.1:" + address.port + "/engine/v2/worldforge-reference.html";
+  }
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist"] });
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   page.on("pageerror", error => errors.push(error.message));
@@ -77,6 +102,7 @@ try {
   }
 } finally {
   if (browser) await browser.close();
+  if (staticServer) await new Promise(resolveClose => staticServer.close(resolveClose));
 }
 
 const report = {
