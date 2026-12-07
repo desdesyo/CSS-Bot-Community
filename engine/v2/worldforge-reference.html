@@ -590,7 +590,7 @@ function createProductionAgentRegistry(state){
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
  registry.register('audit_mfg_pipeline',WORLD_FORGE_EMPTY_ARGS,async()=>{
-  if(activeModelId!=='p90')return {ok:true,modelId:activeModelId,required:false,complete:true};
+  if(!['p90','tec9','ak74','mp5a3-r4'].includes(activeModelId))return {ok:true,modelId:activeModelId,required:false,complete:true};
   const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)?.filter(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.getTotalVertices?.()>0)||[];
   const declared=root?.metadata?.worldForge?.mfgPipeline||{};
   const uv0Meshes=meshes.filter(mesh=>!!mesh.getVerticesData?.(B.VertexBuffer.UVKind)).length;
@@ -605,21 +605,21 @@ function createProductionAgentRegistry(state){
    {id:'render-export',label:'Рендер и экспорт / round-trip',complete:declared.renderExport==='validated'}
   ];
   const blockers=stages.filter(stage=>!stage.complete).map(stage=>stage.label);
-  state.mfgPipeline={modelId:'p90',complete:blockers.length===0,stages,blockers,uv0Meshes,totalMeshes:meshes.length};
+  state.mfgPipeline={modelId:activeModelId,complete:blockers.length===0,stages,blockers,uv0Meshes,totalMeshes:meshes.length};
   root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgPipelineAudit:state.mfgPipeline}};
-  if(blockers.length)throw new Error('MFG PIPELINE BLOCKED — нельзя объявлять P90 готовым или публиковать как финальный игровой ассет. Не пройдены этапы: '+blockers.join(', ')+'. Модель оставлена в редакторе как проверяемый кандидат.');
-  return {ok:true,modelId:'p90',complete:true,stages,uv0Meshes,totalMeshes:meshes.length};
+  if(blockers.length)throw new Error('MFG PIPELINE BLOCKED — нельзя объявлять модель готовой или публиковать как финальный игровой ассет. Не пройдены этапы: '+blockers.join(', ')+'. Модель оставлена в редакторе как проверяемый кандидат.');
+  return {ok:true,modelId:activeModelId,complete:true,stages,uv0Meshes,totalMeshes:meshes.length};
  });
  registry.register('publish_current_model',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.visual?.passed||activeModelId!==state.modelId)throw Error('Fresh audit evidence for the same active model is required before publication.');
-  if(activeModelId==='p90'&&!state.mfgPipeline?.complete)throw Error('P90 MFG pipeline has incomplete stage evidence; final publication is blocked.');
+  if(['p90','tec9','ak74','mp5a3-r4'].includes(activeModelId)&&!state.mfgPipeline?.complete)throw Error('P90 MFG pipeline has incomplete stage evidence; final publication is blocked.');
   const published=await publishCurrentModelToCartographer();
   if(!published?.id||!published.byteLength||published.roundTrip?.passed!==true)throw Error('GLB round-trip or shared-library handoff did not pass.');
   state.published=published;return {ok:true,id:published.id,name:published.name,byteLength:published.byteLength,roundTrip:published.roundTrip};
  });
  registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.visual?.passed||!state.published?.roundTrip?.passed||activeModelId!==state.modelId)throw Error('Technical acceptance evidence is incomplete or refers to a different model.');
-  if(activeModelId==='p90'&&!state.mfgPipeline?.complete)throw Error('P90 cannot be accepted until every MFG stage has verified evidence.');
+  if(['p90','tec9','ak74','mp5a3-r4'].includes(activeModelId)&&!state.mfgPipeline?.complete)throw Error('P90 cannot be accepted until every MFG stage has verified evidence.');
   return {accepted:true,acceptance:'technical-only',modelId:state.modelId,triangles:state.geometry.triangles,components:state.geometry.components,visualViews:state.visual.viewCount,materialCount:state.visual.materialReport.materialCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,artisticSimilarity:'requires expert visual review'};
  });
  return registry;
