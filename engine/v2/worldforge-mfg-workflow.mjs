@@ -201,9 +201,11 @@ export function captureMfgSnapshot(root, stage) {
       } : null
     };
   });
-  const geometryText = records.map(mesh => mesh.name + "|" + mesh.positions.join(",") + "|" + mesh.indices.join(",")).join(";");
   let geometryHash = 2166136261;
-  for (let i = 0; i < geometryText.length; i++) geometryHash = Math.imul(geometryHash ^ geometryText.charCodeAt(i), 16777619) >>> 0;
+  for (const mesh of records) {
+    for (const value of mesh.positions) geometryHash = Math.imul(geometryHash ^ (Math.round(value * 1000000) >>> 0), 16777619) >>> 0;
+    for (const value of mesh.indices) geometryHash = Math.imul(geometryHash ^ value, 16777619) >>> 0;
+  }
   return {
     id: (root.metadata?.worldForge?.modelId || root.name || "model") + ":" + stage + ":" + Date.now(),
     modelId: root.metadata?.worldForge?.modelId || root.name || "model",
