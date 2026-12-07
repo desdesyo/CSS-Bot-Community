@@ -4002,6 +4002,54 @@
       ],
       "updatedAt": "2026-12-07T09:59:10Z",
       "verification": "awaiting-review-plan-test-sequence-correction"
+    },
+    {
+      "id": "WORLDFORGE-EDITOR-UI-MFG-NURBS-CONTROLS-ORDER-001",
+      "category": "ci/worldforge-editor-ui",
+      "fingerprint": "worldforge:editor-ui-tests-run-before-controls-integrated",
+      "title": "NURBS and MFG geometry UI contract tests ran before the controls were integrated",
+      "signature": [
+        "blue modeler exposes an executable NURBS curve workflow",
+        "MFG workbench exposes reversible Mirror, Loop Subdivision and Array operations",
+        "id=\"curveMethod\""
+      ],
+      "severity": "low",
+      "status": "new-needs-research",
+      "rootCause": "The editor UI test contract was committed while the corresponding NURBS and MFG controls were still being integrated. At that intermediate MAIN SHA, the UI correctly failed the newly added assertions. Later commits added the NURBS curve selector/rational weights and MFG Mirror/Loop/Array controls.",
+      "diagnosis": "WorldForge Pipeline run 47796992212 failed only two new editor UI tests (32/34 passed): NURBS controls were not yet present and MFG geometry operation controls were not yet integrated. Current MAIN HTML now includes curveMethod, nurbsDegree, nurbsWeights, resampleNurbs, MFG target selector, Mirror, Loop Subdivision, Array, cleanup and topology controls.",
+      "safeNextSteps": [
+        "Rerun the focused worldforge-editor-ui.test.mjs against current MAIN",
+        "Keep the NURBS and MFG UI assertions unchanged",
+        "Verify the latest offline browser smoke performs actual geometry operations"
+      ],
+      "doNotDo": [
+        "Do not weaken or delete the UI contract tests",
+        "Do not treat the intermediate failure as proof that the current HTML still lacks controls",
+        "Do not claim runtime success until the browser smoke passes"
+      ],
+      "sources": [
+        "engine/v2/worldforge-editor-ui.test.mjs",
+        "engine/v2/worldforge-reference.html",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47796992212"
+      ],
+      "validation": "Focused editor UI test must pass NURBS curve controls and MFG geometry operation controls on the current MAIN SHA; offline browser smoke must exercise them.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47796992212,
+          "jobId": 146553124347,
+          "headSha": "d8ca92f101e8319c8868f563a704758c719c0d21",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "NURBS curve selector and MFG Mirror/Loop/Array controls absent at intermediate commit",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T10:09:30Z",
+      "verification": "awaiting-current-main-editor-ui-rerun"
     }
   ]
 }
