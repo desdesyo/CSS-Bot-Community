@@ -3735,6 +3735,58 @@
       ],
       "updatedAt": "2026-12-07T09:45:44Z",
       "verification": "awaiting-case-insensitive-test-assertion-and-rerun"
+    },
+    {
+      "id": "WORLDFORGE-MFG-SELECTIVE-TEST-MAPPING-GAP-001",
+      "category": "ci/worldforge-test-selection",
+      "fingerprint": "worldforge:selective-tests-omits-mfg-workflow-source-mapping",
+      "title": "WorldForge Pipeline silently skips MFG regression tests when the MFG workflow source module changes",
+      "signature": [
+        "Selected regression tests: 0",
+        "engine/v2/worldforge-mfg-workflow.mjs",
+        "Full suite: no"
+      ],
+      "severity": "high",
+      "status": "new-needs-research",
+      "rootCause": "tools/worldforge-selective-tests.mjs includes worldforge-mfg-workflow.test.mjs in FULL_TESTS and the models group, but its RULES source-file matcher omits the worldforge-mfg-workflow stem. A source-module-only change therefore triggers one syntax check and zero regression tests while the workflow still exits successfully.",
+      "diagnosis": "WorldForge Pipeline run 47793685151 on main SHA a913aec30b027d55990845bf50ffa0184d116b4a reported changed path engine/v2/worldforge-mfg-workflow.mjs, Selected syntax checks: 1, Selected regression tests: 0, Full suite: no. The green conclusion did not exercise the MFG workflow tests.",
+      "safeNextSteps": [
+        "Add worldforge-mfg-workflow to the models source mapping",
+        "Add a selector unit test proving this source file selects worldforge-mfg-workflow.test.mjs",
+        "Add a safety fallback: if a WorldForge source module changes but no regression test is selected, run the full suite rather than returning green",
+        "Rerun WorldForge Pipeline on the corrected selector and confirm the seven MFG workflow tests execute"
+      ],
+      "doNotDo": [
+        "Do not treat the syntax-only success as regression-test success",
+        "Do not remove the MFG workflow test from FULL_TESTS",
+        "Do not silently allow zero selected tests for changed WorldForge source modules"
+      ],
+      "sources": [
+        "tools/worldforge-selective-tests.mjs",
+        "tools/worldforge-selective-tests.test.mjs",
+        "engine/v2/worldforge-mfg-workflow.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151"
+      ],
+      "validation": "Changing engine/v2/worldforge-mfg-workflow.mjs must select its dedicated test file; any unmapped WorldForge source module must fall back to the full regression suite. The Pipeline must report and execute non-zero regression tests.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47793685151,
+          "jobId": 146541993834,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151/job/146541993834",
+          "headSha": "a913aec30b027d55990845bf50ffa0184d116b4a",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Changed path engine/v2/worldforge-mfg-workflow.mjs selected 1 syntax check and 0 regression tests; workflow concluded success",
+          "conclusion": "success-with-no-regression-tests"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:48:28Z",
+      "verification": "awaiting-selector-mapping-and-zero-test-fallback"
     }
   ]
 }
