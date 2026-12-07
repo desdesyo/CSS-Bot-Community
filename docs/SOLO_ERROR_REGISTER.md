@@ -1257,3 +1257,14 @@
 - **Исправление:** поправить категорию в тесте, не менять правильную структуру метода.
 - **Проверка:** focused MFG workflow tests.
 - Record: `WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-ASSERTION-001`; incident: `INC-WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-47797499159`.
+
+
+### ERR-080 — 2026-12-07 — P90 browser smoke waited for a default model that is not loaded
+
+**Статус:** причина подтверждена; исправление сценария ожидает повторного browser smoke.
+
+- Run: [47797499223](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499223), job [146555305482](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499223/job/146555305482), SHA `c01f42a09a7ae96b10fcbe0327afe60dfc36d34a`.
+- Страница открылась, но стартует без выбранной модели: `metrics=Загрузка…`, `model=null`. Smoke ожидал метрики до выбора P90.
+- **Исправление:** сначала открыть drawer и выбрать P90 через `#openPen` → `#modelMenu [data-model='p90']`; метрики ждать после выбора.
+- **Проверка:** полный P90 MFG browser smoke, включая Mirror, Loop, Array, snapshots, Low Poly, topology, UV и PBR.
+- Record: `WORLDFORGE-P90-SMOKE-EMPTY-STARTUP-STATE-001`; incident: `INC-WORLDFORGE-P90-SMOKE-EMPTY-STATE-47797499223`.
