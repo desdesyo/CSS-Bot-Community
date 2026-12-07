@@ -1447,7 +1447,8 @@ $("worldForgeRefreshSharedProjects")?.addEventListener("click",()=>refreshWorldF
 $("worldForgeSharedProjectSelect")?.addEventListener("change",()=>refreshWorldForgeSharedVersions());
 $("worldForgeOpenSharedProject")?.addEventListener("click",()=>openWorldForgeSharedProject().catch(error=>{$("worldForgeSharedProjectStatus").textContent="Не удалось открыть проект: "+error.message;}));
 window.__WORLDFORGE_SHARED_PROJECTS__={refresh:refreshWorldForgeSharedProjects,open:(id,version="latest")=>openWorldForgeSharedProject(id,version)};
-refreshWorldForgeSharedProjects();
+const sharedProjectQuery=new URLSearchParams(location.search),sharedProjectId=sharedProjectQuery.get("project");
+refreshWorldForgeSharedProjects().then(async()=>{if(sharedProjectId){const select=$("worldForgeSharedProjectSelect");if([...select.options].some(option=>option.value===sharedProjectId)){await refreshWorldForgeSharedVersions(sharedProjectId);const version=sharedProjectQuery.get("version")||"latest";if($("worldForgeSharedVersionSelect"))$("worldForgeSharedVersionSelect").value=version;await openWorldForgeSharedProject(sharedProjectId,version);}}}).catch(()=>{});
 
 
 
@@ -1577,7 +1578,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
  importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";
  repairWorldForgeMaterials(root.getChildMeshes(false));
- if(Array.isArray(metadata.semanticModel?.components)){for(const component of metadata.semanticModel.components){const mesh=root.getChildMeshes(false).find(item=>item.name===component.meshName);if(mesh)mesh.metadata={...(mesh.metadata||{}),worldForgeSemantic:{id:component.id,label:component.label,aliases:component.aliases||[],role:component.role||"unclassified",surfaces:component.surfaces||["left","right","top","bottom","front","back"],dimensions:component.dimensions||null,labels:component.labels||[]}};}}
+ if(Array.isArray(metadata.semanticModel?.components)){for(const component of metadata.semanticModel.components){const mesh=root.getChildMeshes(false).find(item=>item.name===component.meshName);if(mesh){mesh.metadata={...(mesh.metadata||{}),worldForgeSemantic:{id:component.id,label:component.label,aliases:component.aliases||[],role:component.role||"unclassified",surfaces:component.surfaces||["left","right","top","bottom","front","back"],dimensions:component.dimensions||null,labels:component.labels||[]}};for(const label of component.labels||[]){const labelMesh=root.getChildMeshes(false).find(item=>item.name==="WF_LABEL:"+component.id+":"+label.side);if(labelMesh)labelMesh.metadata={...(labelMesh.metadata||{}),worldForgeSemanticLabel:label};}}}}
  if(Array.isArray(metadata.spatialJoints))root.metadata={...(root.metadata||{}),worldForgeJoints:metadata.spatialJoints};if(metadata.spatialFrame)root.metadata={...(root.metadata||{}),worldForgeSpatialFrame:metadata.spatialFrame};if(Array.isArray(metadata.semanticHistory))root.metadata={...(root.metadata||{}),worldForgeSemanticHistory:metadata.semanticHistory,worldForgeSemanticRevision:metadata.semanticModel?.revision||1};
  const bounds=root.getHierarchyBoundingVectors(true);
  camera.setTarget(bounds.min.add(bounds.max).scale(.5));
