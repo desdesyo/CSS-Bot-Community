@@ -86,7 +86,7 @@ test('autocartographer diagnostic snapshot keeps route summary and path without 
 test('modeler separates structural QA from artistic similarity and labels 14-view checks honestly',()=>{
   assert.match(referencePage,/scope:'structural-only'/);
   assert.match(referencePage,/artisticSimilarity:'not-evaluated'/);
-  assert.match(referencePage,/acceptanceScope:'visibility-material-structural-only'/);
+  assert.match(referencePage,/acceptanceScope:'visibility-material-structural-and-single-view-silhouette'/);
   assert.match(referencePage,/Структурный QA \(не оценка реализма\)/);
   assert.match(referencePage,/Проверка видимости\/материалов/);
   assert.doesNotMatch(referencePage,/Визуальный QA: '\+visual\.viewCount/);
