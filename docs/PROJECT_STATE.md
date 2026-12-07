@@ -1,39 +1,54 @@
 # Текущее состояние проекта
 
-Обновлено: 2026-12-07. Документ отражает только сведения, подтверждённые журналом и коммитами на момент фиксации; перед каждой новой задачей сверять их с актуальным `main` и GitHub Actions.
+Обновлено: 2026-12-07. Сведения сверены с GitHub на HEAD `main` `d6f702a738d94ffa1581216c2f1ea5e712e3bde3`.
 
 ## Источник истины и релиз
 
 - Основная ветка: `main`.
 - Игровой проект SOLO: WG 2.0: `engine/v2/`.
 - Релизная публикация: только `main`, правила — `docs/RELEASE_CHANNELS.md`.
-- WorldForge редакторы и контрольные страницы являются отдельными инструментами, не игровым меню.
-- Репозиторий также содержит CSSBC C++ core; не смешивать его статус со статусом SOLO Engine/WorldForge.
+- Синий модельер: `engine/v2/worldforge-reference.html`.
+- WorldForge редакторы и контрольные страницы — отдельные инструменты, не игровое меню.
+- Не смешивать статус WorldForge, SOLO Engine и CSSBC C++ core.
 
-## WorldForge / оцифровка карты
+## WorldForge — текущий аудит качества
 
-- Журнал подробного прогресса: `docs/WORLDFORGE_REMASTER_PROGRESS.md`.
-- Этап 2 остаётся открытым.
-- GLB round-trip модельер → картограф должен сохранять category, geometry и provenance.
-- Контрольный мобильный landscape в Offline Assets Smoke #641 прошёл: 9 природных категорий, 398 placements, assetIssues/pathIssues пусты, 12/16 estimated draw calls.
-- Offline Assets Smoke #641 завершился failure на TEC-9 direct-launch assertion: smoke читал устаревшее `root.metadata.worldForge.triangleCount` (0), хотя активный root содержал 52 дочерних меша, а UI показывал 2076 треугольников. Проверка меню уже считала реальные индексы мешей.
-- В commit `532e3ca662918c14bd5878cff513fbe9a5049f38` direct-launch smoke исправлен на измерение треугольников по индексам реально отрисовываемых child meshes; assertions не ослаблены.
-- Повторные проверки запущены: Offline Assets Smoke #642 (run `47746560384`) и WorldForge Pipeline #1818 (run `47746560323`); на момент записи оба выполняются.
-- Физический FPS на Redmi 12 нельзя считать измеренным по headless Chromium.
+- Полный аудит сравнения с профессиональными инструментами: `docs/WORLDFORGE_GTA6_QUALITY_AUDIT.md`.
+- WorldForge остаётся браузерным Babylon.js набором авторов/редакторов, не универсальным AI 3D generator и не эквивалентом Blender/Houdini/Substance.
+- Learning system — детерминированные правила и сохранённая обратная связь, не обучение весов нейросети.
+- Структурный QA больше не должен трактоваться как художественный score.
+- Подключён Reference Critic для сравнения фронтального силуэта с изолированным исходником. Это одноракурсный silhouette check, не экспертная художественная приёмка.
+- В синем модельере добавлен обратимый UV atlas bake Base Color + ORM для совместимых статичных мешей. Требуется браузерный bake/restore/GLB smoke.
+- QA и экспорт фильтруют неактивные/скрытые меши, чтобы не дублировать источники после bake.
+- Следующий крупный архитектурный шаг — универсальный production dispatcher и подключение multi-view reconstruction/остальных production tools; не подменять отсутствующую генеративную модель процедурными примитивами.
+
+## Проверки и ограничения
+
+- Offline Assets Smoke #642: failure на natural GLB handoff; Blue Modeler smoke прошёл, но передача в картограф не подтверждена.
+- WorldForge Pipeline #1830: success.
+- Native Modeler tests #55 и WorldForge Pipeline #1832 на HEAD `d6f702a7`: ожидают результата.
+- Offline Assets Smoke #651: ожидает результата на предыдущем HEAD `b4e5479c`.
+- TEC-9 telemetry mismatch остаётся: UI 2,076 tris, direct rendered-index audit 1,740 tris.
+- Этап 2 WorldForge Remaster остаётся открытым. GLB round-trip должен сохранять category, geometry и provenance.
+- Физический FPS на Redmi 12 не подтверждён headless Chromium.
 
 ## SOLO:WG 2.0
 
-- Карта по умолчанию и состояние релиза определяются `docs/RELEASE_CHANNELS.md` и `engine/v2/release-manifest.json`.
-- Боты/раунды в City V3 ранее были намеренно отключены до проверки навигации; не объявлять их работающими без отдельной реализации и тестирования.
+- Карта по умолчанию и релиз определяются `docs/RELEASE_CHANNELS.md` и `engine/v2/release-manifest.json`.
+- Не объявлять ботов/раунды работающими без отдельной реализации и тестирования.
 - Не считать визуальный редактор частью игрового runtime.
 - Не публиковать из feature/fix/backup веток.
 
-## Последняя известная активность
+## Последние изменения
 
-- Текущий HEAD main на момент фиксации: `532e3ca662918c14bd5878cff513fbe9a5049f38`.
-- Предыдущий коммит `5f29f446cb53974bfbd40b693ce8940011b01937` переставил Blue Modeler mobile QA перед independent natural GLB handoff, чтобы ошибка модельера останавливала smoke до передачи ассета.
-- Следующая точка: дождаться результатов #642 и #1818, изучить шаги/логи; только после успешного modeler QA подтвердить GLB handoff.
+- `2f7e7e6d` — аудит WorldForge против AAA production pipeline.
+- `f2ceb938` — разделение structural QA и художественного качества.
+- `d7007d08` / `3989440c` — подключение reference critic и привязка референса к создаваемой модели.
+- `ab0e2fbd` / `bfa79c0d` / `01afbc3c` — threshold-aware silhouette comparison и dark silhouette test.
+- `2f0a14f2` — обратимый UV atlas bake UI.
+- `b4e5479c` — экспорт и QA только активных видимых мешей.
+- `d6f702a7` — исправление acceptance assertion для threshold-aware critic; проверки ожидают завершения.
 
 ## Правило актуализации
 
-После следующей фактической проверки заменить этот раздел точными свежими результатами и ссылками. Не переносить статусы из старых журналов как текущие без проверки.
+Перед каждой следующей задачей проверять актуальный HEAD и runs. Не переносить незавершённые статусы как успех. Не объявлять художественную или runtime-приёмку по unit tests.
