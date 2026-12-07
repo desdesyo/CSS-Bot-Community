@@ -1449,7 +1449,7 @@ async execute(command){
    return {ok:true,...result};
   }
   case "create_group":{
-   const root=this.ensureRoot(),id=String(a.id),name="WF_GROUP:"+id;
+   const root=this.ensureRoot(),id=String(a.id),name="WF_GROUP:"+id;root.metadata={...(root.metadata||{}),worldForgeSpatialFrame:{schema:"solo.worldforge.spatial/v1",handedness:"right",up:"Y",forward:"Z",units:"metres",origin:"object-root"}};
    if(scene.getTransformNodeByName(name))throw new Error("Spatial group already exists: "+id);
    const parent=a.parentId?(scene.getTransformNodeByName("WF_GROUP:"+a.parentId)||null):root;
    if(!parent)throw new Error("Parent spatial group not found: "+a.parentId);
