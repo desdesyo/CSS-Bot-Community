@@ -76,3 +76,10 @@ test('An unmapped WorldForge source module falls back to the full suite instead 
   assert.ok(plan.tests.includes('engine/v2/worldforge-mfg-workflow.test.mjs'));
   assert.ok(plan.tests.length > 0);
 });
+
+test('MFG geometry tools source changes select their dedicated geometry regression tests', () => {
+  const plan = selectWorldForgeTests(['engine/v2/worldforge-mfg-geometry-tools.mjs']);
+  assert.equal(plan.fullSuite, false);
+  assert.ok(plan.tests.includes('engine/v2/worldforge-mfg-geometry-tools.test.mjs'));
+  assert.ok(plan.tests.includes('engine/v2/worldforge-mfg-workflow.test.mjs'));
+});
