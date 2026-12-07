@@ -13,7 +13,7 @@ test('creation requests for supported authored specialists route through the gua
     assert.ok(result.plan.some(step => step.tool === 'audit_mfg_final'), prompt);
     assert.ok(result.plan.some(step => step.tool === 'accept_artifact'), prompt);
     if (id !== 'cottage') {
-      for (const tool of ['verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
+      for (const tool of ['select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
         assert.ok(result.plan.some(step => step.tool === tool), prompt + ' missing ' + tool);
       }
     }
@@ -28,7 +28,7 @@ test('P90 creation uses the MFG hard-surface route and cannot skip its evidence 
   assert.equal(result.specialist.id, 'p90');
   assert.deepEqual(result.plan.map(step => step.tool), [
     'inspect_workspace', 'select_authored_specialist', 'audit_current_model',
-    'verify_mfg_references', 'verify_mfg_blockout', 'verify_mfg_high_poly',
+    'select_mfg_method', 'verify_mfg_references', 'verify_mfg_blockout', 'verify_mfg_high_poly',
     'create_mfg_low_poly', 'validate_mfg_uv', 'bake_mfg_textures', 'inspect_mfg_pbr',
     'audit_mfg_pipeline', 'publish_current_model', 'audit_mfg_final', 'accept_artifact'
   ]);
