@@ -1459,7 +1459,7 @@ async execute(command){
   case "remove_mesh": return this.removeMesh(a.id);
   case "select_mesh": return this.selectMesh(a.id);
   case "add_modifier": return this.addModifier(a.operation,a.params||{});
-  case "update_modifier": return this.updateModifier(a.id,a.patch||{});
+  case "update_modifier": return this.updateModifier(a.id==="selected"?activeMfgSelectedModifier:a.id,a.patch||{});
   case "apply_modifier_stack": return this.applyModifierStack();
   case "discard_modifier_stack": return this.discardModifierStack();
   case "set_camera":{
