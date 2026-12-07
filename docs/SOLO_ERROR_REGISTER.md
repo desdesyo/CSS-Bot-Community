@@ -1226,7 +1226,7 @@
 
 ### ERR-077 — 2026-12-07 — Active-model review test omits method-selection step
 
-**Статус:** причина подтверждена; исправление тестового ожидания ожидает повторной проверки.
+**Статус:** исправлено и проверено — Production Agent regression suite #47797018235, 10/10 тестов.
 
 - Runs: [47795241430](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47795241430) and [47795235074](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47795235074).
 - Падал только тест `active-model review includes preflight and final MFG gates`: фактический план правильно содержит `select_mfg_method`, ожидаемый массив пропустил этот шаг.
@@ -1251,7 +1251,7 @@
 
 ### ERR-079 — 2026-12-07 — NURBS method test asserted the wrong capability category
 
-**Статус:** причина подтверждена; исправление ожидает повторного MFG-прогона.
+**Статус:** исправлено и проверено — MFG workflow suite #47797642937, 11/11 тестов.
 
 - Run: [47797499159](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499159), job [146554827323](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499159/job/146554827323), SHA `c01f42a09a7ae96b10fcbe0327afe60dfc36d34a`.
 - Упал один тест из 11: он искал `rational-nurbs-sweep` в `primaryForms`, хотя метод корректно объявляет его в `supportedOperations`.
