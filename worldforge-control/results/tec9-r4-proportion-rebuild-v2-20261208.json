@@ -1,0 +1,3222 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-proportion-rebuild-v2-20261208",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:34295/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "set_model_identity",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master — proportion rebuild"
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_model_frame",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "frame": {
+          "schema": "solo.worldforge.spatial/v1",
+          "handedness": "right",
+          "units": "metres",
+          "right": "+Z",
+          "up": "+Y",
+          "forward": "-X"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 11,
+        "name": "R4 · Upper receiver assembly",
+        "vertices": 720,
+        "triangles": 1296
+      }
+    },
+    {
+      "index": 3,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 15,
+        "name": "R4 · Forward shroud assembly",
+        "vertices": 456,
+        "triangles": 624
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 18,
+        "name": "R4 · Lower frame assembly",
+        "vertices": 88,
+        "triangles": 148
+      }
+    },
+    {
+      "index": 5,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 21,
+        "name": "R4 · Straight magazine assembly",
+        "vertices": 20,
+        "triangles": 32
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 24,
+        "name": "R4 · Angled grip assembly",
+        "vertices": 326,
+        "triangles": 576
+      }
+    },
+    {
+      "index": 7,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 27,
+        "name": "R4 · Top sight spine",
+        "vertices": 10,
+        "triangles": 16
+      }
+    },
+    {
+      "index": 8,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 30,
+        "name": "R4 · Front sight",
+        "vertices": 10,
+        "triangles": 16
+      }
+    },
+    {
+      "index": 9,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 33,
+        "name": "R4 · Rear sight",
+        "vertices": 10,
+        "triangles": 16
+      }
+    },
+    {
+      "index": 10,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.receiver",
+          "meshName": "R4 · Upper receiver assembly",
+          "label": "Верхний корпус и внешняя арматура",
+          "aliases": [],
+          "role": "main-receiver",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.392999991774559,
+            "y": 0.12399999052286148,
+            "z": 0.07900000363588333
+          },
+          "localCenter": {
+            "x": -0.008500002324581146,
+            "y": 0.1329999975860119,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs18s-v0v4e",
+          "revision": 2,
+          "targetComponentId": "tec9.receiver",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.receiver",
+            "meshName": "R4 · Upper receiver assembly",
+            "label": "Верхний корпус и внешняя арматура",
+            "aliases": [],
+            "role": "main-receiver",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708172
+        }
+      }
+    },
+    {
+      "index": 11,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.shroud",
+          "meshName": "R4 · Forward shroud assembly",
+          "label": "Передний кожух и торцевые элементы",
+          "aliases": [],
+          "role": "front-shroud",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.2110000178217888,
+            "y": 0.06799999624490738,
+            "z": 0.06800000369548798
+          },
+          "localCenter": {
+            "x": -0.21050000563263893,
+            "y": 0.13500000163912773,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs18u-52dqd",
+          "revision": 3,
+          "targetComponentId": "tec9.shroud",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.shroud",
+            "meshName": "R4 · Forward shroud assembly",
+            "label": "Передний кожух и торцевые элементы",
+            "aliases": [],
+            "role": "front-shroud",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708174
+        }
+      }
+    },
+    {
+      "index": 12,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.lower",
+          "meshName": "R4 · Lower frame assembly",
+          "label": "Нижняя рамка и спусковой узел",
+          "aliases": [],
+          "role": "lower-frame",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.24499999731779099,
+            "y": 0.14899999648332596,
+            "z": 0.0860000029206276
+          },
+          "localCenter": {
+            "x": 0.03749999776482582,
+            "y": 0.027499999850988388,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs193-0q6a3",
+          "revision": 4,
+          "targetComponentId": "tec9.lower",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.lower",
+            "meshName": "R4 · Lower frame assembly",
+            "label": "Нижняя рамка и спусковой узел",
+            "aliases": [],
+            "role": "lower-frame",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708183
+        }
+      }
+    },
+    {
+      "index": 13,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.magazine",
+          "meshName": "R4 · Straight magazine assembly",
+          "label": "Прямой магазин с основанием",
+          "aliases": [],
+          "role": "magazine",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.0560000017285347,
+            "y": 0.21599999628961086,
+            "z": 0.03799999877810478
+          },
+          "localCenter": {
+            "x": 0,
+            "y": -0.0959999980404973,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs195-xax08",
+          "revision": 5,
+          "targetComponentId": "tec9.magazine",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.magazine",
+            "meshName": "R4 · Straight magazine assembly",
+            "label": "Прямой магазин с основанием",
+            "aliases": [],
+            "role": "magazine",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708185
+        }
+      }
+    },
+    {
+      "index": 14,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.grip",
+          "meshName": "R4 · Angled grip assembly",
+          "label": "Наклонная рукоять с накладками",
+          "aliases": [],
+          "role": "grip",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.13600000366568565,
+            "y": 0.17999999597668648,
+            "z": 0.07599999755620956
+          },
+          "localCenter": {
+            "x": 0.1100000012665987,
+            "y": -0.05499999783933163,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs196-kwf60",
+          "revision": 6,
+          "targetComponentId": "tec9.grip",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.grip",
+            "meshName": "R4 · Angled grip assembly",
+            "label": "Наклонная рукоять с накладками",
+            "aliases": [],
+            "role": "grip",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708186
+        }
+      }
+    },
+    {
+      "index": 15,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.sight-rail",
+          "meshName": "R4 · Top sight spine",
+          "label": "Верхняя прицельная планка",
+          "aliases": [],
+          "role": "sight-rail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.3050000071525574,
+            "y": 0.009999990463256836,
+            "z": 0.024000000208616257
+          },
+          "localCenter": {
+            "x": -0.017499998211860657,
+            "y": 0.16899999976158142,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs197-he3fr",
+          "revision": 7,
+          "targetComponentId": "tec9.sight-rail",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.sight-rail",
+            "meshName": "R4 · Top sight spine",
+            "label": "Верхняя прицельная планка",
+            "aliases": [],
+            "role": "sight-rail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708187
+        }
+      }
+    },
+    {
+      "index": 16,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.front-sight",
+          "meshName": "R4 · Front sight",
+          "label": "Мушка",
+          "aliases": [],
+          "role": "front-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.01600000262260437,
+            "y": 0.030000001192092896,
+            "z": 0.017999999225139618
+          },
+          "localCenter": {
+            "x": -0.2280000001192093,
+            "y": 0.17900000512599945,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs199-0n8ee",
+          "revision": 8,
+          "targetComponentId": "tec9.front-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.front-sight",
+            "meshName": "R4 · Front sight",
+            "label": "Мушка",
+            "aliases": [],
+            "role": "front-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708189
+        }
+      }
+    },
+    {
+      "index": 17,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 · Rear sight",
+          "label": "Целик",
+          "aliases": [],
+          "role": "rear-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.025999993085861206,
+            "y": 0.02699999511241913,
+            "z": 0.024000000208616257
+          },
+          "localCenter": {
+            "x": 0.1379999965429306,
+            "y": 0.17650000005960464,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjs19a-hznll",
+          "revision": 9,
+          "targetComponentId": "tec9.rear-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.rear-sight",
+            "meshName": "R4 · Rear sight",
+            "label": "Целик",
+            "aliases": [],
+            "role": "rear-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664708190
+        }
+      }
+    },
+    {
+      "index": 18,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": -1.22,
+        "beta": 1.28,
+        "radius": 0.66,
+        "target": {
+          "x": -0.045,
+          "y": 0.015,
+          "z": 0
+        }
+      }
+    },
+    {
+      "index": 19,
+      "op": "mfg_preflight",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "method": {
+          "key": "hard-surface",
+          "base": "polygonal-mesh",
+          "blockout": "editable-primitives",
+          "primaryForms": [
+            "custom-polygon-mesh",
+            "mirror-geometry-variant",
+            "loop-subdivision-variant",
+            "array-geometry-variant"
+          ],
+          "supportedOperations": [
+            "polygonal-blockout",
+            "mirror",
+            "loop-subdivision",
+            "array",
+            "surface-sculpting",
+            "solidify",
+            "rational-nurbs-sweep",
+            "parametric-lathe",
+            "source-derived-low-poly",
+            "uv0-audit",
+            "baseColor-orm-bake",
+            "pbr-inspection"
+          ],
+          "unavailableOperations": [
+            "interactive-subdivision-modifier",
+            "boolean-csg-cuts",
+            "photogrammetry-reconstruction"
+          ],
+          "detail": [
+            "component-isolation",
+            "controlled-edge-treatment",
+            "selective-sculpting-for-complex-surfaces"
+          ],
+          "lowPoly": "source-derived-quadratic-decimation",
+          "uv": "per-mesh-uv0-validation",
+          "bake": [
+            "baseColor",
+            "normal",
+            "AO",
+            "ORM"
+          ],
+          "note": "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+          "productionPrinciples": [
+            "reference-and-scale-first",
+            "silhouette-and-proportions-before-detail",
+            "iterative-blockout-to-primary-forms-to-secondary-detail",
+            "clean-manifold-topology-and-consistent-normals",
+            "non-destructive-reversible-operations-until-approved",
+            "separate-high-poly-master-from-game-ready-low-poly",
+            "uv-layout-before-texture-baking",
+            "material-separation-by-real-world-surface",
+            "performance-budget-is-a-design-constraint"
+          ],
+          "operationPolicy": {
+            "blockout": "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
+            "primaryForms": "custom polygon meshes, rational NURBS sweeps, reversible Mirror, Loop Subdivision and Array operations; generic edge-bevel and Boolean CSG tools are not yet exposed and must not be claimed",
+            "repetition": "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
+            "organicForms": "sculpt or curve-based construction only for forms that benefit from it",
+            "optimization": "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+          },
+          "referenceCount": 0,
+          "referenceReady": true
+        },
+        "referenceSetCount": 0,
+        "snapshots": [],
+        "source": {
+          "meshCount": 8,
+          "triangles": 2724
+        },
+        "topology": {
+          "passed": false,
+          "meshCount": 8,
+          "validMeshes": 6,
+          "invalidMeshes": 2,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver assembly",
+              "passed": false,
+              "vertices": 720,
+              "triangles": 1296,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 9,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "128 collapsed pole/cap triangles (tolerance 26)",
+                "9 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud assembly",
+              "passed": true,
+              "vertices": 456,
+              "triangles": 624,
+              "boundaryEdges": 240,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 22,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "240 boundary edges",
+                "22 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower frame assembly",
+              "passed": true,
+              "vertices": 88,
+              "triangles": 148,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 7,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "7 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Straight magazine assembly",
+              "passed": true,
+              "vertices": 20,
+              "triangles": 32,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 2,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "2 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled grip assembly",
+              "passed": false,
+              "vertices": 326,
+              "triangles": 576,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 5,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "64 collapsed pole/cap triangles (tolerance 12)",
+                "5 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Top sight spine",
+              "passed": true,
+              "vertices": 10,
+              "triangles": 16,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "passed": true,
+              "vertices": 10,
+              "triangles": 16,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "passed": true,
+              "vertices": 10,
+              "triangles": 16,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            }
+          ],
+          "policy": "surface-mesh; boundary edges reported but not automatically rejected",
+          "checks": [
+            "finite positions",
+            "valid indices",
+            "non-degenerate triangles",
+            "manifold edge incidence",
+            "optional closed-shell requirement"
+          ]
+        },
+        "uv": {
+          "passed": false,
+          "meshCount": 8,
+          "validMeshes": 0,
+          "invalidMeshes": 8,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver assembly",
+              "vertices": 720,
+              "triangles": 1296,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud assembly",
+              "vertices": 456,
+              "triangles": 624,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower frame assembly",
+              "vertices": 88,
+              "triangles": 148,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Straight magazine assembly",
+              "vertices": 20,
+              "triangles": 32,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled grip assembly",
+              "vertices": 326,
+              "triangles": 576,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Top sight spine",
+              "vertices": 10,
+              "triangles": 16,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "vertices": 10,
+              "triangles": 16,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "vertices": 10,
+              "triangles": 16,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        },
+        "pbr": {
+          "passed": true,
+          "materialCount": 8,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver assembly",
+              "material": "R4 · Upper receiver assembly · authored PBR",
+              "isPBR": true,
+              "metallic": 0.55,
+              "roughness": 0.48,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Forward shroud assembly",
+              "material": "R4 · Forward shroud assembly · authored PBR",
+              "isPBR": true,
+              "metallic": 0.62,
+              "roughness": 0.52,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Lower frame assembly",
+              "material": "R4 · Lower frame assembly · authored PBR",
+              "isPBR": true,
+              "metallic": 0.05,
+              "roughness": 0.86,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Straight magazine assembly",
+              "material": "R4 · Straight magazine assembly · authored PBR",
+              "isPBR": true,
+              "metallic": 0.62,
+              "roughness": 0.52,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Angled grip assembly",
+              "material": "R4 · Angled grip assembly · authored PBR",
+              "isPBR": true,
+              "metallic": 0.04,
+              "roughness": 0.92,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Top sight spine",
+              "material": "R4 · Top sight spine · authored PBR",
+              "isPBR": true,
+              "metallic": 0.68,
+              "roughness": 0.72,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "material": "R4 · Front sight · authored PBR",
+              "isPBR": true,
+              "metallic": 0.7,
+              "roughness": 0.42,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "material": "R4 · Rear sight · authored PBR",
+              "isPBR": true,
+              "metallic": 0.7,
+              "roughness": 0.42,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            }
+          ]
+        },
+        "structural": {
+          "score": 49,
+          "blockers": [
+            "меш 1: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 128, дубли 0)",
+            "меш 2: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 0, дубли 0)",
+            "меш 3: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 0, дубли 0)",
+            "меш 4: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 0, дубли 0)",
+            "меш 5: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 64, дубли 0)"
+          ],
+          "audits": [
+            {
+              "mesh": "R4 · Upper receiver assembly",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 152,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 7888,
+              "selfIntersectionPairs": [
+                [
+                  717,
+                  783
+                ],
+                [
+                  717,
+                  806
+                ],
+                [
+                  717,
+                  807
+                ],
+                [
+                  717,
+                  784
+                ],
+                [
+                  717,
+                  808
+                ],
+                [
+                  717,
+                  761
+                ],
+                [
+                  717,
+                  809
+                ],
+                [
+                  717,
+                  832
+                ],
+                [
+                  717,
+                  833
+                ],
+                [
+                  717,
+                  762
+                ],
+                [
+                  717,
+                  763
+                ],
+                [
+                  717,
+                  786
+                ],
+                [
+                  717,
+                  787
+                ],
+                [
+                  717,
+                  811
+                ],
+                [
+                  717,
+                  834
+                ],
+                [
+                  717,
+                  788
+                ],
+                [
+                  717,
+                  812
+                ],
+                [
+                  717,
+                  789
+                ],
+                [
+                  709,
+                  927
+                ],
+                [
+                  709,
+                  950
+                ],
+                [
+                  709,
+                  951
+                ],
+                [
+                  709,
+                  928
+                ],
+                [
+                  709,
+                  952
+                ],
+                [
+                  709,
+                  905
+                ],
+                [
+                  709,
+                  953
+                ],
+                [
+                  709,
+                  976
+                ],
+                [
+                  709,
+                  977
+                ],
+                [
+                  709,
+                  906
+                ],
+                [
+                  709,
+                  907
+                ],
+                [
+                  709,
+                  930
+                ],
+                [
+                  709,
+                  931
+                ],
+                [
+                  709,
+                  955
+                ],
+                [
+                  709,
+                  978
+                ],
+                [
+                  709,
+                  932
+                ],
+                [
+                  709,
+                  956
+                ],
+                [
+                  709,
+                  933
+                ],
+                [
+                  144,
+                  240
+                ],
+                [
+                  144,
+                  287
+                ],
+                [
+                  145,
+                  240
+                ],
+                [
+                  145,
+                  241
+                ],
+                [
+                  146,
+                  241
+                ],
+                [
+                  146,
+                  242
+                ],
+                [
+                  147,
+                  242
+                ],
+                [
+                  147,
+                  243
+                ],
+                [
+                  147,
+                  244
+                ],
+                [
+                  148,
+                  243
+                ],
+                [
+                  148,
+                  244
+                ],
+                [
+                  149,
+                  244
+                ],
+                [
+                  149,
+                  245
+                ],
+                [
+                  149,
+                  246
+                ],
+                [
+                  150,
+                  245
+                ],
+                [
+                  150,
+                  246
+                ],
+                [
+                  151,
+                  246
+                ],
+                [
+                  151,
+                  247
+                ],
+                [
+                  152,
+                  247
+                ],
+                [
+                  152,
+                  248
+                ],
+                [
+                  153,
+                  248
+                ],
+                [
+                  153,
+                  249
+                ],
+                [
+                  153,
+                  250
+                ],
+                [
+                  154,
+                  249
+                ],
+                [
+                  154,
+                  250
+                ],
+                [
+                  155,
+                  250
+                ],
+                [
+                  155,
+                  251
+                ],
+                [
+                  155,
+                  252
+                ],
+                [
+                  156,
+                  251
+                ],
+                [
+                  156,
+                  252
+                ],
+                [
+                  157,
+                  252
+                ],
+                [
+                  157,
+                  253
+                ],
+                [
+                  157,
+                  254
+                ],
+                [
+                  158,
+                  253
+                ],
+                [
+                  158,
+                  254
+                ],
+                [
+                  159,
+                  254
+                ],
+                [
+                  159,
+                  255
+                ],
+                [
+                  159,
+                  256
+                ],
+                [
+                  160,
+                  255
+                ],
+                [
+                  160,
+                  256
+                ],
+                [
+                  161,
+                  256
+                ],
+                [
+                  161,
+                  257
+                ],
+                [
+                  161,
+                  258
+                ],
+                [
+                  162,
+                  257
+                ],
+                [
+                  162,
+                  258
+                ],
+                [
+                  163,
+                  258
+                ],
+                [
+                  163,
+                  259
+                ],
+                [
+                  163,
+                  260
+                ],
+                [
+                  164,
+                  259
+                ],
+                [
+                  164,
+                  260
+                ],
+                [
+                  165,
+                  260
+                ],
+                [
+                  165,
+                  261
+                ],
+                [
+                  165,
+                  262
+                ],
+                [
+                  166,
+                  261
+                ],
+                [
+                  166,
+                  262
+                ],
+                [
+                  167,
+                  262
+                ],
+                [
+                  167,
+                  263
+                ],
+                [
+                  167,
+                  264
+                ],
+                [
+                  168,
+                  263
+                ],
+                [
+                  168,
+                  264
+                ],
+                [
+                  169,
+                  264
+                ],
+                [
+                  169,
+                  265
+                ],
+                [
+                  169,
+                  266
+                ],
+                [
+                  170,
+                  265
+                ]
+              ],
+              "warnings": [
+                "128 collapsed pole/cap triangles (tolerance 26)",
+                "9 disconnected mesh components",
+                "152 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud assembly",
+              "valid": false,
+              "boundaryEdges": 240,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 76,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 4288,
+              "selfIntersectionPairs": [
+                [
+                  144,
+                  240
+                ],
+                [
+                  190,
+                  240
+                ],
+                [
+                  144,
+                  241
+                ],
+                [
+                  146,
+                  241
+                ],
+                [
+                  146,
+                  242
+                ],
+                [
+                  146,
+                  243
+                ],
+                [
+                  148,
+                  243
+                ],
+                [
+                  148,
+                  244
+                ],
+                [
+                  148,
+                  245
+                ],
+                [
+                  148,
+                  246
+                ],
+                [
+                  150,
+                  246
+                ],
+                [
+                  150,
+                  247
+                ],
+                [
+                  150,
+                  248
+                ],
+                [
+                  152,
+                  248
+                ],
+                [
+                  152,
+                  249
+                ],
+                [
+                  152,
+                  250
+                ],
+                [
+                  154,
+                  250
+                ],
+                [
+                  154,
+                  251
+                ],
+                [
+                  156,
+                  251
+                ],
+                [
+                  154,
+                  252
+                ],
+                [
+                  156,
+                  252
+                ],
+                [
+                  156,
+                  253
+                ],
+                [
+                  156,
+                  254
+                ],
+                [
+                  158,
+                  254
+                ],
+                [
+                  158,
+                  255
+                ],
+                [
+                  160,
+                  255
+                ],
+                [
+                  160,
+                  256
+                ],
+                [
+                  160,
+                  257
+                ],
+                [
+                  162,
+                  257
+                ],
+                [
+                  162,
+                  258
+                ],
+                [
+                  162,
+                  259
+                ],
+                [
+                  162,
+                  260
+                ],
+                [
+                  164,
+                  260
+                ],
+                [
+                  164,
+                  261
+                ],
+                [
+                  166,
+                  261
+                ],
+                [
+                  166,
+                  262
+                ],
+                [
+                  166,
+                  263
+                ],
+                [
+                  168,
+                  263
+                ],
+                [
+                  166,
+                  264
+                ],
+                [
+                  168,
+                  264
+                ],
+                [
+                  168,
+                  265
+                ],
+                [
+                  168,
+                  266
+                ],
+                [
+                  170,
+                  266
+                ],
+                [
+                  170,
+                  267
+                ],
+                [
+                  172,
+                  267
+                ],
+                [
+                  172,
+                  268
+                ],
+                [
+                  172,
+                  269
+                ],
+                [
+                  172,
+                  270
+                ],
+                [
+                  174,
+                  270
+                ],
+                [
+                  174,
+                  271
+                ],
+                [
+                  174,
+                  272
+                ],
+                [
+                  176,
+                  272
+                ],
+                [
+                  176,
+                  273
+                ],
+                [
+                  178,
+                  273
+                ],
+                [
+                  178,
+                  274
+                ],
+                [
+                  178,
+                  275
+                ],
+                [
+                  180,
+                  275
+                ],
+                [
+                  178,
+                  276
+                ],
+                [
+                  180,
+                  276
+                ],
+                [
+                  180,
+                  277
+                ],
+                [
+                  182,
+                  277
+                ],
+                [
+                  182,
+                  278
+                ],
+                [
+                  182,
+                  279
+                ],
+                [
+                  184,
+                  279
+                ],
+                [
+                  184,
+                  280
+                ],
+                [
+                  184,
+                  281
+                ],
+                [
+                  186,
+                  281
+                ],
+                [
+                  186,
+                  282
+                ],
+                [
+                  186,
+                  283
+                ],
+                [
+                  186,
+                  284
+                ],
+                [
+                  188,
+                  284
+                ],
+                [
+                  188,
+                  285
+                ],
+                [
+                  188,
+                  286
+                ],
+                [
+                  190,
+                  286
+                ],
+                [
+                  144,
+                  287
+                ],
+                [
+                  190,
+                  287
+                ]
+              ],
+              "warnings": [
+                "240 boundary edges",
+                "22 disconnected mesh components",
+                "76 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower frame assembly",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 164,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 911,
+              "selfIntersectionPairs": [
+                [
+                  0,
+                  142
+                ],
+                [
+                  0,
+                  143
+                ],
+                [
+                  0,
+                  34
+                ],
+                [
+                  0,
+                  35
+                ],
+                [
+                  0,
+                  46
+                ],
+                [
+                  0,
+                  138
+                ],
+                [
+                  0,
+                  38
+                ],
+                [
+                  0,
+                  39
+                ],
+                [
+                  0,
+                  126
+                ],
+                [
+                  0,
+                  130
+                ],
+                [
+                  0,
+                  131
+                ],
+                [
+                  1,
+                  143
+                ],
+                [
+                  1,
+                  34
+                ],
+                [
+                  1,
+                  35
+                ],
+                [
+                  1,
+                  46
+                ],
+                [
+                  1,
+                  47
+                ],
+                [
+                  1,
+                  138
+                ],
+                [
+                  1,
+                  139
+                ],
+                [
+                  1,
+                  39
+                ],
+                [
+                  1,
+                  126
+                ],
+                [
+                  1,
+                  127
+                ],
+                [
+                  1,
+                  131
+                ],
+                [
+                  24,
+                  46
+                ],
+                [
+                  24,
+                  38
+                ],
+                [
+                  25,
+                  47
+                ],
+                [
+                  25,
+                  39
+                ],
+                [
+                  26,
+                  46
+                ],
+                [
+                  26,
+                  47
+                ],
+                [
+                  27,
+                  47
+                ],
+                [
+                  28,
+                  134
+                ],
+                [
+                  28,
+                  135
+                ],
+                [
+                  28,
+                  142
+                ],
+                [
+                  28,
+                  146
+                ],
+                [
+                  28,
+                  147
+                ],
+                [
+                  28,
+                  46
+                ],
+                [
+                  28,
+                  138
+                ],
+                [
+                  28,
+                  139
+                ],
+                [
+                  28,
+                  38
+                ],
+                [
+                  29,
+                  134
+                ],
+                [
+                  29,
+                  135
+                ],
+                [
+                  29,
+                  142
+                ],
+                [
+                  29,
+                  143
+                ],
+                [
+                  29,
+                  146
+                ],
+                [
+                  29,
+                  147
+                ],
+                [
+                  29,
+                  47
+                ],
+                [
+                  29,
+                  139
+                ],
+                [
+                  29,
+                  39
+                ],
+                [
+                  30,
+                  135
+                ],
+                [
+                  30,
+                  142
+                ],
+                [
+                  30,
+                  146
+                ],
+                [
+                  30,
+                  147
+                ],
+                [
+                  31,
+                  135
+                ],
+                [
+                  31,
+                  142
+                ],
+                [
+                  31,
+                  146
+                ],
+                [
+                  31,
+                  147
+                ],
+                [
+                  46,
+                  132
+                ],
+                [
+                  47,
+                  133
+                ],
+                [
+                  46,
+                  134
+                ],
+                [
+                  47,
+                  134
+                ],
+                [
+                  47,
+                  135
+                ],
+                [
+                  46,
+                  140
+                ],
+                [
+                  46,
+                  141
+                ],
+                [
+                  47,
+                  141
+                ],
+                [
+                  46,
+                  142
+                ],
+                [
+                  46,
+                  143
+                ],
+                [
+                  46,
+                  136
+                ],
+                [
+                  47,
+                  137
+                ],
+                [
+                  40,
+                  51
+                ],
+                [
+                  40,
+                  70
+                ],
+                [
+                  40,
+                  71
+                ],
+                [
+                  41,
+                  75
+                ],
+                [
+                  41,
+                  94
+                ],
+                [
+                  42,
+                  49
+                ],
+                [
+                  42,
+                  69
+                ],
+                [
+                  42,
+                  71
+                ],
+                [
+                  43,
+                  49
+                ],
+                [
+                  43,
+                  72
+                ],
+                [
+                  43,
+                  92
+                ],
+                [
+                  43,
+                  94
+                ],
+                [
+                  43,
+                  112
+                ],
+                [
+                  43,
+                  113
+                ],
+                [
+                  43,
+                  114
+                ],
+                [
+                  43,
+                  115
+                ],
+                [
+                  20,
+                  38
+                ],
+                [
+                  21,
+                  38
+                ],
+                [
+                  21,
+                  39
+                ],
+                [
+                  23,
+                  96
+                ],
+                [
+                  23,
+                  97
+                ],
+                [
+                  23,
+                  98
+                ],
+                [
+                  23,
+                  99
+                ],
+                [
+                  36,
+                  51
+                ],
+                [
+                  37,
+                  75
+                ],
+                [
+                  48,
+                  64
+                ],
+                [
+                  48,
+                  66
+                ],
+                [
+                  49,
+                  65
+                ],
+                [
+                  49,
+                  67
+                ],
+                [
+                  38,
+                  49
+                ],
+                [
+                  38,
+                  51
+                ],
+                [
+                  66,
+                  68
+                ],
+                [
+                  67,
+                  69
+                ]
+              ],
+              "warnings": [
+                "7 disconnected mesh components",
+                "164 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Straight magazine assembly",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 12,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 132,
+              "selfIntersectionPairs": [
+                [
+                  8,
+                  26
+                ],
+                [
+                  12,
+                  26
+                ],
+                [
+                  13,
+                  26
+                ],
+                [
+                  14,
+                  26
+                ],
+                [
+                  15,
+                  26
+                ],
+                [
+                  4,
+                  26
+                ],
+                [
+                  9,
+                  27
+                ],
+                [
+                  13,
+                  27
+                ],
+                [
+                  4,
+                  27
+                ],
+                [
+                  5,
+                  27
+                ],
+                [
+                  6,
+                  27
+                ],
+                [
+                  7,
+                  27
+                ]
+              ],
+              "warnings": [
+                "2 disconnected mesh components",
+                "12 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled grip assembly",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 204,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 3994,
+              "selfIntersectionPairs": [
+                [
+                  16,
+                  25
+                ],
+                [
+                  16,
+                  27
+                ],
+                [
+                  16,
+                  41
+                ],
+                [
+                  16,
+                  43
+                ],
+                [
+                  17,
+                  44
+                ],
+                [
+                  17,
+                  46
+                ],
+                [
+                  17,
+                  60
+                ],
+                [
+                  17,
+                  62
+                ],
+                [
+                  20,
+                  25
+                ],
+                [
+                  20,
+                  27
+                ],
+                [
+                  21,
+                  44
+                ],
+                [
+                  21,
+                  46
+                ],
+                [
+                  0,
+                  25
+                ],
+                [
+                  0,
+                  27
+                ],
+                [
+                  1,
+                  44
+                ],
+                [
+                  1,
+                  46
+                ],
+                [
+                  24,
+                  495
+                ],
+                [
+                  24,
+                  496
+                ],
+                [
+                  24,
+                  527
+                ],
+                [
+                  24,
+                  528
+                ],
+                [
+                  24,
+                  543
+                ],
+                [
+                  24,
+                  512
+                ],
+                [
+                  24,
+                  384
+                ],
+                [
+                  24,
+                  415
+                ],
+                [
+                  12,
+                  25
+                ],
+                [
+                  25,
+                  429
+                ],
+                [
+                  25,
+                  460
+                ],
+                [
+                  25,
+                  461
+                ],
+                [
+                  4,
+                  25
+                ],
+                [
+                  8,
+                  25
+                ],
+                [
+                  25,
+                  397
+                ],
+                [
+                  25,
+                  428
+                ],
+                [
+                  25,
+                  492
+                ],
+                [
+                  25,
+                  396
+                ],
+                [
+                  25,
+                  363
+                ],
+                [
+                  25,
+                  522
+                ],
+                [
+                  25,
+                  361
+                ],
+                [
+                  25,
+                  362
+                ],
+                [
+                  25,
+                  520
+                ],
+                [
+                  25,
+                  521
+                ],
+                [
+                  25,
+                  360
+                ],
+                [
+                  25,
+                  358
+                ],
+                [
+                  25,
+                  359
+                ],
+                [
+                  25,
+                  518
+                ],
+                [
+                  25,
+                  519
+                ],
+                [
+                  25,
+                  357
+                ],
+                [
+                  25,
+                  517
+                ],
+                [
+                  25,
+                  516
+                ],
+                [
+                  25,
+                  387
+                ],
+                [
+                  4,
+                  27
+                ],
+                [
+                  40,
+                  495
+                ],
+                [
+                  40,
+                  496
+                ],
+                [
+                  40,
+                  527
+                ],
+                [
+                  40,
+                  528
+                ],
+                [
+                  12,
+                  41
+                ],
+                [
+                  12,
+                  43
+                ],
+                [
+                  13,
+                  44
+                ],
+                [
+                  44,
+                  178
+                ],
+                [
+                  44,
+                  179
+                ],
+                [
+                  44,
+                  210
+                ],
+                [
+                  5,
+                  44
+                ],
+                [
+                  9,
+                  44
+                ],
+                [
+                  44,
+                  147
+                ],
+                [
+                  44,
+                  211
+                ],
+                [
+                  44,
+                  242
+                ],
+                [
+                  44,
+                  243
+                ],
+                [
+                  44,
+                  117
+                ],
+                [
+                  44,
+                  276
+                ],
+                [
+                  44,
+                  118
+                ],
+                [
+                  44,
+                  119
+                ],
+                [
+                  44,
+                  277
+                ],
+                [
+                  44,
+                  278
+                ],
+                [
+                  44,
+                  279
+                ],
+                [
+                  44,
+                  120
+                ],
+                [
+                  44,
+                  121
+                ],
+                [
+                  44,
+                  280
+                ],
+                [
+                  44,
+                  281
+                ],
+                [
+                  44,
+                  122
+                ],
+                [
+                  44,
+                  282
+                ],
+                [
+                  44,
+                  123
+                ],
+                [
+                  44,
+                  156
+                ],
+                [
+                  44,
+                  157
+                ],
+                [
+                  45,
+                  239
+                ],
+                [
+                  45,
+                  240
+                ],
+                [
+                  45,
+                  271
+                ],
+                [
+                  45,
+                  272
+                ],
+                [
+                  45,
+                  287
+                ],
+                [
+                  45,
+                  256
+                ],
+                [
+                  45,
+                  128
+                ],
+                [
+                  45,
+                  159
+                ],
+                [
+                  5,
+                  46
+                ],
+                [
+                  13,
+                  60
+                ],
+                [
+                  61,
+                  239
+                ],
+                [
+                  61,
+                  240
+                ],
+                [
+                  61,
+                  271
+                ],
+                [
+                  61,
+                  272
+                ],
+                [
+                  13,
+                  62
+                ],
+                [
+                  12,
+                  37
+                ],
+                [
+                  12,
+                  429
+                ],
+                [
+                  12,
+                  460
+                ]
+              ],
+              "warnings": [
+                "64 collapsed pole/cap triangles (tolerance 12)",
+                "5 disconnected mesh components",
+                "204 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Top sight spine",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 56,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 56,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 56,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            }
+          ]
+        },
+        "visual": {
+          "passed": false,
+          "viewCount": 14,
+          "requiredViewCount": 14,
+          "blockers": [
+            "Геометрия меша R4 · Upper receiver assembly не проходит структурную проверку.",
+            "Геометрия меша R4 · Forward shroud assembly не проходит структурную проверку.",
+            "Геометрия меша R4 · Lower frame assembly не проходит структурную проверку.",
+            "Геометрия меша R4 · Straight magazine assembly не проходит структурную проверку.",
+            "Геометрия меша R4 · Angled grip assembly не проходит структурную проверку."
+          ],
+          "warnings": [
+            "Слишком матовая отражающая поверхность «R4 · Top sight spine · authored PBR»: metallic 0.68, roughness 0.72.",
+            "Сходство с референсом не измерено: нет изолированного изображения объекта."
+          ],
+          "materialReport": {
+            "materialCount": 8,
+            "transparentCount": 0,
+            "reflectiveCount": 6,
+            "matteMetalCount": 1,
+            "blockers": [],
+            "warnings": [
+              "Слишком матовая отражающая поверхность «R4 · Top sight spine · authored PBR»: metallic 0.68, roughness 0.72."
+            ],
+            "details": [
+              {
+                "name": "R4 · Upper receiver assembly · authored PBR",
+                "alpha": 1,
+                "roughness": 0.48,
+                "metallic": 0.55,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Forward shroud assembly · authored PBR",
+                "alpha": 1,
+                "roughness": 0.52,
+                "metallic": 0.62,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Lower frame assembly · authored PBR",
+                "alpha": 1,
+                "roughness": 0.86,
+                "metallic": 0.05,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Straight magazine assembly · authored PBR",
+                "alpha": 1,
+                "roughness": 0.52,
+                "metallic": 0.62,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Angled grip assembly · authored PBR",
+                "alpha": 1,
+                "roughness": 0.92,
+                "metallic": 0.04,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Top sight spine · authored PBR",
+                "alpha": 1,
+                "roughness": 0.72,
+                "metallic": 0.68,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Front sight · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.7,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Rear sight · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.7,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master",
+        "version": 2,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 63716,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 1,
+    "activeMeshNames": [
+      "grid",
+      "R4 · Forward shroud assembly",
+      "R4 · Lower frame assembly",
+      "R4 · Straight magazine assembly",
+      "R4 · Angled grip assembly",
+      "R4 · Top sight spine",
+      "R4 · Front sight",
+      "R4 · Rear sight",
+      "R4 · Rear sight",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "totalSceneMeshes": 9,
+    "root": {
+      "name": "TEC-9 · R4 Independent Master — proportion rebuild",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        0.13454489738458175,
+        0.296373272238552,
+        -0.727043816762738
+      ],
+      "target": [
+        -0.045,
+        0.015,
+        0
+      ],
+      "fov": 0.8,
+      "minZ": 1,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper receiver assembly",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.20499999821186066,
+            0.07100000232458115,
+            -0.039500001817941666
+          ],
+          "max": [
+            0.18799999356269836,
+            0.19499999284744263,
+            0.039500001817941666
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper receiver assembly · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud assembly",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.3160000145435333,
+            0.10100000351667404,
+            -0.03400000184774399
+          ],
+          "max": [
+            -0.10499999672174454,
+            0.16899999976158142,
+            0.03400000184774399
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud assembly · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Lower frame assembly",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.08500000089406967,
+            -0.04699999839067459,
+            -0.0430000014603138
+          ],
+          "max": [
+            0.1599999964237213,
+            0.10199999809265137,
+            0.0430000014603138
+          ]
+        },
+        "material": {
+          "name": "R4 · Lower frame assembly · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Straight magazine assembly",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.02800000086426735,
+            -0.20399999618530273,
+            -0.01899999938905239
+          ],
+          "max": [
+            0.02800000086426735,
+            0.012000000104308128,
+            0.01899999938905239
+          ]
+        },
+        "material": {
+          "name": "R4 · Straight magazine assembly · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Angled grip assembly",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.041999999433755875,
+            -0.14499999582767487,
+            -0.03799999877810478
+          ],
+          "max": [
+            0.17800000309944153,
+            0.03500000014901161,
+            0.03799999877810478
+          ]
+        },
+        "material": {
+          "name": "R4 · Angled grip assembly · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Top sight spine",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.17000000178813934,
+            0.164000004529953,
+            -0.012000000104308128
+          ],
+          "max": [
+            0.13500000536441803,
+            0.17399999499320984,
+            0.012000000104308128
+          ]
+        },
+        "material": {
+          "name": "R4 · Top sight spine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.23600000143051147,
+            0.164000004529953,
+            -0.008999999612569809
+          ],
+          "max": [
+            -0.2199999988079071,
+            0.1940000057220459,
+            0.008999999612569809
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.125,
+            0.16300000250339508,
+            -0.012000000104308128
+          ],
+          "max": [
+            0.1509999930858612,
+            0.1899999976158142,
+            0.012000000104308128
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-r4-independent-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-proportion-rebuild-v2-20261208-preview.png",
+  "completedAt": "2026-12-07T17:31:53.440Z"
+}
