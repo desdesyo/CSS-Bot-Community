@@ -36,7 +36,12 @@ test('triangle geometry quality gate detects non-coplanar and coplanar self inte
  );
  assert.equal(coplanar.selfIntersectionCount,1);
 });
-test('triangle geometry quality gate ignores adjacent faces duplicated at hard-surface seams',()=>{\n const report=inspectTriangleGeometry([0,0,0,1,0,0,0,1,0, 1,0,0,1,1,0,0,1,0],[0,1,2,3,4,5]);\n assert.equal(report.selfIntersectionCount,0);\n assert.equal(report.selfIntersectionAuditComplete,true);\n});\ntest('triangle geometry quality gate ignores adjacent faces and reports incomplete bounded audits',()=>{
+test('triangle geometry quality gate ignores adjacent faces duplicated at hard-surface seams',()=>{
+ const report=inspectTriangleGeometry([0,0,0,1,0,0,0,1,0, 1,0,0,1,1,0,0,1,0],[0,1,2,3,4,5]);
+ assert.equal(report.selfIntersectionCount,0);
+ assert.equal(report.selfIntersectionAuditComplete,true);
+});
+test('triangle geometry quality gate ignores adjacent faces and reports incomplete bounded audits',()=>{
  const adjacent=inspectTriangleGeometry([0,0,0,1,0,0,0,1,0,1,1,0],[0,1,2,1,3,2]);
  assert.equal(adjacent.selfIntersectionCount,0);
  assert.equal(adjacent.selfIntersectionAuditComplete,true);
