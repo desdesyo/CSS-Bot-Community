@@ -70,6 +70,7 @@ jobs:
           TASK_FILE: ${{ steps.task.outputs.task_file }}
         run: |
           set -euo pipefail
+          if [ -z "$TASK_FILE" ]; then echo "No control task was resolved; skip result publishing."; exit 0; fi
           TASK_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$TASK_FILE")"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
