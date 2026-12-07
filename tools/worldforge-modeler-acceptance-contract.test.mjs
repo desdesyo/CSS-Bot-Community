@@ -133,11 +133,14 @@ test('production agent routes supported requests to authored specialists and nev
   assert.equal(tec9.route,'create-authored-specialist');
   assert.equal(tec9.method,'authored-generator-with-mfg-gates');
   assert.equal(tec9.specialist.id,'tec9');
-  assert.deepEqual(tec9.plan.map(step=>step.tool),['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
+  assert.deepEqual(tec9.plan.map(step=>step.tool),['inspect_workspace','select_authored_specialist','audit_current_model','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
   for (const [prompt,id] of [['Создай АК-74','ak74'],['Сделай MP5A3','mp5a3-r4']]) {
     const plan=planWorldForgeProduction({prompt});
     assert.equal(plan.specialist.id,id);
     const tools=plan.plan.map(step=>step.tool);
+    for (const tool of ['verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
+      assert.ok(tools.indexOf(tool)>=0, prompt+' missing '+tool);
+    }
     assert.ok(tools.indexOf('audit_mfg_pipeline')<tools.indexOf('publish_current_model'));
     assert.ok(tools.indexOf('publish_current_model')<tools.indexOf('audit_mfg_final'));
     assert.ok(tools.indexOf('audit_mfg_final')<tools.indexOf('accept_artifact'));
