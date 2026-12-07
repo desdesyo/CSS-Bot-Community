@@ -13,9 +13,12 @@
 ## WorldForge / оцифровка карты
 
 - Журнал подробного прогресса: `docs/WORLDFORGE_REMASTER_PROGRESS.md`.
-- В журнале за 2026-12-07 этап 2 остаётся открытым.
-- Последние зафиксированные критерии этапа 2 включают успешный end-to-end GLB round-trip модельер → картограф с сохранением category, geometry и provenance; live/mobile evidence и runtime traversal должны оцениваться по конкретным завершённым runs.
-- Исправления runtime walkability Poison River и параметров генерации травы внесены, но их итоговая приёмка должна подтверждаться последующими workflow runs, а не самим фактом коммита.
+- Этап 2 остаётся открытым.
+- GLB round-trip модельер → картограф должен сохранять category, geometry и provenance.
+- Контрольный мобильный landscape в Offline Assets Smoke #641 прошёл: 9 природных категорий, 398 placements, assetIssues/pathIssues пусты, 12/16 estimated draw calls.
+- Offline Assets Smoke #641 завершился failure на TEC-9 direct-launch assertion: smoke читал устаревшее `root.metadata.worldForge.triangleCount` (0), хотя активный root содержал 52 дочерних меша, а UI показывал 2076 треугольников. Проверка меню уже считала реальные индексы мешей.
+- В commit `532e3ca662918c14bd5878cff513fbe9a5049f38` direct-launch smoke исправлен на измерение треугольников по индексам реально отрисовываемых child meshes; assertions не ослаблены.
+- Повторные проверки запущены: Offline Assets Smoke #642 (run `47746560384`) и WorldForge Pipeline #1818 (run `47746560323`); на момент записи оба выполняются.
 - Физический FPS на Redmi 12 нельзя считать измеренным по headless Chromium.
 
 ## SOLO:WG 2.0
@@ -27,9 +30,9 @@
 
 ## Последняя известная активность
 
-- 2026-12-07: коммит `7dd9e2c` добавил syntax gate для WorldForge natural asset handoff smoke.
-- Предыдущие коммиты исправляли удержание smoke server между CI steps, Tec-9 modeling task specification и WorldForge smoke/publishing.
-- Перед продолжением обязательно проверить актуальный HEAD `main`, так как приведённый SHA может устареть сразу после этой записи.
+- Текущий HEAD main на момент фиксации: `532e3ca662918c14bd5878cff513fbe9a5049f38`.
+- Предыдущий коммит `5f29f446cb53974bfbd40b693ce8940011b01937` переставил Blue Modeler mobile QA перед independent natural GLB handoff, чтобы ошибка модельера останавливала smoke до передачи ассета.
+- Следующая точка: дождаться результатов #642 и #1818, изучить шаги/логи; только после успешного modeler QA подтвердить GLB handoff.
 
 ## Правило актуализации
 
