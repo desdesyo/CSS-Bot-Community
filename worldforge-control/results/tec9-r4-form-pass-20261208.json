@@ -1,0 +1,133 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-form-pass-20261208",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:36553/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-independent-master",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 14,
+            "name": "R4 · Solid upper receiver · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 18,
+            "name": "R4 · Forward shroud · UV0 Atlas",
+            "vertices": 202,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 21,
+            "name": "R4 · Lower receiver and magazine housing · UV0 Atlas",
+            "vertices": 36,
+            "triangles": 24,
+            "visible": true
+          },
+          {
+            "id": 24,
+            "name": "R4 · Long straight magazine · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 27,
+            "name": "R4 · Angled pistol grip · UV0 Atlas",
+            "vertices": 32,
+            "triangles": 20,
+            "visible": true
+          },
+          {
+            "id": 30,
+            "name": "R4 · Receiver side panel · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 33,
+            "name": "R4 · Upper sight rail · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 36,
+            "name": "R4 · Front sight · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 39,
+            "name": "R4 · Rear sight · UV0 Atlas",
+            "vertices": 40,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 42,
+            "name": "R4 · Muzzle end collar · UV0 Atlas",
+            "vertices": 202,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 45,
+            "name": "R4 · Trigger guard silhouette · UV0 Atlas",
+            "vertices": 50,
+            "triangles": 28,
+            "visible": true
+          },
+          {
+            "id": 48,
+            "name": "R4 · Trigger · UV0 Atlas",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "remove_mesh",
+      "ok": false,
+      "error": "page.evaluate: Error: Mesh not found: 43\n    at Object.removeMesh (http://127.0.0.1:36553/engine/v2/worldforge-reference.html?controlJob=tec9-r4-form-pass-20261208:1597:5103)\n    at Object.execute (http://127.0.0.1:36553/engine/v2/worldforge-reference.html?controlJob=tec9-r4-form-pass-20261208:1776:35)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    }
+  ],
+  "error": "Error: Command 1 (remove_mesh) failed: page.evaluate: Error: Mesh not found: 43\n    at Object.removeMesh (http://127.0.0.1:36553/engine/v2/worldforge-reference.html?controlJob=tec9-r4-form-pass-20261208:1597:5103)\n    at Object.execute (http://127.0.0.1:36553/engine/v2/worldforge-reference.html?controlJob=tec9-r4-form-pass-20261208:1776:35)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:91:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": null,
+  "projectId": "tec9-r4-independent-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-form-pass-20261208-preview.png",
+  "completedAt": "2026-12-07T17:43:23.198Z"
+}
