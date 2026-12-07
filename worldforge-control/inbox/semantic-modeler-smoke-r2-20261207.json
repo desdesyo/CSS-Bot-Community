@@ -1,0 +1,55 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "semantic-modeler-smoke-r2-20261207",
+  "resetState": true,
+  "export": false,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "магазин"
+      }
+    },
+    {
+      "op": "set_component_dimensions",
+      "args": {
+        "component": "магазин",
+        "dimensions": {
+          "x": 0.1070092255,
+          "y": 0.228,
+          "z": 0.058
+        },
+        "userNote": "Проверка адресного удлинения магазина"
+      }
+    },
+    {
+      "op": "place_surface_label",
+      "args": {
+        "component": "верхний корпус",
+        "side": "left",
+        "text": "SOLO:WG",
+        "color": "#c7b58e",
+        "size": 0.52,
+        "userNote": "Проверка надписи на левой стороне объекта"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "evaluate_spatial"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
