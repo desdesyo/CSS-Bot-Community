@@ -15,15 +15,15 @@ export function validateSemanticComponent(component) {
   if (typeof component.meshName !== "string" || !component.meshName.trim()) throw new TypeError("Semantic component meshName is required.");
   if (typeof component.label !== "string" || !component.label.trim()) throw new TypeError("Semantic component label is required.");
   if (!Array.isArray(component.aliases) || component.aliases.some(alias => typeof alias !== "string" || !alias.trim())) throw new TypeError("Semantic component aliases must be non-empty strings.");
-  if (component.localCenter !== undefined) vector(component.localCenter, "localCenter");
-  if (component.dimensions !== undefined && (!plain(component.dimensions) || !axes.every(axis => finite(component.dimensions[axis]) && component.dimensions[axis] > 0))) throw new TypeError("Component dimensions must be positive finite XYZ values.");
-  if (component.frame !== undefined) {
+  if (component.localCenter != null) vector(component.localCenter, "localCenter");
+  if (component.dimensions != null && (!plain(component.dimensions) || !axes.every(axis => finite(component.dimensions[axis]) && component.dimensions[axis] > 0))) throw new TypeError("Component dimensions must be positive finite XYZ values.");
+  if (component.frame != null) {
     if (!plain(component.frame)) throw new TypeError("Component frame must be an object.");
     vector(component.frame.forward, "frame.forward");
     vector(component.frame.up, "frame.up");
   }
   if (component.surfaces !== undefined && (!Array.isArray(component.surfaces) || component.surfaces.some(side => !["left","right","top","bottom","front","back"].includes(side)))) throw new TypeError("Unsupported semantic surface.");
-  if (component.axisRoles !== undefined) { if (!plain(component.axisRoles) || Object.entries(component.axisRoles).some(([role,axis]) => !["length","width","depth"].includes(role) || !["x","y","z"].includes(axis)) || new Set(Object.values(component.axisRoles)).size !== Object.values(component.axisRoles).length) throw new TypeError("Component axisRoles must map length/width/depth to distinct local XYZ axes."); }
+  if (component.axisRoles != null) { if (!plain(component.axisRoles) || Object.entries(component.axisRoles).some(([role,axis]) => !["length","width","depth"].includes(role) || !["x","y","z"].includes(axis)) || new Set(Object.values(component.axisRoles)).size !== Object.values(component.axisRoles).length) throw new TypeError("Component axisRoles must map length/width/depth to distinct local XYZ axes."); }
   return component;
 }
 export function resolveSemanticComponent(components, reference) {
