@@ -186,6 +186,7 @@ bpy.context.view_layer.objects.active=next(iter(lp_col.objects))
 glb_path=os.path.join(out_dir,task.get("id","worldforge")+".glb")
 bpy.ops.export_scene.gltf(filepath=glb_path,export_format="GLB",use_selection=True,export_apply=True)
 blend_path=os.path.join(out_dir,task.get("id","worldforge")+".blend")
+bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 mesh_stats=[]
 for col in (hp_col,lp_col):
