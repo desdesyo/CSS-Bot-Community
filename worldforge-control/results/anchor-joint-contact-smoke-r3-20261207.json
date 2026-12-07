@@ -1,0 +1,305 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "anchor-joint-contact-smoke-r3-20261207",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:41239/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "create_group",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": "assembly",
+        "name": "WF_GROUP:assembly",
+        "parentId": null
+      }
+    },
+    {
+      "index": 1,
+      "op": "create_primitive",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 12,
+        "name": "Housing",
+        "vertices": 24,
+        "triangles": 12,
+        "stage": "blockout"
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_primitive",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 14,
+        "name": "Cover",
+        "vertices": 24,
+        "triangles": 12,
+        "stage": "blockout"
+      }
+    },
+    {
+      "index": 3,
+      "op": "attach_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 12,
+        "name": "Housing",
+        "groupId": "assembly"
+      }
+    },
+    {
+      "index": 4,
+      "op": "attach_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 14,
+        "name": "Cover",
+        "groupId": "assembly"
+      }
+    },
+    {
+      "index": 5,
+      "op": "create_anchor",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "anchor": {
+          "id": "housing_mating_face",
+          "componentId": "Housing",
+          "position": {
+            "x": 0.1,
+            "y": 0,
+            "z": 0
+          },
+          "normal": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          },
+          "role": "mating-datum",
+          "surface": "unspecified"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_anchor",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "anchor": {
+          "id": "cover_mating_face",
+          "componentId": "Cover",
+          "position": {
+            "x": -0.1,
+            "y": 0,
+            "z": 0
+          },
+          "normal": {
+            "x": -1,
+            "y": 0,
+            "z": 0
+          },
+          "role": "mating-datum",
+          "surface": "unspecified"
+        }
+      }
+    },
+    {
+      "index": 7,
+      "op": "create_joint",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "joint": {
+          "id": "housing_cover_contact",
+          "anchorA": "housing_mating_face",
+          "anchorB": "cover_mating_face",
+          "type": "contact",
+          "maxGap": 0.002,
+          "angleToleranceDeg": 2
+        }
+      }
+    },
+    {
+      "index": 8,
+      "op": "evaluate_spatial",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "accepted": true,
+        "report": {
+          "schema": "solo.worldforge.spatial/v2",
+          "passed": true,
+          "componentCount": 2,
+          "anchorCount": 2,
+          "jointCount": 1,
+          "jointReports": [
+            {
+              "jointId": "housing_cover_contact",
+              "type": "contact",
+              "gap": 2.980232227667301e-9,
+              "positionError": 2.980232227667301e-9,
+              "angleDegrees": 0,
+              "axisAngleDegrees": null,
+              "travel": null,
+              "passed": true,
+              "issues": []
+            }
+          ],
+          "criticalIssues": 0,
+          "warningCount": 2,
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "JOINT_SURFACE_INTERSECTION_REVIEW",
+              "joint": "housing_cover_contact",
+              "components": [
+                "Housing",
+                "Cover"
+              ],
+              "message": "Triangle-level surface intersection found; mating contact requires engineering review, clearance joints must remain separated."
+            },
+            {
+              "severity": "warning",
+              "code": "AABB_OVERLAP_REVIEW",
+              "component": "Housing",
+              "target": "Cover"
+            }
+          ],
+          "components": [
+            {
+              "id": "Housing",
+              "name": "Housing",
+              "groupId": "assembly",
+              "bounds": {
+                "min": {
+                  "x": -0.1,
+                  "y": -0.1,
+                  "z": -0.1
+                },
+                "max": {
+                  "x": 0.1,
+                  "y": 0.1,
+                  "z": 0.1
+                }
+              },
+              "constraints": []
+            },
+            {
+              "id": "Cover",
+              "name": "Cover",
+              "groupId": "assembly",
+              "bounds": {
+                "min": {
+                  "x": 0.10000000298023223,
+                  "y": -0.1,
+                  "z": -0.1
+                },
+                "max": {
+                  "x": 0.3000000029802322,
+                  "y": 0.1,
+                  "z": 0.1
+                }
+              },
+              "constraints": []
+            }
+          ]
+        },
+        "geometryQuality": {
+          "score": 61,
+          "vertices": 48,
+          "triangles": 24,
+          "components": 2,
+          "blockers": [],
+          "warnings": [
+            "низкая геометрическая детализация: 24 треугольников",
+            "мало отдельных конструктивных компонентов: 2",
+            "мало материалов: 0",
+            "эталон не привязан: визуальное сходство не оценивалось"
+          ],
+          "summary": "48 вершин · 24 треугольников · 2 мешей · 0 материалов · 0 граничных рёбер"
+        },
+        "visualQA": null
+      }
+    },
+    {
+      "index": 9,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshCount": 2
+        },
+        "workspace": {
+          "ok": true,
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshes": [
+            {
+              "id": 12,
+              "name": "Housing",
+              "vertices": 24,
+              "triangles": 12,
+              "visible": true
+            },
+            {
+              "id": 14,
+              "name": "Cover",
+              "vertices": 24,
+              "triangles": 12,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 5,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 3704,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/anchor-joint-contact-smoke-r3-20261207-preview.png",
+  "completedAt": "2026-12-07T14:07:22.966Z"
+}
