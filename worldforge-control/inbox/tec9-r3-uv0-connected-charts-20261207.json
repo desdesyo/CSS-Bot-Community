@@ -1,0 +1,28 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r3-uv0-connected-charts-20261207",
+  "projectId": "tec9-new-authored-master-r3",
+  "projectName": "TEC-9 · New Authored Master R3",
+  "export": true,
+  "commands": [
+    {
+      "op": "unwrap_uv0",
+      "args": {
+        "padding": 0.025,
+        "maxVertices": 120000
+      }
+    },
+    {
+      "op": "mfg_preflight"
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "fit": true
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
