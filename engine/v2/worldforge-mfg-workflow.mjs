@@ -131,10 +131,19 @@ export async function createMfgLowPolyVariant(B, scene, sourceRoot, { quality = 
             clone.simplify([{ quality, distance: 1, optimizeMesh: true }], false, B.SimplificationType.QUADRATIC, () => {
               const low = clone.getLODLevelAtDistance?.(1);
               if (!low || low.isDisposed?.()) return finish(reject, new Error("Babylon simplifier returned no low-poly mesh for " + source.name + "."));
-              if (clone.position) low.position?.copyFrom?.(clone.position);
-              if (clone.rotation) low.rotation?.copyFrom?.(clone.rotation);
-              if (clone.scaling) low.scaling?.copyFrom?.(clone.scaling);
-              if (clone.rotationQuaternion) low.rotationQuaternion = clone.rotationQuaternion.clone();
+              // Babylon's simplifier may return a mesh without local transform objects
+              // in lightweight/test implementations. Copy only complete source/target pairs.
+              const copyTransform = (target, source) => {
+                if (!target || !source || ![source.x, source.y, source.z].every(Number.isFinite)) return;
+                if (typeof target.copyFrom === "function") target.copyFrom(source);
+                else if (["x", "y", "z"].every(key => key in target)) {
+                  target.x = source.x; target.y = source.y; target.z = source.z;
+                }
+              };
+              copyTransform(low.position, clone.position);
+              copyTransform(low.rotation, clone.rotation);
+              copyTransform(low.scaling, clone.scaling);
+              if (clone.rotationQuaternion?.clone && low.rotationQuaternion !== undefined) low.rotationQuaternion = clone.rotationQuaternion.clone();
               low.name = (source.name || "mesh") + " · LOW";
               low.parent = lowRoot;
               low.material = source.material;
