@@ -92,3 +92,8 @@ test("accepts semantic component measure edits without exposing raw XYZ axes",()
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_component_measure",args:{component:"магазин",measure:"volume",value:1}}])),/component measure/);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"tag_component",args:{id:"x",meshId:"X",label:"X",axisRoles:{length:"x",width:"x"}}}])),/axisRoles/);
 });
+
+test("accepts authored mesh geometry with bounded PBR material settings",()=>{
+ assert.equal(validateWorldForgeControlTask(task([{op:"create_mesh_geometry",args:{name:"Receiver shell",positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],material:{color:"#252c30",metallic:.72,roughness:.48}}]}])).commands.length,1);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"create_mesh_geometry",args:{name:"bad material",positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],material:{color:"red",metallic:2}}}])),/invalid authored PBR material/);
+});
