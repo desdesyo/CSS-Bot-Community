@@ -1,0 +1,627 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "shared-project-measure-smoke-20261207",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:33759/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "wf-smoke-project",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/wf-smoke-project/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9",
+        "name": "Временный тест общего проекта",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 16,
+            "name": "Upper receiver shell",
+            "vertices": 162,
+            "triangles": 320,
+            "visible": true
+          },
+          {
+            "id": 20,
+            "name": "WF_LABEL:receiver:left",
+            "vertices": 8,
+            "triangles": 4,
+            "visible": true
+          },
+          {
+            "id": 24,
+            "name": "Front shroud",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 26,
+            "name": "Rear receiver cap",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 29,
+            "name": "Top sight rail",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 31,
+            "name": "Rail serration 1",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 33,
+            "name": "Rail serration 2",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 35,
+            "name": "Rail serration 3",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 37,
+            "name": "Rail serration 4",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 39,
+            "name": "Rail serration 5",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 41,
+            "name": "Rail serration 6",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 43,
+            "name": "Rail serration 7",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 45,
+            "name": "Rail serration 8",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 47,
+            "name": "Rail serration 9",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 49,
+            "name": "Front sight base",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 51,
+            "name": "Front sight hood",
+            "vertices": 117,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 53,
+            "name": "Rear sight notch",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 55,
+            "name": "Side plate",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 57,
+            "name": "Side fastener -0.105",
+            "vertices": 54,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 60,
+            "name": "Side fastener -0.045",
+            "vertices": 54,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 62,
+            "name": "Side fastener 0.035",
+            "vertices": 54,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 64,
+            "name": "Side fastener 0.105",
+            "vertices": 54,
+            "triangles": 32,
+            "visible": true
+          },
+          {
+            "id": 66,
+            "name": "Pistol grip shell",
+            "vertices": 102,
+            "triangles": 200,
+            "visible": true
+          },
+          {
+            "id": 70,
+            "name": "Grip texture panel -0.034",
+            "vertices": 38,
+            "triangles": 72,
+            "visible": true
+          },
+          {
+            "id": 73,
+            "name": "Grip traction groove -0.034 0",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 75,
+            "name": "Grip traction groove -0.034 1",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 77,
+            "name": "Grip traction groove -0.034 2",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 79,
+            "name": "Grip traction groove -0.034 3",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 81,
+            "name": "Grip traction groove -0.034 4",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 83,
+            "name": "Grip texture panel 0.034",
+            "vertices": 38,
+            "triangles": 72,
+            "visible": true
+          },
+          {
+            "id": 85,
+            "name": "Grip traction groove 0.034 0",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 87,
+            "name": "Grip traction groove 0.034 1",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 89,
+            "name": "Grip traction groove 0.034 2",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 91,
+            "name": "Grip traction groove 0.034 3",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 93,
+            "name": "Grip traction groove 0.034 4",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 95,
+            "name": "Trigger guard silhouette",
+            "vertices": 104,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 97,
+            "name": "Curved magazine shell",
+            "vertices": 122,
+            "triangles": 240,
+            "visible": true
+          },
+          {
+            "id": 99,
+            "name": "Magazine collar",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 101,
+            "name": "Magazine floorplate",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 103,
+            "name": "Magazine rib -0.026 0",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 105,
+            "name": "Magazine rib -0.026 1",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 107,
+            "name": "Magazine rib -0.026 2",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 109,
+            "name": "Magazine rib -0.026 3",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 111,
+            "name": "Magazine rib -0.026 4",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 113,
+            "name": "Magazine rib -0.026 5",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 115,
+            "name": "Magazine rib -0.026 6",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 117,
+            "name": "Magazine rib 0.026 0",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 119,
+            "name": "Magazine rib 0.026 1",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 121,
+            "name": "Magazine rib 0.026 2",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 123,
+            "name": "Magazine rib 0.026 3",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 125,
+            "name": "Magazine rib 0.026 4",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 127,
+            "name": "Magazine rib 0.026 5",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          },
+          {
+            "id": 129,
+            "name": "Magazine rib 0.026 6",
+            "vertices": 24,
+            "triangles": 12,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "magazine",
+          "meshName": "Curved magazine shell",
+          "label": "Магазин",
+          "aliases": [
+            "магазин",
+            "обойма",
+            "магазинный корпус"
+          ],
+          "role": "magazine-shell",
+          "axisRoles": {
+            "length": "y",
+            "width": "z",
+            "depth": "x"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.1070092255,
+            "y": 0.228,
+            "z": 0.057999999999999996
+          },
+          "localCenter": {
+            "x": 0.04122434137389064,
+            "y": -0.03302617743611336,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0.003181960459989419,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.9999999997667308,
+            "y": 1.0963466060703748,
+            "z": 1.0000000287746569
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxde630k-bxx6b",
+          "revision": 6,
+          "targetComponentId": "magazine",
+          "operation": "tag-component",
+          "before": {
+            "id": "magazine",
+            "label": "Магазин",
+            "aliases": [
+              "магазин",
+              "обойма"
+            ],
+            "role": "magazine-shell",
+            "axisRoles": null,
+            "surfaces": [
+              "left",
+              "right",
+              "front",
+              "back"
+            ],
+            "dimensions": {
+              "x": 0.1070092255,
+              "y": 0.228,
+              "z": 0.057999999999999996
+            },
+            "labels": []
+          },
+          "after": {
+            "id": "magazine",
+            "meshName": "Curved magazine shell",
+            "label": "Магазин",
+            "aliases": [
+              "магазин",
+              "обойма",
+              "магазинный корпус"
+            ],
+            "role": "magazine-shell",
+            "axisRoles": {
+              "length": "y",
+              "width": "z",
+              "depth": "x"
+            },
+            "surfaces": [
+              "left",
+              "right",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796655285956
+        }
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_component_measure",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "magazine",
+          "meshName": "Curved magazine shell",
+          "label": "Магазин",
+          "aliases": [
+            "магазин",
+            "обойма",
+            "магазинный корпус"
+          ],
+          "role": "magazine-shell",
+          "axisRoles": {
+            "length": "y",
+            "width": "z",
+            "depth": "x"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.1070092255,
+            "y": 0.23800000000000002,
+            "z": 0.057999999999999996
+          },
+          "localCenter": {
+            "x": 0.04122434137389064,
+            "y": -0.03302617743611336,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0.004770035163948361,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.9999999997667308,
+            "y": 1.1444319835296017,
+            "z": 1.0000000287746569
+          },
+          "labels": []
+        },
+        "change": {
+          "measure": "length",
+          "axis": "y",
+          "value": 0.238,
+          "change": {
+            "before": {
+              "x": 0.1070092255,
+              "y": 0.228,
+              "z": 0.057999999999999996
+            },
+            "after": {
+              "x": 0.1070092255,
+              "y": 0.238,
+              "z": 0.057999999999999996
+            },
+            "scaleFactor": {
+              "x": 1,
+              "y": 1.043859649122807,
+              "z": 1
+            }
+          }
+        },
+        "revision": {
+          "id": "semantic-mxde6389-ti6vj",
+          "revision": 7,
+          "targetComponentId": "magazine",
+          "operation": "set-component-measure",
+          "before": {
+            "dimensions": {
+              "x": 0.1070092255,
+              "y": 0.228,
+              "z": 0.057999999999999996
+            }
+          },
+          "after": {
+            "dimensions": {
+              "x": 0.1070092255,
+              "y": 0.23800000000000002,
+              "z": 0.057999999999999996
+            }
+          },
+          "userNote": "Проверка изменения именно длины магазина",
+          "createdAt": 1796655286233
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "describe_model",
+      "ok": false,
+      "error": "page.evaluate: TypeError: Component axisRoles must map length/width/depth to distinct local XYZ axes.\n    at validateSemanticComponent (http://127.0.0.1:33759/engine/v2/worldforge-semantic-model.mjs?v=3:26:319)\n    at Array.map (<anonymous>)\n    at createSemanticModelIndex (http://127.0.0.1:33759/engine/v2/worldforge-semantic-model.mjs?v=3:76:32)\n    at buildWorldForgeSemanticIndex (http://127.0.0.1:33759/engine/v2/worldforge-reference.html?controlJob=shared-project-measure-smoke-20261207:1242:9)\n    at Object.execute (http://127.0.0.1:33759/engine/v2/worldforge-reference.html?controlJob=shared-project-measure-smoke-20261207:1625:16)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    }
+  ],
+  "error": "Error: Command 3 (describe_model) failed: page.evaluate: TypeError: Component axisRoles must map length/width/depth to distinct local XYZ axes.\n    at validateSemanticComponent (http://127.0.0.1:33759/engine/v2/worldforge-semantic-model.mjs?v=3:26:319)\n    at Array.map (<anonymous>)\n    at createSemanticModelIndex (http://127.0.0.1:33759/engine/v2/worldforge-semantic-model.mjs?v=3:76:32)\n    at buildWorldForgeSemanticIndex (http://127.0.0.1:33759/engine/v2/worldforge-reference.html?controlJob=shared-project-measure-smoke-20261207:1242:9)\n    at Object.execute (http://127.0.0.1:33759/engine/v2/worldforge-reference.html?controlJob=shared-project-measure-smoke-20261207:1625:16)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:89:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "projectId": "wf-smoke-project",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/shared-project-measure-smoke-20261207-preview.png",
+  "completedAt": "2026-12-07T14:54:46.572Z"
+}
