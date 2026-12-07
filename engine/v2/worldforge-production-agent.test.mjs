@@ -84,3 +84,9 @@ test('geometry operations stop for a missing target instead of inventing a mesh'
   assert.equal(result.route, 'mfg-geometry-target-required');
   assert.deepEqual(result.plan, []);
 });
+
+test('explicit clear-geometry-variants requests use the cleanup tool', () => {
+  const result = planWorldForgeProduction({ prompt: 'Очисти геометрические варианты', activeModelId: 'p90' });
+  assert.equal(result.route, 'mfg-geometry-operation');
+  assert.equal(result.plan[2].tool, 'clear_mfg_geometry_variants');
+});
