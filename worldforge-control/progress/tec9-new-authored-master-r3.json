@@ -53,7 +53,7 @@
     "regressionTestAdded": true,
     "ciTestStatus": "passed",
     "modelRecheckTask": "tec9-r3-uv0-connected-charts-20261207",
-    "modelRecheckStatus": "uv0-passed-visual-qa-blocked",
+    "modelRecheckStatus": "repair-workflow-installing-browser",
     "geometryRepairTask": "tec9-r3-front-sight-ears-repair-v2-20261207"
   },
   "stages": [
@@ -156,6 +156,6 @@
     "acceptanceAuthority": "user"
   },
   "geometryRepairTask": "tec9-r3-front-sight-ears-repair-v2-20261207",
-  "geometryRepairStatus": "repair-running",
-  "nextRequired": "Complete the current front sight protective-ear repair task, rerun structural and 14-view visual QA, then continue with approved High Poly snapshot, separate Low Poly, Low Poly UV validation and bake."
+  "geometryRepairStatus": "queued-before-modeler-execution",
+  "nextRequired": "Wait for the current GitHub Actions run to reach the real WorldForge command step; complete the front sight protective-ear repair, then rerun structural and 14-view visual QA before continuing High Poly/Low Poly."
 }
