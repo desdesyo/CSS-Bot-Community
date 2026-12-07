@@ -1405,12 +1405,13 @@ $("worldForgeSaveProject").addEventListener("click",async()=>{const button=$("wo
 $("worldForgeOpenProject").addEventListener("click",async()=>{try{await openWorldForgeProject();}catch(error){$("worldForgeProjectStatus").textContent="Не удалось открыть проект: "+error.message;}});
 $("worldForgeDeleteProject").addEventListener("click",async()=>{try{await deleteWorldForgeProject();}catch(error){$("worldForgeProjectStatus").textContent="Удаление не выполнено: "+error.message;}});
 refreshWorldForgeProjectList().catch(()=>{});
+const WORLDFORGE_SHARED_PROJECTS_BASE="https://raw.githubusercontent.com/desdesyo/CSS-Bot-Community/main/engine/v2/generated/worldforge-projects/";
 async function refreshWorldForgeSharedVersions(projectId=$("worldForgeSharedProjectSelect")?.value){
  const select=$("worldForgeSharedVersionSelect");if(!select)return;
  select.replaceChildren();const latest=document.createElement("option");latest.value="latest";latest.textContent="Последняя сохранённая";select.append(latest);
  if(!projectId)return;
  try{
-  const response=await fetch("./generated/worldforge-projects/"+encodeURIComponent(projectId)+"/metadata.json?refresh="+Date.now(),{cache:"no-store"});
+  const response=await fetch(WORLDFORGE_SHARED_PROJECTS_BASE+encodeURIComponent(projectId)+"/metadata.json?refresh="+Date.now(),{cache:"no-store"});
   if(!response.ok)return;
   const metadata=await response.json(),version=Math.max(1,Number(metadata.version)||1);
   for(let n=version-1;n>=1;n--){const option=document.createElement("option");option.value=String(n);option.textContent="Версия "+n;select.append(option);}
@@ -1420,7 +1421,7 @@ async function refreshWorldForgeSharedVersions(projectId=$("worldForgeSharedProj
 async function refreshWorldForgeSharedProjects(){
  const select=$("worldForgeSharedProjectSelect"),label=$("worldForgeSharedProjectStatus");if(!select||!label)return;
  try{
-  const response=await fetch("./generated/worldforge-projects/index.json?refresh="+Date.now(),{cache:"no-store"});
+  const response=await fetch(WORLDFORGE_SHARED_PROJECTS_BASE+"index.json?refresh="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw new Error(response.status===404?"Общих проектов пока нет.":"HTTP "+response.status);
   const index=await response.json();const projects=Array.isArray(index.projects)?index.projects:[];
   select.replaceChildren();
@@ -1435,7 +1436,7 @@ async function openWorldForgeSharedProject(projectId=null,versionOverride=null){
  const id=projectId||$("worldForgeSharedProjectSelect").value;
  if(projectId)$("worldForgeSharedProjectSelect").value=projectId;if(!id)throw new Error("Выбери опубликованный проект.");
  if(!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(id))throw new Error("Некорректный идентификатор проекта.");
- const base="./generated/worldforge-projects/"+encodeURIComponent(id)+"/";
+ const base=WORLDFORGE_SHARED_PROJECTS_BASE+encodeURIComponent(id)+"/";
  const selected=versionOverride===null?($("worldForgeSharedVersionSelect")?.value||"latest"):(versionOverride==="latest"?"latest":String(versionOverride));
  let assetPath="model.glb",metadataPath="metadata.json",versionLabel="latest";
  if(selected!=="latest"){
