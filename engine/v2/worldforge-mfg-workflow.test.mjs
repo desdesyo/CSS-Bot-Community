@@ -18,7 +18,9 @@ test("hard-surface method selection uses polygonal production with editable bloc
   assert.equal(method.base, "polygonal-mesh");
   assert.equal(method.blockout, "editable-primitives");
   assert.equal(method.lowPoly, "source-derived-quadratic-decimation");
-  assert.ok(method.primaryForms.includes("profiled-bevel-geometry"));
+  assert.ok(method.primaryForms.includes("mirror-geometry-variant"));
+  assert.ok(method.primaryForms.includes("loop-subdivision-variant"));
+  assert.ok(method.primaryForms.includes("array-geometry-variant"));
   assert.ok(method.primaryForms.includes("rational-nurbs-sweep"));
   assert.ok(method.primaryForms.includes("mirror-geometry-variant"));
   assert.ok(method.primaryForms.includes("loop-subdivision-variant"));
