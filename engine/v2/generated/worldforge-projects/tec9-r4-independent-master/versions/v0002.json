@@ -1,0 +1,587 @@
+{
+  "schema": "solo.worldforge.shared-project/v1",
+  "id": "tec9-r4-independent-master",
+  "name": "TEC-9 · R4 Independent Master",
+  "modelId": "tec9-r4-independent-master",
+  "version": 2,
+  "createdAt": "2026-12-07T17:27:33.092Z",
+  "updatedAt": "2026-12-07T17:31:53.393Z",
+  "asset": "model.glb",
+  "metadata": {
+    "modelName": "TEC-9 · R4 Independent Master — proportion rebuild",
+    "modelId": "tec9-r4-independent-master",
+    "camera": {
+      "alpha": -1.3286884558386252,
+      "beta": 1.2113920981203894,
+      "radius": 0.8,
+      "target": {
+        "x": -0.045,
+        "y": 0.015,
+        "z": 0
+      }
+    },
+    "sourceMeshName": null,
+    "liveModifiers": [],
+    "semanticModel": {
+      "schema": "solo.worldforge.semantic/v1",
+      "modelId": "tec9-r4-independent-master",
+      "name": "TEC-9 · R4 Independent Master — proportion rebuild",
+      "frame": {
+        "right": "+Z",
+        "up": "+Y",
+        "forward": "-X",
+        "handedness": "right",
+        "units": "metres"
+      },
+      "components": [
+        {
+          "id": "tec9.receiver",
+          "meshName": "R4 · Upper receiver assembly",
+          "label": "Верхний корпус и внешняя арматура",
+          "aliases": [],
+          "role": "main-receiver",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.392999991774559,
+            "y": 0.12399999052286148,
+            "z": 0.07900000363588333
+          },
+          "localCenter": {
+            "x": -0.008500002324581146,
+            "y": 0.1329999975860119,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.shroud",
+          "meshName": "R4 · Forward shroud assembly",
+          "label": "Передний кожух и торцевые элементы",
+          "aliases": [],
+          "role": "front-shroud",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.2110000178217888,
+            "y": 0.06799999624490738,
+            "z": 0.06800000369548798
+          },
+          "localCenter": {
+            "x": -0.21050000563263893,
+            "y": 0.13500000163912773,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.lower",
+          "meshName": "R4 · Lower frame assembly",
+          "label": "Нижняя рамка и спусковой узел",
+          "aliases": [],
+          "role": "lower-frame",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.24499999731779099,
+            "y": 0.14899999648332596,
+            "z": 0.0860000029206276
+          },
+          "localCenter": {
+            "x": 0.03749999776482582,
+            "y": 0.027499999850988388,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.magazine",
+          "meshName": "R4 · Straight magazine assembly",
+          "label": "Прямой магазин с основанием",
+          "aliases": [],
+          "role": "magazine",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.0560000017285347,
+            "y": 0.21599999628961086,
+            "z": 0.03799999877810478
+          },
+          "localCenter": {
+            "x": 0,
+            "y": -0.0959999980404973,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.grip",
+          "meshName": "R4 · Angled grip assembly",
+          "label": "Наклонная рукоять с накладками",
+          "aliases": [],
+          "role": "grip",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.13600000366568565,
+            "y": 0.17999999597668648,
+            "z": 0.07599999755620956
+          },
+          "localCenter": {
+            "x": 0.1100000012665987,
+            "y": -0.05499999783933163,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.sight-rail",
+          "meshName": "R4 · Top sight spine",
+          "label": "Верхняя прицельная планка",
+          "aliases": [],
+          "role": "sight-rail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.3050000071525574,
+            "y": 0.009999990463256836,
+            "z": 0.024000000208616257
+          },
+          "localCenter": {
+            "x": -0.017499998211860657,
+            "y": 0.16899999976158142,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.front-sight",
+          "meshName": "R4 · Front sight",
+          "label": "Мушка",
+          "aliases": [],
+          "role": "front-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.01600000262260437,
+            "y": 0.030000001192092896,
+            "z": 0.017999999225139618
+          },
+          "localCenter": {
+            "x": -0.2280000001192093,
+            "y": 0.17900000512599945,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 · Rear sight",
+          "label": "Целик",
+          "aliases": [],
+          "role": "rear-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.025999993085861206,
+            "y": 0.02699999511241913,
+            "z": 0.024000000208616257
+          },
+          "localCenter": {
+            "x": 0.1379999965429306,
+            "y": 0.17650000005960464,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        }
+      ],
+      "revision": 9,
+      "updatedAt": 1796664713386
+    },
+    "semanticHistory": [
+      {
+        "id": "semantic-mxdjs18s-v0v4e",
+        "revision": 2,
+        "targetComponentId": "tec9.receiver",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.receiver",
+          "meshName": "R4 · Upper receiver assembly",
+          "label": "Верхний корпус и внешняя арматура",
+          "aliases": [],
+          "role": "main-receiver",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708172
+      },
+      {
+        "id": "semantic-mxdjs18u-52dqd",
+        "revision": 3,
+        "targetComponentId": "tec9.shroud",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.shroud",
+          "meshName": "R4 · Forward shroud assembly",
+          "label": "Передний кожух и торцевые элементы",
+          "aliases": [],
+          "role": "front-shroud",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708174
+      },
+      {
+        "id": "semantic-mxdjs193-0q6a3",
+        "revision": 4,
+        "targetComponentId": "tec9.lower",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.lower",
+          "meshName": "R4 · Lower frame assembly",
+          "label": "Нижняя рамка и спусковой узел",
+          "aliases": [],
+          "role": "lower-frame",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708183
+      },
+      {
+        "id": "semantic-mxdjs195-xax08",
+        "revision": 5,
+        "targetComponentId": "tec9.magazine",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.magazine",
+          "meshName": "R4 · Straight magazine assembly",
+          "label": "Прямой магазин с основанием",
+          "aliases": [],
+          "role": "magazine",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708185
+      },
+      {
+        "id": "semantic-mxdjs196-kwf60",
+        "revision": 6,
+        "targetComponentId": "tec9.grip",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.grip",
+          "meshName": "R4 · Angled grip assembly",
+          "label": "Наклонная рукоять с накладками",
+          "aliases": [],
+          "role": "grip",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708186
+      },
+      {
+        "id": "semantic-mxdjs197-he3fr",
+        "revision": 7,
+        "targetComponentId": "tec9.sight-rail",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.sight-rail",
+          "meshName": "R4 · Top sight spine",
+          "label": "Верхняя прицельная планка",
+          "aliases": [],
+          "role": "sight-rail",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708187
+      },
+      {
+        "id": "semantic-mxdjs199-0n8ee",
+        "revision": 8,
+        "targetComponentId": "tec9.front-sight",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.front-sight",
+          "meshName": "R4 · Front sight",
+          "label": "Мушка",
+          "aliases": [],
+          "role": "front-sight",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708189
+      },
+      {
+        "id": "semantic-mxdjs19a-hznll",
+        "revision": 9,
+        "targetComponentId": "tec9.rear-sight",
+        "operation": "tag-component",
+        "before": {},
+        "after": {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 · Rear sight",
+          "label": "Целик",
+          "aliases": [],
+          "role": "rear-sight",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796664708190
+      }
+    ],
+    "spatialJoints": [],
+    "spatialFrame": {
+      "schema": "solo.worldforge.spatial/v1",
+      "handedness": "right",
+      "units": "metres",
+      "right": "+Z",
+      "up": "+Y",
+      "forward": "-X"
+    }
+  },
+  "modelingPolicy": {
+    "geometry": "assistant-authored-components",
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  }
+}

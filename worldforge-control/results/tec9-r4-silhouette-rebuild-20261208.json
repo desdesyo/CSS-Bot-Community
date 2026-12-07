@@ -1,0 +1,2078 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-silhouette-rebuild-20261208",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:35751/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "set_model_identity",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master — silhouette rebuild"
+      }
+    },
+    {
+      "index": 1,
+      "op": "set_model_frame",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "frame": {
+          "schema": "solo.worldforge.spatial/v1",
+          "handedness": "right",
+          "units": "metres",
+          "right": "+Z",
+          "up": "+Y",
+          "forward": "-X"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 11,
+        "name": "R4 · Solid upper receiver",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 3,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 15,
+        "name": "R4 · Forward shroud",
+        "vertices": 98,
+        "triangles": 192
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 18,
+        "name": "R4 · Lower receiver and magazine housing",
+        "vertices": 14,
+        "triangles": 24
+      }
+    },
+    {
+      "index": 5,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 21,
+        "name": "R4 · Long straight magazine",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 24,
+        "name": "R4 · Angled pistol grip",
+        "vertices": 12,
+        "triangles": 20
+      }
+    },
+    {
+      "index": 7,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 27,
+        "name": "R4 · Receiver side panel",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 8,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 30,
+        "name": "R4 · Upper sight rail",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 9,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 33,
+        "name": "R4 · Front sight",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 10,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 36,
+        "name": "R4 · Rear sight",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 11,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 39,
+        "name": "R4 · Muzzle end collar",
+        "vertices": 98,
+        "triangles": 192
+      }
+    },
+    {
+      "index": 12,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 42,
+        "name": "R4 · Trigger guard silhouette",
+        "vertices": 16,
+        "triangles": 28
+      }
+    },
+    {
+      "index": 13,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 45,
+        "name": "R4 · Trigger",
+        "vertices": 8,
+        "triangles": 12
+      }
+    },
+    {
+      "index": 14,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.receiver",
+          "meshName": "R4 · Solid upper receiver",
+          "label": "Цельный верхний корпус",
+          "aliases": [],
+          "role": "main-receiver",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.6899999976158142,
+            "y": 0.14500001072883606,
+            "z": 0.10499999672174454
+          },
+          "localCenter": {
+            "x": -0.004999995231628418,
+            "y": 0.20499999821186066,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwlb-ngj02",
+          "revision": 2,
+          "targetComponentId": "tec9.receiver",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.receiver",
+            "meshName": "R4 · Solid upper receiver",
+            "label": "Цельный верхний корпус",
+            "aliases": [],
+            "role": "main-receiver",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935423
+        }
+      }
+    },
+    {
+      "index": 15,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.shroud",
+          "meshName": "R4 · Forward shroud",
+          "label": "Передний кожух",
+          "aliases": [],
+          "role": "front-shroud",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.320000022649765,
+            "y": 0.11400000751018524,
+            "z": 0.11400000005960464
+          },
+          "localCenter": {
+            "x": -0.3800000101327896,
+            "y": 0.21500001102685928,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwm0-mcga1",
+          "revision": 3,
+          "targetComponentId": "tec9.shroud",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.shroud",
+            "meshName": "R4 · Forward shroud",
+            "label": "Передний кожух",
+            "aliases": [],
+            "role": "front-shroud",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935448
+        }
+      }
+    },
+    {
+      "index": 16,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.lower",
+          "meshName": "R4 · Lower receiver and magazine housing",
+          "label": "Нижний корпус и шахта магазина",
+          "aliases": [],
+          "role": "lower-frame",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.2799999937415123,
+            "y": 0.1600000010803342,
+            "z": 0.10499999672174454
+          },
+          "localCenter": {
+            "x": 0.019999999552965164,
+            "y": 0.0750000006519258,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwmp-7bpdt",
+          "revision": 4,
+          "targetComponentId": "tec9.lower",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.lower",
+            "meshName": "R4 · Lower receiver and magazine housing",
+            "label": "Нижний корпус и шахта магазина",
+            "aliases": [],
+            "role": "lower-frame",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935473
+        }
+      }
+    },
+    {
+      "index": 17,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.magazine",
+          "meshName": "R4 · Long straight magazine",
+          "label": "Длинный прямой магазин",
+          "aliases": [],
+          "role": "magazine",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.10500000044703484,
+            "y": 0.360000004991889,
+            "z": 0.06199999898672104
+          },
+          "localCenter": {
+            "x": -0.005000000819563866,
+            "y": -0.19000000227242708,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwnb-d830t",
+          "revision": 5,
+          "targetComponentId": "tec9.magazine",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.magazine",
+            "meshName": "R4 · Long straight magazine",
+            "label": "Длинный прямой магазин",
+            "aliases": [],
+            "role": "magazine",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935495
+        }
+      }
+    },
+    {
+      "index": 18,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.grip",
+          "meshName": "R4 · Angled pistol grip",
+          "label": "Наклонная рукоять",
+          "aliases": [],
+          "role": "grip",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.28999999910593033,
+            "y": 0.380000002682209,
+            "z": 0.09000000357627869
+          },
+          "localCenter": {
+            "x": 0.26000000163912773,
+            "y": -0.08500000461935997,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwnw-y3hxa",
+          "revision": 6,
+          "targetComponentId": "tec9.grip",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.grip",
+            "meshName": "R4 · Angled pistol grip",
+            "label": "Наклонная рукоять",
+            "aliases": [],
+            "role": "grip",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935516
+        }
+      }
+    },
+    {
+      "index": 19,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.sight-rail",
+          "meshName": "R4 · Upper sight rail",
+          "label": "Верхняя прицельная планка",
+          "aliases": [],
+          "role": "sight-rail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.39000000059604645,
+            "y": 0.017999976873397827,
+            "z": 0.03500000014901161
+          },
+          "localCenter": {
+            "x": -0.005000002682209015,
+            "y": 0.28599999845027924,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwoh-9eoue",
+          "revision": 7,
+          "targetComponentId": "tec9.sight-rail",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.sight-rail",
+            "meshName": "R4 · Upper sight rail",
+            "label": "Верхняя прицельная планка",
+            "aliases": [],
+            "role": "sight-rail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935537
+        }
+      }
+    },
+    {
+      "index": 20,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.front-sight",
+          "meshName": "R4 · Front sight",
+          "label": "Мушка",
+          "aliases": [],
+          "role": "front-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.02499997615814209,
+            "y": 0.038000017404556274,
+            "z": 0.029999999329447746
+          },
+          "localCenter": {
+            "x": -0.4050000011920929,
+            "y": 0.30400000512599945,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwp2-ow7ru",
+          "revision": 8,
+          "targetComponentId": "tec9.front-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.front-sight",
+            "meshName": "R4 · Front sight",
+            "label": "Мушка",
+            "aliases": [],
+            "role": "front-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935558
+        }
+      }
+    },
+    {
+      "index": 21,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 · Rear sight",
+          "label": "Целик",
+          "aliases": [],
+          "role": "rear-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.0339999794960022,
+            "y": 0.03599998354911804,
+            "z": 0.03500000014901161
+          },
+          "localCenter": {
+            "x": 0.2849999964237213,
+            "y": 0.30400000512599945,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxdjwwpn-a2he0",
+          "revision": 9,
+          "targetComponentId": "tec9.rear-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.rear-sight",
+            "meshName": "R4 · Rear sight",
+            "label": "Целик",
+            "aliases": [],
+            "role": "rear-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796664935579
+        }
+      }
+    },
+    {
+      "index": 22,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": -1.22,
+        "beta": 1.28,
+        "radius": 0.95,
+        "target": {
+          "x": -0.07,
+          "y": 0.01,
+          "z": 0
+        }
+      }
+    },
+    {
+      "index": 23,
+      "op": "mfg_preflight",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-independent-master",
+        "method": {
+          "key": "hard-surface",
+          "base": "polygonal-mesh",
+          "blockout": "editable-primitives",
+          "primaryForms": [
+            "custom-polygon-mesh",
+            "mirror-geometry-variant",
+            "loop-subdivision-variant",
+            "array-geometry-variant"
+          ],
+          "supportedOperations": [
+            "polygonal-blockout",
+            "mirror",
+            "loop-subdivision",
+            "array",
+            "surface-sculpting",
+            "solidify",
+            "rational-nurbs-sweep",
+            "parametric-lathe",
+            "source-derived-low-poly",
+            "uv0-audit",
+            "baseColor-orm-bake",
+            "pbr-inspection"
+          ],
+          "unavailableOperations": [
+            "interactive-subdivision-modifier",
+            "boolean-csg-cuts",
+            "photogrammetry-reconstruction"
+          ],
+          "detail": [
+            "component-isolation",
+            "controlled-edge-treatment",
+            "selective-sculpting-for-complex-surfaces"
+          ],
+          "lowPoly": "source-derived-quadratic-decimation",
+          "uv": "per-mesh-uv0-validation",
+          "bake": [
+            "baseColor",
+            "normal",
+            "AO",
+            "ORM"
+          ],
+          "note": "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+          "productionPrinciples": [
+            "reference-and-scale-first",
+            "silhouette-and-proportions-before-detail",
+            "iterative-blockout-to-primary-forms-to-secondary-detail",
+            "clean-manifold-topology-and-consistent-normals",
+            "non-destructive-reversible-operations-until-approved",
+            "separate-high-poly-master-from-game-ready-low-poly",
+            "uv-layout-before-texture-baking",
+            "material-separation-by-real-world-surface",
+            "performance-budget-is-a-design-constraint"
+          ],
+          "operationPolicy": {
+            "blockout": "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
+            "primaryForms": "custom polygon meshes, rational NURBS sweeps, reversible Mirror, Loop Subdivision and Array operations; generic edge-bevel and Boolean CSG tools are not yet exposed and must not be claimed",
+            "repetition": "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
+            "organicForms": "sculpt or curve-based construction only for forms that benefit from it",
+            "optimization": "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+          },
+          "referenceCount": 0,
+          "referenceReady": true
+        },
+        "referenceSetCount": 0,
+        "snapshots": [],
+        "source": {
+          "meshCount": 12,
+          "triangles": 636
+        },
+        "topology": {
+          "passed": true,
+          "meshCount": 12,
+          "validMeshes": 12,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 · Solid upper receiver",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Forward shroud",
+              "passed": true,
+              "vertices": 98,
+              "triangles": 192,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing",
+              "passed": true,
+              "vertices": 14,
+              "triangles": 24,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Long straight magazine",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Angled pistol grip",
+              "passed": true,
+              "vertices": 12,
+              "triangles": 20,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Receiver side panel",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Upper sight rail",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Muzzle end collar",
+              "passed": true,
+              "vertices": 98,
+              "triangles": 192,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Trigger guard silhouette",
+              "passed": true,
+              "vertices": 16,
+              "triangles": 28,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Trigger",
+              "passed": true,
+              "vertices": 8,
+              "triangles": 12,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 1,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": []
+            }
+          ],
+          "policy": "surface-mesh; boundary edges reported but not automatically rejected",
+          "checks": [
+            "finite positions",
+            "valid indices",
+            "non-degenerate triangles",
+            "manifold edge incidence",
+            "optional closed-shell requirement"
+          ]
+        },
+        "uv": {
+          "passed": false,
+          "meshCount": 12,
+          "validMeshes": 0,
+          "invalidMeshes": 12,
+          "reports": [
+            {
+              "mesh": "R4 · Solid upper receiver",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud",
+              "vertices": 98,
+              "triangles": 192,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing",
+              "vertices": 14,
+              "triangles": 24,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Long straight magazine",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled pistol grip",
+              "vertices": 12,
+              "triangles": 20,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver side panel",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Upper sight rail",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle end collar",
+              "vertices": 98,
+              "triangles": 192,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger guard silhouette",
+              "vertices": 16,
+              "triangles": 28,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger",
+              "vertices": 8,
+              "triangles": 12,
+              "valid": false,
+              "issues": [
+                "missing-uv0"
+              ]
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        },
+        "pbr": {
+          "passed": true,
+          "materialCount": 12,
+          "reports": [
+            {
+              "mesh": "R4 · Solid upper receiver",
+              "material": "R4 · Solid upper receiver · authored PBR",
+              "isPBR": true,
+              "metallic": 0.38,
+              "roughness": 0.62,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Forward shroud",
+              "material": "R4 · Forward shroud · authored PBR",
+              "isPBR": true,
+              "metallic": 0.38,
+              "roughness": 0.62,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing",
+              "material": "R4 · Lower receiver and magazine housing · authored PBR",
+              "isPBR": true,
+              "metallic": 0.03,
+              "roughness": 0.9,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Long straight magazine",
+              "material": "R4 · Long straight magazine · authored PBR",
+              "isPBR": true,
+              "metallic": 0.42,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Angled pistol grip",
+              "material": "R4 · Angled pistol grip · authored PBR",
+              "isPBR": true,
+              "metallic": 0.03,
+              "roughness": 0.9,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Receiver side panel",
+              "material": "R4 · Receiver side panel · authored PBR",
+              "isPBR": true,
+              "metallic": 0.28,
+              "roughness": 0.7,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Upper sight rail",
+              "material": "R4 · Upper sight rail · authored PBR",
+              "isPBR": true,
+              "metallic": 0.5,
+              "roughness": 0.5,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "material": "R4 · Front sight · authored PBR",
+              "isPBR": true,
+              "metallic": 0.45,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "material": "R4 · Rear sight · authored PBR",
+              "isPBR": true,
+              "metallic": 0.45,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Muzzle end collar",
+              "material": "R4 · Muzzle end collar · authored PBR",
+              "isPBR": true,
+              "metallic": 0.42,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Trigger guard silhouette",
+              "material": "R4 · Trigger guard silhouette · authored PBR",
+              "isPBR": true,
+              "metallic": 0.28,
+              "roughness": 0.75,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Trigger",
+              "material": "R4 · Trigger · authored PBR",
+              "isPBR": true,
+              "metallic": 0.42,
+              "roughness": 0.55,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            }
+          ]
+        },
+        "structural": {
+          "score": 49,
+          "blockers": [
+            "меш 11: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 0, дубли 0)"
+          ],
+          "audits": [
+            {
+              "mesh": "R4 · Solid upper receiver",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Forward shroud",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2816,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Lower receiver and magazine housing",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 123,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Long straight magazine",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Angled pistol grip",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 104,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Receiver side panel",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Upper sight rail",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Front sight",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Rear sight",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 156,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Muzzle end collar",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2816,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            },
+            {
+              "mesh": "R4 · Trigger guard silhouette",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 24,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 176,
+              "selfIntersectionPairs": [
+                [
+                  2,
+                  8
+                ],
+                [
+                  2,
+                  10
+                ],
+                [
+                  2,
+                  24
+                ],
+                [
+                  2,
+                  22
+                ],
+                [
+                  3,
+                  9
+                ],
+                [
+                  3,
+                  11
+                ],
+                [
+                  3,
+                  25
+                ],
+                [
+                  3,
+                  23
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  4,
+                  10
+                ],
+                [
+                  4,
+                  24
+                ],
+                [
+                  4,
+                  22
+                ],
+                [
+                  5,
+                  9
+                ],
+                [
+                  5,
+                  11
+                ],
+                [
+                  5,
+                  25
+                ],
+                [
+                  5,
+                  23
+                ],
+                [
+                  6,
+                  10
+                ],
+                [
+                  6,
+                  24
+                ],
+                [
+                  6,
+                  22
+                ],
+                [
+                  7,
+                  11
+                ],
+                [
+                  7,
+                  25
+                ],
+                [
+                  7,
+                  23
+                ],
+                [
+                  8,
+                  24
+                ],
+                [
+                  9,
+                  25
+                ]
+              ],
+              "warnings": [
+                "24 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 40,
+              "selfIntersectionPairs": [],
+              "warnings": []
+            }
+          ]
+        },
+        "visual": {
+          "passed": false,
+          "viewCount": 14,
+          "requiredViewCount": 14,
+          "blockers": [
+            "Геометрия меша R4 · Trigger guard silhouette не проходит структурную проверку."
+          ],
+          "warnings": [
+            "Сходство с референсом не измерено: нет изолированного изображения объекта."
+          ],
+          "materialReport": {
+            "materialCount": 12,
+            "transparentCount": 0,
+            "reflectiveCount": 10,
+            "matteMetalCount": 0,
+            "blockers": [],
+            "warnings": [],
+            "details": [
+              {
+                "name": "R4 · Solid upper receiver · authored PBR",
+                "alpha": 1,
+                "roughness": 0.62,
+                "metallic": 0.38,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Forward shroud · authored PBR",
+                "alpha": 1,
+                "roughness": 0.62,
+                "metallic": 0.38,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Lower receiver and magazine housing · authored PBR",
+                "alpha": 1,
+                "roughness": 0.9,
+                "metallic": 0.03,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Long straight magazine · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.42,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Angled pistol grip · authored PBR",
+                "alpha": 1,
+                "roughness": 0.9,
+                "metallic": 0.03,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Receiver side panel · authored PBR",
+                "alpha": 1,
+                "roughness": 0.7,
+                "metallic": 0.28,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Upper sight rail · authored PBR",
+                "alpha": 1,
+                "roughness": 0.5,
+                "metallic": 0.5,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Front sight · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.45,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Rear sight · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.45,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Muzzle end collar · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.42,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Trigger guard silhouette · authored PBR",
+                "alpha": 1,
+                "roughness": 0.75,
+                "metallic": 0.28,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Trigger · authored PBR",
+                "alpha": 1,
+                "roughness": 0.55,
+                "metallic": 0.42,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-r4-independent-master",
+        "name": "TEC-9 · R4 Independent Master",
+        "version": 3,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-independent-master/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 23848,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 9,
+    "activeMeshNames": [
+      "grid",
+      "R4 · Solid upper receiver",
+      "R4 · Forward shroud",
+      "R4 · Lower receiver and magazine housing",
+      "R4 · Long straight magazine",
+      "R4 · Angled pistol grip",
+      "R4 · Receiver side panel",
+      "R4 · Upper sight rail",
+      "R4 · Muzzle end collar",
+      "R4 · Muzzle end collar",
+      "R4 · Trigger guard silhouette",
+      "R4 · Trigger",
+      "R4 · Trigger",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "totalSceneMeshes": 13,
+    "root": {
+      "name": "TEC-9 · R4 Independent Master — silhouette rebuild",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        0.16863559616088203,
+        0.34716153862551913,
+        -0.8646560740520531
+      ],
+      "target": [
+        -0.07,
+        0.01,
+        0
+      ],
+      "fov": 0.8,
+      "minZ": 1,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Solid upper receiver",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.3499999940395355,
+            0.13249999284744263,
+            -0.05249999836087227
+          ],
+          "max": [
+            0.3400000035762787,
+            0.2775000035762787,
+            0.05249999836087227
+          ]
+        },
+        "material": {
+          "name": "R4 · Solid upper receiver · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.5400000214576721,
+            0.15800000727176666,
+            -0.05700000002980232
+          ],
+          "max": [
+            -0.2199999988079071,
+            0.2720000147819519,
+            0.05700000002980232
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Lower receiver and magazine housing",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.11999999731779099,
+            -0.004999999888241291,
+            -0.05249999836087227
+          ],
+          "max": [
+            0.1599999964237213,
+            0.1550000011920929,
+            0.05249999836087227
+          ]
+        },
+        "material": {
+          "name": "R4 · Lower receiver and magazine housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Long straight magazine",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.057500001043081284,
+            -0.3700000047683716,
+            -0.03099999949336052
+          ],
+          "max": [
+            0.04749999940395355,
+            -0.009999999776482582,
+            0.03099999949336052
+          ]
+        },
+        "material": {
+          "name": "R4 · Long straight magazine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Angled pistol grip",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.11500000208616257,
+            -0.2750000059604645,
+            -0.04500000178813934
+          ],
+          "max": [
+            0.4050000011920929,
+            0.10499999672174454,
+            0.04500000178813934
+          ]
+        },
+        "material": {
+          "name": "R4 · Angled pistol grip · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver side panel",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.23499999940395355,
+            0.164000004529953,
+            -0.05550000071525574
+          ],
+          "max": [
+            0.24500000476837158,
+            0.2460000067949295,
+            0.05550000071525574
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver side panel · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper sight rail",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.20000000298023224,
+            0.2770000100135803,
+            -0.017500000074505806
+          ],
+          "max": [
+            0.1899999976158142,
+            0.29499998688697815,
+            0.017500000074505806
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper sight rail · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            -0.41749998927116394,
+            0.2849999964237213,
+            -0.014999999664723873
+          ],
+          "max": [
+            -0.39250001311302185,
+            0.3230000138282776,
+            0.014999999664723873
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.2680000066757202,
+            0.28600001335144043,
+            -0.017500000074505806
+          ],
+          "max": [
+            0.3019999861717224,
+            0.32199999690055847,
+            0.017500000074505806
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Muzzle end collar",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.5649999976158142,
+            0.15399999916553497,
+            -0.061000000685453415
+          ],
+          "max": [
+            -0.5350000262260437,
+            0.2759999930858612,
+            0.061000000685453415
+          ]
+        },
+        "material": {
+          "name": "R4 · Muzzle end collar · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger guard silhouette",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.02500000037252903,
+            -0.004999999888241291,
+            -0.014000000432133675
+          ],
+          "max": [
+            0.14499999582767487,
+            0.10499999672174454,
+            0.014000000432133675
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger guard silhouette · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": false,
+        "bounds": {
+          "min": [
+            0.054999999701976776,
+            0.017999999225139618,
+            -0.008999999612569809
+          ],
+          "max": [
+            0.10499999672174454,
+            0.08500000089406967,
+            0.008999999612569809
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-r4-independent-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-silhouette-rebuild-20261208-preview.png",
+  "completedAt": "2026-12-07T17:35:43.932Z"
+}
