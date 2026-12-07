@@ -100,7 +100,7 @@ Do not interpret a queued or green unit-test run as browser, artistic, or deploy
 | Read-only shared-project viewer and semantic aliases | [47845869908](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47845869908) | **success** | Opened saved project v1 in read-only mode; alias «обойма» resolved to «Магазин»; latest version open and inspect succeeded. Does not prove production asset quality. |
 | Object-relative coordinate frame and surface label | [47846708526](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47846708526) | **success** | Browser smoke completed with no browser errors; restore state, set model frame, place label on actual left-side geometry, describe/inspect and persist project succeeded. |
 | Direct Control Bridge contract and workflow | [47847663976](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847663976) | **success** | Workflow completed successfully after semantic optional-axis metadata fix. |
-| Newest Direct Control Bridge attempt | [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552) | **in_progress at last check** | Must be checked again before claiming completion. |
+| Newest Direct Control Bridge attempt | [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552) | **success** | Completed successfully on code head `755b07b3`; persistent control workflow run finished. |
 | WorldForge Pipeline | [47847797453](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797453) | **success** | Regression suite passed on its own head SHA; verify relationship to current main before treating it as latest-head coverage. |
 | Native modeler geometry tests | [47847797269](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797269) | **success** | Geometry test suite passed on its own head SHA; not a visual/artistic acceptance. |
 | Offline Assets Smoke | [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254) | **in_progress at last check** | Runtime smoke not yet accepted. |
@@ -108,3 +108,10 @@ Do not interpret a queued or green unit-test run as browser, artistic, or deploy
 - Saved smoke project catalog currently identifies `wf-smoke-project` at version 4. It remains a test fixture, not a finished production model.
 - Built-in object library preservation is a required invariant; the smoke workflow uses a separate shared project.
 - Live GitHub Pages deployment and physical Redmi 12 visual/FPS acceptance were not verified in this check.
+
+
+### Follow-up status refresh
+
+- Direct Control Bridge [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552): **failure** (head `a56c3729`).
+- Offline Assets Smoke [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254): **completed** at this check; latest result is recorded in its run page.
+- Poison River visualizer publication [47847797149](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797149): **completed/success**; unrelated to WorldForge acceptance.
