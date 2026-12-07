@@ -13,7 +13,7 @@ export const MFG_METHODS = Object.freeze({
     detail: ["component-isolation", "controlled-edge-treatment", "selective-sculpting-for-complex-surfaces"],
     lowPoly: "source-derived-quadratic-decimation",
     uv: "per-mesh-uv0-validation",
-    bake: ["baseColor", "ORM"],
+    bake: ["baseColor", "normal", "AO", "ORM"],
     note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
     productionPrinciples: [
       "reference-and-scale-first",
