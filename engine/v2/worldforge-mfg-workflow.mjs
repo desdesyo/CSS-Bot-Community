@@ -1,0 +1,177 @@
+// Executable modeling-method router and MFG operations for the blue WorldForge modeler.
+// This module performs mesh work and data validation; it is not a documentation-only policy layer.
+
+export const MFG_METHODS = Object.freeze({
+  "hard-surface": Object.freeze({
+    base: "polygonal-mesh",
+    blockout: "editable-primitives",
+    primaryForms: ["custom-polygon-mesh", "subdivision-where-supported", "bevel-support-edges", "boolean-cuts-where-supported"],
+    detail: ["component-isolation", "controlled-edge-treatment", "selective-sculpting-for-complex-surfaces"],
+    lowPoly: "source-derived-quadratic-decimation",
+    uv: "per-mesh-uv0-validation",
+    bake: ["baseColor", "ORM"],
+    note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available."
+  }),
+  organic: Object.freeze({
+    base: "polygonal-mesh",
+    blockout: "primitive-or-skeleton-base",
+    primaryForms: ["sculpting", "remesh-only-when-needed"],
+    detail: ["masked-sculpting", "surface-brushes"],
+    lowPoly: "retopology-or-source-derived-decimation",
+    uv: "per-mesh-uv0-validation",
+    bake: ["baseColor", "normal", "AO"]
+  }),
+  "reference-driven": Object.freeze({
+    base: "polygonal-mesh",
+    blockout: "silhouette-first-polygon-drawing",
+    primaryForms: ["reference-aligned-mesh-construction"],
+    detail: ["manual-completion-of-unseen-surfaces"],
+    lowPoly: "source-derived-optimization",
+    uv: "per-mesh-uv0-validation",
+    bake: ["baseColor", "ORM"],
+    note: "A single image does not reveal hidden sides. Multi-view visual hull is not photogrammetry."
+  })
+});
+
+export function selectModelingMethod({ objectClass = "hard-surface", referenceCount = 0 } = {}) {
+  if (!Number.isInteger(referenceCount) || referenceCount < 0) throw new RangeError("referenceCount must be a non-negative integer.");
+  const key = objectClass === "organic" ? "organic" : referenceCount > 0 ? "reference-driven" : "hard-surface";
+  return { key, ...MFG_METHODS[key], referenceCount };
+}
+
+function meshTriangles(mesh) {
+  return Math.floor((mesh?.getTotalIndices?.() || 0) / 3);
+}
+
+export function inspectMfgUV(B, meshes) {
+  if (!B?.VertexBuffer?.UVKind || !Array.isArray(meshes)) throw new TypeError("Babylon.js and a mesh array are required.");
+  const reports = [];
+  for (const mesh of meshes) {
+    if (!mesh || mesh.isDisposed?.() || mesh.isVisible === false || mesh.getTotalVertices?.() <= 0) continue;
+    const uv = mesh.getVerticesData?.(B.VertexBuffer.UVKind);
+    const indices = mesh.getIndices?.() || [];
+    const vertexCount = mesh.getTotalVertices?.() || 0;
+    const issues = [];
+    if (!uv) issues.push("missing-uv0");
+    else {
+      if (uv.length !== vertexCount * 2) issues.push("uv0-vertex-count-mismatch");
+      for (let i = 0; i < uv.length; i++) {
+        if (!Number.isFinite(uv[i])) { issues.push("non-finite-uv"); break; }
+        if (uv[i] < -1e-5 || uv[i] > 1 + 1e-5) { issues.push("uv-out-of-bounds"); break; }
+      }
+      if (uv.length === vertexCount * 2) {
+        for (let i = 0; i + 2 < indices.length; i += 3) {
+          const a = indices[i] * 2, b = indices[i + 1] * 2, c = indices[i + 2] * 2;
+          if ([a,b,c].some(index => index < 0 || index + 1 >= uv.length)) { issues.push("invalid-uv-index"); break; }
+          const area = Math.abs((uv[b] - uv[a]) * (uv[c + 1] - uv[a + 1]) - (uv[b + 1] - uv[a + 1]) * (uv[c] - uv[a]));
+          if (!Number.isFinite(area) || area <= 1e-10) { issues.push("degenerate-uv-triangle"); break; }
+        }
+      }
+    }
+    reports.push({ mesh: mesh.name || "unnamed", vertices: vertexCount, triangles: meshTriangles(mesh), valid: issues.length === 0, issues });
+  }
+  const invalid = reports.filter(report => !report.valid);
+  return {
+    passed: reports.length > 0 && invalid.length === 0,
+    meshCount: reports.length,
+    validMeshes: reports.length - invalid.length,
+    invalidMeshes: invalid.length,
+    reports,
+    checks: ["UV0 exists", "UV0 count matches vertices", "UV values finite", "UV values within 0..1", "UV triangles non-degenerate"],
+    notChecked: ["UV island overlap", "seam quality", "texel density", "padding"]
+  };
+}
+
+export function inspectMfgPBR(B, meshes) {
+  if (!B || !Array.isArray(meshes)) throw new TypeError("Babylon.js and a mesh array are required.");
+  const reports = [];
+  for (const mesh of meshes) {
+    if (!mesh || mesh.isDisposed?.() || mesh.isVisible === false || mesh.getTotalVertices?.() <= 0) continue;
+    const materials = mesh.material?.subMaterials || [mesh.material];
+    for (const material of materials.filter(Boolean)) {
+      const isPBR = !!B.PBRMaterial && material instanceof B.PBRMaterial;
+      reports.push({
+        mesh: mesh.name || "unnamed",
+        material: material.name || "unnamed",
+        isPBR,
+        metallic: Number.isFinite(material.metallic) ? material.metallic : null,
+        roughness: Number.isFinite(material.roughness) ? material.roughness : null,
+        hasAlbedoTexture: !!material.albedoTexture,
+        hasMetallicTexture: !!material.metallicTexture,
+        hasAmbientTexture: !!material.ambientTexture
+      });
+    }
+  }
+  return { passed: reports.length > 0 && reports.every(report => report.isPBR), materialCount: reports.length, reports };
+}
+
+export async function createMfgLowPolyVariant(B, scene, sourceRoot, { quality = 0.72, simplifyAboveTriangles = 120 } = {}) {
+  if (!B?.TransformNode || !scene || !sourceRoot?.getChildMeshes) throw new TypeError("A Babylon scene and source model root are required.");
+  if (!(quality > 0 && quality < 1)) throw new RangeError("Low-poly quality must be between 0 and 1.");
+  if (typeof B.SimplificationType?.QUADRATIC !== "number") throw new Error("Babylon quadratic simplification is unavailable; low-poly creation is blocked, not simulated.");
+  const sources = sourceRoot.getChildMeshes(false).filter(mesh => mesh && !mesh.isDisposed?.() && mesh.isVisible !== false && mesh.getTotalVertices?.() > 0);
+  if (!sources.length) throw new Error("The high-poly source has no visible meshes.");
+  const lowRoot = new B.TransformNode((sourceRoot.name || "model") + " · LOW POLY", scene);
+  lowRoot.position.copyFrom(sourceRoot.position);
+  lowRoot.rotation.copyFrom(sourceRoot.rotation);
+  lowRoot.scaling.copyFrom(sourceRoot.scaling);
+  const output = [];
+  try {
+    for (const source of sources) {
+      const clone = source.clone((source.name || "mesh") + " · low source", null, true);
+      if (!clone) throw new Error("Could not preserve source mesh " + source.name + ".");
+      clone.parent = null;
+      clone.material = source.material;
+      const before = meshTriangles(source);
+      if (before >= simplifyAboveTriangles && typeof clone.simplify === "function" && typeof clone.getLODLevels === "function") {
+        const simplified = await new Promise((resolve, reject) => {
+          let settled = false;
+          const finish = (fn, value) => { if (settled) return; settled = true; fn(value); };
+          try {
+            clone.simplify([{ quality, distance: 1, optimizeMesh: true }], false, B.SimplificationType.QUADRATIC, () => {
+              const level = (clone.getLODLevels() || []).find(item => item && item.distance === 1);
+              if (!level?.mesh || level.mesh.isDisposed?.()) return finish(reject, new Error("Babylon simplifier returned no low-poly mesh for " + source.name + "."));
+              const low = level.mesh;
+              low.name = (source.name || "mesh") + " · LOW";
+              low.parent = lowRoot;
+              low.material = source.material;
+              low.isVisible = true;
+              low.metadata = { ...(low.metadata || {}), worldForgeMfg: { kind: "low-poly", sourceMesh: source.name, sourceTriangles: before, quality } };
+              output.push(low);
+              clone.dispose(false, false);
+              finish(resolve, low);
+            });
+          } catch (error) { finish(reject, error); }
+        });
+        if (!simplified) throw new Error("Low-poly generation failed for " + source.name + ".");
+      } else {
+        clone.name = (source.name || "mesh") + " · LOW";
+        clone.parent = lowRoot;
+        clone.isVisible = true;
+        clone.metadata = { ...(clone.metadata || {}), worldForgeMfg: { kind: "low-poly-preserved-detail", sourceMesh: source.name, sourceTriangles: before, quality: 1 } };
+        output.push(clone);
+      }
+    }
+    const beforeTriangles = sources.reduce((sum, mesh) => sum + meshTriangles(mesh), 0);
+    const afterTriangles = output.reduce((sum, mesh) => sum + meshTriangles(mesh), 0);
+    if (!output.length || afterTriangles <= 0 || afterTriangles > beforeTriangles) throw new Error("Low-poly candidate did not reduce or preserve the source triangle budget.");
+    lowRoot.metadata = {
+      worldForgeMfg: {
+        kind: "low-poly-candidate",
+        sourceModel: sourceRoot.metadata?.worldForge?.modelId || sourceRoot.name || "unknown",
+        sourceMeshCount: sources.length,
+        outputMeshCount: output.length,
+        sourceTriangles: beforeTriangles,
+        outputTriangles: afterTriangles,
+        reductionRatio: 1 - afterTriangles / beforeTriangles,
+        quality,
+        status: afterTriangles < beforeTriangles ? "reduced-candidate" : "preserved-no-reduction"
+      }
+    };
+    lowRoot.setEnabled(false);
+    return { root: lowRoot, meshes: output, sourceMeshCount: sources.length, outputMeshCount: output.length, sourceTriangles: beforeTriangles, outputTriangles: afterTriangles, reductionRatio: 1 - afterTriangles / beforeTriangles };
+  } catch (error) {
+    lowRoot.dispose(false, true);
+    throw error;
+  }
+}
