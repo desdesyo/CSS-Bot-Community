@@ -14,7 +14,7 @@ test("blue modeler exposes persistent project save, reopen and direct control", 
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.match(html, /window\.__WORLDFORGE_WORKSPACE__/);
-  for (const method of ["inspect()","selectMesh(id)","addModifier(type,params={})","updateModifier(id,patch)","applyModifierStack()","discardModifierStack()","saveProject:saveWorldForgeProject","openProject:openWorldForgeProject"]) {
+  for (const method of ["ensureRoot()","createBlockoutPrimitive(type,params={})","createMeshFromGeometry({name=","setTransform(id,transform={})","removeMesh(id)","inspect()","selectMesh(id)","addModifier(type,params={})","updateModifier(id,patch)","applyModifierStack()","discardModifierStack()","saveProject:saveWorldForgeProject","openProject:openWorldForgeProject"]) {
     assert.ok(html.includes(method), "missing workspace method: " + method);
   }
   assert.match(html, /liveModifiers:stack\?\.modifiers\|\|\[\]/);
