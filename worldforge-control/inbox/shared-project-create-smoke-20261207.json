@@ -1,0 +1,62 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "shared-project-create-smoke-20261207",
+  "projectId": "wf-smoke-project",
+  "projectName": "Временный тест общего проекта",
+  "resetState": true,
+  "export": true,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "magazine",
+        "meshId": "Curved magazine shell",
+        "label": "Магазин",
+        "aliases": [
+          "магазин",
+          "обойма"
+        ],
+        "role": "magazine-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "front",
+          "back"
+        ]
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "receiver",
+        "meshId": "Upper receiver shell",
+        "label": "Верхний корпус",
+        "aliases": [
+          "верхний корпус",
+          "корпус",
+          "receiver"
+        ],
+        "role": "receiver-shell",
+        "surfaces": [
+          "left",
+          "right",
+          "top",
+          "front",
+          "back"
+        ]
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
