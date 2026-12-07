@@ -18,7 +18,7 @@ export function validateJoint(joint){
  if(!plain(joint)||typeof joint.id!=="string"||!joint.id.trim())throw new TypeError("Joint id required");
  if(typeof joint.anchorA!=="string"||typeof joint.anchorB!=="string"||joint.anchorA===joint.anchorB)throw new TypeError("Joint requires two distinct anchor ids");
  if(!["contact","weld","hinge","slider","clearance"].includes(joint.type))throw new TypeError("Unsupported joint type");
- for(const k of ["minGap","maxGap","positionTolerance","angleToleranceDeg","axisToleranceDeg","minTravel","maxTravel"])if(joint[k]!==undefined&&(!finite(joint[k])||joint[k]<0))throw new TypeError("Invalid joint "+k);
+ for(const k of ["minGap","maxGap","positionTolerance","angleToleranceDeg","axisToleranceDeg"])if(joint[k]!==undefined&&(!finite(joint[k])||joint[k]<0))throw new TypeError("Invalid joint "+k);for(const k of ["minTravel","maxTravel"])if(joint[k]!==undefined&&!finite(joint[k]))throw new TypeError("Invalid joint "+k);
  if(joint.minGap!==undefined&&joint.maxGap!==undefined&&joint.minGap>joint.maxGap)throw new RangeError("Joint minGap exceeds maxGap");if(joint.minTravel!==undefined&&joint.maxTravel!==undefined&&joint.minTravel>joint.maxTravel)throw new RangeError("Joint minTravel exceeds maxTravel");
  return joint;
 }
