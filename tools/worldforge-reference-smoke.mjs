@@ -43,7 +43,7 @@ try{
  await mfgPage.goto(mfgUrl.toString(),{waitUntil:'domcontentloaded',timeout:30000});
  await waitForModelMetrics(mfgPage,'P90 MFG workbench launch',20000);
  await mfgPage.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('P90'),undefined,{timeout:10000});
- await mfgPage.locator('#drawerHeader').click();
+ if(!(await mfgPage.locator('aside').evaluate(el=>el.classList.contains('open'))))await mfgPage.locator('#drawerHeader').click();
  await mfgPage.waitForFunction(()=>document.querySelector('aside')?.classList.contains('open'),undefined,{timeout:5000});
  assert.ok(await mfgPage.locator('#mfgWorkbenchPanel').isVisible(),'P90 must expose the executable MFG Workbench');
  for(const id of ['mfgSaveBlockout','mfgSaveHighPoly','mfgCreateLowPoly','mfgValidateUV','mfgInspectPBR'])assert.ok(await mfgPage.locator('#'+id).isVisible(),'MFG operation missing: '+id);
