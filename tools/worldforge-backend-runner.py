@@ -58,7 +58,20 @@ def main():
     print("WORLDForge_PROVIDER=" + provider["id"])
     print("WORLDForge_CAPABILITIES=" + ",".join(provider.get("capabilities", [])))
     print("WORLDForge_COMMAND=" + json.dumps(command))
-    return subprocess.call(command, cwd=str(ROOT))
+    exit_code = subprocess.call(command, cwd=str(ROOT))
+    expected = [
+        output_path / (str(task["id"]) + ".blend"),
+        output_path / (str(task["id"]) + ".glb"),
+        output_path / (str(task["id"]) + "-report.json"),
+        output_path / (str(task["id"]) + "_preview.png")
+    ]
+    missing = [str(path.name) for path in expected if not path.is_file() or path.stat().st_size < 100]
+    if exit_code != 0:
+        fail("Provider process returned exit code " + str(exit_code))
+    if missing:
+        fail("Provider returned success without required artifacts: " + ", ".join(missing))
+    print("WORLDForge_ARTIFACTS_VERIFIED=" + ",".join(path.name for path in expected))
+    return 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
