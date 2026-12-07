@@ -1,0 +1,294 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-new-master-visual-r2",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:38051/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-new-master",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-new-master/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-new-master-r1",
+        "name": "TEC-9 — новая авторская модель R1",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 12,
+            "name": "R1 Receiver — sculpted polygon shell",
+            "vertices": 290,
+            "triangles": 576,
+            "visible": true
+          },
+          {
+            "id": 16,
+            "name": "R1 Front shroud — tapered forward housing",
+            "vertices": 170,
+            "triangles": 336,
+            "visible": true
+          },
+          {
+            "id": 19,
+            "name": "R1 Top rail — raised continuous spine",
+            "vertices": 66,
+            "triangles": 128,
+            "visible": true
+          },
+          {
+            "id": 22,
+            "name": "R1 Rail teeth — individual transverse ribs",
+            "vertices": 264,
+            "triangles": 132,
+            "visible": true
+          },
+          {
+            "id": 25,
+            "name": "R1 Front sight — hooded post silhouette",
+            "vertices": 10,
+            "triangles": 16,
+            "visible": true
+          },
+          {
+            "id": 28,
+            "name": "R1 Rear sight — twin shoulder notch",
+            "vertices": 72,
+            "triangles": 36,
+            "visible": true
+          },
+          {
+            "id": 31,
+            "name": "R1 Grip — curved ergonomic polymer body",
+            "vertices": 146,
+            "triangles": 288,
+            "visible": true
+          },
+          {
+            "id": 34,
+            "name": "R1 Grip panels — paired recessed texture plates",
+            "vertices": 32,
+            "triangles": 56,
+            "visible": true
+          },
+          {
+            "id": 37,
+            "name": "R1 Magazine — curved tapered external shell",
+            "vertices": 146,
+            "triangles": 288,
+            "visible": true
+          },
+          {
+            "id": 40,
+            "name": "R1 Magazine floorplate — flared end shoe",
+            "vertices": 12,
+            "triangles": 20,
+            "visible": true
+          },
+          {
+            "id": 43,
+            "name": "R1 Trigger guard — curved open loop",
+            "vertices": 96,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 46,
+            "name": "R1 Side controls — inset plate and fastener heads",
+            "vertices": 216,
+            "triangles": 404,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": 1.42,
+        "beta": 1.16,
+        "radius": 0.58,
+        "target": {
+          "x": -0.025,
+          "y": 0.025,
+          "z": 0
+        }
+      }
+    },
+    {
+      "index": 1,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "tec9-new-master-r1",
+          "name": "TEC-9 — новая авторская модель R1",
+          "meshCount": 13
+        },
+        "workspace": {
+          "ok": true,
+          "id": "tec9-new-master-r1",
+          "name": "TEC-9 — новая авторская модель R1",
+          "meshes": [
+            {
+              "id": 10,
+              "name": "__root__",
+              "vertices": 0,
+              "triangles": 0,
+              "visible": true
+            },
+            {
+              "id": 12,
+              "name": "R1 Receiver — sculpted polygon shell",
+              "vertices": 290,
+              "triangles": 576,
+              "visible": true
+            },
+            {
+              "id": 16,
+              "name": "R1 Front shroud — tapered forward housing",
+              "vertices": 170,
+              "triangles": 336,
+              "visible": true
+            },
+            {
+              "id": 19,
+              "name": "R1 Top rail — raised continuous spine",
+              "vertices": 66,
+              "triangles": 128,
+              "visible": true
+            },
+            {
+              "id": 22,
+              "name": "R1 Rail teeth — individual transverse ribs",
+              "vertices": 264,
+              "triangles": 132,
+              "visible": true
+            },
+            {
+              "id": 25,
+              "name": "R1 Front sight — hooded post silhouette",
+              "vertices": 10,
+              "triangles": 16,
+              "visible": true
+            },
+            {
+              "id": 28,
+              "name": "R1 Rear sight — twin shoulder notch",
+              "vertices": 72,
+              "triangles": 36,
+              "visible": true
+            },
+            {
+              "id": 31,
+              "name": "R1 Grip — curved ergonomic polymer body",
+              "vertices": 146,
+              "triangles": 288,
+              "visible": true
+            },
+            {
+              "id": 34,
+              "name": "R1 Grip panels — paired recessed texture plates",
+              "vertices": 32,
+              "triangles": 56,
+              "visible": true
+            },
+            {
+              "id": 37,
+              "name": "R1 Magazine — curved tapered external shell",
+              "vertices": 146,
+              "triangles": 288,
+              "visible": true
+            },
+            {
+              "id": 40,
+              "name": "R1 Magazine floorplate — flared end shoe",
+              "vertices": 12,
+              "triangles": 20,
+              "visible": true
+            },
+            {
+              "id": 43,
+              "name": "R1 Trigger guard — curved open loop",
+              "vertices": 96,
+              "triangles": 192,
+              "visible": true
+            },
+            {
+              "id": 46,
+              "name": "R1 Side controls — inset plate and fastener heads",
+              "vertices": 216,
+              "triangles": 404,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.42,
+          "beta": 1.16,
+          "radius": 0.8,
+          "target": {
+            "x": -0.025,
+            "y": 0.025,
+            "z": 0
+          }
+        }
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 1,
+    "totalSceneMeshes": 14,
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-new-master",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-new-master-visual-r2-preview.png",
+  "completedAt": "2026-12-07T15:15:20.437Z"
+}
