@@ -100,6 +100,6 @@ test("Low Poly creation fails explicitly when Babylon simplification is unavaila
   const sourceRoot = {name:"model",position:vector(),rotation:vector(),scaling:vector(),getChildMeshes:()=>[]};
   await assert.rejects(
     createMfgLowPolyVariant({TransformNode}, {}, sourceRoot),
-    /Quadratic simplification is unavailable/
+    /quadratic simplification is unavailable/i
   );
 });
