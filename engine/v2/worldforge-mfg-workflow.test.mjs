@@ -62,17 +62,17 @@ test("Low Poly creation calls Babylon quadratic simplification and produces a se
       assert.deepEqual(settings, [{quality:0.72,distance:1,optimizeMesh:true}]);
       assert.equal(parallel, false);
       assert.equal(type, 0);
-      lowMesh = { name:"shell low", isVisible:true, material:null, getTotalIndices:()=>600, isDisposed:()=>false };
+      lowMesh = { name:"shell low", isVisible:true, material:null, position:vector(), rotation:vector(), scaling:{x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}}, getTotalIndices:()=>1800, isDisposed:()=>false };
       this.levels=[{distance:1,mesh:lowMesh}];
       callback();
     },
-    getLODLevels() { return this.levels; },
+    getLODLevelAtDistance(distance) { return this.levels?.find(level=>level.distance===distance)?.mesh; },
     dispose() { this.disposed=true; }
   };
   const source = {
     name:"shell", material:{name:"PBR"},
     isVisible:true, isDisposed:()=>false,
-    getTotalVertices:()=>300, getTotalIndices:()=>900,
+    getTotalVertices:()=>900, getTotalIndices:()=>2700,
     clone:()=>clone
   };
   const sourceRoot = {
@@ -84,11 +84,11 @@ test("Low Poly creation calls Babylon quadratic simplification and produces a se
     {TransformNode,SimplificationType:{QUADRATIC:0}},
     {},
     sourceRoot,
-    {quality:0.72,simplifyAboveTriangles:120}
+    {quality:0.72,simplifyAboveTriangles:500}
   );
   assert.notEqual(result.root, sourceRoot);
-  assert.equal(result.outputTriangles, 200);
-  assert.equal(result.sourceTriangles, 300);
+  assert.equal(result.outputTriangles, 600);
+  assert.equal(result.sourceTriangles, 900);
   assert.ok(result.reductionRatio > 0);
   assert.equal(lowMesh.parent, result.root);
   assert.equal(result.root.isEnabled(), false);
