@@ -1729,6 +1729,7 @@ async execute(command){
    camera.setTarget(new B.Vector3(target.x??camera.target.x,target.y??camera.target.y,target.z??camera.target.z));
    if(a.radius!==undefined)camera.radius=Math.max(.2,Math.min(10000,a.radius));
    if(a.alpha!==undefined)camera.alpha=a.alpha;if(a.beta!==undefined)camera.beta=Math.max(.05,Math.min(Math.PI-.05,a.beta));
+   if(a.fit===true&&activeModelRoot){const bounds=activeModelRoot.getHierarchyBoundingVectors(true),center=B.Vector3.Center(bounds.min,bounds.max),size=bounds.max.subtract(bounds.min);camera.setTarget(center);camera.radius=Math.max(.2,size.length()*1.45);}
    return {ok:true,alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}};
   }
   case "save_project": return this.saveProject(a.name||"Remote WorldForge project");
