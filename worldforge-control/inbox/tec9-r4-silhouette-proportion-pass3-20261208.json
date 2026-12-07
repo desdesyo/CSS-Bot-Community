@@ -1,0 +1,513 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-silhouette-proportion-pass3-20261208",
+  "projectId": "tec9-new-authored-master-r4",
+  "projectName": "TEC-9 · New Authored Master R4",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "set_model_identity",
+      "args": {
+        "modelId": "tec9-new-authored-master-r4",
+        "name": "TEC-9 · New Authored Master R4"
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Upper receiver — sculpted continuous shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": -0.0003211661258105281,
+            "y": -0.002976582475348266,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.7037900676508355,
+            "y": 0.5663414477713405,
+            "z": 0.3978947496364656
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Forward shroud — tapered rounded housing · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": -0.016773358980549172,
+            "y": -0.0034305846436583744,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.7555556506286554,
+            "y": 0.5717646748095665,
+            "z": 0.39374998129787947
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Muzzle rim — recessed visual end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Top rail — continuous rounded spine · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Rail serrations — nine separate raised ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Ergonomic pistol grip shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0.0046878795933843875,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.7280808120259898,
+            "y": 0.5400000097308051,
+            "z": 0.3927272748553063
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Grip side panels — paired recessed silhouettes · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Grip traction ribs — sculpted fine grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Trigger guard — open curved exterior loop · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Extended magazine — long curved exterior shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.6800000363091647,
+            "y": 0.540000008825333,
+            "z": 0.3985714162688478
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Magazine floorplate — flared end shoe · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Magazine external ribs — eight curved raised bands · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Rear receiver cap — rounded end block · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Side plate — inset hard-surface panel · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Exterior fastener heads — visual accents · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R3 · Side control paddles — non-functional silhouettes · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "TEC-9 R3 · Front sight dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "TEC-9 R3 · Front sight blade · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "TEC-9 R3 · Rear sight dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "TEC-9 R3 · Rear sight left ear · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "TEC-9 R3 · Rear sight right ear · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "TEC-9 R3 · Front sight protective ears · twin guards · UV0 Atlas",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R4 · Receiver side armor panel · left",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R4 · Receiver side armor panel · right",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R4 · Forward housing side plate · left",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R4 · Forward housing side plate · right",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_transform",
+      "args": {
+        "id": "R4 · Perforated forward shroud visual insets · paired sides",
+        "transform": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 0.68,
+            "y": 0.54,
+            "z": 0.36
+          }
+        }
+      }
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "fit": true
+      }
+    },
+    {
+      "op": "mfg_preflight",
+      "args": {}
+    }
+  ]
+}
