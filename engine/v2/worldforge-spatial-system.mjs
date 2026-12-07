@@ -74,11 +74,13 @@ export function evaluateAnchorJoint(joint,a,b){
    if(joint.type==="slider"){const transverse={x:delta.x-aa.x*travel,y:delta.y-aa.y*travel,z:delta.z-aa.z*travel};measuredPositionError=len(transverse);}
   }
  }
- if(measuredPositionError>positionTolerance)issues.push({code:"JOINT_ANCHOR_OFFSET",actual:measuredPositionError,expectedMax:positionTolerance});
  if(joint.type==="slider"){
+  if(measuredPositionError>positionTolerance)issues.push({code:"JOINT_ANCHOR_OFFSET",actual:measuredPositionError,expectedMax:positionTolerance});
   if(joint.minTravel!==undefined&&travel<joint.minTravel-positionTolerance)issues.push({code:"JOINT_TRAVEL_BELOW_MIN",actual:travel,expectedMin:joint.minTravel});
   if(joint.maxTravel!==undefined&&travel>joint.maxTravel+positionTolerance)issues.push({code:"JOINT_TRAVEL_ABOVE_MAX",actual:travel,expectedMax:joint.maxTravel});
- }else if(joint.type!=="hinge"){
+ }else if(joint.type==="hinge"){
+  if(gap>positionTolerance)issues.push({code:"JOINT_ANCHOR_OFFSET",actual:gap,expectedMax:positionTolerance});
+ }else{
   if(gap<minGap-positionTolerance)issues.push({code:"JOINT_EXCESS_PENETRATION",actual:gap,expectedMin:minGap});
   if(gap>maxGap+positionTolerance)issues.push({code:"JOINT_GAP_TOO_LARGE",actual:gap,expectedMax:maxGap});
   if(angle>angleTolerance)issues.push({code:"JOINT_NORMAL_MISALIGNMENT",actualDegrees:angle,expectedMaxDegrees:angleTolerance});
