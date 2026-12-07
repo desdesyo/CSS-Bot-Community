@@ -414,10 +414,10 @@ test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operat
 });
 
 test('current MAIN wires NURBS sweeps, reversible hard-surface geometry and topology audit',()=>{
- for(const id of ['curveMethod','nurbsDegree','nurbsWeights','mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
+ for(const id of ['curveMethod','nurbsDegree','nurbsWeights','mfgGeometryTarget','mfgLiveModifierType','mfgLiveLevels','mfgLiveOffset','mfgAddLiveModifier','mfgLiveModifierStack','mfgRefreshLiveModifierSource','mfgApplyLiveModifierStack','mfgDiscardLiveModifierStack','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
  assert.match(referencePage,/createSweepMesh/);
- assert.match(referencePage,/createMfgGeometryVariant/);
- assert.match(referencePage,/createMfgArrayVariants/);
+ assert.match(referencePage,/createMfgLiveModifierStack/);
+ assert.match(referencePage,/mfgUpdateSelectedLiveModifier/);
  assert.match(referencePage,/inspectMfgTopology/);
  assert.ok(referencePage.includes("registry.register('create_mfg_geometry_variant'"));
  assert.ok(referencePage.includes("registry.register('inspect_mfg_topology'"));
