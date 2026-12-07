@@ -29,9 +29,9 @@ export function normalizeMask(source,size=192){
   }
   return out;
 }
-export function compareReferenceFrames(referenceImageData,renderImageData,{size=192}={}){
-  const a=normalizeMask(extractForegroundMask(referenceImageData),size);
-  const b=normalizeMask(extractForegroundMask(renderImageData),size);
+export function compareReferenceFrames(referenceImageData,renderImageData,{size=192,threshold=34}={}){
+  const a=normalizeMask(extractForegroundMask(referenceImageData,{threshold}),size);
+  const b=normalizeMask(extractForegroundMask(renderImageData,{threshold}),size);
   let intersection=0,union=0,refOnly=0,renderOnly=0;
   for(let i=0;i<a.length;i++){const av=a[i]>0,bv=b[i]>0;if(av&&bv)intersection++;if(av||bv)union++;if(av&&!bv)refOnly++;if(bv&&!av)renderOnly++;}
   const iou=union?intersection/union:0;
