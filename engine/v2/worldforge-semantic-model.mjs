@@ -33,18 +33,32 @@ export function resolveSemanticComponent(components, reference) {
   if (matches.length > 1) return { status: "ambiguous", candidates: matches.map(({id,label,meshName}) => ({id,label,meshName})) };
   return { status: "not-found", reference };
 }
-export function semanticSurfaceFrame(side) {
-  const frames = {
-    left:   { normal:{x:-1,y:0,z:0}, tangent:{x:0,y:0,z:1}, up:{x:0,y:1,z:0}, axis:"x", sign:-1 },
-    right:  { normal:{x:1,y:0,z:0},  tangent:{x:0,y:0,z:-1},up:{x:0,y:1,z:0}, axis:"x", sign:1 },
-    top:    { normal:{x:0,y:1,z:0},  tangent:{x:1,y:0,z:0}, up:{x:0,y:0,z:-1},axis:"y", sign:1 },
-    bottom: { normal:{x:0,y:-1,z:0},tangent:{x:1,y:0,z:0}, up:{x:0,y:0,z:1}, axis:"y", sign:-1 },
-    front:  { normal:{x:0,y:0,z:1},  tangent:{x:1,y:0,z:0}, up:{x:0,y:1,z:0}, axis:"z", sign:1 },
-    back:   { normal:{x:0,y:0,z:-1}, tangent:{x:-1,y:0,z:0},up:{x:0,y:1,z:0}, axis:"z", sign:-1 }
-  };
-  const frame = frames[side];
-  if (!frame) throw new TypeError("Unknown object-relative surface side: " + side);
-  return { side, ...frame };
+const AXIS_VECTORS={"+X":{x:1,y:0,z:0},"-X":{x:-1,y:0,z:0},"+Y":{x:0,y:1,z:0},"-Y":{x:0,y:-1,z:0},"+Z":{x:0,y:0,z:1},"-Z":{x:0,y:0,z:-1}};
+const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+export function validateSemanticFrame(frame={right:"+X",up:"+Y",forward:"+Z"}){
+ if(!plain(frame))throw new TypeError("Object coordinate frame must be an object.");
+ const normalized={};
+ for(const key of ["right","up","forward"]){const value=String(frame[key]||"");const axis=value.startsWith("+")||value.startsWith("-")?value:"+"+value;if(!AXIS_VECTORS[axis])throw new TypeError("Invalid object "+key+" axis: "+value);normalized[key]=axis;}
+ const right=AXIS_VECTORS[normalized.right],up=AXIS_VECTORS[normalized.up],forward=AXIS_VECTORS[normalized.forward];
+ if(Math.abs(dot(right,up))>1e-6||Math.abs(dot(right,forward))>1e-6||Math.abs(dot(up,forward))>1e-6)throw new TypeError("Object coordinate axes must be perpendicular.");
+ const handedness=dot(cross(right,up),forward);
+ if(handedness<.999)throw new TypeError("Object coordinate frame must be right-handed.");
+ return normalized;
+}
+export function semanticSurfaceFrame(side,coordinateFrame={right:"+X",up:"+Y",forward:"+Z"}){
+ const frame=validateSemanticFrame(coordinateFrame),right=AXIS_VECTORS[frame.right],up=AXIS_VECTORS[frame.up],forward=AXIS_VECTORS[frame.forward];
+ const neg=v=>({x:-v.x,y:-v.y,z:-v.z});
+ const frames={
+  left:{normal:neg(right),tangent:forward,up},
+  right:{normal:right,tangent:neg(forward),up},
+  top:{normal:up,tangent:right,up:neg(forward)},
+  bottom:{normal:neg(up),tangent:right,up:forward},
+  front:{normal:forward,tangent:right,up},
+  back:{normal:neg(forward),tangent:neg(right),up}
+ };
+ if(!frames[side])throw new TypeError("Unknown object-relative surface side: "+side);
+ return {side,...frames[side],coordinateFrame:frame};
 }
 export function scaleForSemanticDimensions(currentDimensions, targetDimensions) {
   for (const [value,label] of [[currentDimensions,"currentDimensions"],[targetDimensions,"targetDimensions"]]) {
@@ -52,10 +66,11 @@ export function scaleForSemanticDimensions(currentDimensions, targetDimensions) 
   }
   return Object.fromEntries(axes.map(axis => [axis, targetDimensions[axis] / currentDimensions[axis]]));
 }
-export function createSemanticModelIndex({modelId, name, frame = {up:"Y",forward:"+Z",right:"+X",handedness:"right",units:"metres"}, components = [], revision = 1, updatedAt = Date.now()} = {}) {
+export function createSemanticModelIndex({modelId, name, frame = {right:"+X",up:"+Y",forward:"+Z",handedness:"right",units:"metres"}, components = [], revision = 1, updatedAt = Date.now()} = {}) {
   if (typeof modelId !== "string" || !modelId.trim()) throw new TypeError("Semantic modelId is required.");
   if (typeof name !== "string" || !name.trim()) throw new TypeError("Semantic model name is required.");
-  if (!plain(frame) || typeof frame.up !== "string" || typeof frame.forward !== "string" || typeof frame.right !== "string") throw new TypeError("Semantic model coordinate frame is invalid.");
+  if (!plain(frame)) throw new TypeError("Semantic model coordinate frame is invalid.");
+  const normalizedFrame={...frame,...validateSemanticFrame(frame)};
   if (!Array.isArray(components)) throw new TypeError("Semantic components must be an array.");
   const validated = components.map(validateSemanticComponent);
   const ids = new Set();
@@ -64,7 +79,7 @@ export function createSemanticModelIndex({modelId, name, frame = {up:"Y",forward
     ids.add(component.id);
   }
   if (!Number.isInteger(revision) || revision < 1 || !finite(updatedAt)) throw new TypeError("Invalid semantic revision metadata.");
-  return {schema:WORLDFORGE_SEMANTIC_SCHEMA,modelId,name,frame,components:validated,revision,updatedAt};
+  return {schema:WORLDFORGE_SEMANTIC_SCHEMA,modelId,name,frame:normalizedFrame,components:validated,revision,updatedAt};
 }
 export function createSemanticChangeRecord({id, revision, targetComponentId, operation, before, after, userNote = "", createdAt = Date.now()} = {}) {
   if (typeof id !== "string" || !id.trim() || !Number.isInteger(revision) || revision < 1 || typeof targetComponentId !== "string" || !targetComponentId.trim() || typeof operation !== "string" || !operation.trim()) throw new TypeError("Semantic change record identity is incomplete.");
