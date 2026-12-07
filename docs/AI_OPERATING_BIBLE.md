@@ -84,3 +84,16 @@ GitHub является постоянным источником истины �
 - P90 is the first required end-to-end MFG test asset. It is a non-functional exterior game prop only. Current P90 status must be read from its code, modeler QA report and latest Actions run; the current initial candidate is not yet a finished game-ready asset.
 - MFG gate applies to P90, TEC-9, AK-74 and MP5A3. The blue modeler remains the sole user-facing modeling environment.
 
+
+### 11.1 Executable MFG workbench behavior (2026-12-07)
+
+- MFG is an executable workflow in the blue modeler, not a documentation-only checklist. The page loads `worldforge-mfg-workflow.mjs` and exposes real actions: reference-set confirmation, geometry snapshots, separate Low Poly generation, UV0 inspection, Base Color/ORM bake and PBR material inspection.
+- Reference approval requires at least two locally stored images and an explicit user confirmation. Do not treat a URL string or a non-empty reference count alone as approved evidence.
+- Blockout and High Poly Master snapshots store actual vertex/index/normal/UV arrays in IndexedDB. The High Poly snapshot must have a different geometry fingerprint from the preserved Blockout; copying the same geometry cannot pass.
+- Low Poly is a separate Babylon mesh set generated with the Quadratic simplifier. A missing simplifier, failed callback, zero output, or no triangle reduction is a hard failure; never substitute the original mesh and call it Low Poly.
+- UV0 inspection reads the actual mesh buffers and checks presence, vertex count, finite values, 0..1 bounds and degenerate UV triangles. It does not yet prove island overlap, seam quality, padding or texel density; these remain open requirements.
+- The current atlas baker outputs Base Color and ORM only. It does not create a true high-to-low tangent-space Normal map or geometric AO map. The MFG acceptance gate therefore remains blocked until those required bake outputs are implemented and inspected; do not relabel ORM defaults as AO or normals.
+- PBR inspection reads actual Babylon PBRMaterial instances and their parameters/textures. It is technical validation, not artistic approval.
+- Final export acceptance runs only after the preflight stages and a separate GLB export/re-import round-trip. The final gate must use the same active model and fresh evidence.
+- The MFG method router distinguishes hard-surface, organic/sculpt and reference-driven polygonal approaches. Photogrammetry is not claimed: the current multi-view visual hull is not photogrammetry, and any unavailable method must remain explicitly unavailable.
+- Do not claim that this first implementation provides a full Blender-equivalent Subdivision/Boolean/sculpting suite. Use the existing authored mesh and editing tools where available; missing operations remain implementation work.
