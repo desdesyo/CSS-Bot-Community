@@ -12,6 +12,11 @@ test('creation requests for supported authored specialists route through the gua
     assert.ok(result.plan.some(step => step.tool === 'audit_mfg_pipeline'), prompt);
     assert.ok(result.plan.some(step => step.tool === 'audit_mfg_final'), prompt);
     assert.ok(result.plan.some(step => step.tool === 'accept_artifact'), prompt);
+    if (id !== 'cottage') {
+      for (const tool of ['verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
+        assert.ok(result.plan.some(step => step.tool === tool), prompt + ' missing ' + tool);
+      }
+    }
   }
 });
 
@@ -23,6 +28,8 @@ test('P90 creation uses the MFG hard-surface route and cannot skip its evidence 
   assert.equal(result.specialist.id, 'p90');
   assert.deepEqual(result.plan.map(step => step.tool), [
     'inspect_workspace', 'select_authored_specialist', 'audit_current_model',
+    'verify_mfg_references', 'verify_mfg_blockout', 'verify_mfg_high_poly',
+    'create_mfg_low_poly', 'validate_mfg_uv', 'bake_mfg_textures', 'inspect_mfg_pbr',
     'audit_mfg_pipeline', 'publish_current_model', 'audit_mfg_final', 'accept_artifact'
   ]);
   const withReferences = planWorldForgeProduction({ prompt: 'Сделай P90', referenceCount: 3 });
@@ -36,7 +43,7 @@ test('opening an existing preset requires explicit open/show intent', () => {
   assert.equal(result.route, 'open-existing-specialist');
   assert.equal(result.method, 'existing-authored-preset');
   assert.equal(result.specialist.id, 'tec9');
-  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
+  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','select_authored_specialist','audit_current_model','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
 
 test('unknown objects remain blocked instead of falling back to primitive assembly', () => {
@@ -48,5 +55,5 @@ test('unknown objects remain blocked instead of falling back to primitive assemb
 test('active-model review includes preflight and final MFG gates before technical acceptance', () => {
   const result = planWorldForgeProduction({ prompt: 'Проверь текущую модель', activeModelId: 'p90' });
   assert.equal(result.route, 'active-model-review');
-  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
+  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','audit_current_model','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
