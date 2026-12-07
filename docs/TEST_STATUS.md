@@ -103,15 +103,17 @@ Do not interpret a queued or green unit-test run as browser, artistic, or deploy
 | Newest Direct Control Bridge attempt | [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552) | **success** | Completed successfully on code head `755b07b3`; persistent control workflow run finished. |
 | WorldForge Pipeline | [47847797453](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797453) | **success** | Regression suite passed on its own head SHA; verify relationship to current main before treating it as latest-head coverage. |
 | Native modeler geometry tests | [47847797269](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797269) | **success** | Geometry test suite passed on its own head SHA; not a visual/artistic acceptance. |
-| Offline Assets Smoke | [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254) | **in_progress at last check** | Runtime smoke not yet accepted. |
+| Offline Assets Smoke | [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254) | **failure** | Browser/runtime smoke failed; inspect run logs before treating asset pipeline as accepted. |
 
 - Saved smoke project catalog currently identifies `wf-smoke-project` at version 4. It remains a test fixture, not a finished production model.
 - Built-in object library preservation is a required invariant; the smoke workflow uses a separate shared project.
 - Live GitHub Pages deployment and physical Redmi 12 visual/FPS acceptance were not verified in this check.
 
 
+
+
 ### Follow-up status refresh
 
-- Direct Control Bridge [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552): **failure** (head `a56c3729`).
-- Offline Assets Smoke [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254): **completed** at this check; latest result is recorded in its run page.
-- Poison River visualizer publication [47847797149](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797149): **completed/success**; unrelated to WorldForge acceptance.
+- Direct Control Bridge [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552): **success** (code head `755b07b3`).
+- Offline Assets Smoke [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254): **failure** (code head `a56c3729`). Runtime smoke is not accepted; investigate the failure separately.
+- Poison River visualizer publication [47847797149](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797149): **success** (code head `a56c3729`); unrelated to WorldForge acceptance.
