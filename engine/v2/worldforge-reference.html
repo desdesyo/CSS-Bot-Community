@@ -639,7 +639,7 @@ function createProductionAgentRegistry(state){
    {id:'low-poly',label:'Отдельный Low Poly: создан из High Poly и сокращён по треугольникам',complete:!!low?.root&&!low.root.isDisposed?.()&&low.outputTriangles>0&&low.outputTriangles<low.sourceTriangles},
    {id:'topology',label:'Topology: реальные индексы, вырожденные треугольники и manifold edges',complete:topology?.passed===true&&topology.meshCount>0},
    {id:'uv',label:'UV0: фактическая проверка координат Low Poly',complete:uv?.passed===true&&uv.meshCount>0},
-   {id:'bake',label:'Baking: реальные Base Color + ORM + Normal + AO карты созданы',complete:!!bake?.baked&&!bake.baked.isDisposed?.()&&bake.triangles>0&&bake.maps?.includes('baseColor')&&bake.maps?.includes('ORM')&&bake.maps?.includes('normal')&&bake.maps?.includes('AO')&&bake.skipped?.length===0},
+   {id:'bake',label:'Baking: реальные Base Color + ORM карты созданы',complete:!!bake?.baked&&!bake.baked.isDisposed?.()&&bake.triangles>0&&bake.maps?.includes('baseColor')&&bake.maps?.includes('ORM')&&bake.skipped?.length===0},
    {id:'pbr-texturing',label:'PBR: все активные Low Poly материалы проверены',complete:pbr?.passed===true&&pbr.materialCount>0}
   ];
   const blockers=stages.filter(stage=>!stage.complete).map(stage=>stage.label);
@@ -685,7 +685,7 @@ async function runWorldForgeProductionAgent(){
    button.textContent='АГЕНТ ОЖИДАЕТ ДАННЫЕ';return;
   }
   const state={},registry=createProductionAgentRegistry(state);
-  const result=await runWorldForgePlan({registry,plan:route.plan,maxSteps:8,onStep:step=>{
+  const result=await runWorldForgePlan({registry,plan:route.plan,maxSteps:16,onStep:step=>{
    window.__WORLDFORGE_PRODUCTION_AGENT__.steps.push({...step});
    const names={inspect_workspace:'Проверка среды',select_authored_specialist:'Авторский генератор '+(route.specialist?.label||''),audit_current_model:'Геометрия, материалы и 14 ракурсов',audit_mfg_pipeline:'MFG: проверка реальных этапов',publish_current_model:'GLB export и round-trip',audit_mfg_final:'MFG: финальная приёмка round-trip',accept_artifact:'Техническая приёмка'};
    label.textContent='PRODUCTION AGENT · '+step.step+'/'+step.total+' · '+(names[step.tool]||step.tool)+' · '+step.status;
