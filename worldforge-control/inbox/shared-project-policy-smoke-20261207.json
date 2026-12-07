@@ -1,0 +1,22 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "shared-project-policy-smoke-20261207",
+  "projectId": "wf-smoke-project",
+  "projectName": "Временный тест общего проекта",
+  "resetState": false,
+  "export": false,
+  "commands": [
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "resolve_component",
+      "args": {
+        "reference": "обойма"
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
