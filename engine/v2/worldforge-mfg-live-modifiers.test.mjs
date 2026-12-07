@@ -55,13 +55,15 @@ test("Babylon live stack updates preview immediately, preserves source until App
 });
 
 
-test("rounded-edge modifier uses real Loop geometry and preserves source until apply",()=>{
- const rounded=evaluateMfgModifierStack(square,[{type:"rounding",levels:1}],{maxTriangles:100});
- const subdivided=evaluateMfgModifierStack(square,[{type:"subdivision",levels:1}],{maxTriangles:100});
- assert.ok(rounded.triangleCount>square.indices.length/3);
+test("rounded-edge modifier creates a width-controlled bevel on a closed mesh",()=>{
+ const solid={positions:[1,1,1,-1,-1,1,-1,1,-1,1,-1,-1],indices:[0,2,1,0,1,3,0,3,2,1,2,3]};
+ const rounded=evaluateMfgModifierStack(solid,[{type:"rounding",width:.02}],{maxTriangles:100});
+ const subdivided=evaluateMfgModifierStack(solid,[{type:"subdivision",levels:1}],{maxTriangles:100});
+ assert.ok(rounded.triangleCount>solid.indices.length/3);
  assert.notDeepEqual(rounded.positions,subdivided.positions);
- assert.notDeepEqual(rounded.positions,square.positions);
+ assert.notDeepEqual(rounded.positions,solid.positions);
  assert.equal(rounded.uvs,null);
- const wider=evaluateMfgModifierStack(square,[{type:"rounding",width:.08}],{maxTriangles:100});
+ const wider=evaluateMfgModifierStack(solid,[{type:"rounding",width:.08}],{maxTriangles:100});
  assert.notDeepEqual(rounded.positions,wider.positions);
+ assert.throws(()=>evaluateMfgModifierStack(square,[{type:"rounding",width:.02}],{maxTriangles:100}),/closed/i);
 });
