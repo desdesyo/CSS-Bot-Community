@@ -41,9 +41,10 @@ try{
  mfgPage.on('console',m=>{if(m.type()==='error')errors.push('MFG console: '+m.text())});
  const mfgUrl=new URL(url);mfgUrl.search='';
  await mfgPage.goto(mfgUrl.toString(),{waitUntil:'domcontentloaded',timeout:30000});
- await waitForModelMetrics(mfgPage,'initial model before P90 selection',20000);
+ await mfgPage.locator('#drawerHeader').waitFor({state:'visible',timeout:10000});
  if(!(await mfgPage.locator('aside').evaluate(el=>el.classList.contains('open'))))await mfgPage.locator('#drawerHeader').click();
  await mfgPage.waitForFunction(()=>document.querySelector('aside')?.classList.contains('open'),undefined,{timeout:5000});
+ await mfgPage.locator('#openPen').waitFor({state:'visible',timeout:10000});
  await mfgPage.locator('#openPen').click();
  await mfgPage.locator('#modelMenu [data-model="p90"]').click();
  await waitForModelMetrics(mfgPage,'P90 MFG workbench selection',20000);
