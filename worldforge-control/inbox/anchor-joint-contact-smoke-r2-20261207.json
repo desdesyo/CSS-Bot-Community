@@ -1,0 +1,123 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "anchor-joint-contact-smoke-r2-20261207",
+  "resetState": true,
+  "export": true,
+  "commands": [
+    {
+      "op": "create_group",
+      "args": {
+        "id": "assembly",
+        "name": "Two-part contact assembly",
+        "role": "test-assembly"
+      }
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "box",
+        "params": {
+          "name": "Housing",
+          "width": 0.2,
+          "height": 0.2,
+          "depth": 0.2,
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "box",
+        "params": {
+          "name": "Cover",
+          "width": 0.2,
+          "height": 0.2,
+          "depth": 0.2,
+          "x": 0.2,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "op": "attach_component",
+      "args": {
+        "meshId": "Housing",
+        "groupId": "assembly",
+        "role": "housing"
+      }
+    },
+    {
+      "op": "attach_component",
+      "args": {
+        "meshId": "Cover",
+        "groupId": "assembly",
+        "role": "cover"
+      }
+    },
+    {
+      "op": "create_anchor",
+      "args": {
+        "id": "housing_mating_face",
+        "meshId": "Housing",
+        "position": {
+          "x": 0.1,
+          "y": 0,
+          "z": 0
+        },
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "role": "mating-datum",
+        "surface": "right-face"
+      }
+    },
+    {
+      "op": "create_anchor",
+      "args": {
+        "id": "cover_mating_face",
+        "meshId": "Cover",
+        "position": {
+          "x": -0.1,
+          "y": 0,
+          "z": 0
+        },
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "role": "mating-datum",
+        "surface": "left-face"
+      }
+    },
+    {
+      "op": "create_joint",
+      "args": {
+        "id": "housing_cover_contact",
+        "anchorA": "housing_mating_face",
+        "anchorB": "cover_mating_face",
+        "type": "contact",
+        "maxGap": 0.002,
+        "angleToleranceDeg": 2
+      }
+    },
+    {
+      "op": "evaluate_spatial",
+      "args": {
+        "required": [
+          "Housing",
+          "Cover"
+        ]
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
