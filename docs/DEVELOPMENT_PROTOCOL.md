@@ -79,3 +79,12 @@
 ## 8. Формат ответа пользователю
 
 Коротко сообщать: что реально изменено, commit/ссылка, какие тесты прошли, что не проверено, текущий статус и следующий шаг. Не повторять длинное ТЗ вместо выполнения. Не обещать будущий результат как уже достигнутый.
+
+
+## 8. WorldForge Direct Control Bridge
+
+1. Use `worldforge-control/inbox/*.json` as the task queue and the real browser control agent as the execution path. Keep the workflow's shared concurrency group at `cancel-in-progress: false`.
+2. Submit one task file per commit. Before the next dependent task, inspect active/pending run IDs and SHAs and wait until the current task run is terminal. Do not rely on a newer pending run to preserve multiple queued commits; GitHub may replace an older pending run.
+3. Respect the 24-command task contract. Split larger work into ordered tasks, each saving a checkpoint before the next task starts.
+4. Accept execution only from the exact task result: status completed, all commands successful, zero browser errors, valid GLB export, and persisted project metadata/version. Review the preview separately; technical success is not visual acceptance.
+5. A cancelled run, a task without a result, or a result without the expected persisted project is unfinished. Preserve the original task and create a new retry ID only after correcting the cause.
