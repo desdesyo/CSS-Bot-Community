@@ -21,9 +21,13 @@ const HARD_SURFACE_STAGES = Object.freeze([
 ]);
 
 const HARD_SURFACE_MODEL_IDS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
+export function isMandatoryHardSurfaceModel(modelId) {
+  const id = String(modelId || "").toLowerCase();
+  return HARD_SURFACE_MODEL_IDS.has(id) || /(^|[-_])tec[-_]?9($|[-_])/.test(id);
+}
 
 export function getMandatoryModelingPipeline(modelId) {
-  const required = HARD_SURFACE_MODEL_IDS.has(String(modelId || "").toLowerCase());
+  const required = isMandatoryHardSurfaceModel(modelId);
   return {
     version: WORLD_FORGE_MODELING_PIPELINE_VERSION,
     modelId: modelId || null,
@@ -39,6 +43,6 @@ export function getMandatoryModelingPipeline(modelId) {
 }
 
 export function getMandatoryMfgExecutionSteps(modelId) {
-  if (!HARD_SURFACE_MODEL_IDS.has(String(modelId || "").toLowerCase())) return [];
+  if (!isMandatoryHardSurfaceModel(modelId)) return [];
   return HARD_SURFACE_STAGES.slice(0, 9).map(({ tool }) => ({ tool, arguments: {} }));
 }
