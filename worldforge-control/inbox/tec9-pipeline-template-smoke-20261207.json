@@ -1,0 +1,11 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-pipeline-template-smoke-20261207",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "inspect"
+    }
+  ]
+}
