@@ -18,8 +18,9 @@ test("hard-surface method selection uses polygonal production with editable bloc
 });
 
 test("reference-driven modeling does not mislabel visual hull as photogrammetry", () => {
-  const method = selectModelingMethod({ referenceCount: 2 });
+  const method = selectModelingMethod({ objectClass: "reference-driven", referenceCount: 2 });
   assert.equal(method.key, "reference-driven");
+  assert.equal(method.referenceReady, true);
   assert.match(method.note, /not photogrammetry/i);
 });
 
@@ -112,4 +113,11 @@ test("Low Poly creation fails explicitly when Babylon simplification is unavaila
     createMfgLowPolyVariant({TransformNode}, {}, sourceRoot),
     /quadratic simplification is unavailable/i
   );
+});
+
+test("hard-surface remains the selected method even when references are attached", () => {
+  const method = selectModelingMethod({ objectClass: "hard-surface", referenceCount: 4 });
+  assert.equal(method.key, "hard-surface");
+  assert.equal(method.referenceCount, 4);
+  assert.ok(method.unavailableOperations.includes("boolean-csg-cuts"));
 });
