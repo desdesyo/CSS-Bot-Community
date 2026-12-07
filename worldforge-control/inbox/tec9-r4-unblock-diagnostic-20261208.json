@@ -1,0 +1,22 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-unblock-diagnostic-20261208",
+  "projectId": "tec9-new-authored-master-r4",
+  "projectName": "TEC-9 · New Authored Master R4",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "inspect",
+      "args": {}
+    },
+    {
+      "op": "describe_model",
+      "args": {}
+    },
+    {
+      "op": "mfg_preflight",
+      "args": {}
+    }
+  ]
+}
