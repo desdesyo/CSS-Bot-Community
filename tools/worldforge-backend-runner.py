@@ -23,6 +23,11 @@ def main():
     task = json.loads(task_path.read_text(encoding="utf-8"))
     if task.get("schema") != "solo.worldforge.execution/v1":
         fail("Unsupported execution schema; expected solo.worldforge.execution/v1")
+    payload = task.get("payload")
+    if not isinstance(payload, dict) or payload.get("schemaVersion") != 2 or not isinstance(payload.get("operations"), list) or not payload["operations"]:
+        fail("Execution payload must contain a schemaVersion 2 modeling task with operations[]")
+    if payload.get("id") != task.get("id"):
+        fail("Envelope id and payload id must match")
     requirements = task.get("requirements", [])
     if not isinstance(requirements, list) or any(not isinstance(x, str) for x in requirements):
         fail("requirements must be an array of capability identifiers")
@@ -45,7 +50,11 @@ def main():
     if not script.is_file():
         fail("Provider entrypoint missing: " + str(script))
     output = args[args.index("--output") + 1] if "--output" in args else "artifacts/worldforge"
-    command = [provider.get("executable", "blender"), "-b", "--factory-startup", "--python", str(script), "--", "--task", str(task_path), "--output", output]
+    output_path = (ROOT / output).resolve()
+    output_path.mkdir(parents=True, exist_ok=True)
+    normalized_task = output_path / (str(task["id"]) + "-payload.json")
+    normalized_task.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    command = [provider.get("executable", "blender"), "-b", "--factory-startup", "--python", str(script), "--", "--task", str(normalized_task), "--output", str(output_path)]
     print("WORLDForge_PROVIDER=" + provider["id"])
     print("WORLDForge_CAPABILITIES=" + ",".join(provider.get("capabilities", [])))
     print("WORLDForge_COMMAND=" + json.dumps(command))
