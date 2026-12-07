@@ -3635,6 +3635,56 @@
       ],
       "updatedAt": "2026-12-07T09:42:51Z",
       "verification": "awaiting-planner-order-correction-and-rerun"
+    },
+    {
+      "id": "WORLDFORGE-UNSUPPORTED-REASON-ASSERTION-STALE-001",
+      "category": "ci/worldforge-acceptance",
+      "fingerprint": "worldforge:unsupported-specialist-reason-wording-stale",
+      "title": "Unsupported-object acceptance test still expects obsolete cube-specific wording",
+      "signature": [
+        "Input did not match the regular expression",
+        "подменять его кубами",
+        "случайной процедурной геометрией"
+      ],
+      "severity": "low",
+      "status": "new-needs-research",
+      "rootCause": "The unsupported-specialist planner now accurately says it will not substitute an unknown object with primitives or random procedural geometry. The broad acceptance test still matches the older cube-specific phrase and rejects the semantically equivalent updated message.",
+      "diagnosis": "Run 47792992356 failed at tools/worldforge-modeler-acceptance-contract.test.mjs:151. The actual reason explicitly contains 'не будет подменять его примитивами или случайной процедурной геометрией'; the assertion only accepts 'кубами'. The rest of the 62-test native suite passed.",
+      "safeNextSteps": [
+        "Update the assertion to match the current explicit primitive/procedural fallback prohibition",
+        "Keep the assertion semantic and verify unknown objects remain blocked with an empty plan",
+        "Rerun the native modeler workflow and WorldForge Pipeline"
+      ],
+      "doNotDo": [
+        "Do not change the planner reason back to cube-only wording",
+        "Do not remove the unknown-object block assertion",
+        "Do not weaken the test to accept arbitrary messages"
+      ],
+      "sources": [
+        "tools/worldforge-modeler-acceptance-contract.test.mjs",
+        "engine/v2/worldforge-production-agent.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356"
+      ],
+      "validation": "The contract test must assert the current anti-fallback semantics and the unknown-object plan must remain blocked and empty.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47792992356,
+          "jobId": 146539645795,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356/job/146539645795",
+          "headSha": "c143ad5fe8439182e0333f8f1991fa4b4926e6ec",
+          "branch": "main",
+          "workflow": "WorldForge native modeler geometry tests",
+          "step": "Verify native WorldForge geometry and six houses",
+          "error": "Assertion expected cube-specific wording but planner correctly says primitives or random procedural geometry",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:44:20Z",
+      "verification": "awaiting-semantic-assertion-correction-and-rerun"
     }
   ]
 }
