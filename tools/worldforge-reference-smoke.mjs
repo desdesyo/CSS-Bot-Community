@@ -36,6 +36,49 @@ try{
  const directLaunchAudit=await directLaunchPage.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot,meshes=root?.getChildMeshes?.(false)||[];return{meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0),drawerOpen:document.querySelector('#toolDrawer')?.classList.contains('open'),status:document.querySelector('#assetLibraryStatus')?.textContent||''};});
  assert.ok(directLaunchAudit.meshes>0&&directLaunchAudit.triangles>0&&directLaunchAudit.drawerOpen,'?model=tec9 must open the model and expand its drawer: '+JSON.stringify(directLaunchAudit));
  await directLaunchPage.close();
+ const mfgPage=await browser.newPage({viewport:{width:960,height:720},deviceScaleFactor:1});
+ mfgPage.on('pageerror',e=>errors.push('MFG pageerror: '+e.message));
+ mfgPage.on('console',m=>{if(m.type()==='error')errors.push('MFG console: '+m.text())});
+ const mfgUrl=new URL(url);mfgUrl.search='?model=p90';
+ await mfgPage.goto(mfgUrl.toString(),{waitUntil:'domcontentloaded',timeout:30000});
+ await waitForModelMetrics(mfgPage,'P90 MFG workbench launch',20000);
+ await mfgPage.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('P90'),undefined,{timeout:10000});
+ await mfgPage.locator('#drawerHeader').click();
+ await mfgPage.waitForFunction(()=>document.querySelector('aside')?.classList.contains('open'),undefined,{timeout:5000});
+ assert.ok(await mfgPage.locator('#mfgWorkbenchPanel').isVisible(),'P90 must expose the executable MFG Workbench');
+ for(const id of ['mfgSaveBlockout','mfgSaveHighPoly','mfgCreateLowPoly','mfgValidateUV','mfgInspectPBR'])assert.ok(await mfgPage.locator('#'+id).isVisible(),'MFG operation missing: '+id);
+ await mfgPage.evaluate(()=>{
+  const B=window.BABYLON,api=window.__WORLDFORGE_REFERENCE__,root=api?.activeModelRoot,scene=api?.scene;
+  if(!B||!root||!scene)throw Error('MFG browser test requires active P90 and Babylon scene.');
+  const fixture=B.MeshBuilder.CreateSphere('MFG CI decimation fixture',{segments:32,diameter:.12},scene);
+  const material=new B.PBRMaterial('MFG CI decimation fixture PBR',scene);material.metallic=.12;material.roughness=.72;fixture.material=material;fixture.parent=root;
+  window.__WORLDFORGE_MFG_CI_FIXTURE__=fixture;
+ });
+ await mfgPage.locator('#mfgSaveBlockout').click();
+ await mfgPage.waitForFunction(()=>/Blockout сохранён/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
+ await mfgPage.evaluate(()=>{
+  const B=window.BABYLON,mesh=window.__WORLDFORGE_MFG_CI_FIXTURE__;
+  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+  positions[0]+=0.0001;
+  mesh.setVerticesData(B.VertexBuffer.PositionKind,positions,true);
+  mesh.refreshBoundingInfo();
+ });
+ await mfgPage.locator('#mfgSaveHighPoly').click();
+ await mfgPage.waitForFunction(()=>/High Poly Master сохранён/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
+ await mfgPage.locator('#mfgCreateLowPoly').click();
+ await mfgPage.waitForFunction(()=>/Low Poly создан|Low Poly не создан/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:90000});
+ const lowPolyAudit=await mfgPage.evaluate(()=>{const evidence=window.__WORLDFORGE_MFG_EVIDENCE__,low=evidence?.lowPoly;return{status:document.querySelector('#mfgWorkflowStatus')?.textContent||'',sourceTriangles:low?.sourceTriangles??null,outputTriangles:low?.outputTriangles??null,reductionRatio:low?.reductionRatio??null,meshCount:low?.outputMeshCount??null};});
+ assert.ok(lowPolyAudit.outputTriangles>0&&lowPolyAudit.outputTriangles<lowPolyAudit.sourceTriangles,'MFG Workbench must create a distinct, reduced Low Poly mesh set: '+JSON.stringify(lowPolyAudit));
+ await mfgPage.locator('#mfgValidateUV').click();
+ await mfgPage.waitForFunction(()=>Boolean(window.__WORLDFORGE_MFG_EVIDENCE__?.uvAudit),undefined,{timeout:15000});
+ const uvAudit=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_EVIDENCE__.uvAudit);
+ assert.ok(uvAudit.meshCount>0,'MFG UV inspection must inspect actual Low Poly meshes');
+ await mfgPage.locator('#mfgInspectPBR').click();
+ await mfgPage.waitForFunction(()=>Boolean(window.__WORLDFORGE_MFG_EVIDENCE__?.pbrAudit),undefined,{timeout:15000});
+ const pbrAudit=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_EVIDENCE__.pbrAudit);
+ assert.ok(pbrAudit.materialCount>0,'MFG PBR inspection must inspect actual materials');
+ await mfgPage.screenshot({path:'artifacts/worldforge-reference-audit/p90-mfg-workbench.png'});
+ await mfgPage.close();
  const layout=await page.evaluate(()=>{
   const a=document.querySelector('aside').getBoundingClientRect();
   const m=document.querySelector('main').getBoundingClientRect();
@@ -68,7 +111,7 @@ try{
  await page.locator('#openPen').click();
  await page.locator('#modelMenu.open').waitFor();
  const selectableModels=await page.locator('#modelMenu [data-model]').evaluateAll(nodes=>nodes.map(node=>node.dataset.model));
- const requiredModels=['tec9','ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','cottage','cottage-nordic','cottage-mediterranean','cottage-alpine','cottage-contemporary','cottage-brick','legacy-solo-cottage','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign'];
+ const requiredModels=['tec9','p90','ballpoint-pen','mp5a3-r4','ak74','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel','cat-figurine','cottage','cottage-nordic','cottage-mediterranean','cottage-alpine','cottage-contemporary','cottage-brick','legacy-solo-cottage','legacy-antique-casket-key','legacy-faceted-glass-tray','legacy-forest-stump-diorama','legacy-solo-ga-neon-sign'];
  assert.ok(selectableModels.length>=requiredModels.length,'model picker must contain every required authored and migrated model: '+JSON.stringify(selectableModels));
  assert.equal(new Set(selectableModels).size,selectableModels.length,'model picker must not contain duplicate model IDs');
  for(const modelId of requiredModels)assert.ok(selectableModels.includes(modelId),'model picker is missing '+modelId);
@@ -268,5 +311,5 @@ try{
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must be explicitly GitHub upload');
  await page.screenshot({path:'artifacts/worldforge-reference-audit/mobile-github-upload-confirmed.png'});
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,models:['tec9','ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],tec9MenuAudit,directLaunchAudit,materialPaint:{preset:'gravel',uvPainted:true,sharedLibraryCount:1,layerCount:3,maskLayers:2},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,layout,lowPolyAudit,uvAudit:{passed:uvAudit.passed,meshCount:uvAudit.meshCount,invalidMeshes:uvAudit.invalidMeshes},pbrAudit:{passed:pbrAudit.passed,materialCount:pbrAudit.materialCount},models:['tec9','p90','ballpoint-pen','mp5a3-r4','diamond-fork','tarrhun-bottle','gaming-monitor','car-wheel'],tec9MenuAudit,directLaunchAudit,materialPaint:{preset:'gravel',uvPainted:true,sharedLibraryCount:1,layerCount:3,maskLayers:2},githubUpload:{pathPattern:'logs/model-screenshots/worldforge-model-*.png',branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},fullscreen,browserErrors:errors},null,2));
 }finally{await browser.close();}
