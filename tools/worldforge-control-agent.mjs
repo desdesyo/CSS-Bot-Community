@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { dirname, resolve, extname, sep } from "node:path";
 import { createServer } from "node:http";
-import { validateWorldForgeControlTask } from "../engine/v2/worldforge-control-contract.mjs";
+import { validateWorldForgeControlTask, validateWorldForgeProjectTaskPolicy } from "../engine/v2/worldforge-control-contract.mjs";
 
 const taskPath = resolve(process.env.WORLDFORGE_CONTROL_TASK || "worldforge-control/inbox/task.json");
 const outputRoot = resolve(process.env.WORLDFORGE_CONTROL_OUTPUT || "worldforge-control/results");
@@ -11,15 +11,7 @@ const stateMetadataPath = resolve(process.env.WORLDFORGE_CONTROL_STATE_METADATA 
 const repoRoot = resolve(".");
 let pageUrl = process.env.WORLDFORGE_MODEL_URL || null;
 let staticServer = null;
-const task = validateWorldForgeControlTask(JSON.parse(await readFile(taskPath, "utf8")));
-if (task.projectId) {
-  if (task.commands.some(command => command.op === "run_production_agent")) {
-    throw new Error("Shared editable projects are assistant-directed; autonomous production-agent execution is disabled.");
-  }
-  if (task.allowBlockout !== true && task.commands.some(command => command.op === "create_primitive")) {
-    throw new Error("Placeholder primitives are blocked in shared projects. Use authored component geometry; allowBlockout=true is reserved for explicitly requested temporary blockout stages.");
-  }
-}
+const task = validateWorldForgeProjectTaskPolicy(validateWorldForgeControlTask(JSON.parse(await readFile(taskPath, "utf8"))));
 await mkdir(outputRoot, { recursive: true });
 await mkdir(dirname(statePath), { recursive: true });
 const reportPath = resolve(outputRoot, task.id + ".json");
