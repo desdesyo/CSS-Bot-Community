@@ -19,8 +19,8 @@ test("detects normals facing the wrong direction",()=>{
 });
 test("requires both named anchors and evaluates exact contact callback",()=>{
  const a=anchor("a","one",0,1),b=anchor("b","two",.001,-1);
- const r=evaluateSpatialAssembly([{id:"one",groupId:"g",bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}}},{id:"two",groupId:"g",bounds:{min:{x:1,y:0,z:0},max:{x:2,y:1,z:1}}}],{anchors:[a,b],joints:[{id:"j",anchorA:"a",anchorB:"b",type:"contact",maxGap:.002}],exactContact:()=>true});
- assert.equal(r.passed,false);assert.ok(r.issues.some(x=>x.code==="JOINT_UNEXPECTED_INTERSECTION"));
+ const r=evaluateSpatialAssembly([{id:"one",groupId:"g",bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}}},{id:"two",groupId:"g",bounds:{min:{x:1,y:0,z:0},max:{x:2,y:1,z:1}}}],{anchors:[a,b],joints:[{id:"j",anchorA:"a",anchorB:"b",type:"clearance",maxGap:.002}],exactContact:()=>true});
+ assert.equal(r.passed,false);assert.ok(r.issues.some(x=>x.code==="JOINT_CLEARANCE_VIOLATION"));
 });
 test("exports stable v2 schema",()=>assert.equal(WORLDFORGE_SPATIAL_SCHEMA,"solo.worldforge.spatial/v2"));
 
@@ -43,4 +43,11 @@ test("evaluates full indexed triangle meshes with pair budget",()=>{
  const b={positions:[.5,.5,-1,.5,.5,1,1.5,.5,0],indices:[0,1,2]};
  assert.equal(evaluateTriangleMeshIntersection(a,b).intersects,true);
  assert.equal(evaluateTriangleMeshIntersection(a,b,{maxTrianglePairs:0}).exact,false);
+});
+
+test("treats triangle intersection at a mating contact as review, not automatic rejection",()=>{
+ const a=anchor("a","one",0,1),b=anchor("b","two",.001,-1);
+ const r=evaluateSpatialAssembly([{id:"one",groupId:"g",bounds:{min:{x:0,y:0,z:0},max:{x:1,y:1,z:1}}},{id:"two",groupId:"g",bounds:{min:{x:1,y:0,z:0},max:{x:2,y:1,z:1}}}],{anchors:[a,b],joints:[{id:"j",anchorA:"a",anchorB:"b",type:"contact",maxGap:.002}],exactContact:()=>true});
+ assert.equal(r.passed,true);
+ assert.ok(r.issues.some(x=>x.code==="JOINT_SURFACE_INTERSECTION_REVIEW"&&x.severity==="warning"));
 });
