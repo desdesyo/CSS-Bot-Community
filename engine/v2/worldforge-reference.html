@@ -589,14 +589,37 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
+ registry.register('audit_mfg_pipeline',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  if(activeModelId!=='p90')return {ok:true,modelId:activeModelId,required:false,complete:true};
+  const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)?.filter(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.getTotalVertices?.()>0)||[];
+  const declared=root?.metadata?.worldForge?.mfgPipeline||{};
+  const uv0Meshes=meshes.filter(mesh=>!!mesh.getVerticesData?.(B.VertexBuffer.UVKind)).length;
+  const stages=[
+   {id:'reference-intake',label:'Референсы',complete:declared.referenceIntake==='recorded'},
+   {id:'high-poly-blockout',label:'High Poly / Blockout',complete:declared.highPolyBlockout==='authored'},
+   {id:'high-poly-detail',label:'High Poly / детализация',complete:declared.highPolyDetail==='authored-final'},
+   {id:'low-poly',label:'Low Poly / оптимизация сетки',complete:declared.lowPoly==='authored-final'},
+   {id:'uv',label:'UV / проверенная развёртка',complete:declared.uv==='validated'&&uv0Meshes===meshes.length},
+   {id:'bake',label:'Baking / проверенные карты',complete:declared.bake==='validated'},
+   {id:'pbr-texturing',label:'PBR Texturing',complete:declared.pbrTexturing==='validated'},
+   {id:'render-export',label:'Рендер и экспорт / round-trip',complete:declared.renderExport==='validated'}
+  ];
+  const blockers=stages.filter(stage=>!stage.complete).map(stage=>stage.label);
+  state.mfgPipeline={modelId:'p90',complete:blockers.length===0,stages,blockers,uv0Meshes,totalMeshes:meshes.length};
+  root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgPipelineAudit:state.mfgPipeline}};
+  if(blockers.length)throw new Error('MFG PIPELINE BLOCKED — нельзя объявлять P90 готовым или публиковать как финальный игровой ассет. Не пройдены этапы: '+blockers.join(', ')+'. Модель оставлена в редакторе как проверяемый кандидат.');
+  return {ok:true,modelId:'p90',complete:true,stages,uv0Meshes,totalMeshes:meshes.length};
+ });
  registry.register('publish_current_model',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.visual?.passed||activeModelId!==state.modelId)throw Error('Fresh audit evidence for the same active model is required before publication.');
+  if(activeModelId==='p90'&&!state.mfgPipeline?.complete)throw Error('P90 MFG pipeline has incomplete stage evidence; final publication is blocked.');
   const published=await publishCurrentModelToCartographer();
   if(!published?.id||!published.byteLength||published.roundTrip?.passed!==true)throw Error('GLB round-trip or shared-library handoff did not pass.');
   state.published=published;return {ok:true,id:published.id,name:published.name,byteLength:published.byteLength,roundTrip:published.roundTrip};
  });
  registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.visual?.passed||!state.published?.roundTrip?.passed||activeModelId!==state.modelId)throw Error('Technical acceptance evidence is incomplete or refers to a different model.');
+  if(activeModelId==='p90'&&!state.mfgPipeline?.complete)throw Error('P90 cannot be accepted until every MFG stage has verified evidence.');
   return {accepted:true,acceptance:'technical-only',modelId:state.modelId,triangles:state.geometry.triangles,components:state.geometry.components,visualViews:state.visual.viewCount,materialCount:state.visual.materialReport.materialCount,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip,artisticSimilarity:'requires expert visual review'};
  });
  return registry;
@@ -617,7 +640,7 @@ async function runWorldForgeProductionAgent(){
   const state={},registry=createProductionAgentRegistry(state);
   const result=await runWorldForgePlan({registry,plan:route.plan,maxSteps:8,onStep:step=>{
    window.__WORLDFORGE_PRODUCTION_AGENT__.steps.push({...step});
-   const names={inspect_workspace:'Проверка среды',select_authored_specialist:'Авторский генератор '+(route.specialist?.label||''),audit_current_model:'Геометрия, материалы и 14 ракурсов',publish_current_model:'GLB round-trip и общая библиотека',accept_artifact:'Техническая приёмка'};
+   const names={inspect_workspace:'Проверка среды',select_authored_specialist:'Авторский генератор '+(route.specialist?.label||''),audit_current_model:'Геометрия, материалы и 14 ракурсов',audit_mfg_pipeline:'MFG: проверка этапов и доказательств',publish_current_model:'GLB round-trip и общая библиотека',accept_artifact:'Техническая приёмка'};
    label.textContent='PRODUCTION AGENT · '+step.step+'/'+step.total+' · '+(names[step.tool]||step.tool)+' · '+step.status;
   }});
   window.__WORLDFORGE_PRODUCTION_AGENT__.result=result;
@@ -627,7 +650,7 @@ async function runWorldForgeProductionAgent(){
   $('assetLibraryStatus').textContent='Production Agent: '+accepted.modelId+' · technical QA PASS · GLB передан в общую библиотеку.';
   button.textContent='✓ PRODUCTION AGENT ЗАВЕРШИЛ РАБОТУ';
  }catch(error){
-  const message=error?.message||String(error);label.textContent='АГЕНТ ОСТАНОВЛЕН: '+message;status.textContent='PRODUCTION AGENT: '+message;
+  const message=error?.message||String(error);label.textContent=(activeModelId==='p90'?'P90 СОЗДАН КАК КАНДИДАТ · ФИНАЛЬНАЯ ПРИЁМКА ЗАБЛОКИРОВАНА: ':'АГЕНТ ОСТАНОВЛЕН: ')+message;status.textContent='PRODUCTION AGENT: '+message;
   if(window.__WORLDFORGE_PRODUCTION_AGENT__)window.__WORLDFORGE_PRODUCTION_AGENT__.error=message;
   button.textContent='ПОВТОРИТЬ ЗАПУСК';
  }finally{button.disabled=false;}
