@@ -97,3 +97,8 @@ test("accepts authored mesh geometry with bounded PBR material settings",()=>{
  assert.equal(validateWorldForgeControlTask(task([{op:"create_mesh_geometry",args:{name:"Receiver shell",positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],material:{color:"#252c30",metallic:.72,roughness:.48}}]}])).commands.length,1);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"create_mesh_geometry",args:{name:"bad material",positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],material:{color:"red",metallic:2}}}])),/invalid authored PBR material/);
 });
+
+test("accepts explicit identity for a newly authored project root",()=>{
+ assert.equal(validateWorldForgeControlTask(task([{op:"set_model_identity",args:{modelId:"tec9-new-master",name:"TEC-9 · New Master"}}])).commands.length,1);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_model_identity",args:{modelId:"../old",name:"bad"}}])),/invalid model identity/);
+});
