@@ -405,9 +405,10 @@ test('blue modeler exposes an executable NURBS curve workflow',()=>{
  assert.match(referencePage,/createSweepMesh/);
 });
 test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operations',()=>{
- for(const id of ['mfgGeometryTarget','mfgGeometryAxis','mfgGeometrySpacing','mfgGeometryArrayCount','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
- assert.match(referencePage,/createMfgGeometryVariant/);
- assert.match(referencePage,/createMfgArrayVariants/);
+ for(const id of ['mfgGeometryTarget','mfgGeometryAxis','mfgGeometrySpacing','mfgGeometryArrayCount','mfgLiveModifierType','mfgLiveLevels','mfgLiveOffset','mfgAddLiveModifier','mfgLiveModifierStack','mfgRefreshLiveModifierSource','mfgApplyLiveModifierStack','mfgDiscardLiveModifierStack','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
+ assert.match(referencePage,/createMfgLiveModifierStack/);
+ assert.match(referencePage,/mfgUpdateSelectedLiveModifier/);
+ assert.match(referencePage,/mfgApplyLiveModifierStack/);
  assert.match(referencePage,/mfgCreateGeometryVariantOperation/);
  assert.match(referencePage,/invalidateMfgDerivedEvidence/);
 });
@@ -420,4 +421,14 @@ test('current MAIN wires NURBS sweeps, reversible hard-surface geometry and topo
  assert.match(referencePage,/inspectMfgTopology/);
  assert.ok(referencePage.includes("registry.register('create_mfg_geometry_variant'"));
  assert.ok(referencePage.includes("registry.register('inspect_mfg_topology'"));
+});
+
+test('live modifier stack is non-destructive, editable and agent-connected',()=>{
+ assert.match(referencePage,/apply_mfg_modifier_stack/);
+ assert.match(referencePage,/discard_mfg_modifier_stack/);
+ assert.match(referencePage,/refresh_mfg_modifier_source/);
+ assert.match(referencePage,/activeMfgLiveStack\.update/);
+ assert.match(referencePage,/activeMfgLiveStack\.move/);
+ assert.match(referencePage,/activeMfgLiveStack\.remove/);
+ assert.match(referencePage,/activeMfgLiveStack\.refreshSource/);
 });
