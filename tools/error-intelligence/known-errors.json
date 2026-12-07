@@ -3685,6 +3685,56 @@
       ],
       "updatedAt": "2026-12-07T09:44:20Z",
       "verification": "awaiting-semantic-assertion-correction-and-rerun"
+    },
+    {
+      "id": "WORLDFORGE-MFG-SIMPLIFIER-ERROR-ASSERTION-CASE-001",
+      "category": "ci/worldforge-mfg-tests",
+      "fingerprint": "worldforge:mfg-simplifier-unavailable-error-assertion-case-sensitive",
+      "title": "Low Poly failure-path test uses case-sensitive wording that differs from the real error message",
+      "signature": [
+        "Low Poly creation fails explicitly when Babylon simplification is unavailable",
+        "Babylon quadratic simplification is unavailable",
+        "Quadratic simplification is unavailable"
+      ],
+      "severity": "low",
+      "status": "new-needs-research",
+      "rootCause": "The implementation correctly throws 'Babylon quadratic simplification is unavailable; low-poly creation is blocked, not simulated.' The newly added negative-path test uses a case-sensitive regex beginning with uppercase 'Quadratic' and omits the 'Babylon' prefix.",
+      "diagnosis": "WorldForge Pipeline run 47793228465 failed only in the new MFG workflow test's missing-simplifier assertion. The actual simplification operation test and all other five MFG workflow tests passed.",
+      "safeNextSteps": [
+        "Make the assertion case-insensitive and match the stable semantic phrase 'quadratic simplification is unavailable'",
+        "Keep the negative-path test so missing simplification never silently falls back to a fake low-poly model",
+        "Rerun the focused MFG workflow test and WorldForge Pipeline"
+      ],
+      "doNotDo": [
+        "Do not change the product error to satisfy capitalization in the test",
+        "Do not remove the explicit failure-path assertion",
+        "Do not simulate low-poly creation when the Babylon simplifier is unavailable"
+      ],
+      "sources": [
+        "engine/v2/worldforge-mfg-workflow.mjs",
+        "engine/v2/worldforge-mfg-workflow.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465"
+      ],
+      "validation": "The MFG workflow test must pass both real decimation and missing-simplifier failure cases; WorldForge Pipeline must pass on the same main SHA.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47793228465,
+          "jobId": 146540440520,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465/job/146540440520",
+          "headSha": "85c6a91a20e23a1d4e418f1a71354f7b0ff96074",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Expected /Quadratic simplification is unavailable/ but actual message was 'Babylon quadratic simplification is unavailable; low-poly creation is blocked, not simulated.'",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:45:44Z",
+      "verification": "awaiting-case-insensitive-test-assertion-and-rerun"
     }
   ]
 }
