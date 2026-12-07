@@ -17,6 +17,7 @@ export function validateSpatialPlan(plan){
  const groups=new Map();
  for(const g of plan.groups){if(!plain(g)||typeof g.id!=="string"||!g.id.trim()||groups.has(g.id))throw new TypeError("Invalid or duplicate spatial group.");vec(g.origin,"group origin");vec(g.rotation,"group rotation");groups.set(g.id,g);}
  for(const g of plan.groups)if(g.parentId&&!groups.has(g.parentId))throw new Error("Unknown parent group "+g.parentId);
+ for(const g of plan.groups){const seen=new Set([g.id]);let parent=g.parentId;while(parent){if(seen.has(parent))throw new Error("Spatial group hierarchy contains a cycle at "+parent);seen.add(parent);parent=groups.get(parent)?.parentId||null;}}
  const ids=new Set();
  for(const c of plan.components){
   if(!plain(c)||typeof c.id!=="string"||!c.id.trim()||ids.has(c.id))throw new TypeError("Invalid or duplicate spatial component.");
@@ -38,7 +39,7 @@ export function evaluateSpatialAssembly(components,{required=[],maxOverlapPairs=
    const target=byId.get(rule.target);
    if(!target){issues.push({severity:"critical",code:"MISSING_RELATION_TARGET",component:c.id,target:rule.target,message:"Constraint target is missing."});continue;}
    if(!target.bounds)continue;
-   const a=c.bounds,b=target.bounds,ca=center(a),cb=center(b),axis=rule.axis||"y",i=axes.indexOf(axis),tol=Number.isFinite(rule.tolerance)?Math.max(0,rule.tolerance):.01;
+   const a=c.bounds,b=target.bounds,ca=center(a),cb=center(b),axis=rule.axis||({above:"y",below:"y",left_of:"x",right_of:"x",in_front_of:"z",behind:"z"}[rule.type]||"y"),i=axes.indexOf(axis),tol=Number.isFinite(rule.tolerance)?Math.max(0,rule.tolerance):.01;
    let pass=true,actual=null;
    switch(rule.type){
     case "above": actual=a.min[axis]-b.max[axis];pass=actual>=-tol;break;
