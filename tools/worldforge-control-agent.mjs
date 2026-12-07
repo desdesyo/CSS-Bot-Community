@@ -6,6 +6,7 @@ import { validateWorldForgeControlTask } from "../engine/v2/worldforge-control-c
 const taskPath = resolve(process.env.WORLDFORGE_CONTROL_TASK || "worldforge-control/inbox/task.json");
 const outputRoot = resolve(process.env.WORLDFORGE_CONTROL_OUTPUT || "worldforge-control/results");
 const statePath = resolve(process.env.WORLDFORGE_CONTROL_STATE || "engine/v2/generated/worldforge-control/latest.glb");
+const stateMetadataPath = resolve(process.env.WORLDFORGE_CONTROL_STATE_METADATA || "engine/v2/generated/worldforge-control/latest-state.json");
 const pageUrl = process.env.WORLDFORGE_MODEL_URL || "https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html";
 const task = validateWorldForgeControlTask(JSON.parse(await readFile(taskPath, "utf8")));
 await mkdir(outputRoot, { recursive: true });
@@ -33,8 +34,10 @@ try {
       const saved = await readFile(statePath);
       if (saved.length > 1000 && saved.toString("ascii", 0, 4) === "glTF") {
         const base64 = saved.toString("base64");
-        const restored = await page.evaluate(({ base64, name }) => window.__WORLDFORGE_WORKSPACE__.importGLBBase64(base64, name), { base64, name: "WorldForge persistent remote project" });
-        results.push({ op: "restore_state", ok: true, result: restored });
+        let metadata = {};
+        try { metadata = JSON.parse(await readFile(stateMetadataPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+        const restored = await page.evaluate(({ base64, name, metadata }) => window.__WORLDFORGE_WORKSPACE__.importGLBBase64(base64, name, metadata), { base64, name: metadata.modelName || "WorldForge persistent remote project", metadata });
+        results.push({ op: "restore_state", ok: true, result: restored, metadataRestored: !!Object.keys(metadata).length });
       }
     } catch (error) {
       if (error.code !== "ENOENT") throw new Error("Could not restore previous project state: " + error.message);
@@ -62,6 +65,8 @@ try {
       const bytes = Buffer.from(exported.base64, "base64");
       if (bytes.length !== exported.byteLength || bytes.length < 1000 || bytes.toString("ascii", 0, 4) !== "glTF") throw new Error("GLB persistence export failed integrity checks.");
       await writeFile(statePath, bytes);
+      const stateMetadata = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.getRemoteStateMetadata());
+      await writeFile(stateMetadataPath, JSON.stringify(stateMetadata, null, 2), "utf8");
       exportedBytes = bytes.length;
     }
   }
@@ -83,6 +88,7 @@ const report = {
   error: failure,
   browserErrors: errors,
   persistedGLB: exportedBytes ? { path: statePath, bytes: exportedBytes, magic: "glTF" } : null,
+  persistedStateMetadata: exportedBytes ? stateMetadataPath : null,
   preview: previewPath,
   completedAt: new Date().toISOString()
 };
