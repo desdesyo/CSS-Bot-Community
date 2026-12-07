@@ -2,7 +2,7 @@
   "schema": "solo.worldforge.control-result/v1",
   "taskId": "semantic-modeler-smoke-r2-20261207",
   "status": "completed",
-  "pageUrl": "http://127.0.0.1:32833/engine/v2/worldforge-reference.html",
+  "pageUrl": "http://127.0.0.1:35215/engine/v2/worldforge-reference.html",
   "commands": [
     {
       "index": 0,
@@ -383,6 +383,162 @@
     },
     {
       "index": 1,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "magazine",
+          "meshName": "Curved magazine shell",
+          "label": "Магазин",
+          "aliases": [
+            "магазин",
+            "обойма",
+            "магазинный корпус"
+          ],
+          "role": "magazine-shell",
+          "surfaces": [
+            "left",
+            "right",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.10700922552496195,
+            "y": 0.20796342939138412,
+            "z": 0.057999998331069946
+          },
+          "localCenter": {
+            "x": -0.04122434137389064,
+            "y": -0.03302617743611336,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxddl4ej-zi6ln",
+          "revision": 2,
+          "targetComponentId": "magazine",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "magazine",
+            "meshName": "Curved magazine shell",
+            "label": "Магазин",
+            "aliases": [
+              "магазин",
+              "обойма",
+              "магазинный корпус"
+            ],
+            "role": "magazine-shell",
+            "surfaces": [
+              "left",
+              "right",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796654307979
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "receiver",
+          "meshName": "Upper receiver shell",
+          "label": "Верхний корпус",
+          "aliases": [
+            "верхний корпус",
+            "корпус",
+            "receiver"
+          ],
+          "role": "receiver-shell",
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.3089880645275116,
+            "y": 0.08473645150661469,
+            "z": 0.09000000357627869
+          },
+          "localCenter": {
+            "x": -0.004914343357086182,
+            "y": 0.10763178020715714,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxddl4fw-1fj3g",
+          "revision": 3,
+          "targetComponentId": "receiver",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "receiver",
+            "meshName": "Upper receiver shell",
+            "label": "Верхний корпус",
+            "aliases": [
+              "верхний корпус",
+              "корпус",
+              "receiver"
+            ],
+            "role": "receiver-shell",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796654308028
+        }
+      }
+    },
+    {
+      "index": 3,
       "op": "describe_model",
       "ok": true,
       "result": {
@@ -404,10 +560,9 @@
               "meshName": "Upper receiver shell",
               "label": "Верхний корпус",
               "aliases": [
-                "upper receiver",
-                "receiver",
                 "верхний корпус",
-                "корпус ствольной коробки"
+                "корпус",
+                "receiver"
               ],
               "role": "receiver-shell",
               "surfaces": [
@@ -445,20 +600,18 @@
               "labels": []
             },
             {
-              "id": "front-shroud",
+              "id": "Front shroud",
               "meshName": "Front shroud",
-              "label": "Передний кожух",
-              "aliases": [
-                "front shroud",
-                "передний кожух",
-                "кожух"
-              ],
-              "role": "front-shroud",
+              "label": "Front shroud",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
                 "top",
-                "front"
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.105,
@@ -488,18 +641,17 @@
               "labels": []
             },
             {
-              "id": "rear-cap",
+              "id": "Rear receiver cap",
               "meshName": "Rear receiver cap",
-              "label": "Задняя крышка корпуса",
-              "aliases": [
-                "rear cap",
-                "задняя крышка",
-                "торцевая крышка"
-              ],
-              "role": "receiver-cap",
+              "label": "Rear receiver cap",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
+                "top",
+                "bottom",
+                "front",
                 "back"
               ],
               "dimensions": {
@@ -530,20 +682,18 @@
               "labels": []
             },
             {
-              "id": "sight-rail",
+              "id": "Top sight rail",
               "meshName": "Top sight rail",
-              "label": "Верхняя планка",
-              "aliases": [
-                "sight rail",
-                "планка",
-                "верхняя планка",
-                "рейка"
-              ],
-              "role": "mounting-rail",
+              "label": "Top sight rail",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
-                "top",
                 "left",
-                "right"
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.245,
@@ -1065,18 +1215,18 @@
               "labels": []
             },
             {
-              "id": "side-plate",
+              "id": "Side plate",
               "meshName": "Side plate",
-              "label": "Боковая пластина",
-              "aliases": [
-                "side plate",
-                "боковая пластина",
-                "боковая панель"
-              ],
-              "role": "side-panel",
+              "label": "Side plate",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
-                "right"
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.17,
@@ -1270,18 +1420,16 @@
               "labels": []
             },
             {
-              "id": "grip",
+              "id": "Pistol grip shell",
               "meshName": "Pistol grip shell",
-              "label": "Рукоятка",
-              "aliases": [
-                "grip",
-                "рукоятка",
-                "пистолетная рукоятка"
-              ],
-              "role": "grip-shell",
+              "label": "Pistol grip shell",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
+                "top",
+                "bottom",
                 "front",
                 "back"
               ],
@@ -1852,9 +2000,7 @@
               "aliases": [
                 "магазин",
                 "обойма",
-                "магазинный корпус",
-                "curved magazine shell",
-                "magazine"
+                "магазинный корпус"
               ],
               "role": "magazine-shell",
               "surfaces": [
@@ -1932,19 +2078,18 @@
               "labels": []
             },
             {
-              "id": "magazine-floorplate",
+              "id": "Magazine floorplate",
               "meshName": "Magazine floorplate",
-              "label": "Пятка магазина",
-              "aliases": [
-                "пятка магазина",
-                "основание магазина",
-                "magazine floorplate"
-              ],
-              "role": "magazine-base",
+              "label": "Magazine floorplate",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
-                "bottom"
+                "top",
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.052,
@@ -2548,8 +2693,8 @@
               "labels": []
             }
           ],
-          "revision": 1,
-          "updatedAt": 1796654219112
+          "revision": 3,
+          "updatedAt": 1796654308040
         },
         "components": [
           {
@@ -2557,10 +2702,9 @@
             "meshName": "Upper receiver shell",
             "label": "Верхний корпус",
             "aliases": [
-              "upper receiver",
-              "receiver",
               "верхний корпус",
-              "корпус ствольной коробки"
+              "корпус",
+              "receiver"
             ],
             "role": "receiver-shell",
             "surfaces": [
@@ -2598,20 +2742,18 @@
             "labels": []
           },
           {
-            "id": "front-shroud",
+            "id": "Front shroud",
             "meshName": "Front shroud",
-            "label": "Передний кожух",
-            "aliases": [
-              "front shroud",
-              "передний кожух",
-              "кожух"
-            ],
-            "role": "front-shroud",
+            "label": "Front shroud",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
               "top",
-              "front"
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.105,
@@ -2641,18 +2783,17 @@
             "labels": []
           },
           {
-            "id": "rear-cap",
+            "id": "Rear receiver cap",
             "meshName": "Rear receiver cap",
-            "label": "Задняя крышка корпуса",
-            "aliases": [
-              "rear cap",
-              "задняя крышка",
-              "торцевая крышка"
-            ],
-            "role": "receiver-cap",
+            "label": "Rear receiver cap",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
+              "top",
+              "bottom",
+              "front",
               "back"
             ],
             "dimensions": {
@@ -2683,20 +2824,18 @@
             "labels": []
           },
           {
-            "id": "sight-rail",
+            "id": "Top sight rail",
             "meshName": "Top sight rail",
-            "label": "Верхняя планка",
-            "aliases": [
-              "sight rail",
-              "планка",
-              "верхняя планка",
-              "рейка"
-            ],
-            "role": "mounting-rail",
+            "label": "Top sight rail",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
-              "top",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.245,
@@ -3218,18 +3357,18 @@
             "labels": []
           },
           {
-            "id": "side-plate",
+            "id": "Side plate",
             "meshName": "Side plate",
-            "label": "Боковая пластина",
-            "aliases": [
-              "side plate",
-              "боковая пластина",
-              "боковая панель"
-            ],
-            "role": "side-panel",
+            "label": "Side plate",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.17,
@@ -3423,18 +3562,16 @@
             "labels": []
           },
           {
-            "id": "grip",
+            "id": "Pistol grip shell",
             "meshName": "Pistol grip shell",
-            "label": "Рукоятка",
-            "aliases": [
-              "grip",
-              "рукоятка",
-              "пистолетная рукоятка"
-            ],
-            "role": "grip-shell",
+            "label": "Pistol grip shell",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
+              "top",
+              "bottom",
               "front",
               "back"
             ],
@@ -4005,9 +4142,7 @@
             "aliases": [
               "магазин",
               "обойма",
-              "магазинный корпус",
-              "curved magazine shell",
-              "magazine"
+              "магазинный корпус"
             ],
             "role": "magazine-shell",
             "surfaces": [
@@ -4085,19 +4220,18 @@
             "labels": []
           },
           {
-            "id": "magazine-floorplate",
+            "id": "Magazine floorplate",
             "meshName": "Magazine floorplate",
-            "label": "Пятка магазина",
-            "aliases": [
-              "пятка магазина",
-              "основание магазина",
-              "magazine floorplate"
-            ],
-            "role": "magazine-base",
+            "label": "Magazine floorplate",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
-              "bottom"
+              "top",
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.052,
@@ -4705,7 +4839,7 @@
       }
     },
     {
-      "index": 2,
+      "index": 4,
       "op": "resolve_component",
       "ok": true,
       "result": {
@@ -4718,9 +4852,7 @@
           "aliases": [
             "магазин",
             "обойма",
-            "магазинный корпус",
-            "curved magazine shell",
-            "magazine"
+            "магазинный корпус"
           ],
           "role": "magazine-shell",
           "surfaces": [
@@ -4760,7 +4892,7 @@
       }
     },
     {
-      "index": 3,
+      "index": 5,
       "op": "set_component_dimensions",
       "ok": true,
       "result": {
@@ -4772,9 +4904,7 @@
           "aliases": [
             "магазин",
             "обойма",
-            "магазинный корпус",
-            "curved magazine shell",
-            "magazine"
+            "магазинный корпус"
           ],
           "role": "magazine-shell",
           "surfaces": [
@@ -4828,8 +4958,8 @@
           }
         },
         "revision": {
-          "id": "semantic-mxddj7vf-vgxrf",
-          "revision": 2,
+          "id": "semantic-mxddl4hq-il1f0",
+          "revision": 4,
           "targetComponentId": "magazine",
           "operation": "set-component-dimensions",
           "before": {
@@ -4847,12 +4977,12 @@
             }
           },
           "userNote": "Проверка адресного удлинения магазина",
-          "createdAt": 1796654219163
+          "createdAt": 1796654308094
         }
       }
     },
     {
-      "index": 4,
+      "index": 6,
       "op": "place_surface_label",
       "ok": true,
       "result": {
@@ -4872,8 +5002,8 @@
           "surfaceTriangles": 32
         },
         "revision": {
-          "id": "semantic-mxddj7w4-ql15b",
-          "revision": 3,
+          "id": "semantic-mxddl4ii-0t2hx",
+          "revision": 5,
           "targetComponentId": "receiver",
           "operation": "place-surface-label",
           "before": {},
@@ -4892,12 +5022,12 @@
             "surfaceTriangles": 32
           },
           "userNote": "Проверка надписи на левой стороне объекта",
-          "createdAt": 1796654219188
+          "createdAt": 1796654308122
         }
       }
     },
     {
-      "index": 5,
+      "index": 7,
       "op": "describe_model",
       "ok": true,
       "result": {
@@ -4919,10 +5049,9 @@
               "meshName": "Upper receiver shell",
               "label": "Верхний корпус",
               "aliases": [
-                "upper receiver",
-                "receiver",
                 "верхний корпус",
-                "корпус ствольной коробки"
+                "корпус",
+                "receiver"
               ],
               "role": "receiver-shell",
               "surfaces": [
@@ -4974,26 +5103,24 @@
                     "y": 0,
                     "z": 1
                   },
-                  "createdAt": 1796654219188,
+                  "createdAt": 1796654308122,
                   "surfaceTriangles": 32
                 }
               ]
             },
             {
-              "id": "front-shroud",
+              "id": "Front shroud",
               "meshName": "Front shroud",
-              "label": "Передний кожух",
-              "aliases": [
-                "front shroud",
-                "передний кожух",
-                "кожух"
-              ],
-              "role": "front-shroud",
+              "label": "Front shroud",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
                 "top",
-                "front"
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.105,
@@ -5023,18 +5150,17 @@
               "labels": []
             },
             {
-              "id": "rear-cap",
+              "id": "Rear receiver cap",
               "meshName": "Rear receiver cap",
-              "label": "Задняя крышка корпуса",
-              "aliases": [
-                "rear cap",
-                "задняя крышка",
-                "торцевая крышка"
-              ],
-              "role": "receiver-cap",
+              "label": "Rear receiver cap",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
+                "top",
+                "bottom",
+                "front",
                 "back"
               ],
               "dimensions": {
@@ -5065,20 +5191,18 @@
               "labels": []
             },
             {
-              "id": "sight-rail",
+              "id": "Top sight rail",
               "meshName": "Top sight rail",
-              "label": "Верхняя планка",
-              "aliases": [
-                "sight rail",
-                "планка",
-                "верхняя планка",
-                "рейка"
-              ],
-              "role": "mounting-rail",
+              "label": "Top sight rail",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
-                "top",
                 "left",
-                "right"
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.245,
@@ -5600,18 +5724,18 @@
               "labels": []
             },
             {
-              "id": "side-plate",
+              "id": "Side plate",
               "meshName": "Side plate",
-              "label": "Боковая пластина",
-              "aliases": [
-                "side plate",
-                "боковая пластина",
-                "боковая панель"
-              ],
-              "role": "side-panel",
+              "label": "Side plate",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
-                "right"
+                "right",
+                "top",
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.17,
@@ -5805,18 +5929,16 @@
               "labels": []
             },
             {
-              "id": "grip",
+              "id": "Pistol grip shell",
               "meshName": "Pistol grip shell",
-              "label": "Рукоятка",
-              "aliases": [
-                "grip",
-                "рукоятка",
-                "пистолетная рукоятка"
-              ],
-              "role": "grip-shell",
+              "label": "Pistol grip shell",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
+                "top",
+                "bottom",
                 "front",
                 "back"
               ],
@@ -6387,9 +6509,7 @@
               "aliases": [
                 "магазин",
                 "обойма",
-                "магазинный корпус",
-                "curved magazine shell",
-                "magazine"
+                "магазинный корпус"
               ],
               "role": "magazine-shell",
               "surfaces": [
@@ -6467,19 +6587,18 @@
               "labels": []
             },
             {
-              "id": "magazine-floorplate",
+              "id": "Magazine floorplate",
               "meshName": "Magazine floorplate",
-              "label": "Пятка магазина",
-              "aliases": [
-                "пятка магазина",
-                "основание магазина",
-                "magazine floorplate"
-              ],
-              "role": "magazine-base",
+              "label": "Magazine floorplate",
+              "aliases": [],
+              "role": "unclassified",
               "surfaces": [
                 "left",
                 "right",
-                "bottom"
+                "top",
+                "bottom",
+                "front",
+                "back"
               ],
               "dimensions": {
                 "x": 0.052,
@@ -7083,8 +7202,8 @@
               "labels": []
             }
           ],
-          "revision": 3,
-          "updatedAt": 1796654219199
+          "revision": 5,
+          "updatedAt": 1796654308140
         },
         "components": [
           {
@@ -7092,10 +7211,9 @@
             "meshName": "Upper receiver shell",
             "label": "Верхний корпус",
             "aliases": [
-              "upper receiver",
-              "receiver",
               "верхний корпус",
-              "корпус ствольной коробки"
+              "корпус",
+              "receiver"
             ],
             "role": "receiver-shell",
             "surfaces": [
@@ -7147,26 +7265,24 @@
                   "y": 0,
                   "z": 1
                 },
-                "createdAt": 1796654219188,
+                "createdAt": 1796654308122,
                 "surfaceTriangles": 32
               }
             ]
           },
           {
-            "id": "front-shroud",
+            "id": "Front shroud",
             "meshName": "Front shroud",
-            "label": "Передний кожух",
-            "aliases": [
-              "front shroud",
-              "передний кожух",
-              "кожух"
-            ],
-            "role": "front-shroud",
+            "label": "Front shroud",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
               "top",
-              "front"
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.105,
@@ -7196,18 +7312,17 @@
             "labels": []
           },
           {
-            "id": "rear-cap",
+            "id": "Rear receiver cap",
             "meshName": "Rear receiver cap",
-            "label": "Задняя крышка корпуса",
-            "aliases": [
-              "rear cap",
-              "задняя крышка",
-              "торцевая крышка"
-            ],
-            "role": "receiver-cap",
+            "label": "Rear receiver cap",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
+              "top",
+              "bottom",
+              "front",
               "back"
             ],
             "dimensions": {
@@ -7238,20 +7353,18 @@
             "labels": []
           },
           {
-            "id": "sight-rail",
+            "id": "Top sight rail",
             "meshName": "Top sight rail",
-            "label": "Верхняя планка",
-            "aliases": [
-              "sight rail",
-              "планка",
-              "верхняя планка",
-              "рейка"
-            ],
-            "role": "mounting-rail",
+            "label": "Top sight rail",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
-              "top",
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.245,
@@ -7773,18 +7886,18 @@
             "labels": []
           },
           {
-            "id": "side-plate",
+            "id": "Side plate",
             "meshName": "Side plate",
-            "label": "Боковая пластина",
-            "aliases": [
-              "side plate",
-              "боковая пластина",
-              "боковая панель"
-            ],
-            "role": "side-panel",
+            "label": "Side plate",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
-              "right"
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.17,
@@ -7978,18 +8091,16 @@
             "labels": []
           },
           {
-            "id": "grip",
+            "id": "Pistol grip shell",
             "meshName": "Pistol grip shell",
-            "label": "Рукоятка",
-            "aliases": [
-              "grip",
-              "рукоятка",
-              "пистолетная рукоятка"
-            ],
-            "role": "grip-shell",
+            "label": "Pistol grip shell",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
+              "top",
+              "bottom",
               "front",
               "back"
             ],
@@ -8560,9 +8671,7 @@
             "aliases": [
               "магазин",
               "обойма",
-              "магазинный корпус",
-              "curved magazine shell",
-              "magazine"
+              "магазинный корпус"
             ],
             "role": "magazine-shell",
             "surfaces": [
@@ -8640,19 +8749,18 @@
             "labels": []
           },
           {
-            "id": "magazine-floorplate",
+            "id": "Magazine floorplate",
             "meshName": "Magazine floorplate",
-            "label": "Пятка магазина",
-            "aliases": [
-              "пятка магазина",
-              "основание магазина",
-              "magazine floorplate"
-            ],
-            "role": "magazine-base",
+            "label": "Magazine floorplate",
+            "aliases": [],
+            "role": "unclassified",
             "surfaces": [
               "left",
               "right",
-              "bottom"
+              "top",
+              "bottom",
+              "front",
+              "back"
             ],
             "dimensions": {
               "x": 0.052,
@@ -9260,7 +9368,7 @@
       }
     },
     {
-      "index": 6,
+      "index": 8,
       "op": "evaluate_spatial",
       "ok": true,
       "result": {
@@ -10658,7 +10766,7 @@
       }
     },
     {
-      "index": 7,
+      "index": 9,
       "op": "inspect",
       "ok": true,
       "result": {
@@ -11083,5 +11191,5 @@
   "persistedStateMetadata": null,
   "projectId": null,
   "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/semantic-modeler-smoke-r2-20261207-preview.png",
-  "completedAt": "2026-12-07T14:36:59.958Z"
+  "completedAt": "2026-12-07T14:38:28.902Z"
 }
