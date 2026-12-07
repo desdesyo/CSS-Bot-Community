@@ -1,0 +1,28 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-phase-03-quality-baseline-20261207",
+  "resetState": false,
+  "export": true,
+  "projectId": "tec9-new-authored-master-r3",
+  "projectName": "TEC-9 · New Authored Master R3",
+  "commands": [
+    {
+      "op": "open_shared_project",
+      "args": {
+        "projectId": "tec9-new-authored-master-r3"
+      }
+    },
+    {
+      "op": "select_mfg_method"
+    },
+    {
+      "op": "audit_current_model"
+    },
+    {
+      "op": "audit_mfg_pipeline"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
