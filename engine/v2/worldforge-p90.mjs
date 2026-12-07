@@ -24,7 +24,8 @@ export function auditP90Manifest() {
     referenceScope: "external silhouette and visible styling only",
     components: [...P90_COMPONENTS],
     materials: ["matte dark polymer", "graphite polymer", "smoked translucent cover", "dark anodized metal", "rubber"],
-    limitations: ["non-functional exterior game prop", "hidden surfaces are authored estimates", "not a mechanical or manufacturing model"]
+    limitations: ["non-functional exterior game prop", "hidden surfaces are authored estimates", "not a mechanical or manufacturing model"],
+    pipeline: { referenceIntake: "source-url-only", highPolyBlockout: "candidate-not-approved", highPolyDetail: "authored-first-pass", lowPoly: "not-yet-authored", uv: "uv0-present-unvalidated", bake: "not-yet-baked", pbrTexturing: "material-pass-present-not-final", renderExport: "pending-qa" }
   };
 }
 
