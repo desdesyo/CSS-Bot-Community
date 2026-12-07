@@ -1,0 +1,27 @@
+{
+  "modelName": "WorldForge persistent remote project",
+  "modelId": "remote-restored",
+  "camera": {
+    "alpha": 1.2,
+    "beta": 1.4,
+    "radius": 4.5,
+    "target": {
+      "x": -1.5,
+      "y": 0.75,
+      "z": 2.25
+    }
+  },
+  "sourceMeshName": "Persistent bridge test asset",
+  "liveModifiers": [
+    {
+      "id": "mfg-mod-f773ccf9-07b6-4a4f-9981-b4bb33298af1",
+      "type": "mirror",
+      "enabled": true,
+      "axis": "x",
+      "offset": 0,
+      "levels": 1,
+      "count": 3,
+      "spacing": 0.12
+    }
+  ]
+}
