@@ -92,3 +92,19 @@ Do not interpret a queued or green unit-test run as browser, artistic, or deploy
 - Agent verifies approved references and preserved source versions, then creates Low Poly, validates UV0, bakes Base Color+ORM and inspects PBR before preflight.
 - User approvals remain manual; all other listed operations are agent-executed.
 - Normal/AO bake remains unavailable, so MFG preflight cannot yet pass. CI for the current tool-chain integration is pending.
+
+## 2026-12-07 — Persistent shared-project / semantic control smoke
+
+| Check | Run | Result | What it proves / limitation |
+|---|---|---|---|
+| Read-only shared-project viewer and semantic aliases | [47845869908](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47845869908) | **success** | Opened saved project v1 in read-only mode; alias «обойма» resolved to «Магазин»; latest version open and inspect succeeded. Does not prove production asset quality. |
+| Object-relative coordinate frame and surface label | [47846708526](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47846708526) | **success** | Browser smoke completed with no browser errors; restore state, set model frame, place label on actual left-side geometry, describe/inspect and persist project succeeded. |
+| Direct Control Bridge contract and workflow | [47847663976](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847663976) | **success** | Workflow completed successfully after semantic optional-axis metadata fix. |
+| Newest Direct Control Bridge attempt | [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552) | **in_progress at last check** | Must be checked again before claiming completion. |
+| WorldForge Pipeline | [47847797453](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797453) | **success** | Regression suite passed on its own head SHA; verify relationship to current main before treating it as latest-head coverage. |
+| Native modeler geometry tests | [47847797269](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797269) | **success** | Geometry test suite passed on its own head SHA; not a visual/artistic acceptance. |
+| Offline Assets Smoke | [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254) | **in_progress at last check** | Runtime smoke not yet accepted. |
+
+- Saved smoke project catalog currently identifies `wf-smoke-project` at version 4. It remains a test fixture, not a finished production model.
+- Built-in object library preservation is a required invariant; the smoke workflow uses a separate shared project.
+- Live GitHub Pages deployment and physical Redmi 12 visual/FPS acceptance were not verified in this check.
