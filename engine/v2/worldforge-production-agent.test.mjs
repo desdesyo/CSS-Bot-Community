@@ -57,3 +57,23 @@ test('active-model review includes preflight and final MFG gates before technica
   assert.equal(result.route, 'active-model-review');
   assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','audit_current_model','select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','inspect_mfg_topology','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
+
+test('explicit Mirror requests route to a reversible geometry operation', () => {
+  const result = planWorldForgeProduction({ prompt: 'Зеркаль P90 по оси Y' });
+  assert.equal(result.route, 'mfg-geometry-operation');
+  assert.deepEqual(result.plan.map(step=>step.tool), ['inspect_workspace','select_authored_specialist','select_mfg_method','create_mfg_geometry_variant','audit_current_model']);
+  assert.deepEqual(result.plan[3].arguments, {operation:'mirror',axis:'y',offset:0});
+});
+
+test('explicit Loop Subdivision requests route to the real operation on the active model', () => {
+  const result = planWorldForgeProduction({ prompt: 'Примени Loop Subdivision', activeModelId: 'p90' });
+  assert.equal(result.route, 'mfg-geometry-operation');
+  assert.equal(result.plan[2].tool, 'create_mfg_geometry_variant');
+  assert.deepEqual(result.plan[2].arguments, {operation:'subdivision',maxTriangles:120000});
+});
+
+test('explicit Array requests preserve axis, count and spacing', () => {
+  const result = planWorldForgeProduction({ prompt: 'Сделай Array P90 count 5 axis z spacing 0.25' });
+  assert.equal(result.route, 'mfg-geometry-operation');
+  assert.deepEqual(result.plan[3].arguments, {operation:'array',axis:'z',count:5,spacing:0.25});
+});
