@@ -9,6 +9,7 @@ const multiViewPage=readFileSync(new URL('engine/v2/worldforge-multiview.html',r
 const worldforgePage=readFileSync(new URL('engine/v2/worldforge.html',root),'utf8');
 const cottage=readFileSync(new URL('engine/v2/worldforge-cottage.mjs',root),'utf8');
 const referenceSmoke=readFileSync(new URL('tools/worldforge-reference-smoke.mjs',root),'utf8');
+const uvBaker=readFileSync(new URL('engine/v2/worldforge-uv-baker.mjs',root),'utf8');
 const cartographerSmoke=readFileSync(new URL('tools/solo-ga-sign-smoke.mjs',root),'utf8');
 const publish=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
 
@@ -165,4 +166,11 @@ test('production agent review route requires an active model and the blue modele
   assert.ok(referencePage.includes("registry.register('publish_current_model'"));
   assert.ok(referencePage.includes("registry.register('accept_artifact'"));
   assert.ok(referencePage.includes("addEventListener('click',runWorldForgeProductionAgent)"));
+});
+
+
+test('UV atlas baker reads the actual DynamicTexture canvas instead of Babylon internal wrappers',()=>{
+  assert.match(uvBaker,/texture\?\.getContext\?\.\(\)\?\.canvas/);
+  assert.match(uvBaker,/candidates\.find\(isCanvasImageSource\)/);
+  assert.match(uvBaker,/\[object ImageBitmap\]/);
 });
