@@ -63,3 +63,12 @@
 ## Правило актуализации
 
 Перед каждой следующей задачей проверять актуальный HEAD и runs. Не переносить незавершённые статусы как успех. Не объявлять художественную или runtime-приёмку по unit tests.
+
+## WorldForge MFG / P90 update — 2026-12-07
+
+- The MFG hard-surface game-asset pipeline in engine/v2/worldforge-modeling-standard.md section 17 is now the controlling rule and is indexed in docs/AI_OPERATING_BIBLE.md.
+- Added an authored, non-functional P90 exterior game-prop specialist: engine/v2/worldforge-p90.mjs; added it to the sole blue modeler engine/v2/worldforge-reference.html.
+- Production Agent routes P90 creation to the new specialist and runs an MFG evidence gate before final publication. The legacy blanket creation block was removed for supported authored specialists; unsupported objects remain explicitly blocked.
+- MFG gate now applies to P90, TEC-9, AK-74 and MP5A3. It blocks final publication until reference intake, approved/preserved blockout, final high-poly, low-poly, validated UVs, baking, final PBR and export round-trip have concrete evidence.
+- P90 is IN_PROGRESS, not accepted: only an initial authored exterior geometry candidate and UV0 generation exist. The reference is logged as URL-only; reference set and blockout are not approved/preserved; low-poly, UV validation, bake, final PBR and export acceptance remain open.
+- Automated syntax/unit tests and live browser/Page deployment are not yet verified for the latest main SHA.
