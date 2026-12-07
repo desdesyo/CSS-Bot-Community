@@ -60,3 +60,9 @@ test("rejects ambiguous surface labels, unsafe dimensions and invalid aliases",(
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_component_dimensions",args:{component:"magazine",dimensions:{x:1,y:0,z:1}}}])),/positive finite/);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"tag_component",args:{id:"x",meshId:"X",label:"X",aliases:"bad"}}])),/aliases/);
 });
+
+test("accepts opening an immutable shared project at a selected saved version",()=>{
+ assert.equal(validateWorldForgeControlTask(task([{op:"open_shared_project",args:{projectId:"tec9-working",version:2}}])).commands.length,1);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"open_shared_project",args:{projectId:"../unsafe"}}])),/requires projectId|invalid/i);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"open_shared_project",args:{projectId:"project-1",version:0}}])),/positive integer/);
+});
