@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry} from "./worldforge-mfg-geometry-tools.mjs";
+import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,createMfgGeometryVariant,createMfgArrayVariants} from "./worldforge-mfg-geometry-tools.mjs";
 
 test("Mirror reflects actual vertex positions and reverses face winding",()=>{
  const result=buildMirroredGeometry([1,0,0,2,0,0,1,1,0],[0,1,2],{axis:"x",offset:0,uvs:[0,0,1,0,0,1]});
@@ -36,4 +36,34 @@ test("Mirror and Loop Subdivision reject UV0 buffers with mismatched vertex coun
  const p=[1,1,1,-1,-1,1,-1,1,-1,1,-1,-1],ix=[0,2,1,0,1,3,0,3,2,1,2,3];
  assert.throws(()=>buildMirroredGeometry(p,ix,{uvs:[0,0]}),/UV0 count/i);
  assert.throws(()=>buildLoopSubdivisionGeometry(p,ix,{uvs:[0,0]}),/UV0 count/i);
+});
+
+test("Babylon geometry variant creates a separate mesh and preserves UV0 and PBR material", () => {
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ class Mesh {constructor(name,scene){this.name=name;this.scene=scene;this.position=vector();this.rotation=vector();this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}};}}
+ class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
+ const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",UVKind:"uv"}};
+ const scene={},material={name:"PBR"},parent={name:"root"};
+ const source={name:"panel",material,parent,position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1},isPickable:true,metadata:{part:"panel"},getVerticesData:kind=>kind==="position"?[1,0,0,2,0,0,1,1,0]:[0,0,1,0,0,1],getIndices:()=>[0,1,2]};
+ const result=createMfgGeometryVariant(B,scene,source,{operation:"mirror",axis:"x"});
+ assert.notEqual(result.mesh,source);
+ assert.equal(result.mesh.parent,parent);
+ assert.equal(result.mesh.material,material);
+ assert.deepEqual(result.mesh.data.uvs,[0,0,1,0,0,1]);
+ assert.deepEqual(result.mesh.data.indices,[0,2,1]);
+ assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);
+});
+
+test("Babylon Array creates independent positioned mesh instances", () => {
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ const parent={name:"root"},material={name:"PBR"};
+ const source={name:"vent",parent,material,position:vector(),clone(name,newParent){return{name,parent:newParent,position:vector(),material:null,dispose(){this.disposed=true;}};}};
+ const result=createMfgArrayVariants({}, {}, source,{count:3,axis:"z",spacing:.5});
+ assert.equal(result.count,3);
+ assert.equal(result.created.length,2);
+ assert.equal(result.created[0].position.z,.5);
+ assert.equal(result.created[1].position.z,1);
+ assert.equal(result.created[0].material,material);
+ assert.notEqual(result.created[0],result.created[1]);
 });
