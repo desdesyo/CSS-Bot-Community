@@ -7,7 +7,7 @@ export const MFG_METHODS = Object.freeze({
   "hard-surface": Object.freeze({
     base: "polygonal-mesh",
     blockout: "editable-primitives",
-    primaryForms: ["custom-polygon-mesh", "profiled-bevel-geometry"],
+    primaryForms: ["custom-polygon-mesh", "profiled-bevel-geometry", "mirror-geometry-variant", "loop-subdivision-variant", "array-geometry-variant"],
     unavailableOperations: ["interactive-subdivision-modifier", "boolean-csg-cuts", "photogrammetry-reconstruction"],
     detail: ["component-isolation", "controlled-edge-treatment", "selective-sculpting-for-complex-surfaces"],
     lowPoly: "source-derived-quadratic-decimation",
@@ -27,7 +27,7 @@ export const MFG_METHODS = Object.freeze({
     ],
     operationPolicy: {
       blockout: "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
-      primaryForms: "custom polygon meshes and profiled bevels; interactive Subdivision and Boolean CSG are unavailable and must not be simulated",
+      primaryForms: "custom polygon meshes, profiled bevels, reversible Mirror, Loop Subdivision and Array operations; Boolean CSG remains unavailable and must not be simulated",
       repetition: "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
       organicForms: "sculpt or curve-based construction only for forms that benefit from it",
       optimization: "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
