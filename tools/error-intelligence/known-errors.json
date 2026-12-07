@@ -3955,7 +3955,7 @@
         "select_mfg_method"
       ],
       "severity": "low",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The MFG execution plan correctly added select_mfg_method before reference approval. The exact expected sequence in the active-model review test was not updated because the previous string replacement updated another matching plan assertion only.",
       "diagnosis": "WorldForge Pipeline runs 47795241430 and 47795235074 failed only in the active-model review sequence assertion. The actual plan contains select_mfg_method; the expected sequence starts verify_mfg_references. The planner behavior is correct.",
       "safeNextSteps": [
@@ -3977,7 +3977,7 @@
       "validation": "Active-model review plan test must assert select_mfg_method -> reference/blockout/high-poly gates -> executable Low Poly/UV/bake/PBR -> preflight -> export/round-trip -> acceptance.",
       "occurrences": 2,
       "attempts": 2,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47795241430,
@@ -3998,10 +3998,18 @@
           "step": "Select and run affected WorldForge checks",
           "error": "Same active-model review sequence mismatch",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47797018235,
+          "headSha": "14a463d2564a5d04234294180601ca1408a9b7fa",
+          "workflow": "WorldForge Pipeline",
+          "conclusion": "success",
+          "verification": "Production Agent regression suite passed 10/10, including active-model review sequence with select_mfg_method and explicit geometry operation routes."
         }
       ],
-      "updatedAt": "2026-12-07T09:59:10Z",
-      "verification": "awaiting-review-plan-test-sequence-correction"
+      "updatedAt": "2026-12-07T10:15:00Z",
+      "verification": "verified-fixed-by-run-47797018235",
+      "resolution": "Production Agent regression suite passed 10/10, including active-model review sequence with select_mfg_method and explicit geometry operation routes."
     },
     {
       "id": "WORLDFORGE-EDITOR-UI-MFG-NURBS-CONTROLS-ORDER-001",
@@ -4080,7 +4088,7 @@
         "# fail 1"
       ],
       "severity": "low",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The method router intentionally separates primaryForms from supportedOperations. Rational NURBS sweep is available and declared in supportedOperations, but is not categorized as a primary form. The test asserted the wrong collection.",
       "diagnosis": "WorldForge Pipeline run 47797499159 selected the MFG workflow test and failed only this assertion; 10/11 MFG workflow tests passed.",
       "safeNextSteps": [
@@ -4101,7 +4109,7 @@
       "validation": "MFG method test must assert NURBS sweep is available in supportedOperations and the full focused test passes.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47797499159,
@@ -4112,10 +4120,18 @@
           "step": "Select and run affected WorldForge checks",
           "error": "NURBS sweep asserted in primaryForms, but actual method schema places it in supportedOperations",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47797642937,
+          "headSha": "0b2f062dc57d0b5b72a361b2b969e3a6d09135fe",
+          "workflow": "WorldForge Pipeline",
+          "conclusion": "success",
+          "verification": "MFG workflow suite passed 11/11; rational-nurbs-sweep is correctly asserted in supportedOperations."
         }
       ],
-      "updatedAt": "2026-12-07T10:11:30Z",
-      "verification": "awaiting-corrected-method-test"
+      "updatedAt": "2026-12-07T10:15:00Z",
+      "verification": "verified-fixed-by-run-47797642937",
+      "resolution": "MFG workflow suite passed 11/11; rational-nurbs-sweep is correctly asserted in supportedOperations."
     },
     {
       "id": "WORLDFORGE-P90-SMOKE-EMPTY-STARTUP-STATE-001",
