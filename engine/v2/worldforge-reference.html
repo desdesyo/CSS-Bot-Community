@@ -623,7 +623,7 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
- registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','array']},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>mfgAddLiveModifierOperation(args));
+ registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array']},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>mfgAddLiveModifierOperation(args));
  registry.register('clear_mfg_geometry_variants',WORLD_FORGE_EMPTY_ARGS,async()=>mfgClearGeometryVariantsOperation());
  registry.register('apply_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>mfgApplyLiveModifierStack());
  registry.register('discard_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>{mfgDiscardLiveModifierStack();return {ok:true,discarded:true};});
