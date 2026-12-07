@@ -1,0 +1,18 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-uv-repair-20261208",
+  "projectId": "tec9-r4-independent-master",
+  "projectName": "TEC-9 · R4 Independent Master",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "unwrap_uv0",
+      "args": {}
+    },
+    {
+      "op": "mfg_preflight",
+      "args": {}
+    }
+  ]
+}
