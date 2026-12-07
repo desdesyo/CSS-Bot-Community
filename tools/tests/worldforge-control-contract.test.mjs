@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { validateWorldForgeControlTask, validateWorldForgeProjectTaskPolicy, WORLDFORGE_CONTROL_SCHEMA } from "../../engine/v2/worldforge-control-contract.mjs";
 
 const task = commands => ({ schema: WORLDFORGE_CONTROL_SCHEMA, id: "control-test-01", commands });
@@ -119,4 +120,10 @@ test("rejects source-project cloning for TEC-9 R4 while allowing self-restoratio
  assert.throws(()=>validateWorldForgeProjectTaskPolicy({...r4,sourceProjectId:"tec9-new-authored-master-r3"}),/TEC-9 R4 projects must not clone source projects/);
  assert.throws(()=>validateWorldForgeProjectTaskPolicy({...r4,sourceProjectId:"tec9-new-master"}),/TEC-9 R4 projects must not clone source projects/);
  assert.equal(validateWorldForgeProjectTaskPolicy({...r4,resetState:false}).projectId,r4.projectId);
+});
+
+
+test("WorldForge direct control never cancels an active modeler run", async () => {
+  const workflow = await readFile(new URL("../../.github/workflows/worldforge-control.yml", import.meta.url), "utf8");
+  assert.match(workflow, /concurrency:\s*\n\s+group:\s*worldforge-direct-control\s*\n\s+cancel-in-progress:\s*false\b/);
 });
