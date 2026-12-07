@@ -237,8 +237,8 @@ export function createP90Model(B, scene, options = {}) {
       construction: "authored swept hard-surface exterior meshes and fitted surface details",
       reference: "https://fnamerica.com/products/rifles/fn-p90/",
       mfgPipeline: {
-        referenceIntake: "recorded",
-        highPolyBlockout: "authored",
+        referenceIntake: "source-url-only",
+        highPolyBlockout: "candidate-not-approved",
         highPolyDetail: "authored-first-pass",
         lowPoly: "not-yet-authored",
         uv: "uv0-present-unvalidated",
