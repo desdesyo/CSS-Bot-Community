@@ -18,8 +18,8 @@ export function validateJoint(joint){
  if(!plain(joint)||typeof joint.id!=="string"||!joint.id.trim())throw new TypeError("Joint id required");
  if(typeof joint.anchorA!=="string"||typeof joint.anchorB!=="string"||joint.anchorA===joint.anchorB)throw new TypeError("Joint requires two distinct anchor ids");
  if(!["contact","weld","hinge","slider","clearance"].includes(joint.type))throw new TypeError("Unsupported joint type");
- for(const k of ["minGap","maxGap","positionTolerance","angleToleranceDeg"])if(joint[k]!==undefined&&(!finite(joint[k])||joint[k]<0))throw new TypeError("Invalid joint "+k);
- if(joint.minGap!==undefined&&joint.maxGap!==undefined&&joint.minGap>joint.maxGap)throw new RangeError("Joint minGap exceeds maxGap");
+ for(const k of ["minGap","maxGap","positionTolerance","angleToleranceDeg","axisToleranceDeg","minTravel","maxTravel"])if(joint[k]!==undefined&&(!finite(joint[k])||joint[k]<0))throw new TypeError("Invalid joint "+k);
+ if(joint.minGap!==undefined&&joint.maxGap!==undefined&&joint.minGap>joint.maxGap)throw new RangeError("Joint minGap exceeds maxGap");if(joint.minTravel!==undefined&&joint.maxTravel!==undefined&&joint.minTravel>joint.maxTravel)throw new RangeError("Joint minTravel exceeds maxTravel");
  return joint;
 }
 
@@ -63,11 +63,27 @@ export function evaluateAnchorJoint(joint,a,b){
  const opposing=clamp(-dot(na,nb),-1,1),angle=Math.acos(opposing)*180/Math.PI;
  const maxGap=joint.maxGap??(joint.type==="clearance"?.02:.005),minGap=joint.minGap??0;
  const positionTolerance=joint.positionTolerance??.002,angleTolerance=joint.angleToleranceDeg??(joint.type==="contact"?15:5);
- const issues=[];
- if(gap<minGap-positionTolerance)issues.push({code:"JOINT_EXCESS_PENETRATION",actual:gap,expectedMin:minGap});
- if(gap>maxGap+positionTolerance)issues.push({code:"JOINT_GAP_TOO_LARGE",actual:gap,expectedMax:maxGap});
- if(joint.type!=="slider"&&angle>angleTolerance)issues.push({code:"JOINT_NORMAL_MISALIGNMENT",actualDegrees:angle,expectedMaxDegrees:angleTolerance});
- return {jointId:joint.id,type:joint.type,gap,angleDegrees:angle,passed:issues.length===0,issues};
+ const issues=[];let measuredPositionError=gap,travel=null,axisAngle=null;
+ if(joint.type==="slider"||joint.type==="hinge"){
+  if(!a.worldTangent||!b.worldTangent)issues.push({code:"JOINT_AXIS_MISSING",message:"Hinge and slider joints require tangent axes on both anchors."});
+  else{
+   const aa=norm(a.worldTangent,"world anchor A tangent"),ab=norm(b.worldTangent,"world anchor B tangent");
+   axisAngle=Math.acos(clamp(Math.abs(dot(aa,ab)),-1,1))*180/Math.PI;
+   if(axisAngle>(joint.axisToleranceDeg??3))issues.push({code:"JOINT_AXIS_MISALIGNMENT",actualDegrees:axisAngle,expectedMaxDegrees:joint.axisToleranceDeg??3});
+   travel=dot(delta,aa);
+   if(joint.type==="slider"){const transverse={x:delta.x-aa.x*travel,y:delta.y-aa.y*travel,z:delta.z-aa.z*travel};measuredPositionError=len(transverse);}
+  }
+ }
+ if(measuredPositionError>positionTolerance)issues.push({code:"JOINT_ANCHOR_OFFSET",actual:measuredPositionError,expectedMax:positionTolerance});
+ if(joint.type==="slider"){
+  if(joint.minTravel!==undefined&&travel<joint.minTravel-positionTolerance)issues.push({code:"JOINT_TRAVEL_BELOW_MIN",actual:travel,expectedMin:joint.minTravel});
+  if(joint.maxTravel!==undefined&&travel>joint.maxTravel+positionTolerance)issues.push({code:"JOINT_TRAVEL_ABOVE_MAX",actual:travel,expectedMax:joint.maxTravel});
+ }else if(joint.type!=="hinge"){
+  if(gap<minGap-positionTolerance)issues.push({code:"JOINT_EXCESS_PENETRATION",actual:gap,expectedMin:minGap});
+  if(gap>maxGap+positionTolerance)issues.push({code:"JOINT_GAP_TOO_LARGE",actual:gap,expectedMax:maxGap});
+  if(angle>angleTolerance)issues.push({code:"JOINT_NORMAL_MISALIGNMENT",actualDegrees:angle,expectedMaxDegrees:angleTolerance});
+ }
+ return {jointId:joint.id,type:joint.type,gap,positionError:measuredPositionError,angleDegrees:angle,axisAngleDegrees:axisAngle,travel,passed:issues.length===0,issues};
 }
 export function evaluateSpatialAssembly(components,{required=[],joints=[],anchors=[],exactContact=null,maxOverlapPairs=2000}={}){
  const issues=[],byId=new Map(components.map(c=>[c.id,c])),anchorMap=new Map(anchors.map(a=>[a.id,a]));
