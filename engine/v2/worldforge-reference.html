@@ -660,7 +660,7 @@ function createProductionAgentRegistry(state){
  registry.register('bake_mfg_textures',WORLD_FORGE_EMPTY_ARGS,async()=>mfgBakeOperation());
  registry.register('inspect_mfg_pbr',WORLD_FORGE_EMPTY_ARGS,async()=>mfgInspectPBROperation());
  registry.register('audit_mfg_pipeline',WORLD_FORGE_EMPTY_ARGS,async()=>{
-  if(!getMandatoryModelingPipeline(activeModelId).enforcement==='blocking')return {ok:true,modelId:activeModelId,required:false,complete:true};
+  if(getMandatoryModelingPipeline(activeModelId).enforcement!=='blocking')return {ok:true,modelId:activeModelId,required:false,complete:true};
   const root=activeModelRoot,meshes=root?.getChildMeshes?.(false)?.filter(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false&&mesh.getTotalVertices?.()>0)||[];
   const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
   const references=await listWorldForgeReferences().catch(()=>[]);
