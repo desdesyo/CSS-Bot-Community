@@ -1162,3 +1162,15 @@
 - **Исправление:** добавить `audit_mfg_final` после GLB round-trip для всех планов, доходящих до MFG-приёмки; сохранить порядок и обязательность гейта.
 - **Проверка:** native WorldForge modeler tests и WorldForge Pipeline должны пройти на одном SHA.
 - Record: `WORLDFORGE-GENERIC-PLAN-MFG-FINAL-GATE-001`; incident: `INC-WORLDFORGE-MFG-FINAL-PLAN-47792733852`.
+
+
+### ERR-072 — 2026-12-07 — Устаревшая формулировка запрета примитивов в acceptance test
+
+**Статус:** причина подтверждена; исправление assertion ожидает повторной проверки.
+
+- Run: [47792992356](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356), job [146539645795](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356/job/146539645795), commit `c143ad5fe8439182e0333f8f1991fa4b4926e6ec`.
+- Тест `tools/worldforge-modeler-acceptance-contract.test.mjs:151` ожидал старую фразу про «кубы», а планировщик вернул более точное: «не будет подменять его примитивами или случайной процедурной геометрией».
+- **Причина:** устаревший текстовый assertion; блокировка неизвестного объекта и пустой план работают.
+- **Исправление:** обновить regex под актуальный запрет примитивной/случайной подмены. Сохранить проверки `status === blocked` и `plan === []`.
+- **Проверка:** повторить native WorldForge modeler tests и WorldForge Pipeline на одном SHA.
+- Record: `WORLDFORGE-UNSUPPORTED-REASON-ASSERTION-STALE-001`; incident: `INC-WORLDFORGE-UNSUPPORTED-REASON-47792992356`.
