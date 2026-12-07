@@ -43,7 +43,7 @@ test('opening an existing preset requires explicit open/show intent', () => {
   assert.equal(result.route, 'open-existing-specialist');
   assert.equal(result.method, 'existing-authored-preset');
   assert.equal(result.specialist.id, 'tec9');
-  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','select_authored_specialist','audit_current_model','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
+  assert.deepEqual(result.plan.map(step => step.tool), ['inspect_workspace','select_authored_specialist','audit_current_model','select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
 });
 
 test('unknown objects remain blocked instead of falling back to primitive assembly', () => {
