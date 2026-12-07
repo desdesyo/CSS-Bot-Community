@@ -76,6 +76,7 @@ jobs:
           for FILE in "worldforge-control/results/$TASK_ID.json" "worldforge-control/results/$TASK_ID-preview.png" "engine/v2/generated/worldforge-control/latest.glb" "engine/v2/generated/worldforge-control/latest-state.json"; do
             if [ -f "$FILE" ]; then git add -f "$FILE"; fi
           done
+          if [ -d "engine/v2/generated/worldforge-projects" ]; then git add -f engine/v2/generated/worldforge-projects/; fi
           if git diff --cached --quiet; then
             echo "No result files to publish."
             exit 0
