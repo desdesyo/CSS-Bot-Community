@@ -72,3 +72,12 @@
 - MFG gate now applies to P90, TEC-9, AK-74 and MP5A3. It blocks final publication until reference intake, approved/preserved blockout, final high-poly, low-poly, validated UVs, baking, final PBR and export round-trip have concrete evidence.
 - P90 is IN_PROGRESS, not accepted: only an initial authored exterior geometry candidate and UV0 generation exist. The reference is logged as URL-only; reference set and blockout are not approved/preserved; low-poly, UV validation, bake, final PBR and export acceptance remain open.
 - Automated syntax/unit tests and live browser/Page deployment are not yet verified for the latest main SHA.
+
+
+## 2026-12-07 — Executable MFG workbench
+
+- Added `engine/v2/worldforge-mfg-workflow.mjs`: hard-surface/organic/reference-driven method routing; actual mesh-buffer UV0 inspection; PBR instance inspection; separate Low Poly generation via Babylon Quadratic simplification; geometry snapshots with recoverable IndexedDB persistence and geometry fingerprints.
+- Added a visible MFG Workbench to the blue modeler: confirm 2+ stored references, save approved Blockout, save a distinct High Poly Master, generate/toggle Low Poly, validate UV0, bake Base Color+ORM, inspect PBR.
+- Replaced metadata-string MFG acceptance with stage-specific evidence from the workbench. A separate post-export gate requires successful GLB round-trip.
+- Current limitations are explicit: UV island overlap/seams/padding/texel density are not yet checked; the current baker does not produce true Normal/AO maps; full Subdivision/Boolean operations are not claimed. The gate stays closed while these are missing.
+- CI for the new MFG module and blue-modeler integration is pending; no browser visual QA or Pages deployment has been confirmed yet.
