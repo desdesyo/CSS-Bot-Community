@@ -131,9 +131,9 @@ export async function createMfgLowPolyVariant(B, scene, sourceRoot, { quality = 
             clone.simplify([{ quality, distance: 1, optimizeMesh: true }], false, B.SimplificationType.QUADRATIC, () => {
               const low = clone.getLODLevelAtDistance?.(1);
               if (!low || low.isDisposed?.()) return finish(reject, new Error("Babylon simplifier returned no low-poly mesh for " + source.name + "."));
-              low.position?.copyFrom?.(clone.position);
-              low.rotation?.copyFrom?.(clone.rotation);
-              low.scaling?.copyFrom?.(clone.scaling);
+              if (clone.position) low.position?.copyFrom?.(clone.position);
+              if (clone.rotation) low.rotation?.copyFrom?.(clone.rotation);
+              if (clone.scaling) low.scaling?.copyFrom?.(clone.scaling);
               if (clone.rotationQuaternion) low.rotationQuaternion = clone.rotationQuaternion.clone();
               low.name = (source.name || "mesh") + " · LOW";
               low.parent = lowRoot;
