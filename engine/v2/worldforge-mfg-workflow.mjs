@@ -123,7 +123,7 @@ export async function createMfgLowPolyVariant(B, scene, sourceRoot, { quality = 
       clone.parent = null;
       clone.material = source.material;
       const before = meshTriangles(source);
-      if (before >= simplifyAboveTriangles && typeof clone.simplify === "function" && typeof clone.getLODLevels === "function") {
+      if (before >= simplifyAboveTriangles && typeof clone.simplify === "function" && typeof clone.getLODLevelAtDistance === "function") {
         const simplified = await new Promise((resolve, reject) => {
           let settled = false;
           const finish = (fn, value) => { if (settled) return; settled = true; fn(value); };
