@@ -23,6 +23,7 @@ export function validateSemanticComponent(component) {
     vector(component.frame.up, "frame.up");
   }
   if (component.surfaces !== undefined && (!Array.isArray(component.surfaces) || component.surfaces.some(side => !["left","right","top","bottom","front","back"].includes(side)))) throw new TypeError("Unsupported semantic surface.");
+  if (component.axisRoles !== undefined) { if (!plain(component.axisRoles) || Object.entries(component.axisRoles).some(([role,axis]) => !["length","width","depth"].includes(role) || !["x","y","z"].includes(axis)) || new Set(Object.values(component.axisRoles)).size !== Object.values(component.axisRoles).length) throw new TypeError("Component axisRoles must map length/width/depth to distinct local XYZ axes."); }
   return component;
 }
 export function resolveSemanticComponent(components, reference) {
