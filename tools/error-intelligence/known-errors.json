@@ -3943,6 +3943,65 @@
       ],
       "updatedAt": "2026-12-07T09:57:30Z",
       "verification": "awaiting-model-picker-based-smoke-and-rerun"
+    },
+    {
+      "id": "WORLDFORGE-REVIEW-PLAN-METHOD-TEST-OMISSION-001",
+      "category": "ci/worldforge-production-plan",
+      "fingerprint": "worldforge:review-plan-test-omits-method-selection-tool",
+      "title": "Active-model review test omits the newly required MFG method-selection step",
+      "signature": [
+        "active-model review includes preflight and final MFG gates",
+        "Expected values to be strictly deep-equal",
+        "select_mfg_method"
+      ],
+      "severity": "low",
+      "status": "new-needs-research",
+      "rootCause": "The MFG execution plan correctly added select_mfg_method before reference approval. The exact expected sequence in the active-model review test was not updated because the previous string replacement updated another matching plan assertion only.",
+      "diagnosis": "WorldForge Pipeline runs 47795241430 and 47795235074 failed only in the active-model review sequence assertion. The actual plan contains select_mfg_method; the expected sequence starts verify_mfg_references. The planner behavior is correct.",
+      "safeNextSteps": [
+        "Update the active-model review expected sequence to include select_mfg_method immediately after audit_current_model",
+        "Keep the method selection step in the planner",
+        "Rerun the focused production-agent test and full WorldForge Pipeline"
+      ],
+      "doNotDo": [
+        "Do not remove select_mfg_method from active-model review plans",
+        "Do not relax the sequence assertion",
+        "Do not alter the ordering of reference, blockout, High Poly, Low Poly, UV, bake and PBR stages"
+      ],
+      "sources": [
+        "engine/v2/worldforge-production-agent.mjs",
+        "engine/v2/worldforge-production-agent.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47795241430",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47795235074"
+      ],
+      "validation": "Active-model review plan test must assert select_mfg_method -> reference/blockout/high-poly gates -> executable Low Poly/UV/bake/PBR -> preflight -> export/round-trip -> acceptance.",
+      "occurrences": 2,
+      "attempts": 2,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47795241430,
+          "jobId": 146547239014,
+          "headSha": "cf2195ec823af29b85997e957f38a88aa0cdce07",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Expected review plan omitted select_mfg_method",
+          "conclusion": "failure"
+        },
+        {
+          "runId": 47795235074,
+          "jobId": 146547217456,
+          "headSha": "e32cfe508c7f072c530f2bdac0a35f53eb86c3e3",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Same active-model review sequence mismatch",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:59:10Z",
+      "verification": "awaiting-review-plan-test-sequence-correction"
     }
   ]
 }
