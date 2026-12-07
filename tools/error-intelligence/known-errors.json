@@ -3544,7 +3544,7 @@
         "authored-specialist"
       ],
       "severity": "medium",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The production agent intentionally routes supported creation requests through the explicit create-authored-specialist route, but tools/worldforge-modeler-acceptance-contract.test.mjs still expects the previous authored-specialist route label. The implementation route is covered by the focused production-agent tests; the broad native-modeler acceptance assertion is stale.",
       "diagnosis": "WorldForge native modeler geometry tests run 47792459308 failed in the 'Verify native WorldForge geometry and six houses' step at tools/worldforge-modeler-acceptance-contract.test.mjs:133. The exact assertion expected 'authored-specialist' and received 'create-authored-specialist'. The separate WorldForge Pipeline run 47792459446 succeeded.",
       "safeNextSteps": [
@@ -3566,7 +3566,7 @@
       "validation": "The exact native WorldForge modeler geometry workflow must pass after the contract test is aligned with the intentional create-authored-specialist route. Focused planner tests and WorldForge Pipeline must also pass on that SHA.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47792459308,
@@ -3579,10 +3579,17 @@
           "step": "Verify native WorldForge geometry and six houses",
           "error": "tools/worldforge-modeler-acceptance-contract.test.mjs:133 expected route 'authored-specialist', actual 'create-authored-specialist'",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47793154341,
+          "headSha": "fa8920f1430e4a703a76e0ad1378109307c1aacd",
+          "conclusion": "success",
+          "verification": "Native modeler acceptance contract passed: 62/62 tests, including the corrected create-authored-specialist route assertion."
         }
       ],
-      "updatedAt": "2026-12-07T09:41:14Z",
-      "verification": "awaiting-targeted-contract-test-correction-and-rerun"
+      "updatedAt": "2026-12-07T09:55:30Z",
+      "verification": "verified-fixed-by-run-47793154341",
+      "resolution": "Native modeler acceptance contract passed: 62/62 tests, including the corrected create-authored-specialist route assertion."
     },
     {
       "id": "WORLDFORGE-GENERIC-PLAN-MFG-FINAL-GATE-001",
@@ -3595,7 +3602,7 @@
         "accept_artifact"
       ],
       "severity": "high",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The P90-specific production plan includes audit_mfg_final after publish_current_model, but the generic create-authored-specialist plan stops at accept_artifact. The blue modeler acceptance handler now correctly requires state.mfgFinalPipeline.complete for every MFG-gated specialist, so generic creation plans for TEC-9/AK-74/MP5A3 cannot complete the final acceptance sequence.",
       "diagnosis": "Run 47792733852 failed at tools/worldforge-modeler-acceptance-contract.test.mjs:136. After the previous stale route assertion was corrected, the actual TEC-9 plan was ['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','accept_artifact']; the expected plan also required audit_mfg_final between publish and accept. This exposes a real planner/acceptance mismatch.",
       "safeNextSteps": [
@@ -3618,7 +3625,7 @@
       "validation": "For each MFG-gated supported specialist, the plan must order audit_mfg_pipeline -> publish_current_model -> audit_mfg_final -> accept_artifact. The native modeler workflow and WorldForge Pipeline must pass on the same main SHA.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47792733852,
@@ -3631,10 +3638,17 @@
           "step": "Verify native WorldForge geometry and six houses",
           "error": "TEC-9 plan omitted audit_mfg_final after publish_current_model and before accept_artifact",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47793154341,
+          "headSha": "fa8920f1430e4a703a76e0ad1378109307c1aacd",
+          "conclusion": "success",
+          "verification": "Native modeler acceptance contract passed: the generic TEC-9 plan includes audit_mfg_final in the required order."
         }
       ],
-      "updatedAt": "2026-12-07T09:42:51Z",
-      "verification": "awaiting-planner-order-correction-and-rerun"
+      "updatedAt": "2026-12-07T09:55:30Z",
+      "verification": "verified-fixed-by-run-47793154341",
+      "resolution": "Native modeler acceptance contract passed: the generic TEC-9 plan includes audit_mfg_final in the required order."
     },
     {
       "id": "WORLDFORGE-UNSUPPORTED-REASON-ASSERTION-STALE-001",
@@ -3647,7 +3661,7 @@
         "случайной процедурной геометрией"
       ],
       "severity": "low",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The unsupported-specialist planner now accurately says it will not substitute an unknown object with primitives or random procedural geometry. The broad acceptance test still matches the older cube-specific phrase and rejects the semantically equivalent updated message.",
       "diagnosis": "Run 47792992356 failed at tools/worldforge-modeler-acceptance-contract.test.mjs:151. The actual reason explicitly contains 'не будет подменять его примитивами или случайной процедурной геометрией'; the assertion only accepts 'кубами'. The rest of the 62-test native suite passed.",
       "safeNextSteps": [
@@ -3668,7 +3682,7 @@
       "validation": "The contract test must assert the current anti-fallback semantics and the unknown-object plan must remain blocked and empty.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47792992356,
@@ -3681,10 +3695,17 @@
           "step": "Verify native WorldForge geometry and six houses",
           "error": "Assertion expected cube-specific wording but planner correctly says primitives or random procedural geometry",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47793154341,
+          "headSha": "fa8920f1430e4a703a76e0ad1378109307c1aacd",
+          "conclusion": "success",
+          "verification": "The anti-primitive fallback contract passed; native suite 62/62."
         }
       ],
-      "updatedAt": "2026-12-07T09:44:20Z",
-      "verification": "awaiting-semantic-assertion-correction-and-rerun"
+      "updatedAt": "2026-12-07T09:55:30Z",
+      "verification": "verified-fixed-by-run-47793154341",
+      "resolution": "The anti-primitive fallback contract passed; native suite 62/62."
     },
     {
       "id": "WORLDFORGE-MFG-SIMPLIFIER-ERROR-ASSERTION-CASE-001",
@@ -3697,7 +3718,7 @@
         "Quadratic simplification is unavailable"
       ],
       "severity": "low",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The implementation correctly throws 'Babylon quadratic simplification is unavailable; low-poly creation is blocked, not simulated.' The newly added negative-path test uses a case-sensitive regex beginning with uppercase 'Quadratic' and omits the 'Babylon' prefix.",
       "diagnosis": "WorldForge Pipeline run 47793228465 failed only in the new MFG workflow test's missing-simplifier assertion. The actual simplification operation test and all other five MFG workflow tests passed.",
       "safeNextSteps": [
@@ -3718,7 +3739,7 @@
       "validation": "The MFG workflow test must pass both real decimation and missing-simplifier failure cases; WorldForge Pipeline must pass on the same main SHA.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47793228465,
@@ -3731,10 +3752,17 @@
           "step": "Select and run affected WorldForge checks",
           "error": "Expected /Quadratic simplification is unavailable/ but actual message was 'Babylon quadratic simplification is unavailable; low-poly creation is blocked, not simulated.'",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47794371546,
+          "headSha": "cc3c8201dc1ae4551d37d068b76cdc8e09c6e911",
+          "conclusion": "success",
+          "verification": "MFG negative-path test passed; 12 regression tests selected, 47/47 passed."
         }
       ],
-      "updatedAt": "2026-12-07T09:45:44Z",
-      "verification": "awaiting-case-insensitive-test-assertion-and-rerun"
+      "updatedAt": "2026-12-07T09:55:30Z",
+      "verification": "verified-fixed-by-run-47794371546",
+      "resolution": "MFG negative-path test passed; 12 regression tests selected, 47/47 passed."
     },
     {
       "id": "WORLDFORGE-MFG-SELECTIVE-TEST-MAPPING-GAP-001",
@@ -3747,7 +3775,7 @@
         "Full suite: no"
       ],
       "severity": "high",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "tools/worldforge-selective-tests.mjs includes worldforge-mfg-workflow.test.mjs in FULL_TESTS and the models group, but its RULES source-file matcher omits the worldforge-mfg-workflow stem. A source-module-only change therefore triggers one syntax check and zero regression tests while the workflow still exits successfully.",
       "diagnosis": "WorldForge Pipeline run 47793685151 on main SHA a913aec30b027d55990845bf50ffa0184d116b4a reported changed path engine/v2/worldforge-mfg-workflow.mjs, Selected syntax checks: 1, Selected regression tests: 0, Full suite: no. The green conclusion did not exercise the MFG workflow tests.",
       "safeNextSteps": [
@@ -3770,7 +3798,7 @@
       "validation": "Changing engine/v2/worldforge-mfg-workflow.mjs must select its dedicated test file; any unmapped WorldForge source module must fall back to the full regression suite. The Pipeline must report and execute non-zero regression tests.",
       "occurrences": 1,
       "attempts": 1,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47793685151,
@@ -3783,10 +3811,17 @@
           "step": "Select and run affected WorldForge checks",
           "error": "Changed path engine/v2/worldforge-mfg-workflow.mjs selected 1 syntax check and 0 regression tests; workflow concluded success",
           "conclusion": "success-with-no-regression-tests"
+        },
+        {
+          "runId": 47794371546,
+          "headSha": "cc3c8201dc1ae4551d37d068b76cdc8e09c6e911",
+          "conclusion": "success",
+          "verification": "Changing worldforge-mfg-workflow.mjs selected 12 regression tests, including the MFG workflow suite; selector safety tests passed in run 47794220166."
         }
       ],
-      "updatedAt": "2026-12-07T09:48:28Z",
-      "verification": "awaiting-selector-mapping-and-zero-test-fallback"
+      "updatedAt": "2026-12-07T09:55:30Z",
+      "verification": "verified-fixed-by-run-47794371546",
+      "resolution": "Changing worldforge-mfg-workflow.mjs selected 12 regression tests, including the MFG workflow suite; selector safety tests passed in run 47794220166."
     },
     {
       "id": "WORLDFORGE-MFG-LOWPOLY-CLONE-TRANSFORM-TEST-FIXTURE-001",
@@ -3799,7 +3834,7 @@
         "getLODLevelAtDistance"
       ],
       "severity": "medium",
-      "status": "new-needs-research",
+      "status": "verified-fixed",
       "rootCause": "The MFG simplifier correctly copies the transform from the cloned source mesh onto Babylon's returned LOD mesh. The test double for the source clone omitted position/rotation/scaling, so its copyFrom method received undefined. Real Babylon meshes provide these transform objects; the operation should nevertheless guard optional transforms.",
       "diagnosis": "WorldForge Pipeline runs 47794045433 and 47794054947 failed only in the MFG Low Poly decimation control-flow test. The stack points to worldforge-mfg-workflow.mjs transform copy and the fake clone in worldforge-mfg-workflow.test.mjs. The other 359 tests in the full suite passed.",
       "safeNextSteps": [
@@ -3821,7 +3856,7 @@
       "validation": "The focused MFG test must prove a separate reduced mesh is parented under the Low Poly root and transforms are preserved when present; the full WorldForge Pipeline must pass.",
       "occurrences": 2,
       "attempts": 2,
-      "successfulResolutions": 0,
+      "successfulResolutions": 1,
       "observedCases": [
         {
           "runId": 47794045433,
@@ -3846,10 +3881,17 @@
           "step": "Select and run affected WorldForge checks",
           "error": "Same MFG clone transform copyFrom TypeError",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47794590824,
+          "headSha": "209fa51dd799160364cd55893b77f64aff6266bc",
+          "conclusion": "success",
+          "verification": "MFG suite passed 7/7, including a test with no optional clone transforms; separate reduced Low Poly geometry verified."
         }
       ],
-      "updatedAt": "2026-12-07T09:50:44Z",
-      "verification": "awaiting-transform-guard-and-babylon-compatible-test-fixture"
+      "updatedAt": "2026-12-07T09:55:30Z",
+      "verification": "verified-fixed-by-run-47794590824",
+      "resolution": "MFG suite passed 7/7, including a test with no optional clone transforms; separate reduced Low Poly geometry verified."
     }
   ]
 }
