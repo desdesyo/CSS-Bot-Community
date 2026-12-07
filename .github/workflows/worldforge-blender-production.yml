@@ -1,5 +1,11 @@
 name: WorldForge Blender Production Agent
 on:
+  push:
+    branches: [main]
+    paths:
+      - "worldforge-agent-jobs/blender/*.json"
+      - "tools/worldforge-blender-agent.py"
+      - ".github/workflows/worldforge-blender-production.yml"
   workflow_dispatch:
     inputs:
       task_file:
@@ -35,7 +41,7 @@ jobs:
           test -f "$TASK_FILE"
           python3 -m json.tool "$TASK_FILE" >/dev/null
           echo "TASK_FILE=$TASK_FILE" >> "$GITHUB_ENV"
-          TASK_ID="$(python3 -c 'import json,os; print(json.load(open(os.environ["TASK_FILE"]))["id"])')"
+          TASK_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$TASK_FILE")"
           echo "TASK_ID=$TASK_ID" >> "$GITHUB_ENV"
       - name: Run Blender production backend
         run: blender -b --factory-startup --python tools/worldforge-blender-agent.py -- --task "$TASK_FILE" --output artifacts/worldforge-blender
