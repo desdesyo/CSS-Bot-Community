@@ -600,7 +600,7 @@ function createProductionAgentRegistry(state){
   const references=await listWorldForgeReferences().catch(()=>[]);
   const objectClass=activeModelId==='cat-figurine'?'organic':'hard-surface';
   const method=selectModelingMethod({objectClass,referenceCount:references.length});
-  const methodRecord={key:method.key,base:method.base,blockout:method.blockout,primaryForms:method.primaryForms,detail:method.detail,lowPoly:method.lowPoly,uv:method.uv,bake:method.bake,unavailableOperations:method.unavailableOperations||[],productionPrinciples:method.productionPrinciples||[],operationPolicy:method.operationPolicy||{}};
+  const methodRecord={key:method.key,base:method.base,blockout:method.blockout,primaryForms:method.primaryForms,supportedOperations:method.supportedOperations||[],detail:method.detail,lowPoly:method.lowPoly,uv:method.uv,bake:method.bake,unavailableOperations:method.unavailableOperations||[],productionPrinciples:method.productionPrinciples||[],operationPolicy:method.operationPolicy||{}};
   activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgMethod:methodRecord}};
   refreshMfgMethodPanel();
   return {ok:true,modelId:activeModelId,...methodRecord,referenceCount:references.length,referenceReady:method.referenceReady};
