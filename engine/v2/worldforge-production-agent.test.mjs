@@ -24,6 +24,9 @@ test('P90 creation uses the MFG hard-surface route and cannot skip its evidence 
     'inspect_workspace', 'select_authored_specialist', 'audit_current_model',
     'audit_mfg_pipeline', 'publish_current_model', 'accept_artifact'
   ]);
+  const withReferences = planWorldForgeProduction({ prompt: 'Сделай P90', referenceCount: 3 });
+  assert.equal(withReferences.route, 'create-authored-specialist');
+  assert.equal(withReferences.method, 'mfg-hard-surface-game-prop');
 });
 
 test('opening an existing preset requires explicit open/show intent', () => {
