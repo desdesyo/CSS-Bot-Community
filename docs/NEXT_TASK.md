@@ -74,3 +74,8 @@
 6. Add actual hard-surface authoring operations where missing (Subdivision workflow and editable Boolean cuts) or keep those methods marked unavailable.
 7. Validate PBR textures and multi-view appearance, export GLB, re-import, and run the separate final MFG gate.
 8. Verify Pages deployment and live modeler URL on the exact accepted main SHA. Do not mark P90 complete before visual/runtime acceptance.
+
+
+## Production Agent is now an executor, not only a router
+
+Weapon specialist plans now invoke the registered MFG operations in sequence: verify reference approval, verify saved Blockout, verify distinct High Poly, create Low Poly, validate UV0, bake Base Color+ORM, inspect PBR, preflight, export/round-trip, final audit, accept. User approvals are explicit; the agent stops at the first missing prerequisite. The current Normal/AO bake gap is still the main technical blocker.
