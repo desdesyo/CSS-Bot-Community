@@ -61,8 +61,8 @@ test("hinge requires aligned local axes but permits rotation around the hinge",(
  assert.ok(evaluateAnchorJoint({id:"hinge",anchorA:"ha",anchorB:"hb",type:"hinge"},a,b).issues.some(x=>x.code==="JOINT_AXIS_MISALIGNMENT"));
 });
 test("slider permits axial travel but constrains transverse offset and travel range",()=>{
- const a={...anchor("sa","rail",0,1),tangent:{x:1,y:0,z:0},worldTangent:{x:1,y:0,z:0}};
- const b={...anchor("sb","carriage",.4,-1),tangent:{x:1,y:0,z:0},worldTangent:{x:1,y:0,z:0}};
+ const a={...anchor("sa","rail",0,1),normal:{x:0,y:1,z:0},worldNormal:{x:0,y:1,z:0},tangent:{x:1,y:0,z:0},worldTangent:{x:1,y:0,z:0}};
+ const b={...anchor("sb","carriage",.4,-1),normal:{x:0,y:-1,z:0},worldNormal:{x:0,y:-1,z:0},tangent:{x:1,y:0,z:0},worldTangent:{x:1,y:0,z:0}};
  const j={id:"slider",anchorA:"sa",anchorB:"sb",type:"slider",minTravel:0,maxTravel:.5};
  assert.equal(evaluateAnchorJoint(j,a,b).passed,true);
  b.worldPosition.y=.1;assert.ok(evaluateAnchorJoint(j,a,b).issues.some(x=>x.code==="JOINT_ANCHOR_OFFSET"));
