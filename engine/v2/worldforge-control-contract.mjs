@@ -21,10 +21,12 @@ export function validateWorldForgeControlCommand(command, index = 0) {
   const requiredString = key => { if (typeof a[key] !== "string" || !a[key].trim()) fail("command " + index + " requires " + key); };
   const allowed = (value, values, label) => { if (!values.includes(value)) fail("command " + index + " has unsupported " + label); };
   switch (command.op) {
-    case "inspect": case "apply_modifier_stack": case "discard_modifier_stack": case "export_glb":
+    case "inspect": case "apply_modifier_stack": case "discard_modifier_stack": case "export_glb": case "evaluate_spatial":
       break;
     case "open_model":
       requiredString("modelId"); allowed(a.modelId, ["p90","tec9","ak74","mp5a3-r4","cat-figurine","cottage","tarrhun-bottle","gaming-monitor","car-wheel","diamond-fork","ballpoint-pen"], "modelId"); break;
+    case "create_group": requiredString("id"); requiredString("name"); if(a.parentId!==undefined&&typeof a.parentId!=="string")fail("parentId must be a string"); for(const key of ["position","rotation"])if(a[key]!==undefined){if(!plain(a[key])||Object.values(a[key]).some(v=>!finite(v)))fail("invalid group "+key);} break;
+    case "attach_component": requiredString("meshId"); requiredString("groupId"); if(a.constraints!==undefined&&!Array.isArray(a.constraints))fail("constraints must be an array"); if(a.transform!==undefined&&!plain(a.transform))fail("component transform must be an object"); break;
     case "create_primitive": {
       allowed(a.type, ["box","sphere","cylinder","torus","plane"], "primitive");
       if (a.params !== undefined && !plain(a.params)) fail("primitive params must be an object");
@@ -33,6 +35,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
     }
     case "create_mesh_geometry": {
       requiredString("name");
+      if (a.groupId!==undefined&&typeof a.groupId!=="string")fail("groupId must be a string");
       if (!Array.isArray(a.positions) || a.positions.length < 9 || a.positions.length % 3 || a.positions.length > 360000 || !a.positions.every(finite)) fail("invalid geometry positions");
       if (!Array.isArray(a.indices) || !a.indices.length || a.indices.length % 3 || a.indices.length > 360000 || !a.indices.every(i => Number.isInteger(i) && i >= 0 && i < a.positions.length / 3)) fail("invalid geometry indices");
       if (a.uvs !== undefined && (!Array.isArray(a.uvs) || a.uvs.length !== a.positions.length / 3 * 2 || !a.uvs.every(finite))) fail("invalid UV0");
