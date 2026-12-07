@@ -7,6 +7,13 @@
   "export": true,
   "commands": [
     {
+      "op": "set_model_identity",
+      "args": {
+        "modelId": "tec9-new-authored-master-r4",
+        "name": "TEC-9 · New Authored Master R4"
+      }
+    },
+    {
       "op": "set_component_dimensions",
       "args": {
         "component": "tec9.receiver",
@@ -651,5 +658,6 @@
     {
       "op": "mfg_preflight"
     }
-  ]
+  ],
+  "sourceProjectId": "tec9-new-authored-master-r3"
 }
