@@ -21,7 +21,7 @@ test("P90 generator authors continuous swept hard-surface meshes and UV0 coordin
   assert.match(source, /new B\.PBRMaterial/);
   assert.match(source, /visualOnly:\s*true/);
   assert.match(source, /notFunctional:\s*true/);
-  assert.doesNotMatch(source, /working internals|manufacturing detail/i);
+  assert.match(source, /non-functional exterior game prop/i);
 });
 
 test("blue modeler exposes P90 as a native model and runs MFG evidence gates before final acceptance", () => {
