@@ -117,3 +117,20 @@ Do not interpret a queued or green unit-test run as browser, artistic, or deploy
 - Direct Control Bridge [47848091552](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47848091552): **success** (code head `755b07b3`).
 - Offline Assets Smoke [47847797254](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797254): **failure** (code head `a56c3729`). Runtime smoke is not accepted; investigate the failure separately.
 - Poison River visualizer publication [47847797149](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47847797149): **success** (code head `a56c3729`); unrelated to WorldForge acceptance.
+
+## 2026-12-07 — New TEC-9 authoring and visible browser render
+
+| Check | Run / commit | Result | What it proves / limitation |
+|---|---|---|---|
+| First independent TEC-9 geometry creation | [47850544654](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47850544654), task `tec9-new-master-r1` | **success** | 12 new authored meshes created in a blank WorldForge workspace; 8 semantic components tagged; GLB and project version 1 persisted. No preset was opened. |
+| First task attempt | [47850322980](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47850322980) | **failure — resolved** | Control-test file had a syntax error. Test was corrected; the next direct-control run passed all contract tests. No model commands ran in this failed attempt. |
+| Render readiness and clipping diagnosis | [47852153150](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852153150) | **success** | Confirmed GLB restore, WebGL2 scene readiness and model meshes. Diagnostic found the model outside the camera frustum because the near clip plane was 1 m. |
+| Near-plane fix and visible render | [47852377324](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852377324) | **success** | Camera fit lowers near plane; 14 active meshes appeared in the viewport, browser errors 0. |
+| R2 component-junction refinement | [47852608382](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852608382) | **success** | Saved version 2 with magazine/grip collars and repositioned external parts; browser errors 0. |
+| R3 receiver and exterior refinement | [47852918527](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852918527) | **success** | Saved version 3; 16 meshes, 3,136 triangles, 15 semantic mesh records; 17 active scene meshes in the browser render; browser errors 0. |
+| WorldForge Pipeline | [47852359765](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852359765), code head `cdb100c4` | **success** | Regression pipeline passed for the control, material, and camera-fit code changes. |
+| Native modeler geometry tests | [47852359712](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852359712), code head `cdb100c4` | **success** | Geometry test suite passed. |
+| Offline Assets Smoke | [47852359715](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47852359715) | **pending at last check** | Separate asset pipeline smoke remains open; it does not negate direct-control model persistence, but prevents claiming full MFG acceptance. |
+
+- R3 is an inspectable authored prototype, not a finished or user-approved game asset.
+- Artistic acceptance, full UV island/seam/texel-density validation, complete MFG pipeline acceptance, and live Pages deployment were not established by these runs.
