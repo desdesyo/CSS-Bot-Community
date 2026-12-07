@@ -730,7 +730,7 @@ async function mfgCreateLowPolyOperation(){
  if(!activeMfgEvidence.highPolySnapshot?.persisted)throw new Error('Сначала сохрани High Poly Master.');
  if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,true);
  activeModelRoot.setEnabled(true);
- activeMfgLowPoly=await createMfgLowPolyVariant(B,scene,activeModelRoot,{quality:.72,simplifyAboveTriangles:120});
+ activeMfgLowPoly=await createMfgLowPolyVariant(B,scene,activeModelRoot,{quality:.72,simplifyAboveTriangles:500});
  activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.lowPoly=activeMfgLowPoly;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
  $('mfgToggleVariant').disabled=false;$('mfgToggleVariant').textContent='ПОКАЗАТЬ LOW POLY';
  const result={ok:true,sourceTriangles:activeMfgLowPoly.sourceTriangles,outputTriangles:activeMfgLowPoly.outputTriangles,reductionRatio:activeMfgLowPoly.reductionRatio,meshCount:activeMfgLowPoly.outputMeshCount};
