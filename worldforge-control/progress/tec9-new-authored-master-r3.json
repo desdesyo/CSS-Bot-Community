@@ -5,17 +5,19 @@
   "branch": "main",
   "checkedAt": "2026-12-07",
   "pipelineVersion": "2.0.0",
-  "sourceProjectVersion": 2,
-  "auditTask": "tec9-phase-03c-self-intersection-diagnostics-20261207",
+  "sourceProjectVersion": 3,
+  "auditTask": "tec9-r3-post-sight-repair-audit-20261207",
   "auditEvidence": {
     "sourceMeshes": 18,
-    "triangles": 3948,
-    "vertices": 2210,
+    "triangles": 3828,
+    "vertices": null,
     "topology": {
       "passed": true,
       "validMeshes": 18,
       "totalMeshes": 18,
-      "boundaryEdges": 364
+      "boundaryEdges": 324,
+      "nonManifoldEdges": 0,
+      "selfIntersectionPairs": 0
     },
     "uv": {
       "passed": false,
@@ -25,28 +27,26 @@
     },
     "pbr": {
       "passed": true,
-      "materials": 18
+      "materials": 18,
+      "textures": false
     },
     "visualQA": {
-      "passed": false,
+      "passed": true,
       "views": 14,
       "requiredViews": 14,
-      "blockers": [
-        "Front sight hood silhouette: 94 self-intersection pairs",
-        "Rear sight notch silhouette: 94 self-intersection pairs"
-      ],
+      "blockers": [],
       "referenceSimilarity": "not evaluated"
     },
     "references": 0,
     "snapshots": []
   },
   "qaFix": {
-    "change": "Self-intersection QA now treats coincident duplicated seam vertices as shared geometric edges.",
+    "change": "Rebuilt both sight meshes in phase 04 using closed geometry; latest mfg_preflight confirms zero self-intersection pairs.",
     "regressionTestAdded": true,
     "ciTestStatus": "passed",
-    "modelRecheckTask": "tec9-phase-03e-geometry-recheck-20261207",
-    "modelRecheckStatus": "completed-failed-to-clear-sight-blockers",
-    "note": "Seam-aware QA change passed CI but the two sight meshes still report 94 self-intersection pairs each; treat as real geometry defects until rebuilt."
+    "modelRecheckTask": "tec9-r3-post-sight-repair-audit-20261207",
+    "modelRecheckStatus": "passed-structural-and-14-view-visual",
+    "note": "Structural score 98/100 with no blockers. Topology audit passes 18/18; intentional surface components still have 324 boundary edges across grip ribs, trigger guard, magazine ribs and side controls."
   },
   "stages": [
     {
@@ -61,14 +61,14 @@
       "id": "references",
       "label": "Референсы и масштаб",
       "status": "blocked",
-      "evidence": "No reference images registered in modeler library (0)."
+      "evidence": "No reference images registered in modeler library (0); user confirmation required."
     },
     {
       "order": 3,
       "id": "blockout",
       "label": "Blockout и пропорции",
       "status": "partial",
-      "evidence": "18 authored meshes and 18 semantic component tags; no persisted MFG blockout snapshot."
+      "evidence": "18 authored meshes persisted in project v3; no separate approved Blockout snapshot."
     },
     {
       "order": 4,
@@ -89,7 +89,7 @@
       "id": "topology",
       "label": "Topology and normals",
       "status": "partial",
-      "evidence": "Source topology audit passed 18/18; 364 boundary edges remain; Low Poly audit not run."
+      "evidence": "18/18 meshes pass structural topology/self-intersection audit; 324 boundary edges and disconnected decorative subcomponents remain as warnings. Low Poly audit not run."
     },
     {
       "order": 7,
@@ -110,7 +110,7 @@
       "id": "pbr",
       "label": "PBR materials",
       "status": "partial",
-      "evidence": "18 source materials are PBR; Low Poly material audit not run."
+      "evidence": "18 source PBR materials pass; no baked albedo/ORM textures; Low Poly PBR audit not run."
     },
     {
       "order": 10,
@@ -148,6 +148,6 @@
     "acceptanceAuthority": "user"
   },
   "geometryRepairTask": "tec9-phase-04-rebuild-sight-geometry-20261207",
-  "geometryRepairStatus": "running",
-  "nextRequired": "Verify rebuilt front/rear sight meshes; if clean, export project v3, then begin reference collection and persist Blockout/High Poly evidence."
+  "geometryRepairStatus": "completed-verified",
+  "nextRequired": "Collect and register at least two genuine TEC-9 reference views, obtain explicit user confirmation, then save separate Blockout and High Poly snapshots. After that create Low Poly, unwrap UV0, and bake supported maps; Normal/AO baking remains unsupported by current atlas baker."
 }
