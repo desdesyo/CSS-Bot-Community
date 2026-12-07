@@ -13,6 +13,9 @@ test("P90 is a versioned non-functional exterior game prop with explicit scope",
   assert.match(report.reference, /fnamerica\.com/);
   assert.ok(P90_COMPONENTS.length >= 10);
   assert.ok(report.limitations.some(item => /not a mechanical or manufacturing model/.test(item)));
+  assert.equal(report.pipeline.lowPoly, "not-yet-authored");
+  assert.equal(report.pipeline.bake, "not-yet-baked");
+  assert.equal(report.pipeline.renderExport, "pending-qa");
 });
 
 test("P90 generator authors continuous swept hard-surface meshes and UV0 coordinates", () => {
