@@ -3,9 +3,9 @@
   "id": "wf-smoke-project",
   "name": "Временный тест общего проекта",
   "modelId": "tec9",
-  "version": 3,
+  "version": 4,
   "createdAt": "2026-12-07T14:44:40.863Z",
-  "updatedAt": "2026-12-07T14:51:27.407Z",
+  "updatedAt": "2026-12-07T14:57:12.693Z",
   "asset": "model.glb",
   "metadata": {
     "modelName": "Временный тест общего проекта",
@@ -44,6 +44,7 @@
             "receiver"
           ],
           "role": "receiver-shell",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -57,7 +58,7 @@
             "z": 0.09000000357627869
           },
           "localCenter": {
-            "x": -0.004914343357086182,
+            "x": 0.004914343357086182,
             "y": 0.10763178020715714,
             "z": 0
           },
@@ -104,6 +105,7 @@
           "label": "Front shroud",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -123,7 +125,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.188,
+            "x": 0.188,
             "y": 0.108,
             "z": 0
           },
@@ -145,6 +147,7 @@
           "label": "Rear receiver cap",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -164,7 +167,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.158,
+            "x": -0.158,
             "y": 0.107,
             "z": 0
           },
@@ -186,6 +189,7 @@
           "label": "Top sight rail",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -205,7 +209,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.005,
+            "x": 0.005,
             "y": 0.157,
             "z": 0
           },
@@ -227,6 +231,7 @@
           "label": "Rail serration 1",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -246,7 +251,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.105,
+            "x": 0.105,
             "y": 0.165,
             "z": 0
           },
@@ -268,6 +273,7 @@
           "label": "Rail serration 2",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -287,7 +293,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.07999999999999999,
+            "x": 0.07999999999999999,
             "y": 0.165,
             "z": 0
           },
@@ -309,6 +315,7 @@
           "label": "Rail serration 3",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -328,7 +335,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.05499999999999999,
+            "x": 0.05499999999999999,
             "y": 0.165,
             "z": 0
           },
@@ -350,6 +357,7 @@
           "label": "Rail serration 4",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -369,7 +377,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.029999999999999985,
+            "x": 0.029999999999999985,
             "y": 0.165,
             "z": 0
           },
@@ -391,6 +399,7 @@
           "label": "Rail serration 5",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -410,7 +419,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.0049999999999999906,
+            "x": 0.0049999999999999906,
             "y": 0.165,
             "z": 0
           },
@@ -432,6 +441,7 @@
           "label": "Rail serration 6",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -451,7 +461,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.020000000000000004,
+            "x": -0.020000000000000004,
             "y": 0.165,
             "z": 0
           },
@@ -473,6 +483,7 @@
           "label": "Rail serration 7",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -492,7 +503,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.045000000000000026,
+            "x": -0.045000000000000026,
             "y": 0.165,
             "z": 0
           },
@@ -514,6 +525,7 @@
           "label": "Rail serration 8",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -533,7 +545,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.07000000000000002,
+            "x": -0.07000000000000002,
             "y": 0.165,
             "z": 0
           },
@@ -555,6 +567,7 @@
           "label": "Rail serration 9",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -574,7 +587,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.09500000000000001,
+            "x": -0.09500000000000001,
             "y": 0.165,
             "z": 0
           },
@@ -596,6 +609,7 @@
           "label": "Front sight base",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -615,7 +629,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.192,
+            "x": 0.192,
             "y": 0.169,
             "z": 0
           },
@@ -637,6 +651,7 @@
           "label": "Front sight hood",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -651,7 +666,7 @@
             "z": 0.050999999046325684
           },
           "localCenter": {
-            "x": -0.2070000022649765,
+            "x": 0.2070000022649765,
             "y": 0.19574999809265137,
             "z": 0
           },
@@ -678,6 +693,7 @@
           "label": "Rear sight notch",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -697,7 +713,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.139,
+            "x": -0.139,
             "y": 0.164,
             "z": 0
           },
@@ -719,6 +735,7 @@
           "label": "Side plate",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -738,7 +755,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.005,
+            "x": 0.005,
             "y": 0.105,
             "z": -0.043
           },
@@ -760,129 +777,7 @@
           "label": "Side fastener -0.105",
           "aliases": [],
           "role": "unclassified",
-          "surfaces": [
-            "left",
-            "right",
-            "top",
-            "bottom",
-            "front",
-            "back"
-          ],
-          "dimensions": {
-            "x": 0.007999993860721588,
-            "y": 0.008000001311302185,
-            "z": 0.0010000020265579224
-          },
-          "localCenter": {
-            "x": -0.10500000044703484,
-            "y": 0.10400000214576721,
-            "z": -0.04749999940395355
-          },
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "scaling": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "labels": []
-        },
-        {
-          "id": "Side fastener -0.045",
-          "meshName": "Side fastener -0.045",
-          "label": "Side fastener -0.045",
-          "aliases": [],
-          "role": "unclassified",
-          "surfaces": [
-            "left",
-            "right",
-            "top",
-            "bottom",
-            "front",
-            "back"
-          ],
-          "dimensions": {
-            "x": 0.007999997586011887,
-            "y": 0.008000001311302185,
-            "z": 0.0010000020265579224
-          },
-          "localCenter": {
-            "x": -0.044999999925494194,
-            "y": 0.10400000214576721,
-            "z": -0.04749999940395355
-          },
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "scaling": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "labels": []
-        },
-        {
-          "id": "Side fastener 0.035",
-          "meshName": "Side fastener 0.035",
-          "label": "Side fastener 0.035",
-          "aliases": [],
-          "role": "unclassified",
-          "surfaces": [
-            "left",
-            "right",
-            "top",
-            "bottom",
-            "front",
-            "back"
-          ],
-          "dimensions": {
-            "x": 0.008000001311302185,
-            "y": 0.008000001311302185,
-            "z": 0.0010000020265579224
-          },
-          "localCenter": {
-            "x": 0.03500000014901161,
-            "y": 0.10400000214576721,
-            "z": -0.04749999940395355
-          },
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "scaling": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "labels": []
-        },
-        {
-          "id": "Side fastener 0.105",
-          "meshName": "Side fastener 0.105",
-          "label": "Side fastener 0.105",
-          "aliases": [],
-          "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -919,11 +814,138 @@
           "labels": []
         },
         {
+          "id": "Side fastener -0.045",
+          "meshName": "Side fastener -0.045",
+          "label": "Side fastener -0.045",
+          "aliases": [],
+          "role": "unclassified",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.007999997586011887,
+            "y": 0.008000001311302185,
+            "z": 0.0010000020265579224
+          },
+          "localCenter": {
+            "x": 0.044999999925494194,
+            "y": 0.10400000214576721,
+            "z": -0.04749999940395355
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "Side fastener 0.035",
+          "meshName": "Side fastener 0.035",
+          "label": "Side fastener 0.035",
+          "aliases": [],
+          "role": "unclassified",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.008000001311302185,
+            "y": 0.008000001311302185,
+            "z": 0.0010000020265579224
+          },
+          "localCenter": {
+            "x": -0.03500000014901161,
+            "y": 0.10400000214576721,
+            "z": -0.04749999940395355
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
+          "id": "Side fastener 0.105",
+          "meshName": "Side fastener 0.105",
+          "label": "Side fastener 0.105",
+          "aliases": [],
+          "role": "unclassified",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.007999993860721588,
+            "y": 0.008000001311302185,
+            "z": 0.0010000020265579224
+          },
+          "localCenter": {
+            "x": -0.10500000044703484,
+            "y": 0.10400000214576721,
+            "z": -0.04749999940395355
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        {
           "id": "Pistol grip shell",
           "meshName": "Pistol grip shell",
           "label": "Pistol grip shell",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -938,7 +960,7 @@
             "z": 0.06800000369548798
           },
           "localCenter": {
-            "x": 0.08880887180566788,
+            "x": -0.08880887180566788,
             "y": -0.023526247590780258,
             "z": 0
           },
@@ -965,6 +987,7 @@
           "label": "Grip texture panel -0.034",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -979,7 +1002,7 @@
             "z": 0.006000000983476639
           },
           "localCenter": {
-            "x": 0.0932991299778223,
+            "x": -0.0932991299778223,
             "y": -0.03626488707959652,
             "z": -0.03399999998509884
           },
@@ -1006,6 +1029,7 @@
           "label": "Grip traction groove -0.034 0",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1025,7 +1049,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.091,
+            "x": -0.091,
             "y": -0.035,
             "z": -0.03672
           },
@@ -1047,6 +1071,7 @@
           "label": "Grip traction groove -0.034 1",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1066,7 +1091,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.095,
+            "x": -0.095,
             "y": -0.035,
             "z": -0.03672
           },
@@ -1088,6 +1113,7 @@
           "label": "Grip traction groove -0.034 2",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1107,7 +1133,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.099,
+            "x": -0.099,
             "y": -0.035,
             "z": -0.03672
           },
@@ -1129,6 +1155,7 @@
           "label": "Grip traction groove -0.034 3",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1148,7 +1175,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.103,
+            "x": -0.103,
             "y": -0.035,
             "z": -0.03672
           },
@@ -1170,6 +1197,7 @@
           "label": "Grip traction groove -0.034 4",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1189,7 +1217,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.107,
+            "x": -0.107,
             "y": -0.035,
             "z": -0.03672
           },
@@ -1211,6 +1239,7 @@
           "label": "Grip texture panel 0.034",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1225,7 +1254,7 @@
             "z": 0.006000000983476639
           },
           "localCenter": {
-            "x": 0.0932991299778223,
+            "x": -0.0932991299778223,
             "y": -0.03626488707959652,
             "z": 0.03399999998509884
           },
@@ -1252,6 +1281,7 @@
           "label": "Grip traction groove 0.034 0",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1271,7 +1301,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.091,
+            "x": -0.091,
             "y": -0.035,
             "z": 0.03672
           },
@@ -1293,6 +1323,7 @@
           "label": "Grip traction groove 0.034 1",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1312,7 +1343,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.095,
+            "x": -0.095,
             "y": -0.035,
             "z": 0.03672
           },
@@ -1334,6 +1365,7 @@
           "label": "Grip traction groove 0.034 2",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1353,7 +1385,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.099,
+            "x": -0.099,
             "y": -0.035,
             "z": 0.03672
           },
@@ -1375,6 +1407,7 @@
           "label": "Grip traction groove 0.034 3",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1394,7 +1427,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.103,
+            "x": -0.103,
             "y": -0.035,
             "z": 0.03672
           },
@@ -1416,6 +1449,7 @@
           "label": "Grip traction groove 0.034 4",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1435,7 +1469,7 @@
             "z": 0
           },
           "position": {
-            "x": 0.107,
+            "x": -0.107,
             "y": -0.035,
             "z": 0.03672
           },
@@ -1457,6 +1491,7 @@
           "label": "Trigger guard silhouette",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1471,7 +1506,7 @@
             "z": 0.008999999612569809
           },
           "localCenter": {
-            "x": 0.0673699569888413,
+            "x": -0.0673699569888413,
             "y": 0.050849974155426025,
             "z": -0.04000000096857548
           },
@@ -1498,9 +1533,15 @@
           "label": "Магазин",
           "aliases": [
             "магазин",
-            "обойма"
+            "обойма",
+            "магазинный корпус"
           ],
           "role": "magazine-shell",
+          "axisRoles": {
+            "length": "y",
+            "width": "z",
+            "depth": "x"
+          },
           "surfaces": [
             "left",
             "right",
@@ -1509,17 +1550,17 @@
           ],
           "dimensions": {
             "x": 0.1070092255,
-            "y": 0.228,
+            "y": 0.23800000000000002,
             "z": 0.057999999999999996
           },
           "localCenter": {
-            "x": -0.04122434137389064,
+            "x": 0.04122434137389064,
             "y": -0.03302617743611336,
             "z": 0
           },
           "position": {
             "x": 0,
-            "y": 0.003181960459989419,
+            "y": 0.004770035163948361,
             "z": 0
           },
           "rotation": {
@@ -1529,7 +1570,7 @@
           },
           "scaling": {
             "x": 0.9999999997667308,
-            "y": 1.0963466060703748,
+            "y": 1.1444319835296017,
             "z": 1.0000000287746569
           },
           "labels": []
@@ -1540,6 +1581,7 @@
           "label": "Magazine collar",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1559,7 +1601,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.012,
+            "x": 0.012,
             "y": 0.061,
             "z": 0
           },
@@ -1581,6 +1623,7 @@
           "label": "Magazine floorplate",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1600,7 +1643,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.079,
+            "x": 0.079,
             "y": -0.132,
             "z": 0
           },
@@ -1622,6 +1665,7 @@
           "label": "Magazine rib -0.026 0",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1641,7 +1685,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.045,
+            "x": 0.045,
             "y": -0.035,
             "z": -0.026
           },
@@ -1663,6 +1707,7 @@
           "label": "Magazine rib -0.026 1",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1682,7 +1727,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.049,
+            "x": 0.049,
             "y": -0.035,
             "z": -0.026
           },
@@ -1704,6 +1749,7 @@
           "label": "Magazine rib -0.026 2",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1723,7 +1769,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.053,
+            "x": 0.053,
             "y": -0.035,
             "z": -0.026
           },
@@ -1745,6 +1791,7 @@
           "label": "Magazine rib -0.026 3",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1764,7 +1811,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.056999999999999995,
+            "x": 0.056999999999999995,
             "y": -0.035,
             "z": -0.026
           },
@@ -1786,6 +1833,7 @@
           "label": "Magazine rib -0.026 4",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1805,7 +1853,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.061,
+            "x": 0.061,
             "y": -0.035,
             "z": -0.026
           },
@@ -1827,6 +1875,7 @@
           "label": "Magazine rib -0.026 5",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1846,7 +1895,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.065,
+            "x": 0.065,
             "y": -0.035,
             "z": -0.026
           },
@@ -1868,6 +1917,7 @@
           "label": "Magazine rib -0.026 6",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1887,7 +1937,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.069,
+            "x": 0.069,
             "y": -0.035,
             "z": -0.026
           },
@@ -1909,6 +1959,7 @@
           "label": "Magazine rib 0.026 0",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1928,7 +1979,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.045,
+            "x": 0.045,
             "y": -0.035,
             "z": 0.026
           },
@@ -1950,6 +2001,7 @@
           "label": "Magazine rib 0.026 1",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -1969,7 +2021,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.049,
+            "x": 0.049,
             "y": -0.035,
             "z": 0.026
           },
@@ -1991,6 +2043,7 @@
           "label": "Magazine rib 0.026 2",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -2010,7 +2063,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.053,
+            "x": 0.053,
             "y": -0.035,
             "z": 0.026
           },
@@ -2032,6 +2085,7 @@
           "label": "Magazine rib 0.026 3",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -2051,7 +2105,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.056999999999999995,
+            "x": 0.056999999999999995,
             "y": -0.035,
             "z": 0.026
           },
@@ -2073,6 +2127,7 @@
           "label": "Magazine rib 0.026 4",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -2092,7 +2147,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.061,
+            "x": 0.061,
             "y": -0.035,
             "z": 0.026
           },
@@ -2114,6 +2169,7 @@
           "label": "Magazine rib 0.026 5",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -2133,7 +2189,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.065,
+            "x": 0.065,
             "y": -0.035,
             "z": 0.026
           },
@@ -2155,6 +2211,7 @@
           "label": "Magazine rib 0.026 6",
           "aliases": [],
           "role": "unclassified",
+          "axisRoles": null,
           "surfaces": [
             "left",
             "right",
@@ -2174,7 +2231,7 @@
             "z": 0
           },
           "position": {
-            "x": -0.069,
+            "x": 0.069,
             "y": -0.035,
             "z": 0.026
           },
@@ -2191,8 +2248,8 @@
           "labels": []
         }
       ],
-      "revision": 5,
-      "updatedAt": 1796655087370
+      "revision": 7,
+      "updatedAt": 1796655432658
     },
     "semanticHistory": [
       {
@@ -2291,6 +2348,80 @@
         },
         "userNote": "Проверка левой стороны в координатах самого TEC-9",
         "createdAt": 1796655086331
+      },
+      {
+        "id": "semantic-mxde976l-k7qhm",
+        "revision": 6,
+        "targetComponentId": "magazine",
+        "operation": "tag-component",
+        "before": {
+          "id": "magazine",
+          "label": "Магазин",
+          "aliases": [
+            "магазин",
+            "обойма"
+          ],
+          "role": "magazine-shell",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.1070092255,
+            "y": 0.228,
+            "z": 0.057999999999999996
+          },
+          "labels": []
+        },
+        "after": {
+          "id": "magazine",
+          "meshName": "Curved magazine shell",
+          "label": "Магазин",
+          "aliases": [
+            "магазин",
+            "обойма",
+            "магазинный корпус"
+          ],
+          "role": "magazine-shell",
+          "axisRoles": {
+            "length": "y",
+            "width": "z",
+            "depth": "x"
+          },
+          "surfaces": [
+            "left",
+            "right",
+            "front",
+            "back"
+          ]
+        },
+        "userNote": "",
+        "createdAt": 1796655431325
+      },
+      {
+        "id": "semantic-mxde97e2-ably8",
+        "revision": 7,
+        "targetComponentId": "magazine",
+        "operation": "set-component-measure",
+        "before": {
+          "dimensions": {
+            "x": 0.1070092255,
+            "y": 0.228,
+            "z": 0.057999999999999996
+          }
+        },
+        "after": {
+          "dimensions": {
+            "x": 0.1070092255,
+            "y": 0.23800000000000002,
+            "z": 0.057999999999999996
+          }
+        },
+        "userNote": "Проверка изменения именно длины магазина",
+        "createdAt": 1796655431594
       }
     ],
     "spatialJoints": [],
@@ -2302,5 +2433,11 @@
       "up": "+Y",
       "forward": "-X"
     }
+  },
+  "modelingPolicy": {
+    "geometry": "assistant-authored-components",
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
   }
 }
