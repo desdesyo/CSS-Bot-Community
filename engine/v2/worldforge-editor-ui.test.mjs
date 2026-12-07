@@ -394,3 +394,19 @@ test('WorldForge Blueprint digitizer supports four-corner photos and notebook gr
  assert.match(html,/по клеткам/);
  assert.doesNotMatch(html,/Сначала задай три известные точки/);
 });
+
+test('blue modeler exposes an executable NURBS curve workflow',()=>{
+ assert.match(html,/id="curveMethod"/);
+ assert.match(html,/value="nurbs"/);
+ assert.match(html,/id="nurbsDegree"/);
+ assert.match(html,/id="nurbsWeights"/);
+ assert.match(html,/curveMethod:\$\('curveMethod'\)\.value/);
+ assert.match(html,/resampleNurbs/);
+});
+test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operations',()=>{
+ for(const id of ['mfgGeometryTarget','mfgGeometryAxis','mfgGeometrySpacing','mfgGeometryArrayCount','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/createMfgGeometryVariant/);
+ assert.match(html,/createMfgArrayVariants/);
+ assert.match(html,/mfgCreateGeometryVariantOperation/);
+ assert.match(html,/invalidateMfgDerivedEvidence/);
+});
