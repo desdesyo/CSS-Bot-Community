@@ -1,7 +1,7 @@
 {
   "ok": true,
   "taskId": "agent-smoke-valve",
-  "name": "WorldForge Agent — Industrial Valve Calibration Model",
+  "name": "WorldForge Agent — Valve Workflow Calibration Fixture R2",
   "source": "https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html",
   "created": {
     "components": [
@@ -76,13 +76,31 @@
       "maxY": 2.0300001439284854,
       "maxZ": 0.5799999833106995
     },
-    "rootName": "WorldForge Agent — Industrial Valve Calibration Model"
+    "rootName": "WorldForge Agent — Valve Workflow Calibration Fixture R2",
+    "persistence": {
+      "savedProject": {
+        "ok": true,
+        "id": "wfproj-d803ffa0-313d-4879-8580-d6d78d17679c",
+        "name": "WorldForge Agent — Valve Workflow Calibration Fixture R2",
+        "bytes": 200872,
+        "liveModifiers": 0
+      },
+      "reopenedProject": {
+        "ok": true,
+        "id": "wfproj-d803ffa0-313d-4879-8580-d6d78d17679c",
+        "name": "WorldForge Agent — Valve Workflow Calibration Fixture R2",
+        "meshes": 11,
+        "liveModifiers": 0
+      },
+      "restoredMeshCount": 11,
+      "missingComponents": []
+    }
   },
   "glb": {
     "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/artifacts/worldforge-agent/agent-smoke-valve.glb",
-    "bytes": 200868,
+    "bytes": 164792,
     "magic": "glTF"
   },
   "screenshot": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/artifacts/worldforge-agent/agent-smoke-valve-preview.png",
-  "completedAt": "2026-12-07T11:39:40.380Z"
+  "completedAt": "2026-12-07T11:43:53.329Z"
 }
