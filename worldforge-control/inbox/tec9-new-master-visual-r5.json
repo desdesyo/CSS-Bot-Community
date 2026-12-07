@@ -1,0 +1,20 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-new-master-visual-r5",
+  "projectId": "tec9-new-master",
+  "projectName": "TEC-9 — новая авторская модель R1",
+  "export": false,
+  "commands": [
+    {
+      "op": "set_camera",
+      "args": {
+        "fit": true,
+        "alpha": 1.42,
+        "beta": 1.16
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
