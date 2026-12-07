@@ -37,9 +37,9 @@ export function resampleNurbs(points, segmentsPerSpan = 8, degree = 3, weights =
   if (!Array.isArray(w) || w.length !== points.length || !w.every(value => finite(value) && value > 0)) {
     throw new TypeError("NURBS weights must be positive finite values matching the control points.");
   }
-  const n = points.length - 1, spans = n - p;
+  const n = points.length - 1, spans = n - p + 1;
   const knots = [...Array(p + 1).fill(0)];
-  for (let i = 1; i <= spans; i++) knots.push(i / (spans + 1));
+  for (let i = 1; i < spans; i++) knots.push(i / spans);
   knots.push(...Array(p + 1).fill(1));
   const evaluate = t => {
     let k = n;
