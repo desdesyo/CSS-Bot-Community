@@ -592,6 +592,16 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
+ registry.register('select_mfg_method',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  if(!activeModelRoot||!activeModelId)throw Error('Open a model before selecting its MFG method.');
+  const references=await listWorldForgeReferences().catch(()=>[]);
+  const objectClass=activeModelId==='cat-figurine'?'organic':'hard-surface';
+  const method=selectModelingMethod({objectClass,referenceCount:references.length});
+  const methodRecord={key:method.key,base:method.base,blockout:method.blockout,primaryForms:method.primaryForms,detail:method.detail,lowPoly:method.lowPoly,uv:method.uv,bake:method.bake,unavailableOperations:method.unavailableOperations||[],productionPrinciples:method.productionPrinciples||[],operationPolicy:method.operationPolicy||{}};
+  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgMethod:methodRecord}};
+  refreshMfgMethodPanel();
+  return {ok:true,modelId:activeModelId,...methodRecord,referenceCount:references.length,referenceReady:method.referenceReady};
+ });
  registry.register('verify_mfg_references',WORLD_FORGE_EMPTY_ARGS,async()=>{
   const references=await listWorldForgeReferences().catch(()=>[]);
   const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
