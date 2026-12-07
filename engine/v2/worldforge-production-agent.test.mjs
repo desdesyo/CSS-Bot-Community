@@ -77,3 +77,10 @@ test('explicit Array requests preserve axis, count and spacing', () => {
   assert.equal(result.route, 'mfg-geometry-operation');
   assert.deepEqual(result.plan[3].arguments, {operation:'array',axis:'z',count:5,spacing:0.25});
 });
+
+test('geometry operations stop for a missing target instead of inventing a mesh', () => {
+  const result = planWorldForgeProduction({ prompt: 'Сделай Mirror' });
+  assert.equal(result.status, 'needs_input');
+  assert.equal(result.route, 'mfg-geometry-target-required');
+  assert.deepEqual(result.plan, []);
+});
