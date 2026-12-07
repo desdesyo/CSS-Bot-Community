@@ -58,6 +58,8 @@ test("Low Poly creation calls Babylon quadratic simplification and produces a se
   }
   const clone = {
     material: null,
+    position: vector(), rotation: vector(),
+    scaling: {x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}},
     simplify(settings, parallel, type, callback) {
       assert.deepEqual(settings, [{quality:0.72,distance:1,optimizeMesh:true}]);
       assert.equal(parallel, false);
