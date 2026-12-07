@@ -40,5 +40,5 @@ export function getMandatoryModelingPipeline(modelId) {
 
 export function getMandatoryMfgExecutionSteps(modelId) {
   if (!HARD_SURFACE_MODEL_IDS.has(String(modelId || "").toLowerCase())) return [];
-  return HARD_SURFACE_STAGES.slice(0, 10).map(({ tool }) => ({ tool, arguments: {} }));
+  return HARD_SURFACE_STAGES.slice(0, 9).map(({ tool }) => ({ tool, arguments: {} }));
 }
