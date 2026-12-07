@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {
   WORLD_FORGE_MODELING_PIPELINE_VERSION,
   getMandatoryModelingPipeline,
   getMandatoryMfgExecutionSteps
 } from "./worldforge-modeling-pipeline.mjs";
+
+const modelerHtml = readFileSync(new URL("./worldforge-reference.html", import.meta.url), "utf8");
 
 test("workflow template is versioned and ordered from references to acceptance", () => {
   const pipeline = getMandatoryModelingPipeline("tec9");
@@ -32,4 +35,9 @@ test("unsupported model types are guided, not falsely marked as hard-surface gat
   assert.equal(pipeline.enforcement, "guided");
   assert.ok(pipeline.stages.every(stage => !stage.required));
   assert.deepEqual(getMandatoryMfgExecutionSteps("cat-figurine"), []);
+});
+
+test("hard-surface pipeline audit uses a real blocking comparison", () => {
+  assert.match(modelerHtml, /if\(getMandatoryModelingPipeline\(activeModelId\)\.enforcement!==['"]blocking['"]\)/);
+  assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
