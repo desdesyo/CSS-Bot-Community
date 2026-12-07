@@ -21,6 +21,7 @@ const REVIEW_INTENT = /проверь|аудит|qa|качество|перед�
 const IMAGE_INTENT = /фото|фотограф|изображен|референс|картинк|photo|image|reference/i;
 function requestedMfgGeometryOperation(prompt) {
   const text = String(prompt || "");
+  if (/clear.*variant|очисти.*вариант|отмени.*вариант/i.test(text)) return { operation: "clear" };
   const axisMatch = text.match(/(?:ось|axis)\s*([xyz])|\b([xyz])\b/i);
   const axis = (axisMatch?.[1] || axisMatch?.[2] || "x").toLowerCase();
   if (/mirror|зеркал/i.test(text)) return { operation: "mirror", axis, offset: 0 };
@@ -64,7 +65,8 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
     const plan = [{ tool: "inspect_workspace", arguments: {} }];
     if (!activeModelId) plan.push({ tool: "select_authored_specialist", arguments: { modelId: targetModelId } });
     plan.push({ tool: "select_mfg_method", arguments: {} });
-    plan.push({ tool: "create_mfg_geometry_variant", arguments: geometryOperation });
+    if (geometryOperation.operation === "clear") plan.push({ tool: "clear_mfg_geometry_variants", arguments: {} });
+    else plan.push({ tool: "create_mfg_geometry_variant", arguments: geometryOperation });
     plan.push({ tool: "audit_current_model", arguments: {} });
     return { status: "ready", route: "mfg-geometry-operation", method: "reversible-" + geometryOperation.operation, specialist: { id: targetModelId, label: targetModelId }, plan };
   }
