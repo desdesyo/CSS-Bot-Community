@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectModelingMethod, inspectMfgUV, inspectMfgPBR } from "./worldforge-mfg-workflow.mjs";
+import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot } from "./worldforge-mfg-workflow.mjs";
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
@@ -34,4 +34,15 @@ test("PBR audit inspects actual material instances rather than declared metadata
   const bad = { name: "bad", isVisible: true, isDisposed: () => false, getTotalVertices: () => 3, material: { metallic: 0, roughness: 1 } };
   assert.equal(inspectMfgPBR(B, [good]).passed, true);
   assert.equal(inspectMfgPBR(B, [bad]).passed, false);
+});
+
+test("MFG snapshots preserve real mesh arrays and fingerprint geometry changes", () => {
+  const mesh = { name: "shell", getVerticesData: kind => kind === "position" ? [0,0,0,1,0,0,0,1,0] : kind === "normal" ? [0,0,1,0,0,1,0,0,1] : [0,0,1,0,0,1], getIndices: () => [0,1,2], getTotalVertices: () => 3 };
+  const root = { name: "p90", metadata: { worldForge: { modelId: "p90" } }, getChildMeshes: () => [mesh] };
+  const blockout = captureMfgSnapshot(root, "blockout");
+  mesh.getVerticesData = kind => kind === "position" ? [0,0,0,2,0,0,0,1,0] : kind === "normal" ? [0,0,1,0,0,1,0,0,1] : [0,0,1,0,0,1];
+  const high = captureMfgSnapshot(root, "high-poly-master");
+  assert.equal(blockout.meshCount, 1);
+  assert.equal(blockout.triangleCount, 1);
+  assert.notEqual(blockout.geometryHash, high.geometryHash);
 });
