@@ -1,0 +1,202 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "bridge-smoke-02-20261207",
+  "status": "completed",
+  "pageUrl": "https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "index": 0,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": null,
+        "workspace": {
+          "ok": false,
+          "message": "No active model"
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 5,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "op": "create_primitive",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 11,
+        "name": "Remote control test block",
+        "vertices": 24,
+        "triangles": 12,
+        "stage": "blockout"
+      }
+    },
+    {
+      "index": 2,
+      "op": "set_transform",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 11,
+        "name": "Remote control test block",
+        "position": [
+          2.5,
+          1.25,
+          -0.5
+        ],
+        "rotation": [
+          0,
+          0.35,
+          0
+        ],
+        "scaling": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshCount": 1
+        },
+        "workspace": {
+          "ok": true,
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshes": [
+            {
+              "id": 11,
+              "name": "Remote control test block",
+              "vertices": 24,
+              "triangles": 12,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 5,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "index": 4,
+      "op": "remove_mesh",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "removed": "Remote control test block"
+      }
+    },
+    {
+      "index": 5,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshCount": 0
+        },
+        "workspace": {
+          "ok": true,
+          "id": "untitled",
+          "name": "WorldForge Untitled Project",
+          "meshes": [],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5707963267948966,
+          "beta": 1.5707963267948966,
+          "radius": 5,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": null,
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/bridge-smoke-02-20261207-preview.png",
+  "completedAt": "2026-12-07T13:06:54.889Z"
+}
