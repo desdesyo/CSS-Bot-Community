@@ -4050,6 +4050,54 @@
       ],
       "updatedAt": "2026-12-07T10:09:30Z",
       "verification": "awaiting-current-main-editor-ui-rerun"
+    },
+    {
+      "id": "WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-ASSERTION-001",
+      "category": "ci/worldforge-method-router",
+      "fingerprint": "worldforge:mfg-nurbs-asserted-as-primary-form-instead-of-supported-operation",
+      "title": "NURBS sweep was asserted as a primary form instead of a supported hard-surface operation",
+      "signature": [
+        "assert.ok(method.primaryForms.includes(\"rational-nurbs-sweep\"))",
+        "hard-surface method selection",
+        "# fail 1"
+      ],
+      "severity": "low",
+      "status": "new-needs-research",
+      "rootCause": "The method router intentionally separates primaryForms from supportedOperations. Rational NURBS sweep is available and declared in supportedOperations, but is not categorized as a primary form. The test asserted the wrong collection.",
+      "diagnosis": "WorldForge Pipeline run 47797499159 selected the MFG workflow test and failed only this assertion; 10/11 MFG workflow tests passed.",
+      "safeNextSteps": [
+        "Assert rational-nurbs-sweep in supportedOperations",
+        "Keep primaryForms limited to the actual primary mesh operations",
+        "Rerun MFG workflow tests"
+      ],
+      "doNotDo": [
+        "Do not force NURBS into primaryForms solely to satisfy a test",
+        "Do not remove the supported NURBS sweep capability",
+        "Do not weaken the rest of the method contract"
+      ],
+      "sources": [
+        "engine/v2/worldforge-mfg-workflow.mjs",
+        "engine/v2/worldforge-mfg-workflow.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47797499159"
+      ],
+      "validation": "MFG method test must assert NURBS sweep is available in supportedOperations and the full focused test passes.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47797499159,
+          "jobId": 146554827323,
+          "headSha": "c01f42a09a7ae96b10fcbe0327afe60dfc36d34a",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "NURBS sweep asserted in primaryForms, but actual method schema places it in supportedOperations",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T10:11:30Z",
+      "verification": "awaiting-corrected-method-test"
     }
   ]
 }
