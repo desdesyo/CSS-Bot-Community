@@ -84,3 +84,11 @@ The P90 model is an inspectable candidate, not a finished game-ready asset. A gr
 | Latest implementation commit at doc update | `e3a618a1ee47a8afc9d2ee671497891095901743`; verify the newest Actions run and live Pages deployment separately |
 
 Do not interpret a queued or green unit-test run as browser, artistic, or deployment acceptance.
+
+
+## MFG Production Agent execution chain
+
+- Registered executable MFG tools in the blue modeler and added them to P90/TEC-9/AK-74/MP5A3 plans.
+- Agent verifies approved references and preserved source versions, then creates Low Poly, validates UV0, bakes Base Color+ORM and inspects PBR before preflight.
+- User approvals remain manual; all other listed operations are agent-executed.
+- Normal/AO bake remains unavailable, so MFG preflight cannot yet pass. CI for the current tool-chain integration is pending.
