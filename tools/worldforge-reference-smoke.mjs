@@ -81,7 +81,9 @@ try{
  const uvPanel=page.locator('#modelMaterialPanel');
  if(!(await uvPanel.evaluate(el=>el.open)))await uvPanel.locator('summary').click();
  await page.locator('#bakeModelUvAtlas').click();
- await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.uvBakeActive===true&&window.__WORLDFORGE_REFERENCE__?.uvBakeTriangles>0,undefined,{timeout:20000});
+ await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.uvBakeActive===true||/UV bake не выполнен/.test(document.querySelector('#uvBakeStatus')?.textContent||''),undefined,{timeout:20000});
+ const bakeState=await page.evaluate(()=>({active:window.__WORLDFORGE_REFERENCE__?.uvBakeActive,triangles:window.__WORLDFORGE_REFERENCE__?.uvBakeTriangles,status:document.querySelector('#uvBakeStatus')?.textContent||''}));
+ assert.ok(bakeState.active&&bakeState.triangles>0,'UV bake handler did not produce an active replacement: '+JSON.stringify(bakeState));
  const uvBakeAudit=await page.evaluate(()=>{const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot,meshes=root?.getChildMeshes?.(false)||[],baked=meshes.find(mesh=>mesh.metadata?.worldForgeOptimization?.kind==='uv-atlas-bake');return{active:window.__WORLDFORGE_REFERENCE__?.uvBakeActive,triangles:window.__WORLDFORGE_REFERENCE__?.uvBakeTriangles,bakedVisible:baked?.isVisible===true,bakedVertices:baked?.getTotalVertices?.()||0,hiddenSources:meshes.filter(mesh=>mesh.isVisible===false).length,status:document.querySelector('#uvBakeStatus')?.textContent||''};});
  assert.ok(uvBakeAudit.active&&uvBakeAudit.triangles>0&&uvBakeAudit.bakedVisible&&uvBakeAudit.bakedVertices>0&&uvBakeAudit.hiddenSources>0,'UV atlas bake must create a visible replacement while preserving reversible hidden sources: '+JSON.stringify(uvBakeAudit));
  await page.locator('#restoreModelUvAtlas').click();
