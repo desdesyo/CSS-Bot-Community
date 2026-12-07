@@ -1,26 +1,28 @@
-name: WorldForge Blender Production Agent
+name: WorldForge Optional Backend Execution
 on:
   push:
     branches: [main]
     paths:
       - "worldforge-agent-jobs/blender/*.json"
-      - "engine/v2/worldforge-execution-contract.mjs"
+      - "worldforge-backends/registry.json"
+      - "tools/worldforge-backend-runner.py"
       - "tools/worldforge-blender-agent.py"
+      - "engine/v2/worldforge-execution-contract.mjs"
       - ".github/workflows/worldforge-blender-production.yml"
   workflow_dispatch:
     inputs:
       task_file:
-        description: "Task JSON under worldforge-agent-jobs/blender/"
+        description: "Execution task JSON under worldforge-agent-jobs/blender/"
         required: true
         default: "worldforge-agent-jobs/blender/industrial-valve-v2.json"
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: worldforge-blender-production
+  group: worldforge-optional-backend-execution
   cancel-in-progress: false
 jobs:
-  build:
+  execute:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -28,12 +30,10 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Install Blender
+      - name: Test provider-neutral execution contract
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender
-          blender --version
-      - name: Validate task path
+          node --test tools/tests/worldforge-execution-contract.test.mjs
+      - name: Validate task and install only the selected optional provider
         shell: bash
         run: |
           set -euo pipefail
@@ -41,32 +41,39 @@ jobs:
           case "$TASK_FILE" in worldforge-agent-jobs/blender/*.json) ;; *) echo "Rejected task path"; exit 1;; esac
           test -f "$TASK_FILE"
           python3 -m json.tool "$TASK_FILE" >/dev/null
-          echo "TASK_FILE=$TASK_FILE" >> "$GITHUB_ENV"
+          PROVIDER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("preferredBackend","auto"))' "$TASK_FILE")"
           TASK_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$TASK_FILE")"
+          echo "TASK_FILE=$TASK_FILE" >> "$GITHUB_ENV"
           echo "TASK_ID=$TASK_ID" >> "$GITHUB_ENV"
-      - name: Run Blender production backend
-        run: blender -b --factory-startup --python tools/worldforge-blender-agent.py -- --task "$TASK_FILE" --output artifacts/worldforge-blender
+          echo "PROVIDER=$PROVIDER" >> "$GITHUB_ENV"
+          if [ "$PROVIDER" = "blender-headless" ] || [ "$PROVIDER" = "auto" ]; then
+            sudo apt-get update
+            sudo apt-get install -y blender
+            blender --version
+          fi
+      - name: Execute through provider registry
+        run: python3 tools/worldforge-backend-runner.py --task "$TASK_FILE" --output artifacts/worldforge
       - name: Publish editable source, game asset and evidence to MAIN
         if: success()
         run: |
           set -euo pipefail
-          DEST="engine/v2/generated/worldforge-blender/$TASK_ID"
+          DEST="engine/v2/generated/worldforge/$TASK_ID"
           mkdir -p "$DEST"
-          cp "artifacts/worldforge-blender/$TASK_ID.blend" "$DEST/"
-          cp "artifacts/worldforge-blender/$TASK_ID.glb" "$DEST/"
-          cp "artifacts/worldforge-blender/$TASK_ID-report.json" "$DEST/"
-          cp "artifacts/worldforge-blender/$TASK_ID-preview.png" "$DEST/"
-          cp artifacts/worldforge-blender/*_BaseColor.png artifacts/worldforge-blender/*_AO.png artifacts/worldforge-blender/*_Normal.png "$DEST/" 2>/dev/null || true
+          cp "artifacts/worldforge/$TASK_ID.blend" "$DEST/"
+          cp "artifacts/worldforge/$TASK_ID.glb" "$DEST/"
+          cp "artifacts/worldforge/$TASK_ID-report.json" "$DEST/"
+          cp "artifacts/worldforge/$TASK_ID-preview.png" "$DEST/"
+          cp artifacts/worldforge/*_BaseColor.png artifacts/worldforge/*_AO.png artifacts/worldforge/*_Normal.png "$DEST/" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$DEST"
-          git commit -m "[worldforge-blender-result] publish $TASK_ID"
+          git commit -m "[worldforge-result] publish $TASK_ID"
           git push origin HEAD:main
-      - name: Upload run evidence
+      - name: Upload execution evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: worldforge-blender-production-${{ github.run_number }}
-          path: artifacts/worldforge-blender/
+          name: worldforge-execution-${{ github.run_number }}
+          path: artifacts/worldforge/
           if-no-files-found: warn
           retention-days: 30
