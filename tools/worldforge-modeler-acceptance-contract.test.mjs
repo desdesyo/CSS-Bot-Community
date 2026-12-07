@@ -4,6 +4,7 @@ import {existsSync,readFileSync} from 'node:fs';
 
 const root=new URL('../',import.meta.url);
 const referencePage=readFileSync(new URL('engine/v2/worldforge-reference.html',root),'utf8');
+const multiViewPage=readFileSync(new URL('engine/v2/worldforge-multiview.html',root),'utf8');
 const worldforgePage=readFileSync(new URL('engine/v2/worldforge.html',root),'utf8');
 const cottage=readFileSync(new URL('engine/v2/worldforge-cottage.mjs',root),'utf8');
 const referenceSmoke=readFileSync(new URL('tools/worldforge-reference-smoke.mjs',root),'utf8');
@@ -111,4 +112,14 @@ test('blue modeler exposes reversible production UV atlas baking and exports onl
   assert.match(referencePage,/commitBakedReplacement\(result\)/);
   assert.match(referencePage,/restoreBakedReplacement\(activeUvBake\)/);
   assert.match(referencePage,/mesh\.isVisible!==false&&mesh\.isEnabled\?\.\(\)!==false/);
+});
+
+
+test('multi-view visual hull can enter the shared WorldForge asset bridge with honest provenance',()=>{
+  assert.match(multiViewPage,/import \{publishGeneratedAsset\}/);
+  assert.match(multiViewPage,/id="sendToCartographer"/);
+  assert.match(multiViewPage,/method:'orthographic-visual-hull'/);
+  assert.match(multiViewPage,/referenceViews:lastViews/);
+  assert.match(multiViewPage,/Не фотограмметрия|не фотограмметрия/);
+  assert.match(multiViewPage,/publishGeneratedAsset\(\{blob,name:/);
 });
