@@ -1,0 +1,184 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-phase-03-quality-baseline-r2-20261207",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:34943/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": null,
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-new-authored-master-r3",
+        "name": "TEC-9 · New Authored Master R3",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 14,
+            "name": "R3 · Upper receiver — sculpted continuous shell",
+            "vertices": 226,
+            "triangles": 448,
+            "visible": true
+          },
+          {
+            "id": 18,
+            "name": "R3 · Forward shroud — tapered rounded housing",
+            "vertices": 114,
+            "triangles": 224,
+            "visible": true
+          },
+          {
+            "id": 21,
+            "name": "R3 · Muzzle rim — recessed visual end ring",
+            "vertices": 130,
+            "triangles": 256,
+            "visible": true
+          },
+          {
+            "id": 24,
+            "name": "R3 · Top rail — continuous rounded spine",
+            "vertices": 98,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 27,
+            "name": "R3 · Rail serrations — nine separate raised ribs",
+            "vertices": 234,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 30,
+            "name": "R3 · Front sight hood silhouette",
+            "vertices": 50,
+            "triangles": 80,
+            "visible": true
+          },
+          {
+            "id": 33,
+            "name": "R3 · Rear sight notch silhouette",
+            "vertices": 50,
+            "triangles": 80,
+            "visible": true
+          },
+          {
+            "id": 36,
+            "name": "R3 · Ergonomic pistol grip shell",
+            "vertices": 122,
+            "triangles": 240,
+            "visible": true
+          },
+          {
+            "id": 39,
+            "name": "R3 · Grip side panels — paired recessed silhouettes",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 42,
+            "name": "R3 · Grip traction ribs — sculpted fine grooves",
+            "vertices": 252,
+            "triangles": 336,
+            "visible": true
+          },
+          {
+            "id": 45,
+            "name": "R3 · Trigger guard — open curved exterior loop",
+            "vertices": 72,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 48,
+            "name": "R3 · Extended magazine — long curved exterior shell",
+            "vertices": 198,
+            "triangles": 392,
+            "visible": true
+          },
+          {
+            "id": 51,
+            "name": "R3 · Magazine floorplate — flared end shoe",
+            "vertices": 74,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 54,
+            "name": "R3 · Magazine external ribs — eight curved raised bands",
+            "vertices": 168,
+            "triangles": 224,
+            "visible": true
+          },
+          {
+            "id": 57,
+            "name": "R3 · Rear receiver cap — rounded end block",
+            "vertices": 74,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 60,
+            "name": "R3 · Side plate — inset hard-surface panel",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 63,
+            "name": "R3 · Exterior fastener heads — visual accents",
+            "vertices": 176,
+            "triangles": 320,
+            "visible": true
+          },
+          {
+            "id": 66,
+            "name": "R3 · Side control paddles — non-functional silhouettes",
+            "vertices": 60,
+            "triangles": 100,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "open_shared_project",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": "tec9-new-authored-master-r3",
+        "version": "latest",
+        "name": "TEC-9 · New Authored Master R3",
+        "readOnly": true,
+        "meshCount": 19
+      }
+    },
+    {
+      "index": 1,
+      "op": "run_production_agent",
+      "ok": false,
+      "error": "Control API did not confirm success."
+    }
+  ],
+  "error": "Error: Command 2 (run_production_agent) failed: Control API did not confirm success.\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:90:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": null,
+  "projectId": null,
+  "modelingPolicy": null,
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-phase-03-quality-baseline-r2-20261207-preview.png",
+  "completedAt": "2026-12-07T15:48:59.474Z"
+}
