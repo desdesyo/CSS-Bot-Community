@@ -21,7 +21,7 @@
 5. QA и GLB export теперь используют только активные видимые меши, чтобы скрытые оригиналы после bake не дублировались в экспорте.
 6. Интерфейс разделяет structural QA и проверку видимости/материалов; метаданные содержат `scope: structural-only` и `artisticSimilarity: not-evaluated`.
 7. Добавлены acceptance tests на подключение reference critic и UV bake.
-8. Добавлен Production Agent: `worldforge-production-agent.mjs` анализирует запрос и выбирает только allowlisted авторские генераторы. UI встроен в синий модельер; поддерживаемые маршруты включают TEC-9, АК-74, MP5A3, кота, коттедж, бутылку, монитор, колесо, вилку и ручку.
+8. Добавлен Production Agent: `worldforge-production-agent.mjs` анализирует запрос и выбирает только allowlisted авторские генераторы. UI встроен в синий модельер; поддерживаемые маршруты включают P90 (MFG candidate), TEC-9, АК-74, MP5A3, кота, коттедж, бутылку, монитор, колесо, вилку и ручку.
 9. Подключён bounded tool-chain: inspect → authored specialist → structural/14-view material QA → GLB export + re-import → shared bridge → technical acceptance. Публикация требует свежих QA-доказательств для той же активной модели.
 10. Добавлена честная маршрутизация: 2+ фото → Multi-view visual hull; 1 фото → reference workbench; неизвестный объект или неоднозначный выбор → блокировка без procedural fallback.
 11. Создана `docs/WORLDFORGE_PRODUCTION_AGENT.md` с картой поддерживаемых навыков и границами приёмки.
