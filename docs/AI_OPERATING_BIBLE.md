@@ -102,3 +102,14 @@ GitHub является постоянным источником истины �
 ### 11.2 Production Agent executes MFG tools (2026-12-07)
 
 The MFG stage sequence is now registered as real Production Agent tools, not merely visible UI actions: `verify_mfg_references`, `verify_mfg_blockout`, `verify_mfg_high_poly`, `create_mfg_low_poly`, `validate_mfg_uv`, `bake_mfg_textures`, `inspect_mfg_pbr`, then preflight audit, GLB publication, final round-trip audit and acceptance. P90, TEC-9, AK-74 and MP5A3 plans must include this order. Reference confirmation and source-version approvals remain explicit user actions; the agent must stop if they are absent. The agent itself performs decimation, UV inspection, atlas bake and PBR inspection once approvals exist.
+
+
+### 11.3 One-request execution and mechanism reuse (2026-12-08)
+- Reuse existing workflows and tools before designing replacements. At task start, inspect the current implementation, run state, artifacts and source SHA; do not make the user repeat known setup or decisions.
+- The user supplies the goal once. The assistant carries out all feasible planning, control, execution, failure recovery, export, viewer update and verification steps through the existing tools. Do not ask the user to manually relay commands between systems or send repeated “continue/check/save” prompts.
+- WorldForge work uses the existing Direct Control Bridge and the single universal blue modeler at `engine/v2/worldforge-reference.html`; no duplicate modeler or per-asset viewer.
+- Preserve source/accepted models. TEC-9 R4 is a separate candidate derived from R3, with R3 untouched. Track one candidate ID and exact source SHA through request, modeler execution, export, audit and viewer.
+- A command JSON commit or queued/running workflow is not proof of geometry execution. Require acknowledgement, successful operations, actual GLB, re-import/round-trip and a loaded rotatable viewer before reporting “ready”.
+- For asynchronous runs, inspect/resume the existing run without asking the user to prompt continuation. If the platform cannot keep/resume execution, state the precise limitation and persist a checkpoint so the next turn resumes rather than restarts.
+- Keep one status/checkpoint with completed, active/blocked stages, run URL, SHA, verified artifact and next action. Prefer extending existing state files over creating parallel status files.
+- Report only verified results or a concrete blocker; never claim an unverified export/viewer is ready.
