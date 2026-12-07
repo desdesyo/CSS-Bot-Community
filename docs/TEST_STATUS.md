@@ -134,3 +134,5 @@ Do not interpret a queued or green unit-test run as browser, artistic, or deploy
 
 - R3 is an inspectable authored prototype, not a finished or user-approved game asset.
 - Artistic acceptance, full UV island/seam/texel-density validation, complete MFG pipeline acceptance, and live Pages deployment were not established by these runs.
+
+| Published shared-project Pages build | [47853469139](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47853469139), release SHA `06d225fe` | **deploy success; live verify in progress at last check** | Static Pages artifact includes the new shared project; the dedicated live R3 viewer smoke is part of the verify-live job and must finish before claiming live acceptance. |
