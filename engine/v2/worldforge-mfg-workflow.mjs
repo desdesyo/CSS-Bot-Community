@@ -5,11 +5,13 @@ export const MFG_METHODS = Object.freeze({
   "hard-surface": Object.freeze({
     base: "polygonal-mesh",
     blockout: "editable-primitives",
-    primaryForms: ["custom-polygon-mesh", "subdivision-where-supported", "bevel-support-edges", "boolean-cuts-where-supported"],
+    primaryForms: ["custom-polygon-mesh", "profiled-bevel-geometry"],
+    unavailableOperations: ["interactive-subdivision-modifier", "boolean-csg-cuts", "photogrammetry-reconstruction"],
     detail: ["component-isolation", "controlled-edge-treatment", "selective-sculpting-for-complex-surfaces"],
     lowPoly: "source-derived-quadratic-decimation",
     uv: "per-mesh-uv0-validation",
     bake: ["baseColor", "ORM"],
+    unavailableOperations: ["interactive-subdivision-modifier", "boolean-csg-cuts", "photogrammetry-reconstruction"],
     note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
     productionPrinciples: [
       "reference-and-scale-first",
