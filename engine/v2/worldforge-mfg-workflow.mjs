@@ -201,11 +201,15 @@ export function captureMfgSnapshot(root, stage) {
       } : null
     };
   });
+  const geometryText = records.map(mesh => mesh.name + "|" + mesh.positions.join(",") + "|" + mesh.indices.join(",")).join(";");
+  let geometryHash = 2166136261;
+  for (let i = 0; i < geometryText.length; i++) geometryHash = Math.imul(geometryHash ^ geometryText.charCodeAt(i), 16777619) >>> 0;
   return {
     id: (root.metadata?.worldForge?.modelId || root.name || "model") + ":" + stage + ":" + Date.now(),
     modelId: root.metadata?.worldForge?.modelId || root.name || "model",
     stage,
     createdAt: new Date().toISOString(),
+    geometryHash: geometryHash.toString(16).padStart(8, "0"),
     meshCount: records.length,
     vertexCount: records.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0),
     triangleCount: records.reduce((sum, mesh) => sum + mesh.indices.length / 3, 0),
@@ -234,7 +238,7 @@ export async function persistMfgSnapshot(snapshot) {
       transaction.onabort = () => reject(transaction.error || new Error("MFG snapshot transaction aborted."));
     });
   } finally { db.close(); }
-  return { id: snapshot.id, stage: snapshot.stage, meshCount: snapshot.meshCount, vertexCount: snapshot.vertexCount, triangleCount: snapshot.triangleCount, persisted: true };
+  return { id: snapshot.id, stage: snapshot.stage, meshCount: snapshot.meshCount, vertexCount: snapshot.vertexCount, triangleCount: snapshot.triangleCount, geometryHash: snapshot.geometryHash, persisted: true };
 }
 
 export async function listMfgSnapshots(modelId) {
