@@ -33,3 +33,15 @@ test("rejects empty or excessive command batches", () => {
 test("rejects non-finite transforms", () => {
   assert.throws(() => validateWorldForgeControlTask(task([{ op: "set_transform", args: { id: "Body", transform: { scaling: { x: Infinity } } } }])), /invalid transform/);
 });
+
+test("accepts explicit spatial groups and semantic placement relations",()=>{
+ assert.equal(validateWorldForgeControlTask(task([
+  {op:"create_group",args:{id:"body",name:"Body"}},
+  {op:"attach_component",args:{meshId:"Scarf",groupId:"body",constraints:[{type:"below",target:"Head",axis:"y",tolerance:.02}]}},
+  {op:"evaluate_spatial"}
+ ])).commands.length,3);
+});
+test("rejects invalid spatial relation types and axes",()=>{
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"attach_component",args:{meshId:"Hat",groupId:"body",constraints:[{type:"somewhere",target:"Head"}]}}])),/invalid spatial relation/);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"attach_component",args:{meshId:"Hat",groupId:"body",constraints:[{type:"above",target:"Head",axis:"q"}]}}])),/invalid relation axis/);
+});
