@@ -10,6 +10,8 @@ on:
       - 'engine/v2/worldforge*'
       - 'tools/worldforge-*'
       - '.github/workflows/worldforge-pipeline.yml'
+      - '.github/workflows/worldforge-control.yml'
+      - 'tools/tests/worldforge-control-contract.test.mjs'
   push:
     branches:
       - 'feature/worldforge-authoring-pipeline-r1'
@@ -21,6 +23,8 @@ on:
       - 'engine/v2/worldforge*'
       - 'tools/worldforge-*'
       - '.github/workflows/worldforge-pipeline.yml'
+      - '.github/workflows/worldforge-control.yml'
+      - 'tools/tests/worldforge-control-contract.test.mjs'
 jobs:
   pipeline-tests:
     runs-on: ubuntu-latest
