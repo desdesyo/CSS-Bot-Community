@@ -11,13 +11,19 @@ const plain = v => v && typeof v === "object" && !Array.isArray(v);
 if (!plain(task) || task.schemaVersion !== 1 || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(task.id || "") ||
     typeof task.name !== "string" || !task.name.trim() || !Array.isArray(task.meshes) ||
     task.meshes.length < 1 || task.meshes.length > 100) fail("Invalid WorldForge agent task document.");
-const allowedTypes = new Set(["lathe", "box", "sphere", "cylinder", "torus"]);
+const allowedTypes = new Set(["lathe", "box", "sphere", "cylinder", "torus", "tube", "extrude"]);
 for (const [i, part] of task.meshes.entries()) {
   if (!plain(part) || !allowedTypes.has(part.type) || typeof part.name !== "string" ||
       !plain(part.material) || !/^#[0-9a-f]{6}$/i.test(part.material.color || "")) fail("Invalid mesh specification at index " + i);
   for (const key of ["x","y","z","rx","ry","rz","sx","sy","sz"]) if (part[key] !== undefined && !Number.isFinite(part[key])) fail("Non-finite transform at mesh " + i);
   if (part.type === "lathe" && (!Array.isArray(part.profile) || part.profile.length < 3 || part.profile.length > 128 ||
       part.profile.some(p => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite) || p[0] < 0 || p[1] < 0))) fail("Invalid lathe profile at mesh " + i);
+  if (part.type === "tube" && (!Array.isArray(part.points) || part.points.length < 2 || part.points.length > 64 ||
+      part.points.some(p => !Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite)) ||
+      !Number.isFinite(part.radius) || part.radius <= 0 || part.radius > 2)) fail("Invalid tube path at mesh " + i);
+  if (part.type === "extrude" && (!Array.isArray(part.profile) || part.profile.length < 3 || part.profile.length > 64 ||
+      part.profile.some(p => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite)) ||
+      !Number.isFinite(part.depth) || part.depth <= 0 || part.depth > 4)) fail("Invalid extrusion profile at mesh " + i);
 }
 await mkdir(output, { recursive: true });
 const errors = [];
@@ -33,6 +39,41 @@ try {
     const api = window.__WORLDFORGE_WORKSPACE__, ref = window.__WORLDFORGE_REFERENCE__, B = window.BABYLON;
     const root = api.ensureRoot(); root.name = taskData.name;
     const result = [];
+    function tube(points, radius, radialSegments = 12) {
+      const positions = [], indices = [], uvs = [];
+      const pts = points.map(p => new B.Vector3(p[0], p[1], p[2]));
+      for (let i = 0; i < pts.length; i++) {
+        const tangent = (pts[Math.min(i + 1, pts.length - 1)].subtract(pts[Math.max(i - 1, 0)])).normalize();
+        let axis = B.Vector3.Cross(tangent, B.Axis.Y);
+        if (axis.lengthSquared() < 1e-5) axis = B.Vector3.Cross(tangent, B.Axis.X);
+        axis.normalize();
+        const binormal = B.Vector3.Cross(tangent, axis).normalize();
+        for (let j = 0; j <= radialSegments; j++) {
+          const a = j / radialSegments * Math.PI * 2;
+          const v = pts[i].add(axis.scale(Math.cos(a) * radius)).add(binormal.scale(Math.sin(a) * radius));
+          positions.push(v.x, v.y, v.z); uvs.push(j / radialSegments, i / (pts.length - 1));
+        }
+      }
+      for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < radialSegments; j++) {
+        const a = i * (radialSegments + 1) + j, b = a + radialSegments + 1;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      return { positions, indices, uvs };
+    }
+    function extrude(profile, depth) {
+      const n = profile.length, positions = [], indices = [], uvs = [];
+      for (const z of [-depth / 2, depth / 2]) for (const [x, y] of profile) {
+        positions.push(x, y, z); uvs.push(x, y);
+      }
+      for (let i = 1; i < n - 1; i++) {
+        indices.push(0, i + 1, i, n, n + i, n + i + 1);
+      }
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        indices.push(i, j, n + i, j, n + j, n + i);
+      }
+      return { positions, indices, uvs };
+    }
     function lathe(profile, segments) {
       const positions = [], indices = [], uvs = [];
       for (let i = 0; i <= segments; i++) {
@@ -83,7 +124,15 @@ try {
       a.maxX = Math.max(a.maxX, b.maximumWorld.x); a.maxY = Math.max(a.maxY, b.maximumWorld.y); a.maxZ = Math.max(a.maxZ, b.maximumWorld.z); return a;
     }, { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity }) : null;
     const triangles = meshes.reduce((n, m) => n + Math.floor((m.getTotalIndices() || 0) / 3), 0);
-    if (!meshes.length || meshes.some(m => m.getTotalVertices() < 3 || !m.getTotalIndices()) || triangles < 1) throw new Error("Geometry QA failed: empty or non-triangulated model.");
+    const requiredParts = taskData.quality?.minimumComponents ?? 1;
+    const requiredTriangles = taskData.quality?.minimumTriangles ?? 1;
+    const maximumTriangles = taskData.quality?.maximumTriangles ?? 250000;
+    if (!meshes.length || meshes.some(m => m.getTotalVertices() < 3 || !m.getTotalIndices()) ||
+        meshes.length < requiredParts || triangles < requiredTriangles || triangles > maximumTriangles) {
+      throw new Error("Geometry QA failed: " + JSON.stringify({ meshCount: meshes.length, triangles, requiredParts, requiredTriangles, maximumTriangles }));
+    }
+    const size = { x: bounds.maxX - bounds.minX, y: bounds.maxY - bounds.minY, z: bounds.maxZ - bounds.minZ };
+    if (Object.values(size).some(v => !Number.isFinite(v) || v <= 0.01)) throw new Error("Geometry QA failed: degenerate model bounds " + JSON.stringify(size));
     ref.camera.target.copyFrom(root.getHierarchyBoundingVectors().min.add(root.getHierarchyBoundingVectors().max).scale(.5));
     ref.camera.radius = Math.max(3, Math.min(20, Math.max(bounds.maxX-bounds.minX, bounds.maxY-bounds.minY, bounds.maxZ-bounds.minZ) * 2.8));
     const savedProject = await api.saveProject(taskData.name);
@@ -94,7 +143,7 @@ try {
     if (!reopenedProject.ok || !restored.ok || missingComponents.length) {
       throw new Error("Project persistence round-trip failed: " + JSON.stringify({ savedProject, reopenedProject, restoredMeshCount: restored.meshes?.length, missingComponents, restoredNames: [...restoredNames] }));
     }
-    return { components: result, meshCount: meshes.length, triangles, bounds, rootName: root.name, persistence: { savedProject, reopenedProject, restoredMeshCount: restored.meshes.length, missingComponents } };
+    return { components: result, meshCount: meshes.length, triangles, bounds, dimensions: size, quality: { minimumComponents: requiredParts, minimumTriangles: requiredTriangles, maximumTriangles, passed: true }, rootName: root.name, persistence: { savedProject, reopenedProject, restoredMeshCount: restored.meshes.length, missingComponents } };
   }, task);
   await page.waitForTimeout(1200);
   const screenshot = output + "/" + task.id + "-preview.png";
