@@ -1,0 +1,35 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-smoke-20261207",
+  "resetState": true,
+  "export": false,
+  "commands": [
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "create_primitive",
+      "args": {
+        "type": "box",
+        "params": {
+          "name": "Bridge smoke test mesh",
+          "width": 1.2,
+          "height": 0.8,
+          "depth": 1
+        }
+      }
+    },
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "remove_mesh",
+      "args": {
+        "id": "Bridge smoke test mesh"
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
