@@ -32,6 +32,9 @@ test("blue modeler exposes P90 as a native model and runs MFG evidence gates bef
   assert.match(html, /data-model="p90"/);
   assert.match(html, /createP90Model\(B,scene\)/);
   assert.match(html, /registry\.register\('audit_mfg_pipeline'/);
+  for (const tool of ['verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
+    assert.ok(html.includes("registry.register('"+tool+"'"), 'Production Agent MFG tool missing: '+tool);
+  }
   assert.match(html, /MFG WORKFLOW BLOCKED/);
   assert.match(html, /mfgCreateLowPoly/);
   assert.match(html, /createMfgLowPolyVariant/);
