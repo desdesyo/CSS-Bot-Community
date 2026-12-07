@@ -46,6 +46,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       if (a.aliases !== undefined && (!Array.isArray(a.aliases) || a.aliases.some(x => typeof x !== "string" || !x.trim()))) fail("aliases must be non-empty strings");
       if (a.surfaces !== undefined && (!Array.isArray(a.surfaces) || a.surfaces.some(x => !["left","right","top","bottom","front","back"].includes(x)))) fail("invalid component surfaces");
       if (a.role !== undefined && typeof a.role !== "string") fail("component role must be a string");
+      if (a.axisRoles !== undefined && (!plain(a.axisRoles) || Object.entries(a.axisRoles).some(([role,axis]) => !["length","width","depth"].includes(role) || !["x","y","z"].includes(axis)) || new Set(Object.values(a.axisRoles)).size !== Object.values(a.axisRoles).length)) fail("invalid component axisRoles");
       break;
     }
     case "resolve_component": requiredString("reference"); break;
@@ -55,6 +56,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       break;
     }
     case "open_shared_project": requiredString("projectId"); if (!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(a.projectId)) fail("invalid shared projectId"); if (a.version !== undefined && (!Number.isInteger(a.version) || a.version < 1)) fail("shared project version must be a positive integer"); break;
+    case "set_component_measure": requiredString("component"); allowed(a.measure,["length","width","depth"],"component measure"); if (!finite(a.value) || a.value <= 0) fail("component measure value must be positive and finite"); break;
     case "set_component_dimensions": {
       requiredString("component");
       if (!plain(a.dimensions) || !["x","y","z"].every(k => finite(a.dimensions[k]) && a.dimensions[k] > 0)) fail("dimensions must contain positive finite x/y/z values");
