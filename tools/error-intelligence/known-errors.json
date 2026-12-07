@@ -3532,6 +3532,57 @@
           "diagnosis": "A* path reaches the target and sampled navigation cells are walkable; no nearby static colliders appear in the base collision list. The bot still stops at z≈-4.18. Next run logs the exact move vector, resolved position, blockedBy list, walkability result and spatial-index colliders to distinguish a movement collision from a navigation-state reset."
         }
       ]
+    },
+    {
+      "id": "WORLDFORGE-PRODUCTION-AGENT-ROUTE-TEST-CONTRACT-001",
+      "category": "ci/worldforge-acceptance",
+      "fingerprint": "worldforge:production-agent-create-route-assertion-stale",
+      "title": "WorldForge production-agent acceptance test expects the retired route name",
+      "signature": [
+        "Expected values to be strictly equal",
+        "create-authored-specialist",
+        "authored-specialist"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": "The production agent intentionally routes supported creation requests through the explicit create-authored-specialist route, but tools/worldforge-modeler-acceptance-contract.test.mjs still expects the previous authored-specialist route label. The implementation route is covered by the focused production-agent tests; the broad native-modeler acceptance assertion is stale.",
+      "diagnosis": "WorldForge native modeler geometry tests run 47792459308 failed in the 'Verify native WorldForge geometry and six houses' step at tools/worldforge-modeler-acceptance-contract.test.mjs:133. The exact assertion expected 'authored-specialist' and received 'create-authored-specialist'. The separate WorldForge Pipeline run 47792459446 succeeded.",
+      "safeNextSteps": [
+        "Inspect the planner branch and the exact acceptance assertion on the failing SHA",
+        "Update the broad contract test to assert create-authored-specialist for supported creation intent and keep the specialist ID/method checks",
+        "Run the exact WorldForge native modeler geometry workflow again",
+        "Confirm the WorldForge Pipeline and the new MFG workflow tests pass on the corrected SHA"
+      ],
+      "doNotDo": [
+        "Do not change the planner back to the retired route label",
+        "Do not delete the assertion or remove the supported-specialist routing check",
+        "Do not classify the unrelated cottage/geometry tests as failed; they passed before the stale route assertion"
+      ],
+      "sources": [
+        "tools/worldforge-modeler-acceptance-contract.test.mjs",
+        "engine/v2/worldforge-production-agent.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308"
+      ],
+      "validation": "The exact native WorldForge modeler geometry workflow must pass after the contract test is aligned with the intentional create-authored-specialist route. Focused planner tests and WorldForge Pipeline must also pass on that SHA.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47792459308,
+          "jobId": 146537829382,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308/job/146537829382",
+          "headSha": "e3a618a1ee47a8afc9d2ee671497891095901743",
+          "branch": "main",
+          "workflow": "WorldForge native modeler geometry tests",
+          "step": "Verify native WorldForge geometry and six houses",
+          "error": "tools/worldforge-modeler-acceptance-contract.test.mjs:133 expected route 'authored-specialist', actual 'create-authored-specialist'",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:41:14Z",
+      "verification": "awaiting-targeted-contract-test-correction-and-rerun"
     }
   ]
 }
