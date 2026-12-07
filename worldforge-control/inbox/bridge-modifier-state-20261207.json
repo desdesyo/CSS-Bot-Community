@@ -1,0 +1,37 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-modifier-state-20261207",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "inspect"
+    },
+    {
+      "op": "add_modifier",
+      "args": {
+        "operation": "mirror",
+        "params": {
+          "axis": "x",
+          "offset": 0
+        }
+      }
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "target": {
+          "x": -1.5,
+          "y": 0.75,
+          "z": 2.25
+        },
+        "radius": 4.5,
+        "alpha": 1.2,
+        "beta": 1.4
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
