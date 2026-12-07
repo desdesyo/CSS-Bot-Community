@@ -1,0 +1,274 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-phase-02-semantic-blockout-r2-20261207",
+  "resetState": false,
+  "export": true,
+  "projectId": "tec9-new-authored-master-r3",
+  "projectName": "TEC-9 · New Authored Master R3",
+  "commands": [
+    {
+      "op": "open_shared_project",
+      "args": {
+        "projectId": "tec9-new-authored-master-r3"
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.receiver",
+        "meshId": "R3 · Upper receiver — sculpted continuous shell",
+        "label": "Основной верхний корпус",
+        "role": "main-receiver",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.front-shroud",
+        "meshId": "R3 · Forward shroud — tapered rounded housing",
+        "label": "Передний кожух",
+        "role": "front-housing",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.muzzle-rim",
+        "meshId": "R3 · Muzzle rim — recessed visual end ring",
+        "label": "Передняя окантовка",
+        "role": "front-detail",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.top-rail",
+        "meshId": "R3 · Top rail — continuous rounded spine",
+        "label": "Верхняя планка",
+        "role": "top-rail",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.rail-ribs",
+        "meshId": "R3 · Rail serrations — nine separate raised ribs",
+        "label": "Рёбра верхней планки",
+        "role": "rail-detail",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.front-sight",
+        "meshId": "R3 · Front sight hood silhouette",
+        "label": "Передний прицельный силуэт",
+        "role": "front-sight",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.rear-sight",
+        "meshId": "R3 · Rear sight notch silhouette",
+        "label": "Задний прицельный силуэт",
+        "role": "rear-sight",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.grip",
+        "meshId": "R3 · Ergonomic pistol grip shell",
+        "label": "Рукоять",
+        "role": "grip",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.grip-panels",
+        "meshId": "R3 · Grip side panels — paired recessed silhouettes",
+        "label": "Накладки рукояти",
+        "role": "grip-panel",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.grip-ribs",
+        "meshId": "R3 · Grip traction ribs — sculpted fine grooves",
+        "label": "Фактура рукояти",
+        "role": "grip-texture",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.trigger-guard",
+        "meshId": "R3 · Trigger guard — open curved exterior loop",
+        "label": "Спусковая скоба",
+        "role": "trigger-guard",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.magazine",
+        "meshId": "R3 · Extended magazine — long curved exterior shell",
+        "label": "Удлинённый магазин",
+        "role": "magazine",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.magazine-floorplate",
+        "meshId": "R3 · Magazine floorplate — flared end shoe",
+        "label": "Основание магазина",
+        "role": "magazine-base",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.magazine-ribs",
+        "meshId": "R3 · Magazine external ribs — eight curved raised bands",
+        "label": "Рёбра магазина",
+        "role": "magazine-detail",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.receiver-cap",
+        "meshId": "R3 · Rear receiver cap — rounded end block",
+        "label": "Задняя крышка корпуса",
+        "role": "receiver-cap",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.side-plate",
+        "meshId": "R3 · Side plate — inset hard-surface panel",
+        "label": "Боковая панель",
+        "role": "side-panel",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.fasteners",
+        "meshId": "R3 · Exterior fastener heads — visual accents",
+        "label": "Внешние крепёжные акценты",
+        "role": "fastener-detail",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "tec9.side-controls",
+        "meshId": "R3 · Side control paddles — non-functional silhouettes",
+        "label": "Боковые декоративные элементы",
+        "role": "control-detail",
+        "axisRoles": {
+          "length": "x",
+          "width": "z",
+          "depth": "y"
+        }
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
