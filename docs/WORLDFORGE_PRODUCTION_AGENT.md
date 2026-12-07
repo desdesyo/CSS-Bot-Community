@@ -54,3 +54,10 @@ The router is local and provider-independent. It does not call a paid API, use A
 - Earlier Native Modeler tests #58 exposed a real specialist-matching regression (over-escaped word-boundary regex); corrected in `906108c0`. Pipeline #1840 passed after the correction.
 - Offline Assets Smoke #654 failed at the UV bake browser assertion because the test tried to bake TEC-9, whose production materials are intentionally protected/incompatible. The test now adds a known compatible static UV0 PBR fixture to test the bake contract without weakening production protection. The new browser run is pending.
 - A passing browser smoke is still required before claiming full runtime acceptance of the latest modeler page.
+
+## Mandatory MFG production workflow
+
+The blue modeler must follow the user-mandated ordered game-asset pipeline in [`engine/v2/worldforge-modeling-standard.md`](../engine/v2/worldforge-modeling-standard.md), section 17, based on MFG's “Пайплайн создания оружия для игр в Blender” (https://render.ru/ru/MFG/post/24876).
+
+The required stages are: reference intake -> high-poly blockout -> high-poly primary forms -> high-poly detailing/edge treatment -> low-poly retopology/optimization -> UV unwrap -> baking -> PBR texturing -> final render and game export. Keep each stage and its intermediate files/version independently inspectable. Temporary primitives are permitted only during blockout and must be replaced by authored final geometry. Never claim a stage is complete without stage-specific evidence. If a capability is missing, report it as blocked/not implemented rather than simulating it. This rule is permanent and applies to every new blue-modeler session and every supported asset specialist.
+
