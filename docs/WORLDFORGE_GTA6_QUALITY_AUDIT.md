@@ -161,5 +161,7 @@
 - `f2ceb938` — UI и GLB metadata разделяют structural QA и художественную оценку; 14-view этап переименован в проверку видимости/материалов.
 - `d7007d08`, `3989440c`, `ab0e2fbd`, `bfa79c0d` — Reference Critic подключён к синему модельеру; референс привязан к объекту, построенному из него; сравнивается фронтальный силуэт с threshold=10 для тёмных материалов. IoU <72% блокирует передачу, 72–88% требует review. Это не semantic recognition и не оценка GTA VI realism.
 - `2f0a14f2` — в синем модельере добавлен обратимый UV atlas bake Base Color + ORM; оригинальные меши сохраняются для восстановления.
+- `07efc56f` — multi-view visual hull передаётся в общую библиотеку WorldForge через bridge с сохранением направлений, имён исходных файлов, alignment и ограничений метода; интерфейс приведён к синей цветовой схеме.
+- `9007314f` — browser smoke расширен реальной проверкой bake → visible replacement → restore оригинальных мешей; Offline Assets Smoke #653 ожидает результата.
 - `b4e5479c` — QA/export ограничены активными видимыми мешами, чтобы скрытые исходники после bake не попадали повторно.
 - Acceptance tests расширены; Native Modeler tests #55 и WorldForge Pipeline #1832 завершились success на `d6f702a7`. Полноценный production dispatcher, retopology, high-to-low normal/AO bake, LOD и multi-view comparison ещё не реализованы.
