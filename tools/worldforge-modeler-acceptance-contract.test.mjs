@@ -102,3 +102,13 @@ test('blue modeler invokes the reference critic on the exact isolated source use
   assert.match(referencePage,/single-view-silhouette-only/);
   assert.match(referencePage,/referenceCriticSourceCanvas=null/);
 });
+
+
+test('blue modeler exposes reversible production UV atlas baking and exports only visible replacements',()=>{
+  assert.match(referencePage,/bakeStaticMeshesToAtlas/);
+  assert.match(referencePage,/id="bakeModelUvAtlas"/);
+  assert.match(referencePage,/id="restoreModelUvAtlas"/);
+  assert.match(referencePage,/commitBakedReplacement\(result\)/);
+  assert.match(referencePage,/restoreBakedReplacement\(activeUvBake\)/);
+  assert.match(referencePage,/mesh\.isVisible!==false&&mesh\.isEnabled\?\.\(\)!==false/);
+});
