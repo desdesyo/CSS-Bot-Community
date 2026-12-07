@@ -92,15 +92,15 @@ jobs:
       - name: Syntax-check natural GLB handoff smoke
         run: node --check tools/worldforge-natural-handoff-smoke.mjs
 
-      - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
-        env:
-          SOLO_BASE_URL: http://127.0.0.1:4173
-        run: node tools/worldforge-natural-handoff-smoke.mjs
-
       - name: Verify blue modeler material creation and UV painting on mobile
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=car-wheel
         run: node tools/worldforge-reference-smoke.mjs
+
+      - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
+        env:
+          SOLO_BASE_URL: http://127.0.0.1:4173
+        run: node tools/worldforge-natural-handoff-smoke.mjs
 
       - name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff
         run: node tools/worldforge-offline-cottage-smoke.mjs
