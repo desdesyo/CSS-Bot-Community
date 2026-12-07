@@ -2,14 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planWorldForgeProduction } from './worldforge-production-agent.mjs';
 
-test('creation requests never masquerade as fresh work by reopening a preset specialist', () => {
-  for (const prompt of ['Создай TEC-9', 'Сделай новую модель АК-74', 'Смоделируй коттедж с нуля']) {
+test('creation requests for supported authored specialists route through the guarded production pipeline', () => {
+  for (const [prompt, id] of [['Создай TEC-9', 'tec9'], ['Сделай новую модель АК-74', 'ak74'], ['Смоделируй коттедж с нуля', 'cottage']]) {
     const result = planWorldForgeProduction({ prompt });
-    assert.equal(result.status, 'blocked', prompt);
-    assert.equal(result.route, 'from-scratch-unavailable', prompt);
-    assert.deepEqual(result.plan, [], prompt);
-    assert.match(result.reason, /не реализовано|нет универсального генератора|не является универсальным генератором/i);
+    assert.equal(result.status, 'ready', prompt);
+    assert.equal(result.route, 'create-authored-specialist', prompt);
+    assert.equal(result.method, 'authored-generator-with-mfg-gates', prompt);
+    assert.equal(result.specialist.id, id, prompt);
+    assert.ok(result.plan.some(step => step.tool === 'audit_mfg_pipeline'), prompt);
+    assert.ok(result.plan.some(step => step.tool === 'accept_artifact'), prompt);
   }
+});
+
+test('P90 creation uses the MFG hard-surface route and cannot skip its evidence gate', () => {
+  const result = planWorldForgeProduction({ prompt: 'Сделай P90' });
+  assert.equal(result.status, 'ready');
+  assert.equal(result.route, 'create-authored-specialist');
+  assert.equal(result.method, 'mfg-hard-surface-game-prop');
+  assert.equal(result.specialist.id, 'p90');
+  assert.deepEqual(result.plan.map(step => step.tool), [
+    'inspect_workspace', 'select_authored_specialist', 'audit_current_model',
+    'audit_mfg_pipeline', 'publish_current_model', 'accept_artifact'
+  ]);
 });
 
 test('opening an existing preset requires explicit open/show intent', () => {
