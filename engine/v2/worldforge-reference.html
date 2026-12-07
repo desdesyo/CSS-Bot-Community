@@ -711,6 +711,7 @@ function mfgSelectedGeometryMesh(){
  return meshes.find(mesh=>String(mesh.uniqueId)===selected)||meshes.find(mesh=>mesh.isVisible!==false)||meshes[0]||null;
 }
 function invalidateMfgDerivedEvidence(reason){
+ activeModelRoot?.setEnabled?.(true);
  if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}
  if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,true);
  activeMfgLowPoly=null;activeMfgEvidence.highPolySnapshot=null;activeMfgEvidence.lowPoly=null;activeMfgEvidence.topologyAudit=null;activeMfgEvidence.uvAudit=null;activeMfgEvidence.bake=null;activeMfgEvidence.pbrAudit=null;
@@ -719,6 +720,7 @@ function invalidateMfgDerivedEvidence(reason){
 }
 function mfgCreateGeometryVariantOperation(args={}){
  if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой модель.');
+ activeModelRoot.setEnabled(true);
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери целевой mesh.');
  const operation=args.operation,axis=args.axis||$('mfgGeometryAxis')?.value||'x';
  const sourceVisible=source.isVisible!==false;let meshes=[],result;
