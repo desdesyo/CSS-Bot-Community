@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant } from "./worldforge-mfg-workflow.mjs";
+import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology } from "./worldforge-mfg-workflow.mjs";
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
@@ -120,4 +120,17 @@ test("hard-surface remains the selected method even when references are attached
   assert.equal(method.key, "hard-surface");
   assert.equal(method.referenceCount, 4);
   assert.ok(method.unavailableOperations.includes("boolean-csg-cuts"));
+});
+
+test("MFG topology audit checks real mesh buffers and distinguishes open surfaces from non-manifold defects", () => {
+  const triangle = { name: "open-surface", isVisible: true, isDisposed: () => false, getTotalVertices: () => 3,
+    getVerticesData: kind => kind === "position" ? [0,0,0, 1,0,0, 0,1,0] : null,
+    getIndices: () => [0,1,2] };
+  const open = inspectMfgTopology([triangle]);
+  assert.equal(open.passed, true);
+  assert.equal(open.reports[0].boundaryEdges, 3);
+  const broken = { ...triangle, name: "invalid-index", getIndices: () => [0,1,9] };
+  assert.equal(inspectMfgTopology([broken]).passed, false);
+  assert.ok(inspectMfgTopology([broken]).reports[0].issues.includes("invalid-indices"));
+  assert.equal(inspectMfgTopology([], {}).passed, false);
 });
