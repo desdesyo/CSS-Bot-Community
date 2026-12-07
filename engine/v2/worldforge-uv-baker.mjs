@@ -24,9 +24,19 @@ export function compareRgbaBuffers(before,after){
  const mae=abs/(n*3),mse=squared/(n*3);
  return {meanAbsoluteError:mae,similarity:clamp(similarity,-1,1),psnr:mse===0?Infinity:20*Math.log10(1/Math.sqrt(mse))};
 }
+function isCanvasImageSource(value){
+ if(typeof value==='string')return true;
+ if(!value||typeof value!=='object')return false;
+ if(value.nodeType===1||typeof value.getContext==='function')return true;
+ const tag=Object.prototype.toString.call(value);
+ return tag==='[object ImageBitmap]'||tag==='[object OffscreenCanvas]'||tag==='[object VideoFrame]'||tag==='[object CSSImageValue]';
+}
 function sourceElement(texture){
  const internal=texture?.getInternalTexture?.();
- return internal?._source||internal?._bufferView||texture?._texture?._source||texture?._canvas||null;
+ // DynamicTexture owns a real canvas. Prefer it over Babylon's internal source wrapper,
+ // which is not itself a CanvasImageSource in several browser/engine versions.
+ const candidates=[texture?.getContext?.()?.canvas,texture?._canvas,internal?._source,internal?._bufferView,texture?._texture?._source];
+ return candidates.find(isCanvasImageSource)||null;
 }
 async function pixelsFromTexture(texture){
  if(!texture)return null;
