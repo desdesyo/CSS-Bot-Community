@@ -1141,7 +1141,7 @@
 
 ### ERR-070 — 2026-12-07 — WorldForge Production Agent route contract test is stale
 
-**Статус:** причина подтверждена; исправление тестового контракта ожидает повторной проверки.
+**Статус:** исправлено и проверено — native modeler workflow #47793154341, 62/62 теста.
 
 - Run: [47792459308](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308), job [146537829382](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308/job/146537829382), commit `e3a618a1ee47a8afc9d2ee671497891095901743`.
 - Шаг: `Verify native WorldForge geometry and six houses`; падение в `tools/worldforge-modeler-acceptance-contract.test.mjs:133`.
@@ -1154,7 +1154,7 @@
 
 ### ERR-071 — 2026-12-07 — Generic Production Agent plan skips final MFG audit
 
-**Статус:** причина подтверждена; исправление планировщика ожидает повторной проверки.
+**Статус:** исправлено и проверено — native modeler workflow #47793154341, 62/62 теста.
 
 - Run: [47792733852](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852), job [146538762911](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792733852/job/146538762911), commit `84a06d6b3d8e7e400fc895fbc59fef10ab917533`.
 - После исправления ERR-070 старое имя маршрута больше не падает. Следующая проверка выявила реальную ошибку: план TEC-9 содержит `audit_mfg_pipeline → publish_current_model → accept_artifact`, но пропускает `audit_mfg_final`.
@@ -1166,7 +1166,7 @@
 
 ### ERR-072 — 2026-12-07 — Устаревшая формулировка запрета примитивов в acceptance test
 
-**Статус:** причина подтверждена; исправление assertion ожидает повторной проверки.
+**Статус:** исправлено и проверено — native modeler workflow #47793154341, 62/62 теста.
 
 - Run: [47792992356](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356), job [146539645795](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792992356/job/146539645795), commit `c143ad5fe8439182e0333f8f1991fa4b4926e6ec`.
 - Тест `tools/worldforge-modeler-acceptance-contract.test.mjs:151` ожидал старую фразу про «кубы», а планировщик вернул более точное: «не будет подменять его примитивами или случайной процедурной геометрией».
@@ -1178,7 +1178,7 @@
 
 ### ERR-073 — 2026-12-07 — MFG simplifier failure-path assertion is case-sensitive
 
-**Статус:** причина подтверждена; исправление тестового regex ожидает повторной проверки.
+**Статус:** исправлено и проверено — WorldForge Pipeline #47794371546, 47/47 тестов.
 
 - Run: [47793228465](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465), job [146540440520](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465/job/146540440520), commit `85c6a91a20e23a1d4e418f1a71354f7b0ff96074`.
 - Положительный тест реального quadratic-decimation прошёл. Упал только негативный тест отсутствующего simplifier.
@@ -1190,7 +1190,7 @@
 
 ### ERR-074 — 2026-12-07 — WorldForge test selector skips MFG regression tests
 
-**Статус:** подтверждён опасный пропуск CI; исправление селектора ожидает повторной проверки.
+**Статус:** исправлено и проверено — изменение MFG source выбирает 12 regression tests в #47794371546; selector safety tests прошли в #47794220166.
 
 - Run: [47793685151](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151), job [146541993834](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793685151/job/146541993834), SHA `a913aec30b027d55990845bf50ffa0184d116b4a`.
 - Изменён файл `engine/v2/worldforge-mfg-workflow.mjs`; selector сообщил: `Selected syntax checks: 1`, `Selected regression tests: 0`, `Full suite: no`. Workflow при этом завершился SUCCESS.
@@ -1202,7 +1202,7 @@
 
 ### ERR-075 — 2026-12-07 — Low Poly test fixture omitted Babylon transform objects
 
-**Статус:** причина подтверждена; исправление ожидает полного повторного прогона.
+**Статус:** исправлено и проверено — WorldForge Pipeline #47794590824, 7/7 MFG-тестов.
 
 - Runs: [47794045433](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433) and [47794054947](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947); jobs [146543208435](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433/job/146543208435) and [146543238290](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947/job/146543238290).
 - Оба full-suite прогона упали в одном MFG-тесте: `Cannot read properties of undefined (reading 'x')` в `copyFrom` при переносе transform на LOD mesh.
