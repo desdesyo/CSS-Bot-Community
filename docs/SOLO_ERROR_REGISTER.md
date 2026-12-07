@@ -1174,3 +1174,15 @@
 - **Исправление:** обновить regex под актуальный запрет примитивной/случайной подмены. Сохранить проверки `status === blocked` и `plan === []`.
 - **Проверка:** повторить native WorldForge modeler tests и WorldForge Pipeline на одном SHA.
 - Record: `WORLDFORGE-UNSUPPORTED-REASON-ASSERTION-STALE-001`; incident: `INC-WORLDFORGE-UNSUPPORTED-REASON-47792992356`.
+
+
+### ERR-073 — 2026-12-07 — MFG simplifier failure-path assertion is case-sensitive
+
+**Статус:** причина подтверждена; исправление тестового regex ожидает повторной проверки.
+
+- Run: [47793228465](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465), job [146540440520](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47793228465/job/146540440520), commit `85c6a91a20e23a1d4e418f1a71354f7b0ff96074`.
+- Положительный тест реального quadratic-decimation прошёл. Упал только негативный тест отсутствующего simplifier.
+- **Причина:** regex ожидал `Quadratic simplification is unavailable` с заглавной буквы; реальное корректное сообщение: `Babylon quadratic simplification is unavailable; low-poly creation is blocked, not simulated.`.
+- **Исправление:** сделать regex регистронезависимым и сохранить проверку явной блокировки.
+- **Проверка:** повторить MFG workflow test и WorldForge Pipeline на одном SHA.
+- Record: `WORLDFORGE-MFG-SIMPLIFIER-ERROR-ASSERTION-CASE-001`; incident: `INC-WORLDFORGE-MFG-SIMPLIFIER-47793228465`.
