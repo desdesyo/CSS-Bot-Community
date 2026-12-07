@@ -9,6 +9,66 @@ function validateGeometry(positions,indices){
  for(const index of indices)if(!Number.isInteger(Number(index))||index<0||index>=count)throw new RangeError("Mesh contains an invalid triangle index.");
 }
 const edgeKey=(a,b)=>a<b?a+":"+b:b+":"+a;
+
+export function buildBeveledGeometry(positions,indices,{width=0.02,maxTriangles=120000}={}){
+ validateGeometry(positions,indices);
+ if(!finite(width)||width<=0)throw new RangeError("Bevel width must be a positive finite distance.");
+ const vertexCount=positions.length/3,faces=[],edges=new Map(),vertexCorners=Array.from({length:vertexCount},()=>[]);
+ const point=(id)=>[Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2])];
+ const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+ const mul=(a,s)=>a.map(v=>v*s);
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const len=a=>Math.hypot(...a);
+ const norm=a=>{const l=len(a);return l>1e-10?mul(a,1/l):[0,0,0];};
+ const key=(a,b)=>a<b?a+":"+b:b+":"+a;
+ for(let f=0;f<indices.length;f+=3){
+  const ids=[Number(indices[f]),Number(indices[f+1]),Number(indices[f+2])],p=ids.map(point),normal=norm(cross(sub(p[1],p[0]),sub(p[2],p[0])));
+  if(len(normal)<.99)throw new Error("Bevel blocked: degenerate triangle.");
+  const maxFaceWidth=Math.min(...[0,1,2].map(i=>len(sub(p[(i+1)%3],p[i]))*.45),...[0,1,2].map(i=>{const a=p[(i+1)%3],b=p[(i+2)%3];return Math.abs(dot(sub(p[i],a),norm(cross(sub(b,a),normal))))*.45;}));
+  const w=Math.min(width,maxFaceWidth);
+  const corners=ids.map((id,i)=>{
+   const prev=ids[(i+2)%3],next=ids[(i+1)%3],v=point(id),toPrev=add(v,mul(norm(sub(point(prev),v)),w)),toNext=add(v,mul(norm(sub(point(next),v)),w));
+   const entry={id,prev:toPrev,next:toNext,face:faces.length,normal};
+   vertexCorners[id].push(entry);
+   return entry;
+  });
+  const face={ids,corners,normal};faces.push(face);
+  for(let i=0;i<3;i++){
+   const a=ids[i],b=ids[(i+1)%3],ca=corners[i],cb=corners[(i+1)%3],k=key(a,b),edge=edges.get(k)||{a:Math.min(a,b),b:Math.max(a,b),sides:[]};
+   edge.sides.push(a<b?{a:ca.next,b:cb.prev,normal}:{a:cb.prev,b:ca.next,normal});edges.set(k,edge);
+  }
+ }
+ for(const edge of edges.values())if(edge.sides.length!==2)throw new Error("Bevel requires a closed two-manifold mesh; open or non-manifold edges must be repaired first.");
+ const out={positions:[],indices:[]};
+ const tri=(a,b,c)=>out.indices.push(a,b,c);
+ const vertex=p=>{const id=out.positions.length/3;out.positions.push(...p);return id;};
+ for(const face of faces){
+  const ring=[];
+  for(const c of face.corners){ring.push(vertex(c.next),vertex(c.prev));}
+  const center=vertex(mul(face.corners.reduce((s,c)=>add(s,add(c.next,c.prev)),[0,0,0]),1/6));
+  for(let i=0;i<6;i++)tri(center,ring[i],ring[(i+1)%6]);
+ }
+ for(const edge of edges.values()){
+  const [a,b]=edge.sides;
+  const ia=vertex(a.a),ib=vertex(a.b),ic=vertex(b.b),id=vertex(b.a);
+  tri(ia,ib,ic);tri(ia,ic,id);
+ }
+ for(let id=0;id<vertexCorners.length;id++){
+  const entries=vertexCorners[id];if(entries.length<3)throw new Error("Bevel vertex fan is not closed.");
+  const centerPoint=point(id),average=norm(entries.reduce((s,e)=>add(s,e.normal),[0,0,0]));
+  const ref=Math.abs(average[0])<.8?[1,0,0]:[0,1,0],u=norm(cross(average,ref)),v=cross(average,u);
+  const ring=[];
+  for(const e of entries){ring.push(e.next,e.prev);}
+  ring.sort((a,b)=>{const pa=sub(a,centerPoint),pb=sub(b,centerPoint);return Math.atan2(dot(pa,v),dot(pa,u))-Math.atan2(dot(pb,v),dot(pb,u));});
+  const center=vertex(mul(ring.reduce((s,p)=>add(s,p),[0,0,0]),1/ring.length)),ids=ring.map(vertex);
+  for(let i=0;i<ids.length;i++)tri(center,ids[i],ids[(i+1)%ids.length]);
+ }
+ if(out.indices.length/3>maxTriangles)throw new RangeError("Bevel exceeds the triangle budget.");
+ return {...out,uvs:null,vertexCount:out.positions.length/3,triangleCount:out.indices.length/3,bevelWidth:width,operation:"bevel"};
+}
+
 export function buildMirroredGeometry(positions,indices,{axis="x",offset=0,uvs=null}={}){
  validateGeometry(positions,indices);
  if(!AXES.has(axis)||!finite(offset))throw new RangeError("Mirror axis or offset is invalid.");
