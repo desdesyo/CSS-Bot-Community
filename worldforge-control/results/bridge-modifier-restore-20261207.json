@@ -1,0 +1,145 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "bridge-modifier-restore-20261207",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:33701/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": "remote-restored",
+        "name": "WorldForge persistent remote project",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 18,
+            "name": "Persistent bridge test asset",
+            "vertices": 1431,
+            "triangles": 2704,
+            "visible": false
+          },
+          {
+            "id": 25,
+            "name": "Persistent bridge test asset · LIVE MODIFIERS",
+            "vertices": 2862,
+            "triangles": 5408,
+            "visible": true
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "mfg-mod-1d128f78-4c17-46fe-8001-690862830744",
+            "type": "mirror",
+            "enabled": true,
+            "axis": "x",
+            "offset": 0,
+            "levels": 1,
+            "count": 3,
+            "spacing": 0.12
+          }
+        ]
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "remote-restored",
+          "name": "WorldForge persistent remote project",
+          "meshCount": 3
+        },
+        "workspace": {
+          "ok": true,
+          "id": "remote-restored",
+          "name": "WorldForge persistent remote project",
+          "meshes": [
+            {
+              "id": 10,
+              "name": "__root__",
+              "vertices": 0,
+              "triangles": 0,
+              "visible": true
+            },
+            {
+              "id": 18,
+              "name": "Persistent bridge test asset",
+              "vertices": 1431,
+              "triangles": 2704,
+              "visible": false
+            },
+            {
+              "id": 25,
+              "name": "Persistent bridge test asset · LIVE MODIFIERS",
+              "vertices": 2862,
+              "triangles": 5408,
+              "visible": true
+            }
+          ],
+          "modifiers": [
+            {
+              "id": "mfg-mod-1d128f78-4c17-46fe-8001-690862830744",
+              "type": "mirror",
+              "enabled": true,
+              "axis": "x",
+              "offset": 0,
+              "levels": 1,
+              "count": 3,
+              "spacing": 0.12
+            }
+          ]
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.0714496051147664,
+          "beta": 1.8057985603867024,
+          "radius": 3.2210246816812815,
+          "target": {
+            "x": -1.5,
+            "y": 0.75,
+            "z": 2.25
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "op": "update_modifier",
+      "ok": false,
+      "error": "page.evaluate: Error: Modifier not found.\n    at Object.update (http://127.0.0.1:33701/engine/v2/worldforge-mfg-live-modifiers.mjs?v=1:79:78)\n    at Object.updateModifier (http://127.0.0.1:33701/engine/v2/worldforge-reference.html?controlJob=bridge-modifier-restore-20261207:1392:5666)\n    at Object.execute (http://127.0.0.1:33701/engine/v2/worldforge-reference.html?controlJob=bridge-modifier-restore-20261207:1462:39)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    }
+  ],
+  "error": "Error: Command 2 (update_modifier) failed: page.evaluate: Error: Modifier not found.\n    at Object.update (http://127.0.0.1:33701/engine/v2/worldforge-mfg-live-modifiers.mjs?v=1:79:78)\n    at Object.updateModifier (http://127.0.0.1:33701/engine/v2/worldforge-reference.html?controlJob=bridge-modifier-restore-20261207:1392:5666)\n    at Object.execute (http://127.0.0.1:33701/engine/v2/worldforge-reference.html?controlJob=bridge-modifier-restore-20261207:1462:39)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:80:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/bridge-modifier-restore-20261207-preview.png",
+  "completedAt": "2026-12-07T13:14:27.061Z"
+}
