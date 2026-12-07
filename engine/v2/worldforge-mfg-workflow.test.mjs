@@ -10,6 +10,11 @@ test("hard-surface method selection uses polygonal production with editable bloc
   assert.match(method.operationPolicy.blockout, /silhouette.*proportions/i);
   assert.match(method.operationPolicy.repetition, /arrays|instancing/i);
   assert.match(method.operationPolicy.optimization, /low-poly.*topology/i);
+  assert.ok(method.supportedOperations.includes("mirror"));
+  assert.ok(method.supportedOperations.includes("loop-subdivision"));
+  assert.ok(method.supportedOperations.includes("array"));
+  assert.ok(method.supportedOperations.includes("solidify"));
+  assert.ok(method.supportedOperations.includes("rational-nurbs-sweep"));
   assert.equal(method.base, "polygonal-mesh");
   assert.equal(method.blockout, "editable-primitives");
   assert.equal(method.lowPoly, "source-derived-quadratic-decimation");
@@ -146,4 +151,12 @@ test("MFG topology audit checks real mesh buffers and permits intentional open s
   assert.equal(report.passed,true);
   assert.equal(report.reports[0].boundaryEdges,3);
   assert.equal(report.policy,"surface-mesh; boundary edges reported but not automatically rejected");
+});
+
+test("MFG snapshots exclude hidden non-destructive source meshes from approved visible geometry", () => {
+  const makeMesh = (name, visible) => ({ name, isVisible: visible, getVerticesData: kind => kind === "position" ? [0,0,0,1,0,0,0,1,0] : null, getIndices: () => [0,1,2], getTotalVertices: () => 3 });
+  const root = { name: "model", getChildMeshes: () => [makeMesh("visible", true), makeMesh("hidden-source", false)] };
+  const snapshot = captureMfgSnapshot(root, "blockout");
+  assert.equal(snapshot.meshCount, 1);
+  assert.equal(snapshot.meshes[0].name, "visible");
 });
