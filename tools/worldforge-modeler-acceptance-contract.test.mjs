@@ -130,9 +130,10 @@ test('multi-view visual hull can enter the shared WorldForge asset bridge with h
 test('production agent routes supported requests to authored specialists and never falls back to generic primitives',()=>{
   const tec9=planWorldForgeProduction({prompt:'Создай TEC-9'});
   assert.equal(tec9.status,'ready');
-  assert.equal(tec9.route,'authored-specialist');
+  assert.equal(tec9.route,'create-authored-specialist');
+  assert.equal(tec9.method,'authored-generator-with-mfg-gates');
   assert.equal(tec9.specialist.id,'tec9');
-  assert.deepEqual(tec9.plan.map(step=>step.tool),['inspect_workspace','select_authored_specialist','audit_current_model','publish_current_model','accept_artifact']);
+  assert.deepEqual(tec9.plan.map(step=>step.tool),['inspect_workspace','select_authored_specialist','audit_current_model','audit_mfg_pipeline','publish_current_model','audit_mfg_final','accept_artifact']);
   const cottage=planWorldForgeProduction({prompt:'Построй двухэтажный коттедж'});
   assert.equal(cottage.specialist.id,'cottage');
   const specialistIds=getWorldForgeSpecialists().map(item=>item.id);
