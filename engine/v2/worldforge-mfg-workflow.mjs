@@ -11,7 +11,6 @@ export const MFG_METHODS = Object.freeze({
     lowPoly: "source-derived-quadratic-decimation",
     uv: "per-mesh-uv0-validation",
     bake: ["baseColor", "ORM"],
-    unavailableOperations: ["interactive-subdivision-modifier", "boolean-csg-cuts", "photogrammetry-reconstruction"],
     note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
     productionPrinciples: [
       "reference-and-scale-first",
@@ -26,7 +25,7 @@ export const MFG_METHODS = Object.freeze({
     ],
     operationPolicy: {
       blockout: "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
-      primaryForms: "polygonal-editing, bevels, booleans and subdivision only where they improve the silhouette",
+      primaryForms: "custom polygon meshes and profiled bevels; interactive Subdivision and Boolean CSG are unavailable and must not be simulated",
       repetition: "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
       organicForms: "sculpt or curve-based construction only for forms that benefit from it",
       optimization: "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
@@ -83,8 +82,8 @@ export const MFG_METHODS = Object.freeze({
 
 export function selectModelingMethod({ objectClass = "hard-surface", referenceCount = 0 } = {}) {
   if (!Number.isInteger(referenceCount) || referenceCount < 0) throw new RangeError("referenceCount must be a non-negative integer.");
-  const key = objectClass === "organic" ? "organic" : referenceCount > 0 ? "reference-driven" : "hard-surface";
-  return { key, ...MFG_METHODS[key], referenceCount };
+  const key = objectClass === "organic" ? "organic" : objectClass === "reference-driven" ? "reference-driven" : "hard-surface";
+  return { key, ...MFG_METHODS[key], referenceCount, referenceReady: key !== "reference-driven" || referenceCount >= 2 };
 }
 
 function meshTriangles(mesh) {
