@@ -48,7 +48,7 @@ export function validateSemanticFrame(frame={right:"+X",up:"+Y",forward:"+Z"}){
 }
 export function semanticSurfaceFrame(side,coordinateFrame={right:"+X",up:"+Y",forward:"+Z"}){
  const frame=validateSemanticFrame(coordinateFrame),right=AXIS_VECTORS[frame.right],up=AXIS_VECTORS[frame.up],forward=AXIS_VECTORS[frame.forward];
- const neg=v=>({x:-v.x,y:-v.y,z:-v.z});
+ const neg=v=>({x:v.x===0?0:-v.x,y:v.y===0?0:-v.y,z:v.z===0?0:-v.z});
  const frames={
   left:{normal:neg(right),tangent:forward,up},
   right:{normal:right,tangent:neg(forward),up},
