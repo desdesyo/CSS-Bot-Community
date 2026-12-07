@@ -1,0 +1,17 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "bridge-open-model-20261207",
+  "resetState": true,
+  "export": false,
+  "commands": [
+    {
+      "op": "open_model",
+      "args": {
+        "modelId": "tec9"
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
