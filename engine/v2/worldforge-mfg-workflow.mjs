@@ -10,7 +10,25 @@ export const MFG_METHODS = Object.freeze({
     lowPoly: "source-derived-quadratic-decimation",
     uv: "per-mesh-uv0-validation",
     bake: ["baseColor", "ORM"],
-    note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available."
+    note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+    productionPrinciples: [
+      "reference-and-scale-first",
+      "silhouette-and-proportions-before-detail",
+      "iterative-blockout-to-primary-forms-to-secondary-detail",
+      "clean-manifold-topology-and-consistent-normals",
+      "non-destructive-reversible-operations-until-approved",
+      "separate-high-poly-master-from-game-ready-low-poly",
+      "uv-layout-before-texture-baking",
+      "material-separation-by-real-world-surface",
+      "performance-budget-is-a-design-constraint"
+    ],
+    operationPolicy: {
+      blockout: "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
+      primaryForms: "polygonal-editing, bevels, booleans and subdivision only where they improve the silhouette",
+      repetition: "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
+      organicForms: "sculpt or curve-based construction only for forms that benefit from it",
+      optimization: "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+    }
   }),
   organic: Object.freeze({
     base: "polygonal-mesh",
@@ -19,7 +37,21 @@ export const MFG_METHODS = Object.freeze({
     detail: ["masked-sculpting", "surface-brushes"],
     lowPoly: "retopology-or-source-derived-decimation",
     uv: "per-mesh-uv0-validation",
-    bake: ["baseColor", "normal", "AO"]
+    bake: ["baseColor", "normal", "AO"],
+    productionPrinciples: [
+      "reference-and-scale-first",
+      "primary-volume-before-anatomical-detail",
+      "iterative-sculpt-and-remesh-only-when-needed",
+      "preserve-readable-silhouette",
+      "separate-high-poly-master-from-game-ready-low-poly",
+      "uv-layout-before-texture-baking",
+      "performance-budget-is-a-design-constraint"
+    ],
+    operationPolicy: {
+      blockout: "establish primary masses and silhouette before sculpt detail",
+      primaryForms: "sculpting and controlled remeshing only when the surface requires it",
+      optimization: "retopology or source-derived decimation followed by topology and shading inspection"
+    }
   }),
   "reference-driven": Object.freeze({
     base: "polygonal-mesh",
@@ -29,7 +61,21 @@ export const MFG_METHODS = Object.freeze({
     lowPoly: "source-derived-optimization",
     uv: "per-mesh-uv0-validation",
     bake: ["baseColor", "ORM"],
-    note: "A single image does not reveal hidden sides. Multi-view visual hull is not photogrammetry."
+    note: "A single image does not reveal hidden sides. Multi-view visual hull is not photogrammetry.",
+    productionPrinciples: [
+      "reference-and-scale-first",
+      "silhouette-and-proportions-before-detail",
+      "manual-completion-of-unseen-surfaces",
+      "iterative-validation-against-reference",
+      "clean-topology-and-consistent-normals",
+      "game-ready-optimization-after-form-approval"
+    ],
+    operationPolicy: {
+      blockout: "align reference planes and construct the silhouette with editable polygon geometry",
+      primaryForms: "build visible forms from measured proportions; do not invent hidden geometry as fact",
+      detail: "add only details supported by references or explicitly approved design decisions",
+      optimization: "preserve a high-detail source and derive a separately validated game-ready mesh"
+    }
   })
 });
 
