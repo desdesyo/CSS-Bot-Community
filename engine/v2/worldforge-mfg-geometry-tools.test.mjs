@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,createMfgGeometryVariant,createMfgArrayVariants} from "./worldforge-mfg-geometry-tools.mjs";
+import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants} from "./worldforge-mfg-geometry-tools.mjs";
 
 test("Mirror reflects actual vertex positions and reverses face winding",()=>{
  const result=buildMirroredGeometry([1,0,0,2,0,0,1,1,0],[0,1,2],{axis:"x",offset:0,uvs:[0,0,1,0,0,1]});
@@ -68,4 +68,18 @@ test("Babylon Array creates independent positioned mesh instances", () => {
  assert.equal(result.created[1].position.z,1);
  assert.equal(result.created[0].material,material);
  assert.notEqual(result.created[0],result.created[1]);
+});
+
+test("Bevel creates width-controlled chamfer faces on a closed tetrahedron",()=>{
+ const p=[1,1,1,-1,-1,1,-1,1,-1,1,-1,-1],ix=[0,2,1,0,1,3,0,3,2,1,2,3];
+ const small=buildBeveledGeometry(p,ix,{width:.05,maxTriangles:500});
+ const large=buildBeveledGeometry(p,ix,{width:.15,maxTriangles:500});
+ assert.ok(small.triangleCount>ix.length/3);
+ assert.equal(small.uvs,null);
+ assert.ok(small.positions.every(Number.isFinite));
+ assert.ok(large.positions.every(Number.isFinite));
+ assert.notDeepEqual(small.positions,large.positions);
+ assert.ok(small.triangleCount<=500);
+ assert.throws(()=>buildBeveledGeometry(p,ix,{width:0}),/positive/i);
+ assert.throws(()=>buildBeveledGeometry([0,0,0,1,0,0,0,1,0],[0,1,2],{width:.1}),/closed/i);
 });
