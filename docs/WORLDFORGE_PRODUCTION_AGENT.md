@@ -18,6 +18,7 @@ The plan executor rejects unknown tools, unexpected arguments, repeated identica
 
 ## Current specialist allowlist
 
+- `p90` — authored non-functional P90 exterior game prop (first MFG pipeline test)
 - `tec9` — authored TEC-9 model
 - `ak74` — authored AK-74 model
 - `mp5a3-r4` — authored MP5A3 model
@@ -29,7 +30,7 @@ The plan executor rejects unknown tools, unexpected arguments, repeated identica
 - `diamond-fork` — authored diamond fork
 - `ballpoint-pen` — authored pen
 
-These are existing specialist generators, not one universal mesh generator. The agent does not claim it can invent arbitrary high-quality objects.
+These are authored specialist generators, not one universal neural mesh generator. Creation requests for supported specialists now route to a fresh authoring run instead of being rejected by the legacy blanket `from-scratch-unavailable` rule. Unknown unsupported objects remain blocked with an explicit missing-capability reason.
 
 ## Reference routing
 
@@ -37,6 +38,12 @@ These are existing specialist generators, not one universal mesh generator. The 
 - Two or more prepared views: open Multi-view reconstruction. It is an orthographic visual hull, not photogrammetry; it cannot recover unseen concavities or texture detail.
 - One photograph or explicit image/reference request: route to the reference workbench. A single view cannot establish hidden-side geometry.
 - Unknown object or ambiguous multiple specialist matches: block with a reason. Never fall back to cubes, cylinders or random natural-asset primitives.
+
+## MFG enforcement and P90
+
+P90 is the first MFG pipeline acceptance task. The blue modeler creates and opens the authored exterior candidate, then runs the MFG stage-evidence gate before publication. The current P90 first pass is in progress: high-poly exterior geometry and initial UV0 coordinates exist; low-poly, validated UVs, bake, final PBR texture validation and export acceptance remain incomplete. The gate intentionally blocks final publication and DONE status until those stages have actual evidence. This is a real acceptance barrier, not a claim that all MFG tools are already implemented.
+
+The same stage gate applies to P90, TEC-9, AK-74 and MP5A3. A creation request may create an inspectable candidate; it may not bypass incomplete MFG stages to obtain final acceptance.
 
 ## Acceptance boundaries
 
