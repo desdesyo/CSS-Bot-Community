@@ -290,7 +290,7 @@ export async function createMfgLowPolyVariant(B, scene, sourceRoot, { quality = 
 
 export function captureMfgSnapshot(root, stage) {
   if (!root?.getChildMeshes || !["blockout", "high-poly-master"].includes(stage)) throw new TypeError("A model root and supported MFG snapshot stage are required.");
-  const meshes = root.getChildMeshes(false).filter(mesh => mesh && !mesh.isDisposed?.() && mesh.getTotalVertices?.() > 0);
+  const meshes = root.getChildMeshes(false).filter(mesh => mesh && !mesh.isDisposed?.() && mesh.isVisible !== false && mesh.getTotalVertices?.() > 0);
   if (!meshes.length) throw new Error("Cannot preserve an empty model stage.");
   const records = meshes.map(mesh => {
     const positions = mesh.getVerticesData?.("position");
@@ -304,6 +304,11 @@ export function captureMfgSnapshot(root, stage) {
       indices: Array.from(indices),
       normals: normals ? Array.from(normals) : null,
       uv0: uv0 ? Array.from(uv0) : null,
+      transform: {
+        position: mesh.position ? { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z } : null,
+        rotation: mesh.rotation ? { x: mesh.rotation.x, y: mesh.rotation.y, z: mesh.rotation.z } : null,
+        scaling: mesh.scaling ? { x: mesh.scaling.x, y: mesh.scaling.y, z: mesh.scaling.z } : null
+      },
       material: mesh.material ? {
         name: mesh.material.name || "unnamed",
         className: mesh.material.getClassName?.() || mesh.material.constructor?.name || "unknown",
