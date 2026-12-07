@@ -394,7 +394,7 @@ function openModel(modelId,{catGeometry=null}={}){
   p90Model=createP90Model(B,scene);activeModelRoot=p90Model.root;camera.setTarget(new B.Vector3(0,.045,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=1.05;
   setModelMetrics(p90Model);
   $('assetLibraryStatus').textContent='Открыт P90 · '+p90Model.components.length+' авторских внешних компонентов · '+p90Model.metadata.triangleCount.toLocaleString('ru-RU')+' треугольников';
-  status.textContent='P90 — авторский нефункциональный игровой prop. Внешняя геометрия создана в синем модельере. MFG-контроль: блокинг и первый high-poly проход есть; low-poly, полноценная проверка UV, запекание и финальная игровая приёмка ещё не подтверждены. Модель не объявляется готовым игровым ассетом.';
+  status.textContent='P90 — авторский нефункциональный игровой prop-кандидат. Первый внешний геометрический проход создан в синем модельере. Референс-сет и блокинг ещё не утверждены и не сохранены как версии; low-poly, проверка UV, baking, финальный PBR и игровая приёмка не выполнены. Это не готовый игровой ассет.';
  }else if(modelId==='tec9'){
   tec9Model=createTec9Model(B,scene);activeModelRoot=tec9Model.root;camera.setTarget(new B.Vector3(0,.035,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=.78;
   setModelMetrics(tec9Model);
@@ -595,8 +595,8 @@ function createProductionAgentRegistry(state){
   const declared=root?.metadata?.worldForge?.mfgPipeline||{};
   const uv0Meshes=meshes.filter(mesh=>!!mesh.getVerticesData?.(B.VertexBuffer.UVKind)).length;
   const stages=[
-   {id:'reference-intake',label:'Референсы',complete:declared.referenceIntake==='recorded'},
-   {id:'high-poly-blockout',label:'High Poly / Blockout',complete:declared.highPolyBlockout==='authored'},
+   {id:'reference-intake',label:'Референсы',complete:declared.referenceIntake==='verified-reference-set'},
+   {id:'high-poly-blockout',label:'High Poly / Blockout',complete:declared.highPolyBlockout==='approved-preserved'},
    {id:'high-poly-detail',label:'High Poly / детализация',complete:declared.highPolyDetail==='authored-final'},
    {id:'low-poly',label:'Low Poly / оптимизация сетки',complete:declared.lowPoly==='authored-final'},
    {id:'uv',label:'UV / проверенная развёртка',complete:declared.uv==='validated'&&uv0Meshes===meshes.length},
