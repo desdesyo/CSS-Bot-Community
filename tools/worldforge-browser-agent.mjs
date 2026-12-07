@@ -95,6 +95,12 @@ try {
       if (part.type === "lathe") {
         const g = lathe(part.profile, Math.max(16, Math.min(96, Math.floor(part.segments || 48))));
         made = api.createMeshFromGeometry({ name: part.name, ...g });
+      } else if (part.type === "tube") {
+        const g = tube(part.points, part.radius, Math.max(8, Math.min(24, part.radialSegments || 12)));
+        made = api.createMeshFromGeometry({ name: part.name, ...g });
+      } else if (part.type === "extrude") {
+        const g = extrude(part.profile, part.depth);
+        made = api.createMeshFromGeometry({ name: part.name, ...g });
       } else {
         const p = { name: part.name, x: part.x || 0, y: part.y || 0, z: part.z || 0 };
         if (part.type === "box") Object.assign(p, { width: part.width || 1, height: part.height || 1, depth: part.depth || 1 });
