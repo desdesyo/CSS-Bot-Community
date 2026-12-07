@@ -4,6 +4,7 @@
 export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "1.0.0";
 
 const SPECIALISTS = Object.freeze([
+  { id: "p90", label: "P90", patterns: [/\bp[ -]?90\b/i, /пи[ -]?90/i] },
   { id: "tec9", label: "TEC-9", patterns: [/\btec[ -]?9\b/i, /тек[ -]?9/i] },
   { id: "ak74", label: "АК-74", patterns: [/\bak[ -]?74\b/i, /ак[ -]?74/i] },
   { id: "mp5a3-r4", label: "MP5A3", patterns: [/\bmp5(?:a3)?\b/i, /мп5/i] },
@@ -24,6 +25,24 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
   if (!request) return { status: "blocked", reason: "Опиши объект или операцию.", route: "none", plan: [] };
   if (!Number.isInteger(referenceCount) || referenceCount < 0 || referenceCount > 12) {
     throw new RangeError("Количество референсов должно быть целым числом от 0 до 12.");
+  }
+
+  const p90Request = /\bp[ -]?90\b/i.test(request) || /пи[ -]?90/i.test(request);
+  if (p90Request && referenceCount === 0) {
+    return {
+      status: "ready",
+      route: "create-authored-specialist",
+      method: "mfg-hard-surface-game-prop",
+      specialist: { id: "p90", label: "P90" },
+      plan: [
+        { tool: "inspect_workspace", arguments: {} },
+        { tool: "select_authored_specialist", arguments: { modelId: "p90" } },
+        { tool: "audit_current_model", arguments: {} },
+        { tool: "audit_mfg_pipeline", arguments: {} },
+        { tool: "publish_current_model", arguments: {} },
+        { tool: "accept_artifact", arguments: {} }
+      ]
+    };
   }
 
   if (referenceCount >= 2) {
