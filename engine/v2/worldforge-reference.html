@@ -52,7 +52,7 @@ import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=7';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 import {planWorldForgeProduction,getWorldForgeSpecialists} from './worldforge-production-agent.mjs?v=2-mfg-stage-executor';
 import {createWorldForgeBackendRegistry,createWorldForgeExecutionTask,WORLDFORGE_EXECUTION_SCHEMA,WORLDFORGE_CAPABILITIES} from './worldforge-execution-contract.mjs?v=1-provider-neutral';
-import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,createMfgLowPolyVariant,captureMfgSnapshot,persistMfgSnapshot,listMfgSnapshots} from './worldforge-mfg-workflow.mjs?v=1';
+import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,createMfgLowPolyVariant,unwrapMfgTriangleAtlas,captureMfgSnapshot,persistMfgSnapshot,listMfgSnapshots} from './worldforge-mfg-workflow.mjs?v=2-triangle-atlas';
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=1';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
@@ -1649,6 +1649,13 @@ async execute(command){
  const a=command.args&&typeof command.args==="object"&&!Array.isArray(command.args)?command.args:{};
  switch(command.op){
   case "inspect": return {ok:true,model:this.activeModel,workspace:this.inspect(),backends:worldForgeBackendRegistry.list(),camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}}};
+  case "unwrap_uv0":{
+   if(!activeModelRoot||!activeModelId)throw new Error("No active authored model for UV unwrap.");
+   const meshes=mfgAllSourceMeshes();
+   const result=unwrapMfgTriangleAtlas(B,scene,meshes,{padding:a.padding??0.025,maxVertices:a.maxVertices??120000});
+   const audit=inspectMfgUV(B,mfgAllSourceMeshes());
+   return {...result,audit};
+  }
   case "mfg_preflight":{
    if(!activeModelRoot||!activeModelId)throw new Error("No active authored model for MFG preflight.");
    const meshes=mfgAllSourceMeshes();
