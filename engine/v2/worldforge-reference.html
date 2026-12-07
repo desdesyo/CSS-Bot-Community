@@ -1773,11 +1773,12 @@ async execute(command){
   }
   case "set_double_sided": {
    if(!activeModelRoot)throw new Error("No active model to update.");
+   const enabled=a.enabled===true;
    const meshes=activeModelRoot.getChildMeshes(false);
    if(activeModelRoot instanceof B.Mesh)meshes.unshift(activeModelRoot);
    let updated=0;
-   for(const mesh of meshes){const materials=mesh.material?(mesh.material.subMaterials||[mesh.material]):[];for(const mat of materials){if(mat&&"backFaceCulling" in mat){mat.backFaceCulling=false;mat.twoSidedLighting=true;updated++;}}}
-   return {ok:true,meshes:meshes.length,materialsUpdated:updated,doubleSided:true};
+   for(const mesh of meshes){const materials=mesh.material?(mesh.material.subMaterials||[mesh.material]):[];for(const mat of materials){if(mat&&"backFaceCulling" in mat){mat.backFaceCulling=!enabled;mat.twoSidedLighting=enabled;mat.alpha=1;mat.transparencyMode=B.Material.MATERIAL_OPAQUE;mat.forceDepthWrite=true;updated++;}}}
+   return {ok:true,meshes:meshes.length,materialsUpdated:updated,doubleSided:enabled,opaque:true};
   }
   case "create_mesh_geometry": return this.createMeshFromGeometry({name:a.name,positions:a.positions,indices:a.indices,uvs:a.uvs??null,groupId:a.groupId??null,material:a.material??null});
   case "set_transform": return this.setTransform(a.id,a.transform||{});
