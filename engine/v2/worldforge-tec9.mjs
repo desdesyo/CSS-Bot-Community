@@ -2,6 +2,16 @@
 // Original hard-surface geometry for SOLO:WG. No working internals or manufacturing detail.
 export const TEC9_MODEL_ID = "solo-tec9-exterior-r1";
 export const TEC9_ENVELOPE_MM = Object.freeze({ length: 330, height: 190, width: 34 });
+export const TEC9_SEMANTIC_COMPONENTS = Object.freeze([
+  {id:"receiver",meshName:"Upper receiver shell",label:"Верхний корпус",aliases:["upper receiver","receiver","верхний корпус","корпус ствольной коробки"],role:"receiver-shell",surfaces:["left","right","top","front","back"]},
+  {id:"front-shroud",meshName:"Front shroud",label:"Передний кожух",aliases:["front shroud","передний кожух","кожух"],role:"front-shroud",surfaces:["left","right","top","front"]},
+  {id:"rear-cap",meshName:"Rear receiver cap",label:"Задняя крышка корпуса",aliases:["rear cap","задняя крышка","торцевая крышка"],role:"receiver-cap",surfaces:["left","right","back"]},
+  {id:"sight-rail",meshName:"Top sight rail",label:"Верхняя планка",aliases:["sight rail","планка","верхняя планка","рейка"],role:"mounting-rail",surfaces:["top","left","right"]},
+  {id:"grip",meshName:"Pistol grip shell",label:"Рукоятка",aliases:["grip","рукоятка","пистолетная рукоятка"],role:"grip-shell",surfaces:["left","right","front","back"]},
+  {id:"magazine",meshName:"Curved magazine shell",label:"Магазин",aliases:["магазин","обойма","магазинный корпус","curved magazine shell","magazine"],role:"magazine-shell",surfaces:["left","right","front","back"]},
+  {id:"magazine-floorplate",meshName:"Magazine floorplate",label:"Пятка магазина",aliases:["пятка магазина","основание магазина","magazine floorplate"],role:"magazine-base",surfaces:["left","right","bottom"]},
+  {id:"side-plate",meshName:"Side plate",label:"Боковая пластина",aliases:["side plate","боковая пластина","боковая панель"],role:"side-panel",surfaces:["left","right"]}
+]);
 export const TEC9_COMPONENTS = Object.freeze([
   "rounded upper receiver shell", "front shroud", "rear receiver cap",
   "top sight rail", "front and rear sight silhouettes", "pistol grip shell",
@@ -12,7 +22,7 @@ export const TEC9_COMPONENTS = Object.freeze([
 export function auditTec9Manifest() {
   return {
     id: TEC9_MODEL_ID, visualOnly: true, dimensions: TEC9_ENVELOPE_MM,
-    components: [...TEC9_COMPONENTS],
+    components: [...TEC9_COMPONENTS], semanticComponents: TEC9_SEMANTIC_COMPONENTS.map(item=>({...item,aliases:[...item.aliases],surfaces:[...item.surfaces]})),
     materials: ["dark tactical steel", "edge steel", "black polymer", "rubber", "recess"],
     limitations: ["visual game prop only", "hidden surfaces are authored estimates", "not a functional or manufacturing model"]
   };
@@ -47,7 +57,8 @@ export function createTec9Model(B, scene, options = {}) {
 
   const attach=(mesh,name,key)=>{
     mesh.name=name; mesh.material=materials[key]; mesh.parent=root; mesh.isPickable=true;
-    mesh.metadata={worldForge:{modelId:TEC9_MODEL_ID,visualOnly:true,assemblyPart:true,component:name,materialRole:key}};
+    const semantic=TEC9_SEMANTIC_COMPONENTS.find(item=>item.meshName===name);
+    mesh.metadata={worldForge:{modelId:TEC9_MODEL_ID,visualOnly:true,assemblyPart:true,component:name,materialRole:key},...(semantic?{worldForgeSemantic:{...semantic,aliases:[...semantic.aliases],surfaces:[...semantic.surfaces]}}:{})};
     meshes.push(mesh); return mesh;
   };
   const roundedBox=(name,pos,size,key,r=.006,rotation=[0,0,0])=>{
@@ -102,7 +113,7 @@ export function createTec9Model(B, scene, options = {}) {
   roundedBox("Magazine floorplate",[-.079,-.132,0],[.052,.012,.048],"edge",.004);
   for(const z of [-.026,.026])for(let i=0;i<7;i++)roundedBox("Magazine rib "+z+" "+i,[-.045-i*.004,-.035,z],[.002,.009,.0015],"edge",.0005,[0,0,-.12]);
   root.position.set(options.x||0,options.y||0,options.z||0);root.scaling.setAll(options.scale||1);
-  root.metadata={worldForge:{modelId:TEC9_MODEL_ID,visualOnly:true,components:[...TEC9_COMPONENTS],dimensionsMm:TEC9_ENVELOPE_MM,construction:"authored swept hard-surface exterior meshes",notFunctional:true}};
+  root.metadata={worldForgeSpatialFrame:{schema:"solo.worldforge.spatial/v1",handedness:"right",up:"Y",forward:"Z",units:"metres",origin:"object-root"},worldForge:{modelId:TEC9_MODEL_ID,visualOnly:true,components:[...TEC9_COMPONENTS],dimensionsMm:TEC9_ENVELOPE_MM,construction:"authored swept hard-surface exterior meshes",notFunctional:true}};
   root.computeWorldMatrix(true);
   return {root,meshes:[root,...meshes],components:[...TEC9_COMPONENTS],metadata:{modelId:TEC9_MODEL_ID,visualOnly:true,triangleCount:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()/3||0),0),meshCount:meshes.length}};
 }
