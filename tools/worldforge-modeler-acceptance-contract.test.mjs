@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
+import {planWorldForgeProduction,getWorldForgeSpecialists} from '../engine/v2/worldforge-production-agent.mjs';
 
 const root=new URL('../',import.meta.url);
 const referencePage=readFileSync(new URL('engine/v2/worldforge-reference.html',root),'utf8');
@@ -122,4 +123,46 @@ test('multi-view visual hull can enter the shared WorldForge asset bridge with h
   assert.match(multiViewPage,/referenceViews:lastViews/);
   assert.match(multiViewPage,/Не фотограмметрия|не фотограмметрия/);
   assert.match(multiViewPage,/publishGeneratedAsset\(\{blob,name:/);
+});
+
+
+test('production agent routes supported requests to authored specialists and never falls back to generic primitives',()=>{
+  const tec9=planWorldForgeProduction({prompt:'Создай TEC-9'});
+  assert.equal(tec9.status,'ready');
+  assert.equal(tec9.route,'authored-specialist');
+  assert.equal(tec9.specialist.id,'tec9');
+  assert.deepEqual(tec9.plan.map(step=>step.tool),['inspect_workspace','select_authored_specialist','audit_current_model','publish_current_model','accept_artifact']);
+  const cottage=planWorldForgeProduction({prompt:'Построй двухэтажный коттедж'});
+  assert.equal(cottage.specialist.id,'cottage');
+  const specialistIds=getWorldForgeSpecialists().map(item=>item.id);
+  assert.ok(specialistIds.includes('ak74')&&specialistIds.includes('mp5a3-r4')&&specialistIds.includes('cat-figurine'));
+  const unknown=planWorldForgeProduction({prompt:'Сделай реалистичный инопланетный шагоход'});
+  assert.equal(unknown.status,'blocked');
+  assert.match(unknown.reason,/не будет подменять его кубами|подменять его кубами/);
+  assert.deepEqual(unknown.plan,[]);
+});
+
+test('production agent routes multi-view and single-photo requests honestly',()=>{
+  const multi=planWorldForgeProduction({prompt:'Собери предмет',referenceCount:3});
+  assert.equal(multi.status,'needs_input');
+  assert.equal(multi.route,'multi-view');
+  assert.equal(multi.method,'orthographic-visual-hull');
+  assert.match(multi.reason,/не фотограмметрия/);
+  const single=planWorldForgeProduction({prompt:'Создай предмет по фотографии'});
+  assert.equal(single.status,'needs_input');
+  assert.equal(single.route,'reference-workbench');
+  assert.match(single.reason,/заднюю сторону/);
+});
+
+test('production agent review route requires an active model and the blue modeler connects the tool chain',()=>{
+  const review=planWorldForgeProduction({prompt:'Проверь и передай текущую модель',activeModelId:'ak74'});
+  assert.equal(review.status,'ready');
+  assert.equal(review.route,'active-model-review');
+  assert.ok(referencePage.includes('id="productionAgentPanel"'));
+  assert.ok(referencePage.includes("import {planWorldForgeProduction,getWorldForgeSpecialists}"));
+  assert.ok(referencePage.includes("registry.register('select_authored_specialist'"));
+  assert.ok(referencePage.includes("registry.register('audit_current_model'"));
+  assert.ok(referencePage.includes("registry.register('publish_current_model'"));
+  assert.ok(referencePage.includes("registry.register('accept_artifact'"));
+  assert.ok(referencePage.includes("addEventListener('click',runWorldForgeProductionAgent)"));
 });
