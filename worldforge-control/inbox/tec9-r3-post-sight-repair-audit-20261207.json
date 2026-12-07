@@ -1,0 +1,18 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r3-post-sight-repair-audit-20261207",
+  "projectId": "tec9-new-authored-master-r3",
+  "projectName": "TEC-9 · New Authored Master R3",
+  "export": false,
+  "commands": [
+    {
+      "op": "mfg_preflight"
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
