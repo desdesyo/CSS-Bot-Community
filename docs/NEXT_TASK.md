@@ -79,3 +79,14 @@
 ## Production Agent is now an executor, not only a router
 
 Weapon specialist plans now invoke the registered MFG operations in sequence: verify reference approval, verify saved Blockout, verify distinct High Poly, create Low Poly, validate UV0, bake Base Color+ORM, inspect PBR, preflight, export/round-trip, final audit, accept. User approvals are explicit; the agent stops at the first missing prerequisite. The current Normal/AO bake gap is still the main technical blocker.
+
+## NEXT PRIORITY — New TEC-9 R3 visual refinement
+
+The separate authored project is `tec9-new-master`, version 3. Do not reopen or clone the built-in `tec9` preset, and do not edit the smoke fixture.
+
+1. Open the saved R3 project and use the user's review to target specific semantic parts.
+2. Refine the external silhouette and component joins; inspect front/rear sight mounts and the rail alignment in multiple views.
+3. Improve exterior grip and magazine surface detailing without adding functional internals or placeholder primitives.
+4. Run topology, UV0 and PBR inspection on the saved meshes; report UV overlap/seams/texel-density limitations honestly.
+5. Export and re-import the project GLB, verify the saved version and semantic component index, then capture a visible preview.
+6. Verify GitHub Pages deployment for the exact accepted MAIN SHA. Do not call R3 final until the user accepts the appearance.
