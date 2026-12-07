@@ -66,3 +66,8 @@ test("accepts opening an immutable shared project at a selected saved version",(
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"open_shared_project",args:{projectId:"../unsafe"}}])),/invalid shared projectId/);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"open_shared_project",args:{projectId:"project-1",version:0}}])),/positive integer/);
 });
+
+test("accepts explicit right-handed model coordinate frames",()=>{
+ assert.equal(validateWorldForgeControlTask(task([{op:"set_model_frame",args:{frame:{right:"+Z",up:"+Y",forward:"-X"},units:"metres"}}])).commands.length,1);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_model_frame",args:{frame:{right:"left",up:"Y",forward:"Z"}}}])),/signed right\/up\/forward/);
+});
