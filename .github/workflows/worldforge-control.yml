@@ -32,6 +32,13 @@ jobs:
           node-version: 22
       - name: Test safe control contract
         run: node --test tools/tests/worldforge-control-contract.test.mjs
+      - name: Cache browser runtime
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.npm
+          key: ${{ runner.os }}-worldforge-control-playwright-v1
       - name: Install browser runtime
         run: |
           npm install --no-save playwright
