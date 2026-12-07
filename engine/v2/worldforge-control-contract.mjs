@@ -26,7 +26,14 @@ export function validateWorldForgeControlCommand(command, index = 0) {
     case "open_model":
       requiredString("modelId"); allowed(a.modelId, ["p90","tec9","ak74","mp5a3-r4","cat-figurine","cottage","tarrhun-bottle","gaming-monitor","car-wheel","diamond-fork","ballpoint-pen"], "modelId"); break;
     case "create_group": requiredString("id"); requiredString("name"); if(a.parentId!==undefined&&typeof a.parentId!=="string")fail("parentId must be a string"); for(const key of ["position","rotation"])if(a[key]!==undefined){if(!plain(a[key])||Object.values(a[key]).some(v=>!finite(v)))fail("invalid group "+key);} break;
-    case "attach_component": requiredString("meshId"); requiredString("groupId"); if(a.constraints!==undefined&&!Array.isArray(a.constraints))fail("constraints must be an array"); if(a.transform!==undefined&&!plain(a.transform))fail("component transform must be an object"); break;
+    case "attach_component": {
+      requiredString("meshId"); requiredString("groupId");
+      if(a.constraints!==undefined&&!Array.isArray(a.constraints))fail("constraints must be an array");
+      if(a.transform!==undefined&&!plain(a.transform))fail("component transform must be an object");
+      const relationTypes=["above","below","left_of","right_of","in_front_of","behind","inside","near","centered_on","no_overlap"];
+      for(const rule of a.constraints||[]){if(!plain(rule)||!relationTypes.includes(rule.type)||typeof rule.target!=="string"||!rule.target.trim())fail("invalid spatial relation");if(rule.axis!==undefined&&!["x","y","z"].includes(rule.axis))fail("invalid relation axis");for(const key of ["tolerance","maxDistance"])if(rule[key]!==undefined&&(!finite(rule[key])||rule[key]<0))fail("invalid relation "+key);}
+      break;
+    }
     case "create_primitive": {
       allowed(a.type, ["box","sphere","cylinder","torus","plane"], "primitive");
       if (a.params !== undefined && !plain(a.params)) fail("primitive params must be an object");
