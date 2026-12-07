@@ -4015,12 +4015,12 @@
       ],
       "severity": "low",
       "status": "new-needs-research",
-      "rootCause": "The editor UI test contract was committed while the corresponding NURBS and MFG controls were still being integrated. At that intermediate MAIN SHA, the UI correctly failed the newly added assertions. Later commits added the NURBS curve selector/rational weights and MFG Mirror/Loop/Array controls.",
-      "diagnosis": "WorldForge Pipeline run 47796992212 failed only two new editor UI tests (32/34 passed): NURBS controls were not yet present and MFG geometry operation controls were not yet integrated. Current MAIN HTML now includes curveMethod, nurbsDegree, nurbsWeights, resampleNurbs, MFG target selector, Mirror, Loop Subdivision, Array, cleanup and topology controls.",
+      "rootCause": "The editor UI test file defines `html` as engine/v2/worldforge.html (the cartographer/editor page), but the new NURBS and MFG controls live in engine/v2/worldforge-reference.html (the blue Reference Modeler). The tests incorrectly asserted those controls against the wrong page. This was a test-target mismatch, not missing implementation.",
+      "diagnosis": "The failed assertions checked NURBS curveMethod and MFG Mirror/Loop/Array controls on the cartographer HTML variable. The correct referencePage variable already reads worldforge-reference.html. The test was corrected to use referencePage for all blue-modeler controls.",
       "safeNextSteps": [
-        "Rerun the focused worldforge-editor-ui.test.mjs against current MAIN",
-        "Keep the NURBS and MFG UI assertions unchanged",
-        "Verify the latest offline browser smoke performs actual geometry operations"
+        "Use referencePage for NURBS and MFG workbench UI assertions",
+        "Keep cartographer/editor assertions on html",
+        "Rerun worldforge-editor-ui.test.mjs against current MAIN"
       ],
       "doNotDo": [
         "Do not weaken or delete the UI contract tests",
@@ -4032,7 +4032,7 @@
         "engine/v2/worldforge-reference.html",
         "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47796992212"
       ],
-      "validation": "Focused editor UI test must pass NURBS curve controls and MFG geometry operation controls on the current MAIN SHA; offline browser smoke must exercise them.",
+      "validation": "worldforge-editor-ui.test.mjs must pass when NURBS and MFG controls are asserted against worldforge-reference.html, not worldforge.html.",
       "occurrences": 1,
       "attempts": 1,
       "successfulResolutions": 0,
@@ -4046,10 +4046,28 @@
           "step": "Select and run affected WorldForge checks",
           "error": "NURBS curve selector and MFG Mirror/Loop/Array controls absent at intermediate commit",
           "conclusion": "failure"
+        },
+        {
+          "runId": 47797390913,
+          "jobId": 146554474291,
+          "headSha": "ebdd6503a9f0531dc51aaae543ddf5339a796fd2",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "conclusion": "failure",
+          "error": "NURBS/MFG UI controls were asserted against the cartographer HTML instead of the blue Reference Modeler page"
+        },
+        {
+          "runId": 47797433990,
+          "jobId": 146554607979,
+          "headSha": "868f01ef0a8519d9dcb10c59a4e2d59b38eb46f1",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "conclusion": "failure",
+          "error": "NURBS/MFG UI controls were asserted against the cartographer HTML instead of the blue Reference Modeler page"
         }
       ],
-      "updatedAt": "2026-12-07T10:09:30Z",
-      "verification": "awaiting-current-main-editor-ui-rerun"
+      "updatedAt": "2026-12-07T10:14:30Z",
+      "verification": "awaiting-referencePage-focused-ui-test"
     },
     {
       "id": "WORLDFORGE-MFG-NURBS-METHOD-CATEGORY-ASSERTION-001",
