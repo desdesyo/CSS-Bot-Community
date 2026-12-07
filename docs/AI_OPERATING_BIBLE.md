@@ -97,3 +97,8 @@ GitHub является постоянным источником истины �
 - Final export acceptance runs only after the preflight stages and a separate GLB export/re-import round-trip. The final gate must use the same active model and fresh evidence.
 - The MFG method router distinguishes hard-surface, organic/sculpt and reference-driven polygonal approaches. Photogrammetry is not claimed: the current multi-view visual hull is not photogrammetry, and any unavailable method must remain explicitly unavailable.
 - Do not claim that this first implementation provides a full Blender-equivalent Subdivision/Boolean/sculpting suite. Use the existing authored mesh and editing tools where available; missing operations remain implementation work.
+
+
+### 11.2 Production Agent executes MFG tools (2026-12-07)
+
+The MFG stage sequence is now registered as real Production Agent tools, not merely visible UI actions: `verify_mfg_references`, `verify_mfg_blockout`, `verify_mfg_high_poly`, `create_mfg_low_poly`, `validate_mfg_uv`, `bake_mfg_textures`, `inspect_mfg_pbr`, then preflight audit, GLB publication, final round-trip audit and acceptance. P90, TEC-9, AK-74 and MP5A3 plans must include this order. Reference confirmation and source-version approvals remain explicit user actions; the agent must stop if they are absent. The agent itself performs decimation, UV inspection, atlas bake and PBR inspection once approvals exist.
