@@ -98,5 +98,9 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
     },
     dispose() {if(disposed)return;disposed=true;if(preview&&!preview.isDisposed?.())preview.dispose(false,true);preview=null;if(!source.isDisposed?.())source.isVisible=true;modifiers.length=0;}
   };
+  const geometryObservable=source.geometry?.onGeometryUpdatedObservable;
+  const geometryObserver=geometryObservable?.add?.(()=>{if(!disposed&&!applying){try{api.refreshSource();}catch(error){onUpdate({error,modifiers:api.modifiers,preview});}}});
+  const originalDispose=api.dispose;
+  api.dispose=()=>{if(geometryObserver)geometryObservable?.remove?.(geometryObserver);originalDispose();};
   return api;
 }
