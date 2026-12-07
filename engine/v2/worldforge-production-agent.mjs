@@ -19,6 +19,19 @@ const SPECIALISTS = Object.freeze([
 
 const REVIEW_INTENT = /проверь|аудит|qa|качество|передай|экспорт|опубликуй|publish|audit/i;
 const IMAGE_INTENT = /фото|фотограф|изображен|референс|картинк|photo|image|reference/i;
+const MFG_GATED_SPECIALISTS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
+const MFG_EXECUTION_STEPS = Object.freeze([
+  { tool: "verify_mfg_references", arguments: {} },
+  { tool: "verify_mfg_blockout", arguments: {} },
+  { tool: "verify_mfg_high_poly", arguments: {} },
+  { tool: "create_mfg_low_poly", arguments: {} },
+  { tool: "validate_mfg_uv", arguments: {} },
+  { tool: "bake_mfg_textures", arguments: {} },
+  { tool: "inspect_mfg_pbr", arguments: {} }
+]);
+function mfgExecutionSteps(modelId) {
+  return MFG_GATED_SPECIALISTS.has(modelId) ? MFG_EXECUTION_STEPS : [];
+}
 
 export function planWorldForgeProduction({ prompt, referenceCount = 0, activeModelId = null } = {}) {
   const request = String(prompt || "").trim();
@@ -38,6 +51,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
         { tool: "inspect_workspace", arguments: {} },
         { tool: "select_authored_specialist", arguments: { modelId: "p90" } },
         { tool: "audit_current_model", arguments: {} },
+        ...mfgExecutionSteps("p90"),
         { tool: "audit_mfg_pipeline", arguments: {} },
         { tool: "publish_current_model", arguments: {} },
         { tool: "audit_mfg_final", arguments: {} },
@@ -77,6 +91,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       plan: [
         { tool: "inspect_workspace", arguments: {} },
         { tool: "audit_current_model", arguments: {} },
+        ...mfgExecutionSteps(activeModelId),
         { tool: "audit_mfg_pipeline", arguments: {} },
         { tool: "publish_current_model", arguments: {} },
         { tool: "audit_mfg_final", arguments: {} },
@@ -111,6 +126,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
         { tool: "inspect_workspace", arguments: {} },
         { tool: "select_authored_specialist", arguments: { modelId: specialist.id } },
         { tool: "audit_current_model", arguments: {} },
+        ...mfgExecutionSteps(specialist.id),
         { tool: "audit_mfg_pipeline", arguments: {} },
         { tool: "publish_current_model", arguments: {} },
         { tool: "audit_mfg_final", arguments: {} },
@@ -139,6 +155,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       { tool: "inspect_workspace", arguments: {} },
       { tool: "select_authored_specialist", arguments: { modelId: specialist.id } },
       { tool: "audit_current_model", arguments: {} },
+      ...mfgExecutionSteps(specialist.id),
       { tool: "audit_mfg_pipeline", arguments: {} },
       { tool: "publish_current_model", arguments: {} },
       { tool: "audit_mfg_final", arguments: {} },
