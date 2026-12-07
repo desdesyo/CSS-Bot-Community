@@ -3787,6 +3787,69 @@
       ],
       "updatedAt": "2026-12-07T09:48:28Z",
       "verification": "awaiting-selector-mapping-and-zero-test-fallback"
+    },
+    {
+      "id": "WORLDFORGE-MFG-LOWPOLY-CLONE-TRANSFORM-TEST-FIXTURE-001",
+      "category": "ci/worldforge-mfg-tests",
+      "fingerprint": "worldforge:mfg-low-poly-test-clone-transform-fixture-missing",
+      "title": "Quadratic Low Poly test clone lacks transform fields expected by Babylon meshes",
+      "signature": [
+        "Cannot read properties of undefined (reading 'x')",
+        "copyFrom",
+        "getLODLevelAtDistance"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": "The MFG simplifier correctly copies the transform from the cloned source mesh onto Babylon's returned LOD mesh. The test double for the source clone omitted position/rotation/scaling, so its copyFrom method received undefined. Real Babylon meshes provide these transform objects; the operation should nevertheless guard optional transforms.",
+      "diagnosis": "WorldForge Pipeline runs 47794045433 and 47794054947 failed only in the MFG Low Poly decimation control-flow test. The stack points to worldforge-mfg-workflow.mjs transform copy and the fake clone in worldforge-mfg-workflow.test.mjs. The other 359 tests in the full suite passed.",
+      "safeNextSteps": [
+        "Guard transform copying when the cloned source has no transform object",
+        "Make the fake clone expose Babylon-compatible position, rotation and scaling objects",
+        "Rerun the full WorldForge suite and MFG Low Poly test"
+      ],
+      "doNotDo": [
+        "Do not remove transform preservation from the real LOD mesh",
+        "Do not skip the actual quadratic simplification callback",
+        "Do not weaken the triangle-reduction assertion"
+      ],
+      "sources": [
+        "engine/v2/worldforge-mfg-workflow.mjs",
+        "engine/v2/worldforge-mfg-workflow.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947"
+      ],
+      "validation": "The focused MFG test must prove a separate reduced mesh is parented under the Low Poly root and transforms are preserved when present; the full WorldForge Pipeline must pass.",
+      "occurrences": 2,
+      "attempts": 2,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47794045433,
+          "jobId": 146543208435,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794045433/job/146543208435",
+          "headSha": "ad9e334f466044b5783e3900ecbf6f66107fd120",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Cannot read properties of undefined (reading 'x') in transform copyFrom",
+          "conclusion": "failure"
+        },
+        {
+          "runId": 47794054947,
+          "jobId": 146543238290,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947",
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47794054947/job/146543238290",
+          "headSha": "4162a1341bcff9f6358987a18babaf102ac84d4a",
+          "branch": "main",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Same MFG clone transform copyFrom TypeError",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-07T09:50:44Z",
+      "verification": "awaiting-transform-guard-and-babylon-compatible-test-fixture"
     }
   ]
 }
