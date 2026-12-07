@@ -89,10 +89,12 @@ try {
     const savedProject = await api.saveProject(taskData.name);
     const reopenedProject = await api.openProject(savedProject.id);
     const restored = api.inspect();
-    if (!reopenedProject.ok || reopenedProject.meshes !== meshes.length || !restored.ok || restored.meshes.length !== meshes.length) {
-      throw new Error("Project persistence round-trip failed: " + JSON.stringify({ savedProject, reopenedProject, restoredMeshCount: restored.meshes?.length }));
+    const restoredNames = new Set((restored.meshes || []).map(mesh => mesh.name));
+    const missingComponents = taskData.meshes.map(part => part.name).filter(name => !restoredNames.has(name));
+    if (!reopenedProject.ok || !restored.ok || missingComponents.length) {
+      throw new Error("Project persistence round-trip failed: " + JSON.stringify({ savedProject, reopenedProject, restoredMeshCount: restored.meshes?.length, missingComponents, restoredNames: [...restoredNames] }));
     }
-    return { components: result, meshCount: meshes.length, triangles, bounds, rootName: root.name, persistence: { savedProject, reopenedProject, restoredMeshCount: restored.meshes.length } };
+    return { components: result, meshCount: meshes.length, triangles, bounds, rootName: root.name, persistence: { savedProject, reopenedProject, restoredMeshCount: restored.meshes.length, missingComponents } };
   }, task);
   await page.waitForTimeout(1200);
   const screenshot = output + "/" + task.id + "-preview.png";
