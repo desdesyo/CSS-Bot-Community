@@ -51,7 +51,7 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
   const positionKind=B.VertexBuffer?.PositionKind||"position",uvKind=B.VertexBuffer?.UVKind||"uv";
   const base={positions:Array.from(source.getVerticesData(positionKind)||[]),indices:Array.from(source.getIndices()||[]),uvs:source.getVerticesData(uvKind)?Array.from(source.getVerticesData(uvKind)):null};
   validate(base);
-  const modifiers=[]; let preview=null,disposed=false;
+  const modifiers=[]; let preview=null,disposed=false,applying=false;
   const rebuild=()=>{
     if(disposed) throw new Error("Modifier stack is disposed.");
     const data=evaluateMfgModifierStack(base,modifiers,{maxTriangles});
@@ -79,11 +79,10 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
     update(id,patch) {const item=modifiers.find(m=>m.id===id);if(!item)throw new Error("Modifier not found.");const before={...item};Object.assign(item,patch);try{rebuild();}catch(error){Object.assign(item,before);rebuild();throw error;}return item;},
     remove(id) {const i=modifiers.findIndex(m=>m.id===id);if(i<0)return false;const [item]=modifiers.splice(i,1);try{rebuild();}catch(error){modifiers.splice(i,0,item);rebuild();throw error;}return true;},
     move(id,direction) {const i=modifiers.findIndex(m=>m.id===id),j=i+direction;if(i<0||j<0||j>=modifiers.length)return false;[modifiers[i],modifiers[j]]=[modifiers[j],modifiers[i]];try{rebuild();}catch(error){[modifiers[i],modifiers[j]]=[modifiers[j],modifiers[i]];rebuild();throw error;}return true;},
-    rebuild,
-    apply() {
+    refreshSource() {\n      base.positions=Array.from(source.getVerticesData(positionKind)||[]);base.indices=Array.from(source.getIndices()||[]);const uv=source.getVerticesData(uvKind);base.uvs=uv?Array.from(uv):null;validate(base);return rebuild();\n    },\n    rebuild,\n    apply() {
       const data=evaluateMfgModifierStack(base,modifiers,{maxTriangles});
       if(typeof source.setVerticesData!=="function"||typeof source.setIndices!=="function")throw new Error("Source mesh does not support editable geometry updates.");
-      source.setVerticesData(positionKind,data.positions,true);
+      applying=true;\n      source.setVerticesData(positionKind,data.positions,true);
       source.setIndices(data.indices);
       const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);source.setVerticesData(B.VertexBuffer?.NormalKind||"normal",normals,true);
       if(data.uvs)source.setVerticesData(uvKind,data.uvs,true);
