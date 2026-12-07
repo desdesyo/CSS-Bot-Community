@@ -49,7 +49,7 @@ import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} 
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=7';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
 import {planWorldForgeProduction,getWorldForgeSpecialists} from './worldforge-production-agent.mjs?v=2-mfg-stage-executor';
-import {createWorldForgeBackendRegistry,WORLDFORGE_EXECUTION_SCHEMA,WORLDFORGE_CAPABILITIES} from './worldforge-execution-contract.mjs?v=1-provider-neutral';
+import {createWorldForgeBackendRegistry,createWorldForgeExecutionTask,WORLDFORGE_EXECUTION_SCHEMA,WORLDFORGE_CAPABILITIES} from './worldforge-execution-contract.mjs?v=1-provider-neutral';
 import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,createMfgLowPolyVariant,captureMfgSnapshot,persistMfgSnapshot,listMfgSnapshots} from './worldforge-mfg-workflow.mjs?v=1';
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=1';
@@ -61,8 +61,24 @@ const worldForgeBackendRegistry=createWorldForgeBackendRegistry();
 window.worldForgeBackendRegistry=worldForgeBackendRegistry;
 window.registerWorldForgeBackend=provider=>worldForgeBackendRegistry.register(provider);
 window.listWorldForgeBackends=()=>worldForgeBackendRegistry.list();
+worldForgeBackendRegistry.register({
+ id:'babylon-native',version:'1.0.0',label:'Babylon.js · встроенный независимый исполнитель',
+ capabilities:[WORLDFORGE_CAPABILITIES.MESH_CREATE,WORLDFORGE_CAPABILITIES.MESH_EDIT,WORLDFORGE_CAPABILITIES.TOPOLOGY_AUDIT,WORLDFORGE_CAPABILITIES.UV_UNWRAP,WORLDFORGE_CAPABILITIES.BAKE_BASE_COLOR,WORLDFORGE_CAPABILITIES.PBR_MATERIAL,WORLDFORGE_CAPABILITIES.SCENE_RENDER,WORLDFORGE_CAPABILITIES.EXPORT_GLB],
+ execute:async task=>{
+  const state={},toolRegistry=createProductionAgentRegistry(state);
+  const result=await runWorldForgePlan({registry:toolRegistry,plan:task.payload.plan,maxSteps:16,onStep:step=>{
+   const agent=window.__WORLDFORGE_PRODUCTION_AGENT__;
+   if(agent)agent.steps.push({...step});
+   const names={inspect_workspace:'Проверка среды',select_authored_specialist:'Авторский генератор '+(task.metadata.specialistLabel||''),audit_current_model:'Геометрия, материалы и 14 ракурсов',audit_mfg_pipeline:'MFG: проверка реальных этапов',publish_current_model:'GLB export и round-trip',audit_mfg_final:'MFG: финальная приёмка',accept_artifact:'Техническая приёмка'};
+   const label=$('productionAgentStatus');
+   if(label)label.textContent='PRODUCTION AGENT · '+step.step+'/'+step.total+' · '+(names[step.tool]||step.tool)+' · '+step.status;
+  }});
+  window.__WORLDFORGE_LAST_EXECUTION_STATE__=state;
+  return {ok:true,result};
+ }
+});
 const backendStatus=$('worldForgeBackendStatus');
-if(backendStatus)backendStatus.textContent='Независимое ядро '+WORLDFORGE_EXECUTION_SCHEMA+' готово. Babylon-модельер работает самостоятельно; внешние исполнители подключаются как необязательные адаптеры. Зарегистрировано адаптеров: 0.';
+if(backendStatus)backendStatus.textContent='Ядро '+WORLDFORGE_EXECUTION_SCHEMA+' готово. Встроенный Babylon.js исполнитель работает без Blender и облачных сервисов. Внешние исполнители подключаются необязательно. Активно: '+worldForgeBackendRegistry.list().map(item=>item.label).join(', ')+'.';
 
 let worldForgeProjectStorePromise=null;
 let openedPen=null,activeModelRoot=null,activeModelId=null,activeUvBake=null,activeMfgLowPoly=null,activeMfgGeometryVariants=[],activeMfgLiveStack=null,activeMfgLiveSource=null,activeMfgSelectedModifier=null,activeMfgEvidence={},mp5Model=null,ak74Model=null,tec9Model=null,p90Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
@@ -698,12 +714,18 @@ async function runWorldForgeProductionAgent(){
    else if(route.route==='reference-workbench'){$('image').scrollIntoView({behavior:'smooth',block:'center'});$('image').focus();}
    button.textContent='АГЕНТ ОЖИДАЕТ ДАННЫЕ';return;
   }
-  const state={},registry=createProductionAgentRegistry(state);
-  const result=await runWorldForgePlan({registry,plan:route.plan,maxSteps:16,onStep:step=>{
-   window.__WORLDFORGE_PRODUCTION_AGENT__.steps.push({...step});
-   const names={inspect_workspace:'Проверка среды',select_authored_specialist:'Авторский генератор '+(route.specialist?.label||''),audit_current_model:'Геометрия, материалы и 14 ракурсов',audit_mfg_pipeline:'MFG: проверка реальных этапов',publish_current_model:'GLB export и round-trip',audit_mfg_final:'MFG: финальная приёмка round-trip',accept_artifact:'Техническая приёмка'};
-   label.textContent='PRODUCTION AGENT · '+step.step+'/'+step.total+' · '+(names[step.tool]||step.tool)+' · '+step.status;
-  }});
+  const executionTask=createWorldForgeExecutionTask({
+   id:'wf-native-'+Date.now().toString(36),
+   intent:prompt,
+   payload:{plan:route.plan},
+   requiredCapabilities:[WORLDFORGE_CAPABILITIES.MESH_CREATE,WORLDFORGE_CAPABILITIES.TOPOLOGY_AUDIT,WORLDFORGE_CAPABILITIES.UV_UNWRAP,WORLDFORGE_CAPABILITIES.BAKE_BASE_COLOR,WORLDFORGE_CAPABILITIES.PBR_MATERIAL,WORLDFORGE_CAPABILITIES.EXPORT_GLB],
+   preferredBackend:'babylon-native',
+   metadata:{specialistLabel:route.specialist?.label||''}
+  });
+  const execution=await worldForgeBackendRegistry.execute(executionTask);
+  const result=execution.result;
+  const state=window.__WORLDFORGE_LAST_EXECUTION_STATE__||{};
+  window.__WORLDFORGE_PRODUCTION_AGENT__.backend=execution.backend;
   window.__WORLDFORGE_PRODUCTION_AGENT__.result=result;
   if(result.status!=='completed')throw Error(result.message);
   const accepted=result.tool_results.find(item=>item.tool==='accept_artifact')?.result;
