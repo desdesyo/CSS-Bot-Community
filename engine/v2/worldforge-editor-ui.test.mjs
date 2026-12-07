@@ -410,3 +410,13 @@ test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operat
  assert.match(html,/mfgCreateGeometryVariantOperation/);
  assert.match(html,/invalidateMfgDerivedEvidence/);
 });
+
+test('current MAIN wires NURBS sweeps, reversible hard-surface geometry and topology audit',()=>{
+ for(const id of ['curveMethod','nurbsDegree','nurbsWeights','mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/resampleNurbs/);
+ assert.match(html,/createMfgGeometryVariant/);
+ assert.match(html,/createMfgArrayVariants/);
+ assert.match(html,/inspectMfgTopology/);
+ assert.match(html,/registry\\.register\\('create_mfg_geometry_variant'/);
+ assert.match(html,/registry\\.register\\('inspect_mfg_topology'/);
+});
