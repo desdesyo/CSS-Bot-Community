@@ -268,3 +268,36 @@ The user accepted the grass treatment in the forest-stump statuette as a reusabl
 ## 16. Protected legacy reference export policy
 
 The key, glass tray, forest stump and SOLO sign GLBs are training/reference assets. Ordinary pushes to the modeler page must not regenerate or replace them. The legacy export workflow may produce diagnostic artifacts on source changes, but committing replacement GLBs requires a manual `workflow_dispatch` with `allow_reference_overwrite=true` after explicit review. The modeler UI itself is not an export trigger.
+
+## 17. User-mandated MFG game-weapon production pipeline (2026-12-07)
+
+**This section is a permanent user requirement for the blue WorldForge modeler.** The reference workflow is MFG, “Пайплайн создания оружия для игр в Blender”: https://render.ru/ru/MFG/post/24876. This is the required production order for game-ready hard-surface assets, especially weapons. It is not optional advice and must survive chat/session changes because it is stored in the repository.
+
+### 17.1 Required ordered stages
+
+The modeler must manage the asset through these distinct stages and preserve their outputs:
+
+1. **Reference intake.** Collect and organize multiple photographs, drawings and (where useful) video views. Record source, license, variant identity, dimensions and provenance. Extract proportions, component boundaries, important details and uncertainty before authoring. Do not invent unseen details as observed facts.
+2. **High-poly — blockout.** Establish all major components, overall proportions, dimensions and hierarchy first. Simple primitives may be used temporarily as editable blockout forms only; they are not an acceptable final asset, final detail, or substitute for authored geometry. Organize components/collections so groups can be isolated and edited. Do not spend time on tiny screws before the full silhouette and all major parts are correct.
+3. **High-poly — primary forms.** Build the intended hard-surface forms using the appropriate combination of Subdivision, supporting edges/crease, Mirror, Solidify, Bevel and editable Boolean operations. Choose methods per component; do not force one technique onto every part. Maintain clean transitions, real thickness and controlled highlights.
+4. **High-poly — detailing and edge treatment.** Work from a preserved copy/version of the approved blockout/master. Increase subdivision/bevel quality and add visible details. For complex forms only, remesh/sculpt smoothing may be used selectively (including masked Mesh Filter/Smooth-style operations); it is not a universal step. Remesh can explode polygon count, so inspect results and use careful Decimate/cleanup without damaging silhouette, shading or small features. Simpler parts should use controlled Bevel/Subdivision instead.
+5. **Low-poly.** Return to the preserved original/blockout branch, create an optimized game mesh that follows the high-poly silhouette, and manually clean topology. Optimize Boolean/Subdivision-derived parts individually. Preserve smooth curvature where it affects silhouette; do not optimize by making the model visibly angular. Fix shading, mark hard edges, use Weighted Normal where appropriate, avoid problematic n-gons, and triangulate deterministically for export.
+6. **UV unwrapping.** Mark seams from hard edges and hidden locations where appropriate; unwrap each component; orient and pack islands; control padding, texel density and overlaps deliberately. Symmetric overlaps are allowed only when intended and documented. Validate checker distortion, UV bounds, shell spacing and material/texture-set assignments. UV generation is not complete merely because UV coordinates exist.
+7. **Baking.** Prepare correctly named high/low pairs and bake required maps (at minimum those supported/needed by the asset pipeline, such as Normal and AO; optionally World Space Normal, Position, Curvature and Thickness). Inspect cage/projection errors, skewing, gradients, seams and missed details. Fix the source and rebake; do not paint over a broken bake and call it passed.
+8. **Texturing.** Author PBR texture sets with deliberate material separation (e.g. metal, polymer, rubber), roughness/metalness response, readable wear and markings. Use baked maps and ID/material masks where supported. Textures must explain the object's use and condition without obscuring its shape. Verify the result under neutral and contrasting light.
+9. **Final render and game export.** Produce a clear presentation render, then export the optimized game-ready asset (GLB/runtime format supported by the project). Re-import the exported file and validate geometry, transforms, materials, textures and appearance in the actual blue modeler/runtime target.
+
+### 17.2 Stage gates and version discipline
+
+- The modeler must expose the current stage, stage status, inputs, outputs, blockers and next action. Never silently skip a stage.
+- Preserve separate, recoverable high-poly master, detailed high-poly, low-poly, UV, bake and texture outputs. A destructive operation must not overwrite the last valid upstream version.
+- Stage completion requires concrete evidence: actual mesh/asset data, maps, UV inspection, bake inspection, rendered views or export round-trip as appropriate. A text claim, placeholder thumbnail, metadata flag or successful unrelated test is not evidence.
+- A stage may be marked **not implemented / blocked** if the editor genuinely lacks the required capability. The modeler must state the missing operation and keep the pipeline honest; it must not fake completion with a flat colour, primitive placeholder, or unrelated renderer.
+- The user may direct the modeler to perform, repeat, revise or hold any stage. The modeler must follow that instruction while retaining dependencies and version history.
+- Final acceptance requires the full applicable pipeline, actual exported asset inspection from multiple views, and game-target validation. A blockout, high-poly-only object, or attractive render is not a game-ready asset.
+- Do not claim that WorldForge already implements all MFG/Blender features merely because this specification exists. Implementation status must be audited against the actual code and tests.
+
+### 17.3 Required MFG workflow test
+
+Use the existing TEC-9 task as the first end-to-end pipeline acceptance case, without turning it into a real-world functional weapon design or manufacturing guide. Verify that the blue modeler can track the stages, preserve intermediate versions, report missing capabilities honestly, and deliver an optimized textured game asset with validated export. Do not mark the TEC-9 task complete until the required stages and evidence exist.
+
