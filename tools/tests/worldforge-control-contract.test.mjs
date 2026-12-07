@@ -71,3 +71,8 @@ test("accepts explicit right-handed model coordinate frames",()=>{
  assert.equal(validateWorldForgeControlTask(task([{op:"set_model_frame",args:{frame:{right:"+Z",up:"+Y",forward:"-X"},units:"metres"}}])).commands.length,1);
  assert.throws(()=>validateWorldForgeControlTask(task([{op:"set_model_frame",args:{frame:{right:"left",up:"Y",forward:"Z"}}}])),/signed right\/up\/forward/);
 });
+
+test("validates explicit opt-in for temporary project blockout geometry",()=>{
+ assert.equal(validateWorldForgeControlTask({...task([{op:"inspect"}]),projectId:"project-1",allowBlockout:true}).allowBlockout,true);
+ assert.throws(()=>validateWorldForgeControlTask({...task([{op:"inspect"}]),projectId:"project-1",allowBlockout:"yes"}),/allowBlockout must be boolean/);
+});
