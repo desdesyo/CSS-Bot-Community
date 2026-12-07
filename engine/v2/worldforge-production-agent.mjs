@@ -28,7 +28,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
   }
 
   const p90Request = /\bp[ -]?90\b/i.test(request) || /пи[ -]?90/i.test(request);
-  if (p90Request && referenceCount === 0) {
+  if (p90Request) {
     return {
       status: "ready",
       route: "create-authored-specialist",
