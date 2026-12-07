@@ -29,7 +29,7 @@ export function auditP90Manifest() {
 }
 
 export function createP90Model(B, scene, options = {}) {
-  if (!B?.Mesh || !B?.TransformNode || !B?.VertexData || !B?.PBRMaterial || !scene) {
+  if (!B?.Mesh || !B?.MeshBuilder || !B?.TransformNode || !B?.VertexData || !B?.PBRMaterial || !scene) {
     throw new TypeError("Babylon.js scene is required.");
   }
 
