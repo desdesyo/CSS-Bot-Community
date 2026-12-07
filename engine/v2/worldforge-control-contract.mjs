@@ -35,6 +35,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       break;
     }
     case "resolve_component": requiredString("reference"); break;
+    case "open_shared_project": requiredString("projectId"); if (a.version !== undefined && (!Number.isInteger(a.version) || a.version < 1)) fail("shared project version must be a positive integer"); break;
     case "set_component_dimensions": {
       requiredString("component");
       if (!plain(a.dimensions) || !["x","y","z"].every(k => finite(a.dimensions[k]) && a.dimensions[k] > 0)) fail("dimensions must contain positive finite x/y/z values");
