@@ -1622,6 +1622,7 @@ async execute(command){
    const api=window.__WORLDFORGE_SHARED_PROJECTS__;if(!api?.open)throw new Error("Shared project viewer is unavailable.");
    return await api.open(a.projectId,a.version??"latest");
   }
+  case "set_model_identity":{const root=this.ensureRoot();activeModelId=String(a.modelId);root.name=String(a.name);root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),modelId:activeModelId,displayName:root.name,authoredFromScratch:true}};return {ok:true,modelId:activeModelId,name:root.name};}
   case "describe_model":{
    const index=buildWorldForgeSemanticIndex();
    return {ok:true,index,components:index.components,meshCount:index.components.length};
