@@ -1238,11 +1238,12 @@
 
 ### ERR-078 — 2026-12-07 — Editor UI contract ran before NURBS/MFG controls were integrated
 
-**Статус:** промежуточный CI-сбой; текущая реализация добавлена, ожидается повторный focused test.
+**Статус:** исправлен тестовый target: NURBS/MFG controls теперь проверяются в `worldforge-reference.html`; focused rerun ожидается.
 
 - Run: [47796992212](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47796992212), job [146553124347](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47796992212/job/146553124347), SHA `d8ca92f101e8319c8868f563a704758c719c0d21`.
 - Упали два новых UI-контракта: NURBS controls и Mirror/Loop/Array controls отсутствовали на промежуточном SHA. Остальные 32/34 теста прошли.
-- **Причина:** тесты были добавлены раньше соответствующей интеграции в HTML. Текущий MAIN уже содержит обе группы контролов.
+- **Причина:** тесты читали `worldforge.html` (картограф), хотя NURBS/MFG controls находятся в `worldforge-reference.html` (синий модельер). Кодовые контролы были на правильной странице; неверным был источник в тесте.
+- **Исправление:** NURBS и MFG assertions переведены на `referencePage`; assertions картографа остаются на `html`.
 - **Проверка:** повторить `worldforge-editor-ui.test.mjs` на текущем MAIN и затем browser smoke.
 - **Запрещено:** ослаблять проверки или объявлять runtime готовым до браузерного теста.
 - Record: `WORLDFORGE-EDITOR-UI-MFG-NURBS-CONTROLS-ORDER-001`; incident: `INC-WORLDFORGE-EDITOR-UI-MFG-NURBS-47796992212`.
