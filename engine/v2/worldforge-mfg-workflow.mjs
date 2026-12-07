@@ -28,7 +28,7 @@ export const MFG_METHODS = Object.freeze({
     ],
     operationPolicy: {
       blockout: "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
-      primaryForms: "custom polygon meshes, profiled bevels, reversible Mirror, Loop Subdivision and Array operations; Boolean CSG remains unavailable and must not be simulated",
+      primaryForms: "custom polygon meshes, profiled bevels, rational NURBS sweeps, reversible Mirror, Loop Subdivision and Array operations; Boolean CSG remains unavailable and must not be simulated",
       repetition: "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
       organicForms: "sculpt or curve-based construction only for forms that benefit from it",
       optimization: "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
