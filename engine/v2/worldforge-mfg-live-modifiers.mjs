@@ -1,4 +1,4 @@
-import { buildMirroredGeometry, buildLoopSubdivisionGeometry } from "./worldforge-mfg-geometry-tools.mjs";
+import { buildMirroredGeometry, buildLoopSubdivisionGeometry, buildBeveledGeometry } from "./worldforge-mfg-geometry-tools.mjs";
 
 const finite = Number.isFinite;
 const axes = new Set(["x","y","z"]);
@@ -24,7 +24,9 @@ export function evaluateMfgModifierStack(baseGeometry, modifiers, {maxTriangles=
   let data={positions:Array.from(baseGeometry.positions),indices:Array.from(baseGeometry.indices),uvs:baseGeometry.uvs?Array.from(baseGeometry.uvs):null};
   for(const modifier of modifiers||[]) {
     if(modifier.enabled===false) continue;
-    if(modifier.type==="subdivision" || modifier.type==="rounding") {
+    if(modifier.type==="rounding") {
+      data=buildBeveledGeometry(data.positions,data.indices,{width:Number(modifier.width??0.02),maxTriangles});
+    } else if(modifier.type==="subdivision") {
       const levels=Math.max(1,Math.min(3,Math.floor(modifier.levels||1)));
       for(let i=0;i<levels;i++) data=buildLoopSubdivisionGeometry(data.positions,data.indices,{maxTriangles,uvs:data.uvs});
     } else if(modifier.type==="mirror") {
@@ -73,7 +75,7 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
     source, get preview(){return preview;}, get modifiers(){return modifiers.map(m=>({...m}));},
     add(type,params={}) {
       if(!["mirror","subdivision","rounding","array"].includes(type)) throw new RangeError("Unsupported live modifier type.");
-      const item={id:"mfg-mod-"+(typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type,enabled:true,axis:params.axis||"x",offset:Number(params.offset||0),levels:Math.max(1,Math.min(3,Math.floor(params.levels||1))),count:Math.max(2,Math.min(32,Math.floor(params.count||3))),spacing:Number(params.spacing??.12)};
+      const item={id:"mfg-mod-"+(typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type,enabled:true,axis:params.axis||"x",offset:Number(params.offset||0),levels:Math.max(1,Math.min(3,Math.floor(params.levels||1))),count:Math.max(2,Math.min(32,Math.floor(params.count||3))),spacing:Number(params.spacing??.12),width:Number(params.width??.02)};
       modifiers.push(item);try{rebuild();}catch(error){modifiers.pop();throw error;}return item.id;
     },
     update(id,patch) {const item=modifiers.find(m=>m.id===id);if(!item)throw new Error("Modifier not found.");const before={...item};Object.assign(item,patch);try{rebuild();}catch(error){Object.assign(item,before);rebuild();throw error;}return item;},
@@ -90,7 +92,7 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
       source.setVerticesData(positionKind,data.positions,true);
       source.setIndices(data.indices);
       const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);source.setVerticesData(B.VertexBuffer?.NormalKind||"normal",normals,true);
-      if(data.uvs)source.setVerticesData(uvKind,data.uvs,true);
+      if(data.uvs)source.setVerticesData(uvKind,data.uvs,true);else source.removeVerticesData?.(uvKind);
       source.refreshBoundingInfo?.();source.isVisible=true;
       if(preview&&!preview.isDisposed?.())preview.dispose(false,true);preview=null;modifiers.length=0;
       onUpdate({data,modifiers:[],preview:null,applied:true});
