@@ -331,3 +331,19 @@ test('lathe rejects invalid, reversed or over-budget profiles',()=>{
  assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:48,maxTriangles:10}),/budget/);
  assert.throws(()=>buildLatheGeometry({profile:[{radius:1,height:0},{radius:1,height:1}],segments:NaN}),/finite/);
 });
+
+test("NURBS de Boor sampling preserves endpoints and responds to rational weights", async () => {
+  const { resampleNurbs, buildSweepGeometry } = await import("./worldforge-reference-modeler.mjs");
+  const points = [{x:0,y:0,z:0},{x:1,y:2,z:0},{x:2,y:2,z:0},{x:3,y:0,z:0}];
+  const curve = resampleNurbs(points, 8, 3);
+  assert.equal(curve.length, 9);
+  assert.deepEqual(curve[0], points[0]);
+  assert.deepEqual(curve.at(-1), points.at(-1));
+  assert.ok(curve.every(point => [point.x,point.y,point.z].every(Number.isFinite)));
+  const weighted = resampleNurbs(points, 8, 3, [1,4,1,1]);
+  assert.notDeepEqual(weighted[4], curve[4]);
+  const sweep = buildSweepGeometry({points,radius:.05,curveMethod:"nurbs",degree:3,curveSegments:8});
+  assert.ok(sweep.triangleCount > 0);
+  assert.ok(sweep.uvs.every(Number.isFinite));
+  assert.throws(()=>resampleNurbs(points,8,3,[1,0,1,1]),/weights/i);
+});
