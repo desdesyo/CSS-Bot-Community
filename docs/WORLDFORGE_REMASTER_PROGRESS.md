@@ -612,3 +612,13 @@ RuntimePackage publish/load path реализован, но production-инте�
 - Диагностика Offline Assets Smoke #630 выявила точную причину провала GLB handoff: UI передавал `segments:24` в `buildGrassTuftGeometry()`, где допустим диапазон 2–12. Обработчик кнопки перехватывал `Grass tuft parameters are invalid`, поэтому корневой меш не создавался.
 - Исправлено в `worldforge-reference.html`: для `grass` и `small-vegetation` передаётся `segments:8`; остальным категориям сохраняется `segments:24`. Добавлен UI regression assertion в `worldforge-reference-ui.test.mjs`.
 - Сборки WorldForge Pipeline и native modeler tests запущены; Offline Assets Smoke #632 ожидает старта. Успех GLB round-trip ещё не подтверждён.
+
+
+## ТЗ ULTIMATE — повторная проверка Blue Modeler TEC-9 direct launch (2026-12-07)
+
+- Проверен актуальный main: `5f29f446cb53974bfbd40b693ce8940011b01937`.
+- Offline Assets Smoke #641 / run `47738103620` завершился failure. Шаг control landscape прошёл: viewport 390×844, 9 категорий, 398 scatter placements, пустые assetIssues/pathIssues, 12/16 estimated draw calls.
+- Ошибка была в диагностике smoke, а не в отсутствии модели: `?model=tec9` открыл Tec-9 и drawer; модельный статус содержал 2076 triangles, root имел 52 child meshes, но directLaunchAudit читал `root.metadata.worldForge.triangleCount`, которого в root metadata нет (0). Меню-аудит в том же smoke уже вычислял треугольники из индексов отрисовываемых child meshes.
+- Исправлено в commit `532e3ca662918c14bd5878cff513fbe9a5049f38`: directLaunchAudit теперь вычисляет triangle count суммой `getTotalIndices()/3` дочерних мешей. Условия meshCount > 0, triangles > 0 и drawerOpen сохранены; проверка не ослаблена.
+- Повторно запущены Offline Assets Smoke #642 (run `47746560384`) и WorldForge Pipeline #1818 (run `47746560323`). На момент этой записи оба были in_progress, поэтому успех не засчитывается.
+- Следующий шаг: разобрать оба run до уровня jobs/steps; если #642 пройдёт direct launch, проверить independent natural GLB handoff и дальнейшие cottage/cat QA. Если упадёт — исправлять конкретную причину.
