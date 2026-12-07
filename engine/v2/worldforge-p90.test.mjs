@@ -41,6 +41,10 @@ test("blue modeler exposes P90 as a native model and runs MFG evidence gates bef
   assert.match(html, /mfgCreateLowPoly/);
   assert.match(html, /createMfgLowPolyVariant/);
   assert.match(html, /inspectMfgUV/);
+
+  assert.match(html, /bake\.normalMap===true/);
+  assert.match(html, /bake\.aoMap===true/);
+  assert.ok(html.includes("maps?.includes('normal')"));
   assert.match(html, /captureMfgSnapshot/);
   assert.match(html, /audit_mfg_final/);
   assert.ok(html.includes("snapshot.geometryHash===activeMfgEvidence.blockoutSnapshot.geometryHash"));
