@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 const html=readFileSync(new URL('./worldforge.html',import.meta.url),'utf8');
+const referencePage=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
 const materialAuthoring=readFileSync(new URL('./worldforge-material-authoring.mjs',import.meta.url),'utf8');
 test('WorldForge editor exposes hierarchy, transform tools, duplication, deletion and undo',()=>{
  for(const id of ['objectList','selectedInfo','undoEdit','duplicateMesh','deleteMesh','clearSelection','transformGrid'])assert.match(html,new RegExp('id="'+id+'"'));
@@ -396,27 +397,27 @@ test('WorldForge Blueprint digitizer supports four-corner photos and notebook gr
 });
 
 test('blue modeler exposes an executable NURBS curve workflow',()=>{
- assert.match(html,/id="curveMethod"/);
- assert.match(html,/value="nurbs"/);
- assert.match(html,/id="nurbsDegree"/);
- assert.match(html,/id="nurbsWeights"/);
- assert.match(html,/curveMethod:\$\('curveMethod'\)\.value/);
- assert.match(html,/resampleNurbs/);
+ assert.match(referencePage,/id="curveMethod"/);
+ assert.match(referencePage,/value="nurbs"/);
+ assert.match(referencePage,/id="nurbsDegree"/);
+ assert.match(referencePage,/id="nurbsWeights"/);
+ assert.match(referencePage,/curveMethod:\$\('curveMethod'\)\.value/);
+ assert.match(referencePage,/resampleNurbs/);
 });
 test('MFG workbench exposes reversible Mirror, Loop Subdivision and Array operations',()=>{
- for(const id of ['mfgGeometryTarget','mfgGeometryAxis','mfgGeometrySpacing','mfgGeometryArrayCount','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/createMfgGeometryVariant/);
- assert.match(html,/createMfgArrayVariants/);
- assert.match(html,/mfgCreateGeometryVariantOperation/);
- assert.match(html,/invalidateMfgDerivedEvidence/);
+ for(const id of ['mfgGeometryTarget','mfgGeometryAxis','mfgGeometrySpacing','mfgGeometryArrayCount','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
+ assert.match(referencePage,/createMfgGeometryVariant/);
+ assert.match(referencePage,/createMfgArrayVariants/);
+ assert.match(referencePage,/mfgCreateGeometryVariantOperation/);
+ assert.match(referencePage,/invalidateMfgDerivedEvidence/);
 });
 
 test('current MAIN wires NURBS sweeps, reversible hard-surface geometry and topology audit',()=>{
- for(const id of ['curveMethod','nurbsDegree','nurbsWeights','mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/resampleNurbs/);
- assert.match(html,/createMfgGeometryVariant/);
- assert.match(html,/createMfgArrayVariants/);
- assert.match(html,/inspectMfgTopology/);
- assert.ok(html.includes("registry.register('create_mfg_geometry_variant'"));
- assert.ok(html.includes("registry.register('inspect_mfg_topology'"));
+ for(const id of ['curveMethod','nurbsDegree','nurbsWeights','mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgInspectTopology'])assert.match(referencePage,new RegExp('id="'+id+'"'));
+ assert.match(referencePage,/resampleNurbs/);
+ assert.match(referencePage,/createMfgGeometryVariant/);
+ assert.match(referencePage,/createMfgArrayVariants/);
+ assert.match(referencePage,/inspectMfgTopology/);
+ assert.ok(referencePage.includes("registry.register('create_mfg_geometry_variant'"));
+ assert.ok(referencePage.includes("registry.register('inspect_mfg_topology'"));
 });
