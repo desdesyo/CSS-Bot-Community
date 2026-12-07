@@ -1137,3 +1137,16 @@
 - Переправа по кубам прошла; мост — нет. Бот дошёл до `x=-58, z=-4.10`, после чего A* маршрут опустел, зафиксирована одна ошибка пути, физический collision-block не отмечен.
 - Исправление: после построения базовой navigation grid и после применения опционального cartography manifest runtime сохраняет узкие проходимые коридоры по центру авторского моста и сухого тоннеля. Открываются только клетки, которые проходят `isPoisonRiverWalkableAt`. Bridge smoke теперь заранее вычисляет A* маршрут и сообщает число его узлов и открытых клеток.
 - Закрытие: бот должен дойти до `x=-58, z=+32` без path failures и blocked-флага. Игрок должен по-прежнему получать урон в токсичной воде.
+
+
+### ERR-070 — 2026-12-07 — WorldForge Production Agent route contract test is stale
+
+**Статус:** причина подтверждена; исправление тестового контракта ожидает повторной проверки.
+
+- Run: [47792459308](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308), job [146537829382](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459308/job/146537829382), commit `e3a618a1ee47a8afc9d2ee671497891095901743`.
+- Шаг: `Verify native WorldForge geometry and six houses`; падение в `tools/worldforge-modeler-acceptance-contract.test.mjs:133`.
+- Точный отказ: ожидался маршрут `authored-specialist`, фактический маршрут — `create-authored-specialist`.
+- **Подтверждённая причина:** планировщик разделяет открытие существующей модели и создание новой; тест сохранил старое имя маршрута. Это устаревшее ожидание теста, а не отказ геометрического генератора. В том же job остальные 61/62 теста прошли; отдельный WorldForge Pipeline #1882 [47792459446](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47792459446) завершился SUCCESS.
+- **Исправление:** обновить только assertion на `create-authored-specialist`, сохранив проверки выбранного специалиста, метода и обязательных MFG gates. Не возвращать старое имя маршрута и не ослаблять тест.
+- **Закрытие:** повторить точный native WorldForge geometry workflow и проверить WorldForge Pipeline на исправленном SHA. До этого инцидент остаётся открытым.
+- Record: `WORLDFORGE-PRODUCTION-AGENT-ROUTE-TEST-CONTRACT-001`; incident: `INC-WORLDFORGE-PRODUCTION-AGENT-ROUTE-47792459308`.
