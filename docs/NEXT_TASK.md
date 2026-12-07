@@ -27,14 +27,14 @@
 - WorldForge Pipeline #1818 — success.
 - WorldForge Pipeline #1825, #1828, #1829, #1830, #1831 — success.
 - Native Modeler tests #50 — success.
-- Native Modeler tests #51 — failure из-за устаревшего regex-теста после добавления threshold-параметра; исправление теста записано в `d6f702a7`, повтор #55 ожидает запуска/результата.
+- Native Modeler tests #51 — failure из-за устаревшего regex-теста после добавления threshold-параметра; исправление теста записано в `d6f702a7`, повтор #55 завершился success.
 - Offline Assets Smoke #642 — failure: Blue Modeler smoke прошёл, но natural GLB handoff завис на ожидании подтверждения 90 секунд. Нужно снять точный статус UI после клика и исправить первопричину; нельзя объявлять handoff успешным.
 - Offline Assets Smoke #651 — ожидает запуска/результата на коммите до последней правки теста.
 - Последний полный end-to-end modeler → cartographer handoff всё ещё не подтверждён.
 
 ## Обязательные следующие действия
 
-1. Дождаться Native Modeler tests #55 и WorldForge Pipeline #1832; исправить реальные ошибки, не ослабляя проверки.
+1. Native Modeler tests #55 и WorldForge Pipeline #1832 завершились success. Следующая обязательная проверка — Offline Assets Smoke #651 и исправление natural GLB handoff.
 2. Запустить/дождаться Offline Assets Smoke на актуальном HEAD; получить точный статус/ошибку natural GLB handoff.
 3. Исправить расхождение TEC-9: UI сообщал 2,076 tris, direct rendered-index audit измерил 1,740 tris.
 4. Проверить UV bake в браузере на совместимом статичном ассете: видимость до/после, обратимое восстановление, экспорт GLB и повторный импорт с картами.
