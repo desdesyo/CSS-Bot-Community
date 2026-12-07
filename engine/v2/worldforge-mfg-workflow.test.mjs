@@ -4,6 +4,12 @@ import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, 
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
+  for (const principle of ["reference-and-scale-first", "silhouette-and-proportions-before-detail", "iterative-blockout-to-primary-forms-to-secondary-detail", "clean-manifold-topology-and-consistent-normals", "non-destructive-reversible-operations-until-approved", "separate-high-poly-master-from-game-ready-low-poly", "uv-layout-before-texture-baking", "material-separation-by-real-world-surface", "performance-budget-is-a-design-constraint"]) {
+    assert.ok(method.productionPrinciples.includes(principle), "missing production principle: " + principle);
+  }
+  assert.match(method.operationPolicy.blockout, /silhouette.*proportions/i);
+  assert.match(method.operationPolicy.repetition, /arrays|instancing/i);
+  assert.match(method.operationPolicy.optimization, /low-poly.*topology/i);
   assert.equal(method.base, "polygonal-mesh");
   assert.equal(method.blockout, "editable-primitives");
   assert.equal(method.lowPoly, "source-derived-quadratic-decimation");
