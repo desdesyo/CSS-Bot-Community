@@ -1,0 +1,50 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "shared-project-measure-smoke-r2-20261207",
+  "projectId": "wf-smoke-project",
+  "projectName": "Временный тест общего проекта",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "tag_component",
+      "args": {
+        "id": "magazine",
+        "meshId": "Curved magazine shell",
+        "label": "Магазин",
+        "aliases": [
+          "магазин",
+          "обойма",
+          "магазинный корпус"
+        ],
+        "role": "magazine-shell",
+        "axisRoles": {
+          "length": "y",
+          "width": "z",
+          "depth": "x"
+        },
+        "surfaces": [
+          "left",
+          "right",
+          "front",
+          "back"
+        ]
+      }
+    },
+    {
+      "op": "set_component_measure",
+      "args": {
+        "component": "обойма",
+        "measure": "length",
+        "value": 0.238,
+        "userNote": "Проверка изменения именно длины магазина"
+      }
+    },
+    {
+      "op": "describe_model"
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
