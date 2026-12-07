@@ -733,7 +733,7 @@ async function inspectWorldForgeImage(dataUrl,contactSheet=null,index=0,referenc
  if(contactSheet){const sheetContext=contactSheet.getContext('2d');sheetContext.drawImage(image,(index%4)*360,Math.floor(index/4)*360,360,360);}
  const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
  const frameData=context.getImageData(0,0,canvas.width,canvas.height),metrics=analyzeRenderedView(frameData.data,canvas.width,canvas.height);
- if(referenceImageData){const comparison=compareReferenceFrames(referenceImageData,frameData);metrics.referenceSimilarity={metric:comparison.metric,iou:comparison.iou,percent:comparison.percent,verdict:comparison.verdict,referenceMissingPercent:comparison.referenceMissingPercent,excessSilhouettePercent:comparison.excessSilhouettePercent};}
+ if(referenceImageData){const comparison=compareReferenceFrames(referenceImageData,frameData,{threshold:10});metrics.referenceSimilarity={metric:comparison.metric,iou:comparison.iou,percent:comparison.percent,verdict:comparison.verdict,referenceMissingPercent:comparison.referenceMissingPercent,excessSilhouettePercent:comparison.excessSilhouettePercent};}
  return metrics;
 }
 function getWorldForgeFramingMeshes(meshes){let visible=meshes.filter(mesh=>mesh.isEnabled?.()!==false&&mesh.isVisible!==false&&(Number.isFinite(mesh.visibility)?mesh.visibility:1)>.01);if(!visible.length){for(const mesh of meshes){mesh.setEnabled?.(true);mesh.isVisible=true;mesh.visibility=1;}visible=meshes;}return visible;}
