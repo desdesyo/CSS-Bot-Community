@@ -1,0 +1,24 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-phase-03-quality-baseline-r2-20261207",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "open_shared_project",
+      "args": {
+        "projectId": "tec9-new-authored-master-r3"
+      }
+    },
+    {
+      "op": "run_production_agent",
+      "args": {
+        "prompt": "Проверь качество активной модели TEC-9 по обязательному MFG pipeline, проведи исходный визуальный QA и перечисли фактические блокеры. Ничего не принимай и не обходи отсутствующие этапы.",
+        "referenceCount": 0
+      }
+    },
+    {
+      "op": "inspect"
+    }
+  ]
+}
