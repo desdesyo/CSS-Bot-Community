@@ -36,21 +36,32 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Resolve the pushed task file
+        id: task
+        env:
+          DISPATCH_TASK: ${{ github.event.inputs.task_file || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$DISPATCH_TASK" ]; then
+            TASK_FILE="$DISPATCH_TASK"
+          else
+            TASK_FILE="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -E '^worldforge-control/inbox/[^/]+[.]json$' | head -n 1 || true)"
+          fi
+          case "$TASK_FILE" in worldforge-control/inbox/*.json) ;; *) echo "No valid control task was included in this push"; exit 1;; esac
+          test -f "$TASK_FILE"
+          echo "task_file=$TASK_FILE" >> "$GITHUB_OUTPUT"
       - name: Execute commands in the real WorldForge page
         env:
-          WORLDFORGE_CONTROL_TASK: ${{ github.event.inputs.task_file || format('worldforge-control/inbox/{0}.json', github.event.head_commit.id) }}
+          WORLDFORGE_CONTROL_TASK: ${{ steps.task.outputs.task_file }}
           WORLDFORGE_MODEL_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html
         run: |
           set -euo pipefail
-          if [ ! -f "$WORLDFORGE_CONTROL_TASK" ]; then
-            echo "Control task not found: $WORLDFORGE_CONTROL_TASK"
-            exit 1
-          fi
+          node --check tools/worldforge-control-agent.mjs
           node tools/worldforge-control-agent.mjs
       - name: Publish command result and persistent model state to MAIN
         if: always()
         env:
-          TASK_FILE: ${{ github.event.inputs.task_file || format('worldforge-control/inbox/{0}.json', github.event.head_commit.id) }}
+          TASK_FILE: ${{ steps.task.outputs.task_file }}
         run: |
           set -euo pipefail
           TASK_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$TASK_FILE")"
