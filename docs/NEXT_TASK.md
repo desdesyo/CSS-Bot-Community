@@ -2,7 +2,7 @@
 
 Статус: **IN_PROGRESS — Production Agent подключён; ожидается browser acceptance и расширение набора профильных генераторов**.
 
-Проверенный HEAD `main`: `993a985ab5c9afc0378d2b741f6d5e47a2412f55`.
+Проверенный code HEAD `main`: `7e448456`.
 
 ## Что подтверждено аудитом
 
@@ -25,6 +25,7 @@
 9. Подключён bounded tool-chain: inspect → authored specialist → structural/14-view material QA → GLB export + re-import → shared bridge → technical acceptance. Публикация требует свежих QA-доказательств для той же активной модели.
 10. Добавлена честная маршрутизация: 2+ фото → Multi-view visual hull; 1 фото → reference workbench; неизвестный объект или неоднозначный выбор → блокировка без procedural fallback.
 11. Создана `docs/WORLDFORGE_PRODUCTION_AGENT.md` с картой поддерживаемых навыков и границами приёмки.
+12. Исправлен UV atlas source reader: теперь он предпочитает реальный `DynamicTexture.getContext().canvas`, а не внутренний Babylon source wrapper. Добавлен cache-bust и acceptance assertion. WorldForge Pipeline #1843–#1845 и Native Modeler tests #60 — success; Offline Assets Smoke #660/#661 ожидают runtime-результата.
 
 ## Проверки
 
@@ -39,7 +40,7 @@
 ## Обязательные следующие действия
 
 1. Native Modeler tests #55 и WorldForge Pipeline #1832 завершились success. Следующая обязательная проверка — Offline Assets Smoke #651 и исправление natural GLB handoff.
-2. Запустить/дождаться Offline Assets Smoke на актуальном HEAD; получить точный статус/ошибку natural GLB handoff.
+2. Дождаться Offline Assets Smoke #660/#661; проверить, что UV Bake проходит в браузере и восстановление исходных мешей работает.
 3. Исправить расхождение TEC-9: UI сообщал 2,076 tris, direct rendered-index audit измерил 1,740 tris.
 4. Проверить UV bake в браузере на совместимом статичном ассете: видимость до/после, обратимое восстановление, экспорт GLB и повторный импорт с картами. Для этого расширен `worldforge-reference-smoke.mjs`; Offline Assets Smoke #653 ожидает запуска/результата.
 5. Multi-view visual hull теперь передаёт GLB в общую библиотеку через bridge с provenance и ограничениями; интерфейс приведён к синей схеме. Контракт проверен в Pipeline #1834/#1835, browser handoff ещё требует отдельного smoke.
