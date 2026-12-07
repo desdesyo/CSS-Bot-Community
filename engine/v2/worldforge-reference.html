@@ -1649,6 +1649,15 @@ async execute(command){
  const a=command.args&&typeof command.args==="object"&&!Array.isArray(command.args)?command.args:{};
  switch(command.op){
   case "inspect": return {ok:true,model:this.activeModel,workspace:this.inspect(),backends:worldForgeBackendRegistry.list(),camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}}};
+  case "mfg_preflight":{
+   if(!activeModelRoot||!activeModelId)throw new Error("No active authored model for MFG preflight.");
+   const meshes=mfgAllSourceMeshes();
+   const topology=inspectMfgTopology(meshes,{detectSelfIntersections:false,expectedClosed:false});
+   const uv=inspectMfgUV(B,meshes);
+   const pbr=inspectMfgPBR(B,meshes);
+   const visual=await runWorldForgeVisualQA(activeModelRoot,{repair:false});
+   return {ok:true,modelId:activeModelId,method:selectModelingMethod({objectClass:"hard-surface",referenceCount:0}),source:{meshCount:meshes.length,triangles:meshes.reduce((n,m)=>n+Math.floor((m.getTotalIndices?.()||0)/3),0)},topology,uv,pbr,visual:{passed:visual.passed,viewCount:visual.viewCount,requiredViewCount:visual.requiredViewCount,blockers:visual.blockers,warnings:visual.warnings,materialReport:visual.materialReport}};
+  }
   case "open_model":{
    if(typeof a.modelId!=="string"||!getWorldForgeSpecialists().some(item=>item.id===a.modelId))throw new Error("Model id is not in the built-in specialist allowlist.");
    await openModel(a.modelId);const result=this.inspect();if(!result.ok)throw new Error("Requested model did not create an active workspace.");
