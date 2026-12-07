@@ -114,7 +114,7 @@ export function validateWorldForgeControlCommand(command, index = 0) {
       } break;
     case "remove_mesh": case "select_mesh": requiredString("id"); break;
     case "add_modifier":
-      allowed(a.operation, ["mirror","subdivision","array"], "modifier");
+      allowed(a.operation, ["mirror","subdivision","rounding","array"], "modifier");
       if (a.params !== undefined && !plain(a.params)) fail("modifier params must be an object"); break;
     case "update_modifier":
       requiredString("id"); if (!plain(a.patch)) fail("modifier patch must be an object"); break;
