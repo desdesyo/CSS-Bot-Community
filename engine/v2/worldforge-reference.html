@@ -573,7 +573,7 @@ async function openLegacyModel(modelId){
  const min=new B.Vector3(Math.min(...bounds.map(b=>b.minimumWorld.x)),Math.min(...bounds.map(b=>b.minimumWorld.y)),Math.min(...bounds.map(b=>b.minimumWorld.z)));
  const max=new B.Vector3(Math.max(...bounds.map(b=>b.maximumWorld.x)),Math.max(...bounds.map(b=>b.maximumWorld.y)),Math.max(...bounds.map(b=>b.maximumWorld.z)));
  const center=min.add(max).scale(.5),extent=max.subtract(min);
- camera.setTarget(center);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=Math.max(.05,extent.length()*1.45);inspectionBaseRadius=camera.radius;camera.lowerRadiusLimit=Math.max(.05,inspectionBaseRadius*.48);camera.upperRadiusLimit=Math.max(60,inspectionBaseRadius*12);camera.minZ=Math.max(.0001,camera.radius*.001);
+ camera.setTarget(center);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=Math.max(.05,extent.length()*1.45);updateViewerCameraLimits(root,camera.radius);inspectionBaseRadius=camera.radius;
  const quality=evaluateModelMeshes(meshes,{maxComponents:modelId==='legacy-solo-cottage'?400:128});root.metadata.worldForgeQuality=quality;
  $('metrics').textContent=meshes.reduce((n,m)=>n+m.getTotalVertices(),0).toLocaleString('ru-RU')+' verts · '+meshes.length+' деталей';
  $('assetLibraryStatus').textContent='Открыта перенесённая модель: '+item.name+' · '+meshes.length+' мешей · QA '+quality.score+'/100';
@@ -1832,7 +1832,7 @@ async function openWorldForgeProject(id=$("worldForgeProjectSelect").value){
  repairWorldForgeMaterials(root.getChildMeshes(false));
  camera.setTarget(root.getHierarchyBoundingVectors(true).min.add(root.getHierarchyBoundingVectors(true).max).scale(.5));
  const bounds=root.getHierarchyBoundingVectors(true),size=bounds.max.subtract(bounds.min).length();
- camera.radius=Math.max(1.25,size*1.6);
+ camera.radius=Math.max(1.25,size*1.6);updateViewerCameraLimits(root,camera.radius);
  applyAdaptiveBackground(root);
  refreshMfgMethodPanel();
  const savedModifiers=Array.isArray(project.metadata?.liveModifiers)?project.metadata.liveModifiers:[];
@@ -1931,7 +1931,7 @@ async function openWorldForgeSharedProject(projectId=null,versionOverride=null,e
    root.metadata.worldForgeTec9OpaqueGuard={passed:true,materialCount:opaqueMaterials.length,opaqueMaterialCount:opaqueMaterials.length,transparentMaterialCount:0,depthWrite:true,vertexAlpha:false,geometryWindingRepairs:sharedGeometryRepair.details.filter(item=>item.windingFlipped).length};
   }
   const bounds=root.getHierarchyBoundingVectors(true),center=bounds.min.add(bounds.max).scale(.5),size=bounds.max.subtract(bounds.min).length();
-  camera.setTarget(center);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=Math.max(1.25,size*1.6);applyAdaptiveBackground(root);stopInspectionTour();setInspectionView(0);
+  camera.setTarget(center);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=Math.max(1.25,size*1.6);updateViewerCameraLimits(root,camera.radius);applyAdaptiveBackground(root);stopInspectionTour();setInspectionView(0);
  }
  const drawer=$("toolDrawer");
  if(editMode){
