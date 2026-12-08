@@ -63,4 +63,26 @@ jobs:
             exit 0
           fi
           git commit -m "SoundForge: render task result"
-          git push origin HEAD:main
+          # MAIN may advance while a render is running; rebase instead of losing the WAV.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; retrying against latest MAIN."
+            sleep $((attempt * 2))
+          done
+          echo "::error::Could not publish SoundForge render after three safe rebase attempts."
+          exit 1
+
+      - name: Preserve render files as workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soundforge-render-${{ github.run_id }}
+          path: |
+            soundforge/results/**
+            soundforge/library/generated/**
+          if-no-files-found: ignore
+          retention-days: 30
