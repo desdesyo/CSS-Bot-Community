@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
  WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,
  WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,
- getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest
+ getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal
 } from "./worldforge-command-database.mjs";
 
 test("command database is versioned and has a complete typed template library",()=>{
@@ -74,4 +74,15 @@ test("modifier stack control commands are present and validated",()=>{
   assert.equal(validateWorldForgeCommand({op}).op,op);
   assert.ok(WORLDFORGE_COMMAND_TEMPLATES.some(item=>item.command===op));
  }
+});
+
+test("model-space coordinates follow each model's signed right/up/forward frame",()=>{
+ const r4={right:"+Z",up:"+Y",forward:"-X"};
+ assert.deepEqual(worldForgeModelVectorToLocal({x:1,y:2,z:3},r4),{x:-3,y:2,z:1});
+ assert.deepEqual(worldForgeModelScaleToLocal({x:2,y:3,z:4},r4),{x:4,y:3,z:2});
+ assert.deepEqual(worldForgeModelVectorToLocal({x:1,y:2,z:3}),{x:1,y:2,z:3});
+});
+test("model-space deformation is typed and scale factors cannot collapse or invert geometry",()=>{
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"scale",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:.5},vector:{x:1.1,y:1,z:1},falloff:.05}).ok,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"scale",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:.5},vector:{x:0,y:1,z:1},falloff:.05}),/scale factors must be positive/);
 });
