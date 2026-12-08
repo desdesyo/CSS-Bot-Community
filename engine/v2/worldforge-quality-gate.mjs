@@ -146,8 +146,33 @@ export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.75}={}
   }
   if(covered!==indices.length){skipped.push({name:mesh.name,reason:'submesh index ranges do not cover the complete index buffer'});continue;}
   const total=indices.length/3,ratio=collapsed/Math.max(1,total);
-  if(!collapsed)continue;
-  if(invalid||ratio>maxRemovalRatio||filtered.length<3){skipped.push({name:mesh.name,reason:invalid?'invalid indices prevent safe cleanup':ratio>maxRemovalRatio?'more than '+Math.round(maxRemovalRatio*100)+'% of faces collapse':'all faces collapse',collapsed,total});continue;}
+  if(invalid||ratio>maxRemovalRatio||filtered.length<3){if(collapsed||invalid||ratio>maxRemovalRatio)skipped.push({name:mesh.name,reason:invalid?'invalid indices prevent safe cleanup':ratio>maxRemovalRatio?'more than '+Math.round(maxRemovalRatio*100)+'% of faces collapse':'all faces collapse',collapsed,total});continue;}
+  // Closed GLB shells with negative signed volume have inward-facing triangle winding.
+  // Babylon back-face culling then removes the visible outside and exposes inner layers.
+  let windingFlipped=false;
+  if(filtered.length>=12){
+   const edgeCounts=new Map(),vertexKey=index=>point(index).map(v=>Math.round(v/tolerance)).join(',');
+   for(let i=0;i<filtered.length;i+=3){
+    const tri=[filtered[i],filtered[i+1],filtered[i+2]];
+    for(const [a,b] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){
+     const ka=vertexKey(a),kb=vertexKey(b),key=ka<kb?ka+'|'+kb:kb+'|'+ka;
+     edgeCounts.set(key,(edgeCounts.get(key)||0)+1);
+    }
+   }
+   const closed=edgeCounts.size>0&&[...edgeCounts.values()].every(count=>count===2);
+   if(closed){
+    let signedVolume=0;
+    for(let i=0;i<filtered.length;i+=3){
+     const a=point(filtered[i]),b=point(filtered[i+1]),c=point(filtered[i+2]);
+     signedVolume+=(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+    }
+    if(signedVolume< -Math.max(1e-18,diagonal*diagonal*diagonal*1e-12)){
+     for(let i=0;i<filtered.length;i+=3){const swap=filtered[i+1];filtered[i+1]=filtered[i+2];filtered[i+2]=swap;}
+     windingFlipped=true;
+    }
+   }
+  }
+  if(!collapsed&&!windingFlipped)continue;
   const oldSubMeshes=mesh.subMeshes?.length||0;
   mesh.setIndices(filtered,vertexCount,false);mesh.releaseSubMeshes?.();
   for(const sub of rebuiltSubMeshes)if(sub.indexCount)BABYLON.SubMesh.AddToMesh(sub.materialIndex,sub.verticesStart,sub.verticesCount,sub.indexStart,sub.indexCount,mesh);
@@ -157,8 +182,8 @@ export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.75}={}
    else mesh.setVerticesData(BABYLON.VertexBuffer.NormalKind,normals,false,3);
   }
   mesh.refreshBoundingInfo?.();
-  mesh.metadata={...(mesh.metadata||{}),worldForgeGeometryRepair:{removedCollapsedTriangles:collapsed,originalTriangles:total,remainingTriangles:filtered.length/3,subMeshesRebuilt:oldSubMeshes>0}};
-  removedTriangles+=collapsed;meshesRepaired++;details.push({name:mesh.name,removedTriangles:collapsed,originalTriangles:total,remainingTriangles:filtered.length/3});
+  mesh.metadata={...(mesh.metadata||{}),worldForgeGeometryRepair:{removedCollapsedTriangles:collapsed,originalTriangles:total,remainingTriangles:filtered.length/3,subMeshesRebuilt:oldSubMeshes>0,windingFlipped}};
+  removedTriangles+=collapsed;meshesRepaired++;details.push({name:mesh.name,removedTriangles:collapsed,originalTriangles:total,remainingTriangles:filtered.length/3,windingFlipped});
  }
  return {meshesVisited:(meshes||[]).length,meshesRepaired,removedTriangles,details,skipped};
 }
