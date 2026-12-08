@@ -61,6 +61,19 @@ try {
     if (existsSync(lowPolyFile)) checkpoint.lowPolyBase64 = (await readFile(lowPolyFile)).toString("base64");
     const restored = await page.evaluate(async data => window.__WORLDFORGE_WORKSPACE__.restoreMfgCheckpoint(data), checkpoint);
     console.log("Restored MAIN checkpoint:", JSON.stringify(restored));
+    const lowPolyBuffers = await page.evaluate(() => {
+      const root = window.__WORLDFORGE_MFG_EVIDENCE__?.lowPoly?.root;
+      const B = window.BABYLON;
+      return (root?.getChildMeshes?.(false) || []).map(mesh => ({
+        name: mesh.name,
+        vertices: mesh.getTotalVertices?.() || 0,
+        indices: mesh.getIndices?.()?.length ?? null,
+        positions: mesh.getVerticesData?.(B.VertexBuffer.PositionKind)?.length ?? null,
+        uv0: mesh.getVerticesData?.(B.VertexBuffer.UVKind)?.length ?? null,
+        vertexKinds: mesh.getVerticesDataKinds?.() || []
+      }));
+    });
+    console.log("Restored Low Poly vertex buffers:", JSON.stringify(lowPolyBuffers));
   }
 
   const profile = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.automationProfile);
