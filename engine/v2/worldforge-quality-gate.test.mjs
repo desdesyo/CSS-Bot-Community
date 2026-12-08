@@ -87,6 +87,20 @@ test('opaque GLB materials ignore stale alpha-blend mode, vertex alpha and mesh 
  assert.equal(report.transparentMaterialCount,0);
  assert.equal(inspectMaterialQuality([mesh]).transparentCount,0);
 });
+test('generic transparency labels do not make ordinary model materials transparent by default',()=>{
+ for(const name of ['transparent receiver','translucent polymer body','clear housing']){
+  const material={name,alpha:.35,transparencyMode:2,useAlphaFromAlbedoTexture:true,opacityTexture:{},forceDepthWrite:false};
+  const mesh={material,visibility:.7,hasVertexAlpha:true};
+  repairWorldForgeMaterials([mesh]);
+  assert.equal(material.alpha,1,name);
+  assert.equal(material.transparencyMode,0,name);
+  assert.equal(material.useAlphaFromAlbedoTexture,false,name);
+  assert.equal(material.opacityTexture,null,name);
+  assert.equal(mesh.visibility,1,name);
+  assert.equal(mesh.hasVertexAlpha,false,name);
+  assert.equal(inspectMaterialQuality([mesh]).transparentCount,0,name);
+ }
+});
 test('explicit transparent material names retain blend while thin plastic, cellophane, water, ice and fog are allowlisted',()=>{
  for(const name of ['clear glass','thin plastic film','cellophane wrap','water surface','ice crystal','fog volume']){
   const material={name,alpha:.35,transparencyMode:2,environmentIntensity:1};
