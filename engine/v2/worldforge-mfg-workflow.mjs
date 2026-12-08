@@ -150,9 +150,11 @@ export function inspectMfgUV(B, meshes) {
   for (const mesh of meshes) {
     if (!mesh || mesh.isDisposed?.() || mesh.isVisible === false || mesh.getTotalVertices?.() <= 0) continue;
     const uv = mesh.getVerticesData?.(B.VertexBuffer.UVKind);
-    const indices = mesh.getIndices?.() || [];
+    const rawIndices = mesh.getIndices?.();
     const vertexCount = mesh.getTotalVertices?.() || 0;
+    const indices = rawIndices?.length ? rawIndices : (vertexCount >= 3 && vertexCount % 3 === 0 ? Array.from({length: vertexCount}, (_, index) => index) : []);
     const issues = [];
+    if (!indices.length || indices.length % 3 !== 0) issues.push("missing-or-invalid-triangle-indices");
     if (!uv) issues.push("missing-uv0");
     else {
       if (uv.length !== vertexCount * 2) issues.push("uv0-vertex-count-mismatch");
