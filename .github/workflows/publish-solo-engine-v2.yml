@@ -27,6 +27,7 @@ on:
       - "tools/worldforge-tec9-live-smoke.mjs"
       - "tools/worldforge-reference-smoke.mjs"
       - "logs/**"
+      - "soundforge/**"
   workflow_dispatch:
 
 permissions:
@@ -87,6 +88,12 @@ jobs:
           mkdir -p dist/engine/v2
           printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/poison-river-workbench.html"><title>Poison River — Visualizer</title><body><a href="./engine/v2/poison-river-workbench.html">Открыть визуализатор Poison River</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
+          mkdir -p dist/soundforge
+          cp -a soundforge/. dist/soundforge/
+          test -s dist/soundforge/app/index.html
+          test -s dist/soundforge/app/app.js
+          test -s dist/soundforge/app/engine.js
+          test -s dist/soundforge/templates/catalog.json
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
           test -s dist/engine/v2/poison-river-workbench.html
           test -s dist/engine/v2/poison-river-blueprint-viewer.html
