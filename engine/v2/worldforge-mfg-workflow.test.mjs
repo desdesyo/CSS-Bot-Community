@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectModelingMethod, MFG_UV_SAFETY_POLICY, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology, unwrapMfgTriangleAtlas } from "./worldforge-mfg-workflow.mjs";
+import { selectModelingMethod, MFG_UV_SAFETY_POLICY, MFG_ITERATION_POLICY, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology, unwrapMfgTriangleAtlas } from "./worldforge-mfg-workflow.mjs";
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
