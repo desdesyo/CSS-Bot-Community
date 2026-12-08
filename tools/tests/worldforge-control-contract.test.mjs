@@ -127,3 +127,12 @@ test("WorldForge direct control never cancels an active modeler run", async () =
   const workflow = await readFile(new URL("../../.github/workflows/worldforge-control.yml", import.meta.url), "utf8");
   assert.match(workflow, /concurrency:\s*\n\s+group:\s*worldforge-direct-control\s*\n\s+cancel-in-progress:\s*false\b/);
 });
+
+test("direct control bridge accepts typed WorldForge command database operations",()=>{
+ const valid=task([{op:"run_modeler_command",args:{command:{op:"PART.CATALOG",modelId:"tec9"}}}]);
+ assert.equal(validateWorldForgeControlTask(valid).commands.length,1);
+ const deform=task([{op:"run_modeler_command",args:{command:{op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:.5},vector:{x:0,y:.02,z:0},falloff:.05}}}]);
+ assert.equal(validateWorldForgeControlTask(deform).commands.length,1);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"run_modeler_command",args:{command:{op:"GEOMETRY.BEVEL",target:"receiver",width:.02,unknownField:true}}}])),/invalid typed modeler command/);
+ assert.throws(()=>validateWorldForgeControlTask(task([{op:"run_modeler_command",args:{command:{op:"GEOMETRY.BOOLEAN",target:"receiver"}}}])),/invalid typed modeler command/);
+});
