@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://desdesyo.github.io/CSS-Bot-Community/soundforge/protocol/command.schema.json",
+  "title": "SoundForge task contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "task_id", "operation", "template_id", "description", "output"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "task_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,47}$" },
+    "operation": { "enum": ["render_asset", "render_group"] },
+    "template_id": { "type": "string", "minLength": 3 },
+    "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 1 },
+    "environment": {
+      "type": "string",
+      "enum": ["dry_outdoor", "wet_outdoor", "small_room", "large_room", "industrial_hall", "none"],
+      "default": "none"
+    },
+    "playback": {
+      "type": "string",
+      "enum": ["one_shot", "loop", "hold_release", "sequence"],
+      "default": "one_shot"
+    },
+    "sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["asset_template", "at_seconds"],
+            "properties": {
+              "asset_template": { "type": "string" },
+              "at_seconds": { "type": "number", "minimum": 0, "maximum": 600 },
+              "gain": { "type": "number", "minimum": 0, "maximum": 2, "default": 1 },
+              "variation": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 }
+            }
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sample_rate", "channels", "subtype"],
+      "properties": {
+        "sample_rate": { "enum": [44100, 48000, 96000], "default": 48000 },
+        "channels": { "enum": [1, 2], "default": 2 },
+        "subtype": { "enum": ["PCM_16", "PCM_24", "FLOAT"], "default": "PCM_24" }
+      }
+    }
+  }
+}
