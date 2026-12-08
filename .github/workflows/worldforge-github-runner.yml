@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/worldforge-github-runner.mjs'
+      - 'engine/v2/worldforge-reference.html'
+      - 'engine/v2/worldforge-modeling-pipeline.mjs'
+      - 'engine/v2/worldforge-mfg-workflow.mjs'
       - '.github/workflows/worldforge-github-runner.yml'
 
 permissions:
