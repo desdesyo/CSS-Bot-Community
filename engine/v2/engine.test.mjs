@@ -1903,8 +1903,9 @@ test('Poison River matches the 5 Dec author drawing axes: CT/B above Z=0 and T/A
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z-POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.objectives.B.z-POISON_RIVER_SPEC.objectives.B.x>0);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
  assert.equal(POISON_RIVER_SPEC.orientation,'X-width-1000m_Y-length-2000m_Z-height');
- assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
- assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
+ assert.equal(POISON_RIVER_SPEC.river.axis,'east-west');
+ assert.equal(POISON_RIVER_SPEC.terrain.largeMountains,false);
+ assert.equal(POISON_RIVER_SPEC.terrain.localTunnelBerm,4.2);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.walkFloor),[0,0,0]);
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>[x.x,x.z]),[[-58,0],[0,0],[58,0]]);
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
