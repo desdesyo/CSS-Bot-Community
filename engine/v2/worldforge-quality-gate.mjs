@@ -184,7 +184,7 @@ export function assertModelExportable(report){if(!report||!Array.isArray(report.
 
 
 const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction|liquid|soda|water|juice|fluid|ice|fog|mist|haze|smoke|cellophane|film|foil|vinyl|acrylic|gel|thin[-_ ]?plastic|plastic[-_ ]?(film|sheet)|polyethylene/i;
-const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|crystal|polished|lacquer|gloss/i;
+const MASKED_MATERIAL_HINT=/cutout|alpha[-_ ]?test|masked|stencil|grille|grill|perforat|mesh|net|foliage|leaf|leaves/i;\nconst REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|crystal|polished|lacquer|gloss/i;
 export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
  const materials=[...new Set((meshes||[]).flatMap(mesh=>{const mat=mesh?.material;return mat?(mat.subMaterials||[mat]).filter(Boolean):[]}))],blockers=[],warnings=[],details=[];
  let transparentCount=0,reflectiveCount=0,matteMetalCount=0;
@@ -210,11 +210,11 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
  for(const material of materials){
   const name=String(material.name||'unnamed material'),intentionalTransparent=isIntentionalTransparent(material);
   const originalAlpha=Number.isFinite(material.alpha)?material.alpha:1;
-  const alphaTest=material.transparencyMode===1;
+  const alphaTest=material.transparencyMode===1&&MASKED_MATERIAL_HINT.test(name);
   if(!intentionalTransparent){
    const wasBlended=material.transparencyMode===2||originalAlpha<.985||material.useAlphaFromAlbedoTexture===true||material.useAlphaFromDiffuseTexture===true||!!material.opacityTexture;
    material.alpha=1;
-   if('transparencyMode' in material)material.transparencyMode=alphaTest?1:0;
+   if('transparencyMode' in material)material.transparencyMode=alphaTest?1:0;\n   if('backFaceCulling' in material)material.backFaceCulling=true;\n   for(const color of [material.albedoColor,material.diffuseColor,material.baseColor])if(color&&'a' in color)color.a=1;
    if(!alphaTest){
     if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
     if('useAlphaFromDiffuseTexture' in material)material.useAlphaFromDiffuseTexture=false;
@@ -243,7 +243,7 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
   const meshMaterials=mesh.material?(mesh.material.subMaterials||[mesh.material]).filter(Boolean):[];
   const canBeTransparent=meshMaterials.length>0&&meshMaterials.every(isIntentionalTransparent);
   if(!canBeTransparent){
-   if(Number.isFinite(mesh.visibility)&&mesh.visibility!==1){mesh.visibility=1;meshOverrides++;}
+   if(mesh.visibility!==1){mesh.visibility=1;meshOverrides++;}
    if(mesh.hasVertexAlpha===true){mesh.hasVertexAlpha=false;meshOverrides++;}
   }
  }
