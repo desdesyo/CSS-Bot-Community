@@ -43,7 +43,10 @@ async function pixelsFromTexture(texture){
  const source=sourceElement(texture);if(!source)return null;
  let image=source;
  if(typeof source==='string'){image=new Image();image.crossOrigin='anonymous';image.src=source;await image.decode();}
- else if(image?.decode&&image.complete===false)await image.decode();
+ else if(image?.decode&&image.complete===false){
+  const decoded=await Promise.race([image.decode().then(()=>true,()=>false),new Promise(resolve=>setTimeout(()=>resolve(false),5000))]);
+  if(!decoded&&image.complete===false)return null;
+ }
  const w=Number(image.width||image.videoWidth||texture.getSize?.().width||0),h=Number(image.height||image.videoHeight||texture.getSize?.().height||0);
  if(!w||!h)throw new Error('Не удалось определить размер исходной текстуры.');
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
