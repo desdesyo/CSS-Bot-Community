@@ -685,7 +685,7 @@ function updateBotMotion(dt) {
       }else bot.blockedLogged=false;
       const progress=Math.hypot(bot.root.position.x-(bot.lastProgressX??bot.root.position.x),bot.root.position.z-(bot.lastProgressZ??bot.root.position.z));
       if(progress>.18){bot.lastProgressX=bot.root.position.x;bot.lastProgressZ=bot.root.position.z;bot.lastProgressAt=performance.now();bot.stuckSince=0;bot.pathFailures=0;}
-      else if(dist>1.05&&performance.now()-(bot.lastProgressAt||0)>1450){
+      else if(!bot.jumpTestActive&&dist>1.05&&performance.now()-(bot.lastProgressAt||0)>1450){
         if(!bot.stuckSince||performance.now()-bot.stuckSince>1200){
           bot.stuckSince=performance.now();bot.lastProgressAt=performance.now();bot.pathFailures=(bot.pathFailures||0)+1;
           gameLogEvent('bot-stuck-recovery',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,failures:bot.pathFailures});
