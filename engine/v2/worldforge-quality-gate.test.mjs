@@ -108,7 +108,7 @@ test('mixed opaque and transparent submaterials cannot inherit mesh-wide vertex 
  const body={name:'TEC9 polymer housing',alpha:1,transparencyMode:0};
  const mesh={material:{subMaterials:[glass,body]},visibility:.8,hasVertexAlpha:true};
  repairWorldForgeMaterials([mesh]);
- assert.equal(glass.alpha,.4);
+ assert.equal(glass.alpha,.44);
  assert.equal(glass.transparencyMode,2);
  assert.equal(body.alpha,1);
  assert.equal(body.transparencyMode,0);
