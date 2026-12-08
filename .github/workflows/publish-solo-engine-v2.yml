@@ -53,6 +53,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate SoundForge player modules and guitar catalog
+        run: |
+          node --check --input-type=module < soundforge/app/app.js
+          node --check --input-type=module < soundforge/app/engine.js
+          node -e 'const c=require("./soundforge/templates/catalog.json"); const t=c.templates.find(x=>x.id==="guitar_pluck_v1"&&x.status==="enabled"); if(!t||t.recipe.presets.length!==5) process.exit(1); console.log("SoundForge guitar presets:",t.recipe.presets.map(x=>x.id).join(", "))'
       - name: Poison River geometry, runtime handoff and regression tests
         run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs
       - name: Install browser for the Poison River visualizer only
