@@ -1,0 +1,1015 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-lowpoly-uv-fix-and-current-stage-20261208-01",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:35071/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-authored-independent-v2",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 56,
+            "name": "R4 · Upper receiver · flattened authored shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 110,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 60,
+            "name": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 90,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 63,
+            "name": "R4 · Muzzle collar · squared end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 66,
+            "name": "R4 · Muzzle recessed dark face · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 69,
+            "name": "R4 · Lower receiver · angular frame · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 92,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 72,
+            "name": "R4 · Rear receiver cap · beveled closure · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 60,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 75,
+            "name": "R4 · Upper sight rail · continuous spine · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 94,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 78,
+            "name": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 522,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 81,
+            "name": "R4 · Long magazine · curved rectangular shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 84,
+            "name": "R4 · Magazine floorplate · flared base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 87,
+            "name": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 812,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 90,
+            "name": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 93,
+            "name": "R4 · Grip · paired recessed side panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 96,
+            "name": "R4 · Grip · seven paired traction grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 812,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 99,
+            "name": "R4 · Trigger · curved internal lever · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 102,
+            "name": "R4 · Front sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 105,
+            "name": "R4 · Rear sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 108,
+            "name": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 174,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 111,
+            "name": "R4 · Receiver · paired side armor panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 114,
+            "name": "R4 · Receiver · paired dark inset panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 117,
+            "name": "R4 · Forward shroud · paired side plates · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 120,
+            "name": "R4 · Receiver · four beveled fastener heads · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 232,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 123,
+            "name": "R4 · Side safety selector · short angled paddle · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 126,
+            "name": "R4 · Trigger guard · single swept continuous profile · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 129,
+            "name": "R4 · Forward shroud · exposed paired ventilation slots · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 580,
+            "triangles": 480,
+            "visible": true
+          },
+          {
+            "id": 132,
+            "name": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas · UV0 Atlas",
+            "vertices": 134,
+            "triangles": 112,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "currentStage": "low-poly",
+        "currentStageLabel": "Low Poly",
+        "completed": 4,
+        "total": 14,
+        "confirmedChecks": [
+          {
+            "id": "method",
+            "label": "Выбор метода",
+            "action": "select_mfg_method"
+          },
+          {
+            "id": "references",
+            "label": "Референсы и масштаб",
+            "action": "verify_mfg_references"
+          },
+          {
+            "id": "blockout",
+            "label": "Blockout",
+            "action": "verify_mfg_blockout"
+          },
+          {
+            "id": "high-poly",
+            "label": "High Poly Master",
+            "action": "verify_mfg_high_poly"
+          }
+        ],
+        "pendingChecks": [
+          {
+            "id": "low-poly",
+            "label": "Low Poly",
+            "action": "create_mfg_low_poly"
+          },
+          {
+            "id": "topology",
+            "label": "Топология",
+            "action": "inspect_mfg_topology"
+          },
+          {
+            "id": "uv",
+            "label": "UV",
+            "action": "validate_mfg_uv"
+          },
+          {
+            "id": "bake",
+            "label": "Запекание карт",
+            "action": "bake_mfg_textures"
+          },
+          {
+            "id": "pbr",
+            "label": "PBR",
+            "action": "inspect_mfg_pbr"
+          },
+          {
+            "id": "pipeline-audit",
+            "label": "Сводный аудит",
+            "action": "audit_mfg_pipeline"
+          },
+          {
+            "id": "export-roundtrip",
+            "label": "Экспорт и повторный импорт",
+            "action": "publish_current_model"
+          },
+          {
+            "id": "final-audit",
+            "label": "Финальный аудит",
+            "action": "audit_mfg_final"
+          },
+          {
+            "id": "visual-review",
+            "label": "Визуальная сверка",
+            "action": "confirm_visual_similarity"
+          },
+          {
+            "id": "acceptance",
+            "label": "Приёмка",
+            "action": "accept_artifact"
+          }
+        ],
+        "allowedActions": [
+          "create_mfg_low_poly"
+        ],
+        "blockedActions": [
+          "inspect_mfg_topology",
+          "validate_mfg_uv",
+          "bake_mfg_textures",
+          "inspect_mfg_pbr",
+          "audit_mfg_pipeline",
+          "publish_current_model",
+          "audit_mfg_final",
+          "confirm_visual_similarity",
+          "accept_artifact"
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "completedStage": {
+          "id": "low-poly",
+          "label": "Low Poly",
+          "action": "create_mfg_low_poly",
+          "result": {
+            "ok": true,
+            "sourceTriangles": 4216,
+            "outputTriangles": 3836,
+            "reductionRatio": 0.09013282732447814,
+            "meshCount": 26
+          }
+        },
+        "currentStage": "topology",
+        "currentStageLabel": "Топология",
+        "completed": 5,
+        "total": 14,
+        "confirmedChecks": [
+          "method",
+          "references",
+          "blockout",
+          "high-poly",
+          "low-poly"
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "completedStage": {
+          "id": "topology",
+          "label": "Топология",
+          "action": "inspect_mfg_topology",
+          "result": {
+            "passed": true,
+            "meshCount": 26,
+            "validMeshes": 26,
+            "invalidMeshes": 0,
+            "reports": [
+              {
+                "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 110,
+                "triangles": 120,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 90,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 92,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 60,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 94,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 522,
+                "triangles": 432,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 54,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "54 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 114,
+                "triangles": 120,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 579,
+                "triangles": 482,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 24,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "24 disconnected mesh components",
+                  "11 isolated vertices"
+                ]
+              },
+              {
+                "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 114,
+                "triangles": 120,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 116,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 12,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "12 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 596,
+                "triangles": 482,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 24,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "24 disconnected mesh components",
+                  "15 isolated vertices"
+                ]
+              },
+              {
+                "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Front sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 174,
+                "triangles": 144,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 18,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "18 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 116,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 12,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "12 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 116,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 12,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "12 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 116,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 12,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "12 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 232,
+                "triangles": 192,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 24,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "24 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 58,
+                "triangles": 48,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 6,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "6 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Trigger guard · single swept continuous profile · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 114,
+                "triangles": 96,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 10,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "10 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Forward shroud · exposed paired ventilation slots · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 580,
+                "triangles": 480,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 60,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "60 disconnected mesh components"
+                ]
+              },
+              {
+                "mesh": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas · UV0 Atlas · LOW",
+                "passed": true,
+                "vertices": 134,
+                "triangles": 112,
+                "boundaryEdges": 0,
+                "nonManifoldEdges": 0,
+                "degenerateTriangles": 0,
+                "connectedComponents": 16,
+                "selfIntersectionCount": 0,
+                "issues": [],
+                "warnings": [
+                  "16 disconnected mesh components"
+                ]
+              }
+            ],
+            "policy": "surface-mesh; boundary edges reported but not automatically rejected",
+            "checks": [
+              "finite positions",
+              "valid indices",
+              "non-degenerate triangles",
+              "manifold edge incidence",
+              "optional closed-shell requirement"
+            ]
+          }
+        },
+        "currentStage": "uv",
+        "currentStageLabel": "UV",
+        "completed": 6,
+        "total": 14,
+        "confirmedChecks": [
+          "method",
+          "references",
+          "blockout",
+          "high-poly",
+          "low-poly",
+          "topology"
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "method": "six-chart-cube-projection",
+        "meshCount": 26,
+        "triangleCount": 3836,
+        "outputVertices": 4592,
+        "padding": 0.025,
+        "audit": {
+          "passed": true,
+          "meshCount": 26,
+          "validMeshes": 26,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 110,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 90,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 92,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 60,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 94,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 522,
+              "triangles": 432,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 646,
+              "triangles": 482,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 646,
+              "triangles": 482,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Front sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 174,
+              "triangles": 144,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Trigger guard · single swept continuous profile · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · exposed paired ventilation slots · UV0 Atlas · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 580,
+              "triangles": 480,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas · UV0 Atlas · LOW · UV0 Atlas",
+              "vertices": 134,
+              "triangles": 112,
+              "valid": true,
+              "issues": []
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        }
+      }
+    },
+    {
+      "index": 4,
+      "op": "run_modeler_command",
+      "ok": false,
+      "error": "page.evaluate: Error: Автопилот разрешает только этап \"Запекание карт\". Операция этапа \"uv\" заблокирована.\n    at assertMfgAutopilotStage (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:885:27)\n    at executeWorldForgeCommand (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:1176:3)\n    at Object.execute (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:1353:90)\n    at Object.execute (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:2058:186)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    }
+  ],
+  "error": "Error: Command 5 (run_modeler_command) failed: page.evaluate: Error: Автопилот разрешает только этап \"Запекание карт\". Операция этапа \"uv\" заблокирована.\n    at assertMfgAutopilotStage (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:885:27)\n    at executeWorldForgeCommand (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:1176:3)\n    at Object.execute (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:1353:90)\n    at Object.execute (http://127.0.0.1:35071/engine/v2/worldforge-reference.html?controlJob=tec9-lowpoly-uv-fix-and-current-stage-20261208-01:2058:186)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:124:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": null,
+  "projectId": "tec9-r4-authored-independent-v2",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-lowpoly-uv-fix-and-current-stage-20261208-01-preview.png",
+  "completedAt": "2026-12-08T09:40:58.790Z"
+}
