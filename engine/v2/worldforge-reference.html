@@ -68,7 +68,7 @@ import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=6-command-db";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=7-autopilot-commands";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1117,6 +1117,33 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  const validation=validateWorldForgeCommand(command,{allowBatch:!nested}),op=validation.op;
  if(!activeModelRoot||!activeModelId)throw new Error('Открой модель перед отправкой команды.');
  const manifest=worldForgeCommandManifest();
+ if(op==='AUTOPILOT.INSPECT'){
+  renderMandatoryModelingPipeline();
+  const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;
+  if(!autopilot)throw new Error('Автопилот не инициализирован: текущие проверки MFG недоступны.');
+  return {ok:true,modelId:activeModelId,currentStage:autopilot.currentStage,currentStageLabel:autopilot.currentStageLabel,completed:autopilot.completed,total:autopilot.total,confirmedChecks:autopilot.stages.filter(stage=>stage.complete).map(stage=>({id:stage.id,label:stage.label,action:stage.action})),pendingChecks:autopilot.stages.filter(stage=>!stage.complete).map(stage=>({id:stage.id,label:stage.label,action:stage.action})),allowedActions:[...autopilot.allowedActions],blockedActions:[...autopilot.blockedActions]};
+ }
+ if(op==='AUTOPILOT.RUN_CURRENT_STAGE'){
+  renderMandatoryModelingPipeline();
+  const before=window.__WORLDFORGE_MFG_AUTOPILOT__;
+  if(!before)throw new Error('Автопилот не инициализирован: запуск этапа запрещён.');
+  if(before.complete)return {ok:true,modelId:activeModelId,complete:true,currentStage:'complete',completed:before.completed,total:before.total,confirmedChecks:before.stages.filter(stage=>stage.complete).map(stage=>stage.id)};
+  const stage=before.stages.find(item=>item.id===before.currentStage);
+  if(!stage||!before.allowedActions.includes(stage.action))throw new Error('Нет однозначного разрешённого действия для текущего этапа; выполнение остановлено.');
+  let state=window.__WORLDFORGE_LAST_EXECUTION_STATE__;
+  if(!state||state.modelId&&state.modelId!==activeModelId)state={modelId:activeModelId,root:activeModelRoot};
+  state.modelId=activeModelId;state.root=activeModelRoot;
+  window.__WORLDFORGE_LAST_EXECUTION_STATE__=state;
+  const execution=await runWorldForgePlan({registry:createProductionAgentRegistry(state),plan:[{tool:stage.action,arguments:{}}],maxSteps:1});
+  if(execution.status!=='completed')throw new Error('Текущий этап не выполнен: '+(execution.message||execution.status));
+  const actionResult=execution.tool_results?.[0]?.result;
+  if(actionResult?.accepted===true)state.accepted=actionResult;
+  renderMandatoryModelingPipeline();
+  const after=window.__WORLDFORGE_MFG_AUTOPILOT__;
+  const verified=after?.stages?.find(item=>item.id===stage.id)?.complete===true;
+  if(!verified)throw new Error('Действие '+stage.action+' вернуло результат, но проверяемое свидетельство этапа «'+stage.label+'» не подтверждено. Этап не засчитан.');
+  return {ok:true,modelId:activeModelId,completedStage:{id:stage.id,label:stage.label,action:stage.action,result:actionResult},currentStage:after.currentStage,currentStageLabel:after.currentStageLabel,completed:after.completed,total:after.total,confirmedChecks:after.stages.filter(item=>item.complete).map(item=>item.id)};
+ }
  if(op==='MODEL.INSPECT')return {ok:true,modelId:activeModelId,commandSchema:WORLDFORGE_COMMAND_SCHEMA,commandDbVersion:WORLDFORGE_COMMAND_DB_VERSION,coordinateFrame:manifest.coordinateFrame,parts:worldForgeCommandPartRecords(),meshes:inspectWorldForgeCommandMeshes(mfgMeshes(activeModelRoot))};
  if(op==='PART.CATALOG'){
   const key=/tec[-_]?9/i.test(activeModelId)?'tec9':String(command.modelId||'').toLowerCase();
