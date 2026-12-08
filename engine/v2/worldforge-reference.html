@@ -1154,12 +1154,17 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   for(const mesh of targets){
    if(command.position){const position=space==='model'?worldForgeModelVectorToLocal(command.position,frame):command.position;if(space==='world'){const absolute=mesh.getAbsolutePosition();mesh.setAbsolutePosition(mode==='relative'?absolute.add(new B.Vector3(position.x,position.y,position.z)):new B.Vector3(position.x,position.y,position.z));}else for(const axis of ['x','y','z'])mesh.position[axis]=mode==='relative'?mesh.position[axis]+position[axis]:position[axis];}
    if(command.rotationDeg){
+    const current=mesh.rotationQuaternion||B.Quaternion.FromEulerAngles(mesh.rotation.x,mesh.rotation.y,mesh.rotation.z);
+    let delta;
     if(space==='model'){
      const axisVector=token=>{const sign=String(token||'').startsWith('-')?-1:1,axis=String(token||'').replace(/[+-]/g,'').toUpperCase();return axis==='X'?new B.Vector3(sign,0,0):axis==='Y'?new B.Vector3(0,sign,0):axis==='Z'?new B.Vector3(0,0,sign):null;};
-     const qx=B.Quaternion.RotationAxis(axisVector(frame.right),command.rotationDeg.x*Math.PI/180),qy=B.Quaternion.RotationAxis(axisVector(frame.up),command.rotationDeg.y*Math.PI/180),qz=B.Quaternion.RotationAxis(axisVector(frame.forward),command.rotationDeg.z*Math.PI/180),delta=qz.multiply(qy).multiply(qx);
-     const current=mesh.rotationQuaternion||B.Quaternion.FromEulerAngles(mesh.rotation.x,mesh.rotation.y,mesh.rotation.z);
-     mesh.rotationQuaternion=mode==='relative'?delta.multiply(current):delta;mesh.rotation.set(0,0,0);
-    }else for(const axis of ['x','y','z']){const value=command.rotationDeg[axis]*Math.PI/180;mesh.rotation[axis]=mode==='relative'?mesh.rotation[axis]+value:value;}
+     const qx=B.Quaternion.RotationAxis(axisVector(frame.right),command.rotationDeg.x*Math.PI/180),qy=B.Quaternion.RotationAxis(axisVector(frame.up),command.rotationDeg.y*Math.PI/180),qz=B.Quaternion.RotationAxis(axisVector(frame.forward),command.rotationDeg.z*Math.PI/180);delta=qz.multiply(qy).multiply(qx);
+     mesh.rotationQuaternion=mode==='relative'?delta.multiply(current):delta;
+    }else{
+     delta=B.Quaternion.FromEulerAngles(command.rotationDeg.x*Math.PI/180,command.rotationDeg.y*Math.PI/180,command.rotationDeg.z*Math.PI/180);
+     mesh.rotationQuaternion=mode==='relative'?current.multiply(delta):delta;
+    }
+    mesh.rotation.set(0,0,0);
    }
    if(command.scale){const scale=space==='model'?worldForgeModelScaleToLocal(command.scale,frame):command.scale;for(const axis of ['x','y','z'])mesh.scaling[axis]=mode==='relative'?mesh.scaling[axis]*scale[axis]:scale[axis];}
    mesh.computeWorldMatrix?.(true);mesh.refreshBoundingInfo?.();
