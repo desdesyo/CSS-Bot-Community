@@ -172,6 +172,39 @@ test("MFG snapshots exclude hidden non-destructive source meshes from approved v
 });
 
 
+test("legacy UV recovery updates the existing mesh in place and preserves its material and visibility",()=>{
+  class VertexData {
+    applyToMesh(mesh){
+      mesh.data=this;
+      mesh.vertexCount=this.positions.length/3;
+      mesh.getVerticesData=kind=>kind==="position"?this.positions:kind==="normal"?this.normals:kind==="uv"?this.uvs:null;
+      mesh.getIndices=()=>this.indices;
+      mesh.getTotalVertices=()=>this.vertexCount;
+    }
+  }
+  VertexData.ComputeNormals=(positions,indices,out)=>{for(let i=0;i<positions.length;i+=3)out.push(0,0,1);};
+  const material={name:"original opaque PBR"};
+  const source={name:"legacy-no-uv",parent:null,position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scaling:{x:1,y:1,z:1},material,isVisible:true,visibility:1,isPickable:true,metadata:{alphaPolicy:"opaque"},disposed:false,
+    isDisposed(){return this.disposed;},getTotalVertices:()=>4,
+    getVerticesData(kind){return kind==="position"?[0,0,0,1,0,0,1,1,0,0,1,0]:kind==="normal"?[0,0,1,0,0,1,0,0,1,0,0,1]:null;},
+    getIndices:()=>[0,1,2,0,2,3],dispose(){this.disposed=true;}
+  };
+  class Mesh { constructor(name){this.name=name;} }
+  const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",NormalKind:"normal"}};
+  const result=unwrapMfgTriangleAtlas(B,{},[source],{inPlace:true});
+  assert.equal(result.ok,true);
+  assert.equal(result.meshCount,1);
+  assert.equal(result.reports[0].restoredInPlace,true);
+  assert.equal(source.disposed,false);
+  assert.equal(source.material,material);
+  assert.equal(source.isVisible,true);
+  assert.equal(source.visibility,1);
+  assert.equal(source.isPickable,true);
+  assert.equal(source.metadata.alphaPolicy,"opaque");
+  assert.ok(source.data.uvs.length>0);
+  assert.ok(source.data.indices.length>0);
+});
+
 test("triangle atlas unwrap duplicates face corners, preserves normals/materials and creates bounded non-degenerate UV0",()=>{
   class Mesh {
     constructor(name,scene){this.name=name;this.scene=scene;this.position={x:0,y:0,z:0,copyFrom(v){Object.assign(this,v)}};this.rotation={x:0,y:0,z:0,copyFrom(v){Object.assign(this,v)}};this.scaling={x:1,y:1,z:1,copyFrom(v){Object.assign(this,v)}};}
