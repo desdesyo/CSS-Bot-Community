@@ -23,15 +23,15 @@ test('opaque polished metal keeps strong environment reflections',()=>{const mat
 
 
 
-test('only authored foliage categories may contain intentional intersecting leaf blades; hard-surface intersections remain blocked',()=>{
+test('foliage skips irrelevant blade-overlap scan while hard-surface intersections remain blocked',()=>{
  const positions=[0,0,0,2,0,0,0,2,0,1,-1,-1,1,2,1,1,2,-1],indices=[0,1,2,3,4,5];
  const make=category=>({metadata:{worldForgeCategory:category},getVerticesData:()=>positions,getIndices:()=>indices,getTotalVertices:()=>6,material:{}});
  const grass=evaluateModelMeshes([make('grass')],{minTriangles:1});
- assert.equal(grass.audits[0].selfIntersectionCount,1);
+ assert.equal(grass.audits[0].selfIntersectionAuditComplete,false);
  assert.equal(grass.blockers.length,0);
- assert.match(grass.audits[0].warnings.join(' '),/intentional foliage-overlap/);
  const receiver=evaluateModelMeshes([make('tec9-receiver')],{minTriangles:1});
  assert.equal(receiver.audits[0].selfIntersectionCount,1);
+ assert.equal(receiver.audits[0].selfIntersectionAuditComplete,true);
  assert.ok(receiver.blockers.some(item=>item.includes('геометрическая ошибка')));
 });
 
