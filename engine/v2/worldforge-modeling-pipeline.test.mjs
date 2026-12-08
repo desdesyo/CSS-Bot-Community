@@ -52,6 +52,11 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("Blockout snapshot is saved through the typed MFG command before autopilot verification",()=>{
+ assert.ok(modelerHtml.includes("if(op==='MFG.BLOCKOUT.SAVE')"));
+ assert.ok(modelerHtml.includes("await saveMfgStage('blockout')"));
+});
+
 test("TEC-9 reference photos enter and confirm only through typed MFG commands",()=>{
  assert.ok(modelerHtml.includes("if(op==='MFG.REFERENCE.IMPORT')"));
  assert.ok(modelerHtml.includes("if(op==='MFG.REFERENCE.CONFIRM')"));
