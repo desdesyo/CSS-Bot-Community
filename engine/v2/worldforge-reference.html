@@ -1135,6 +1135,16 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
   return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
  }
+ if(op==='MFG.HIGH_POLY.REOPEN'){
+  const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;
+  if(!autopilot||autopilot.currentStage!=='low-poly'||!activeMfgEvidence.highPolySnapshot?.persisted)throw new Error('High Poly can be reopened only after its snapshot is saved and before Low Poly work begins.');
+  if(activeMfgEvidence.lowPoly||activeMfgEvidence.topologyAudit||activeMfgEvidence.uvAudit||activeMfgEvidence.bake||activeMfgEvidence.pbrAudit)throw new Error('Downstream MFG evidence already exists; reopening High Poly would invalidate later work.');
+  activeMfgEvidence.highPolySnapshot=null;
+  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:null}}};
+  renderMandatoryModelingPipeline();
+  return {ok:true,modelId:activeModelId,reopened:true,currentStage:window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage,reason:'High Poly correction requested; previous snapshot retained in project version history.'};
+ }
  if(op==='MFG.HIGH_POLY.SAVE'){
   assertMfgAutopilotStage('high-poly');
   await saveMfgStage('high-poly-master');
