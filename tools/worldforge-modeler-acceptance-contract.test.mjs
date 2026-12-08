@@ -59,8 +59,12 @@ test('WorldForge acceptance stays required in its own workflows without coupling
   const offline=readFileSync(new URL('.github/workflows/worldforge-offline-cat-smoke.yml',root),'utf8');
   const uiAcceptance=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
   const poisonPublish=publish;
-  assert.match(offline,/name: Verify blue modeler material creation and UV painting on mobile/);
-  assert.match(offline,/run: node tools\/worldforge-reference-smoke\.mjs/);
+  assert.match(offline,/name: Verify canonical WorldForge project and model picker on mobile/);
+  assert.match(offline,/run: node tools\/worldforge-picker-smoke\.mjs/);
+  assert.match(offline,/name: Generate natural grass and verify GLB category handoff from modeler to cartographer/);
+  assert.match(offline,/run: node tools\/worldforge-natural-handoff-smoke\.mjs/);
+  assert.doesNotMatch(offline,/worldforge-reference-smoke\.mjs/,'canonical picker acceptance must not reopen the retired full editor smoke route');
+  assert.match(referencePage,/document\.documentElement\.classList\.add\('picker-only'\)/);
   assert.match(offline,/name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff/);
   assert.match(offline,/run: node tools\/worldforge-offline-cottage-smoke\.mjs/);
   assert.doesNotMatch(offline,/continue-on-error:\s*true/);
