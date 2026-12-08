@@ -11,6 +11,7 @@ The modeler exposes a stable typed command API. Agents send structured commands;
 - `catalog(modelId)` returns the semantic component catalog.
 - `execute(command)` validates and runs a typed command.
 - `listParts()` and `listGroups()` inspect the active model's semantic index.
+- `history()` returns the last 200 commands for the active model.
 
 The command database schema is `solo.worldforge.command/v1`. Per-model semantic manifests are persisted in browser storage under `worldforge-command-manifest:<modelId>`; the manifest stores part IDs, exact mesh names, aliases, groups, coordinate frame, revision and update time. It does not replace the source model or its geometry.
 
@@ -32,7 +33,7 @@ The command database schema is `solo.worldforge.command/v1`. Per-model semantic 
 | Semantic parts | `PART.CATALOG`, `PART.LIST`, `PART.BIND`, `PART.SELECT` | Stable names and aliases independent of transient UI selection |
 | Groups | `GROUP.BIND`, `GROUP.SELECT` | Named assemblies and multi-part targeting |
 | Transform | `TRANSFORM.APPLY` | Exact position, rotation and scale |
-| Geometry | `GEOMETRY.BEVEL`, `GEOMETRY.SUBDIVIDE`, `GEOMETRY.MIRROR`, `GEOMETRY.ARRAY`, `GEOMETRY.DEFORM` | Reversible live geometry operations |
+| Geometry | `GEOMETRY.BEVEL`, `GEOMETRY.SUBDIVIDE`, `GEOMETRY.MIRROR`, `GEOMETRY.ARRAY`, `GEOMETRY.DEFORM`, `GEOMETRY.STACK.*` | Reversible live geometry operations, inspect/apply/discard/refresh |
 | Materials | `MATERIAL.ASSIGN` | PBR Base Color, Roughness and Metallic |
 | Inspection | `INSPECT.COMPONENT`, `INSPECT.GROUP`, `VIEW.FRAME`, `AUDIT.GEOMETRY` | Measure, frame and audit the target |
 | Batch | `BATCH.RUN` | Ordered group of prevalidated commands; stops on first error |
@@ -90,6 +91,13 @@ await worldForgeCommandCenter.execute({
 ```
 
 For `scale`, vector components are scale factors (1 means unchanged). For `rotate`, vector components are degrees around local X/Y/Z about the pivot.
+
+### Modifier stack controls
+
+- `GEOMETRY.STACK.INSPECT` reads current source, modifier order and preview triangle count.
+- `GEOMETRY.STACK.APPLY` commits the current stack to its source mesh.
+- `GEOMETRY.STACK.DISCARD` restores the source mesh without applying the preview.
+- `GEOMETRY.STACK.REFRESH` rebuilds the preview from the current source geometry.
 
 ## Materials
 
