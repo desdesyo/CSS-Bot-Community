@@ -83,3 +83,14 @@ test("Bevel creates width-controlled chamfer faces on a closed tetrahedron",()=>
  assert.throws(()=>buildBeveledGeometry(p,ix,{width:0}),/positive/i);
  assert.throws(()=>buildBeveledGeometry([0,0,0,1,0,0,0,1,0],[0,1,2],{width:.1}),/closed/i);
 });
+
+test("Bevel welds duplicated per-face seam vertices before checking manifold edges",()=>{
+ const source=[1,1,1,-1,-1,1,-1,1,-1,1,-1,-1];
+ const faces=[0,2,1,0,1,3,0,3,2,1,2,3];
+ const positions=[],indices=[];
+ for(const id of faces){positions.push(source[id*3],source[id*3+1],source[id*3+2]);indices.push(indices.length);}
+ const result=buildBeveledGeometry(positions,indices,{width:.05,maxTriangles:500});
+ assert.ok(result.triangleCount>faces.length/3);
+ assert.ok(result.positions.every(Number.isFinite));
+ assert.ok(result.indices.every(index=>Number.isInteger(index)&&index>=0&&index<result.vertexCount));
+});
