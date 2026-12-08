@@ -52,6 +52,12 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("High Poly can be safely reopened through a typed command before downstream MFG work",()=>{
+ assert.ok(modelerHtml.includes("if(op==='MFG.HIGH_POLY.REOPEN')"));
+ assert.ok(modelerHtml.includes("autopilot.currentStage!=='low-poly'"));
+ assert.ok(modelerHtml.includes("highPolySnapshot:null"));
+});
+
 test("MFG Blockout and High Poly evidence round-trips with the persisted GLB",()=>{
  assert.ok(modelerHtml.includes("mfgEvidence:activeMfgEvidence.modelId===activeModelId"));
  assert.ok(modelerHtml.includes("if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="+"\"object\""+")"));
