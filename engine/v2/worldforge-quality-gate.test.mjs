@@ -91,7 +91,7 @@ test('explicit transparent material names retain blend while thin plastic, cello
   repairWorldForgeMaterials([mesh]);
   assert.equal(material.transparencyMode,2,name);
   assert.ok(material.alpha<1,name);
-  assert.equal(inspectMaterialQuality([mesh]).blockers.length,0,name);
+  assert.equal(inspectMaterialQuality([mesh],{environmentReady:true}).blockers.length,0,name);
  }
 });
 test('alpha-test cutout materials remain masked rather than becoming blended or fully opaque',()=>{
