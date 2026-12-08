@@ -30,7 +30,23 @@ try {
     const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".wasm": "application/wasm" };
     staticServer = createServer(async (request, response) => {
       try {
-        const pathname = decodeURIComponent(new URL(request.url, "http://127.0.0.1").pathname);
+        const requestUrl = new URL(request.url, "http://127.0.0.1");
+        if(requestUrl.pathname==="/__worldforge-reference"){
+          const sources={
+            "tec9-original-left":"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg",
+            "tec9-original-right":"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg"
+          };
+          const source=sources.get?null:sources[requestUrl.searchParams.get("source")];
+          if(!source){response.writeHead(400);response.end("Unknown reference source");return;}
+          const upstream=await fetch(source,{redirect:"error",headers:{Accept:"image/jpeg,image/*;q=0.9"}});
+          if(!upstream.ok){response.writeHead(upstream.status);response.end("Reference source HTTP "+upstream.status);return;}
+          const contentType=upstream.headers.get("content-type")||"";
+          const bytes=Buffer.from(await upstream.arrayBuffer());
+          if(!contentType.startsWith("image/")||bytes.length<1000||bytes.length>15*1024*1024){response.writeHead(415);response.end("Invalid reference image");return;}
+          response.writeHead(200,{"Content-Type":contentType,"Cache-Control":"no-store","Content-Length":bytes.length});
+          response.end(bytes);return;
+        }
+        const pathname = decodeURIComponent(requestUrl.pathname);
         const filePath = resolve(repoRoot, "." + pathname);
         if (filePath !== repoRoot && !filePath.startsWith(repoRoot + sep)) { response.writeHead(403); response.end("Forbidden"); return; }
         const bytes = await readFile(filePath);
