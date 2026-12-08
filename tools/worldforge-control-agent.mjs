@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { dirname, resolve, extname, sep } from "node:path";
 import { createServer } from "node:http";
-import { validateWorldForgeControlTask, validateWorldForgeProjectTaskPolicy } from "../engine/v2/worldforge-control-contract.mjs";
+import { validateWorldForgeControlTask, validateWorldForgeProjectTaskPolicy, WORLDFORGE_LOCKED_PROJECT_ID, WORLDFORGE_LOCKED_MODEL_ID } from "../engine/v2/worldforge-control-contract.mjs";
 
 const taskPath = resolve(process.env.WORLDFORGE_CONTROL_TASK || "worldforge-control/inbox/task.json");
 const outputRoot = resolve(process.env.WORLDFORGE_CONTROL_OUTPUT || "worldforge-control/results");
@@ -12,6 +12,7 @@ const repoRoot = resolve(".");
 let pageUrl = process.env.WORLDFORGE_MODEL_URL || null;
 let staticServer = null;
 const task = validateWorldForgeProjectTaskPolicy(validateWorldForgeControlTask(JSON.parse(await readFile(taskPath, "utf8"))));
+if (task.projectId !== WORLDFORGE_LOCKED_PROJECT_ID) throw new Error("Hard project lock rejected task before browser launch.");
 await mkdir(outputRoot, { recursive: true });
 await mkdir(dirname(statePath), { recursive: true });
 const reportPath = resolve(outputRoot, task.id + ".json");
@@ -58,12 +59,15 @@ try {
     try {
       let saved, metadata = {}, sourcePath = statePath;
       if (task.projectId) {
-        const sourceProjectId = task.sourceProjectId || task.projectId;
+        const sourceProjectId = task.projectId;
         const projectDir = resolve("engine/v2/generated/worldforge-projects", sourceProjectId);
         if (!projectDir.startsWith(resolve("engine/v2/generated/worldforge-projects") + sep)) throw new Error("Unsafe source project id path.");
         sourcePath = resolve(projectDir, "model.glb");
         saved = await readFile(sourcePath);
         try { metadata = JSON.parse(await readFile(resolve(projectDir, "metadata.json"), "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+        if (metadata.id !== WORLDFORGE_LOCKED_PROJECT_ID || metadata.modelId !== WORLDFORGE_LOCKED_MODEL_ID || metadata.metadata?.modelId !== WORLDFORGE_LOCKED_MODEL_ID) {
+          throw new Error("Locked project/model identity mismatch; refusing to import or mutate another model.");
+        }
       } else {
         await access(statePath);
         saved = await readFile(statePath);
