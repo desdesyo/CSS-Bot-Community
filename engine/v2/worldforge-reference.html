@@ -2201,6 +2201,25 @@ async restoreMfgCheckpoint(checkpoint={}){
  refreshMfgMethodPanel();renderMandatoryModelingPipeline();
  return {ok:true,modelId:activeModelId,restoredSnapshots:snapshots.length,lowPoly:!!activeMfgLowPoly,completed:window.__WORLDFORGE_MFG_AUTOPILOT__?.completed||0,currentStage:window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage||null};
 },
+get automationProfile(){return Object.freeze({schema:"solo.worldforge.automation/v1",projectId:"tec9-r4-authored-independent-v2",workflow:".github/workflows/worldforge-github-runner.yml",runner:"scripts/worldforge-github-runner.mjs",sourceOfTruth:"main",executionCommand:"AUTOPILOT.RUN_CURRENT_STAGE",checkpointSchemaVersion:1,manualGates:["references","blockout","high-poly","visual-review","acceptance"]});},
+async inspectAutomation(){
+ const profile=this.automationProfile;
+ if(activeModelId!==profile.projectId)throw new Error("Persistent WorldForge automation is locked to the original TEC-9 R4 project; refusing to run on "+String(activeModelId)+".");
+ if(!window.worldForgeCommandCenter?.execute)throw new Error("Existing WorldForge command center is unavailable.");
+ return await window.worldForgeCommandCenter.execute({op:"AUTOPILOT.INSPECT"});
+},
+async runAutomationStage(){
+ const profile=this.automationProfile;
+ const before=await this.inspectAutomation();
+ if(before.complete||before.currentStage==="complete")return {ok:true,status:"complete",profile,before,after:before};
+ if(profile.manualGates.includes(before.currentStage))return {ok:true,status:"awaiting-user",profile,before,after:before};
+ const result=await window.worldForgeCommandCenter.execute({op:profile.executionCommand});
+ const after=await this.inspectAutomation();
+ if(!result?.ok||result.completedStage?.id!==before.currentStage||after.completed<=before.completed||after.currentStage===before.currentStage){
+  throw new Error("WorldForge stage did not produce its own verified evidence; checkpoint advancement is blocked. "+JSON.stringify({stage:before.currentStage,result,after:{currentStage:after.currentStage,completed:after.completed}}));
+ }
+ return {ok:true,status:"stage-passed",profile,before,result,after};
+},
 async execute(command){
  if(!command||typeof command!=="object"||Array.isArray(command)||typeof command.op!=="string")throw new TypeError("Control command must be an object with op.");
  const a=command.args&&typeof command.args==="object"&&!Array.isArray(command.args)?command.args:{};
