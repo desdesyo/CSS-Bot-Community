@@ -201,7 +201,6 @@
             "carrier_wave": "sine",
             "mod_wave": "sine",
             "mod_ratio": 2,
-            "index": 1.8,
             "filter_hz": 4200,
             "lfo_rate": 4.8,
             "lfo_depth": 7,
@@ -210,7 +209,8 @@
               "decay": 0.65,
               "sustain": 0.62,
               "release": 0.85
-            }
+            },
+            "mod_index": 1.8
           },
           {
             "id": "fm_round_bass",
@@ -219,7 +219,6 @@
             "carrier_wave": "sine",
             "mod_wave": "sine",
             "mod_ratio": 1,
-            "index": 2.7,
             "filter_hz": 1100,
             "lfo_rate": 0.35,
             "lfo_depth": 1.5,
@@ -228,7 +227,8 @@
               "decay": 0.24,
               "sustain": 0.72,
               "release": 0.22
-            }
+            },
+            "mod_index": 2.7
           },
           {
             "id": "fm_bell",
@@ -237,7 +237,6 @@
             "carrier_wave": "sine",
             "mod_wave": "sine",
             "mod_ratio": 3.5,
-            "index": 5.2,
             "filter_hz": 9500,
             "lfo_rate": 5.2,
             "lfo_depth": 1,
@@ -246,7 +245,8 @@
               "decay": 1.4,
               "sustain": 0.03,
               "release": 0.9
-            }
+            },
+            "mod_index": 5.2
           }
         ]
       },
