@@ -764,7 +764,7 @@ function createProductionAgentRegistry(state){
  });
  registry.register('create_mfg_low_poly',WORLD_FORGE_EMPTY_ARGS,async()=>mfgCreateLowPolyOperation());
  registry.register('inspect_mfg_topology',WORLD_FORGE_EMPTY_ARGS,async()=>mfgInspectTopologyOperation());
- registry.register('validate_mfg_uv',WORLD_FORGE_EMPTY_ARGS,async()=>mfgValidateUVOperation());
+ registry.register('validate_mfg_uv',WORLD_FORGE_EMPTY_ARGS,async()=>{const result=await executeWorldForgeCommand({op:'MFG.UV.UNWRAP_LOW_POLY'});return result.audit;});
  registry.register('bake_mfg_textures',WORLD_FORGE_EMPTY_ARGS,async()=>mfgBakeOperation());
  registry.register('inspect_mfg_pbr',WORLD_FORGE_EMPTY_ARGS,async()=>mfgInspectPBROperation());
  registry.register('audit_mfg_pipeline',WORLD_FORGE_EMPTY_ARGS,async()=>{
