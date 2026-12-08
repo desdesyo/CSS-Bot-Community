@@ -54,7 +54,7 @@ import {applySurfaceBrush,collectEditableGeometry,restoreSurfaceSnapshots,create
 import {createNaturalAssetMesh} from './worldforge-natural-assets.mjs?v=2';
 import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintPbrChannelAtUV,captureTexturePixels,restoreTexturePixels,exportTextureDataUrl,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,paintMaterialMaskAtUV,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,createMaterialFromDataUrl} from './worldforge-material-authoring.mjs?v=2-material-library';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
-import {listWorldForgeReferences} from './worldforge-reference-store.mjs?v=1';
+import {listWorldForgeReferences,saveWorldForgeReferences} from './worldforge-reference-store.mjs?v=2-mfg-reference-intake';
 import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=9-double-sided-geometry';
 import {compareReferenceFrames} from './worldforge-reference-critic.mjs?v=1';
 import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} from './worldforge-uv-baker.mjs?v=2-dynamic-texture-source';
@@ -1117,6 +1117,33 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  const validation=validateWorldForgeCommand(command,{allowBatch:!nested}),op=validation.op;
  if(!activeModelRoot||!activeModelId)throw new Error('Открой модель перед отправкой команды.');
  const manifest=worldForgeCommandManifest();
+ if(op==='MFG.REFERENCE.IMPORT'){
+  assertMfgAutopilotStage('references');
+  const sources={
+   'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_Hyatt_IMG_1112.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Hyatt Shooting Complex · Intratec TEC-9 · left profile'},
+   'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_right_Hyatt_IMG_1111.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Hyatt Shooting Complex · Intratec TEC-9 · opposite profile'}
+  };
+  const source=sources[command.viewId];if(!source)throw new Error('Источник референса не входит в проверенный набор TEC-9.');
+  const existing=await listWorldForgeReferences();
+  if(existing.some(item=>item.name===source.name))return {ok:true,modelId:activeModelId,viewId:command.viewId,alreadyStored:true,referenceCount:existing.length,sourceUrl:source.sourceUrl};
+  const response=await fetch(source.url,{cache:'no-store'});
+  if(!response.ok)throw new Error('Не удалось получить фото TEC-9: HTTP '+response.status+'.');
+  const blob=await response.blob();
+  if(!blob.type?.startsWith('image/')||blob.size<1000||blob.size>15*1024*1024)throw new Error('Фото TEC-9 не прошло проверку типа или размера.');
+  const file=new File([blob],source.name,{type:blob.type});
+  const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:source.sourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
+  return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:source.sourceUrl,referenceUse:'private-model-reference-only'};
+ }
+ if(op==='MFG.REFERENCE.CONFIRM'){
+  assertMfgAutopilotStage('references');
+  const references=await listWorldForgeReferences();
+  if(references.length<2)throw new Error('Нельзя подтвердить набор: сохранено только '+references.length+' фото, требуется минимум два.');
+  activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=references.length;
+  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+  mfgStatus('Референсы подтверждены командой: '+references.length+' сохранённых фото TEC-9.');
+  renderMandatoryModelingPipeline();
+  return {ok:true,modelId:activeModelId,referenceCount:references.length,userConfirmed:true,referenceNames:references.map(item=>item.name)};
+ }
  if(op==='AUTOPILOT.INSPECT'){
   renderMandatoryModelingPipeline();
   const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;
