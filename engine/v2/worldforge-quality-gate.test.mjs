@@ -66,3 +66,39 @@ test('triangle geometry QA reports disconnected islands and isolated vertices',(
  const connectedRequired=inspectTriangleGeometry(positions,indices,{expectedConnected:true});
  assert.equal(connectedRequired.valid,false);
 });
+
+test('opaque GLB materials ignore stale alpha-blend mode, vertex alpha and mesh visibility',()=>{
+ const material={name:'TEC9 receiver · black polymer',alpha:1,transparencyMode:2,useAlphaFromAlbedoTexture:true,useAlphaFromDiffuseTexture:true,opacityTexture:{},forceDepthWrite:false,separateCullingPass:true};
+ const mesh={name:'receiver',material,visibility:.72,hasVertexAlpha:true};
+ const report=repairWorldForgeMaterials([mesh]);
+ assert.equal(material.alpha,1);
+ assert.equal(material.transparencyMode,0);
+ assert.equal(material.useAlphaFromAlbedoTexture,false);
+ assert.equal(material.useAlphaFromDiffuseTexture,false);
+ assert.equal(material.opacityTexture,null);
+ assert.equal(material.forceDepthWrite,true);
+ assert.equal(material.separateCullingPass,false);
+ assert.equal(mesh.visibility,1);
+ assert.equal(mesh.hasVertexAlpha,false);
+ assert.equal(report.opaqueMaterialCount,1);
+ assert.equal(report.transparentMaterialCount,0);
+ assert.equal(inspectMaterialQuality([mesh]).transparentCount,0);
+});
+test('explicit transparent material names retain blend while thin plastic, cellophane, water, ice and fog are allowlisted',()=>{
+ for(const name of ['clear glass','thin plastic film','cellophane wrap','water surface','ice crystal','fog volume']){
+  const material={name,alpha:.35,transparencyMode:2,environmentIntensity:1};
+  const mesh={material,visibility:1,hasVertexAlpha:false};
+  repairWorldForgeMaterials([mesh]);
+  assert.equal(material.transparencyMode,2,name);
+  assert.ok(material.alpha<1,name);
+  assert.equal(inspectMaterialQuality([mesh]).blockers.length,0,name);
+ }
+});
+test('alpha-test cutout materials remain masked rather than becoming blended or fully opaque',()=>{
+ const material={name:'TEC9 grip cutout texture',alpha:1,transparencyMode:1,useAlphaFromAlbedoTexture:true,forceDepthWrite:false};
+ const mesh={material,visibility:1,hasVertexAlpha:false};
+ repairWorldForgeMaterials([mesh]);
+ assert.equal(material.transparencyMode,1);
+ assert.equal(material.useAlphaFromAlbedoTexture,false);
+ assert.equal(material.alpha,1);
+});
