@@ -44,7 +44,8 @@ test("typed transform, geometry, material and batch commands validate",()=>{
 });
 
 test("unsafe, ambiguous and unsupported commands fail closed",()=>{
- assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",region:"top"}),/заблокирована/);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"box",min:{x:-1,y:-1,z:-1},max:{x:1,y:1,z:1}},vector:{x:0,y:.1,z:0},falloff:.05}).ok,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"box",min:{x:1,y:1,z:1},max:{x:0,y:0,z:0}},vector:{x:0,y:.1,z:0},falloff:.05}),/min must be below max/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:-1}),/positive/);
  assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"local",position:{x:0,y:NaN,z:0}}),/finite/);
  assert.throws(()=>validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"red",roughness:2,metallic:0}),/hex/);
