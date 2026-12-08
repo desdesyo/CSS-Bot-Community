@@ -23,10 +23,16 @@ try{
  const requestedModel=new URL(url).searchParams.get('asset')||new URL(url).searchParams.get('model');
  if(requestedModel==='tarrhun-bottle') await page.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('бутылка тархуна 0,5 л'),undefined,{timeout:10000});
  await page.waitForTimeout(1200);
- const fullscreen=await page.locator('#metricsPanel').evaluate(el=>({metrics:el.children[0]?.id,button:el.children[1]?.id,label:el.children[1]?.textContent}));
- assert.equal(fullscreen.metrics,'metrics','fullscreen control must sit directly below Verts');
- assert.equal(fullscreen.button,'fullscreenBtn');
- assert.match(fullscreen.label,/НА ВЕСЬ ЭКРАН/);
+ const viewportControls=await page.evaluate(()=>({
+  metrics:document.querySelector('#metricsPanel')?.children[0]?.id,
+  background:document.querySelector('#metricsPanel')?.children[1]?.id,
+  quickActions:[...(document.querySelector('#modelQuickActions')?.children||[])].map(el=>el.id),
+  screenshotInsideInspection:document.querySelector('#inspectionPanel')?.contains(document.querySelector('#takeScreenshot'))===true
+ }));
+ assert.equal(viewportControls.metrics,'metrics','model metrics must remain in the metrics panel');
+ assert.equal(viewportControls.background,'backgroundMode','background selector must remain available beside model metrics');
+ assert.deepEqual(viewportControls.quickActions,['fillLightBtn','spinModelBtn','fullscreenBtn'],'light, spin and fullscreen must be separate floating actions');
+ assert.equal(viewportControls.screenshotInsideInspection,true,'GitHub screenshot action must remain in the inspection toolbar');
  const directLaunchPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  directLaunchPage.on('pageerror',e=>errors.push('TEC-9 direct-launch pageerror: '+e.message));
  const directLaunchUrl=new URL(url);directLaunchUrl.search='?model=tec9';
