@@ -824,6 +824,7 @@ function renderMandatoryModelingPipeline(){
  const completed=stages.filter(stage=>passed[stage.id]).length;
  const summary=document.createElement('div');summary.textContent='Подтверждено: '+completed+'/'+stages.length+' этапов'+(pipeline.enforcement==='blocking'?' · приёмка заблокирована до полного PASS':' · этапы требуют профильной проверки');summary.style.cssText='margin-top:8px;padding:7px;border-top:1px solid #35516f;color:#e5edf8;font-weight:750;font-size:10px';host.append(summary);
  const autopilot=resolveWorldForgeAutopilot({passed,enforcement:pipeline.enforcement});
+ window.__WORLDFORGE_MFG_AUTOPILOT__=autopilot;
  const active=document.createElement('div');
  active.textContent='АВТОПИЛОТ · ТЕКУЩИЙ ЭТАП: '+autopilot.currentStageLabel+' · '+autopilot.completed+'/'+autopilot.total;
  active.style.cssText='margin-top:7px;padding:8px;border:1px solid #6b8eb8;border-radius:7px;background:#102544;color:#f0d79a;font-size:11px;font-weight:850';
@@ -841,6 +842,11 @@ function renderMandatoryModelingPipeline(){
  const visualButton=$('mfgApproveVisualSimilarity');
  if(visualButton){visualButton.disabled=autopilot.currentStage!=='visual-review';visualButton.title=visualButton.disabled?'Сначала завершите все предыдущие этапы':'Разрешён текущим этапом автопилота';}
 
+}
+function assertMfgAutopilotStage(stage){
+ if(getMandatoryModelingPipeline(activeModelId).enforcement!=='blocking')return;
+ const current=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
+ if(current!==stage)throw new Error('Автопилот разрешает только этап "'+(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStageLabel||current||'не определён')+'". Операция этапа "'+stage+'" заблокирована.');
 }
 function mfgStatus(message){$('mfgWorkflowStatus').textContent=message;renderMandatoryModelingPipeline();}
 function refreshMfgMethodPanel(){
@@ -872,6 +878,7 @@ async function restoreMfgSnapshotEvidence(modelId){
  }catch(error){mfgStatus('Не удалось восстановить MFG-версии: '+error.message);}
 }
 async function saveMfgStage(stage){
+ assertMfgAutopilotStage(stage==='blockout'?'blockout':'high-poly');
  if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой модель.');
  const snapshot=captureMfgSnapshot(activeModelRoot,stage);
  if(stage==='high-poly-master'){
@@ -885,11 +892,12 @@ async function saveMfgStage(stage){
  mfgStatus(stage==='blockout'?'Утверждённый Blockout сохранён в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.':'High Poly Master сохранён отдельно в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.');
 }
 $('mfgConfirmReferences').addEventListener('click',async()=>{
- try{if(!activeModelId)throw new Error('Сначала открой модель.');const refs=await listWorldForgeReferences();if(refs.length<2)throw new Error('В локальной библиотеке только '+refs.length+' фото. Добавь минимум два разных ракурса одного объекта.');activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=refs.length;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;mfgStatus('Референсы подтверждены пользователем: '+refs.length+' сохранённых фото. Скрытые стороны всё равно требуют отдельного авторского решения.');}catch(error){mfgStatus('Референсы не подтверждены: '+error.message);}
+ try{assertMfgAutopilotStage('references');if(!activeModelId)throw new Error('Сначала открой модель.');const refs=await listWorldForgeReferences();if(refs.length<2)throw new Error('В локальной библиотеке только '+refs.length+' фото. Добавь минимум два разных ракурса одного объекта.');activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=refs.length;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;mfgStatus('Референсы подтверждены пользователем: '+refs.length+' сохранённых фото. Скрытые стороны всё равно требуют отдельного авторского решения.');}catch(error){mfgStatus('Референсы не подтверждены: '+error.message);}
 });
 $('mfgSaveBlockout').addEventListener('click',async()=>{try{await saveMfgStage('blockout')}catch(error){mfgStatus('Blockout не сохранён: '+error.message)}});
 $('mfgSaveHighPoly').addEventListener('click',async()=>{try{if(!activeMfgEvidence.blockoutSnapshot?.persisted)throw new Error('Сначала утверди и сохрани Blockout.');await saveMfgStage('high-poly-master')}catch(error){mfgStatus('High Poly не сохранён: '+error.message)}});
 async function mfgCreateLowPolyOperation(){
+ assertMfgAutopilotStage('low-poly');
  if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой модель.');
  if(!activeMfgEvidence.highPolySnapshot?.persisted)throw new Error('Сначала сохрани High Poly Master.');
  if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,true);
@@ -902,6 +910,7 @@ async function mfgCreateLowPolyOperation(){
  return result;
 }
 function mfgInspectTopologyOperation(){
+ assertMfgAutopilotStage('topology');
  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай отдельный Low Poly.');
  const report=inspectMfgTopology(mfgMeshes(activeMfgLowPoly.root));
  activeMfgEvidence.topologyAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
@@ -909,6 +918,7 @@ function mfgInspectTopologyOperation(){
  return report;
 }
 function mfgValidateUVOperation(){
+ assertMfgAutopilotStage('uv');
  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай отдельный Low Poly.');
  const report=inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root));
  activeMfgEvidence.uvAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
@@ -916,6 +926,7 @@ function mfgValidateUVOperation(){
  return report;
 }
 async function mfgBakeOperation(){
+ assertMfgAutopilotStage('bake');
  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай Low Poly.');
  if(!activeMfgEvidence.uvAudit?.passed)throw new Error('Сначала получи успешную фактическую UV0-проверку.');
  if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}
@@ -930,6 +941,7 @@ async function mfgBakeOperation(){
  return output;
 }
 function mfgInspectPBROperation(){
+ assertMfgAutopilotStage('pbr');
  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай Low Poly.');
  const report=inspectMfgPBR(B,mfgMeshes(activeMfgLowPoly.root));
  activeMfgEvidence.pbrAudit=report;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
