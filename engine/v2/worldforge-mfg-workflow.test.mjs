@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectModelingMethod, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology, unwrapMfgTriangleAtlas } from "./worldforge-mfg-workflow.mjs";
+import { selectModelingMethod, MFG_UV_SAFETY_POLICY, inspectMfgUV, inspectMfgPBR, captureMfgSnapshot, createMfgLowPolyVariant, inspectMfgTopology, unwrapMfgTriangleAtlas } from "./worldforge-mfg-workflow.mjs";
 
 test("hard-surface method selection uses polygonal production with editable blockout and source-derived low poly", () => {
   const method = selectModelingMethod({ objectClass: "hard-surface" });
@@ -32,6 +32,17 @@ test("reference-driven modeling does not mislabel visual hull as photogrammetry"
   assert.equal(method.key, "reference-driven");
   assert.equal(method.referenceReady, true);
   assert.match(method.note, /not photogrammetry/i);
+});
+
+test("mandatory texture-safe in-place UV policy applies to every WorldForge modeling method",()=>{
+  assert.equal(MFG_UV_SAFETY_POLICY.required,true);
+  assert.equal(MFG_UV_SAFETY_POLICY.defaultInPlace,true);
+  for(const objectClass of ["hard-surface","organic","reference-driven"]){
+    const method=selectModelingMethod({objectClass});
+    assert.equal(method.uvSafetyPolicy,MFG_UV_SAFETY_POLICY);
+    assert.ok(method.uvSafetyPolicy.preserve.includes("alpha-and-transparency-settings"));
+    assert.ok(method.uvSafetyPolicy.forbidden.includes("reassign-material"));
+  }
 });
 
 test("UV audit checks real UV0 buffers and rejects missing, non-finite and degenerate UVs", () => {
