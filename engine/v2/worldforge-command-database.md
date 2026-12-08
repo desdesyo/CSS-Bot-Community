@@ -30,6 +30,7 @@ The command database schema is `solo.worldforge.command/v1`. Per-model semantic 
 | Family | Commands | Purpose |
 |---|---|---|
 | Model | `MODEL.INSPECT` | Model and mesh inventory, dimensions, transforms, materials |
+| Autopilot | `AUTOPILOT.INSPECT`, `AUTOPILOT.RUN_CURRENT_STAGE` | Read confirmed stage evidence; execute only the first incomplete/allowed MFG stage and verify its evidence |
 | Semantic parts | `PART.CATALOG`, `PART.LIST`, `PART.BIND`, `PART.SELECT` | Stable names and aliases independent of transient UI selection |
 | Groups | `GROUP.BIND`, `GROUP.SELECT` | Named assemblies and multi-part targeting |
 | Transform | `TRANSFORM.APPLY` | Exact position, rotation and scale |
@@ -37,6 +38,13 @@ The command database schema is `solo.worldforge.command/v1`. Per-model semantic 
 | Materials | `MATERIAL.ASSIGN` | PBR Base Color, Roughness and Metallic |
 | Inspection | `INSPECT.COMPONENT`, `INSPECT.GROUP`, `VIEW.FRAME`, `AUDIT.GEOMETRY` | Measure, frame and audit the target |
 | Batch | `BATCH.RUN` | Ordered group of prevalidated commands; stops on first error |
+
+## Mandatory MFG autopilot
+
+- `AUTOPILOT.INSPECT` is read-only. It reports the first incomplete stage, confirmed checks, pending checks, and the exact allowed action.
+- `AUTOPILOT.RUN_CURRENT_STAGE` accepts no stage/action override. It resolves the stage from the active model's verified evidence, runs exactly that stage's registered action, and only counts it when the stage's evidence check becomes true.
+- A failed action, missing user confirmation, unchanged stage evidence, or ambiguous current stage stops execution. No later stage or substitute action is attempted.
+- Stage order and evidence requirements come from `worldforge-autopilot.mjs` and `worldforge-modeling-pipeline.mjs`; this command does not create its own parallel checklist.
 
 ## Semantic part binding
 
