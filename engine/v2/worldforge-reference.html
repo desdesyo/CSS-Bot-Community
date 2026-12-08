@@ -1025,8 +1025,8 @@ function mfgUpdateSelectedLiveModifier(){
  try{const current=activeMfgLiveStack.modifiers.find(item=>item.id===activeMfgSelectedModifier);if(!current)return;if(current.type!==type){const index=activeMfgLiveStack.modifiers.findIndex(item=>item.id===current.id);activeMfgLiveStack.remove(current.id);const id=activeMfgLiveStack.add(type,patch);activeMfgSelectedModifier=id;const nowIndex=activeMfgLiveStack.modifiers.findIndex(item=>item.id===id);for(let step=nowIndex;step>index;step--)activeMfgLiveStack.move(id,-1);mfgRenderLiveModifierStack();return;}activeMfgLiveStack.update(activeMfgSelectedModifier,patch);}catch(error){mfgStatus('Модификатор не обновлён: '+error.message)}
 }
 function mfgDiscardLiveModifierStack(){
- if(activeMfgLiveStack)activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;
- $('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;$('mfgRefreshLiveModifierSource').disabled=true;mfgRenderLiveModifierStack();mfgStatus('Стек отброшен. Исходная геометрия восстановлена.');
+ const discarded=!!activeMfgLiveStack;if(activeMfgLiveStack)activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;
+ $('mfgApplyLiveModifierStack').disabled=true;$('mfgDiscardLiveModifierStack').disabled=true;$('mfgRefreshLiveModifierSource').disabled=true;mfgRenderLiveModifierStack();mfgStatus('Стек отброшен. Исходная геометрия восстановлена.');return {ok:true,discarded};
 }
 function mfgApplyLiveModifierStack(){
  if(!activeMfgLiveStack||!activeMfgLiveStack.modifiers.length)throw new Error('Стек пуст.');
@@ -1850,7 +1850,7 @@ async exportGLBBase64(){
  }
 },
 getRemoteStateMetadata(){
- return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
+ return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
 },
 async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  if(typeof base64!=="string"||base64.length<100||base64.length>90000000)throw new TypeError("Invalid persisted GLB payload.");
@@ -1864,6 +1864,8 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  const nodes=[...new Set([...(imported.transformNodes||[]),...(imported.meshes||[])])];
  for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
  importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";
+ if(metadata.commandManifest?.schema===WORLDFORGE_COMMAND_SCHEMA){const manifest=createWorldForgeCommandManifest(activeModelId,metadata.commandManifest);worldForgeCommandManifests.set(activeModelId,manifest);try{localStorage.setItem(worldForgeCommandStorageKey(activeModelId),JSON.stringify(manifest));}catch{}}
+ if(Array.isArray(metadata.commandHistory)){try{localStorage.setItem('worldforge-command-history:'+activeModelId,JSON.stringify(metadata.commandHistory.slice(-200)));}catch{}}
  repairWorldForgeMaterials(root.getChildMeshes(false));
  if(Array.isArray(metadata.semanticModel?.components)){for(const component of metadata.semanticModel.components){const mesh=root.getChildMeshes(false).find(item=>item.name===component.meshName);if(mesh){mesh.metadata={...(mesh.metadata||{}),worldForgeSemantic:{id:component.id,label:component.label,aliases:component.aliases||[],role:component.role||"unclassified",axisRoles:component.axisRoles||null,surfaces:component.surfaces||["left","right","top","bottom","front","back"],dimensions:component.dimensions||null,labels:component.labels||[]}};for(const label of component.labels||[]){const labelMesh=root.getChildMeshes(false).find(item=>item.name==="WF_LABEL:"+component.id+":"+label.side);if(labelMesh)labelMesh.metadata={...(labelMesh.metadata||{}),worldForgeSemanticLabel:label};}}}}
  if(Array.isArray(metadata.spatialJoints))root.metadata={...(root.metadata||{}),worldForgeJoints:metadata.spatialJoints};if(metadata.spatialFrame)root.metadata={...(root.metadata||{}),worldForgeSpatialFrame:metadata.spatialFrame};if(Array.isArray(metadata.semanticHistory))root.metadata={...(root.metadata||{}),worldForgeSemanticHistory:metadata.semanticHistory,worldForgeSemanticRevision:metadata.semanticModel?.revision||1};
@@ -1886,6 +1888,7 @@ async execute(command){
  if(!command||typeof command!=="object"||Array.isArray(command)||typeof command.op!=="string")throw new TypeError("Control command must be an object with op.");
  const a=command.args&&typeof command.args==="object"&&!Array.isArray(command.args)?command.args:{};
  switch(command.op){
+  case "run_modeler_command":{if(!window.worldForgeCommandCenter?.execute)throw new Error('Typed WorldForge command center is unavailable.');return await window.worldForgeCommandCenter.execute(a.command);}
   case "inspect": return {ok:true,model:this.activeModel,workspace:this.inspect(),backends:worldForgeBackendRegistry.list(),camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}}};
   case "unwrap_uv0":{
    if(!activeModelRoot||!activeModelId)throw new Error("No active authored model for UV unwrap.");
