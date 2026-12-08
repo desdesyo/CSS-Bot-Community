@@ -1121,7 +1121,9 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='PART.CATALOG'){
   const key=/tec[-_]?9/i.test(activeModelId)?'tec9':String(command.modelId||'').toLowerCase();
   const catalog=WORLDFORGE_PART_CATALOG[key];if(!catalog)throw new Error('Для '+activeModelId+' нет типового каталога. Доступно: '+Object.keys(WORLDFORGE_PART_CATALOG).join(', '));
-  return {ok:true,modelId:activeModelId,catalog};
+  const boundParts=worldForgeCommandPartRecords(),componentIds={receiver:'tec9.receiver',barrel:null,muzzle:'tec9.muzzle','front-sight':'tec9.front-sight','rear-sight':'tec9.rear-sight',bolt:null,frame:'tec9.lower',grip:'tec9.grip','magazine-well':null,magazine:'tec9.magazine',trigger:'tec9.trigger','trigger-guard':'tec9.trigger-guard',safety:'tec9.side-control'};
+  const expected=catalog.parts.map(part=>{const componentId=componentIds[part.id]??null,match=componentId?boundParts.find(item=>item.id===componentId):null;return {...part,componentId,bound:!!match,meshName:match?.meshName||null};});
+  return {ok:true,modelId:activeModelId,coordinateFrame:manifest.coordinateFrame,catalog:{...catalog,parts:expected,groups:manifest.groups.length?manifest.groups:catalog.groups},boundPartCount:boundParts.filter(part=>part.id).length,missingExpectedParts:expected.filter(part=>!part.bound).map(part=>part.id)};
  }
  if(op==='PART.LIST')return {ok:true,modelId:activeModelId,parts:worldForgeCommandPartRecords(),groups:manifest.groups,unassigned:worldForgeCommandPartRecords().filter(part=>!part.id).map(part=>part.meshName)};
  if(op==='PART.BIND'){
