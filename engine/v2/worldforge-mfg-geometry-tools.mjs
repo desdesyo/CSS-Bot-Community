@@ -13,6 +13,25 @@ const edgeKey=(a,b)=>a<b?a+":"+b:b+":"+a;
 export function buildBeveledGeometry(positions,indices,{width=0.02,maxTriangles=120000}={}){
  validateGeometry(positions,indices);
  if(!finite(width)||width<=0)throw new RangeError("Bevel width must be a positive finite distance.");
+ // Weld coincident seam vertices before building index-based edge adjacency.
+ // This keeps UV/normal seam duplication from appearing as open mesh boundaries.
+ const sourcePositions=Array.from(positions,Number),sourceIndices=Array.from(indices,Number);
+ const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+ for(let i=0;i<sourcePositions.length;i+=3)for(let k=0;k<3;k++){
+  const value=sourcePositions[i+k];bounds.min[k]=Math.min(bounds.min[k],value);bounds.max[k]=Math.max(bounds.max[k],value);
+ }
+ const diagonal=Math.hypot(...bounds.max.map((value,k)=>value-bounds.min[k]));
+ const weldTolerance=Math.max(1e-7,diagonal*1e-6),weldedPositions=[],remap=new Array(sourcePositions.length/3),welded=new Map();
+ for(let i=0;i<sourcePositions.length;i+=3){
+  const x=sourcePositions[i],y=sourcePositions[i+1],z=sourcePositions[i+2];
+  const key=[x,y,z].map(value=>Math.round(value/weldTolerance)).join(":");
+  let id=welded.get(key);
+  if(id===undefined){id=weldedPositions.length/3;welded.set(key,id);weldedPositions.push(x,y,z);}
+  remap[i/3]=id;
+ }
+ const weldedIndices=sourceIndices.map(index=>remap[index]);
+ for(let i=0;i<weldedIndices.length;i+=3)if(weldedIndices[i]===weldedIndices[i+1]||weldedIndices[i+1]===weldedIndices[i+2]||weldedIndices[i+2]===weldedIndices[i])throw new Error("Bevel blocked: collapsed triangle after seam welding.");
+ positions=weldedPositions;indices=weldedIndices;
  const vertexCount=positions.length/3,faces=[],edges=new Map(),vertexCorners=Array.from({length:vertexCount},()=>[]);
  const point=(id)=>[Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2])];
  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
