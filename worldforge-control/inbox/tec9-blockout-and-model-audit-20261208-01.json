@@ -1,0 +1,111 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-blockout-and-model-audit-20261208-01",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2",
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.REFERENCE.IMPORT",
+          "viewId": "tec9-original-left"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.REFERENCE.IMPORT",
+          "viewId": "tec9-original-right"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.REFERENCE.CONFIRM"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.BLOCKOUT.SAVE"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MODEL.INSPECT"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "PART.CATALOG",
+          "modelId": "tec9"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "PART.LIST"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "R4 · Front sight · dovetail base · UV0 Atlas"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "R4 · Grip · seven paired traction grooves · UV0 Atlas"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUTOPILOT.INSPECT"
+        }
+      }
+    }
+  ]
+}
