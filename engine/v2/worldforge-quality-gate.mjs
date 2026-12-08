@@ -208,7 +208,7 @@ export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvid
 export function assertModelExportable(report){if(!report||!Array.isArray(report.blockers))throw new TypeError('WorldForge QA report required');if(report.blockers.length)throw new Error('WorldForge quality gate: '+report.blockers.join('; '));return report}
 
 
-const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction|liquid|soda|water|juice|fluid|ice|fog|mist|haze|smoke|cellophane|film|foil|vinyl|acrylic|gel|thin[-_ ]?plastic|plastic[-_ ]?(film|sheet)|polyethylene/i;
+const TRANSPARENT_MATERIAL_HINT=/glass|crystal|lens|bubble|refraction|liquid|soda|water|juice|fluid|ice|fog|mist|haze|smoke|cellophane|film|foil|vinyl|acrylic|gel|thin[-_ ]?plastic|plastic[-_ ]?(film|sheet)|polyethylene/i;
 const MASKED_MATERIAL_HINT=/cutout|alpha[-_ ]?test|masked|stencil|grille|grill|perforat|mesh|net|foliage|leaf|leaves/i;
 const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|crystal|polished|lacquer|gloss/i;
 export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
