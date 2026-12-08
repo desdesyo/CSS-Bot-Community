@@ -53,7 +53,7 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
 });
 
 test("persistent typed command center is mounted in the independent modeler",()=>{
- assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=6-command-db"));
+ assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=7-autopilot-commands"));
  assert.ok(modelerHtml.includes("window.worldForgeCommandCenter"));
  assert.ok(modelerHtml.includes("run_modeler_command"));
  assert.ok(modelerHtml.includes("commandManifest:activeModelRoot?worldForgeCommandManifest():null"));
