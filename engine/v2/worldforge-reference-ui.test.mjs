@@ -288,3 +288,25 @@ test("typed command center is reachable through the direct browser control bridg
  assert.match(html,/commandHistory:activeModelId\?window\.worldForgeCommandCenter/);
  assert.match(html,/worldforge-command-history:/);
 });
+
+
+test('shared viewer opens the requested project without waiting for the shared-project index',()=>{
+ assert.match(html,/const requestedSharedProjectId=sharedEditProjectId\|\|sharedProjectId/);
+ assert.match(html,/queueMicrotask\(async\(\)=>\{[\s\S]*?openWorldForgeSharedProject\(requestedSharedProjectId/);
+ assert.doesNotMatch(html,/refreshWorldForgeSharedProjects\(\)\.then\(async\(\)=>\{const requestedId/);
+});
+
+test('read-only shared viewer imports GLB asynchronously into the viewport without the editor workspace bridge',()=>{
+ assert.match(html,/B\.SceneLoader\.ImportMeshAsync\(null,"",objectUrl,scene,undefined,"\.glb"\)/);
+ assert.match(html,/activeModelId="shared:"\+id/);
+ assert.match(html,/Не удалось загрузить модель:/);
+ assert.match(html,/viewerLoadStatus/);
+});
+
+test('picker-only view exposes only the model selector while retaining viewport gestures',()=>{
+ assert.match(html,/get\('view'\)==='picker'/);
+ assert.match(html,/html\.picker-only #drawerContent> :not\(\.model-picker\)/);
+ assert.match(html,/html\.picker-only #inspectionPanel,html\.picker-only #metricsPanel/);
+ assert.match(html,/id="openPen"/);
+ assert.match(html,/id="modelMenu"/);
+});
