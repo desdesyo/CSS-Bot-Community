@@ -1,0 +1,4339 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-authored-independent-v2-batch3-20261208",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:38851/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-authored-independent-v2",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 14,
+            "name": "R4 · Upper receiver · flattened authored shell",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 18,
+            "name": "R4 · Forward shroud · faceted rectangular housing",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 21,
+            "name": "R4 · Muzzle collar · squared end ring",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 24,
+            "name": "R4 · Muzzle recessed dark face",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 27,
+            "name": "R4 · Lower receiver · angular frame",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 30,
+            "name": "R4 · Rear receiver cap · beveled closure",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 33,
+            "name": "R4 · Upper sight rail · continuous spine",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 36,
+            "name": "R4 · Rail serrations · nine raised transverse ribs",
+            "vertices": 234,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 39,
+            "name": "R4 · Long magazine · curved rectangular shell",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 42,
+            "name": "R4 · Magazine floorplate · flared base",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 45,
+            "name": "R4 · Magazine · seven paired raised traction bands",
+            "vertices": 364,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 48,
+            "name": "R4 · Angled pistol grip · sculpted polymer shell",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 51,
+            "name": "R4 · Grip · paired recessed side panels",
+            "vertices": 52,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 54,
+            "name": "R4 · Grip · seven paired traction grooves",
+            "vertices": 364,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 57,
+            "name": "R4 · Trigger guard · open curved metal loop",
+            "vertices": 390,
+            "triangles": 720,
+            "visible": true
+          },
+          {
+            "id": 60,
+            "name": "R4 · Trigger · curved internal lever",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 63,
+            "name": "R4 · Front sight · dovetail base",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 66,
+            "name": "R4 · Front sight · protective hood and blade",
+            "vertices": 104,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 69,
+            "name": "R4 · Rear sight · dovetail base",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 72,
+            "name": "R4 · Rear sight · twin protective ears and notch",
+            "vertices": 78,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 75,
+            "name": "R4 · Receiver · paired side armor panels",
+            "vertices": 52,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 78,
+            "name": "R4 · Receiver · paired dark inset panels",
+            "vertices": 52,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 81,
+            "name": "R4 · Forward shroud · paired side plates",
+            "vertices": 52,
+            "triangles": 96,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 85,
+        "name": "R4 · Forward shroud · ten paired recessed ventilation slots",
+        "vertices": 260,
+        "triangles": 480
+      }
+    },
+    {
+      "index": 1,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.shroud-vents",
+          "meshName": "R4 · Forward shroud · ten paired recessed ventilation slots",
+          "label": "Парные вентиляционные прорези кожуха",
+          "aliases": [],
+          "role": "surface-detail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.09600000083446503,
+            "y": 0.005499996244907379,
+            "z": 0.07999999821186066
+          },
+          "localCenter": {
+            "x": -0.21800000220537186,
+            "y": 0.1119999997317791,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3ptjh-9ldto",
+          "revision": 24,
+          "targetComponentId": "tec9.shroud-vents",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.shroud-vents",
+            "meshName": "R4 · Forward shroud · ten paired recessed ventilation slots",
+            "label": "Парные вентиляционные прорези кожуха",
+            "aliases": [],
+            "role": "surface-detail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698197197
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 88,
+        "name": "R4 · Receiver · four beveled fastener heads",
+        "vertices": 104,
+        "triangles": 192
+      }
+    },
+    {
+      "index": 3,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.fasteners",
+          "meshName": "R4 · Receiver · four beveled fastener heads",
+          "label": "Крепёжные головки",
+          "aliases": [],
+          "role": "fastener-detail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.21899999678134918,
+            "y": 0.00899999588727951,
+            "z": 0.09650000184774399
+          },
+          "localCenter": {
+            "x": 0,
+            "y": 0.1119999997317791,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3pto7-vhpwk",
+          "revision": 25,
+          "targetComponentId": "tec9.fasteners",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.fasteners",
+            "meshName": "R4 · Receiver · four beveled fastener heads",
+            "label": "Крепёжные головки",
+            "aliases": [],
+            "role": "fastener-detail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698197367
+        }
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 91,
+        "name": "R4 · Side safety selector · short angled paddle",
+        "vertices": 26,
+        "triangles": 48
+      }
+    },
+    {
+      "index": 5,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.side-control",
+          "meshName": "R4 · Side safety selector · short angled paddle",
+          "label": "Боковой переключатель",
+          "aliases": [],
+          "role": "control-detail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.023345254361629486,
+            "y": 0.016116589307785034,
+            "z": 0.006000000983476639
+          },
+          "localCenter": {
+            "x": 0.107999999076128,
+            "y": 0.13300000131130219,
+            "z": 0.04700000025331974
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3ptpj-mal4l",
+          "revision": 26,
+          "targetComponentId": "tec9.side-control",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.side-control",
+            "meshName": "R4 · Side safety selector · short angled paddle",
+            "label": "Боковой переключатель",
+            "aliases": [],
+            "role": "control-detail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698197415
+        }
+      }
+    },
+    {
+      "index": 6,
+      "op": "set_camera",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "alpha": 1.5575947834407633,
+        "beta": 1.5561960830255472,
+        "radius": 1.0921195904581753,
+        "target": {
+          "x": -0.06599999964237213,
+          "y": -0.0729999914765358,
+          "z": 0.0008749999105930328
+        }
+      }
+    },
+    {
+      "index": 7,
+      "op": "unwrap_uv0",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "method": "six-chart-cube-projection",
+        "meshCount": 26,
+        "triangleCount": 4920,
+        "outputVertices": 5778,
+        "reports": [
+          {
+            "source": "R4 · Upper receiver · flattened authored shell",
+            "output": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+            "triangles": 120,
+            "sourceVertices": 62,
+            "vertices": 110,
+            "charts": 6,
+            "uv0Values": 220,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Forward shroud · faceted rectangular housing",
+            "output": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 50,
+            "vertices": 90,
+            "charts": 6,
+            "uv0Values": 180,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Muzzle collar · squared end ring",
+            "output": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Muzzle recessed dark face",
+            "output": "R4 · Muzzle recessed dark face · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Lower receiver · angular frame",
+            "output": "R4 · Lower receiver · angular frame · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 50,
+            "vertices": 92,
+            "charts": 6,
+            "uv0Values": 184,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Rear receiver cap · beveled closure",
+            "output": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 60,
+            "charts": 6,
+            "uv0Values": 120,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Upper sight rail · continuous spine",
+            "output": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 50,
+            "vertices": 94,
+            "charts": 6,
+            "uv0Values": 188,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Rail serrations · nine raised transverse ribs",
+            "output": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+            "triangles": 432,
+            "sourceVertices": 234,
+            "vertices": 522,
+            "charts": 6,
+            "uv0Values": 1044,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Long magazine · curved rectangular shell",
+            "output": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+            "triangles": 120,
+            "sourceVertices": 62,
+            "vertices": 114,
+            "charts": 6,
+            "uv0Values": 228,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Magazine floorplate · flared base",
+            "output": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Magazine · seven paired raised traction bands",
+            "output": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+            "triangles": 672,
+            "sourceVertices": 364,
+            "vertices": 812,
+            "charts": 6,
+            "uv0Values": 1624,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Angled pistol grip · sculpted polymer shell",
+            "output": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+            "triangles": 120,
+            "sourceVertices": 62,
+            "vertices": 114,
+            "charts": 6,
+            "uv0Values": 228,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Grip · paired recessed side panels",
+            "output": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 52,
+            "vertices": 116,
+            "charts": 6,
+            "uv0Values": 232,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Grip · seven paired traction grooves",
+            "output": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+            "triangles": 672,
+            "sourceVertices": 364,
+            "vertices": 812,
+            "charts": 6,
+            "uv0Values": 1624,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Trigger guard · open curved metal loop",
+            "output": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+            "triangles": 720,
+            "sourceVertices": 390,
+            "vertices": 870,
+            "charts": 6,
+            "uv0Values": 1740,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Trigger · curved internal lever",
+            "output": "R4 · Trigger · curved internal lever · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Front sight · dovetail base",
+            "output": "R4 · Front sight · dovetail base · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Front sight · protective hood and blade",
+            "output": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+            "triangles": 192,
+            "sourceVertices": 104,
+            "vertices": 232,
+            "charts": 6,
+            "uv0Values": 464,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Rear sight · dovetail base",
+            "output": "R4 · Rear sight · dovetail base · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Rear sight · twin protective ears and notch",
+            "output": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+            "triangles": 144,
+            "sourceVertices": 78,
+            "vertices": 174,
+            "charts": 6,
+            "uv0Values": 348,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Receiver · paired side armor panels",
+            "output": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 52,
+            "vertices": 116,
+            "charts": 6,
+            "uv0Values": 232,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Receiver · paired dark inset panels",
+            "output": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 52,
+            "vertices": 116,
+            "charts": 6,
+            "uv0Values": 232,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Forward shroud · paired side plates",
+            "output": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+            "triangles": 96,
+            "sourceVertices": 52,
+            "vertices": 116,
+            "charts": 6,
+            "uv0Values": 232,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Forward shroud · ten paired recessed ventilation slots",
+            "output": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+            "triangles": 480,
+            "sourceVertices": 260,
+            "vertices": 580,
+            "charts": 6,
+            "uv0Values": 1160,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Receiver · four beveled fastener heads",
+            "output": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+            "triangles": 192,
+            "sourceVertices": 104,
+            "vertices": 232,
+            "charts": 6,
+            "uv0Values": 464,
+            "padding": 0.025,
+            "passed": true
+          },
+          {
+            "source": "R4 · Side safety selector · short angled paddle",
+            "output": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+            "triangles": 48,
+            "sourceVertices": 26,
+            "vertices": 58,
+            "charts": 6,
+            "uv0Values": 116,
+            "padding": 0.025,
+            "passed": true
+          }
+        ],
+        "limitations": [
+          "chart projection may overlap on folded/self-occluding surfaces",
+          "texel density and pixel padding require a later texture-resolution audit",
+          "UV seams are split at six dominant-normal chart boundaries"
+        ],
+        "audit": {
+          "passed": true,
+          "meshCount": 26,
+          "validMeshes": 26,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+              "vertices": 110,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+              "vertices": 90,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas",
+              "vertices": 92,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+              "vertices": 60,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+              "vertices": 94,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+              "vertices": 522,
+              "triangles": 432,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+              "vertices": 812,
+              "triangles": 672,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+              "vertices": 812,
+              "triangles": 672,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+              "vertices": 870,
+              "triangles": 720,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Front sight · dovetail base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+              "vertices": 174,
+              "triangles": 144,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+              "vertices": 580,
+              "triangles": 480,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        }
+      }
+    },
+    {
+      "index": 8,
+      "op": "mfg_preflight",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "method": {
+          "key": "hard-surface",
+          "base": "polygonal-mesh",
+          "blockout": "editable-primitives",
+          "primaryForms": [
+            "custom-polygon-mesh",
+            "mirror-geometry-variant",
+            "loop-subdivision-variant",
+            "array-geometry-variant"
+          ],
+          "supportedOperations": [
+            "polygonal-blockout",
+            "mirror",
+            "loop-subdivision",
+            "array",
+            "surface-sculpting",
+            "solidify",
+            "rational-nurbs-sweep",
+            "parametric-lathe",
+            "source-derived-low-poly",
+            "uv0-audit",
+            "baseColor-orm-bake",
+            "pbr-inspection"
+          ],
+          "unavailableOperations": [
+            "interactive-subdivision-modifier",
+            "boolean-csg-cuts",
+            "photogrammetry-reconstruction"
+          ],
+          "detail": [
+            "component-isolation",
+            "controlled-edge-treatment",
+            "selective-sculpting-for-complex-surfaces"
+          ],
+          "lowPoly": "source-derived-quadratic-decimation",
+          "uv": "per-mesh-uv0-validation",
+          "bake": [
+            "baseColor",
+            "normal",
+            "AO",
+            "ORM"
+          ],
+          "note": "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+          "productionPrinciples": [
+            "reference-and-scale-first",
+            "silhouette-and-proportions-before-detail",
+            "iterative-blockout-to-primary-forms-to-secondary-detail",
+            "clean-manifold-topology-and-consistent-normals",
+            "non-destructive-reversible-operations-until-approved",
+            "separate-high-poly-master-from-game-ready-low-poly",
+            "uv-layout-before-texture-baking",
+            "material-separation-by-real-world-surface",
+            "performance-budget-is-a-design-constraint"
+          ],
+          "operationPolicy": {
+            "blockout": "editable-coarse-meshes; validate silhouette, dimensions and proportions before detail",
+            "primaryForms": "custom polygon meshes, rational NURBS sweeps, reversible Mirror, Loop Subdivision and Array operations; generic edge-bevel and Boolean CSG tools are not yet exposed and must not be claimed",
+            "repetition": "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
+            "organicForms": "sculpt or curve-based construction only for forms that benefit from it",
+            "optimization": "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+          },
+          "referenceCount": 0,
+          "referenceReady": true
+        },
+        "referenceSetCount": 0,
+        "snapshots": [],
+        "source": {
+          "meshCount": 26,
+          "triangles": 4920
+        },
+        "topology": {
+          "passed": true,
+          "meshCount": 26,
+          "validMeshes": 26,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+              "passed": true,
+              "vertices": 110,
+              "triangles": 120,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+              "passed": true,
+              "vertices": 90,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas",
+              "passed": true,
+              "vertices": 92,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+              "passed": true,
+              "vertices": 60,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+              "passed": true,
+              "vertices": 94,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+              "passed": true,
+              "vertices": 522,
+              "triangles": 432,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 54,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "54 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+              "passed": true,
+              "vertices": 114,
+              "triangles": 120,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+              "passed": true,
+              "vertices": 812,
+              "triangles": 672,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 84,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "84 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+              "passed": true,
+              "vertices": 114,
+              "triangles": 120,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+              "passed": true,
+              "vertices": 116,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 12,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+              "passed": true,
+              "vertices": 812,
+              "triangles": 672,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 84,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "84 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+              "passed": true,
+              "vertices": 870,
+              "triangles": 720,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 90,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "90 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · dovetail base · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+              "passed": true,
+              "vertices": 232,
+              "triangles": 192,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 24,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "24 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+              "passed": true,
+              "vertices": 174,
+              "triangles": 144,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 18,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "18 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+              "passed": true,
+              "vertices": 116,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 12,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+              "passed": true,
+              "vertices": 116,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 12,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+              "passed": true,
+              "vertices": 116,
+              "triangles": 96,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 12,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+              "passed": true,
+              "vertices": 580,
+              "triangles": 480,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 60,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "60 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+              "passed": true,
+              "vertices": 232,
+              "triangles": 192,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 24,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "24 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+              "passed": true,
+              "vertices": 58,
+              "triangles": 48,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "degenerateTriangles": 0,
+              "connectedComponents": 6,
+              "selfIntersectionCount": 0,
+              "issues": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            }
+          ],
+          "policy": "surface-mesh; boundary edges reported but not automatically rejected",
+          "checks": [
+            "finite positions",
+            "valid indices",
+            "non-degenerate triangles",
+            "manifold edge incidence",
+            "optional closed-shell requirement"
+          ]
+        },
+        "uv": {
+          "passed": true,
+          "meshCount": 26,
+          "validMeshes": 26,
+          "invalidMeshes": 0,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+              "vertices": 110,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+              "vertices": 90,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas",
+              "vertices": 92,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+              "vertices": 60,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+              "vertices": 94,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+              "vertices": 522,
+              "triangles": 432,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+              "vertices": 812,
+              "triangles": 672,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+              "vertices": 812,
+              "triangles": 672,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+              "vertices": 870,
+              "triangles": 720,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Front sight · dovetail base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+              "vertices": 174,
+              "triangles": 144,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+              "vertices": 580,
+              "triangles": 480,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "valid": true,
+              "issues": []
+            },
+            {
+              "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "valid": true,
+              "issues": []
+            }
+          ],
+          "checks": [
+            "UV0 exists",
+            "UV0 count matches vertices",
+            "UV values finite",
+            "UV values within 0..1",
+            "UV triangles non-degenerate"
+          ],
+          "notChecked": [
+            "UV island overlap",
+            "seam quality",
+            "texel density",
+            "padding"
+          ]
+        },
+        "pbr": {
+          "passed": true,
+          "materialCount": 26,
+          "reports": [
+            {
+              "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+              "material": "R4 · Upper receiver · flattened authored shell · authored PBR",
+              "isPBR": true,
+              "metallic": 0.82,
+              "roughness": 0.38,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+              "material": "R4 · Forward shroud · faceted rectangular housing · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.44,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+              "material": "R4 · Muzzle collar · squared end ring · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas",
+              "material": "R4 · Muzzle recessed dark face · authored PBR",
+              "isPBR": true,
+              "metallic": 0.18,
+              "roughness": 0.82,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas",
+              "material": "R4 · Lower receiver · angular frame · authored PBR",
+              "isPBR": true,
+              "metallic": 0.05,
+              "roughness": 0.88,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+              "material": "R4 · Rear receiver cap · beveled closure · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.44,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+              "material": "R4 · Upper sight rail · continuous spine · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+              "material": "R4 · Rail serrations · nine raised transverse ribs · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.44,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+              "material": "R4 · Long magazine · curved rectangular shell · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.44,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+              "material": "R4 · Magazine floorplate · flared base · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+              "material": "R4 · Magazine · seven paired raised traction bands · authored PBR",
+              "isPBR": true,
+              "metallic": 0.72,
+              "roughness": 0.42,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+              "material": "R4 · Angled pistol grip · sculpted polymer shell · authored PBR",
+              "isPBR": true,
+              "metallic": 0.05,
+              "roughness": 0.88,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+              "material": "R4 · Grip · paired recessed side panels · authored PBR",
+              "isPBR": true,
+              "metallic": 0.02,
+              "roughness": 0.94,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+              "material": "R4 · Grip · seven paired traction grooves · authored PBR",
+              "isPBR": true,
+              "metallic": 0.72,
+              "roughness": 0.42,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+              "material": "R4 · Trigger guard · open curved metal loop · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas",
+              "material": "R4 · Trigger · curved internal lever · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Front sight · dovetail base · UV0 Atlas",
+              "material": "R4 · Front sight · dovetail base · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+              "material": "R4 · Front sight · protective hood and blade · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas",
+              "material": "R4 · Rear sight · dovetail base · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+              "material": "R4 · Rear sight · twin protective ears and notch · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+              "material": "R4 · Receiver · paired side armor panels · authored PBR",
+              "isPBR": true,
+              "metallic": 0.72,
+              "roughness": 0.42,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+              "material": "R4 · Receiver · paired dark inset panels · authored PBR",
+              "isPBR": true,
+              "metallic": 0.18,
+              "roughness": 0.82,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+              "material": "R4 · Forward shroud · paired side plates · authored PBR",
+              "isPBR": true,
+              "metallic": 0.82,
+              "roughness": 0.38,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+              "material": "R4 · Forward shroud · ten paired recessed ventilation slots · authored PBR",
+              "isPBR": true,
+              "metallic": 0.18,
+              "roughness": 0.82,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+              "material": "R4 · Receiver · four beveled fastener heads · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            },
+            {
+              "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+              "material": "R4 · Side safety selector · short angled paddle · authored PBR",
+              "isPBR": true,
+              "metallic": 0.78,
+              "roughness": 0.32,
+              "hasAlbedoTexture": false,
+              "hasMetallicTexture": false,
+              "hasAmbientTexture": false
+            }
+          ]
+        },
+        "structural": {
+          "score": 49,
+          "blockers": [
+            "меш 15: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 0, дубли 0)",
+            "меш 18: геометрическая ошибка (NaN 0, индексы 0, вырожденные 0, схлопнутые 0, дубли 0)"
+          ],
+          "audits": [
+            {
+              "mesh": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 661,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 552,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 280,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Muzzle recessed dark face · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 280,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Lower receiver · angular frame · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 560,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 252,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 591,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2520,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "54 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 728,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 280,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 3920,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "84 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 728,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 560,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 3920,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "84 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 1420,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 9468,
+              "selfIntersectionPairs": [
+                [
+                  214,
+                  256
+                ],
+                [
+                  214,
+                  257
+                ],
+                [
+                  214,
+                  272
+                ],
+                [
+                  214,
+                  271
+                ],
+                [
+                  214,
+                  270
+                ],
+                [
+                  214,
+                  269
+                ],
+                [
+                  215,
+                  257
+                ],
+                [
+                  215,
+                  284
+                ],
+                [
+                  215,
+                  283
+                ],
+                [
+                  215,
+                  282
+                ],
+                [
+                  215,
+                  281
+                ],
+                [
+                  226,
+                  256
+                ],
+                [
+                  226,
+                  272
+                ],
+                [
+                  226,
+                  271
+                ],
+                [
+                  226,
+                  270
+                ],
+                [
+                  226,
+                  250
+                ],
+                [
+                  226,
+                  269
+                ],
+                [
+                  227,
+                  256
+                ],
+                [
+                  227,
+                  272
+                ],
+                [
+                  227,
+                  271
+                ],
+                [
+                  227,
+                  270
+                ],
+                [
+                  227,
+                  250
+                ],
+                [
+                  227,
+                  269
+                ],
+                [
+                  227,
+                  267
+                ],
+                [
+                  227,
+                  268
+                ],
+                [
+                  227,
+                  246
+                ],
+                [
+                  238,
+                  257
+                ],
+                [
+                  238,
+                  284
+                ],
+                [
+                  238,
+                  283
+                ],
+                [
+                  238,
+                  282
+                ],
+                [
+                  238,
+                  251
+                ],
+                [
+                  238,
+                  281
+                ],
+                [
+                  239,
+                  257
+                ],
+                [
+                  239,
+                  284
+                ],
+                [
+                  239,
+                  283
+                ],
+                [
+                  239,
+                  282
+                ],
+                [
+                  239,
+                  251
+                ],
+                [
+                  239,
+                  281
+                ],
+                [
+                  239,
+                  279
+                ],
+                [
+                  239,
+                  280
+                ],
+                [
+                  239,
+                  247
+                ],
+                [
+                  502,
+                  544
+                ],
+                [
+                  502,
+                  545
+                ],
+                [
+                  502,
+                  560
+                ],
+                [
+                  502,
+                  559
+                ],
+                [
+                  502,
+                  558
+                ],
+                [
+                  502,
+                  557
+                ],
+                [
+                  503,
+                  545
+                ],
+                [
+                  503,
+                  572
+                ],
+                [
+                  503,
+                  571
+                ],
+                [
+                  503,
+                  570
+                ],
+                [
+                  503,
+                  569
+                ],
+                [
+                  514,
+                  544
+                ],
+                [
+                  514,
+                  560
+                ],
+                [
+                  514,
+                  559
+                ],
+                [
+                  514,
+                  558
+                ],
+                [
+                  514,
+                  538
+                ],
+                [
+                  514,
+                  557
+                ],
+                [
+                  515,
+                  544
+                ],
+                [
+                  515,
+                  560
+                ],
+                [
+                  515,
+                  559
+                ],
+                [
+                  515,
+                  558
+                ],
+                [
+                  515,
+                  538
+                ],
+                [
+                  515,
+                  557
+                ],
+                [
+                  515,
+                  555
+                ],
+                [
+                  515,
+                  556
+                ],
+                [
+                  515,
+                  534
+                ],
+                [
+                  526,
+                  545
+                ],
+                [
+                  526,
+                  572
+                ],
+                [
+                  526,
+                  571
+                ],
+                [
+                  526,
+                  570
+                ],
+                [
+                  526,
+                  539
+                ],
+                [
+                  526,
+                  569
+                ],
+                [
+                  527,
+                  545
+                ],
+                [
+                  527,
+                  572
+                ],
+                [
+                  527,
+                  571
+                ],
+                [
+                  527,
+                  570
+                ],
+                [
+                  527,
+                  539
+                ],
+                [
+                  527,
+                  569
+                ],
+                [
+                  527,
+                  567
+                ],
+                [
+                  527,
+                  568
+                ],
+                [
+                  527,
+                  535
+                ],
+                [
+                  210,
+                  256
+                ],
+                [
+                  225,
+                  256
+                ],
+                [
+                  210,
+                  257
+                ],
+                [
+                  211,
+                  257
+                ],
+                [
+                  237,
+                  257
+                ],
+                [
+                  258,
+                  696
+                ],
+                [
+                  258,
+                  707
+                ],
+                [
+                  259,
+                  694
+                ],
+                [
+                  259,
+                  707
+                ],
+                [
+                  210,
+                  272
+                ],
+                [
+                  225,
+                  272
+                ],
+                [
+                  284,
+                  694
+                ],
+                [
+                  284,
+                  695
+                ],
+                [
+                  211,
+                  284
+                ],
+                [
+                  237,
+                  284
+                ],
+                [
+                  284,
+                  692
+                ],
+                [
+                  285,
+                  694
+                ],
+                [
+                  285,
+                  692
+                ]
+              ],
+              "warnings": [
+                "90 disconnected mesh components",
+                "1420 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Trigger · curved internal lever · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 348,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · dovetail base · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 280,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+              "valid": false,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 176,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 1416,
+              "selfIntersectionPairs": [
+                [
+                  22,
+                  168
+                ],
+                [
+                  24,
+                  168
+                ],
+                [
+                  35,
+                  168
+                ],
+                [
+                  25,
+                  168
+                ],
+                [
+                  26,
+                  168
+                ],
+                [
+                  22,
+                  179
+                ],
+                [
+                  24,
+                  179
+                ],
+                [
+                  35,
+                  179
+                ],
+                [
+                  25,
+                  179
+                ],
+                [
+                  26,
+                  179
+                ],
+                [
+                  23,
+                  180
+                ],
+                [
+                  36,
+                  180
+                ],
+                [
+                  47,
+                  180
+                ],
+                [
+                  37,
+                  180
+                ],
+                [
+                  38,
+                  180
+                ],
+                [
+                  23,
+                  191
+                ],
+                [
+                  36,
+                  191
+                ],
+                [
+                  47,
+                  191
+                ],
+                [
+                  37,
+                  191
+                ],
+                [
+                  38,
+                  191
+                ],
+                [
+                  22,
+                  169
+                ],
+                [
+                  24,
+                  169
+                ],
+                [
+                  35,
+                  169
+                ],
+                [
+                  25,
+                  169
+                ],
+                [
+                  26,
+                  169
+                ],
+                [
+                  22,
+                  178
+                ],
+                [
+                  24,
+                  178
+                ],
+                [
+                  35,
+                  178
+                ],
+                [
+                  25,
+                  178
+                ],
+                [
+                  26,
+                  178
+                ],
+                [
+                  23,
+                  181
+                ],
+                [
+                  36,
+                  181
+                ],
+                [
+                  47,
+                  181
+                ],
+                [
+                  37,
+                  181
+                ],
+                [
+                  38,
+                  181
+                ],
+                [
+                  23,
+                  190
+                ],
+                [
+                  36,
+                  190
+                ],
+                [
+                  47,
+                  190
+                ],
+                [
+                  37,
+                  190
+                ],
+                [
+                  38,
+                  190
+                ],
+                [
+                  22,
+                  148
+                ],
+                [
+                  24,
+                  148
+                ],
+                [
+                  35,
+                  148
+                ],
+                [
+                  25,
+                  148
+                ],
+                [
+                  26,
+                  148
+                ],
+                [
+                  27,
+                  148
+                ],
+                [
+                  28,
+                  148
+                ],
+                [
+                  29,
+                  148
+                ],
+                [
+                  10,
+                  148
+                ],
+                [
+                  11,
+                  148
+                ],
+                [
+                  22,
+                  149
+                ],
+                [
+                  23,
+                  149
+                ],
+                [
+                  36,
+                  149
+                ],
+                [
+                  47,
+                  149
+                ],
+                [
+                  37,
+                  149
+                ],
+                [
+                  38,
+                  149
+                ],
+                [
+                  39,
+                  149
+                ],
+                [
+                  40,
+                  149
+                ],
+                [
+                  41,
+                  149
+                ],
+                [
+                  11,
+                  149
+                ],
+                [
+                  22,
+                  170
+                ],
+                [
+                  24,
+                  170
+                ],
+                [
+                  35,
+                  170
+                ],
+                [
+                  25,
+                  170
+                ],
+                [
+                  26,
+                  170
+                ],
+                [
+                  27,
+                  170
+                ],
+                [
+                  28,
+                  170
+                ],
+                [
+                  29,
+                  170
+                ],
+                [
+                  10,
+                  170
+                ],
+                [
+                  22,
+                  177
+                ],
+                [
+                  24,
+                  177
+                ],
+                [
+                  35,
+                  177
+                ],
+                [
+                  25,
+                  177
+                ],
+                [
+                  26,
+                  177
+                ],
+                [
+                  23,
+                  182
+                ],
+                [
+                  36,
+                  182
+                ],
+                [
+                  47,
+                  182
+                ],
+                [
+                  37,
+                  182
+                ],
+                [
+                  38,
+                  182
+                ],
+                [
+                  39,
+                  182
+                ],
+                [
+                  40,
+                  182
+                ],
+                [
+                  41,
+                  182
+                ],
+                [
+                  11,
+                  182
+                ],
+                [
+                  23,
+                  189
+                ],
+                [
+                  36,
+                  189
+                ],
+                [
+                  47,
+                  189
+                ],
+                [
+                  37,
+                  189
+                ],
+                [
+                  38,
+                  189
+                ],
+                [
+                  22,
+                  160
+                ],
+                [
+                  24,
+                  160
+                ],
+                [
+                  35,
+                  160
+                ],
+                [
+                  25,
+                  160
+                ],
+                [
+                  26,
+                  160
+                ],
+                [
+                  27,
+                  160
+                ],
+                [
+                  28,
+                  160
+                ],
+                [
+                  29,
+                  160
+                ],
+                [
+                  10,
+                  160
+                ],
+                [
+                  11,
+                  160
+                ],
+                [
+                  22,
+                  161
+                ],
+                [
+                  23,
+                  161
+                ]
+              ],
+              "warnings": [
+                "24 disconnected mesh components",
+                "176 self-intersecting triangle pairs"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · dovetail base · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 280,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 840,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "18 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 560,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 560,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 560,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "12 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 2800,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "60 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 1120,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "24 disconnected mesh components"
+              ]
+            },
+            {
+              "mesh": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+              "valid": true,
+              "boundaryEdges": 0,
+              "nonManifoldEdges": 0,
+              "selfIntersectionCount": 0,
+              "selfIntersectionAuditComplete": true,
+              "selfIntersectionCandidatePairs": 348,
+              "selfIntersectionPairs": [],
+              "warnings": [
+                "6 disconnected mesh components"
+              ]
+            }
+          ]
+        },
+        "visual": {
+          "passed": false,
+          "viewCount": 14,
+          "requiredViewCount": 14,
+          "blockers": [
+            "Геометрия меша R4 · Trigger guard · open curved metal loop · UV0 Atlas не проходит структурную проверку.",
+            "Геометрия меша R4 · Front sight · protective hood and blade · UV0 Atlas не проходит структурную проверку."
+          ],
+          "warnings": [
+            "Сходство с референсом не измерено: нет изолированного изображения объекта."
+          ],
+          "materialReport": {
+            "materialCount": 26,
+            "transparentCount": 0,
+            "reflectiveCount": 20,
+            "matteMetalCount": 0,
+            "blockers": [],
+            "warnings": [],
+            "details": [
+              {
+                "name": "R4 · Upper receiver · flattened authored shell · authored PBR",
+                "alpha": 1,
+                "roughness": 0.38,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Forward shroud · faceted rectangular housing · authored PBR",
+                "alpha": 1,
+                "roughness": 0.44,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Muzzle collar · squared end ring · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Muzzle recessed dark face · authored PBR",
+                "alpha": 1,
+                "roughness": 0.82,
+                "metallic": 0.18,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Lower receiver · angular frame · authored PBR",
+                "alpha": 1,
+                "roughness": 0.88,
+                "metallic": 0.05,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Rear receiver cap · beveled closure · authored PBR",
+                "alpha": 1,
+                "roughness": 0.44,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Upper sight rail · continuous spine · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Rail serrations · nine raised transverse ribs · authored PBR",
+                "alpha": 1,
+                "roughness": 0.44,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Long magazine · curved rectangular shell · authored PBR",
+                "alpha": 1,
+                "roughness": 0.44,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Magazine floorplate · flared base · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Magazine · seven paired raised traction bands · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Angled pistol grip · sculpted polymer shell · authored PBR",
+                "alpha": 1,
+                "roughness": 0.88,
+                "metallic": 0.05,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Grip · paired recessed side panels · authored PBR",
+                "alpha": 1,
+                "roughness": 0.94,
+                "metallic": 0.02,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Grip · seven paired traction grooves · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Trigger guard · open curved metal loop · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Trigger · curved internal lever · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Front sight · dovetail base · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Front sight · protective hood and blade · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Rear sight · dovetail base · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Rear sight · twin protective ears and notch · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Receiver · paired side armor panels · authored PBR",
+                "alpha": 1,
+                "roughness": 0.42,
+                "metallic": 0.72,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Receiver · paired dark inset panels · authored PBR",
+                "alpha": 1,
+                "roughness": 0.82,
+                "metallic": 0.18,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Forward shroud · paired side plates · authored PBR",
+                "alpha": 1,
+                "roughness": 0.38,
+                "metallic": 0.82,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1.15
+              },
+              {
+                "name": "R4 · Forward shroud · ten paired recessed ventilation slots · authored PBR",
+                "alpha": 1,
+                "roughness": 0.82,
+                "metallic": 0.18,
+                "transparent": false,
+                "intentional": false,
+                "reflective": false,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Receiver · four beveled fastener heads · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              },
+              {
+                "name": "R4 · Side safety selector · short angled paddle · authored PBR",
+                "alpha": 1,
+                "roughness": 0.32,
+                "metallic": 0.78,
+                "transparent": false,
+                "intentional": false,
+                "reflective": true,
+                "environmentIntensity": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "index": 9,
+      "op": "inspect",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "model": {
+          "id": "tec9-r4-authored-independent-v2",
+          "name": "TEC-9 · R4 Independent Authored Master v2",
+          "meshCount": 27
+        },
+        "workspace": {
+          "ok": true,
+          "id": "tec9-r4-authored-independent-v2",
+          "name": "TEC-9 · R4 Independent Authored Master v2",
+          "meshes": [
+            {
+              "id": 10,
+              "name": "__root__",
+              "vertices": 0,
+              "triangles": 0,
+              "visible": true
+            },
+            {
+              "id": 94,
+              "name": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+              "vertices": 110,
+              "triangles": 120,
+              "visible": true
+            },
+            {
+              "id": 96,
+              "name": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+              "vertices": 90,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 98,
+              "name": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 100,
+              "name": "R4 · Muzzle recessed dark face · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 102,
+              "name": "R4 · Lower receiver · angular frame · UV0 Atlas",
+              "vertices": 92,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 104,
+              "name": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+              "vertices": 60,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 106,
+              "name": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+              "vertices": 94,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 108,
+              "name": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+              "vertices": 522,
+              "triangles": 432,
+              "visible": true
+            },
+            {
+              "id": 110,
+              "name": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "visible": true
+            },
+            {
+              "id": 112,
+              "name": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 114,
+              "name": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+              "vertices": 812,
+              "triangles": 672,
+              "visible": true
+            },
+            {
+              "id": 116,
+              "name": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+              "vertices": 114,
+              "triangles": 120,
+              "visible": true
+            },
+            {
+              "id": 118,
+              "name": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 120,
+              "name": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+              "vertices": 812,
+              "triangles": 672,
+              "visible": true
+            },
+            {
+              "id": 122,
+              "name": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+              "vertices": 870,
+              "triangles": 720,
+              "visible": true
+            },
+            {
+              "id": 124,
+              "name": "R4 · Trigger · curved internal lever · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 126,
+              "name": "R4 · Front sight · dovetail base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 128,
+              "name": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "visible": true
+            },
+            {
+              "id": 130,
+              "name": "R4 · Rear sight · dovetail base · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            },
+            {
+              "id": 132,
+              "name": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+              "vertices": 174,
+              "triangles": 144,
+              "visible": true
+            },
+            {
+              "id": 134,
+              "name": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 136,
+              "name": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 138,
+              "name": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+              "vertices": 116,
+              "triangles": 96,
+              "visible": true
+            },
+            {
+              "id": 140,
+              "name": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+              "vertices": 580,
+              "triangles": 480,
+              "visible": true
+            },
+            {
+              "id": 142,
+              "name": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+              "vertices": 232,
+              "triangles": 192,
+              "visible": true
+            },
+            {
+              "id": 144,
+              "name": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+              "vertices": 58,
+              "triangles": 48,
+              "visible": true
+            }
+          ],
+          "modifiers": []
+        },
+        "backends": [
+          {
+            "id": "babylon-native",
+            "version": "1.0.0",
+            "label": "Babylon.js · встроенный независимый исполнитель",
+            "capabilities": [
+              "export.gltf",
+              "geometry.mesh.create",
+              "geometry.mesh.edit",
+              "geometry.topology.audit",
+              "material.pbr",
+              "scene.render",
+              "texture.bake.base-color",
+              "texture.uv.unwrap"
+            ]
+          }
+        ],
+        "camera": {
+          "alpha": 1.5575947834407633,
+          "beta": 1.5561960830255472,
+          "radius": 1.0921195904581753,
+          "target": {
+            "x": -0.06599999964237213,
+            "y": -0.0729999914765358,
+            "z": 0.0008749999105930328
+          }
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "version": 3,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 243312,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 28,
+    "activeMeshNames": [
+      "grid",
+      "__root__",
+      "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+      "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+      "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+      "R4 · Muzzle recessed dark face · UV0 Atlas",
+      "R4 · Lower receiver · angular frame · UV0 Atlas",
+      "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+      "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+      "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+      "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+      "R4 · Magazine floorplate · flared base · UV0 Atlas",
+      "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+      "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+      "R4 · Grip · paired recessed side panels · UV0 Atlas",
+      "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+      "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+      "R4 · Trigger · curved internal lever · UV0 Atlas",
+      "R4 · Front sight · dovetail base · UV0 Atlas",
+      "R4 · Front sight · protective hood and blade · UV0 Atlas"
+    ],
+    "totalSceneMeshes": 28,
+    "root": {
+      "name": "TEC-9 · R4 Independent Authored Master v2",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        -0.05158429091829299,
+        -0.057055345723683565,
+        1.0927830342597917
+      ],
+      "target": [
+        -0.06599999964237213,
+        -0.0729999914765358,
+        0.0008749999105930328
+      ],
+      "fov": 0.8,
+      "minZ": 0.0054605979522908766,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper receiver · flattened authored shell · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.17800000309944153,
+            0.07000000029802322,
+            -0.041999999433755875
+          ],
+          "max": [
+            0.1550000011920929,
+            0.15600000321865082,
+            0.041999999433755875
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper receiver · flattened authored shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.2919999957084656,
+            0.07599999755620956,
+            -0.035999998450279236
+          ],
+          "max": [
+            -0.14499999582767487,
+            0.14800000190734863,
+            0.035999998450279236
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · faceted rectangular housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Muzzle collar · squared end ring · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.31200000643730164,
+            0.08100000023841858,
+            -0.029999999329447746
+          ],
+          "max": [
+            -0.2919999957084656,
+            0.14100000262260437,
+            0.029999999329447746
+          ]
+        },
+        "material": {
+          "name": "R4 · Muzzle collar · squared end ring · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Muzzle recessed dark face · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.31299999356269836,
+            0.09399999678134918,
+            -0.017000000923871994
+          ],
+          "max": [
+            -0.3109999895095825,
+            0.12800000607967377,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Muzzle recessed dark face · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Lower receiver · angular frame · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.0949999988079071,
+            0.03400000184774399,
+            -0.03799999877810478
+          ],
+          "max": [
+            0.1120000034570694,
+            0.09000000357627869,
+            0.03799999877810478
+          ]
+        },
+        "material": {
+          "name": "R4 · Lower receiver · angular frame · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear receiver cap · beveled closure · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.1509999930858612,
+            0.07599999755620956,
+            -0.03700000047683716
+          ],
+          "max": [
+            0.1809999942779541,
+            0.1420000046491623,
+            0.03700000047683716
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear receiver cap · beveled closure · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper sight rail · continuous spine · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.13699999451637268,
+            0.15549999475479126,
+            -0.017999999225139618
+          ],
+          "max": [
+            0.12600000202655792,
+            0.17149999737739563,
+            0.017999999225139618
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper sight rail · continuous spine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.10849999636411667,
+            0.17149999737739563,
+            -0.017000000923871994
+          ],
+          "max": [
+            0.09849999845027924,
+            0.17649999260902405,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Rail serrations · nine raised transverse ribs · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Long magazine · curved rectangular shell · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.11900000274181366,
+            -0.3370000123977661,
+            -0.02800000086426735
+          ],
+          "max": [
+            -0.019999999552965164,
+            0.02800000086426735,
+            0.02800000086426735
+          ]
+        },
+        "material": {
+          "name": "R4 · Long magazine · curved rectangular shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Magazine floorplate · flared base · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.09300000220537186,
+            -0.3529999852180481,
+            -0.027000000700354576
+          ],
+          "max": [
+            -0.010999999940395355,
+            -0.3370000123977661,
+            0.027000000700354576
+          ]
+        },
+        "material": {
+          "name": "R4 · Magazine floorplate · flared base · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.1046176478266716,
+            -0.2747499942779541,
+            -0.02800000086426735
+          ],
+          "max": [
+            -0.02454705908894539,
+            -0.04324999824166298,
+            0.02800000086426735
+          ]
+        },
+        "material": {
+          "name": "R4 · Magazine · seven paired raised traction bands · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.0010000000474974513,
+            -0.17599999904632568,
+            -0.03700000047683716
+          ],
+          "max": [
+            0.1509999930858612,
+            0.05999999865889549,
+            0.03700000047683716
+          ]
+        },
+        "material": {
+          "name": "R4 · Angled pistol grip · sculpted polymer shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Grip · paired recessed side panels · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.0494999997317791,
+            -0.12250000238418579,
+            -0.03849999979138374
+          ],
+          "max": [
+            0.11649999767541885,
+            -0.017500000074505806,
+            0.03849999979138374
+          ]
+        },
+        "material": {
+          "name": "R4 · Grip · paired recessed side panels · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Grip · seven paired traction grooves · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.057999998331069946,
+            -0.11339999735355377,
+            -0.03999999910593033
+          ],
+          "max": [
+            0.1080000028014183,
+            -0.026599999517202377,
+            0.03999999910593033
+          ]
+        },
+        "material": {
+          "name": "R4 · Grip · seven paired traction grooves · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger guard · open curved metal loop · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.034258969128131866,
+            -0.02326260320842266,
+            -0.0430000014603138
+          ],
+          "max": [
+            0.09606599807739258,
+            0.05400000140070915,
+            0.0430000014603138
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger guard · open curved metal loop · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger · curved internal lever · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.024531405419111252,
+            0.005011372268199921,
+            -0.00800000037997961
+          ],
+          "max": [
+            0.04546859487891197,
+            0.04498862847685814,
+            0.004000000189989805
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger · curved internal lever · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight · dovetail base · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.23499999940395355,
+            0.16500000655651093,
+            -0.017000000923871994
+          ],
+          "max": [
+            -0.20800000429153442,
+            0.17299999296665192,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · dovetail base · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight · protective hood and blade · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.2345000058412552,
+            0.17100000381469727,
+            -0.019500000402331352
+          ],
+          "max": [
+            -0.2094999998807907,
+            0.2070000022649765,
+            0.019500000402331352
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · protective hood and blade · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight · dovetail base · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.10499999672174454,
+            0.16449999809265137,
+            -0.017999999225139618
+          ],
+          "max": [
+            0.13699999451637268,
+            0.17350000143051147,
+            0.017999999225139618
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · dovetail base · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.10400000214576721,
+            0.16899999976158142,
+            -0.01899999938905239
+          ],
+          "max": [
+            0.1379999965429306,
+            0.20200000703334808,
+            0.01899999938905239
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · twin protective ears and notch · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver · paired side armor panels · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.14300000667572021,
+            0.0860000029206276,
+            -0.04450000077486038
+          ],
+          "max": [
+            0.12700000405311584,
+            0.1379999965429306,
+            0.04450000077486038
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver · paired side armor panels · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver · paired dark inset panels · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.054499998688697815,
+            0.10199999809265137,
+            -0.04574999958276749
+          ],
+          "max": [
+            0.09049999713897705,
+            0.12200000137090683,
+            0.04574999958276749
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver · paired dark inset panels · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud · paired side plates · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.265500009059906,
+            0.08699999749660492,
+            -0.03849999979138374
+          ],
+          "max": [
+            -0.1704999953508377,
+            0.13699999451637268,
+            0.03849999979138374
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · paired side plates · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud · ten paired recessed ventilation slots · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.26600000262260437,
+            0.10925000160932541,
+            -0.03999999910593033
+          ],
+          "max": [
+            -0.17000000178813934,
+            0.11474999785423279,
+            0.03999999910593033
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · ten paired recessed ventilation slots · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver · four beveled fastener heads · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.10949999839067459,
+            0.10750000178813934,
+            -0.048250000923871994
+          ],
+          "max": [
+            0.10949999839067459,
+            0.11649999767541885,
+            0.048250000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver · four beveled fastener heads · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Side safety selector · short angled paddle · UV0 Atlas",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.09632737189531326,
+            0.12494170665740967,
+            0.04399999976158142
+          ],
+          "max": [
+            0.11967262625694275,
+            0.1410582959651947,
+            0.05000000074505806
+          ]
+        },
+        "material": {
+          "name": "R4 · Side safety selector · short angled paddle · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-r4-authored-independent-v2",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-authored-independent-v2-batch3-20261208-preview.png",
+  "completedAt": "2026-12-08T02:50:05.456Z"
+}
