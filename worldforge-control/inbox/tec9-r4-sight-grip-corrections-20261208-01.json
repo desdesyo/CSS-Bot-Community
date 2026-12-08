@@ -1,0 +1,138 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-sight-grip-corrections-20261208-01",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2",
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.REFERENCE.IMPORT",
+          "viewId": "tec9-original-left"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.REFERENCE.IMPORT",
+          "viewId": "tec9-original-right"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.REFERENCE.CONFIRM"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.BLOCKOUT.SAVE"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "TRANSFORM.APPLY",
+          "target": "tec9.front-sight-base",
+          "space": "model",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -0.0965
+          },
+          "mode": "absolute"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "TRANSFORM.APPLY",
+          "target": "tec9.front-sight",
+          "space": "model",
+          "position": {
+            "x": 0.008,
+            "y": -0.001,
+            "z": -0.0965
+          },
+          "scale": {
+            "x": 0.08,
+            "y": 1,
+            "z": 1
+          },
+          "mode": "absolute"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "TRANSFORM.APPLY",
+          "target": "tec9.grip-ribs",
+          "space": "model",
+          "scale": {
+            "x": 0.9,
+            "y": 1,
+            "z": 1
+          },
+          "mode": "absolute"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "tec9.front-sight-base"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "tec9.front-sight"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "tec9.grip-ribs"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.HIGH_POLY.SAVE"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUTOPILOT.INSPECT"
+        }
+      }
+    }
+  ]
+}
