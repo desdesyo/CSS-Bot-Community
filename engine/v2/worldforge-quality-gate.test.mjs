@@ -99,6 +99,6 @@ test('alpha-test cutout materials remain masked rather than becoming blended or 
  const mesh={material,visibility:1,hasVertexAlpha:false};
  repairWorldForgeMaterials([mesh]);
  assert.equal(material.transparencyMode,1);
- assert.equal(material.useAlphaFromAlbedoTexture,false);
+ assert.equal(material.useAlphaFromAlbedoTexture,true);
  assert.equal(material.alpha,1);
 });
