@@ -18,14 +18,6 @@
       "asset": "./tec9-new-authored-master-r4/model.glb"
     },
     {
-      "id": "tec9-r4-independent-master",
-      "name": "TEC-9 · R4 Independent Master",
-      "modelId": "tec9-r4-independent-master",
-      "version": 8,
-      "updatedAt": "2026-12-07T18:03:19.927Z",
-      "asset": "./tec9-r4-independent-master/model.glb"
-    },
-    {
       "id": "wf-smoke-project",
       "name": "TEC-9 — тестовая сессия",
       "modelId": "tec9",
