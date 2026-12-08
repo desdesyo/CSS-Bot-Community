@@ -51,6 +51,7 @@ test("unsafe, ambiguous and unsupported commands fail closed",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"red",roughness:2,metallic:0}),/#RRGGBB/);
  assert.throws(()=>validateWorldForgeCommand({op:"BATCH.RUN",commands:[{op:"BATCH.RUN",commands:[{op:"PART.LIST"}]}]}),/Nested|Вложенные/);
  assert.throws(()=>validateWorldForgeCommand({op:"DELETE.EVERYTHING"}),/Неизвестная команда/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:.02,typo:4}),/does not accept field/);
 });
 
 test("per-model manifest keeps stable schema, coordinate frame and semantic identities",()=>{
