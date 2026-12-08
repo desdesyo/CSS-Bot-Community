@@ -1120,8 +1120,8 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='MFG.REFERENCE.IMPORT'){
   assertMfgAutopilotStage('references');
   const sources={
-   'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_Hyatt_IMG_1112.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Intratec TEC-9 · left profile (Hyatt Shooting Complex / fallback Guns.com)'},
-   'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_right_Hyatt_IMG_1111.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Intratec TEC-9 · opposite profile (Hyatt Shooting Complex / fallback Rock Island Auction)'}
+   'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_profile_reference.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Intratec TEC-9 · left profile (Hyatt Shooting Complex / fallback Guns.com)'},
+   'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_oblique_reference.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Intratec TEC-9 · opposite profile (Hyatt Shooting Complex / fallback Rock Island Auction)'}
   };
   const source=sources[command.viewId];if(!source)throw new Error('Источник референса не входит в проверенный набор TEC-9.');
   const existing=await listWorldForgeReferences();
@@ -1133,6 +1133,13 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const file=new File([blob],source.name,{type:blob.type});
   const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
   return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
+ }
+ if(op==='MFG.BLOCKOUT.SAVE'){
+  assertMfgAutopilotStage('blockout');
+  await saveMfgStage('blockout');
+  const snapshot=activeMfgEvidence.blockoutSnapshot;
+  renderMandatoryModelingPipeline();
+  return {ok:true,modelId:activeModelId,stage:'blockout',snapshotId:snapshot.id,persisted:snapshot.persisted,meshCount:snapshot.meshCount,triangleCount:snapshot.triangleCount,geometryHash:snapshot.geometryHash};
  }
  if(op==='MFG.REFERENCE.CONFIRM'){
   assertMfgAutopilotStage('references');
