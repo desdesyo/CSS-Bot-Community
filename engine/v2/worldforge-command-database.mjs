@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.1.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.2.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -66,6 +66,8 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"model.inspect",command:"MODEL.INSPECT",label:"Осмотреть модель",category:"inspection",template:{op:"MODEL.INSPECT"},description:"Сводка сцены, мешей, размеров, компонентов и материалов."},
  {id:"autopilot.inspect",command:"AUTOPILOT.INSPECT",label:"Проверить автопилот",category:"workflow",template:{op:"AUTOPILOT.INSPECT"},description:"Прочитать текущий этап MFG, подтверждённые проверки, оставшиеся этапы и разрешённое действие без изменения модели."},
  {id:"autopilot.run-current-stage",command:"AUTOPILOT.RUN_CURRENT_STAGE",label:"Выполнить текущий этап",category:"workflow",template:{op:"AUTOPILOT.RUN_CURRENT_STAGE"},description:"Выполнить только действие текущего разрешённого этапа и подтвердить его свидетельство; остановиться при ошибке или отсутствии подтверждения."},
+ {id:"mfg.reference.import",command:"MFG.REFERENCE.IMPORT",label:"Добавить фото в MFG Workbench",category:"references",template:{op:"MFG.REFERENCE.IMPORT",viewId:"tec9-original-left"},description:"Импортировать один из двух проверенных фоторакурсов TEC-9 в локальную библиотеку MFG Workbench; принимает только фиксированные источники."},
+ {id:"mfg.reference.confirm",command:"MFG.REFERENCE.CONFIRM",label:"Подтвердить набор референсов",category:"references",template:{op:"MFG.REFERENCE.CONFIRM"},description:"Подтвердить набор после проверки наличия минимум двух сохранённых фотографий."},
  {id:"part.catalog",command:"PART.CATALOG",label:"Каталог деталей",category:"structure",template:{op:"PART.CATALOG",modelId:"tec9"},description:"Показать типовой семантический состав объекта и рекомендуемые группы; не назначает mesh автоматически."},
  {id:"part.list",command:"PART.LIST",label:"Список именных деталей",category:"structure",template:{op:"PART.LIST"},description:"Показать семантические детали и неразмеченные меши."},
  {id:"part.bind",command:"PART.BIND",label:"Назначить имя детали",category:"structure",template:{op:"PART.BIND",partId:"barrel",meshName:"точное имя mesh",label:"Ствол",aliases:["ствол","barrel"],group:"upper-assembly"},description:"Связать существующий mesh с постоянным именем, русскими/английскими синонимами и группой."},
@@ -94,6 +96,8 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "MODEL.INSPECT":{status:"implemented",mutates:false},
  "AUTOPILOT.INSPECT":{status:"implemented",mutates:false},
  "AUTOPILOT.RUN_CURRENT_STAGE":{status:"implemented",mutates:true,stage:"current-only"},
+ "MFG.REFERENCE.IMPORT":{status:"implemented",mutates:true,stage:"references"},
+ "MFG.REFERENCE.CONFIRM":{status:"implemented",mutates:true,stage:"references"},
  "PART.LIST":{status:"implemented",mutates:false},
  "PART.CATALOG":{status:"implemented",mutates:false},
  "PART.BIND":{status:"implemented",mutates:true},
@@ -135,6 +139,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "MODEL.INSPECT":[],
   "AUTOPILOT.INSPECT":[],
   "AUTOPILOT.RUN_CURRENT_STAGE":[],
+  "MFG.REFERENCE.IMPORT":["viewId"],
+  "MFG.REFERENCE.CONFIRM":[],
   "PART.CATALOG":["modelId"],
   "PART.LIST":[],
   "PART.BIND":["partId","meshName","label","aliases","group"],
@@ -162,6 +168,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  if(unknown.length)throw new TypeError(op+" does not accept field(s): "+unknown.join(", ")+".");
 
  if(cap.status!=="implemented")throw new Error(op+" заблокирована: "+cap.reason);
+ if(op==="MFG.REFERENCE.IMPORT"&&!["tec9-original-left","tec9-original-right"].includes(command.viewId))throw new RangeError("MFG.REFERENCE.IMPORT accepts only the two verified TEC-9 reference views.");
  if(op==="BATCH.RUN"){
   if(!allowBatch)throw new Error("Вложенные BATCH.RUN запрещены.");
   if(!Array.isArray(command.commands)||!command.commands.length||command.commands.length>64)throw new RangeError("BATCH.RUN принимает от 1 до 64 команд.");
