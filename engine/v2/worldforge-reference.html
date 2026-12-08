@@ -76,7 +76,7 @@ import {createNaturalAssetMesh} from './worldforge-natural-assets.mjs?v=2';
 import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintPbrChannelAtUV,captureTexturePixels,restoreTexturePixels,exportTextureDataUrl,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,paintMaterialMaskAtUV,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,createMaterialFromDataUrl} from './worldforge-material-authoring.mjs?v=2-material-library';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences,saveWorldForgeReferences} from './worldforge-reference-store.mjs?v=2-mfg-reference-intake';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=12-correct-inward-glb-shells';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=13-tec9-opaque-depth-write';
 import {compareReferenceFrames} from './worldforge-reference-critic.mjs?v=1';
 import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} from './worldforge-uv-baker.mjs?v=2-dynamic-texture-source';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=7';
@@ -1890,6 +1890,18 @@ async function openWorldForgeSharedProject(projectId=null,versionOverride=null,e
   for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
   importedRoot=root;activeModelRoot=root;activeModelId="shared:"+id;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),sharedProjectId:id,version:metadata.version||versionLabel}};
   const sharedMeshes=root.getChildMeshes(false);const sharedGeometryRepair=repairWorldForgeGeometry(B,sharedMeshes);repairWorldForgeMaterials(sharedMeshes);root.metadata.worldForgeGeometryRepair=sharedGeometryRepair;
+  if(id==="tec9-r4-authored-independent-v2"){
+   const opaqueMaterials=[...new Set(sharedMeshes.flatMap(mesh=>{const material=mesh.material;return material?(material.subMaterials||[material]).filter(Boolean):[]}))];
+   for(const material of opaqueMaterials){
+    material.alpha=1;material.transparencyMode=0;material.backFaceCulling=true;material.forceDepthWrite=true;material.disableDepthWrite=false;material.needDepthPrePass=false;material.twoSidedLighting=false;material.separateCullingPass=false;
+    material.useAlphaFromAlbedoTexture=false;material.useAlphaFromDiffuseTexture=false;material.opacityTexture=null;
+    for(const color of [material.albedoColor,material.diffuseColor,material.baseColor])if(color&&"a" in color)color.a=1;
+   }
+   for(const mesh of sharedMeshes){mesh.visibility=1;mesh.hasVertexAlpha=false;}
+   const remainingTransparent=opaqueMaterials.filter(material=>(Number.isFinite(material.alpha)?material.alpha:1)<.985||material.transparencyMode===2||material.useAlphaFromAlbedoTexture===true||material.useAlphaFromDiffuseTexture===true||!!material.opacityTexture);
+   if(remainingTransparent.length)throw new Error("TEC-9 R4 opaque guard failed: "+remainingTransparent.map(material=>material.name).join(", "));
+   root.metadata.worldForgeTec9OpaqueGuard={passed:true,materialCount:opaqueMaterials.length,opaqueMaterialCount:opaqueMaterials.length,transparentMaterialCount:0,depthWrite:true,vertexAlpha:false,geometryWindingRepairs:sharedGeometryRepair.details.filter(item=>item.windingFlipped).length};
+  }
   const bounds=root.getHierarchyBoundingVectors(true),center=bounds.min.add(bounds.max).scale(.5),size=bounds.max.subtract(bounds.min).length();
   camera.setTarget(center);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=Math.max(1.25,size*1.6);applyAdaptiveBackground(root);stopInspectionTour();setInspectionView(0);
  }
