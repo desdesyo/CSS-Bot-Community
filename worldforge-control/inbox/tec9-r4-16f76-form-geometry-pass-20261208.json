@@ -1,0 +1,129 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-16f76-form-geometry-pass-20261208",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2 · 16f76 geometry pass",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.HIGH_POLY.REOPEN"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.receiver",
+          "width": 0.004
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.shroud",
+          "width": 0.009
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.muzzle",
+          "width": 0.003
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.lower",
+          "width": 0.004
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.receiver-cap",
+          "width": 0.008
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.grip",
+          "width": 0.005
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.magazine",
+          "width": 0.0025
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.STACK.APPLY"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MFG.HIGH_POLY.SAVE"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUDIT.GEOMETRY",
+          "target": "all"
+        }
+      }
+    },
+    {
+      "op": "set_camera",
+      "args": {
+        "alpha": 1.55,
+        "beta": 1.42,
+        "fit": true
+      }
+    },
+    {
+      "op": "inspect",
+      "args": {}
+    },
+    {
+      "op": "mfg_preflight",
+      "args": {}
+    }
+  ]
+}
