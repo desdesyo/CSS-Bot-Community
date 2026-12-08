@@ -3,6 +3,16 @@ import { inspectTriangleGeometry } from "./worldforge-quality-gate.mjs";
 // Executable modeling-method router and MFG operations for the blue WorldForge modeler.
 // This module performs mesh work and data validation; it is not a documentation-only policy layer.
 
+export const MFG_UV_SAFETY_POLICY = Object.freeze({
+  required: true,
+  scope: "all-projects-and-modeling-methods",
+  operation: "in-place-uv0-recovery",
+  defaultInPlace: true,
+  preserve: ["mesh-identity", "geometry-transform", "material-reference", "textures", "alpha-and-transparency-settings", "visibility", "pickability", "metadata"],
+  forbidden: ["replace-source-mesh", "dispose-source-mesh", "reassign-material", "mutate-alpha", "mutate-transparency-mode", "drop-opacity-texture"],
+  gate: "After in-place recovery, run UV0 audit; stop and restore checkpoint on failure before export or publication."
+});
+
 export const MFG_METHODS = Object.freeze({
   "hard-surface": Object.freeze({
     base: "polygonal-mesh",
@@ -87,7 +97,7 @@ export const MFG_METHODS = Object.freeze({
 export function selectModelingMethod({ objectClass = "hard-surface", referenceCount = 0 } = {}) {
   if (!Number.isInteger(referenceCount) || referenceCount < 0) throw new RangeError("referenceCount must be a non-negative integer.");
   const key = objectClass === "organic" ? "organic" : objectClass === "reference-driven" ? "reference-driven" : "hard-surface";
-  return { key, ...MFG_METHODS[key], referenceCount, referenceReady: key !== "reference-driven" || referenceCount >= 2 };
+  return { key, ...MFG_METHODS[key], uvSafetyPolicy: MFG_UV_SAFETY_POLICY, referenceCount, referenceReady: key !== "reference-driven" || referenceCount >= 2 };
 }
 
 function meshTriangles(mesh) {
