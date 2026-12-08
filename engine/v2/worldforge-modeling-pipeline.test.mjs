@@ -61,7 +61,7 @@ test("High Poly can be safely reopened through a typed command before downstream
 test("MFG Blockout and High Poly evidence round-trips with the persisted GLB",()=>{
  assert.ok(modelerHtml.includes("mfgEvidence:activeMfgEvidence.modelId===activeModelId"));
  assert.ok(modelerHtml.includes("if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="+"\"object\""+")"));
- assert.ok(modelerHtml.includes("mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null}"));
+ assert.ok(modelerHtml.includes("mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,referenceSetVerified:activeMfgEvidence.referenceSetVerified===true,referenceCount:Number(activeMfgEvidence.referenceCount)||0}"));
  assert.ok(modelerHtml.includes("if(op==='MFG.HIGH_POLY.SAVE')"));
 });
 
