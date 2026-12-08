@@ -7,6 +7,26 @@ const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
 const finiteVector=(v,label)=>{if(!plain(v)||!["x","y","z"].every(k=>Number.isFinite(v[k])))throw new TypeError(label+" must contain finite x/y/z values.");return v;};
 const ids=values=>Array.isArray(values)&&values.length>0&&values.every(v=>typeof v==="string"&&v.trim());
+function axisToken(token){
+ const match=/^([+-]?)([XYZ])$/i.exec(String(token||""));
+ if(!match)throw new TypeError("Coordinate frame axis must be signed X/Y/Z.");
+ return {axis:match[2].toLowerCase(),sign:match[1]==="-"?-1:1};
+}
+export function worldForgeModelVectorToLocal(vector,frame={right:"+X",up:"+Y",forward:"+Z"}){
+ finiteVector(vector,"model vector");
+ const out={x:0,y:0,z:0};
+ for(const [key,role] of [["x","right"],["y","up"],["z","forward"]]){
+  const mapped=axisToken(frame[role]||({right:"+X",up:"+Y",forward:"+Z"})[role]);
+  out[mapped.axis]+=vector[key]*mapped.sign;
+ }
+ return out;
+}
+export function worldForgeModelScaleToLocal(scale,frame={right:"+X",up:"+Y",forward:"+Z"}){
+ finiteVector(scale,"model scale");
+ const out={x:1,y:1,z:1};
+ for(const [key,role] of [["x","right"],["y","up"],["z","forward"]])out[axisToken(frame[role]||({right:"+X",up:"+Y",forward:"+Z"})[role]).axis]=scale[key];
+ return out;
+}
 export const WORLDFORGE_PART_CATALOG=Object.freeze({
  "tec9":{
   label:"TEC-9",
@@ -43,9 +63,9 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"part.select",command:"PART.SELECT",label:"Выбрать деталь",category:"selection",template:{op:"PART.SELECT",target:"barrel"},description:"Выбрать одну деталь по ID, имени или синониму."},
  {id:"group.bind",command:"GROUP.BIND",label:"Создать группу деталей",category:"structure",template:{op:"GROUP.BIND",groupId:"upper-assembly",label:"Верхняя сборка",parts:["receiver","bolt","barrel"]},description:"Создать именованную группу из уже размеченных деталей."},
  {id:"group.select",command:"GROUP.SELECT",label:"Выбрать группу",category:"selection",template:{op:"GROUP.SELECT",target:"upper-assembly"},description:"Выбрать набор деталей для общей операции."},
- {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"local",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
+ {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
- {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
+ {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.subdivide",command:"GEOMETRY.SUBDIVIDE",label:"Увеличить плотность сетки",category:"geometry",template:{op:"GEOMETRY.SUBDIVIDE",target:"grip",levels:1},description:"Loop subdivision, 1–3 уровня; не заменяет контролируемую деформацию формы."},
  {id:"geometry.mirror",command:"GEOMETRY.MIRROR",label:"Отразить деталь",category:"geometry",template:{op:"GEOMETRY.MIRROR",target:"receiver",axis:"x",offset:0},description:"Отражение относительно указанной локальной оси и координаты."},
  {id:"geometry.array",command:"GEOMETRY.ARRAY",label:"Массив повторов",category:"geometry",template:{op:"GEOMETRY.ARRAY",target:"sights",axis:"x",count:2,spacing:0.1},description:"Повторить выбранные детали с точным шагом."},
@@ -117,7 +137,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.STACK.APPLY":[],
   "GEOMETRY.STACK.DISCARD":[],
   "GEOMETRY.STACK.REFRESH":[],
-  "GEOMETRY.DEFORM":["target","deformMode","region","vector","pivot","falloff"],
+  "GEOMETRY.DEFORM":["target","space","deformMode","region","vector","pivot","falloff"],
   "MATERIAL.ASSIGN":["target","name","baseColor","roughness","metallic"],
   "INSPECT.COMPONENT":["target"],
   "INSPECT.GROUP":["target"],
@@ -141,7 +161,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  }
  if(op==="GROUP.BIND"&&(!command.groupId||!command.label||!ids(command.parts)))throw new TypeError("GROUP.BIND requires groupId, label and parts[].");
  if(op==="TRANSFORM.APPLY"){
-  if(!command.target||!["local","world"].includes(command.space||"local"))throw new TypeError("TRANSFORM.APPLY requires target and space local|world.");
+  if(!command.target||!["local","model","world"].includes(command.space||"model"))throw new TypeError("TRANSFORM.APPLY requires target and space local|world.");
   if(command.position)finiteVector(command.position,"position");
   if(command.rotationDeg)finiteVector(command.rotationDeg,"rotationDeg");
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
@@ -151,11 +171,13 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
  if(op==="GEOMETRY.DEFORM"){
+  if(command.space!==undefined&&!["local","model"].includes(command.space))throw new TypeError("GEOMETRY.DEFORM space must be local|model.");
   if(!["translate","scale","rotate"].includes(command.deformMode))throw new TypeError("GEOMETRY.DEFORM requires translate|scale|rotate.");
   if(!plain(command.region)||!["box","sphere"].includes(command.region.shape))throw new TypeError("GEOMETRY.DEFORM requires a box or sphere region.");
   if(command.region.shape==="box"){finiteVector(command.region.min,"region.min");finiteVector(command.region.max,"region.max");if(["x","y","z"].some(k=>command.region.min[k]>=command.region.max[k]))throw new RangeError("Region min must be below max on all axes.");}
   if(command.region.shape==="sphere"){finiteVector(command.region.center,"region.center");if(!(Number.isFinite(command.region.radius)&&command.region.radius>0))throw new RangeError("Sphere radius must be positive.");}
   finiteVector(command.vector,"vector");
+  if(command.deformMode==="scale"&&Object.values(command.vector).some(v=>v<=0))throw new RangeError("Deformation scale factors must be positive.");
   if(command.pivot)finiteVector(command.pivot,"pivot");
   if(!Number.isFinite(command.falloff)||command.falloff<0)throw new RangeError("Falloff must be a non-negative model-space distance.");
  }
