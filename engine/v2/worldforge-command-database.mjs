@@ -37,6 +37,7 @@ export const WORLDFORGE_PART_CATALOG=Object.freeze({
 
 export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"model.inspect",command:"MODEL.INSPECT",label:"Осмотреть модель",category:"inspection",template:{op:"MODEL.INSPECT"},description:"Сводка сцены, мешей, размеров, компонентов и материалов."},
+ {id:"part.catalog",command:"PART.CATALOG",label:"Каталог деталей",category:"structure",template:{op:"PART.CATALOG",modelId:"tec9"},description:"Показать типовой семантический состав объекта и рекомендуемые группы; не назначает mesh автоматически."},
  {id:"part.list",command:"PART.LIST",label:"Список именных деталей",category:"structure",template:{op:"PART.LIST"},description:"Показать семантические детали и неразмеченные меши."},
  {id:"part.bind",command:"PART.BIND",label:"Назначить имя детали",category:"structure",template:{op:"PART.BIND",partId:"barrel",meshName:"точное имя mesh",label:"Ствол",aliases:["ствол","barrel"],group:"upper-assembly"},description:"Связать существующий mesh с постоянным именем, русскими/английскими синонимами и группой."},
  {id:"part.select",command:"PART.SELECT",label:"Выбрать деталь",category:"selection",template:{op:"PART.SELECT",target:"barrel"},description:"Выбрать одну деталь по ID, имени или синониму."},
@@ -58,6 +59,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
 export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "MODEL.INSPECT":{status:"implemented",mutates:false},
  "PART.LIST":{status:"implemented",mutates:false},
+ "PART.CATALOG":{status:"implemented",mutates:false},
  "PART.BIND":{status:"implemented",mutates:true},
  "PART.SELECT":{status:"implemented",mutates:false},
  "GROUP.BIND":{status:"implemented",mutates:true},
