@@ -66,6 +66,12 @@ test("MFG UV unwrap is a typed mutating operation limited to High Poly",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"MFG.UV.UNWRAP",padding:0.2}),/does not accept field/);
 });
 
+test("MFG Low Poly UV unwrap is a typed mutating operation limited to UV stage",()=>{
+ assert.equal(validateWorldForgeCommand({op:"MFG.UV.UNWRAP_LOW_POLY"}).op,"MFG.UV.UNWRAP_LOW_POLY");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["MFG.UV.UNWRAP_LOW_POLY"].stage,"uv");
+ assert.throws(()=>validateWorldForgeCommand({op:"MFG.UV.UNWRAP_LOW_POLY",padding:0.2}),/does not accept field/);
+});
+
 test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
  const catalog=WORLDFORGE_PART_CATALOG.tec9;
  assert.ok(catalog.parts.some(part=>part.id==="barrel"));
