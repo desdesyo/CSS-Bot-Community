@@ -1,0 +1,27 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-topology-diagnostic-20261208",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2",
+  "resetState": false,
+  "export": false,
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "MODEL.INSPECT"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUDIT.TOPOLOGY",
+          "target": "all"
+        }
+      }
+    }
+  ]
+}
