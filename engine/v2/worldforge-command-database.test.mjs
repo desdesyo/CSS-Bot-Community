@@ -86,3 +86,9 @@ test("model-space deformation is typed and scale factors cannot collapse or inve
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"scale",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:.5},vector:{x:1.1,y:1,z:1},falloff:.05}).ok,true);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"scale",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:.5},vector:{x:0,y:1,z:1},falloff:.05}),/scale factors must be positive/);
 });
+
+test("transform templates default to model coordinates and accept explicit model space",()=>{
+ assert.equal(getWorldForgeCommandTemplate("transform.apply").template.space,"model");
+ assert.equal(validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"model",position:{x:.1,y:0,z:.02}}).ok,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"screen",position:{x:0,y:0,z:0}}),/space local\|model\|world/);
+});
