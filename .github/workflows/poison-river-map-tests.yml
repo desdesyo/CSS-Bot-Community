@@ -11,6 +11,8 @@ on:
       - "engine/v2/poison-river-blueprint-v1.mjs"
       - "engine/v2/poison-river-stage1-author-geometry.mjs"
       - "engine/v2/poison-river-stage1-blueprint.mjs"
+      - "engine/v2/poison-river-workbench.html"
+      - "engine/v2/index.html"
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-preview-capture.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
