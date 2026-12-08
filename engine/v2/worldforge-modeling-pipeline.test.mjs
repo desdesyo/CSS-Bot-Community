@@ -43,5 +43,8 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.ok(modelerHtml.includes("mfgApproveVisualSimilarity"));
   assert.ok(modelerHtml.includes("activeMfgEvidence.visualReview?.approved!==true"));
   assert.ok(modelerHtml.includes("acceptance:'technical-and-visual'"));
+  assert.ok(modelerHtml.includes("activeModelRoot.metadata?.worldForge?.mfgMethod?.key"));
+  assert.ok(modelerHtml.includes("evidence.lowPoly.outputTriangles<evidence.lowPoly.sourceTriangles"));
+  assert.ok(modelerHtml.includes("method-selection"));
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
