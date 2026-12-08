@@ -2,7 +2,7 @@
   "schema": "solo.worldforge.control/v1",
   "id": "tec9-r4-16f76-form-geometry-pass-20261208",
   "projectId": "tec9-r4-authored-independent-v2",
-  "projectName": "TEC-9 · R4 Independent Authored Master v2 · 16f76 geometry pass",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2",
   "resetState": false,
   "export": true,
   "commands": [
@@ -110,20 +110,21 @@
       }
     },
     {
-      "op": "set_camera",
+      "op": "run_modeler_command",
       "args": {
-        "alpha": 1.55,
-        "beta": 1.42,
-        "fit": true
+        "command": {
+          "op": "MODEL.INSPECT"
+        }
       }
     },
     {
-      "op": "inspect",
-      "args": {}
-    },
-    {
-      "op": "mfg_preflight",
-      "args": {}
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUDIT.GEOMETRY",
+          "target": "all"
+        }
+      }
     }
   ]
 }
