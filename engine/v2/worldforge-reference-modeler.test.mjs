@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {resampleCatmullRom,buildSweepGeometry,buildLatheGeometry,buildExtrudedPolygonGeometry,segmentBackground,segmentBackgroundAuto,applyAlphaMask,extractMaskContours,classifyMaskContours,extractMaskComponents,buildExtrudedMaskGeometry,buildReliefMaskGeometry,auditClosedTriangleGeometry,smoothSilhouetteMask,estimateMaskEdgeColor,decontaminateMaskEdges,estimatePhotoReliefField,extractColorRegions,analyzeMaskPart,fitMaskPrimitive,analyzePartRelationships,isPrimitiveSupportEligible,buildPartAssemblies} from './worldforge-reference-modeler.mjs';
 
 test('photo relief smoothing keeps the silhouette and produces a watertight closed shell',()=>{
