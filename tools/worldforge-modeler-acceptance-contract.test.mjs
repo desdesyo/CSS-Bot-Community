@@ -10,6 +10,7 @@ const worldforgePage=readFileSync(new URL('engine/v2/worldforge.html',root),'utf
 const cottage=readFileSync(new URL('engine/v2/worldforge-cottage.mjs',root),'utf8');
 const referenceSmoke=readFileSync(new URL('tools/worldforge-reference-smoke.mjs',root),'utf8');
 const cottageSmoke=readFileSync(new URL('tools/worldforge-offline-cottage-smoke.mjs',root),'utf8');
+const catSmoke=readFileSync(new URL('tools/worldforge-offline-cat-smoke.mjs',root),'utf8');
 const uvBaker=readFileSync(new URL('engine/v2/worldforge-uv-baker.mjs',root),'utf8');
 const cartographerSmoke=readFileSync(new URL('tools/solo-ga-sign-smoke.mjs',root),'utf8');
 const publish=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
@@ -71,6 +72,10 @@ test('WorldForge acceptance stays required in its own workflows without coupling
   assert.match(cottageSmoke,/view=picker&wfui=1\.0/);
   assert.match(cottageSmoke,/picker-only/);
   assert.doesNotMatch(cottageSmoke,/drawerHeader/,'cottage acceptance must not open the retired editor drawer');
+  assert.match(catSmoke,/view: "picker"/);
+  assert.match(catSmoke,/wfui: "1\.0"/);
+  assert.match(catSmoke,/picker-only/);
+  assert.doesNotMatch(catSmoke,/drawerHeader/,'cat acceptance must not open the retired editor drawer');
   assert.doesNotMatch(offline,/continue-on-error:\s*true/);
   assert.match(uiAcceptance,/tools\/worldforge-modeler-acceptance-contract\.test\.mjs/);
   assert.match(uiAcceptance,/tools\/ui-smoke\.mjs/);
