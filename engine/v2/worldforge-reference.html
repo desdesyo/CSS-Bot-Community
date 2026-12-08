@@ -1120,19 +1120,19 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='MFG.REFERENCE.IMPORT'){
   assertMfgAutopilotStage('references');
   const sources={
-   'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_Hyatt_IMG_1112.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Hyatt Shooting Complex · Intratec TEC-9 · left profile'},
-   'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_right_Hyatt_IMG_1111.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Hyatt Shooting Complex · Intratec TEC-9 · opposite profile'}
+   'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_Hyatt_IMG_1112.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Intratec TEC-9 · left profile (Hyatt Shooting Complex / fallback Guns.com)'},
+   'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_right_Hyatt_IMG_1111.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Intratec TEC-9 · opposite profile (Hyatt Shooting Complex / fallback Rock Island Auction)'}
   };
   const source=sources[command.viewId];if(!source)throw new Error('Источник референса не входит в проверенный набор TEC-9.');
   const existing=await listWorldForgeReferences();
-  if(existing.some(item=>item.name===source.name))return {ok:true,modelId:activeModelId,viewId:command.viewId,alreadyStored:true,referenceCount:existing.length,sourceUrl:source.sourceUrl};
+  if(existing.some(item=>item.name===source.name))return {ok:true,modelId:activeModelId,viewId:command.viewId,alreadyStored:true,referenceCount:existing.length,sourceUrl:existing.find(item=>item.name===source.name)?.sourceUrl||source.sourceUrl};
   const response=await fetch(source.url,{cache:'no-store'});
   if(!response.ok)throw new Error('Не удалось получить фото TEC-9: HTTP '+response.status+'.');
-  const blob=await response.blob();
+  const blob=await response.blob(),actualSourceUrl=response.headers.get('x-worldforge-source-url')||source.sourceUrl;
   if(!blob.type?.startsWith('image/')||blob.size<1000||blob.size>15*1024*1024)throw new Error('Фото TEC-9 не прошло проверку типа или размера.');
   const file=new File([blob],source.name,{type:blob.type});
-  const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:source.sourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
-  return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:source.sourceUrl,referenceUse:'private-model-reference-only'};
+  const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
+  return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
  }
  if(op==='MFG.REFERENCE.CONFIRM'){
   assertMfgAutopilotStage('references');
