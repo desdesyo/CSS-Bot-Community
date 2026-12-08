@@ -92,6 +92,8 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
 
 export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "MODEL.INSPECT":{status:"implemented",mutates:false},
+ "AUTOPILOT.INSPECT":{status:"implemented",mutates:false},
+ "AUTOPILOT.RUN_CURRENT_STAGE":{status:"implemented",mutates:true,stage:"current-only"},
  "PART.LIST":{status:"implemented",mutates:false},
  "PART.CATALOG":{status:"implemented",mutates:false},
  "PART.BIND":{status:"implemented",mutates:true},
@@ -131,6 +133,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  if(!cap)throw new RangeError("Неизвестная команда "+op+". Получи список из commandCenter.help().");
  const fields={
   "MODEL.INSPECT":[],
+  "AUTOPILOT.INSPECT":[],
+  "AUTOPILOT.RUN_CURRENT_STAGE":[],
   "PART.CATALOG":["modelId"],
   "PART.LIST":[],
   "PART.BIND":["partId","meshName","label","aliases","group"],
