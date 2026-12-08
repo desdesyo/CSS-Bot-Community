@@ -1165,6 +1165,10 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const args={operation:({ 'GEOMETRY.BEVEL':'rounding','GEOMETRY.SUBDIVIDE':'subdivision','GEOMETRY.MIRROR':'mirror','GEOMETRY.ARRAY':'array','GEOMETRY.DEFORM':'deform'})[op],...command};
   const result=mfgAddLiveModifierOperation(args);return {...result,command:op,target:targets[0].name};
  }
+ if(op==='GEOMETRY.STACK.INSPECT')return {ok:true,active:!!activeMfgLiveStack,source:activeMfgLiveSource?.name||null,modifiers:activeMfgLiveStack?.modifiers||[],previewTriangles:activeMfgLiveStack?.preview?Math.floor(activeMfgLiveStack.preview.getTotalIndices()/3):0};
+ if(op==='GEOMETRY.STACK.APPLY'){assertWorldForgeCommandGeometryStage();return {ok:true,...mfgApplyLiveModifierStack()};}
+ if(op==='GEOMETRY.STACK.DISCARD'){assertWorldForgeCommandGeometryStage();return mfgDiscardLiveModifierStack();}
+ if(op==='GEOMETRY.STACK.REFRESH'){assertWorldForgeCommandGeometryStage();if(!activeMfgLiveStack)throw new Error('Живой стек пуст.');const result=activeMfgLiveStack.refreshSource();return {ok:true,refreshed:true,triangles:Math.floor(result.preview.getTotalIndices()/3)};}
  if(op==='MATERIAL.ASSIGN'){
   const targets=resolveWorldForgeCommandTargets(command.target),material=new B.PBRMaterial('WF CMD '+command.name+' · '+activeModelId,scene);
   material.albedoColor=B.Color3.FromHexString(command.baseColor);material.roughness=command.roughness;material.metallic=command.metallic;
@@ -1201,7 +1205,8 @@ window.worldForgeCommandCenter=Object.freeze({
  help:()=>({templates:WORLDFORGE_COMMAND_TEMPLATES,capabilities:WORLDFORGE_COMMAND_CAPABILITIES}),
  template:id=>getWorldForgeCommandTemplate(id),
  catalog:modelId=>WORLDFORGE_PART_CATALOG[String(modelId||activeModelId||'').toLowerCase().includes('tec9')?'tec9':String(modelId||'').toLowerCase()]||null,
- execute:command=>executeWorldForgeCommand(command),
+ execute:async command=>{const startedAt=new Date().toISOString();try{const result=await executeWorldForgeCommand(command);const key='worldforge-command-history:'+activeModelId;let history=[];try{history=JSON.parse(localStorage.getItem(key)||'[]')}catch{}history.push({at:startedAt,command,result:{ok:result?.ok!==false,summary:result?.command||result?.target||command.op,error:result?.error||null}});localStorage.setItem(key,JSON.stringify(history.slice(-200)));return result;}catch(error){const key='worldforge-command-history:'+activeModelId;let history=[];try{history=JSON.parse(localStorage.getItem(key)||'[]')}catch{}history.push({at:startedAt,command,result:{ok:false,error:error.message}});localStorage.setItem(key,JSON.stringify(history.slice(-200)));throw error;}},
+ history:()=>{const key='worldforge-command-history:'+activeModelId;try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return[]}},
  listParts:()=>worldForgeCommandPartRecords(),
  listGroups:()=>worldForgeCommandManifest().groups
 });
