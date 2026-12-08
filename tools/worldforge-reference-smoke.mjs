@@ -31,7 +31,7 @@ try{
  }));
  assert.equal(viewportControls.metrics,'metrics','model metrics must remain in the metrics panel');
  assert.equal(viewportControls.background,'backgroundMode','background selector must remain available beside model metrics');
- assert.deepEqual(viewportControls.quickActions,['fillLightBtn','spinModelBtn','fullscreenBtn'],'light, spin and fullscreen must be separate floating actions');
+ assert.deepEqual(viewportControls.quickActions,['glowBtn','fillLightBtn','spinModelBtn','fullscreenBtn'],'glow, light, spin and fullscreen must remain separate floating actions');
  assert.equal(viewportControls.screenshotInsideInspection,true,'GitHub screenshot action must remain in the inspection toolbar');
  const directLaunchPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
  directLaunchPage.on('pageerror',e=>errors.push('TEC-9 direct-launch pageerror: '+e.message));
