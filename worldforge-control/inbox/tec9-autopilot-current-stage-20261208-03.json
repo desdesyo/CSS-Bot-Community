@@ -1,0 +1,40 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-autopilot-current-stage-20261208-03",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2",
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUTOPILOT.INSPECT"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUTOPILOT.RUN_CURRENT_STAGE"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUTOPILOT.RUN_CURRENT_STAGE"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUTOPILOT.INSPECT"
+        }
+      }
+    }
+  ]
+}
