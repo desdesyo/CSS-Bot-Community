@@ -1,0 +1,37 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "tec9-r4-rear-cap-bevel-high-poly-20261209",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "projectName": "TEC-9 · R4 Independent Authored Master v2",
+  "resetState": false,
+  "export": true,
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.BEVEL",
+          "target": "tec9.receiver-cap",
+          "width": 0.008
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GEOMETRY.STACK.INSPECT"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "AUDIT.GEOMETRY",
+          "target": "all"
+        }
+      }
+    }
+  ]
+}
