@@ -26,22 +26,6 @@
       "asset": "./tec9-r4-independent-master/model.glb"
     },
     {
-      "id": "tec9-new-authored-master-r3",
-      "name": "TEC-9 · New Authored Master R3",
-      "modelId": "tec9-new-authored-master-r3",
-      "version": 8,
-      "updatedAt": "2026-12-07T16:47:18.526Z",
-      "asset": "./tec9-new-authored-master-r3/model.glb"
-    },
-    {
-      "id": "tec9-new-master",
-      "name": "TEC-9 — новая авторская модель R3",
-      "modelId": "tec9-new-master-r1",
-      "version": 3,
-      "updatedAt": "2026-12-07T15:21:21.218Z",
-      "asset": "./tec9-new-master/model.glb"
-    },
-    {
       "id": "wf-smoke-project",
       "name": "TEC-9 — тестовая сессия",
       "modelId": "tec9",
