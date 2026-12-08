@@ -405,6 +405,7 @@ export function captureMfgSnapshot(root, stage) {
   for (const mesh of records) {
     for (const value of mesh.positions) geometryHash = Math.imul(geometryHash ^ (Math.round(value * 1000000) >>> 0), 16777619) >>> 0;
     for (const value of mesh.indices) geometryHash = Math.imul(geometryHash ^ value, 16777619) >>> 0;
+    for (const transform of Object.values(mesh.transform || {})) for (const value of Object.values(transform || {})) if (Number.isFinite(value)) geometryHash = Math.imul(geometryHash ^ (Math.round(value * 1000000) >>> 0), 16777619) >>> 0;
   }
   return {
     id: (root.metadata?.worldForge?.modelId || root.name || "model") + ":" + stage + ":" + Date.now(),
