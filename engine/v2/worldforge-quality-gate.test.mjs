@@ -29,7 +29,7 @@ test('only authored foliage categories may contain intentional intersecting leaf
  const grass=evaluateModelMeshes([make('grass')],{minTriangles:1});
  assert.equal(grass.audits[0].selfIntersectionCount,1);
  assert.equal(grass.blockers.length,0);
- assert.match(grass.warnings.join(' '),/intentional foliage-overlap/);
+ assert.match(grass.audits[0].warnings.join(' '),/intentional foliage-overlap/);
  const receiver=evaluateModelMeshes([make('tec9-receiver')],{minTriangles:1});
  assert.equal(receiver.audits[0].selfIntersectionCount,1);
  assert.ok(receiver.blockers.some(item=>item.includes('геометрическая ошибка')));
