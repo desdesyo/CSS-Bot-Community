@@ -1,0 +1,22 @@
+{
+  "task_id": "sf-run-variation-02",
+  "status": "rendered_pending_review",
+  "template_id": "footstep_wet_asphalt_v1",
+  "catalog_version": "1.0.0",
+  "description": "Queue trigger for the corrected natural-cadence template validation.",
+  "environment": "wet_outdoor",
+  "playback": "one_shot",
+  "output": "soundforge/library/generated/sf-run-variation-02/asset.wav",
+  "sha256": "4612db75c8844afc702d2683f47121b86e595664c27f962efcd8e656199ae762",
+  "bytes": 85004,
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "frames": 14160,
+    "duration_seconds": 0.295,
+    "sample_width_bytes": 3
+  },
+  "peak_dbfs": -2.853,
+  "listening_status": "pending_listening",
+  "notice": "Technical render checks only; perceptual similarity has not been accepted."
+}

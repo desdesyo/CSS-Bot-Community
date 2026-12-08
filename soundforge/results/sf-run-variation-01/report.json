@@ -1,0 +1,22 @@
+{
+  "task_id": "sf-run-variation-01",
+  "status": "rendered_pending_review",
+  "template_id": "human_running_wet_asphalt_v1",
+  "catalog_version": "1.0.0",
+  "description": "Validation of seeded natural running cadence with small-room acoustics and alternating footstep variants.",
+  "environment": "small_room",
+  "playback": "sequence",
+  "output": "soundforge/library/generated/sf-run-variation-01/sequence.wav",
+  "sha256": "9bf5edf62d78997f2b90a1b0225245fac3a24febcf069913e9d7a7157f71ab5b",
+  "bytes": 1159856,
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "frames": 193302,
+    "duration_seconds": 4.027125,
+    "sample_width_bytes": 3
+  },
+  "peak_dbfs": -2.381,
+  "listening_status": "pending_listening",
+  "notice": "Technical render checks only; perceptual similarity has not been accepted."
+}
