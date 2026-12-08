@@ -662,13 +662,13 @@ $('takeScreenshot').onclick=async()=>{
  finally{button.disabled=false;}
 };
 
-async function verifyGlbRoundTrip(blob,expectedQa){
+async function verifyGlbRoundTrip(blob,expectedQa,worldForgeCategory=null){
  const url=URL.createObjectURL(blob);let imported=null;
  try{
   imported=await B.SceneLoader.ImportMeshAsync(null,'',url,scene,undefined,'.glb');
   const meshes=(imported.meshes||[]).filter(mesh=>mesh&&!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0);
   if(!meshes.length)throw Error('Повторный импорт GLB не восстановил ни одного геометрического меша.');
-  const qa=evaluateModelMeshes(meshes,{minTriangles:1,maxComponents:(activeModelId==='cottage'||activeModelId.startsWith('cottage-')||activeModelId==='legacy-solo-cottage')?400:128});
+  const qa=evaluateModelMeshes(meshes,{minTriangles:1,worldForgeCategory,maxComponents:(activeModelId==='cottage'||activeModelId.startsWith('cottage-')||activeModelId==='legacy-solo-cottage')?400:128});
   assertModelExportable(qa);
   const minimum=Math.max(1,Math.floor((expectedQa?.triangles||0)*.7));
   if(qa.triangles<minimum)throw Error('После GLB round-trip потеряна геометрия: '+qa.triangles+' из '+expectedQa.triangles+' треугольников.');
@@ -693,7 +693,7 @@ async function publishCurrentModelToCartographer(){
  const entry=Object.entries(data.glTFFiles||{}).find(([name])=>name.toLowerCase().endsWith('.glb'));
  if(!entry)throw Error('Экспортёр не вернул GLB-файл.');
  const blob=entry[1] instanceof Blob?entry[1]:new Blob([await entry[1].arrayBuffer()],{type:'model/gltf-binary'});
- const roundTrip=await verifyGlbRoundTrip(blob,qa);
+ const roundTrip=await verifyGlbRoundTrip(blob,qa,authoredCategory);
  const query=new URLSearchParams(location.search).get('q')||'';
  const name=(activeModelId||query||activeReference?.title||'WorldForge model').slice(0,120);
  const result=await publishGeneratedAsset({blob,name,metadata:{source:'WorldForge Reference Modeler',category:$('modelAssetCategory').value||'other',request:query,reference:activeReference?.title||null,license:activeReference?.license||null,author:activeReference?.author||null,quality:{scope:'structural-only',artisticSimilarity:'not-evaluated',score:qa.score,vertices:qa.vertices,triangles:qa.triangles,components:qa.components,warnings:qa.warnings,visualViews:visual.viewCount,materialCount:visual.materialReport.materialCount,visualWarnings:visual.warnings,visualSimilarity:'pixel-diagnostics-only',referenceSimilarity:visual.referenceSimilarity||null},learning:visual.learning,roundTrip}});
