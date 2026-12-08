@@ -1134,9 +1134,9 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   if(!state||state.modelId&&state.modelId!==activeModelId)state={modelId:activeModelId,root:activeModelRoot};
   state.modelId=activeModelId;state.root=activeModelRoot;
   window.__WORLDFORGE_LAST_EXECUTION_STATE__=state;
-  const execution=await runWorldForgePlan({registry:createProductionAgentRegistry(state),plan:[{tool:stage.action,arguments:{}}],maxSteps:1});
-  if(execution.status!=='completed')throw new Error('Текущий этап не выполнен: '+(execution.message||execution.status));
-  const actionResult=execution.tool_results?.[0]?.result;
+  const registry=createProductionAgentRegistry(state);
+  const actionResult=await registry.execute(stage.action,{});
+  if(actionResult?.ok===false)throw new Error('Действие текущего этапа вернуло отказ: '+(actionResult.message||stage.action));
   if(actionResult?.accepted===true)state.accepted=actionResult;
   renderMandatoryModelingPipeline();
   const after=window.__WORLDFORGE_MFG_AUTOPILOT__;
