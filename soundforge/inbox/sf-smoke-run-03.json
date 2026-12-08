@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "task_id": "sf-smoke-run-03",
+  "operation": "render_asset",
+  "template_id": "footstep_wet_asphalt_v1",
+  "description": "Queue-drain smoke test after worker and workflow correction.",
+  "seed": 20261210,
+  "environment": "wet_outdoor",
+  "playback": "one_shot",
+  "output": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "subtype": "PCM_24"
+  }
+}
