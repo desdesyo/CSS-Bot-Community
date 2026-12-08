@@ -115,3 +115,15 @@ test('mixed opaque and transparent submaterials cannot inherit mesh-wide vertex 
  assert.equal(mesh.visibility,1);
  assert.equal(mesh.hasVertexAlpha,false);
 });
+
+test('ordinary gun parts cannot remain alpha-tested even if GLB marks them MASK',()=>{
+ const material={name:'TEC9 receiver',alpha:1,transparencyMode:1,useAlphaFromAlbedoTexture:true,backFaceCulling:false,albedoColor:{r:1,g:1,b:1,a:.2}};
+ const mesh={material,visibility:1,hasVertexAlpha:true};
+ repairWorldForgeMaterials([mesh]);
+ assert.equal(material.transparencyMode,0);
+ assert.equal(material.alpha,1);
+ assert.equal(material.albedoColor.a,1);
+ assert.equal(material.useAlphaFromAlbedoTexture,false);
+ assert.equal(material.backFaceCulling,true);
+ assert.equal(mesh.hasVertexAlpha,false);
+});
