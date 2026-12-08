@@ -1401,6 +1401,14 @@ function toggleCameraMode(force){
  }
  return true;
 }
+function updatePlayerToxicWaterExposure(dt){
+  if(!POISON_RIVER_MODE||state.cameraMode)return;
+  const footY=camera.position.y-1.72;
+  if(isPoisonRiverWaterAt(camera.position.x,camera.position.z,footY)){
+    const exposure=advancePoisonRiverExposure(state.poisonExposureSeconds,dt);state.poisonExposureSeconds=exposure.elapsedSeconds;
+    if(exposure.damage>0){const previousHp=state.hp;state.hp=Math.max(0,state.hp-exposure.damage);gameLogEvent('player-toxic-water-damage',{damage:exposure.damage,ticks:exposure.ticks,exposureSeconds:+state.poisonExposureSeconds.toFixed(2),previousHp,remainingHp:state.hp,position:{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2)}});$('health').textContent='HP '+state.hp;if(state.hp===0)handlePlayerDeath('toxic-water');}
+  }else state.poisonExposureSeconds=0;
+}
 function updatePlayer(dt) {
   if(state.playerDead||!state.started)return;
   if(state.cameraMode){
@@ -1434,13 +1442,7 @@ function updatePlayer(dt) {
   if(POISON_RIVER_MODE&&state.jumpVelocity===0&&!activeMapWalkable(resolved.x,resolved.z)&&!isPoisonRiverChannelAt(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
   if(POISON_RIVER_MODE&&state.jumpVelocity===0){camera.position.y=samplePoisonRiverWalkHeight(resolved.x,resolved.z)+1.72;state.jumpGroundY=camera.position.y;}
-  if(POISON_RIVER_MODE&&!state.cameraMode){
-    const footY=camera.position.y-1.72;
-    if(isPoisonRiverWaterAt(camera.position.x,camera.position.z,footY)){
-      const exposure=advancePoisonRiverExposure(state.poisonExposureSeconds,dt);state.poisonExposureSeconds=exposure.elapsedSeconds;
-      if(exposure.damage>0){const previousHp=state.hp;state.hp=Math.max(0,state.hp-exposure.damage);gameLogEvent('player-toxic-water-damage',{damage:exposure.damage,ticks:exposure.ticks,exposureSeconds:+state.poisonExposureSeconds.toFixed(2),previousHp,remainingHp:state.hp,position:{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2)}});$('health').textContent='HP '+state.hp;if(state.hp===0)handlePlayerDeath('toxic-water');}
-    }else state.poisonExposureSeconds=0;
-  }
+  updatePlayerToxicWaterExposure(dt);
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
@@ -2368,7 +2370,8 @@ async function boot() {
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
       const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}bot.jumpTestSavedOthers=null;};
       window.__SOLO_BOT_TEST_HOOK__={
-         testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=poisonRiverChannelToWorld(0,0),floor=samplePoisonRiverWalkHeight(p.x,p.z),water=isPoisonRiverWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
+         advancePlayerToxicWater:(steps=22,stepSeconds=.05)=>{const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1))),dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));for(let i=0;i<count;i++)updatePlayerToxicWaterExposure(dt);return{hp:state.hp,dead:state.playerDead,poisonExposureSeconds:state.poisonExposureSeconds};},
+        testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=poisonRiverChannelToWorld(0,0),floor=samplePoisonRiverWalkHeight(p.x,p.z),water=isPoisonRiverWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
          restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,samplePoisonRiverWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
         testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots){candidate.jumpTestActive=false;restoreTraversalTestBot(candidate);}const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);const start=POISON_RIVER_JUMP_LINKS[0][0],end=POISON_RIVER_JUMP_LINKS.at(-1)[1];bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=start.x;bot.lastProgressZ=start.z;bot.lastProgressAt=performance.now();bot.root.position.set(start.x,samplePoisonRiverWalkHeight(start.x,start.z)+(bot.floorOffset||0),start.z);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),end];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
         jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const finished=bot.navPath.length===0&&bot.jumpOffset===0&&Math.hypot(bot.root.position.x-POISON_RIVER_JUMP_LINKS.at(-1)[1].x,bot.root.position.z-POISON_RIVER_JUMP_LINKS.at(-1)[1].z)<1;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,jumpTargetPad:bot.jumpTargetPad,navIndex:bot.navIndex,pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished};},
