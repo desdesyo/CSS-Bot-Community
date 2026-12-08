@@ -38,6 +38,7 @@ try {
               {url:"https://images.guns.com/prod/2021/02/15/58-TEC-9-12712-1.jpg?imwidth=700",referer:"https://www.guns.com/search?keyword=tec+9"}
             ],
             "tec9-original-right":[
+              {url:"https://image.invaluable.com/housePhotos/bradfordsauction/35/715335/H22021-L275871354_original.jpg",referer:"https://www.bradfordsauction.com/auction-lot/intratec-model-tec-9-semi-auto-9mm-pistol_cbf4be9968"},
               {url:"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg",referer:"https://www.hyattshootingcomplex.com/intratec-tec-9-9mm-pistol-collectible.html"},
               {url:"https://cdn.rockislandauction.com/dev_cdn/2064/326.jpg?cachebust=2022-09-14T15%3A35%3A58.000Z",referer:"https://www.rockislandauction.com/detail/2064/326/intratec-tec9-semiautomatic-pistol"}
             ]
