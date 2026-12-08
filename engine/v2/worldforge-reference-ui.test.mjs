@@ -310,6 +310,7 @@ test('canonical WorldForge UI rejects legacy editor routes and locks to the refe
  assert.match(html,/view!=='picker'\|\|version!==canonicalUi/,'every legacy or unversioned route must be redirected');
  assert.match(html,/params\.set\('view','picker'\)/,'only the canonical picker view may open');
  assert.match(html,/params\.set\('wfui',canonicalUi\)/,'the canonical version marker must be enforced');
+ assert.match(html,/html\.picker-only \.viewer-project-picker\{display:none!important\}/,'the canonical popup must contain only model selection, not a legacy project picker');
  assert.match(html,/document\.documentElement\.classList\.add\('picker-only'\)/,'the canonical compact UI must be active');
  assert.match(html,/html\.picker-only #drawerContent> :not\(\.viewer-picker-row\)/);
  assert.match(html,/class="viewer-picker-row"/);
