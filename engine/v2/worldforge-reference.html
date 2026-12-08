@@ -1135,6 +1135,18 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
   return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
  }
+ if(op==='MFG.UV.UNWRAP'){
+  assertMfgAutopilotStage('high-poly');
+  if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой R4.');
+  const sources=mfgMeshes(activeModelRoot);
+  const result=unwrapMfgTriangleAtlas(B,scene,sources,{padding:0.025,maxVertices:120000});
+  if(!result?.ok||result.meshCount!==sources.length)throw new Error('UV unwrap не обработал все исходные меши: '+(result?.meshCount||0)+'/'+sources.length);
+  invalidateMfgDerivedEvidence('UV0 atlas unwrap');
+  const audit=inspectMfgUV(B,mfgMeshes(activeModelRoot));
+  if(!audit.passed)throw new Error('UV0 Atlas создан, но исходная геометрия не прошла проверку: '+JSON.stringify(audit.reports.filter(item=>!item.valid)));
+  renderMandatoryModelingPipeline();
+  return {ok:true,modelId:activeModelId,method:result.method,meshCount:result.meshCount,triangleCount:result.triangleCount,outputVertices:result.outputVertices,padding:0.025,audit};
+ }
  if(op==='MFG.UV.INSPECT'){
   assertMfgAutopilotStage('uv');
   const report=mfgValidateUVOperation();
