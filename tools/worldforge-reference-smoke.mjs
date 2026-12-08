@@ -71,11 +71,13 @@ try{
  const baseMeshCount=await mfgPage.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length);
  await mfgPage.locator('#mfgLiveModifierType').selectOption('mirror');
  await mfgPage.locator('#mfgAddLiveModifier').click();
- const stackState=await mfgPage.evaluate(()=>({sourceVisible:window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible,stack:document.querySelector('#mfgLiveModifierStack')?.textContent||'',applyDisabled:document.querySelector('#mfgApplyLiveModifierStack')?.disabled,meshCount:window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length}));
+ const stackState=await mfgPage.evaluate(()=>{const source=window.__WORLDFORGE_MFG_CI_FIXTURE__,root=window.__WORLDFORGE_REFERENCE__.activeModelRoot,preview=root.getChildMeshes(false).find(mesh=>mesh.name.includes('LIVE MODIFIERS'));return{sourceVisible:source.isVisible,sourceRetained:!source.isDisposed()&&source.getScene().meshes.includes(source),previewVisible:!!preview&&preview.isVisible&&preview.metadata?.worldForgeMfg?.operation==='live-modifier-stack',stack:document.querySelector('#mfgLiveModifierStack')?.textContent||'',applyDisabled:document.querySelector('#mfgApplyLiveModifierStack')?.disabled,meshCount:root.getChildMeshes(false).length};});
  assert.match(stackState.stack,/Mirror/i,'Mirror must be added to the reversible modifier stack; workflow status: '+(await mfgPage.locator('#mfgWorkflowStatus').textContent()));
- assert.equal(stackState.sourceVisible,true,'Adding a live modifier must preserve the source mesh');
+ assert.equal(stackState.sourceVisible,false,'A live preview must hide the original to prevent z-fighting');
+ assert.equal(stackState.sourceRetained,true,'A live modifier must retain the original source mesh');
+ assert.equal(stackState.previewVisible,true,'A separate live preview mesh must be visible');
  assert.equal(stackState.applyDisabled,false,'A populated modifier stack must expose Apply');
- assert.equal(stackState.meshCount,baseMeshCount,'A live preview must not destructively replace the source mesh');
+ assert.equal(stackState.meshCount,baseMeshCount+1,'A live preview must add one separate preview mesh without replacing the source');
  await mfgPage.locator('#mfgDiscardLiveModifierStack').click();
  await mfgPage.waitForFunction(()=>/Стек отброшен|изменения отброшены|стек пуст/i.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
  const restored=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible);
