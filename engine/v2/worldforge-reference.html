@@ -2103,7 +2103,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  const root=new B.TransformNode(String(name).slice(0,120),scene);
  const nodes=[...new Set([...(imported.transformNodes||[]),...(imported.meshes||[])])];
  for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
- importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";
+ importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),modelId:activeModelId}};
  if(metadata.mfgMethod)root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgMethod:metadata.mfgMethod}};
  if(Array.isArray(metadata.mfgReferenceUrls))root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgReferenceUrls:metadata.mfgReferenceUrls}};
  if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="object"){activeMfgEvidence={modelId:activeModelId,...metadata.mfgEvidence,referenceSetVerified:metadata.mfgEvidence.referenceSetVerified===true,referenceCount:Number(metadata.mfgEvidence.referenceCount)||0};window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgEvidence:metadata.mfgEvidence}};}
@@ -2126,6 +2126,80 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  }
  if(metadata.camera){const saved=metadata.camera;if(Number.isFinite(saved.alpha))camera.alpha=saved.alpha;if(Number.isFinite(saved.beta))camera.beta=saved.beta;if(Number.isFinite(saved.radius))camera.radius=saved.radius;if(saved.target&&[saved.target.x,saved.target.y,saved.target.z].every(Number.isFinite))camera.setTarget(new B.Vector3(saved.target.x,saved.target.y,saved.target.z));}
  return this.inspect();
+},
+async exportMfgCheckpoint(){
+ if(!activeModelRoot||!activeModelId)throw new Error("No active WorldForge model for checkpoint.");
+ let lowPolyBase64=null,lowPolyMetrics=null;
+ if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.()){
+  const exported=await B.GLTF2Export.GLBAsync(scene,"worldforge-low-poly-checkpoint",{shouldExportNode:node=>worldForgeNodeBelongsToRoot(node,activeMfgLowPoly.root)});
+  const entry=Object.entries(exported.glTFFiles||{}).find(([name])=>name.toLowerCase().endsWith(".glb"));
+  if(!entry)throw new Error("Low Poly checkpoint export returned no GLB.");
+  const bytes=new Uint8Array(await entry[1].arrayBuffer());let binary="";
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  lowPolyBase64=btoa(binary);
+  lowPolyMetrics={sourceTriangles:activeMfgLowPoly.sourceTriangles,outputTriangles:activeMfgLowPoly.outputTriangles,reductionRatio:activeMfgLowPoly.reductionRatio,outputMeshCount:activeMfgLowPoly.outputMeshCount};
+ }
+ const bake=activeMfgEvidence.bake;
+ const evidence={
+  blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,
+  highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,
+  referenceSetVerified:activeMfgEvidence.referenceSetVerified===true,
+  referenceCount:Number(activeMfgEvidence.referenceCount)||0,
+  lowPoly:lowPolyMetrics,
+  topologyAudit:activeMfgEvidence.topologyAudit||null,
+  uvAudit:activeMfgEvidence.uvAudit||null,
+  bake:bake?{bakedMeshName:bake.baked?.name||null,triangles:bake.triangles,resolution:bake.resolution,maps:bake.maps||[],normalMap:bake.normalMap===true,aoMap:bake.aoMap===true,skipped:bake.skipped||[]}:null,
+  pbrAudit:activeMfgEvidence.pbrAudit||null,
+  visualReview:activeMfgEvidence.visualReview||null
+ };
+ const state=window.__WORLDFORGE_LAST_EXECUTION_STATE__||{};
+ const executionState={mfgPipeline:state.mfgPipeline||null,published:state.published||null,mfgFinalPipeline:state.mfgFinalPipeline||null,accepted:state.accepted||null};
+ return {schemaVersion:1,modelId:activeModelId,evidence,lowPolyBase64,snapshots:await listMfgSnapshots(activeModelId),executionState};
+},
+async restoreMfgCheckpoint(checkpoint={}){
+ if(checkpoint.schemaVersion!==1)throw new Error("Unsupported WorldForge checkpoint schema.");
+ if(checkpoint.modelId&&checkpoint.modelId!==activeModelId)throw new Error("Checkpoint model ID does not match the open project.");
+ const snapshots=Array.isArray(checkpoint.snapshots)?checkpoint.snapshots:[];
+ for(const snapshot of snapshots)if(snapshot?.id&&Array.isArray(snapshot.meshes))await persistMfgSnapshot(snapshot);
+ const evidence=checkpoint.evidence&&typeof checkpoint.evidence==="object"?checkpoint.evidence:{};
+ if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,true);
+ activeMfgLowPoly=null;
+ if(checkpoint.lowPolyBase64){
+  const binary=atob(checkpoint.lowPolyBase64),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const blob=new Blob([bytes],{type:"model/gltf-binary"}),url=URL.createObjectURL(blob);let imported;
+  try{imported=await B.SceneLoader.ImportMeshAsync(null,"",url,scene,undefined,".glb");}finally{URL.revokeObjectURL(url);}
+  const lowRoot=new B.TransformNode("WorldForge Low Poly checkpoint",scene);
+  const nodes=[...new Set([...(imported.transformNodes||[]),...(imported.meshes||[])])];
+  for(const node of nodes)if(node!==lowRoot&&(!node.parent||node.parent===scene))node.parent=lowRoot;
+  lowRoot.setEnabled(true);
+  const metrics=evidence.lowPoly||{};
+  activeMfgLowPoly={root:lowRoot,sourceTriangles:Number(metrics.sourceTriangles)||0,outputTriangles:Number(metrics.outputTriangles)||0,reductionRatio:Number(metrics.reductionRatio)||0,outputMeshCount:Number(metrics.outputMeshCount)||lowRoot.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices?.()>0).length};
+ }
+ const snapshotSummary=(stage)=>snapshots.filter(item=>item.stage===stage).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0]||null;
+ activeMfgEvidence={
+  modelId:activeModelId,
+  blockoutSnapshot:evidence.blockoutSnapshot||((snapshotSummary("blockout"))?{id:snapshotSummary("blockout").id,stage:"blockout",meshCount:snapshotSummary("blockout").meshCount,vertexCount:snapshotSummary("blockout").vertexCount,triangleCount:snapshotSummary("blockout").triangleCount,geometryHash:snapshotSummary("blockout").geometryHash,persisted:true}:null),
+  highPolySnapshot:evidence.highPolySnapshot||((snapshotSummary("high-poly-master"))?{id:snapshotSummary("high-poly-master").id,stage:"high-poly-master",meshCount:snapshotSummary("high-poly-master").meshCount,vertexCount:snapshotSummary("high-poly-master").vertexCount,triangleCount:snapshotSummary("high-poly-master").triangleCount,geometryHash:snapshotSummary("high-poly-master").geometryHash,persisted:true}:null),
+  referenceSetVerified:evidence.referenceSetVerified===true,
+  referenceCount:Number(evidence.referenceCount)||0,
+  lowPoly:activeMfgLowPoly,
+  topologyAudit:evidence.topologyAudit||null,
+  uvAudit:evidence.uvAudit||null,
+  pbrAudit:evidence.pbrAudit||null,
+  visualReview:evidence.visualReview||null
+ };
+ if(evidence.bake&&activeMfgLowPoly?.root){
+  const meshes=activeMfgLowPoly.root.getChildMeshes(false);
+  const baked=meshes.find(mesh=>mesh.name===evidence.bake.bakedMeshName)||meshes.find(mesh=>mesh.getTotalVertices?.()>0)||null;
+  activeMfgEvidence.bake={...evidence.bake,baked};
+ }
+ window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+ const savedExecution=checkpoint.executionState||{};
+ window.__WORLDFORGE_LAST_EXECUTION_STATE__={...savedExecution,modelId:activeModelId,root:activeModelRoot};
+ if(activeModelRoot)activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),modelId:activeModelId,mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot,highPolySnapshot:activeMfgEvidence.highPolySnapshot,referenceSetVerified:activeMfgEvidence.referenceSetVerified,referenceCount:activeMfgEvidence.referenceCount}}};
+ refreshMfgMethodPanel();renderMandatoryModelingPipeline();
+ return {ok:true,modelId:activeModelId,restoredSnapshots:snapshots.length,lowPoly:!!activeMfgLowPoly,completed:window.__WORLDFORGE_MFG_AUTOPILOT__?.completed||0,currentStage:window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage||null};
 },
 async execute(command){
  if(!command||typeof command!=="object"||Array.isArray(command)||typeof command.op!=="string")throw new TypeError("Control command must be an object with op.");
