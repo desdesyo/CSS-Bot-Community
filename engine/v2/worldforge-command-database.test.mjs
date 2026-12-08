@@ -92,3 +92,9 @@ test("transform templates default to model coordinates and accept explicit model
  assert.equal(validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"model",position:{x:.1,y:0,z:.02}}).ok,true);
  assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"screen",position:{x:0,y:0,z:0}}),/space local\|model\|world/);
 });
+
+test("coordinate frames must be unique right-handed signed axis bases",()=>{
+ assert.throws(()=>createWorldForgeCommandManifest("bad",{coordinateFrame:{right:"+X",up:"+X",forward:"+Z"}}),/three unique axes/);
+ assert.throws(()=>worldForgeModelVectorToLocal({x:1,y:2,z:3},{right:"+X",up:"+Y",forward:"-Z"}),/right-handed/);
+ assert.equal(createWorldForgeCommandManifest("r4",{coordinateFrame:{right:"+Z",up:"+Y",forward:"-X"}}).coordinateFrame.right,"+Z");
+});
