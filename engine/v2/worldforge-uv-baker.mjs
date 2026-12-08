@@ -73,7 +73,7 @@ function triangleBounds(tri){
 function buildOcclusionBVH(triangles){
  const items=triangles.map((tri,index)=>({tri,index,bounds:triangleBounds(tri),center:[0,1,2].map(k=>(tri.positions[0].asArray()[k]+tri.positions[1].asArray()[k]+tri.positions[2].asArray()[k])/3)}));
  const build=list=>{
-  const bounds={min:[0,1,2].map(k=>Math.min(...list.map(x=>x.bounds.min[k]))),max:[0,1,2].map(k=>Math.max(...list.map(x=>x.bounds.max[k])))};
+  const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};for(const item of list)for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],item.bounds.min[k]);bounds.max[k]=Math.max(bounds.max[k],item.bounds.max[k]);}
   if(list.length<=8)return {bounds,items:list,left:null,right:null};
   const ext=bounds.max.map((v,k)=>v-bounds.min[k]),axis=ext.indexOf(Math.max(...ext));
   list.sort((a,b)=>a.center[axis]-b.center[axis]);const mid=list.length>>1;
