@@ -55,9 +55,13 @@ test("PBR audit inspects actual material instances rather than declared metadata
 });
 
 test("MFG snapshots preserve real mesh arrays and fingerprint geometry changes", () => {
-  const mesh = { name: "shell", getVerticesData: kind => kind === "position" ? [0,0,0,1,0,0,0,1,0] : kind === "normal" ? [0,0,1,0,0,1,0,0,1] : [0,0,1,0,0,1], getIndices: () => [0,1,2], getTotalVertices: () => 3 };
+  const mesh = { name: "shell", position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scaling:{x:1,y:1,z:1}, getVerticesData: kind => kind === "position" ? [0,0,0,1,0,0,0,1,0] : kind === "normal" ? [0,0,1,0,0,1,0,0,1] : [0,0,1,0,0,1], getIndices: () => [0,1,2], getTotalVertices: () => 3 };
   const root = { name: "p90", metadata: { worldForge: { modelId: "p90" } }, getChildMeshes: () => [mesh] };
   const blockout = captureMfgSnapshot(root, "blockout");
+  mesh.scaling.z = 0.9;
+  const transformOnly = captureMfgSnapshot(root, "high-poly-master");
+  assert.notEqual(blockout.geometryHash, transformOnly.geometryHash, "mesh transforms must be part of the snapshot fingerprint");
+  mesh.scaling.z = 1;
   mesh.getVerticesData = kind => kind === "position" ? [0,0,0,2,0,0,0,1,0] : kind === "normal" ? [0,0,1,0,0,1,0,0,1] : [0,0,1,0,0,1];
   const high = captureMfgSnapshot(root, "high-poly-master");
   assert.equal(blockout.meshCount, 1);
