@@ -56,7 +56,7 @@ try{
  await waitForModelMetrics(mfgPage,'P90 MFG workbench selection',20000);
  await mfgPage.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('P90'),undefined,{timeout:10000});
  assert.ok(await mfgPage.locator('#mfgWorkbenchPanel').isVisible(),'P90 must expose the executable MFG Workbench');
- for(const id of ['mfgGeometryTarget','mfgMirrorGeometry','mfgLoopSubdivision','mfgArrayGeometry','mfgClearGeometryVariants','mfgSaveBlockout','mfgSaveHighPoly','mfgCreateLowPoly','mfgInspectTopology','mfgValidateUV','mfgInspectPBR'])assert.ok(await mfgPage.locator('#'+id).isVisible(),'MFG operation missing: '+id);
+ for(const id of ['mfgGeometryTarget','mfgLiveModifierType','mfgAddLiveModifier','mfgLiveModifierStack','mfgApplyLiveModifierStack','mfgDiscardLiveModifierStack','mfgSaveBlockout','mfgSaveHighPoly','mfgCreateLowPoly','mfgInspectTopology','mfgValidateUV','mfgInspectPBR'])assert.ok(await mfgPage.locator('#'+id).isVisible(),'MFG operation missing: '+id);
  await mfgPage.evaluate(()=>{
   const B=window.BABYLON,api=window.__WORLDFORGE_REFERENCE__,root=api?.activeModelRoot,scene=api?.scene;
   if(!B||!root||!scene)throw Error('MFG browser test requires active P90 and Babylon scene.');
@@ -66,23 +66,17 @@ try{
   const target=document.querySelector('#mfgGeometryTarget'),option=document.createElement('option');option.value=String(fixture.uniqueId);option.textContent='MFG CI fixture';target.append(option);target.value=option.value;
  });
  const baseMeshCount=await mfgPage.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length);
- await mfgPage.locator('#mfgMirrorGeometry').click();
- await mfgPage.waitForFunction(()=>/MIRROR создан/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
- const mirrorCount=await mfgPage.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length);
- assert.ok(mirrorCount>baseMeshCount,'Mirror must create a separate mirrored mesh');
- await mfgPage.locator('#mfgClearGeometryVariants').click();
- await mfgPage.locator('#mfgLoopSubdivision').click();
- await mfgPage.waitForFunction(()=>/SUBDIVISION создан/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
- const loopState=await mfgPage.evaluate(()=>({sourceVisible:window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible,meshCount:window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length}));
- assert.equal(loopState.sourceVisible,false,'Loop Subdivision must preserve the source and activate a separate smoothed variant');
- await mfgPage.locator('#mfgClearGeometryVariants').click();
+ await mfgPage.locator('#mfgLiveModifierType').selectOption('mirror');
+ await mfgPage.locator('#mfgAddLiveModifier').click();
+ const stackState=await mfgPage.evaluate(()=>({sourceVisible:window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible,stack:document.querySelector('#mfgLiveModifierStack')?.textContent||'',applyDisabled:document.querySelector('#mfgApplyLiveModifierStack')?.disabled,meshCount:window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length}));
+ assert.match(stackState.stack,/Mirror/i,'Mirror must be added to the reversible modifier stack');
+ assert.equal(stackState.sourceVisible,true,'Adding a live modifier must preserve the source mesh');
+ assert.equal(stackState.applyDisabled,false,'A populated modifier stack must expose Apply');
+ assert.equal(stackState.meshCount,baseMeshCount,'A live preview must not destructively replace the source mesh');
+ await mfgPage.locator('#mfgDiscardLiveModifierStack').click();
+ await mfgPage.waitForFunction(()=>/Стек отброшен|изменения отброшены|стек пуст/i.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
  const restored=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible);
- assert.equal(restored,true,'Clearing variants must restore the original mesh visibility');
- await mfgPage.locator('#mfgArrayGeometry').click();
- await mfgPage.waitForFunction(()=>/ARRAY создан/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
- const arrayCount=await mfgPage.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length);
- assert.ok(arrayCount>=baseMeshCount+2,'Array must create separate repeated mesh instances');
- await mfgPage.locator('#mfgClearGeometryVariants').click();
+ assert.equal(restored,true,'Discarding the live stack must restore the original mesh');
  await mfgPage.locator('#mfgSaveBlockout').click();
  await mfgPage.waitForFunction(()=>/Blockout сохранён/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
  await mfgPage.evaluate(()=>{
