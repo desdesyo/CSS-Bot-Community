@@ -13,7 +13,7 @@ try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   // The shared project is versioned independently from the application release.
   // Never pin this smoke check to a historical version number.
-  await page.waitForFunction(()=>/^Открыта сохранённая версия \d+\\. Редактирование отключено\\.$/.test(document.querySelector('#worldForgeSharedProjectStatus')?.textContent?.trim()||''),undefined,{timeout:60000});
+  await page.waitForFunction(()=>/^Открыта сохранённая версия \d+\. Редактирование отключено\.$/.test(document.querySelector('#worldForgeSharedProjectStatus')?.textContent?.trim()||''),undefined,{timeout:60000});
   await page.waitForFunction(()=>window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.getChildMeshes?.(false)?.length>=15,undefined,{timeout:30000});
   const state=await page.evaluate(()=>{
     const root=window.__WORLDFORGE_REFERENCE__?.activeModelRoot;
