@@ -40,7 +40,7 @@ function deformGeometry(data, modifier) {
   if(mode==="translate")for(const k of ["x","y","z"])q[k]+=Number(vector[k]||0)*weight;
   else if(mode==="scale")for(const k of ["x","y","z"])q[k]=pivot[k]+(q[k]-pivot[k])*(1+(Number(vector[k]??1)-1)*weight);
   else {
-   const angles=["x","y","z"].map(k=>Number(vector[k]||0)*Math.PI/180*weight),v={x:q.x-pivot.x,y:q.y-pivot.y,z:q.z-pivot.z};
+   const angles=["x","y","z"].map(k=>Number(vector[k]||0)*Math.PI/180*weight);let v={x:q.x-pivot.x,y:q.y-pivot.y,z:q.z-pivot.z};
    for(const [axis,a] of ["x","y","z"].map((axis,index)=>[axis,angles[index]])){
     const c=Math.cos(a),sn=Math.sin(a);
     if(axis==="x")v={x:v.x,y:v.y*c-v.z*sn,z:v.y*sn+v.z*c};
