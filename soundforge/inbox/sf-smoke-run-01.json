@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "task_id": "sf-smoke-run-01",
+  "operation": "render_group",
+  "template_id": "human_running_wet_asphalt_v1",
+  "description": "SoundForge integration test: deterministic sequence of alternating boot steps with a shared small-room spatial profile.",
+  "seed": 20261208,
+  "environment": "small_room",
+  "playback": "sequence",
+  "output": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "subtype": "PCM_24"
+  }
+}
