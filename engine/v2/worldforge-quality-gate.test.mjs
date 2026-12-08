@@ -127,3 +127,18 @@ test('ordinary gun parts cannot remain alpha-tested even if GLB marks them MASK'
  assert.equal(material.backFaceCulling,true);
  assert.equal(mesh.hasVertexAlpha,false);
 });
+
+test('geometry repair reverses inward winding on a closed shell and recomputes normals',()=>{
+ const positions=[0,0,0,1,0,0,0,1,0,0,0,1];
+ const mesh={name:'inward receiver shell',subMeshes:[],metadata:{},indices:[0,1,2,0,3,1,1,3,2,2,3,0],
+  getIndices(){return this.indices;},getVerticesData(){return positions;},setIndices(v){this.indices=[...v];},releaseSubMeshes(){this.subMeshes=[];},
+  refreshBoundingInfo(){},isVerticesDataPresent(){return false;},setVerticesData(kind,data){this.normals=[...data];}};
+ const B={VertexBuffer:{PositionKind:'position',NormalKind:'normal'},SubMesh:{AddToMesh(index,vs,vc,is,ic,target){target.subMeshes.push({index,vs,vc,is,ic});}},
+  VertexData:{ComputeNormals(_p,indices,out){out.push(...Array(positions.length).fill(0));}}};
+ const result=repairWorldForgeGeometry(B,[mesh]);
+ assert.equal(result.meshesRepaired,1);
+ assert.equal(result.details[0].windingFlipped,true);
+ assert.deepEqual(mesh.indices,[0,2,1,0,1,3,1,2,3,2,0,3]);
+ assert.equal(mesh.metadata.worldForgeGeometryRepair.windingFlipped,true);
+ assert.equal(mesh.normals.length,positions.length);
+});
