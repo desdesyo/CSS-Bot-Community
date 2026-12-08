@@ -1,0 +1,381 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-reference-intake-and-autopilot-20261208-02",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:39987/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-authored-independent-v2",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 36,
+            "name": "R4 · Upper receiver · flattened authored shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 110,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 40,
+            "name": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 90,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 43,
+            "name": "R4 · Muzzle collar · squared end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 46,
+            "name": "R4 · Muzzle recessed dark face · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 49,
+            "name": "R4 · Lower receiver · angular frame · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 92,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 52,
+            "name": "R4 · Rear receiver cap · beveled closure · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 60,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 55,
+            "name": "R4 · Upper sight rail · continuous spine · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 94,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 58,
+            "name": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 522,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 61,
+            "name": "R4 · Long magazine · curved rectangular shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 64,
+            "name": "R4 · Magazine floorplate · flared base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 67,
+            "name": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 812,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 70,
+            "name": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 73,
+            "name": "R4 · Grip · paired recessed side panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 76,
+            "name": "R4 · Grip · seven paired traction grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 812,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 79,
+            "name": "R4 · Trigger · curved internal lever · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 82,
+            "name": "R4 · Front sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 85,
+            "name": "R4 · Rear sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 88,
+            "name": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 174,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 91,
+            "name": "R4 · Receiver · paired side armor panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 94,
+            "name": "R4 · Receiver · paired dark inset panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 97,
+            "name": "R4 · Forward shroud · paired side plates · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 100,
+            "name": "R4 · Receiver · four beveled fastener heads · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 232,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 103,
+            "name": "R4 · Side safety selector · short angled paddle · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 106,
+            "name": "R4 · Trigger guard · single swept continuous profile · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 109,
+            "name": "R4 · Forward shroud · exposed paired ventilation slots · UV0 Atlas · UV0 Atlas",
+            "vertices": 580,
+            "triangles": 480,
+            "visible": true
+          },
+          {
+            "id": 112,
+            "name": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas",
+            "vertices": 134,
+            "triangles": 112,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "viewId": "tec9-original-left",
+        "stored": true,
+        "name": "TEC9_original_left_Hyatt_IMG_1112.jpg",
+        "size": 32101,
+        "referenceCount": 1,
+        "sourceUrl": "https://images.guns.com/prod/2021/02/15/58-TEC-9-12712-1.jpg?imwidth=700",
+        "referenceUse": "private-model-reference-only"
+      }
+    },
+    {
+      "index": 1,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "viewId": "tec9-original-right",
+        "stored": true,
+        "name": "TEC9_original_right_Hyatt_IMG_1111.jpg",
+        "size": 343834,
+        "referenceCount": 2,
+        "sourceUrl": "https://cdn.rockislandauction.com/dev_cdn/2064/326.jpg?cachebust=2022-09-14T15%3A35%3A58.000Z",
+        "referenceUse": "private-model-reference-only"
+      }
+    },
+    {
+      "index": 2,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "referenceCount": 2,
+        "userConfirmed": true,
+        "referenceNames": [
+          "TEC9_original_right_Hyatt_IMG_1111.jpg",
+          "TEC9_original_left_Hyatt_IMG_1112.jpg"
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "op": "run_modeler_command",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "modelId": "tec9-r4-authored-independent-v2",
+        "currentStage": "blockout",
+        "currentStageLabel": "Blockout",
+        "completed": 2,
+        "total": 14,
+        "confirmedChecks": [
+          {
+            "id": "method",
+            "label": "Выбор метода",
+            "action": "select_mfg_method"
+          },
+          {
+            "id": "references",
+            "label": "Референсы и масштаб",
+            "action": "verify_mfg_references"
+          }
+        ],
+        "pendingChecks": [
+          {
+            "id": "blockout",
+            "label": "Blockout",
+            "action": "verify_mfg_blockout"
+          },
+          {
+            "id": "high-poly",
+            "label": "High Poly Master",
+            "action": "verify_mfg_high_poly"
+          },
+          {
+            "id": "low-poly",
+            "label": "Low Poly",
+            "action": "create_mfg_low_poly"
+          },
+          {
+            "id": "topology",
+            "label": "Топология",
+            "action": "inspect_mfg_topology"
+          },
+          {
+            "id": "uv",
+            "label": "UV",
+            "action": "validate_mfg_uv"
+          },
+          {
+            "id": "bake",
+            "label": "Запекание карт",
+            "action": "bake_mfg_textures"
+          },
+          {
+            "id": "pbr",
+            "label": "PBR",
+            "action": "inspect_mfg_pbr"
+          },
+          {
+            "id": "pipeline-audit",
+            "label": "Сводный аудит",
+            "action": "audit_mfg_pipeline"
+          },
+          {
+            "id": "export-roundtrip",
+            "label": "Экспорт и повторный импорт",
+            "action": "publish_current_model"
+          },
+          {
+            "id": "final-audit",
+            "label": "Финальный аудит",
+            "action": "audit_mfg_final"
+          },
+          {
+            "id": "visual-review",
+            "label": "Визуальная сверка",
+            "action": "confirm_visual_similarity"
+          },
+          {
+            "id": "acceptance",
+            "label": "Приёмка",
+            "action": "accept_artifact"
+          }
+        ],
+        "allowedActions": [
+          "verify_mfg_blockout"
+        ],
+        "blockedActions": [
+          "verify_mfg_high_poly",
+          "create_mfg_low_poly",
+          "inspect_mfg_topology",
+          "validate_mfg_uv",
+          "bake_mfg_textures",
+          "inspect_mfg_pbr",
+          "audit_mfg_pipeline",
+          "publish_current_model",
+          "audit_mfg_final",
+          "confirm_visual_similarity",
+          "accept_artifact"
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "op": "run_modeler_command",
+      "ok": false,
+      "error": "page.evaluate: Error: Approve and save the Blockout in MFG Workbench before the agent continues.\n    at Object.handler (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:665:88)\n    at Object.execute (http://127.0.0.1:39987/engine/v2/worldforge-agent-orchestrator.mjs?v=2:63:19)\n    at executeWorldForgeCommand (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:1165:37)\n    at Object.execute (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:1285:90)\n    at Object.execute (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:1969:186)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    }
+  ],
+  "error": "Error: Command 5 (run_modeler_command) failed: page.evaluate: Error: Approve and save the Blockout in MFG Workbench before the agent continues.\n    at Object.handler (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:665:88)\n    at Object.execute (http://127.0.0.1:39987/engine/v2/worldforge-agent-orchestrator.mjs?v=2:63:19)\n    at executeWorldForgeCommand (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:1165:37)\n    at Object.execute (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:1285:90)\n    at Object.execute (http://127.0.0.1:39987/engine/v2/worldforge-reference.html?controlJob=tec9-reference-intake-and-autopilot-20261208-02:1969:186)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:124:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": null,
+  "projectId": "tec9-r4-authored-independent-v2",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-reference-intake-and-autopilot-20261208-02-preview.png",
+  "completedAt": "2026-12-08T09:17:30.723Z"
+}
