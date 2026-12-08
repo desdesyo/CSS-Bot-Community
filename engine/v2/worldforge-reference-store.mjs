@@ -15,7 +15,7 @@ async function withStore(mode,run){
 export async function listWorldForgeReferences(){
  return withStore('readonly',store=>store.getAll());
 }
-export async function saveWorldForgeReferences(files){
+export async function saveWorldForgeReferences(files,{sourceByName={}}={}){
  const valid=[...files].filter(f=>f&&f.type?.startsWith('image/'));
  if(!valid.length)throw new Error('Выбери хотя бы одну фотографию.');
  if(valid.length>20)throw new Error('За один раз можно добавить не больше 20 фотографий.');
@@ -24,7 +24,8 @@ export async function saveWorldForgeReferences(files){
  if(existing.length+valid.length>40)throw new Error('В библиотеке максимум 40 фотографий. Удали лишние референсы.');
  const added=[];
  for(const file of valid){
-  const record={id:globalThis.crypto?.randomUUID?.()||('ref-'+Date.now()+'-'+Math.random().toString(36).slice(2)),name:file.name||'Референс',type:file.type,size:file.size,createdAt:Date.now(),blob:file};
+  const source=sourceByName[file.name]||null;
+  const record={id:globalThis.crypto?.randomUUID?.()||('ref-'+Date.now()+'-'+Math.random().toString(36).slice(2)),name:file.name||'Референс',type:file.type,size:file.size,createdAt:Date.now(),sourceUrl:source?.sourceUrl||null,sourceTitle:source?.sourceTitle||null,referenceUse:source?.referenceUse||null,blob:file};
   await withStore('readwrite',store=>store.put(record));added.push(record);
  }
  return added;
