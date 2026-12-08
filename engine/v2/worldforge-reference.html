@@ -1150,7 +1150,7 @@ async async function executeWorldForgeCommand(command,{nested=false}={}){
   const targets=resolveWorldForgeCommandTargets(command.target),mode=command.mode||'absolute',space=command.space||'local';
   if(space==='world'&&(command.rotationDeg||command.scale))throw new Error('Мировой поворот/масштаб пока заблокирован: нужен матричный parent-aware adapter. Используй space:"local"; мировое перемещение поддерживается.');
   for(const mesh of targets){
-   if(command.position){if(space==='world'){mesh.setAbsolutePosition(new B.Vector3(command.position.x,command.position.y,command.position.z));}else for(const axis of ['x','y','z'])mesh.position[axis]=mode==='relative'?mesh.position[axis]+command.position[axis]:command.position[axis];}
+   if(command.position){if(space==='world'){const absolute=mesh.getAbsolutePosition();mesh.setAbsolutePosition(mode==='relative'?absolute.add(new B.Vector3(command.position.x,command.position.y,command.position.z)):new B.Vector3(command.position.x,command.position.y,command.position.z));}else for(const axis of ['x','y','z'])mesh.position[axis]=mode==='relative'?mesh.position[axis]+command.position[axis]:command.position[axis];}
    if(command.rotationDeg)for(const axis of ['x','y','z']){const value=command.rotationDeg[axis]*Math.PI/180;mesh.rotation[axis]=mode==='relative'?mesh.rotation[axis]+value:value;}
    if(command.scale)for(const axis of ['x','y','z'])mesh.scaling[axis]=mode==='relative'?mesh.scaling[axis]*command.scale[axis]:command.scale[axis];
    mesh.computeWorldMatrix?.(true);mesh.refreshBoundingInfo?.();
