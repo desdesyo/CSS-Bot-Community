@@ -127,7 +127,7 @@ try{
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
   const damageSequence=[];
-  for(const expectedHp of [88,72,52,28,0]){await page.waitForTimeout(1100);const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
+  for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
   if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
   const report={schema:'poison-river-runtime-v3',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps,jumpTraversal,bridgeTest,bridgeSteps,bridgeTraversal,tunnelTest,tunnelSteps,tunnelTraversal,after,hazardStart,damageSequence,errors:pageErrors};
