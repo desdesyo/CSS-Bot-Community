@@ -44,7 +44,7 @@ Run `node --test engine/v2/worldforge-pipeline.test.mjs`.
 
 ## Reference-guided geometry workbench
 
-Open `worldforge-reference.html` through the same local static server to use the independent reference modeler.
+Open `worldforge-reference.html?view=picker` through the same local static server. This is the only supported WorldForge modeler entry point (Viewer v1.0); legacy entry URLs are redirected to this compact viewer.
 
 - Load a photograph as a tracing underlay.
 - Draw separate strokes and choose their type independently: smooth swept curves or closed extruded outlines.
