@@ -36,7 +36,7 @@ try {
             "tec9-original-left":"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg",
             "tec9-original-right":"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg"
           };
-          const source=sources.get?null:sources[requestUrl.searchParams.get("source")];
+          const source=sources[requestUrl.searchParams.get("source")];
           if(!source){response.writeHead(400);response.end("Unknown reference source");return;}
           const upstream=await fetch(source,{redirect:"error",headers:{Accept:"image/jpeg,image/*;q=0.9"}});
           if(!upstream.ok){response.writeHead(upstream.status);response.end("Reference source HTTP "+upstream.status);return;}
