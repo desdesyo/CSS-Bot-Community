@@ -9,16 +9,17 @@ const context=await browser.newContext({viewport:{width:1440,height:1000},device
 const page=await context.newPage(),errors=[];
 page.on("pageerror",error=>errors.push(error.message));
 try{
- await page.goto(base+"/engine/v2/worldforge-reference.html?asset=cottage",{waitUntil:"domcontentloaded",timeout:45000});
+ await page.goto(base+"/engine/v2/worldforge-reference.html?view=picker&wfui=1.0&asset=cottage",{waitUntil:"domcontentloaded",timeout:45000});
  await page.waitForSelector("#status",{state:"attached",timeout:30000});
  await page.waitForFunction(()=>Boolean(window.BABYLON?.Engine),null,{timeout:30000});
- await page.locator("#drawerHeader").click();
- await page.waitForFunction(()=>document.querySelector("aside")?.classList.contains("open"),null,{timeout:5000});
+ const pickerOnly=await page.evaluate(()=>document.documentElement.classList.contains("picker-only"));
+ if(!pickerOnly)throw new Error("Canonical WorldForge picker-only mode was not retained.");
  const canvas=await page.locator("#view").evaluate(el=>({width:el.width,height:el.height,rect:el.getBoundingClientRect().toJSON()}));
  if(canvas.width<640||canvas.height<400)throw new Error("WorldForge viewport is too small: "+JSON.stringify(canvas));
  const button=page.locator("#runAutonomousCottage");
- if(!(await button.isVisible()))throw new Error("Native cottage workflow button is missing.");
- await button.click();
+ const buttonState=await button.evaluate(el=>({exists:!!el,disabled:!!el?.disabled}));
+ if(!buttonState.exists||buttonState.disabled)throw new Error("Native cottage workflow control is unavailable: "+JSON.stringify(buttonState));
+ await page.evaluate(()=>document.querySelector("#runAutonomousCottage").click());
  const deadline=Date.now()+180000;let last="";
  while(Date.now()<deadline){
   const state=await page.evaluate(()=>({status:document.querySelector("#status")?.textContent||"",button:document.querySelector("#runAutonomousCottage")?.textContent||"",progress:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null}));
@@ -71,7 +72,7 @@ try{
  if(!restored.id||restored.rootId!==restored.id||restored.meshes<1)throw new Error("Restored cottage project lost its GLB asset: "+JSON.stringify(restored));
  await cartographer.screenshot({path:output+"/worldforge-cottage-cartographer.png",fullPage:true});
  if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
- const evidence={ok:true,model:"WorldForge native parametric cottage",components:report.match(/(\d+) компонентов/)?.[1]||null,geometry:report,metrics:geometry.metrics,visualViews:visual.viewCount,triangles:visual.learning?.geometryReport?.triangles||null,materials:visual.materialReport.materialCount,environmentReady:visual.environmentReady,glb:stored,cartographerReceived:received,projectVersion:project.version,embeddedAssets:project.embeddedAssets.length,restored,repoAsset:"engine/v2/generated/solo-cottage.glb",screenshots:[output+"/worldforge-cottage-modeler.png",output+"/worldforge-cottage-14-view-qa.png",output+"/worldforge-cottage-cartographer.png"]};
+ const evidence={ok:true,pickerOnly:true,model:"WorldForge native parametric cottage",components:report.match(/(\d+) компонентов/)?.[1]||null,geometry:report,metrics:geometry.metrics,visualViews:visual.viewCount,triangles:visual.learning?.geometryReport?.triangles||null,materials:visual.materialReport.materialCount,environmentReady:visual.environmentReady,glb:stored,cartographerReceived:received,projectVersion:project.version,embeddedAssets:project.embeddedAssets.length,restored,repoAsset:"engine/v2/generated/solo-cottage.glb",screenshots:[output+"/worldforge-cottage-modeler.png",output+"/worldforge-cottage-14-view-qa.png",output+"/worldforge-cottage-cartographer.png"]};
  await writeFile(output+"/worldforge-cottage-acceptance.json",JSON.stringify(evidence,null,2));
  console.log(JSON.stringify(evidence,null,2));
 }catch(error){
