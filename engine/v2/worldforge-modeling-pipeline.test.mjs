@@ -87,6 +87,14 @@ test("Blockout snapshot is saved through the typed MFG command before autopilot 
  assert.ok(modelerHtml.includes("await saveMfgStage('blockout')"));
 });
 
+test("TEC-9 reference photos persist as project-linked remote image records visible in the MFG gallery",()=>{
+ assert.ok(modelerHtml.includes("mfgReferenceUrls:activeModelRoot?.metadata?.worldForge?.mfgReferenceUrls||[]"));
+ assert.ok(modelerHtml.includes("const remoteRefs=activeModelRoot?.metadata?.worldForge?.mfgReferenceUrls||[]"));
+ assert.ok(modelerHtml.includes("storage:'project-metadata-url'"));
+ assert.ok(modelerHtml.includes("await renderMyReferenceGallery()"));
+ assert.ok(modelerHtml.includes("source.href=ref.sourceUrl||ref.url"));
+});
+
 test("TEC-9 reference photos enter and confirm only through typed MFG commands",()=>{
  assert.ok(modelerHtml.includes("if(op==='MFG.REFERENCE.IMPORT')"));
  assert.ok(modelerHtml.includes("if(op==='MFG.REFERENCE.CONFIRM')"));
