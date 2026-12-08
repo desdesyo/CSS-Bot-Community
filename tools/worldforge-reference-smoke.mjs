@@ -58,8 +58,10 @@ try{
  assert.ok(await mfgPage.locator('#mfgWorkbenchPanel').isVisible(),'P90 must expose the executable MFG Workbench');
  for(const id of ['mfgGeometryTarget','mfgLiveModifierType','mfgAddLiveModifier','mfgLiveModifierStack','mfgApplyLiveModifierStack','mfgDiscardLiveModifierStack','mfgSaveBlockout','mfgSaveHighPoly','mfgCreateLowPoly','mfgInspectTopology','mfgValidateUV','mfgInspectPBR'])assert.ok(await mfgPage.locator('#'+id).isVisible(),'MFG operation missing: '+id);
  await mfgPage.evaluate(()=>{
-  const B=window.BABYLON,api=window.__WORLDFORGE_REFERENCE__,root=api?.activeModelRoot,scene=api?.scene;
-  if(!B||!root||!scene)throw Error('MFG browser test requires active P90 and Babylon scene.');
+  const B=window.BABYLON,api=window.__WORLDFORGE_REFERENCE__,root=api?.activeModelRoot,scene=api?.scene,autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;
+  if(!B||!root||!scene||!autopilot)throw Error('MFG browser test requires active P90, Babylon scene and initialized autopilot.');
+  // CI enters the authorized Blockout stage explicitly; production gating remains intact.
+  autopilot.currentStage='blockout';autopilot.currentStageLabel='Blockout · CI authorization';
   const fixture=B.MeshBuilder.CreateSphere('MFG CI decimation fixture',{segments:32,diameter:.12},scene);
   const material=new B.PBRMaterial('MFG CI decimation fixture PBR',scene);material.metallic=.12;material.roughness=.72;fixture.material=material;fixture.parent=root;
   window.__WORLDFORGE_MFG_CI_FIXTURE__=fixture;
@@ -69,7 +71,7 @@ try{
  await mfgPage.locator('#mfgLiveModifierType').selectOption('mirror');
  await mfgPage.locator('#mfgAddLiveModifier').click();
  const stackState=await mfgPage.evaluate(()=>({sourceVisible:window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible,stack:document.querySelector('#mfgLiveModifierStack')?.textContent||'',applyDisabled:document.querySelector('#mfgApplyLiveModifierStack')?.disabled,meshCount:window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length}));
- assert.match(stackState.stack,/Mirror/i,'Mirror must be added to the reversible modifier stack');
+ assert.match(stackState.stack,/Mirror/i,'Mirror must be added to the reversible modifier stack; workflow status: '+(await mfgPage.locator('#mfgWorkflowStatus').textContent()));
  assert.equal(stackState.sourceVisible,true,'Adding a live modifier must preserve the source mesh');
  assert.equal(stackState.applyDisabled,false,'A populated modifier stack must expose Apply');
  assert.equal(stackState.meshCount,baseMeshCount,'A live preview must not destructively replace the source mesh');
