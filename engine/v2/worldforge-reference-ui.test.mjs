@@ -278,3 +278,13 @@ test('modeler exposes authored natural geometry generation for cartographer cate
  assert.match(html,/material\.material\.backFaceCulling=false/);
  assert.match(html,/material\.material\.twoSidedLighting=true/);
 });
+
+test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
+ assert.match(html,/worldforge-command-database\.mjs\?v=3-command-db/);
+ assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
+ assert.match(html,/case "run_modeler_command"/);
+ assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);
+ assert.match(html,/metadata\.commandManifest\?\.schema/);
+ assert.match(html,/commandHistory:activeModelId\?window\.worldForgeCommandCenter/);
+ assert.match(html,/worldforge-command-history:/);
+});
