@@ -95,6 +95,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"inspect.group",command:"INSPECT.GROUP",label:"Проверить сборку",category:"inspection",template:{op:"INSPECT.GROUP",target:"upper-assembly"},description:"Проверить все детали группы и их пространственные отношения."},
  {id:"view.frame",command:"VIEW.FRAME",label:"Навести камеру на деталь",category:"inspection",template:{op:"VIEW.FRAME",target:"receiver"},description:"Навести активную камеру на bounding box выбранной детали или группы."},
  {id:"audit.geometry",command:"AUDIT.GEOMETRY",label:"Проверить геометрию",category:"quality",template:{op:"AUDIT.GEOMETRY",target:"all"},description:"Проверить конечность координат, индексы, размеры и бюджет геометрии."},
+ {id:"audit.topology",command:"AUDIT.TOPOLOGY",label:"Диагностика топологии",category:"quality",template:{op:"AUDIT.TOPOLOGY",target:"all"},description:"Без изменений модели проверить открытые границы, неманифолдные рёбра и вырожденные треугольники."},
  {id:"batch.run",command:"BATCH.RUN",label:"Групповая последовательность",category:"batch",template:{op:"BATCH.RUN",commands:[{op:"PART.SELECT",target:"receiver"},{op:"INSPECT.COMPONENT",target:"receiver"}]},description:"Выполнить заранее валидированный список команд по порядку; остановиться на первой ошибке."}
 ]);
 
@@ -130,6 +131,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "INSPECT.GROUP":{status:"implemented",mutates:false},
  "VIEW.FRAME":{status:"implemented",mutates:false},
  "AUDIT.GEOMETRY":{status:"implemented",mutates:false},
+ "AUDIT.TOPOLOGY":{status:"implemented",mutates:false},
  "BATCH.RUN":{status:"implemented",mutates:true},
  "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.BOOLEAN":{status:"blocked-until-csg-backend",mutates:true,reason:"CSG-движок не подключён; команда не будет подменена примитивами."},
@@ -180,6 +182,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "INSPECT.GROUP":["target"],
   "VIEW.FRAME":["target"],
   "AUDIT.GEOMETRY":["target"],
+  "AUDIT.TOPOLOGY":["target"],
   "BATCH.RUN":["commands"]
  }[op];
  const unknown=Object.keys(command).filter(key=>key!=="op"&&!fields.includes(key));
