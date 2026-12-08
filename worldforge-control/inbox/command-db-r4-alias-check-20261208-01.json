@@ -1,0 +1,53 @@
+{
+  "schema": "solo.worldforge.control/v1",
+  "id": "command-db-r4-alias-check-20261208-01",
+  "projectId": "tec9-r4-authored-independent-v2",
+  "export": false,
+  "commands": [
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "PART.SELECT",
+          "target": "мушка"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "PART.SELECT",
+          "target": "магазин"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GROUP.SELECT",
+          "target": "tec9.magazine-assembly"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "INSPECT.GROUP",
+          "target": "tec9.magazine-assembly"
+        }
+      }
+    },
+    {
+      "op": "run_modeler_command",
+      "args": {
+        "command": {
+          "op": "GROUP.SELECT",
+          "target": "tec9.sights"
+        }
+      }
+    }
+  ]
+}
