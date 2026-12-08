@@ -29,7 +29,10 @@ try{
  const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
  if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler created an asset with incorrect metadata: "+JSON.stringify(generated));
  await modeler.locator("#sendToCartographer").click();
- await modeler.waitForFunction(()=>document.querySelector("#sendToCartographer")?.textContent.includes("ПЕРЕДАНО КАРТОГРАФУ"),null,{timeout:90000});
+ await modeler.waitForFunction(()=>document.querySelector("#sendToCartographer")?.textContent.includes("ПЕРЕДАНО КАРТОГРАФУ"),null,{timeout:90000}).catch(async error=>{
+  const state=await modeler.evaluate(()=>({buttonText:document.querySelector("#sendToCartographer")?.textContent,buttonDisabled:document.querySelector("#sendToCartographer")?.disabled,status:document.querySelector("#status")?.textContent,assetStatus:document.querySelector("#assetLibraryStatus")?.textContent,sculptStatus:document.querySelector("#modelSculptStatus")?.textContent,activeModelId:window.__WORLDFORGE_REFERENCE__?.activeModelId,rootMeshes:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.getChildMeshes?.(false)?.length||0,exporter:!!window.BABYLON?.GLTF2Export?.GLBAsync}));
+  throw new Error("GLB handoff did not complete: "+JSON.stringify(state)+"; "+error.message);
+ });
  const modelerReport=await modeler.locator("#status").innerText();
  if(!modelerReport.includes("Модель передана картографу"))throw new Error("Modeler did not confirm GLB handoff: "+modelerReport);
  const cartographer=await context.newPage();
