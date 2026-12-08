@@ -12,7 +12,7 @@ const HARD_SURFACE_STAGES = Object.freeze([
   { id: "low-poly", label: "Отдельный игровой Low Poly", tool: "create_mfg_low_poly", evidence: "Отдельный меш создан из High Poly; силуэт и формы сохранены." },
   { id: "topology", label: "Топология и нормали", tool: "inspect_mfg_topology", evidence: "Фактическая проверка индексов, вырожденных треугольников и рёбер." },
   { id: "uv", label: "UV-развёртка", tool: "validate_mfg_uv", evidence: "UV0 существует, конечен и находится в диапазоне 0..1; дополнительные проверки отмечаются отдельно." },
-  { id: "bake", label: "Запекание карт", tool: "bake_mfg_textures", evidence: "Фактически созданы и проверены Base Color, Normal, AO и ORM; пропущенных мешей нет." },
+  { id: "bake", label: "Запекание карт", tool: "bake_mfg_textures", evidence: "Фактически созданы и проверены Base Color, tangent-space Normal, ray-cast AO и ORM; пропущенных мешей нет." },
   { id: "pbr", label: "PBR-материалы", tool: "inspect_mfg_pbr", evidence: "Материалы Low Poly проверены по типу, параметрам и назначенным текстурам." },
   { id: "pipeline-audit", label: "Сводный аудит этапов", tool: "audit_mfg_pipeline", evidence: "Каждый обязательный этап имеет проверяемое свидетельство; неподдерживаемые операции остаются блокерами." },
   { id: "export-roundtrip", label: "Экспорт и повторный импорт", tool: "publish_current_model", evidence: "GLB экспортирован, повторно импортирован и передан в библиотеку без потери геометрии." },
