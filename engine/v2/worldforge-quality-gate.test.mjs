@@ -33,6 +33,12 @@ test('foliage skips irrelevant blade-overlap scan while hard-surface intersectio
  assert.equal(receiver.audits[0].selfIntersectionCount,1);
  assert.equal(receiver.audits[0].selfIntersectionAuditComplete,true);
  assert.ok(receiver.blockers.some(item=>item.includes('геометрическая ошибка')));
+ const nestedGrass=make('ordinary-mesh');
+ nestedGrass.metadata={};
+ nestedGrass.parent={metadata:{worldForgeCategory:'grass'},parent:null};
+ const inherited=evaluateModelMeshes([nestedGrass],{minTriangles:1});
+ assert.equal(inherited.audits[0].selfIntersectionAuditComplete,false);
+ assert.equal(inherited.blockers.length,0,'foliage category must inherit from the authored model root');
 });
 
 test('triangle geometry quality gate detects non-coplanar and coplanar self intersections',()=>{
