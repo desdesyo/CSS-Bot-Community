@@ -183,10 +183,10 @@ export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvid
 export function assertModelExportable(report){if(!report||!Array.isArray(report.blockers))throw new TypeError('WorldForge QA report required');if(report.blockers.length)throw new Error('WorldForge quality gate: '+report.blockers.join('; '));return report}
 
 
-const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction|liquid|soda|water|juice|fluid/i;
+const TRANSPARENT_MATERIAL_HINT=/glass|clear|transparent|translucent|crystal|lens|bubble|refraction|liquid|soda|water|juice|fluid|ice|fog|mist|haze|smoke|cellophane|film|foil|vinyl|acrylic|gel|thin[-_ ]?plastic|plastic[-_ ]?(film|sheet)|polyethylene/i;
 const REFLECTIVE_MATERIAL_HINT=/metal|steel|chrome|aluminium|aluminum|glass|crystal|polished|lacquer|gloss/i;
 export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
- const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))],blockers=[],warnings=[],details=[];
+ const materials=[...new Set((meshes||[]).flatMap(mesh=>{const mat=mesh?.material;return mat?(mat.subMaterials||[mat]).filter(Boolean):[]}))],blockers=[],warnings=[],details=[];
  let transparentCount=0,reflectiveCount=0,matteMetalCount=0;
  for(const material of materials){
   const name=String(material.name||'unnamed material'),alpha=Number.isFinite(material.alpha)?material.alpha:1;
@@ -195,39 +195,58 @@ export function inspectMaterialQuality(meshes,{environmentReady=false}={}){
   const intentional=TRANSPARENT_MATERIAL_HINT.test(name);
   const reflective=(metallic!==null&&metallic>=.25)||REFLECTIVE_MATERIAL_HINT.test(name);
   if(transparent)transparentCount++;
+  if(transparent&&!intentional)blockers.push('Непредусмотренная прозрачность материала «'+name+'» (alpha '+alpha.toFixed(2)+', mode '+String(material.transparencyMode)+'): непрозрачная деталь может просвечивать.');
   if(reflective)reflectiveCount++;
-  if(transparent&&!intentional&&alpha<.96)blockers.push('Непредусмотренная прозрачность материала «'+name+'» (alpha '+alpha.toFixed(2)+'): непрозрачная деталь может просвечивать.');
   if(reflective&&roughness!==null&&roughness>.68&&metallic!==null&&metallic>.45){matteMetalCount++;warnings.push('Слишком матовая отражающая поверхность «'+name+'»: metallic '+metallic.toFixed(2)+', roughness '+roughness.toFixed(2)+'.');}
   if(intentional&&alpha<.32)warnings.push('Слишком прозрачный слой «'+name+'» (alpha '+alpha.toFixed(2)+'): внутренние стыки могут чрезмерно просвечивать.');
-  details.push({name,alpha,roughness,metallic,transparent,intentional,reflective,environmentIntensity:Number.isFinite(material.environmentIntensity)?material.environmentIntensity:null});
+  details.push({name,alpha,roughness,metallic,transparent,intentional,reflective,transparencyMode:material.transparencyMode??null,environmentIntensity:Number.isFinite(material.environmentIntensity)?material.environmentIntensity:null});
  }
  if(reflectiveCount&&!environmentReady)blockers.push('Есть отражающие материалы, но окружение для PBR-отражений не загружено.');
  return {materialCount:materials.length,transparentCount,reflectiveCount,matteMetalCount,blockers,warnings,details};
 }
 export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={}){
- const materials=[...new Set((meshes||[]).map(mesh=>mesh?.material).filter(Boolean))],changes=[];
+ const list=(meshes||[]).filter(Boolean),materials=[...new Set(list.flatMap(mesh=>{const mat=mesh.material;return mat?(mat.subMaterials||[mat]).filter(Boolean):[]}))],changes=[];
+ const isIntentionalTransparent=material=>TRANSPARENT_MATERIAL_HINT.test(String(material?.name||''));
  for(const material of materials){
-  const name=String(material.name||'unnamed material');
-  if(material.alpha<.985&&!TRANSPARENT_MATERIAL_HINT.test(name)&&material.alpha<.96){
-   changes.push(name+': восстановлена непрозрачность');material.alpha=1;
-   if('transparencyMode' in material)material.transparencyMode=0;
+  const name=String(material.name||'unnamed material'),intentionalTransparent=isIntentionalTransparent(material);
+  const originalAlpha=Number.isFinite(material.alpha)?material.alpha:1;
+  const alphaTest=material.transparencyMode===1;
+  if(!intentionalTransparent){
+   const wasBlended=material.transparencyMode===2||originalAlpha<.985||material.useAlphaFromAlbedoTexture===true||material.useAlphaFromDiffuseTexture===true||!!material.opacityTexture;
+   material.alpha=1;
+   if('transparencyMode' in material)material.transparencyMode=alphaTest?1:0;
    if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
+   if('useAlphaFromDiffuseTexture' in material)material.useAlphaFromDiffuseTexture=false;
+   if('opacityTexture' in material)material.opacityTexture=null;
+   if('forceDepthWrite' in material)material.forceDepthWrite=true;
+   if('separateCullingPass' in material)material.separateCullingPass=false;
+   if(wasBlended)changes.push(name+': принудительно непрозрачный режим'+(alphaTest?' с сохранением Alpha Test':''));
   }
-  const alpha=Number.isFinite(material.alpha)?material.alpha:1,intentionalTransparent=TRANSPARENT_MATERIAL_HINT.test(name)&&alpha<.985,crystal=/crystal/i.test(name),liquid=/liquid|soda|water|juice|fluid/i.test(name),glass=/glass|lens/i.test(name);
-  if('environmentIntensity' in material){const current=Number.isFinite(material.environmentIntensity)?material.environmentIntensity:1;if(intentionalTransparent){const target=crystal ? 0.95 : liquid ? 0.78 : glass ? 0.78 : 0.85;material.environmentIntensity=Math.min(current,target);}else if(REFLECTIVE_MATERIAL_HINT.test(name)||(Number.isFinite(material.metallic)&&material.metallic>.2)|| (Number.isFinite(material.roughness)&&material.roughness<.25)){material.environmentIntensity=Math.max(current,environmentIntensity);}}
+  const alpha=Number.isFinite(material.alpha)?material.alpha:1,crystal=/crystal|ice/i.test(name),liquid=/liquid|soda|water|juice|fluid/i.test(name),glass=/glass|lens/i.test(name);
+  if('environmentIntensity' in material){const current=Number.isFinite(material.environmentIntensity)?material.environmentIntensity:1;if(intentionalTransparent){const target=crystal?0.95:liquid?0.78:glass?0.78:0.85;material.environmentIntensity=Math.min(current,target);}else if(REFLECTIVE_MATERIAL_HINT.test(name)||(Number.isFinite(material.metallic)&&material.metallic>.2)||(Number.isFinite(material.roughness)&&material.roughness<.25)){material.environmentIntensity=Math.max(current,environmentIntensity);}}
   if(Number.isFinite(material.metallic)&&Number.isFinite(material.roughness)&&material.metallic>.45&&material.roughness>.68){
    const previous=material.roughness;material.roughness=.56;
    changes.push(name+': roughness '+previous.toFixed(2)+' → 0.56 для читаемых отражений');
   }
-  if(intentionalTransparent&&material.alpha>0){
-   const target=crystal ? 0.42 : glass ? (/inner/i.test(name) ? 0.34 : 0.44) : liquid ? 0.96 : 0.4;
+  if(intentionalTransparent&&alpha>0&&alpha<.985){
+   const target=crystal?0.42:glass?(/inner/i.test(name)?0.34:0.44):liquid?0.96:0.4;
    if(material.alpha<target){const previous=material.alpha;material.alpha=target;changes.push(name+': прозрачность откалибрована '+previous.toFixed(2)+' → '+material.alpha.toFixed(2));}
    if('transparencyMode' in material)material.transparencyMode=2;
    if('separateCullingPass' in material)material.separateCullingPass=true;
    if('needDepthPrePass' in material)material.needDepthPrePass=true;
   }
  }
- return {materials:materials.length,changes};
+ let meshOverrides=0;
+ for(const mesh of list){
+  const meshMaterials=mesh.material?(mesh.material.subMaterials||[mesh.material]).filter(Boolean):[];
+  const canBeTransparent=meshMaterials.some(isIntentionalTransparent);
+  if(!canBeTransparent){
+   if(Number.isFinite(mesh.visibility)&&mesh.visibility!==1){mesh.visibility=1;meshOverrides++;}
+   if(mesh.hasVertexAlpha===true){mesh.hasVertexAlpha=false;meshOverrides++;}
+  }
+ }
+ if(meshOverrides)changes.push('mesh-level alpha/visibility отключены у '+meshOverrides+' непрозрачных свойств');
+ return {materials:materials.length,changes,opaqueMaterialCount:materials.filter(m=>!isIntentionalTransparent(m)).length,transparentMaterialCount:materials.filter(isIntentionalTransparent).length,meshCount:list.length};
 }
 export function analyzeRenderedView(imageData,width,height){
  if(!imageData||!imageData.length||!Number.isInteger(width)||!Number.isInteger(height)||imageData.length<width*height*4)throw new TypeError('Rendered view pixels are missing');
