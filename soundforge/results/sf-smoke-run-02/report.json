@@ -1,0 +1,22 @@
+{
+  "task_id": "sf-smoke-run-02",
+  "status": "rendered_pending_review",
+  "template_id": "footstep_wet_asphalt_v1",
+  "catalog_version": "1.0.0",
+  "description": "Second SoundForge integration check: verify queue draining and safe result publication.",
+  "environment": "wet_outdoor",
+  "playback": "one_shot",
+  "output": "soundforge/library/generated/sf-smoke-run-02/asset.wav",
+  "sha256": "a56b53255aebfddf8bce401df956fc2e804869e9349b6607177aeb8d3f995a60",
+  "bytes": 85004,
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "frames": 14160,
+    "duration_seconds": 0.295,
+    "sample_width_bytes": 3
+  },
+  "peak_dbfs": -2.853,
+  "listening_status": "pending_listening",
+  "notice": "Technical render checks only; perceptual similarity has not been accepted."
+}
