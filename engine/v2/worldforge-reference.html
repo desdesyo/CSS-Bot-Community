@@ -406,15 +406,25 @@ $('view').addEventListener('pointerup',endModelPaintPointer);$('view').addEventL
 async function renderMyReferenceGallery(){
  const gallery=$('myReferenceGallery'),label=$('myReferenceStatus');gallery.replaceChildren();
  try{
-  const refs=await listWorldForgeReferences();label.textContent=refs.length?'В библиотеке '+refs.length+' фото. Выбери нужный снимок — он загрузится в рабочее окно и станет активным референсом.':'Пока нет загруженных фото. Добавь их кнопкой «＋ РЕФЕРЕНС» в картографе.';
+  const localRefs=await listWorldForgeReferences();
+  const remoteRefs=activeModelRoot?.metadata?.worldForge?.mfgReferenceUrls||[];
+  const refs=[...localRefs.map(ref=>({...ref,referenceKind:'local'})),...remoteRefs.map(ref=>({...ref,referenceKind:'remote'}))];
+  label.textContent=refs.length?'В библиотеке '+refs.length+' фото: '+localRefs.length+' локальных, '+remoteRefs.length+' онлайн.':'Пока нет загруженных фото. Добавь их кнопкой «＋ РЕФЕРЕНС» в картографе.';
   for(const ref of refs){
-   const card=document.createElement('div');card.className='ref-card';const img=document.createElement('img');img.alt=ref.name;img.src=URL.createObjectURL(ref.blob);const url=URL.createObjectURL(ref.blob);
-   const title=document.createElement('small');title.textContent=ref.name;const use=document.createElement('button');use.textContent='ИСПОЛЬЗОВАТЬ ФОТО';use.onclick=()=>{const q=$('webQuery');if(!q.value.trim())q.value=ref.name.replace(/\.[^.]+$/,'');loadReference(url,{title:ref.name,license:'Локальный пользовательский референс',author:'Загружено на устройстве',sourceUrl:'Локальная библиотека'},{autoBuild:true,revokeUrl:true});use.disabled=true;};
-   card.append(img,title,use);gallery.append(card);
+   const card=document.createElement('div');card.className='ref-card';
+   const img=document.createElement('img');img.alt=ref.name;const url=ref.blob?URL.createObjectURL(ref.blob):ref.url;img.src=url;
+   const title=document.createElement('small');title.textContent=ref.name;
+   if(ref.referenceKind==='remote'){
+    const source=document.createElement('a');source.href=ref.sourceUrl||ref.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='ОТКРЫТЬ ИСТОЧНИК';source.style.cssText='display:block;color:#d9bd89;font-size:10px;margin-top:5px';
+    card.append(img,title,source);
+   }else{
+    const use=document.createElement('button');use.textContent='ИСПОЛЬЗОВАТЬ ФОТО';use.onclick=()=>{const q=$('webQuery');if(!q.value.trim())q.value=ref.name.replace(/\\.[^.]+$/,'');loadReference(url,{title:ref.name,license:'Локальный пользовательский референс',author:'Загружено на устройстве',sourceUrl:'Локальная библиотека'},{autoBuild:true,revokeUrl:true});use.disabled=true;};
+    card.append(img,title,use);
+   }
+   gallery.append(card);
   }
  }catch(e){label.textContent='Не удалось прочитать библиотеку: '+e.message}
 }
-renderMyReferenceGallery();
 function setModelMetrics(model){
  const root=model?.root||activeModelRoot;
  const meshes=Array.isArray(model?.meshes)&&model.meshes.length?model.meshes:(root?.getChildMeshes?.(false)||[]);
@@ -1133,19 +1143,17 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='MFG.REFERENCE.IMPORT'){
   const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;if(!autopilot||autopilot.complete)throw new Error('Reference import is available only while the MFG pipeline is active.');
   const sources={
-   'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_profile_reference.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Intratec TEC-9 · left profile (Hyatt Shooting Complex / fallback Guns.com)'},
-   'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_right_profile_reference.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Intratec TEC-9 · right profile (Bradfords Auction / fallback Rock Island Auction)'}
+   'tec9-original-left':{url:'https://images.guns.com/prod/2021/02/15/58-TEC-9-12712-1.jpg?imwidth=700',name:'TEC9_original_left_profile_reference.jpg',sourceTitle:'Intratec TEC-9 · left profile · Guns.com'},
+   'tec9-original-right':{url:'https://image.invaluable.com/housePhotos/bradfordsauction/35/715335/H22021-L275871354_original.jpg',name:'TEC9_original_right_profile_reference.jpg',sourceTitle:'Intratec TEC-9 · right profile · Bradfords Auction'}
   };
   const source=sources[command.viewId];if(!source)throw new Error('Источник референса не входит в проверенный набор TEC-9.');
-  const existing=await listWorldForgeReferences();
-  if(existing.some(item=>item.name===source.name))return {ok:true,modelId:activeModelId,viewId:command.viewId,alreadyStored:true,referenceCount:existing.length,sourceUrl:existing.find(item=>item.name===source.name)?.sourceUrl||source.sourceUrl};
-  const response=await fetch(source.url,{cache:'no-store'});
-  if(!response.ok)throw new Error('Не удалось получить фото TEC-9: HTTP '+response.status+'.');
-  const blob=await response.blob(),actualSourceUrl=response.headers.get('x-worldforge-source-url')||source.sourceUrl;
-  if(!blob.type?.startsWith('image/')||blob.size<1000||blob.size>15*1024*1024)throw new Error('Фото TEC-9 не прошло проверку типа или размера.');
-  const file=new File([blob],source.name,{type:blob.type});
-  const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
-  return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
+  const existing=activeModelRoot.metadata?.worldForge?.mfgReferenceUrls||[];
+  const record={id:command.viewId,name:source.name,url:source.url,sourceUrl:source.url,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only',addedAt:Date.now()};
+  const next=[...existing.filter(item=>item.id!==command.viewId),record];
+  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgReferenceUrls:next}};
+  await renderMyReferenceGallery();
+  const local=await listWorldForgeReferences();
+  return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,storage:'project-metadata-url',name:record.name,referenceCount:local.length+next.length,sourceUrl:record.sourceUrl,referenceUse:record.referenceUse};
  }
  if(op==='MFG.UV.UNWRAP_LOW_POLY'){
   assertMfgAutopilotStage('uv');
@@ -1203,7 +1211,9 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  }
  if(op==='MFG.REFERENCE.CONFIRM'){
   const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;if(!autopilot||autopilot.complete)throw new Error('Reference confirmation is available only while the MFG pipeline is active.');
-  const references=await listWorldForgeReferences();
+  const localReferences=await listWorldForgeReferences();
+  const remoteReferences=activeModelRoot?.metadata?.worldForge?.mfgReferenceUrls||[];
+  const references=[...localReferences,...remoteReferences];
   if(references.length<2)throw new Error('Нельзя подтвердить набор: сохранено только '+references.length+' фото, требуется минимум два.');
   activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=references.length;
   window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
@@ -2015,7 +2025,7 @@ async exportGLBBase64(){
  }
 },
 getRemoteStateMetadata(){
- return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null,mfgEvidence:activeMfgEvidence.modelId===activeModelId?{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,referenceSetVerified:activeMfgEvidence.referenceSetVerified===true,referenceCount:Number(activeMfgEvidence.referenceCount)||0}:null,spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
+ return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null,mfgReferenceUrls:activeModelRoot?.metadata?.worldForge?.mfgReferenceUrls||[],mfgEvidence:activeMfgEvidence.modelId===activeModelId?{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,referenceSetVerified:activeMfgEvidence.referenceSetVerified===true,referenceCount:Number(activeMfgEvidence.referenceCount)||0}:null,spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
 },
 async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  if(typeof base64!=="string"||base64.length<100||base64.length>90000000)throw new TypeError("Invalid persisted GLB payload.");
@@ -2030,6 +2040,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
  importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";
  if(metadata.mfgMethod)root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgMethod:metadata.mfgMethod}};
+ if(Array.isArray(metadata.mfgReferenceUrls))root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgReferenceUrls:metadata.mfgReferenceUrls}};
  if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="object"){activeMfgEvidence={modelId:activeModelId,...metadata.mfgEvidence,referenceSetVerified:metadata.mfgEvidence.referenceSetVerified===true,referenceCount:Number(metadata.mfgEvidence.referenceCount)||0};window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgEvidence:metadata.mfgEvidence}};}
  if(metadata.commandManifest?.schema===WORLDFORGE_COMMAND_SCHEMA){const manifest=createWorldForgeCommandManifest(activeModelId,metadata.commandManifest);worldForgeCommandManifests.set(activeModelId,manifest);try{localStorage.setItem(worldForgeCommandStorageKey(activeModelId),JSON.stringify(manifest));}catch{}}
  if(Array.isArray(metadata.commandHistory)){try{localStorage.setItem('worldforge-command-history:'+activeModelId,JSON.stringify(metadata.commandHistory.slice(-200)));}catch{}}
@@ -2039,7 +2050,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  const bounds=root.getHierarchyBoundingVectors(true);
  camera.setTarget(bounds.min.add(bounds.max).scale(.5));
  camera.radius=Math.max(1.25,bounds.max.subtract(bounds.min).length()*1.6);
- refreshMfgMethodPanel();applyAdaptiveBackground(root);
+ refreshMfgMethodPanel();applyAdaptiveBackground(root);await renderMyReferenceGallery();
  const savedModifiers=Array.isArray(metadata.liveModifiers)?metadata.liveModifiers:[];
  const source=metadata.sourceMeshName?root.getChildMeshes(false).find(mesh=>mesh.name===metadata.sourceMeshName):null;
  if(source&&savedModifiers.length){
