@@ -945,7 +945,7 @@ async function mfgBakeOperation(){
  if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}
  const meshes=mfgMeshes(activeMfgLowPoly.root);
  const result=await bakeStaticMeshesToAtlas(B,scene,meshes,{resolution:2048,name:'MFG '+activeModelId+' Low Poly Bake'});
- if(!result?.baked||!result.triangles)throw new Error('Baker не создал текстурный atlas.');
+ if(!result?.baked||!result.triangles||!result.normalTexture||!result.aoTexture||!result.albedoTexture||!result.ormTexture)throw new Error('Bake заблокирован: отсутствует одна или несколько обязательных карт Base Color, Normal, AO, ORM.');
  result.baked.parent=activeMfgLowPoly.root;activeUvBake=result;commitBakedReplacement(result);
  activeMfgEvidence.bake={baked:result.baked,triangles:result.triangles,resolution:result.resolution,maps:['baseColor','normal','AO','ORM'],normalMap:true,aoMap:true,normalTexture:result.normalTexture,aoTexture:result.aoTexture,skipped:result.skipped};
  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
