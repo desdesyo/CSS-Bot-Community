@@ -52,7 +52,7 @@
       "properties": {
         "sample_rate": { "enum": [44100, 48000, 96000], "default": 48000 },
         "channels": { "enum": [1, 2], "default": 2 },
-        "subtype": { "enum": ["PCM_16", "PCM_24", "FLOAT"], "default": "PCM_24" }
+        "subtype": { "enum": ["PCM_16", "PCM_24"], "default": "PCM_24" }
       }
     }
   }
