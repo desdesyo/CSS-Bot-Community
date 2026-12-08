@@ -24,13 +24,13 @@ html.picker-only #top,html.picker-only #inspectionPanel,html.picker-only #metric
 #modelQuickActions #spinModelBtn.active{background:#207c61;border-color:#9af0ce}
 #modelQuickActions #fullscreenBtn{background:#174d87;border-color:#67b4ff}
 #modelQuickActions #glowBtn.active{background:#65458b;border-color:#d5b0ff}
-#metricsPanel{display:contents}#metricsPanel #metrics{display:none}#metricsPanel #backgroundMode{position:absolute;top:10px;left:10px;width:132px;max-width:42vw;margin:0;z-index:120}html.picker-only #metricsPanel{display:contents!important}#inspectionPanel{left:auto;right:10px;bottom:12px;transform:none;max-width:48vw;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+#metricsPanel{display:contents}#metricsPanel #metrics{position:absolute;top:10px;right:10px;z-index:120}html.picker-only #metricsPanel #metrics{display:none}#metricsPanel #backgroundMode{position:absolute;top:10px;left:10px;width:132px;max-width:42vw;margin:0;z-index:120}html.picker-only #metricsPanel{display:contents!important}#inspectionPanel{left:auto;right:10px;bottom:12px;transform:none;max-width:48vw;flex-wrap:wrap;justify-content:flex-end;gap:5px}
 #inspectionPanel button{min-width:34px;padding:7px 9px}
 #inspectionReadout{min-width:0;flex:1 1 100%;font-size:10px}
-#takeScreenshot{display:none}
+html.picker-only #takeScreenshot{display:none}
 html.picker-only #toolDrawer{width:min(48vw,220px);max-height:44dvh;bottom:max(12px,env(safe-area-inset-bottom))}
 html.picker-only #drawerContent{max-height:44dvh}
-html.picker-only #modelMenu{max-width:min(48vw,220px);max-height:40dvh}
+html.picker-only #modelMenu{min-width:0;width:100%;max-width:min(48vw,220px);max-height:40dvh}
 html.picker-only #inspectionPanel{display:flex!important}
 @media(max-width:760px){
  #modelQuickActions{top:8px;right:7px;width:min(42vw,150px);gap:5px}
@@ -249,7 +249,7 @@ let glowLayer=null,glowEnabled=false;
 $('glowBtn').addEventListener('click',()=>{try{if(!glowLayer){glowLayer=new B.GlowLayer('worldforge-view-glow',scene,{blurKernelSize:32});glowLayer.intensity=.7;}glowEnabled=!glowEnabled;glowLayer.intensity=glowEnabled ? 0.7 : 0;$('glowBtn').classList.toggle('active',glowEnabled);$('glowBtn').setAttribute('aria-pressed',String(glowEnabled));$('glowBtn').textContent=glowEnabled?'GLOW · ВКЛ.':'GLOW';}catch(error){status.textContent='Свечение недоступно: '+error.message;}});
 let fillLightEnabled=false,modelSpinEnabled=false;
 $('fillLightBtn').addEventListener('click',()=>{fillLightEnabled=!fillLightEnabled;fillLight.intensity=fillLightEnabled ? 1.05 : 0;$('fillLightBtn').classList.toggle('active',fillLightEnabled);$('fillLightBtn').setAttribute('aria-pressed',String(fillLightEnabled));$('fillLightBtn').textContent=fillLightEnabled?'СВЕТ ВКЛ.':'ДОП. СВЕТ';});
-$('spinModelBtn').addEventListener('click',()=>{modelSpinEnabled=!modelSpinEnabled;$('spinModelBtn').classList.toggle('active',modelSpinEnabled);$('spinModelBtn').setAttribute('aria-pressed',String(modelSpinEnabled));$('spinModelBtn').textContent=modelSpinEnabled?'СТОП ВРАЩЕНИЕ':'ВРАЩАТЬ';});
+$('spinModelBtn').addEventListener('click',()=>{modelSpinEnabled=!modelSpinEnabled;$('spinModelBtn').classList.toggle('active',modelSpinEnabled);$('spinModelBtn').setAttribute('aria-pressed',String(modelSpinEnabled));$('spinModelBtn').textContent=modelSpinEnabled?'СТОП АВТО':'АВТОВРАЩЕНИЕ';});
 function getModelSpinTargets(){
  if(activeModelRoot&&!activeModelRoot.isDisposed?.())return [activeModelRoot];
  if(importedRoot&&!importedRoot.isDisposed?.())return [importedRoot];
@@ -539,7 +539,7 @@ function openModel(modelId,{catGeometry=null}={}){
   status.textContent='Статуэтка создана локально без внешнего 3D-провайдера. Проверь морду, лапы, хвост и основание со всех сторон; это первая параметрическая версия, художественная приёмка ещё нужна.';
  }else throw new Error('Неизвестная модель: '+modelId);
  activeModelId=modelId;attachWorldForgeLearningBrief(modelId,activeModelRoot);updateViewerCameraLimits(activeModelRoot,camera.radius);inspectionBaseRadius=camera.radius;
- modelSpinEnabled=modelId==='ak74';$('spinModelBtn').classList.toggle('active',modelSpinEnabled);$('spinModelBtn').setAttribute('aria-pressed',String(modelSpinEnabled));$('spinModelBtn').textContent=modelSpinEnabled?'СТОП ВРАЩЕНИЕ':'ВРАЩАТЬ';
+ modelSpinEnabled=modelId==='ak74';$('spinModelBtn').classList.toggle('active',modelSpinEnabled);$('spinModelBtn').setAttribute('aria-pressed',String(modelSpinEnabled));$('spinModelBtn').textContent=modelSpinEnabled?'СТОП АВТО':'АВТОВРАЩЕНИЕ';
  const geometryRepair=repairWorldForgeGeometry(B,activeModelRoot?.getChildMeshes?.(false)||[]);
  repairWorldForgeMaterials(activeModelRoot?.getChildMeshes?.(false)||[]);
  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForgeGeometryRepair:geometryRepair};window.__WORLDFORGE_ACTIVE_MODEL_QA__={modelId,geometryRepair};
