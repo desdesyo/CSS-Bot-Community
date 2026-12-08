@@ -49,3 +49,8 @@ No new command is added and no substitute operation is attempted without authori
 The runner stops at the first failed command. A command is never reported as successful unless the modeler returns a positive result. The workflow serializes tasks and never cancels an active run.
 
 This is a browser-driven control bridge, not a continuously running server. The strict command contract is the only assistant-authorized route for modifying the model.
+
+
+## Assistant intent and execution policy
+
+The assistant must follow [`OPERATOR_POLICY.md`](./OPERATOR_POLICY.md): exact intent mapping, no guessing, no substitute commands, minimal execution, immediate disclosure of blockers, and explicit user authorization before adding a missing capability.
