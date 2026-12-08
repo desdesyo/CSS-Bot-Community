@@ -1600,7 +1600,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/right mountain tunnel/);
  assert.match(index,/engine\.js\?v=20261205-poison-river-rebuild-r52/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
- assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),'the authoritative blueprint register must retain the user's topology reference');
+ assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(workbench,/renderBlueprintReferences/);
  assert.match(workbench,/getLatestUserBlueprintReferences/);
  assert.match(workbench,/iteration=01/);
