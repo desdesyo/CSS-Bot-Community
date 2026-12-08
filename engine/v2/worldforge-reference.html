@@ -913,7 +913,7 @@ async function saveMfgStage(stage){
  activeMfgEvidence.modelId=activeModelId;
  activeMfgEvidence[stage==='blockout'?'blockoutSnapshot':'highPolySnapshot']=saved;
  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
- activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null}}};
+ activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,referenceSetVerified:activeMfgEvidence.referenceSetVerified===true,referenceCount:Number(activeMfgEvidence.referenceCount)||0}}};
  mfgStatus(stage==='blockout'?'Утверждённый Blockout сохранён в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.':'High Poly Master сохранён отдельно в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.');
 }
 $('mfgConfirmReferences').addEventListener('click',async()=>{
@@ -1119,7 +1119,7 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(!activeModelRoot||!activeModelId)throw new Error('Открой модель перед отправкой команды.');
  const manifest=worldForgeCommandManifest();
  if(op==='MFG.REFERENCE.IMPORT'){
-  assertMfgAutopilotStage('references');
+  const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;if(!autopilot||autopilot.complete)throw new Error('Reference import is available only while the MFG pipeline is active.');
   const sources={
    'tec9-original-left':{url:'/__worldforge-reference?source=tec9-original-left',name:'TEC9_original_left_profile_reference.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg',sourceTitle:'Intratec TEC-9 · left profile (Hyatt Shooting Complex / fallback Guns.com)'},
    'tec9-original-right':{url:'/__worldforge-reference?source=tec9-original-right',name:'TEC9_original_oblique_reference.jpg',sourceUrl:'https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg',sourceTitle:'Intratec TEC-9 · opposite profile (Hyatt Shooting Complex / fallback Rock Island Auction)'}
@@ -1160,11 +1160,12 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   return {ok:true,modelId:activeModelId,stage:'blockout',snapshotId:snapshot.id,persisted:snapshot.persisted,meshCount:snapshot.meshCount,triangleCount:snapshot.triangleCount,geometryHash:snapshot.geometryHash};
  }
  if(op==='MFG.REFERENCE.CONFIRM'){
-  assertMfgAutopilotStage('references');
+  const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;if(!autopilot||autopilot.complete)throw new Error('Reference confirmation is available only while the MFG pipeline is active.');
   const references=await listWorldForgeReferences();
   if(references.length<2)throw new Error('Нельзя подтвердить набор: сохранено только '+references.length+' фото, требуется минимум два.');
   activeMfgEvidence.modelId=activeModelId;activeMfgEvidence.referenceSetVerified=true;activeMfgEvidence.referenceCount=references.length;
   window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+  activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,referenceSetVerified:true,referenceCount:references.length}}};
   mfgStatus('Референсы подтверждены командой: '+references.length+' сохранённых фото TEC-9.');
   renderMandatoryModelingPipeline();
   return {ok:true,modelId:activeModelId,referenceCount:references.length,userConfirmed:true,referenceNames:references.map(item=>item.name)};
@@ -1952,7 +1953,7 @@ async exportGLBBase64(){
  }
 },
 getRemoteStateMetadata(){
- return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null,mfgEvidence:activeMfgEvidence.modelId===activeModelId?{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null}:null,spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
+ return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null,mfgEvidence:activeMfgEvidence.modelId===activeModelId?{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null,referenceSetVerified:activeMfgEvidence.referenceSetVerified===true,referenceCount:Number(activeMfgEvidence.referenceCount)||0}:null,spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
 },
 async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  if(typeof base64!=="string"||base64.length<100||base64.length>90000000)throw new TypeError("Invalid persisted GLB payload.");
@@ -1967,7 +1968,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
  importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";
  if(metadata.mfgMethod)root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgMethod:metadata.mfgMethod}};
- if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="object"){activeMfgEvidence={modelId:activeModelId,...metadata.mfgEvidence};window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgEvidence:metadata.mfgEvidence}};}
+ if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="object"){activeMfgEvidence={modelId:activeModelId,...metadata.mfgEvidence,referenceSetVerified:metadata.mfgEvidence.referenceSetVerified===true,referenceCount:Number(metadata.mfgEvidence.referenceCount)||0};window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgEvidence:metadata.mfgEvidence}};}
  if(metadata.commandManifest?.schema===WORLDFORGE_COMMAND_SCHEMA){const manifest=createWorldForgeCommandManifest(activeModelId,metadata.commandManifest);worldForgeCommandManifests.set(activeModelId,manifest);try{localStorage.setItem(worldForgeCommandStorageKey(activeModelId),JSON.stringify(manifest));}catch{}}
  if(Array.isArray(metadata.commandHistory)){try{localStorage.setItem('worldforge-command-history:'+activeModelId,JSON.stringify(metadata.commandHistory.slice(-200)));}catch{}}
  repairWorldForgeMaterials(root.getChildMeshes(false));
