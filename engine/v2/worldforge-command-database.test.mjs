@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+ WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,
+ WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,
+ getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest
+} from "./worldforge-command-database.mjs";
+
+test("command database is versioned and has a complete typed template library",()=>{
+ assert.equal(WORLDFORGE_COMMAND_SCHEMA,"solo.worldforge.command/v1");
+ assert.ok(WORLDFORGE_COMMAND_DB_VERSION);
+ assert.ok(WORLDFORGE_COMMAND_TEMPLATES.length>=15);
+ for(const item of WORLDFORGE_COMMAND_TEMPLATES){
+  assert.ok(item.id&&item.command&&item.label&&item.category&&item.template.op===item.command);
+  assert.ok(WORLDFORGE_COMMAND_CAPABILITIES[item.command]);
+ }
+});
+
+test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
+ const catalog=WORLDFORGE_PART_CATALOG.tec9;
+ assert.ok(catalog.parts.some(part=>part.id==="barrel"));
+ assert.ok(catalog.parts.some(part=>part.id==="front-sight"));
+ assert.ok(catalog.parts.some(part=>part.id==="rear-sight"));
+ assert.ok(catalog.parts.some(part=>part.id==="magazine"));
+ assert.ok(catalog.groups.some(group=>group.id==="upper-assembly"));
+ assert.ok(catalog.parts.every(part=>part.label&&part.aliases.length&&part.group));
+ assert.equal(catalog.coordinateFrame.units,"metres");
+});
+
+test("command lookup returns detached templates",()=>{
+ const a=getWorldForgeCommandTemplate("geometry.bevel");
+ assert.equal(a.command,"GEOMETRY.BEVEL");
+ a.template.width=99;
+ assert.notEqual(getWorldForgeCommandTemplate("geometry.bevel").template.width,99);
+ assert.equal(getWorldForgeCommandTemplate("GEOMETRY.BEVEL").id,"geometry.bevel");
+});
+
+test("typed transform, geometry, material and batch commands validate",()=>{
+ assert.equal(validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"barrel",space:"local",position:{x:0,y:0,z:1},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:.02}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.SUBDIVIDE",target:"receiver",levels:2}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"#777777",roughness:.4,metallic:.8}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"BATCH.RUN",commands:[{op:"PART.SELECT",target:"receiver"},{op:"INSPECT.COMPONENT",target:"receiver"}]}).ok,true);
+});
+
+test("unsafe, ambiguous and unsupported commands fail closed",()=>{
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",region:"top"}),/заблокирована/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:-1}),/positive/);
+ assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"local",position:{x:0,y:NaN,z:0}}),/finite/);
+ assert.throws(()=>validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"red",roughness:2,metallic:0}),/hex/);
+ assert.throws(()=>validateWorldForgeCommand({op:"BATCH.RUN",commands:[{op:"BATCH.RUN",commands:[{op:"PART.LIST"}]}]}),/Nested|Вложенные/);
+ assert.throws(()=>validateWorldForgeCommand({op:"DELETE.EVERYTHING"}),/Неизвестная команда/);
+});
+
+test("per-model manifest keeps stable schema, coordinate frame and semantic identities",()=>{
+ const manifest=createWorldForgeCommandManifest("tec9",{revision:7,parts:[{id:"barrel",meshName:"Mesh_12"}],groups:[]});
+ assert.equal(manifest.modelId,"tec9");
+ assert.equal(manifest.revision,7);
+ assert.equal(manifest.parts[0].meshName,"Mesh_12");
+ assert.equal(manifest.coordinateFrame.units,"metres");
+});
