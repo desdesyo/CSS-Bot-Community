@@ -98,3 +98,7 @@ test("coordinate frames must be unique right-handed signed axis bases",()=>{
  assert.throws(()=>worldForgeModelVectorToLocal({x:1,y:2,z:3},{right:"+X",up:"+Y",forward:"-Z"}),/right-handed/);
  assert.equal(createWorldForgeCommandManifest("r4",{coordinateFrame:{right:"+Z",up:"+Y",forward:"-X"}}).coordinateFrame.right,"+Z");
 });
+
+test("model-space transform validation advertises all supported coordinate spaces",()=>{
+ assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"screen"}),/space local\|model\|world/);
+});
