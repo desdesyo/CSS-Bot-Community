@@ -52,6 +52,11 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("MFG UV diagnostic exposes the real validation report through the command interface",()=>{
+ assert.ok(modelerHtml.includes("if(op==='MFG.UV.INSPECT')"));
+ assert.ok(modelerHtml.includes("const report=mfgValidateUVOperation()"));
+});
+
 test("High Poly can be safely reopened through a typed command before downstream MFG work",()=>{
  assert.ok(modelerHtml.includes("if(op==='MFG.HIGH_POLY.REOPEN')"));
  assert.ok(modelerHtml.includes("autopilot.currentStage!=='low-poly'"));
