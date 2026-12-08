@@ -43,6 +43,10 @@ test("UV audit checks real UV0 buffers and rejects missing, non-finite and degen
   assert.equal(inspectMfgUV(B, [mesh("missing", null)]).passed, false);
   assert.ok(inspectMfgUV(B, [mesh("nan", [0,0,1,0,NaN,1])]).invalidMeshes);
   assert.ok(inspectMfgUV(B, [mesh("flat", [0,0,1,0,2,0])]).invalidMeshes);
+  const unindexed = { ...mesh("unindexed", [0,0,1,0,0,1]), getIndices: () => null };
+  assert.equal(inspectMfgUV(B, [unindexed]).passed, true, "valid non-indexed triangle lists from GLB must remain auditable");
+  const incomplete = { ...unindexed, getTotalVertices: () => 4 };
+  assert.equal(inspectMfgUV(B, [incomplete]).passed, false, "non-indexed geometry without complete triangle corners must fail");
 });
 
 test("PBR audit inspects actual material instances rather than declared metadata", () => {
