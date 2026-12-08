@@ -4,7 +4,7 @@
   "projectId": "tec9-r4-authored-independent-v2",
   "projectName": "TEC-9 · R4 Independent Authored Master v2",
   "resetState": false,
-  "export": false,
+  "export": true,
   "commands": [
     {
       "op": "run_modeler_command",
