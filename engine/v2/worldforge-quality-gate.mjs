@@ -240,7 +240,9 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
   if(!intentionalTransparent){
    const wasBlended=material.transparencyMode===2||originalAlpha<.985||material.useAlphaFromAlbedoTexture===true||material.useAlphaFromDiffuseTexture===true||!!material.opacityTexture;
    material.alpha=1;
-   if('transparencyMode' in material)material.transparencyMode=alphaTest?1:0;\n   if('backFaceCulling' in material)material.backFaceCulling=true;\n   for(const color of [material.albedoColor,material.diffuseColor,material.baseColor])if(color&&'a' in color)color.a=1;
+   if('transparencyMode' in material)material.transparencyMode=alphaTest?1:0;
+   if('backFaceCulling' in material)material.backFaceCulling=true;
+   for(const color of [material.albedoColor,material.diffuseColor,material.baseColor])if(color&&'a' in color)color.a=1;
    if(!alphaTest){
     if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
     if('useAlphaFromDiffuseTexture' in material)material.useAlphaFromDiffuseTexture=false;
