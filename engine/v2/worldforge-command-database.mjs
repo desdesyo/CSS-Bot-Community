@@ -45,6 +45,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"group.select",command:"GROUP.SELECT",label:"Выбрать группу",category:"selection",template:{op:"GROUP.SELECT",target:"upper-assembly"},description:"Выбрать набор деталей для общей операции."},
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"local",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
+ {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.subdivide",command:"GEOMETRY.SUBDIVIDE",label:"Увеличить плотность сетки",category:"geometry",template:{op:"GEOMETRY.SUBDIVIDE",target:"grip",levels:1},description:"Loop subdivision, 1–3 уровня; не заменяет контролируемую деформацию формы."},
  {id:"geometry.mirror",command:"GEOMETRY.MIRROR",label:"Отразить деталь",category:"geometry",template:{op:"GEOMETRY.MIRROR",target:"receiver",axis:"x",offset:0},description:"Отражение относительно указанной локальной оси и координаты."},
  {id:"geometry.array",command:"GEOMETRY.ARRAY",label:"Массив повторов",category:"geometry",template:{op:"GEOMETRY.ARRAY",target:"sights",axis:"x",count:2,spacing:0.1},description:"Повторить выбранные детали с точным шагом."},
@@ -75,7 +76,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "VIEW.FRAME":{status:"implemented",mutates:false},
  "AUDIT.GEOMETRY":{status:"implemented",mutates:false},
  "BATCH.RUN":{status:"implemented",mutates:true},
- "GEOMETRY.DEFORM":{status:"blocked-until-vertex-region-tool",mutates:true,reason:"Нужен проверенный region selector с маской вершин, falloff, ограничениями силуэта и rollback."},
+ "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.BOOLEAN":{status:"blocked-until-csg-backend",mutates:true,reason:"CSG-движок не подключён; команда не будет подменена примитивами."},
  "GEOMETRY.REMESH":{status:"blocked-until-remesh-backend",mutates:true,reason:"Нет валидированного remesh backend."},
  "MATERIAL.TEXTURE":{status:"blocked-until-texture-layer-tool",mutates:true,reason:"Назначение готового PBR материала доступно; локальное рисование/маски требуют отдельного texture-layer инструмента."},
@@ -110,9 +111,18 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
+ if(op==="GEOMETRY.DEFORM"){
+  if(!["translate","scale","rotate"].includes(command.deformMode))throw new TypeError("GEOMETRY.DEFORM requires translate|scale|rotate.");
+  if(!plain(command.region)||!["box","sphere"].includes(command.region.shape))throw new TypeError("GEOMETRY.DEFORM requires a box or sphere region.");
+  if(command.region.shape==="box"){finiteVector(command.region.min,"region.min");finiteVector(command.region.max,"region.max");if(["x","y","z"].some(k=>command.region.min[k]>=command.region.max[k]))throw new RangeError("Region min must be below max on all axes.");}
+  if(command.region.shape==="sphere"){finiteVector(command.region.center,"region.center");if(!(Number.isFinite(command.region.radius)&&command.region.radius>0))throw new RangeError("Sphere radius must be positive.");}
+  finiteVector(command.vector,"vector");
+  if(command.pivot)finiteVector(command.pivot,"pivot");
+  if(!Number.isFinite(command.falloff)||command.falloff<0)throw new RangeError("Falloff must be a non-negative model-space distance.");
+ }
  if(["GEOMETRY.MIRROR","GEOMETRY.ARRAY"].includes(op)&&!["x","y","z"].includes(command.axis))throw new TypeError(op+" requires axis x|y|z.");
  if(op==="GEOMETRY.ARRAY"&&(!Number.isInteger(command.count)||command.count<2||command.count>32||!Number.isFinite(command.spacing)||command.spacing===0))throw new RangeError("ARRAY requires count 2..32 and non-zero spacing.");
  if(op==="MATERIAL.ASSIGN"){
