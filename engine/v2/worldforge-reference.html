@@ -1413,6 +1413,10 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   activeCamera.setTarget(center);if(Number.isFinite(activeCamera.radius))activeCamera.radius=radius*2.4;
   return {ok:true,target:command.target,center:{x:center.x,y:center.y,z:center.z},framingRadius:radius*2.4,meshes:targets.length};
  }
+ if(op==='AUDIT.TOPOLOGY'){
+  const targets=command.target==='all'?mfgMeshes(activeModelRoot):resolveWorldForgeCommandTargets(command.target);
+  return {ok:true,target:command.target,...inspectMfgTopology(targets,{expectedClosed:false,detectSelfIntersections:false})};
+ }
  if(op==='AUDIT.GEOMETRY'){
   const targets=command.target==='all'?mfgMeshes(activeModelRoot):resolveWorldForgeCommandTargets(command.target);
   const reports=targets.map(mesh=>{const p=mesh.getVerticesData(B.VertexBuffer.PositionKind)||[],idx=mesh.getIndices()||[],finitePositions=Array.from(p).every(Number.isFinite),validIndices=Array.from(idx).every(value=>Number.isInteger(value)&&value>=0&&value<p.length/3);return {mesh:mesh.name,vertices:p.length/3,triangles:idx.length/3,finitePositions,validIndices,passed:finitePositions&&validIndices&&idx.length>0&&idx.length%3===0};});
