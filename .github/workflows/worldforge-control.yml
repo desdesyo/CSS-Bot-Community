@@ -15,7 +15,7 @@ permissions:
   actions: read
 concurrency:
   group: worldforge-direct-control
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   control-modeler:
     runs-on: ubuntu-latest
