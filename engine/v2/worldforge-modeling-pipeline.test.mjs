@@ -15,6 +15,7 @@ test("workflow template is versioned and ordered from references to acceptance",
   assert.equal(pipeline.enforcement, "blocking");
   assert.equal(pipeline.stages[0].id, "method");
   assert.equal(pipeline.stages[1].id, "references");
+  assert.equal(pipeline.stages.at(-2).id, "visual-review");
   assert.equal(pipeline.stages.at(-1).id, "acceptance");
   assert.ok(pipeline.stages.every((stage, index) => stage.order === index + 1 && stage.required));
   assert.equal(getMandatoryModelingPipeline("tec9-new-authored-master-r3").enforcement, "blocking");
@@ -39,5 +40,8 @@ test("unsupported model types are guided, not falsely marked as hard-surface gat
 
 test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.match(modelerHtml, /if\(getMandatoryModelingPipeline\(activeModelId\)\.enforcement!==['"]blocking['"]\)/);
+  assert.ok(modelerHtml.includes("mfgApproveVisualSimilarity"));
+  assert.ok(modelerHtml.includes("activeMfgEvidence.visualReview?.approved!==true"));
+  assert.ok(modelerHtml.includes("acceptance:'technical-and-visual'"));
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
