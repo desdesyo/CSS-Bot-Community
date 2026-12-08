@@ -25,6 +25,7 @@ on:
       - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/worldforge-tec9-live-smoke.mjs"
+      - "tools/worldforge-reference-smoke.mjs"
       - "logs/**"
   workflow_dispatch:
 
