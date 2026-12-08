@@ -93,9 +93,11 @@ test('blue modeler exposes procedural PBR material creation, UV painting, undo a
  assert.match(html,/paintAtUV\(uv\){if\(!currentModelTexture\)/);
 });
 
-test('fullscreen control is directly below vertex metrics and toggles browser fullscreen',()=>{
- assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<button id="fullscreenBtn"/);
- assert.match(html,/#metricsPanel\{[^}]*z-index:100/);
+test('fullscreen, fill light and spin are independent viewport actions',()=>{
+ assert.match(html,/<div id="modelQuickActions"[^>]*>[\s\S]*?<button id="fillLightBtn"/);
+ assert.match(html,/<button id="fillLightBtn"[\s\S]*?<button id="spinModelBtn"[\s\S]*?<button id="fullscreenBtn"/);
+ assert.match(html,/<div id="metricsPanel">\s*<span id="metrics">[\s\S]*?<\/span>\s*<select id="backgroundMode"/);
+ assert.match(html,/#modelQuickActions\{[^}]*z-index:120/);
  assert.match(html,/#fullscreenBtn\{display:block;visibility:visible;opacity:1/);
  assert.match(html,/fullscreenButton\.addEventListener\('click'/);
  assert.match(html,/requestFullscreen\(\)/);
