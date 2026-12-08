@@ -13,6 +13,20 @@ export const MFG_UV_SAFETY_POLICY = Object.freeze({
   gate: "After in-place recovery, run UV0 audit; stop and restore checkpoint on failure before export or publication."
 });
 
+// Mandatory iteration protocol for every WorldForge project: reviewable MAIN commits with rollback.
+export const MFG_ITERATION_POLICY = Object.freeze({
+  branch: "main",
+  scope: "all-worldforge-projects",
+  stageUnit: "one-reviewable-change",
+  checkpoint: "capture-before-each-stage",
+  commit: "commit-each-completed-stage-directly-to-main",
+  publish: "publish-after-each-stage",
+  review: "pause-for-user-review-after-each-stage",
+  rollback: "restore-last-good-checkpoint-if-review-or-validation-fails",
+  routineVersions: "do-not-create-branches-or-replacement-project-versions",
+  approvedProject: "continue-the-current-approved-project-in-place"
+});
+
 export const MFG_METHODS = Object.freeze({
   "hard-surface": Object.freeze({
     base: "polygonal-mesh",
@@ -97,7 +111,7 @@ export const MFG_METHODS = Object.freeze({
 export function selectModelingMethod({ objectClass = "hard-surface", referenceCount = 0 } = {}) {
   if (!Number.isInteger(referenceCount) || referenceCount < 0) throw new RangeError("referenceCount must be a non-negative integer.");
   const key = objectClass === "organic" ? "organic" : objectClass === "reference-driven" ? "reference-driven" : "hard-surface";
-  return { key, ...MFG_METHODS[key], uvSafetyPolicy: MFG_UV_SAFETY_POLICY, referenceCount, referenceReady: key !== "reference-driven" || referenceCount >= 2 };
+  return { key, ...MFG_METHODS[key], uvSafetyPolicy: MFG_UV_SAFETY_POLICY, iterationPolicy: MFG_ITERATION_POLICY, referenceCount, referenceReady: key !== "reference-driven" || referenceCount >= 2 };
 }
 
 function meshTriangles(mesh) {
