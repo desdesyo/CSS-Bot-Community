@@ -92,10 +92,10 @@ jobs:
       - name: Syntax-check natural GLB handoff smoke
         run: node --check tools/worldforge-natural-handoff-smoke.mjs
 
-      - name: Verify blue modeler material creation and UV painting on mobile
+      - name: Verify canonical WorldForge project and model picker on mobile
         env:
-          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html?model=car-wheel
-        run: node tools/worldforge-reference-smoke.mjs
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
+        run: node tools/worldforge-picker-smoke.mjs
 
       - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
         env:
