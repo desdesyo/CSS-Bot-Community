@@ -51,3 +51,16 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.ok(modelerHtml.includes("button.disabled=autopilot.currentStage!==stageId"));
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
+
+test("persistent typed command center is mounted in the independent modeler",()=>{
+ assert.match(modelerHtml,/worldforge-command-database\.mjs\?v=2-command-db/);
+ assert.ok(modelerHtml.includes("window.worldForgeCommandCenter"));
+ assert.ok(modelerHtml.includes("worldForgeCommandInput"));
+ assert.ok(modelerHtml.includes("PART.BIND"));
+ assert.ok(modelerHtml.includes("GROUP.BIND"));
+ assert.ok(modelerHtml.includes("TRANSFORM.APPLY"));
+ assert.ok(modelerHtml.includes("GEOMETRY.DEFORM"));
+ assert.ok(modelerHtml.includes("MATERIAL.ASSIGN"));
+ assert.ok(modelerHtml.includes("worldforge-command-manifest:"));
+ assert.ok(modelerHtml.includes("Неизвестная команда"));
+});
