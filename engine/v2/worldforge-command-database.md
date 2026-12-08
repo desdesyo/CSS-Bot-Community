@@ -155,3 +155,9 @@ Batch execution is ordered, prevalidated, and stops on the first failure. Result
 - Fully atomic undo/redo across heterogeneous command batches.
 
 Add a capability only when its operation, parameter validation, rollback behavior and tests exist. A template alone is not proof of implementation.
+
+## Verified TEC-9 R4 semantic map
+
+The preserved project `tec9-r4-authored-independent-v2` was opened through the direct bridge in read-only mode. The command system resolved 26 existing semantic components and 8 named assembly groups. The bindings and aliases are stored in that project's metadata; the GLB geometry was not rewritten during this setup.
+
+The catalog deliberately reports three expected-but-unbound components: a separate barrel mesh, a separate bolt mesh and a separate magazine-well mesh. They are not falsely aliased to the front shroud, receiver or magazine. `PART.CATALOG` returns the active model coordinate frame, bound part count and `missingExpectedParts` list.
