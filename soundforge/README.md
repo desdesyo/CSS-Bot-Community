@@ -1,33 +1,30 @@
-# SoundForge — autonomous sound production environment
+# SoundForge — автономная среда создания звука
 
-Status: foundation / phase 0.1. This is an isolated project directory; it does not modify SOLO:WG or WorldForge runtime code.
+SoundForge изолирован от SOLO:WG и WorldForge. Основной путь создания звука — локальный браузерный DSP на JavaScript; Python, платные API, серверный рендер и GitHub Actions не требуются.
 
-## Operating model
+## Запуск
+Откройте GitHub Pages: https://desdesyo.github.io/CSS-Bot-Community/soundforge/app/
 
-The user describes a sound in natural language. The assistant translates it into a registered SoundForge task using only the versioned command schema and approved template catalog. GitHub Actions validates and processes the task, writes generated audio and a machine-readable report, and commits the result. The assistant then inspects the report and audio before accepting or revising it.
+Интерфейс загружает шаблоны из ../templates/catalog.json, создаёт WAV непосредственно в браузере, даёт прослушать его и скачать WAV/JSON-задание. Для первой загрузки нужен интернет; сам рендер выполняется на устройстве.
 
-The assistant must not improvise DSP settings for a registered operation. Defaults, synthesis recipes, routing, envelope curves, spatial profiles, file formats, and validation rules belong in versioned templates and registries in this directory.
+## Источник правил
+- knowledge/KNOWLEDGE_BASE.md — полная база знаний, архитектура, семейства звуков, библиотеки, лицензии, этапы.
+- knowledge/ARCHITECTURE_DECISIONS.md — зафиксированные решения.
+- OPERATOR_POLICY.md — обязательные правила оператора.
+- protocol/command.schema.json — контракт задания.
+- templates/catalog.json — рецепты и статусы возможностей.
 
-## Repository layout
+## Браузерный движок
+- app/index.html — интерфейс.
+- app/app.js — UI и сборка задачи.
+- app/engine.js — локальный DSP и WAV PCM экспорт.
+- app/style.css — адаптивная мобильная раскладка.
 
-- `protocol/command.schema.json` — exact task contract.
-- `templates/catalog.json` — approved templates and capability states.
-- `OPERATOR_POLICY.md` — binding assistant operating rules.
-- `inbox/` — user-approved tasks as JSON files.
-- `worker/render.py` — deterministic worker and validation.
-- `results/` — render reports and task status.
-- `library/incoming/` — future user-supplied source libraries.
-- `library/approved/` — validated, indexed source assets.
-- `library/generated/` — generated WAV files.
+## Текущая граница
+Локально реализованы только два активных шаблона: footstep_wet_asphalt_v1 и human_running_wet_asphalt_v1. Остальные шаблоны требуют исходных библиотек и/или DSP-реализации. Запрещена автоматическая подмена несуществующего реалистичного звука простым тоном или шумом. Технический отчёт не означает слухового одобрения: статус остаётся rendered_pending_review / pending_listening.
 
-## Current capability boundary
+## Хранение
+GitHub MAIN — источник истины для кода, шаблонов и базы знаний. WAV, созданный в браузере, скачивается на устройство; его можно затем загрузить в library/generated или передать для анализа. Серверное сохранение не происходит автоматически.
 
-The first worker supports a controlled procedural footstep template and grouped running sequences. Other sound families are registered as asset-hybrid or blocked until their required source databases and dedicated synthesis recipes are added and verified. The worker must reject unsupported templates rather than substitute a generic tone/noise sound.
-
-This foundation is not yet a full visual modeler-style interface, nor a claim that arbitrary described sounds are already realistic. The next stages are the audio asset browser, preview/player, richer template families, source-library ingestion, and listening-based acceptance workflow.
-
-## Submit a task
-
-Add a JSON task under `soundforge/inbox/` following `protocol/command.schema.json`. A push to that folder starts the serialized worker. Results are written to `soundforge/results/<task_id>/`; generated WAV files go to `soundforge/library/generated/<task_id>/`.
-
-Never place credentials or private keys in task files.
+## Исторический код
+worker/render.py оставлен только для сравнения и истории миграции. Он не вызывается браузерным приложением. Автоматический Python workflow отключён.
