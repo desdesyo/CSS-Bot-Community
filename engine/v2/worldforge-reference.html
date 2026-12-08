@@ -1080,6 +1080,7 @@ function worldForgeCommandPartRecords(){
   return {id:semantic?.id||null,label:semantic?.label||mesh.name,meshName:mesh.name,aliases:semantic?.aliases||[],group:semantic?.group||null,uniqueId:mesh.uniqueId,vertices:mesh.getTotalVertices?.()||0,triangles:Math.floor((mesh.getTotalIndices?.()||0)/3),visible:mesh.isVisible!==false};
  });
 }
+function assertWorldForgeCommandGeometryStage(){if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage))throw new Error('Команда изменения формы заблокирована автопилотом. Геометрию можно менять только на Blockout или High Poly.');}
 function resolveWorldForgeCommandTargets(reference){
  const meshes=mfgMeshes(activeModelRoot),manifest=worldForgeCommandManifest(),token=String(reference||'').trim();
  if(!token)throw new Error('Target is empty.');
@@ -1145,6 +1146,7 @@ async async function executeWorldForgeCommand(command,{nested=false}={}){
   return {ok:true,selected:targets.map(mesh=>mesh.name),count:targets.length};
  }
  if(op==='TRANSFORM.APPLY'){
+  assertWorldForgeCommandGeometryStage();
   const targets=resolveWorldForgeCommandTargets(command.target),mode=command.mode||'absolute',space=command.space||'local';
   if(space==='world'&&(command.rotationDeg||command.scale))throw new Error('Мировой поворот/масштаб пока заблокирован: нужен матричный parent-aware adapter. Используй space:"local"; мировое перемещение поддерживается.');
   for(const mesh of targets){
@@ -1166,7 +1168,7 @@ async async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='MATERIAL.ASSIGN'){
   const targets=resolveWorldForgeCommandTargets(command.target),material=new B.PBRMaterial('WF CMD '+command.name+' · '+activeModelId,scene);
   material.albedoColor=B.Color3.FromHexString(command.baseColor);material.roughness=command.roughness;material.metallic=command.metallic;
-  for(const mesh of targets)mesh.material=material;
+  for(const mesh of targets){mesh.material=material;const semanticId=mesh.metadata?.worldForgeSemantic?.id,lowMatches=activeMfgLowPoly?.root?mfgMeshes(activeMfgLowPoly.root).filter(low=>semanticId?low.metadata?.worldForgeSemantic?.id===semanticId:low.name.startsWith(mesh.name+' · low source')):[];for(const low of lowMatches)low.material=material;}
   invalidateWorldForgeMaterialEvidence(command.name);
   return {ok:true,material:{name:command.name,baseColor:command.baseColor,roughness:command.roughness,metallic:command.metallic},assigned:targets.map(mesh=>mesh.name)};
  }
