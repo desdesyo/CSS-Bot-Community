@@ -45,7 +45,7 @@ try{
  const mfgPage=await browser.newPage({viewport:{width:960,height:720},deviceScaleFactor:1});
  mfgPage.on('pageerror',e=>errors.push('MFG pageerror: '+e.message));
  mfgPage.on('console',m=>{if(m.type()==='error')errors.push('MFG console: '+m.text())});
- const mfgUrl=new URL(url);mfgUrl.search='';
+ const mfgUrl=new URL(url);mfgUrl.search='?view=editor';
  await mfgPage.goto(mfgUrl.toString(),{waitUntil:'domcontentloaded',timeout:30000});
  await mfgPage.locator('#drawerHeader').waitFor({state:'visible',timeout:10000});
  if(!(await mfgPage.locator('aside').evaluate(el=>el.classList.contains('open'))))await mfgPage.locator('#drawerHeader').click();
