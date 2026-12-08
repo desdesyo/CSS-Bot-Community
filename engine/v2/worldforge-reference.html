@@ -1147,6 +1147,19 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
   return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
  }
+ if(op==='MFG.UV.UNWRAP_LOW_POLY'){
+  assertMfgAutopilotStage('uv');
+  if(!activeMfgLowPoly?.root)throw new Error('Сначала создай отдельный Low Poly.');
+  const sources=mfgMeshes(activeMfgLowPoly.root);
+  const result=unwrapMfgTriangleAtlas(B,scene,sources,{padding:0.025,maxVertices:120000});
+  if(!result?.ok||result.meshCount!==sources.length)throw new Error('Low Poly UV unwrap обработал не все меши: '+(result?.meshCount||0)+'/'+sources.length);
+  const audit=inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root));
+  activeMfgEvidence.uvAudit=audit;window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+  if(!audit.passed)throw new Error('Low Poly UV0 Atlas создан, но проверка не пройдена: '+JSON.stringify(audit.reports.filter(item=>!item.valid)));
+  mfgStatus('Low Poly UV0 Atlas PASS: '+audit.validMeshes+'/'+audit.meshCount+' мешей.');
+  renderMandatoryModelingPipeline();
+  return {ok:true,modelId:activeModelId,method:result.method,meshCount:result.meshCount,triangleCount:result.triangleCount,outputVertices:result.outputVertices,padding:0.025,audit};
+ }
  if(op==='MFG.UV.UNWRAP'){
   assertMfgAutopilotStage('high-poly');
   if(!activeModelRoot||!activeModelId)throw new Error('Сначала открой R4.');
