@@ -27,6 +27,15 @@ test("autopilot commands are registered, typed, and have no undocumented paramet
  assert.throws(()=>validateWorldForgeCommand({op:"AUTOPILOT.RUN_CURRENT_STAGE",action:"create_mfg_low_poly"}),/does not accept field/);
 });
 
+test("MFG reference intake commands accept only the two fixed TEC-9 photo sources",()=>{
+ assert.equal(validateWorldForgeCommand({op:"MFG.REFERENCE.IMPORT",viewId:"tec9-original-left"}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"MFG.REFERENCE.IMPORT",viewId:"tec9-original-right"}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"MFG.REFERENCE.CONFIRM"}).ok,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"MFG.REFERENCE.IMPORT",viewId:"https://example.com/image.jpg"}),/only the two verified/);
+ assert.throws(()=>validateWorldForgeCommand({op:"MFG.REFERENCE.IMPORT",viewId:"tec9-original-left",url:"https://example.com"}),/does not accept field/);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["MFG.REFERENCE.IMPORT"].stage,"references");
+});
+
 test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
  const catalog=WORLDFORGE_PART_CATALOG.tec9;
  assert.ok(catalog.parts.some(part=>part.id==="barrel"));
