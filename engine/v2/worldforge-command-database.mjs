@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.0.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.1.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -64,6 +64,8 @@ export const WORLDFORGE_PART_CATALOG=Object.freeze({
 
 export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"model.inspect",command:"MODEL.INSPECT",label:"Осмотреть модель",category:"inspection",template:{op:"MODEL.INSPECT"},description:"Сводка сцены, мешей, размеров, компонентов и материалов."},
+ {id:"autopilot.inspect",command:"AUTOPILOT.INSPECT",label:"Проверить автопилот",category:"workflow",template:{op:"AUTOPILOT.INSPECT"},description:"Прочитать текущий этап MFG, подтверждённые проверки, оставшиеся этапы и разрешённое действие без изменения модели."},
+ {id:"autopilot.run-current-stage",command:"AUTOPILOT.RUN_CURRENT_STAGE",label:"Выполнить текущий этап",category:"workflow",template:{op:"AUTOPILOT.RUN_CURRENT_STAGE"},description:"Выполнить только действие текущего разрешённого этапа и подтвердить его свидетельство; остановиться при ошибке или отсутствии подтверждения."},
  {id:"part.catalog",command:"PART.CATALOG",label:"Каталог деталей",category:"structure",template:{op:"PART.CATALOG",modelId:"tec9"},description:"Показать типовой семантический состав объекта и рекомендуемые группы; не назначает mesh автоматически."},
  {id:"part.list",command:"PART.LIST",label:"Список именных деталей",category:"structure",template:{op:"PART.LIST"},description:"Показать семантические детали и неразмеченные меши."},
  {id:"part.bind",command:"PART.BIND",label:"Назначить имя детали",category:"structure",template:{op:"PART.BIND",partId:"barrel",meshName:"точное имя mesh",label:"Ствол",aliases:["ствол","barrel"],group:"upper-assembly"},description:"Связать существующий mesh с постоянным именем, русскими/английскими синонимами и группой."},
