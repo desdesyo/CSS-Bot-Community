@@ -1,0 +1,149 @@
+# WorldForge Command Database v1
+
+The modeler exposes a stable typed command API. Agents send structured commands; they do not improvise UI clicks, button coordinates, or undocumented parameters.
+
+## Runtime entry point
+
+`window.worldForgeCommandCenter` is mounted when `engine/v2/worldforge-reference.html` opens.
+
+- `help()` returns all templates and capability states.
+- `template(idOrCommand)` returns a detached template.
+- `catalog(modelId)` returns the semantic component catalog.
+- `execute(command)` validates and runs a typed command.
+- `listParts()` and `listGroups()` inspect the active model's semantic index.
+
+The command database schema is `solo.worldforge.command/v1`. Per-model semantic manifests are persisted in browser storage under `worldforge-command-manifest:<modelId>`; the manifest stores part IDs, exact mesh names, aliases, groups, coordinate frame, revision and update time. It does not replace the source model or its geometry.
+
+## Coordinate contract
+
+- Model coordinate frame is right-handed: +X right, +Y up, +Z forward; units default to metres.
+- `TRANSFORM.APPLY.position` is XYZ in the requested local/world space.
+- `rotationDeg` is Euler XYZ in degrees.
+- `scale` is a dimensionless XYZ multiplier.
+- `mode:absolute` sets values; `mode:relative` adds translation/rotation and multiplies scale.
+- World-space translation uses the node's absolute position. World-space rotation/scale are deliberately blocked until a parent-aware matrix adapter is available.
+- Region deformation bounds, sphere radii, bevel width and falloff are model-space distances.
+
+## Command families
+
+| Family | Commands | Purpose |
+|---|---|---|
+| Model | `MODEL.INSPECT` | Model and mesh inventory, dimensions, transforms, materials |
+| Semantic parts | `PART.CATALOG`, `PART.LIST`, `PART.BIND`, `PART.SELECT` | Stable names and aliases independent of transient UI selection |
+| Groups | `GROUP.BIND`, `GROUP.SELECT` | Named assemblies and multi-part targeting |
+| Transform | `TRANSFORM.APPLY` | Exact position, rotation and scale |
+| Geometry | `GEOMETRY.BEVEL`, `GEOMETRY.SUBDIVIDE`, `GEOMETRY.MIRROR`, `GEOMETRY.ARRAY`, `GEOMETRY.DEFORM` | Reversible live geometry operations |
+| Materials | `MATERIAL.ASSIGN` | PBR Base Color, Roughness and Metallic |
+| Inspection | `INSPECT.COMPONENT`, `INSPECT.GROUP`, `VIEW.FRAME`, `AUDIT.GEOMETRY` | Measure, frame and audit the target |
+| Batch | `BATCH.RUN` | Ordered group of prevalidated commands; stops on first error |
+
+## Semantic part binding
+
+A part ID is stable and independent of a mesh's generated name. A binding requires an exact existing `meshName`; fuzzy matching is forbidden. If a target is missing or ambiguous, the command fails and asks for an exact binding.
+
+Example:
+```js
+await worldForgeCommandCenter.execute({
+  op: "PART.BIND",
+  partId: "barrel",
+  meshName: "TEC9_Barrel_Main",
+  label: "Ствол",
+  aliases: ["ствол", "barrel"],
+  group: "upper-assembly"
+});
+```
+
+The TEC-9 catalog includes receiver, barrel, muzzle, front sight, rear sight, bolt, frame, grip, magazine well, magazine, trigger, trigger guard and safety. It also defines sights, upper assembly, controls and lower assembly groups. The catalog is a semantic checklist; it never guesses which mesh represents a part.
+
+## Exact spatial transform
+
+```js
+await worldForgeCommandCenter.execute({
+  op: "TRANSFORM.APPLY",
+  target: "barrel",
+  space: "local",
+  mode: "absolute",
+  position: { x: 0.0, y: 0.0, z: 0.12 },
+  rotationDeg: { x: 0, y: 0, z: 0 },
+  scale: { x: 1, y: 1, z: 1 }
+});
+```
+
+## Localized geometry deformation
+
+The deformation command acts only on vertices inside a declared region. It supports box and sphere masks and translate, scale or rotate operations. Falloff is a smoothstep ramp measured inward from the region boundary. A zero falloff gives a hard selection boundary. The operation remains in the live modifier stack until explicitly applied; discard restores the original mesh.
+
+```js
+await worldForgeCommandCenter.execute({
+  op: "GEOMETRY.DEFORM",
+  target: "receiver",
+  deformMode: "translate",
+  region: {
+    shape: "box",
+    min: { x: -0.2, y: 0.0, z: -0.1 },
+    max: { x:  0.2, y: 0.4, z:  0.1 }
+  },
+  vector: { x: 0, y: 0.02, z: 0 },
+  pivot: { x: 0, y: 0, z: 0 },
+  falloff: 0.03
+});
+```
+
+For `scale`, vector components are scale factors (1 means unchanged). For `rotate`, vector components are degrees around local X/Y/Z about the pivot.
+
+## Materials
+
+```js
+await worldForgeCommandCenter.execute({
+  op: "MATERIAL.ASSIGN",
+  target: "grip",
+  name: "matte-polymer",
+  baseColor: "#25282b",
+  roughness: 0.72,
+  metallic: 0.12
+});
+```
+
+A material change invalidates dependent bake/PBR/visual evidence. It does not silently claim that the new material was baked or audited.
+
+## Groups and batches
+
+```js
+await worldForgeCommandCenter.execute({
+  op: "GROUP.BIND",
+  groupId: "upper-assembly",
+  label: "Верхняя сборка",
+  parts: ["receiver", "bolt", "barrel", "muzzle"]
+});
+await worldForgeCommandCenter.execute({
+  op: "BATCH.RUN",
+  commands: [
+    { op: "PART.SELECT", target: "receiver" },
+    { op: "INSPECT.COMPONENT", target: "receiver" },
+    { op: "VIEW.FRAME", target: "receiver" }
+  ]
+});
+```
+
+Batch execution is ordered, prevalidated, and stops on the first failure. Results report completed commands and the index of the failed command. It is not advertised as an atomic database transaction.
+
+## Safety and evidence rules
+
+1. Unknown commands, unknown parameters that fail validation, missing targets and ambiguous names must stop rather than guess.
+2. Geometry edits are allowed only during Blockout or High Poly for blocking hard-surface workflows.
+3. All geometry commands use the live non-destructive modifier stack until the user/agent explicitly applies it.
+4. Any geometry change invalidates dependent snapshots, low-poly, topology, UV, bake, PBR, final audit and visual approval.
+5. Material changes invalidate bake/PBR/final visual evidence.
+6. Unsupported operations are listed as blocked; they are never simulated by a different tool.
+7. Each capability has an explicit status in `WORLDFORGE_COMMAND_CAPABILITIES`.
+
+## Explicitly not yet implemented
+
+- Boolean CSG and robust remeshing.
+- Arbitrary sculpt brushes, curvature-constrained smoothing, edge-loop slide, inset/extrude and topology-aware retopology.
+- Per-polygon material masks and full texture-layer painting through this command API.
+- Parent-aware world rotation and scale.
+- Automated render capture with retained image evidence.
+- Fully atomic undo/redo across heterogeneous command batches.
+
+Add a capability only when its operation, parameter validation, rollback behavior and tests exist. A template alone is not proof of implementation.
